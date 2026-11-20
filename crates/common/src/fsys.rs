@@ -1,7 +1,3 @@
-//! Filesystem primitives whose behaviour differs by platform, each with one
-//! signature on every OS: owner-only permissions, retried renames and removals,
-//! and an open that never follows a link.
-
 use std::fs::{DirBuilder, File};
 use std::io;
 use std::path::Path;
@@ -16,16 +12,14 @@ pub enum Entry {
 const ATTEMPTS: u32 = 5;
 const FIRST_BACKOFF: Duration = Duration::from_millis(20);
 
-/// Limits `path` to its owner: mode 0600 or 0700 on unix; on Windows a
-/// protected DACL (inheritance from the parent is cut) granting only the
+/// Mode 0600 or 0700 on unix; on Windows a protected DACL granting only the
 /// current user and SYSTEM, inherited by a directory's children.
 pub fn restrict(path: &Path, entry: Entry) -> io::Result<()> {
     platform::restrict(path, entry)
 }
 
-/// Creates `dir` and any missing parents; a directory that did not exist is
-/// then [`restrict`]ed. One that already exists keeps its permissions, since it
-/// may be one the user owns for other reasons, such as the data home.
+/// A directory that already exists keeps its permissions: it may be one the user
+/// owns for other reasons, such as the data home.
 pub fn create_private_dir(dir: &Path) -> io::Result<()> {
     let existed = dir.is_dir();
     DirBuilder::new().recursive(true).create(dir)?;
@@ -35,9 +29,8 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
     restrict(dir, Entry::Dir)
 }
 
-/// Opens `path` for reading without following a final link, so what is checked
-/// on the handle is what is read. `None` when it is a link or not a regular
-/// file. Never waits on a pipe.
+/// Does not follow a final link, so what is checked on the handle is what is
+/// read. `None` when it is a link or not a regular file. Never waits on a pipe.
 pub fn open_regular(path: &Path) -> io::Result<Option<File>> {
     let file = match platform::open_unfollowed(path) {
         Ok(file) => file,
@@ -48,9 +41,8 @@ pub fn open_regular(path: &Path) -> io::Result<Option<File>> {
     Ok((metadata.is_file() && !platform::is_reparse_point(&metadata)).then_some(file))
 }
 
-/// Runs `op` again, a few times with a short backoff, when Windows refuses it
-/// because an antivirus scanner or an indexer holds the file. On unix it is a
-/// plain call. Blocking.
+/// Windows refuses an operation while an antivirus scanner or an indexer holds
+/// the file, so it is retried with a short backoff. Blocking.
 pub fn retry<T>(mut op: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     let mut backoff = FIRST_BACKOFF;
     for _ in 1..ATTEMPTS {

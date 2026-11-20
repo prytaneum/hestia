@@ -16,7 +16,6 @@ const ENV_FILTER: &str = "HESTIA_LOG";
 /// it lowers: a plugin compile at trace takes tens of seconds and floods the file.
 const FIREHOSE_FILTER: &str = "trace,cranelift=info,regalloc2=info,wasmtime=info";
 
-/// Hestia's own targets; `plugin` carries the lines plugins write through `log`.
 const CRATES: [&str; 9] = [
     "hestia", "desktop", "common", "client", "engine", "ipc", "proto", "kernel", "plugin",
 ];

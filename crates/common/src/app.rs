@@ -20,8 +20,7 @@ pub const DESKTOP_DAEMON_ARG: &str = "--daemon";
 /// The named-pipe namespace Hestia's own pipes live in; plugins are never granted a name under it.
 pub const PIPE_NAMESPACE: &str = r"\\.\pipe\hestia-";
 pub const VENDOR: &str = "prytaneum";
-/// The release channel this build was shipped on, stamped at compile time by
-/// the release workflow. An untagged local build is `dev`.
+/// The release channel this build was shipped on, stamped at compile time.
 pub const CHANNEL: &str = match option_env!("HESTIA_CHANNEL") {
     Some(channel) => channel,
     None => "dev",

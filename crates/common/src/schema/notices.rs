@@ -19,7 +19,6 @@
 
 use std::sync::{Mutex, OnceLock};
 
-/// A document set aside because this build could not read it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Quarantine {
     pub document: String,

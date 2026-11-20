@@ -22,9 +22,8 @@ pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     commit(path, bytes, false)
 }
 
-/// [`write`], owner-only (see [`fsys::restrict`]). The staged file is made
-/// fresh and restricted while still empty, so the contents are never readable
-/// by others.
+/// The staged file is restricted while still empty, so the contents are never
+/// readable by others.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     commit(path, bytes, true)
 }
