@@ -25,6 +25,8 @@ pub mod vetting;
 
 #[cfg(feature = "sandbox")]
 pub use api::game;
+#[cfg(feature = "sandbox")]
+pub use api::instances;
 #[cfg(feature = "probe")]
 pub use api::probe;
 #[cfg(feature = "sandbox")]

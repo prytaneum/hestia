@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kernel::probe::Probe;
-use kernel::{Gate, Plugins, Stability, Table};
+use kernel::{instances, Builtin, Descriptor, Gate, Plugins, Stability, Table};
 use sha2::{Digest, Sha256};
 use wit_parser::Resolve;
 
@@ -14,19 +14,51 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
-fn table() -> Table {
-    let home = tempfile::tempdir().unwrap();
-    Plugins::new(home.path(), vec![Arc::new(Probe)], None)
-        .unwrap()
-        .table()
-        .clone()
+/// Stands in for the engine's `instances` built-in, which owns the package.
+struct Instances;
+
+impl Builtin for Instances {
+    fn descriptor(&self) -> Descriptor {
+        Descriptor {
+            id: "instances",
+            name: "Instances",
+            provides: Some(instances::PACKAGE),
+            requires: &[],
+        }
+    }
+
+    fn table(&self) -> Option<Table> {
+        Some(instances::table())
+    }
+
+    fn enable(&self) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn disable(&self) {}
 }
 
-fn packages() -> [(&'static str, PathBuf); 3] {
+fn table() -> Table {
+    let home = tempfile::tempdir().unwrap();
+    Plugins::new(
+        home.path(),
+        vec![Arc::new(Probe), Arc::new(Instances)],
+        None,
+    )
+    .unwrap()
+    .table()
+    .clone()
+}
+
+fn packages() -> [(&'static str, PathBuf); 4] {
     [
         ("hestia:kernel", root().join("sdk/wit/kernel")),
         ("hestia:game", root().join("kernel/src/api/game/wit")),
         ("hestia:probe", root().join("kernel/src/api/probe/wit")),
+        (
+            "hestia:instances",
+            root().join("kernel/src/api/instances/wit"),
+        ),
     ]
 }
 

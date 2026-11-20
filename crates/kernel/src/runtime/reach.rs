@@ -10,6 +10,8 @@ pub(super) struct Reach {
     pub policy: Policy,
     pub programs: Vec<Program>,
     pub endpoints: Vec<String>,
+    /// The `jvm` settings each permission was granted.
+    pub jvm: Vec<(String, Vec<String>)>,
     /// The permissions the plugin holds, which `permissions.granted` answers from.
     pub granted: Vec<String>,
     pub entries: Entries,
@@ -22,6 +24,7 @@ impl Default for Reach {
             policy: Policy::new(nothing),
             programs: Vec::new(),
             endpoints: Vec::new(),
+            jvm: Vec::new(),
             granted: Vec::new(),
             entries: Entries::default(),
         }
@@ -55,6 +58,9 @@ impl Reach {
                     reach.programs = scope.programs.clone();
                 }
                 ("ipc:connect", ScopeKind::Endpoints) => reach.endpoints = scope.values.clone(),
+                (permission, ScopeKind::Jvm) => reach
+                    .jvm
+                    .push((permission.to_owned(), scope.values.clone())),
                 _ => {}
             }
         }

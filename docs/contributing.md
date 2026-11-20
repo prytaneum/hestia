@@ -421,8 +421,8 @@ split into one interface per permission.
 - Register the export's type check in `check_exports()` so a wrong signature fails the load, not each call.
 
 `api/probe/events.rs` and `exports.rs` are the working examples, driven by `tests/events.rs`; `api/game/exports.rs` is a
-provider that production uses. Topics and hooks (`registry/events.rs`) and the probe package are compiled only with the
-`probe` feature, because no production package defines one yet.
+provider that production uses. `api/instances/` is a production package with a hook and topics. The probe package is compiled only with the `probe`
+feature.
 
 ---
 

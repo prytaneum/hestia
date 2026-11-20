@@ -67,8 +67,8 @@ that imports `ipc` without the permission fails to load, and `ipc:connect` canno
 
 ## JVM settings: the `jvm` scope
 
-The `jvm` scope is for the launch-hook permissions of `hestia:servers` and `hestia:instances`, which are not published
-yet; no permission takes it today. It lists the JVM flags and `-D<key>` system properties a hook may adjust, written by
+The `jvm` scope is for the launch-hook permissions of `hestia:servers` and `hestia:instances` (`instances:patch`; the
+servers one is not published yet). It lists the JVM flags and `-D<key>` system properties a hook may adjust, written by
 name. A name must be on Hestia's allowlist, matched exactly, and a hook may set it only to a value its rule allows. A
 hook never chooses the garbage collector, loads code, runs a command or writes a file. Anything else is refused at
 install. The prompt lists the settings and an update that adds one asks again. Server settings are changed through

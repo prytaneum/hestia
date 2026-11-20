@@ -218,8 +218,8 @@ was granted.
 
 ### Topics and hooks
 
-Behind the `probe` feature a package also defines **topics** and **hooks**, export interfaces the emitting plugin calls;
-like the rest of the plumbing above, no production package uses them yet. The table maps an exported interface to a
+A package also defines **topics** and **hooks**, export interfaces the emitting plugin calls (`hestia:instances` has
+`before-launch` and the `on-instance-*` events). The table maps an exported interface to a
 permission like an imported one, so exporting a topic needs its read permission (and appears in the grant); a topic
 whose permission depends on its payload is split into one interface per permission. An exported `hestia:` package other
 than the kernel's is a requirement on its built-in exactly like an import: an install is refused without it, and

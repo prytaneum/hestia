@@ -1,0 +1,57 @@
+use proto::plugin::{ScopeKind, Tier};
+
+use crate::grant::{Permission, Table};
+
+pub const PACKAGE: &str = "hestia:instances";
+pub const VERSION: &str = "0.1.0";
+
+pub const READ: &str = "instances:read";
+pub const MANAGE: &str = "instances:manage";
+pub const LAUNCH: &str = "instances:launch";
+pub const PATCH: &str = "instances:patch";
+
+/// `hestia:instances`. Managing removes instances and moves them between game
+/// versions, so it is unrestricted. The launch hook changes what the game runs
+/// with, so it has a permission of its own, narrowed by the `jvm` scope; a
+/// wrapper program additionally needs `process:spawn`.
+pub fn table() -> Table {
+    Table::new(
+        vec![
+            ("hestia:instances/types", None),
+            ("hestia:instances/instance-read", Some(READ)),
+            ("hestia:instances/instance-manage", Some(MANAGE)),
+            ("hestia:instances/instance-launch", Some(LAUNCH)),
+            ("hestia:instances/before-launch", Some(PATCH)),
+            ("hestia:instances/on-instance-launched", Some(READ)),
+            ("hestia:instances/on-instance-exited", Some(READ)),
+            ("hestia:instances/on-instance-changed", Some(READ)),
+        ],
+        vec![
+            Permission {
+                name: READ,
+                tier: Tier::Sandboxed,
+                scope: Some(ScopeKind::Entries),
+                prompt: "See the instances you choose, their worlds and what happens to them",
+            },
+            Permission {
+                name: MANAGE,
+                tier: Tier::Unrestricted,
+                scope: Some(ScopeKind::Entries),
+                prompt: "Create, change, move between game versions and remove the instances you choose",
+            },
+            Permission {
+                name: LAUNCH,
+                tier: Tier::Sandboxed,
+                scope: Some(ScopeKind::Entries),
+                prompt: "Launch and stop the instances you choose",
+            },
+            Permission {
+                name: PATCH,
+                tier: Tier::Sandboxed,
+                scope: Some(ScopeKind::Jvm),
+                prompt: "Adjust the JVM settings listed for each launch of any instance, or stop a launch",
+            },
+        ],
+    )
+    .versioned(PACKAGE, VERSION)
+}

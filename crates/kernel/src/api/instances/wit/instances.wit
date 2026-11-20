@@ -1,0 +1,155 @@
+package hestia:instances@0.1.0;
+
+/// The vocabulary the interfaces below share. It owns no function, so it asks
+/// for nothing.
+interface types {
+    record instance {
+        /// The stable id; every other call takes it, or the name.
+        id: string,
+        name: string,
+        flavor: string,
+        game-version: string,
+        loader-version: option<string>,
+        java-major: s32,
+        last-played-unix: option<s64>,
+        playtime-seconds: s64,
+    }
+
+    record world-info {
+        folder: string,
+        name: string,
+        version: string,
+        last-played-unix: option<s64>,
+        size-bytes: u64,
+    }
+
+    /// One row of the instance's multiplayer list; its icon is not carried.
+    record server-entry {
+        name: string,
+        address: string,
+        accept-textures: bool,
+    }
+
+    record screenshot {
+        file: string,
+        taken-unix: s64,
+        bytes: u64,
+    }
+
+    record session {
+        process-id: string,
+        pid: u32,
+    }
+
+    /// A JVM flag or `-D` property. `name` is the manifest's entry (`-Xmx`,
+    /// `-XX:MaxGCPauseMillis`, `-Dfile.encoding`); `value` is absent for a flag.
+    record jvm-setting {
+        name: string,
+        value: option<string>,
+    }
+
+    /// What a launch hook changes for this launch only. `wrapper` is the path of
+    /// a program the plugin was granted under `process:spawn`: the game's command
+    /// runs through it, after the arguments the grant lists.
+    record adjustment {
+        jvm: list<jvm-setting>,
+        wrapper: option<string>,
+    }
+
+    variant verdict {
+        proceed(adjustment),
+        veto(string),
+    }
+}
+
+/// Permission `instances:read`, scoped to the entries the user chose.
+interface instance-read {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{instance, world-info, server-entry, screenshot};
+
+    /// Only the instances in scope.
+    %list: func() -> result<list<instance>, plugin-error>;
+    info: func(instance: string) -> result<instance, plugin-error>;
+    worlds: func(instance: string) -> result<list<world-info>, plugin-error>;
+    servers: func(instance: string) -> result<list<server-entry>, plugin-error>;
+    screenshots: func(instance: string) -> result<list<screenshot>, plugin-error>;
+}
+
+/// Permission `instances:manage`, unrestricted: it removes instances and moves
+/// them between game versions.
+interface instance-manage {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{instance};
+
+    /// The instance made joins the plugin's scope.
+    create: func(name: string, flavor: string, version: string, loader-version: option<string>) -> result<instance, plugin-error>;
+    /// Answers the new id, which is re-derived from the name.
+    rename: func(instance: string, name: string) -> result<string, plugin-error>;
+    remove: func(instance: string) -> result<_, plugin-error>;
+    config-get: func(instance: string, key: string) -> result<string, plugin-error>;
+    config-set: func(instance: string, key: string, value: string) -> result<_, plugin-error>;
+    /// Waits for the job; a downgrade is refused unless `allow-downgrade`.
+    update: func(instance: string, version: string, loader-version: option<string>, allow-downgrade: bool) -> result<instance, plugin-error>;
+}
+
+/// Permission `instances:launch`, scoped to the entries the user chose.
+interface instance-launch {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{session};
+
+    /// Waits for the launch job; the session is running when it answers.
+    launch: func(instance: string, account: option<string>, new-session: bool) -> result<session, plugin-error>;
+    /// One session, or all of them.
+    stop: func(instance: string, session: option<string>) -> result<_, plugin-error>;
+}
+
+/// Permission `instances:patch`, with the `jvm` scope: the settings the manifest
+/// lists, each on Hestia's allowlist and inside its value rule. A wrapper
+/// program also needs `process:spawn`. A hook that asks for more is skipped,
+/// whole. Runs for every launch.
+interface before-launch {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{verdict};
+
+    /// `instance` is the stable id.
+    check: func(instance: string) -> result<verdict, plugin-error>;
+}
+
+/// Needs `instances:read`. Delivered only for instances in the plugin's scope.
+interface on-instance-launched {
+    record launched { instance: string, session: string }
+    handle: func(event: launched);
+}
+
+/// Needs `instances:read`. Delivered only for instances in the plugin's scope.
+interface on-instance-exited {
+    record exited { instance: string, session: string, played-seconds: s64 }
+    handle: func(event: exited);
+}
+
+/// Needs `instances:read`. Delivered only for instances in the plugin's scope.
+interface on-instance-changed {
+    record changed { instance: string }
+    handle: func(event: changed);
+}
+
+world host {
+    import instance-read;
+    import instance-manage;
+    import instance-launch;
+}
+
+/// The extension points of a plugin that listens, apart from `host` so a guest
+/// that only uses the package need not implement them.
+world listener {
+    export before-launch;
+    export on-instance-launched;
+    export on-instance-exited;
+    export on-instance-changed;
+}
+
+/// What the sandbox knows of the package.
+world full {
+    include host;
+    include listener;
+}

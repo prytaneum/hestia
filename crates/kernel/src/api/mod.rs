@@ -14,6 +14,7 @@ mod calls;
 mod chain;
 mod error;
 pub mod game;
+pub mod instances;
 mod link;
 #[cfg(feature = "probe")]
 pub mod probe;
@@ -29,6 +30,7 @@ use crate::runtime::{SandboxError, State};
 /// Links the adapter of every package this kernel carries.
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
     game::link(linker)?;
+    instances::link(linker)?;
     #[cfg(feature = "probe")]
     probe::link(linker)?;
     Ok(())
@@ -41,6 +43,7 @@ pub(crate) fn check_exports(
     pre: &InstancePre<State>,
 ) -> Result<(), SandboxError> {
     game::check_exports(component, pre)?;
+    instances::check_exports(component, pre)?;
     #[cfg(feature = "probe")]
     probe::check_exports(component, pre)?;
     Ok(())
