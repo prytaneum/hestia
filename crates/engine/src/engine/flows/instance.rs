@@ -195,8 +195,11 @@ impl Engine {
         let (account, mut warnings) = self.launch_account(account, offline).await?;
         // Only the first session reconciles: another one has the mirror in use,
         // so the pool must not move under it.
+        let mut content_changed = false;
         if reconcile && auto_update {
-            warnings.extend(self.auto_update_for_launch(&record.id, on_progress).await?);
+            let (changed, updated) = self.auto_update_for_launch(&record.id, on_progress).await?;
+            content_changed = changed;
+            warnings.extend(updated);
         }
 
         materialize::validate_filename(&record.profile.game_version)?;
@@ -388,6 +391,7 @@ impl Engine {
             plan,
             log_file,
             warnings,
+            content_changed,
         })
     }
 
@@ -509,4 +513,5 @@ pub struct PreparedLaunch {
     pub plan: LaunchPlan,
     pub log_file: PathBuf,
     pub warnings: Vec<WarningInfo>,
+    pub content_changed: bool,
 }

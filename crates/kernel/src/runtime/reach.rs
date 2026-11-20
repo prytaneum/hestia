@@ -10,7 +10,6 @@ pub(super) struct Reach {
     pub policy: Policy,
     pub programs: Vec<Program>,
     pub endpoints: Vec<String>,
-    /// The `jvm` settings each permission was granted.
     pub jvm: Vec<(String, Vec<String>)>,
     /// The permissions the plugin holds, which `permissions.granted` answers from.
     pub granted: Vec<String>,

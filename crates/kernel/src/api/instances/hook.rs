@@ -17,12 +17,10 @@ use proto::plugin::Program;
 
 pub const BEFORE_LAUNCH: &str = "hestia:instances/before-launch@0.1.0";
 
-/// The longest veto reason kept; the plugin's own text has no limit.
 const REASON_MAX: usize = 200;
 
-/// A granted program marked `wrapper` that the game's command runs through, as
-/// the grant lists it. `program` is the file that was hashed, held: start the
-/// game through [`HeldProgram::exec`] while it lives, never by `path`.
+/// Run `program`, the hashed file held, never `path`: the outermost through
+/// [`HeldProgram::exec`], inner ones named by [`HeldProgram::argv`].
 #[derive(Debug)]
 pub struct Wrapper {
     pub path: String,
@@ -30,27 +28,25 @@ pub struct Wrapper {
     pub program: HeldProgram,
 }
 
-/// The plugin that stopped a launch, with its reason as the user sees it:
-/// at most [`REASON_MAX`] characters, none of them control characters.
+/// `reason` is capped and has no control characters.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Vetoed {
     pub plugin: String,
     pub reason: String,
 }
 
-/// What the plugins that hook `before-launch` came to: JVM arguments rendered
-/// for the command line, the one wrapper the game runs through, and who vetoed.
+/// `wrappers` are in plugin-id order, the first outermost.
 #[derive(Debug, Default)]
 pub struct Hooked {
     pub jvm: Vec<String>,
-    pub wrapper: Option<Wrapper>,
+    pub wrappers: Vec<Wrapper>,
     pub vetoed: Option<Vetoed>,
 }
 
 #[derive(Default)]
 struct Folding {
     jvm: Vec<String>,
-    wrapper: Option<Wrapper>,
+    wrappers: Vec<Wrapper>,
     veto: Option<String>,
 }
 
@@ -65,7 +61,6 @@ impl BeforeLaunch {
     }
 }
 
-/// What the plugin was granted, copied out of its store so the checks can wait.
 struct Granted {
     plugin: String,
     jvm: Vec<String>,
@@ -73,10 +68,6 @@ struct Granted {
     log: PluginLog,
 }
 
-/// Every setting is checked against the plugin's `jvm` grant and Hestia's rule
-/// for it (one per name), and the wrapper against its `process:spawn` grant,
-/// its `wrapper` mark and its pin, before any of it is taken: a plugin that asks
-/// for one thing too many gets nothing.
 async fn accepted(
     granted: Granted,
     adjustment: &Adjustment,
@@ -163,13 +154,7 @@ impl Extension for BeforeLaunch {
                         Ok((jvm, wrapper)) => {
                             let mut folding = self.folding();
                             folding.jvm.extend(jvm);
-                            match (&folding.wrapper, wrapper) {
-                                (None, Some(wrapper)) => folding.wrapper = Some(wrapper),
-                                (Some(_), Some(_)) => {
-                                    tracing::warn!("a second launch wrapper was dropped; the game runs through one")
-                                }
-                                _ => {}
-                            }
+                            folding.wrappers.extend(wrapper);
                         }
                         Err(error) => return Ok(Err(error)),
                     }
@@ -193,23 +178,25 @@ impl Hook for BeforeLaunch {
 }
 
 impl Plugins {
-    /// Runs `before-launch` over the plugins that export it, in id order, for a
-    /// launch of the instance with this stable id. `chain` is the plugins that
-    /// led to the launch: one already in it is skipped at once, not left to
-    /// wait on its own busy store.
+    /// `instance` is a stable id. A plugin already in `chain` is skipped at
+    /// once rather than left waiting on its own busy store.
     pub async fn before_launch(&self, instance: &str, chain: &Chain) -> Hooked {
         let hook = BeforeLaunch {
             instance: instance.to_owned(),
             folding: Mutex::default(),
         };
         let plugin = self.fold(&hook, chain).await;
-        let Folding { jvm, wrapper, veto } = hook
+        let Folding {
+            jvm,
+            wrappers,
+            veto,
+        } = hook
             .folding
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner);
         Hooked {
             jvm,
-            wrapper,
+            wrappers,
             vetoed: plugin
                 .zip(veto)
                 .map(|(plugin, reason)| Vetoed { plugin, reason }),

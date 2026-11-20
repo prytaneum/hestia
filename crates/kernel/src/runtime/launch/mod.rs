@@ -22,7 +22,6 @@ use std::path::Path;
 
 use tokio::process::Command;
 
-/// A program read and hashed, held so that what runs is what was hashed.
 pub struct Program {
     held: platform::Held,
     path: String,
@@ -51,11 +50,19 @@ impl Program {
         self.held.command(&self.path, data)
     }
 
-    /// The command that runs the verified program as it is, with the
-    /// environment it is given: for the one process, the game's, that cannot
-    /// run on an empty one. Keep `self` alive until the process has started.
+    /// The verified program with the caller's environment, not the plugin's
+    /// empty one. Keep `self` alive until the process has started.
     pub fn exec(&self) -> Command {
         self.held.bare(&self.path)
+    }
+
+    /// How an argument of a process `inherit` was applied to names this file.
+    pub fn argv(&self) -> String {
+        self.held.argv(&self.path)
+    }
+
+    pub fn inherit(&self, command: &mut Command) {
+        self.held.inherit(command);
     }
 }
 
@@ -82,5 +89,27 @@ mod tests {
         let output = program.command(dir.path()).output().await.unwrap();
         assert_eq!(output.stdout, b"original\n");
         assert!(Program::verify(path, &"0".repeat(64)).unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_program_an_outer_one_runs_is_the_held_file_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let held = |name: &str, body: &str| {
+            let file = dir.path().join(name);
+            std::fs::write(&file, body).unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let program = Program::verify(file.to_str().unwrap(), &digest(&file).unwrap())
+                .unwrap()
+                .expect("the digest matches");
+            (file, program)
+        };
+        let (_, outer) = held("outer", "#!/bin/sh\nexec \"$@\"\n");
+        let (inner_file, inner) = held("inner", "#!/bin/sh\necho original\n");
+        std::fs::write(&inner_file, "#!/bin/sh\necho swapped\n").unwrap();
+
+        let mut command = outer.exec();
+        inner.inherit(&mut command);
+        let output = command.arg(inner.argv()).output().await.unwrap();
+        assert_eq!(output.stdout, b"original\n");
     }
 }

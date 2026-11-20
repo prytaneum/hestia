@@ -33,4 +33,10 @@ impl Held {
     pub fn bare(&self, path: &str) -> Command {
         Command::new(path)
     }
+
+    pub fn argv(&self, path: &str) -> String {
+        path.to_owned()
+    }
+
+    pub fn inherit(&self, _command: &mut Command) {}
 }

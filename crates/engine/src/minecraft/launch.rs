@@ -25,26 +25,21 @@ pub struct LaunchPlan {
 }
 
 impl LaunchPlan {
-    /// Runs the command through `wrapper`, which takes its own arguments, then
-    /// the command it wraps.
-    pub fn wrap(&mut self, wrapper: Option<Wrapper>) {
-        let Some(wrapper) = wrapper else { return };
-        let inner = std::mem::replace(&mut self.program, wrapper.program);
-        let mut args = wrapper.args;
-        args.push(inner.to_string_lossy().into_owned());
-        args.append(&mut self.args);
-        self.args = args;
+    /// Runs the command through `wrappers`, the first outermost.
+    pub fn wrap(&mut self, wrappers: Vec<Wrapper>) {
+        for wrapper in wrappers.into_iter().rev() {
+            let inner = std::mem::replace(&mut self.program, wrapper.program);
+            let mut args = wrapper.args;
+            args.push(inner.to_string_lossy().into_owned());
+            args.append(&mut self.args);
+            self.args = args;
+        }
     }
 
-    /// Applies what a launch hook asked for. The kernel has checked each setting
-    /// against the hook's grant and Hestia's allowlist; the heap is checked again
-    /// here, where this machine's memory is known and the entry's own flags are
-    /// in the command: a hook whose arguments leave it past the installed memory
-    /// or with `-Xms` above `-Xmx` loses its arguments, as the entry's own
-    /// `memory` setting is refused for the same. The arguments of every hook
-    /// arrive as one list, so they are kept or dropped together, whichever
-    /// plugin's flag broke the heap.
-    pub fn adjust(&mut self, main_class: &str, jvm: Vec<String>, wrapper: Option<Wrapper>) {
+    /// Applies a launch hook's JVM arguments and wrappers. The heap is checked
+    /// here, where the machine's memory is known; the hooks' arguments are one
+    /// list, so one that breaks it drops them all.
+    pub fn adjust(&mut self, main_class: &str, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
         if !jvm.is_empty() {
             let kept = self.args.clone();
             self.extend(main_class, jvm, Vec::new());
@@ -54,7 +49,7 @@ impl LaunchPlan {
                 self.args = kept;
             }
         }
-        self.wrap(wrapper);
+        self.wrap(wrappers);
     }
 
     /// Adds `jvm` ahead of every other JVM option, and `game` at the end. The
@@ -71,7 +66,6 @@ impl LaunchPlan {
     }
 }
 
-/// A program a launch is run through, with the arguments it was granted.
 pub struct Wrapper {
     pub program: PathBuf,
     pub args: Vec<String>,
@@ -378,12 +372,18 @@ mod tests {
             cwd: PathBuf::new(),
             env: Vec::new(),
         };
-        plan.wrap(Some(Wrapper {
-            program: PathBuf::from("mangohud"),
-            args: vec!["--dlsym".into()],
-        }));
-        assert_eq!(plan.program, PathBuf::from("mangohud"));
-        assert_eq!(plan.args, ["--dlsym", "java", "-jar"]);
+        plan.wrap(vec![
+            Wrapper {
+                program: PathBuf::from("gamemoderun"),
+                args: Vec::new(),
+            },
+            Wrapper {
+                program: PathBuf::from("mangohud"),
+                args: vec!["--dlsym".into()],
+            },
+        ]);
+        assert_eq!(plan.program, PathBuf::from("gamemoderun"));
+        assert_eq!(plan.args, ["mangohud", "--dlsym", "java", "-jar"]);
     }
 
     #[test]
@@ -395,10 +395,10 @@ mod tests {
             env: Vec::new(),
         };
         let wrapper = || {
-            Some(Wrapper {
+            vec![Wrapper {
                 program: PathBuf::from("wrap"),
                 args: Vec::new(),
-            })
+            }]
         };
 
         let mut accepted = plan();

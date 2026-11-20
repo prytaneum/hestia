@@ -26,8 +26,6 @@ enum Occurred {
     Changed,
 }
 
-/// Something that happened to one instance, which only a plugin whose `entries`
-/// scope holds it hears.
 struct Event {
     instance: [String; 1],
     occurred: Occurred,
@@ -101,8 +99,7 @@ impl Plugins {
         }));
     }
 
-    /// Tells the plugins that hear `on-instance-launched`, and have the instance
-    /// (a stable id) in scope, that `session` of it started.
+    /// `instance` is a stable id; only plugins with it in scope hear the event.
     pub fn instance_launched(self: &Arc<Self>, instance: &str, session: &str) {
         self.instance_event(
             instance,
@@ -112,7 +109,6 @@ impl Plugins {
         );
     }
 
-    /// Tells them that `session` ended after `played_seconds`.
     pub fn instance_exited(self: &Arc<Self>, instance: &str, session: &str, played_seconds: i64) {
         self.instance_event(
             instance,
@@ -123,7 +119,6 @@ impl Plugins {
         );
     }
 
-    /// Tells them that the instance's record or settings changed.
     pub fn instance_changed(self: &Arc<Self>, instance: &str) {
         self.instance_event(instance, Occurred::Changed);
     }

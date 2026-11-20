@@ -95,11 +95,12 @@ pub async fn start_server(
 
 pub fn start_error(what: &str, error: StartError) -> ErrorInfo {
     match error {
-        StartError::EmptyProgram | StartError::InvalidId(_) | StartError::ReservedId(_) => {
-            ErrorInfo::Internal {
-                detail: "invalid launch plan".into(),
-            }
-        }
+        StartError::EmptyProgram
+        | StartError::InvalidId(_)
+        | StartError::ReservedId(_)
+        | StartError::HeldWithStdin => ErrorInfo::Internal {
+            detail: "invalid launch plan".into(),
+        },
         StartError::Spawn { .. } => ErrorInfo::Internal {
             detail: format!("cannot spawn the {what}: {error}"),
         },

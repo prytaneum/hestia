@@ -179,7 +179,6 @@ pub struct Jobs {
     running: Registry,
     pub(super) claims: Claims,
     pub(super) processes: Arc<ProcessSupervisor>,
-    /// Hears what the jobs change, and runs the hooks a launch asks for.
     pub(super) plugins: Arc<kernel::Plugins>,
     /// Session ids reserved between seq allocation and the supervisor accepting
     /// them, so two concurrent launches of one instance can't collide on a seq.

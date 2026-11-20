@@ -202,12 +202,13 @@ impl Engine {
         &self,
         instance: &str,
         on_progress: OnProgress<'_>,
-    ) -> Result<Vec<WarningInfo>> {
+    ) -> Result<(bool, Vec<WarningInfo>)> {
         match self
             .auto_update_entry(EntryRef::Instance(instance), on_progress)
             .await
         {
             Ok(done) => {
+                let changed = !done.items.is_empty();
                 let mut warnings = done.warnings;
                 if !done.failures.is_empty() {
                     warnings.push(WarningInfo::ContentNotUpdated {
@@ -215,12 +216,12 @@ impl Engine {
                         files: done.failures.into_iter().map(|f| f.title).collect(),
                     });
                 }
-                Ok(warnings)
+                Ok((changed, warnings))
             }
             Err(e) if crate::is_cancelled(&e) => Err(e),
             Err(e) => {
                 tracing::warn!(instance, error = %format!("{e:#}"), "auto-update failed; launching as installed");
-                Ok(Vec::new())
+                Ok((false, Vec::new()))
             }
         }
     }

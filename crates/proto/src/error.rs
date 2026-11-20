@@ -751,10 +751,8 @@ pub enum ErrorInfo {
     PluginBusy {
         plugin: String,
     },
-    /// A plugin's hook stopped what was about to happen (a server start, an
-    /// instance launch, a content install). `hook` names it as the plugin's
-    /// package does; `reason` is the plugin's own text, capped and free of
-    /// control characters before it reaches here.
+    /// A plugin's hook stopped a server start, instance launch or content
+    /// install. `reason` is the plugin's own text, capped.
     HookVetoed {
         plugin: String,
         hook: String,

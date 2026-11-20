@@ -6,7 +6,6 @@
  */
 export type Program = { path: string, args: Array<string>, sha256: string, 
 /**
- * The program may run a game launch through itself (`instances:patch`),
- * and so sees the session's account token.
+ * May run the game through itself, and so sees the session's account token.
  */
 wrapper: boolean, };

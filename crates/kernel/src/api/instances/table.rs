@@ -10,10 +10,8 @@ pub(super) const MANAGE: &str = "instances:manage";
 pub(super) const LAUNCH: &str = "instances:launch";
 pub(super) const PATCH: &str = "instances:patch";
 
-/// `hestia:instances`. Managing removes instances and moves them between game
-/// versions, so it is unrestricted. The launch hook changes what the game runs
-/// with, so it has a permission of its own, narrowed by the `jvm` scope; a
-/// wrapper program additionally needs `process:spawn`.
+/// `hestia:instances`. Managing is unrestricted; a wrapper program also needs
+/// `process:spawn`.
 pub fn table() -> Table {
     Table::new(
         vec![

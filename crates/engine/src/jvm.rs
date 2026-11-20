@@ -166,9 +166,6 @@ fn promote(digits: &str, unit: char) -> String {
     format!("{amount}{}", LADDER.get(at).copied().unwrap_or(unit))
 }
 
-/// Whether the heap a JVM section ends up with fits this machine: the last
-/// `-Xmx` and `-Xms` win, each within the installed memory, with `-Xms` at or
-/// below `-Xmx`. A size written some other way is the JVM's to judge.
 pub(crate) fn heap_fits(args: &[String]) -> bool {
     heap_fits_within(args, crate::host::total_memory())
 }

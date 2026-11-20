@@ -795,3 +795,131 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
         "developer mode off stops what it was running: {stopped}"
     );
 }
+
+#[tokio::test]
+async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_export_or_a_removed_one(
+) {
+    use client::proto::plugin::{Choice, EntryScope};
+    use client::proto::profile::InstanceProfile;
+    use client::proto::transfer::ExportFormat;
+
+    let home = temp_home();
+    let (ex, other) = {
+        let engine = engine::Engine::new(Some(home.path()));
+        let create = |name| {
+            engine
+                .instances()
+                .create(
+                    name,
+                    InstanceProfile {
+                        flavor: "vanilla".into(),
+                        game_version: "1.21".into(),
+                        ..InstanceProfile::default()
+                    },
+                )
+                .unwrap()
+                .id
+        };
+        (create("ex"), create("other"))
+    };
+    let uuid = "00000000000000000000000000000001";
+    std::fs::write(
+        home.path().join("accounts.json"),
+        serde_json::json!({
+            "accounts": [{
+                "uuid": uuid,
+                "name": "player",
+                "refreshToken": "fixture-refresh",
+                "accessToken": "fixture-access",
+                "expiresAt": common::now_unix() + 86_400,
+                "needsReauth": false,
+            }],
+            "defaultUuid": uuid,
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    set_developer(&client, true).await;
+
+    let package = daemon.home.join("pkg-ann");
+    std::fs::create_dir_all(&package).unwrap();
+    std::fs::write(
+        package.join("plugin.toml"),
+        "id = \"ann\"\nname = \"ann\"\nversion = \"0.1.0\"\n[permissions.\"instances:patch\"]\njvm = [\"-Xmx\"]\n",
+    )
+    .unwrap();
+    std::fs::copy(
+        fixture::service_guest("launch"),
+        package.join("plugin.wasm"),
+    )
+    .unwrap();
+    let path = package.to_string_lossy().into_owned();
+    let inspection = client.plugin().inspect(&path).await.expect("inspect");
+    let everything = Choice {
+        entries: EntryScope {
+            all: true,
+            ids: Vec::new(),
+        },
+        ..Choice::default()
+    };
+    client
+        .plugin()
+        .install(&path, &inspection.approval_digest, everything)
+        .await
+        .expect("install");
+    let noted = kernel::sandbox_root(&daemon.home)
+        .join("ann")
+        .join("changed");
+    let instance = |id: &str| EntryTarget::new(EntryKind::Instance, id);
+
+    client
+        .entry()
+        .rename(&instance(&ex), "ex renamed")
+        .await
+        .unwrap();
+    let out = daemon.home.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let exported = client
+        .transfer()
+        .export(
+            &other,
+            ExportFormat::Hestia,
+            out.to_str().unwrap(),
+            Vec::new(),
+            |_| {},
+        )
+        .await
+        .unwrap();
+    let imported = client
+        .transfer()
+        .import(&exported.path, "imported", |_| {})
+        .await
+        .unwrap()
+        .instance
+        .id;
+    client.entry().remove(&instance(&ex)).await.unwrap();
+    client
+        .entry()
+        .rename(&instance(&other), "other renamed")
+        .await
+        .unwrap();
+
+    let mut heard = Vec::new();
+    for _ in 0..200 {
+        heard = std::fs::read_to_string(&noted)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        if heard.len() >= 3 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        heard,
+        [ex, imported, other],
+        "an edit and an import are heard; an export and a removal are not"
+    );
+}

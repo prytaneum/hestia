@@ -20,7 +20,6 @@ impl Changed {
         self.0.lock().unwrap().keys().cloned().collect()
     }
 
-    /// The stable ids of the instances among them.
     pub fn instances(&self) -> Vec<String> {
         let resolved = self.0.lock().unwrap();
         resolved

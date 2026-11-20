@@ -62,8 +62,6 @@ pub struct Claim {
 }
 
 impl Claim {
-    /// Whether the work holding this claim rewrites the entry's record, settings
-    /// or files, so its settling is a change of the entry.
     pub fn rewrites(&self) -> bool {
         matches!(
             self.kind,

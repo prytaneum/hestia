@@ -49,4 +49,11 @@ impl Held {
     pub fn bare(&self, path: &str) -> Command {
         Command::new(path)
     }
+
+    // The handle held open stops the file being replaced, so its path names the verified file.
+    pub fn argv(&self, path: &str) -> String {
+        path.to_owned()
+    }
+
+    pub fn inherit(&self, _command: &mut Command) {}
 }

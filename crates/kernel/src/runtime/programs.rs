@@ -15,8 +15,6 @@ const OUTPUT_BYTES: u64 = 1024 * 1024;
 /// that left its group (`setsid`) may hold the pipes open for good.
 const DRAIN: Duration = Duration::from_millis(250);
 
-/// `granted`, held, when the file is still the one the user approved. A refusal
-/// is logged here; the caller answers it.
 pub(crate) async fn verified(plugin: &str, granted: &proto::plugin::Program) -> Option<Program> {
     let (file, pinned) = (granted.path.clone(), granted.sha256.clone());
     let held = tokio::task::spawn_blocking(move || Program::verify(&file, &pinned)).await;

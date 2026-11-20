@@ -186,8 +186,7 @@ fn quoted(token: &str) -> String {
 }
 
 /// Everything a scope lets through, so that approving it is informed: a host
-/// that may serve unchecked files says so, a program shows its arguments, and one that may wrap the game
-/// says what it then sees.
+/// that may serve unchecked files says so, a program shows its arguments.
 fn scope_text(scope: &PermissionScope) -> String {
     let hosts = scope.values.iter().map(|value| {
         match scope

@@ -7,14 +7,20 @@ use std::path::Path;
 use std::sync::Arc;
 
 use kernel::instances::{Hooked, Vetoed};
-use kernel::{Chain, Plugins, Sandbox};
+use kernel::{Chain, HostCalls, Plugins, Reply, Sandbox, Settled};
+use proto::error::{EntryTarget, ErrorInfo};
 use proto::plugin::{Choice, EntryScope, PluginState};
+use serde_json::{json, Value};
 
 #[allow(dead_code)]
 mod fixture;
 use fixture::{scratch, service_guest, Files, Instances};
 
 fn plugins(home: &Path) -> Arc<Plugins> {
+    plugins_over(home, None)
+}
+
+fn plugins_over(home: &Path, calls: Option<Arc<dyn HostCalls>>) -> Arc<Plugins> {
     let sandbox = Sandbox::new(
         scratch().join("plugin-cache"),
         &scratch().join("plugin-cache.key"),
@@ -22,6 +28,9 @@ fn plugins(home: &Path) -> Arc<Plugins> {
     )
     .expect("sandbox")
     .with_services(Arc::new(Files(home.to_owned())));
+    if let Some(calls) = calls {
+        sandbox.set_calls(calls);
+    }
     Arc::new(
         Plugins::new(home, vec![Arc::new(Instances)], Some(Arc::new(sandbox)))
             .unwrap()
@@ -164,22 +173,63 @@ async fn a_wrapper_needs_process_spawn_its_wrapper_mark_and_the_program_that_was
         EntryScope::default(),
     )
     .await;
-    let wrapper = plugins.before_launch("wrap", &chain).await.wrapper;
-    let wrapper = wrapper.expect("ann holds no process:spawn and cyd's is no wrapper; bob's is");
+    let wrapped = |hooked: Hooked| {
+        hooked
+            .wrappers
+            .into_iter()
+            .map(|wrapper| (wrapper.path, wrapper.args))
+            .collect::<Vec<_>>()
+    };
+    let bobs = (
+        tool.to_str().unwrap().to_owned(),
+        vec!["--wrapped".to_owned()],
+    );
     assert_eq!(
-        (wrapper.path.as_str(), wrapper.args.as_slice()),
-        (tool.to_str().unwrap(), ["--wrapped".to_owned()].as_slice())
+        wrapped(plugins.before_launch("wrap", &chain).await),
+        std::slice::from_ref(&bobs),
+        "ann holds no process:spawn and cyd's is no wrapper; bob's is"
+    );
+
+    let second = apart.path().join(if cfg!(windows) {
+        "second.exe"
+    } else {
+        "second"
+    });
+    std::fs::write(&second, b"v1").unwrap();
+    std::fs::write(
+        data(home.path(), "dee").join("wrapper"),
+        second.to_str().unwrap(),
+    )
+    .unwrap();
+    let dees = format!(
+        "{PATCH}[permissions.\"process:spawn\"]\nprograms = [{{ path = '{}', args = [], wrapper = true }}]\n",
+        second.display()
+    );
+    install_guest(
+        &plugins,
+        home.path(),
+        ("dee", "wrapper"),
+        &dees,
+        EntryScope::default(),
+    )
+    .await;
+    let dees = (second.to_str().unwrap().to_owned(), Vec::<String>::new());
+    assert_eq!(
+        wrapped(plugins.before_launch("wrap", &chain).await),
+        [bobs, dees.clone()],
+        "every wrapper is taken, in plugin-id order"
     );
 
     std::fs::write(&tool, b"v2").unwrap();
-    assert!(
-        unchanged(&plugins.before_launch("wrap", &chain).await),
+    assert_eq!(
+        wrapped(plugins.before_launch("wrap", &chain).await),
+        [dees],
         "a program that is not the one approved is not taken"
     );
 }
 
 fn unchanged(hooked: &Hooked) -> bool {
-    hooked.jvm.is_empty() && hooked.wrapper.is_none() && hooked.vetoed.is_none()
+    hooked.jvm.is_empty() && hooked.wrappers.is_empty() && hooked.vetoed.is_none()
 }
 
 #[tokio::test]
@@ -208,4 +258,117 @@ async fn an_instance_event_reaches_only_the_plugins_that_have_it_in_scope() {
     assert_eq!(heard("ann", "changed"), ["x"]);
     assert_eq!(heard("bob", "changed"), ["x"]);
     assert!(heard("cyd", "changed").is_empty());
+}
+
+#[derive(Default)]
+struct Scoping {
+    plugins: std::sync::OnceLock<Arc<Plugins>>,
+}
+
+impl Scoping {
+    fn ids(touched: &[EntryTarget]) -> Vec<String> {
+        touched
+            .iter()
+            .map(|target| match target.entry.as_str() {
+                "ex" => "x".to_owned(),
+                "why" => "y".to_owned(),
+                other => other.to_owned(),
+            })
+            .collect()
+    }
+}
+
+impl HostCalls for Scoping {
+    fn call<'a>(
+        &'a self,
+        chain: &'a Chain,
+        channel: &'static str,
+        _: Value,
+        touched: &'a [EntryTarget],
+    ) -> Reply<'a> {
+        Box::pin(async move {
+            let ids = Scoping::ids(touched);
+            kernel::entries::guard(self.plugins.get().unwrap(), chain, channel, &ids)?;
+            match channel {
+                "instance.list" => Ok(json!([
+                    { "id": "x", "name": "ex" },
+                    { "id": "y", "name": "why" }
+                ])),
+                "instance.info" => Ok(json!({ "id": ids[0] })),
+                "instance.create" => Ok(json!({ "id": "z", "name": "zed" })),
+                other => Err(ErrorInfo::UnknownChannel {
+                    channel: other.into(),
+                }),
+            }
+        })
+    }
+
+    fn run_job<'a>(
+        &'a self,
+        chain: &'a Chain,
+        channel: &'static str,
+        params: Value,
+        touched: &'a [EntryTarget],
+    ) -> Reply<'a> {
+        self.call(chain, channel, params, touched)
+    }
+
+    fn created<'a>(&'a self, chain: &'a Chain, created: &'a [EntryTarget]) -> Settled<'a> {
+        Box::pin(async move {
+            kernel::entries::record(self.plugins.get().unwrap(), chain, &Scoping::ids(created))
+                .await;
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_scoped_to_one_instance_reaches_only_that_one_through_every_call() {
+    let home = tempfile::tempdir().unwrap();
+    let scoping = Arc::new(Scoping::default());
+    let plugins = plugins_over(home.path(), Some(scoping.clone()));
+    scoping.plugins.set(plugins.clone()).ok();
+    let access = format!(
+        "{PATCH}[permissions.\"instances:read\"]\n[permissions.\"instances:manage\"]\n[permissions.\"instances:launch\"]\n"
+    );
+    install_guest(
+        &plugins,
+        home.path(),
+        ("ann", "reader"),
+        &access,
+        only(&["x"]),
+    )
+    .await;
+    let ask = |command: &str| {
+        let plugins = plugins.clone();
+        let command = command.to_owned();
+        async move {
+            plugins
+                .before_launch(&command, &Chain::default())
+                .await
+                .vetoed
+                .map(|vetoed| vetoed.reason)
+        }
+    };
+
+    let table = [
+        ("list", "ok:x"),
+        ("info:ex", "ok:x"),
+        ("info:y", "denied:instances:read"),
+        ("worlds:y", "denied:instances:read"),
+        ("servers:why", "denied:instances:read"),
+        ("screenshots:y", "denied:instances:read"),
+        ("rename:y", "denied:instances:manage"),
+        ("remove:y", "denied:instances:manage"),
+        ("config-get:y", "denied:instances:manage"),
+        ("config-set:y", "denied:instances:manage"),
+        ("update:y", "denied:instances:manage"),
+        ("launch:y", "denied:instances:launch"),
+        ("stop:y", "denied:instances:launch"),
+        ("info:z", "denied:instances:read"),
+        ("create:zed", "ok:z"),
+        ("info:z", "ok:z"),
+    ];
+    for (command, answer) in table {
+        assert_eq!(ask(command).await.as_deref(), Some(answer), "{command}");
+    }
 }

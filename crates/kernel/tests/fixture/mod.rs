@@ -4,7 +4,6 @@ use std::sync::OnceLock;
 
 use kernel::{instances, Builtin, Descriptor, Services, Table};
 
-/// Stands in for the engine's `instances` built-in, which owns the package.
 #[allow(dead_code)]
 pub struct Instances;
 

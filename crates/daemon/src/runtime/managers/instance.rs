@@ -148,9 +148,6 @@ impl Admitted<'_> {
     }
 }
 
-/// Runs `before-launch` ahead of anything the launch would download or write,
-/// so a veto leaves nothing behind. `chain` is the plugins that asked for the
-/// launch.
 async fn before_launch(
     plugins: &Plugins,
     instance_id: &str,
@@ -173,9 +170,6 @@ fn vetoed(instance_id: &str, hooked: Hooked) -> Result<Hooked, ErrorInfo> {
     }
 }
 
-/// Materialise the instance, then hand the plan to the supervisor under the
-/// session's own id and per-session log file, through the wrapper the hooks
-/// chose, if any.
 async fn launch(
     engine: &Engine,
     processes: &ProcessSupervisor,
@@ -186,28 +180,28 @@ async fn launch(
     on_progress: &engine::Job<'_>,
 ) -> anyhow::Result<InstanceLaunchDone> {
     let instance_id = request.instance.to_string();
-    let auto_updated = request.reconcile && request.auto_update;
     let mut prepared = engine.prepare_instance(request, on_progress).await?;
-    if auto_updated {
+    if prepared.content_changed {
         plugins.instance_changed(&prepared.record.id);
     }
 
-    let wrapped = hooked.wrapper.map(|wrapper| {
-        (
-            Wrapper {
-                program: PathBuf::from(wrapper.path),
-                args: wrapper.args,
-            },
-            wrapper.program,
-        )
-    });
-    let (wrapper, held) = match wrapped {
-        Some((wrapper, held)) => (Some(wrapper), Some(held)),
-        None => (None, None),
-    };
+    // Security: every wrapper runs from its held copy, never by path, so a file swapped after hashing never runs.
+    let mut wrappers = Vec::new();
+    let mut held = Vec::new();
+    for wrapper in hooked.wrappers {
+        let program = match held.is_empty() {
+            true => PathBuf::from(&wrapper.path),
+            false => PathBuf::from(wrapper.program.argv()),
+        };
+        wrappers.push(Wrapper {
+            program,
+            args: wrapper.args,
+        });
+        held.push(wrapper.program);
+    }
     prepared
         .plan
-        .adjust(&prepared.record.profile.main_class, hooked.jvm, wrapper);
+        .adjust(&prepared.record.profile.main_class, hooked.jvm, wrappers);
 
     let spec = ProcessSpec {
         id: session_id.to_string(),
@@ -218,13 +212,13 @@ async fn launch(
         env: prepared.plan.env.into_iter().collect(),
         ..ProcessSpec::default()
     };
-    let started = match &held {
-        Some(program) => {
+    let started = match held.is_empty() {
+        true => processes.start_entry(EntryKind::Instance, spec).await,
+        false => {
             processes
-                .start_entry_held(EntryKind::Instance, spec, program)
+                .start_entry_held(EntryKind::Instance, spec, held)
                 .await
         }
-        None => processes.start_entry(EntryKind::Instance, spec).await,
     };
     match started {
         Ok(info) => {
@@ -263,8 +257,6 @@ pub struct LaunchOrder {
     pub replace: Vec<String>,
     /// Client-supplied job id; empty asks for an allocated one.
     pub id: String,
-    /// The plugins that led to the launch, empty for a person's: a plugin whose
-    /// hook is among them is not asked again.
     pub chain: kernel::Chain,
 }
 

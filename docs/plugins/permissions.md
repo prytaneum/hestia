@@ -63,8 +63,10 @@ A program may also run the game, but only when its entry says `wrapper = true`
 `instances:patch`) may then ask for it, and the game's command line runs through it after the entry's arguments. The
 prompt says so: the program "may run the game through it, which sees your session (account token)", since the command
 line, environment and working directory are the game's. The mark is part of the approval, and adding it asks again. A
-hook naming a program without the mark is refused, and what runs is the file that was hashed. The game runs through one
-wrapper; a second plugin's is dropped.
+hook naming a program without the mark is refused. Every wrapper any plugin asks for is used, in plugin-id order with
+the first outermost, and each runs as the file that was hashed, never by path: on Linux the outermost starts from its
+held copy and each inner one is named `/proc/self/fd/N` of its own, inherited by the game's process; on Windows the
+open handle stops the file being replaced while the game runs.
 
 ## Local sockets: `ipc:connect`
 

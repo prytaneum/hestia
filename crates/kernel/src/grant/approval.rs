@@ -131,8 +131,6 @@ pub fn widens(old: &Grant, new: &Grant) -> bool {
         })
 }
 
-/// `old` already allows `new`: the same file, arguments and digest, and no new
-/// right to wrap the game.
 fn covers(old: &Program, new: &Program) -> bool {
     (&old.path, &old.args, &old.sha256) == (&new.path, &new.args, &new.sha256)
         && (old.wrapper || !new.wrapper)

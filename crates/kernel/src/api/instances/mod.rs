@@ -1,7 +1,4 @@
-//! `hestia:instances`, the package of the `instances` built-in: reading,
-//! managing and launching instances, the `before-launch` hook that adjusts a
-//! launch from the allowlist, and the events of an instance. The built-in
-//! implements `Builtin::table` with [`table`].
+//! `hestia:instances`: the package of the `instances` built-in.
 
 mod bindings;
 mod convert;
@@ -21,7 +18,6 @@ pub use table::{table, PACKAGE};
 
 use crate::runtime::{SandboxError, State};
 
-/// An export of the wrong type fails the load, not each call.
 pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,

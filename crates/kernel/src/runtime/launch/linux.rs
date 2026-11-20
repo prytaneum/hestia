@@ -45,11 +45,20 @@ impl Held {
     }
 
     pub fn bare(&self, path: &str) -> Command {
-        let fd: RawFd = self.0.as_raw_fd();
-        let mut command = Command::new(format!("/proc/self/fd/{fd}"));
+        let mut command = Command::new(self.argv(path));
         command.arg0(path);
-        // The descriptor is close-on-exec so no other spawn inherits it; this
-        // child alone keeps it open, because an interpreter reopens the path.
+        self.inherit(&mut command);
+        command
+    }
+
+    pub fn argv(&self, _path: &str) -> String {
+        format!("/proc/self/fd/{}", self.0.as_raw_fd())
+    }
+
+    // Close-on-exec so no other spawn inherits it; the child of `command` alone
+    // keeps it, because an interpreter reopens the path and `argv` names it by number.
+    pub fn inherit(&self, command: &mut Command) {
+        let fd: RawFd = self.0.as_raw_fd();
         unsafe {
             command.pre_exec(move || {
                 if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
@@ -58,6 +67,5 @@ impl Held {
                 Ok(())
             });
         }
-        command
     }
 }

@@ -1,9 +1,8 @@
 use kernel::{instances, Builtin, Descriptor, Table};
 use proto::naming::INSTANCES_PLUGIN;
 
-/// Owns the `instances` channels and the `hestia:instances` package. Its work
-/// lives in the engine's own modules, so being enabled needs nothing
-/// registered; disabling it only closes its channels.
+/// Owns the `instances` channels. Its work lives in the engine's own modules, so
+/// being enabled needs nothing registered; disabling it only closes its channels.
 pub struct Instances;
 
 impl Builtin for Instances {

@@ -31,9 +31,11 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 field: proto::error::Field::ProcessId,
                 reason: proto::error::Reason::ProcessIdReserved,
             }),
-            Err(e @ StartError::Spawn { .. }) => Err(ErrorInfo::Internal {
-                detail: format!("cannot spawn process: {e}"),
-            }),
+            Err(e @ (StartError::Spawn { .. } | StartError::HeldWithStdin)) => {
+                Err(ErrorInfo::Internal {
+                    detail: format!("cannot spawn process: {e}"),
+                })
+            }
         }
     });
 
