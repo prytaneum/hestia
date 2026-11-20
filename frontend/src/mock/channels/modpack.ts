@@ -5,6 +5,7 @@
  * event carries the entry the pack landed in, which for a creating install is
  * the only way the caller learns its id.
  */
+
 import type {
   InstalledContent,
   InstalledModpack,
@@ -15,7 +16,7 @@ import type {
 import { jobIdOf, startJob, subjectOf } from '../job';
 import * as content from '../state/content';
 import * as entries from '../state/entries';
-import { bool, type ChannelHandlers, now } from '../support';
+import { bool, type ChannelHandlers, now, twinned } from '../support';
 import { targetEntry, targetSubject } from './entry';
 
 const PACK_MODS = ['sodium', 'fabric-api', 'lithium'];
@@ -116,7 +117,8 @@ function updateJob(payload: Record<string, unknown>): { id: string } {
   const entry = targetEntry(payload);
   return startJob({
     id: jobIdOf(payload, 'modpack-update'),
-    channel: 'modpack.update',
+    channel:
+      `${targetSubject(payload).kind}.modpack.update` as 'server.modpack.update',
     subject: targetSubject(payload),
     steps: [
       { phase: 'resolving', detail: 'the published version' },
@@ -194,9 +196,11 @@ function remove(payload: Record<string, unknown>) {
 export const channels: ChannelHandlers = {
   'instance.modpack.install': (p) => installJob(p, false),
   'server.modpack.install': (p) => installJob(p, true),
-  'modpack.update': updateJob,
-  'modpack.status': status,
-  'modpack.preview_update': previewUpdate,
-  'modpack.check_update': checkUpdate,
-  'modpack.remove': remove,
+  ...twinned({
+    'server.modpack.update': updateJob,
+    'server.modpack.status': status,
+    'server.modpack.preview_update': previewUpdate,
+    'server.modpack.check_update': checkUpdate,
+    'server.modpack.remove': remove,
+  }),
 };

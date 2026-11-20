@@ -92,6 +92,7 @@ pub struct ServerBackupRef {
 pub struct ServerBackupCreate;
 impl Contract for ServerBackupCreate {
     const CHANNEL: &'static str = "server.backup.create";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     type Params = ServerBackupCreateParams;
     type Result = JobStarted;
 }
@@ -99,6 +100,7 @@ impl Contract for ServerBackupCreate {
 pub struct ServerBackupList;
 impl Contract for ServerBackupList {
     const CHANNEL: &'static str = "server.backup.list";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     type Params = ServerRef;
     type Result = Vec<BackupInfo>;
 }
@@ -108,6 +110,7 @@ impl Contract for ServerBackupList {
 pub struct ServerBackupRestore;
 impl Contract for ServerBackupRestore {
     const CHANNEL: &'static str = "server.backup.restore";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     type Params = ServerBackupRestoreParams;
     type Result = JobStarted;
 }
@@ -115,6 +118,7 @@ impl Contract for ServerBackupRestore {
 pub struct ServerBackupRemove;
 impl Contract for ServerBackupRemove {
     const CHANNEL: &'static str = "server.backup.remove";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = ServerBackupRef;
     type Result = Empty;

@@ -61,6 +61,7 @@ impl Admitted<'_> {
             instance_name,
             account,
             reconcile,
+            auto_update,
             quick_play,
             offline,
             replace,
@@ -80,6 +81,7 @@ impl Admitted<'_> {
         let reserved = self.reserved.clone();
         self.run::<InstanceLaunch, _>(spec, move |engine, reporter| {
             Box::pin(async move {
+                let _content = &auto_update;
                 if !replace.is_empty() && !processes.stop_and_wait(&replace).await {
                     reserved.lock().unwrap().remove(&session_id);
                     return Err(ErrorInfo::StopTimedOut {
@@ -96,6 +98,7 @@ impl Admitted<'_> {
                         account: &account,
                         session_seq: seq,
                         reconcile,
+                        auto_update: auto_update.is_some(),
                         quick_play,
                         offline,
                     },
@@ -179,6 +182,9 @@ pub struct LaunchOrder {
     pub account: String,
     /// Off skips the sync/mirror pass — other sessions have the mirror in use.
     pub reconcile: bool,
+    /// Set when the setting is on and the content plugin is enabled; the launch
+    /// holds it, so content cannot be turned off while the update runs.
+    pub auto_update: Option<kernel::Admission>,
     /// Join a world or server on start instead of the title screen.
     pub quick_play: Option<QuickPlay>,
     /// Run unauthenticated instead of contacting Microsoft.

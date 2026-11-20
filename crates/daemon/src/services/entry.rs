@@ -2,12 +2,13 @@
 //! payload names.
 
 use proto::entry::{
-    EntryConfigGet, EntryConfigList, EntryConfigListResult, EntryConfigSet, EntryConfigValue,
-    EntryFlavors, EntryLoaders, EntryLogs, EntryRemove, EntryRename, EntryRenamed, EntryStop,
-    EntryVersions,
+    EntryConfigListResult, EntryConfigValue, EntryFlavors, EntryLoaders, EntryRenamed,
+    EntryVersions, InstanceConfigGet, InstanceConfigList, InstanceConfigSet, InstanceLogs,
+    InstanceRemove, InstanceRename, InstanceStop, ServerConfigGet, ServerConfigList,
+    ServerConfigSet, ServerLogs, ServerRemove, ServerRename, ServerStop,
 };
 use proto::error::{EntryKind, ErrorInfo, Field};
-use proto::icon::EntryIconSet;
+use proto::icon::{InstanceIconSet, ServerIconSet};
 use proto::minecraft::{ConfigEntry, FlavorsResult};
 use proto::process::ProcessState;
 use proto::Empty;
@@ -17,14 +18,14 @@ use crate::runtime::{engine_error, server_process_id, Channels, JobKind};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<EntryFlavors, _, _>(|p, ctx| async move {
-        let side = side_for(&ctx, p.kind)?;
+        let side = side_for(p.kind);
         Ok(FlavorsResult {
             editions: ctx.runtime.engine().flavor_catalogue(side).await,
         })
     });
 
     on.handle::<EntryVersions, _, _>(|p, ctx| async move {
-        let side = side_for(&ctx, p.kind)?;
+        let side = side_for(p.kind);
         ctx.runtime
             .engine()
             .minecraft()
@@ -34,7 +35,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<EntryLoaders, _, _>(|p, ctx| async move {
-        let side = side_for(&ctx, p.kind)?;
+        let side = side_for(p.kind);
         ctx.runtime
             .engine()
             .minecraft()
@@ -43,7 +44,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .map_err(engine_error)
     });
 
-    on.handle::<EntryRemove, _, _>(|target, ctx| async move {
+    on.twins::<ServerRemove, InstanceRemove, _, _>(|target, ctx| async move {
         let (entry, _claim) = entry_held(&ctx, &target, Hold::stopped(JobKind::Content))?;
         let engine = ctx.runtime.engine();
         match entry.kind {
@@ -62,7 +63,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         Ok(Empty {})
     });
 
-    on.handle::<EntryRename, _, _>(|p, ctx| async move {
+    on.twins::<ServerRename, InstanceRename, _, _>(|p, ctx| async move {
         if p.name.trim().is_empty() {
             return Err(ErrorInfo::FieldRequired { field: Field::Name });
         }
@@ -89,7 +90,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         Ok(EntryRenamed { id, name })
     });
 
-    on.handle::<EntryIconSet, _, _>(|p, ctx| async move {
+    on.twins::<ServerIconSet, InstanceIconSet, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Idle)?;
         ctx.runtime
             .engine()
@@ -97,7 +98,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .map_err(engine_error)
     });
 
-    on.handle::<EntryStop, _, _>(|p, ctx| async move {
+    on.twins::<ServerStop, InstanceStop, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let not_running = || ErrorInfo::NotRunning {
             entry: entry.kind,
@@ -130,7 +131,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         Ok(Empty {})
     });
 
-    on.handle::<EntryLogs, _, _>(|p, ctx| async move {
+    on.twins::<ServerLogs, InstanceLogs, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let process = match (entry.kind, &p.session) {
             (EntryKind::Server, Some(session)) => {
@@ -157,7 +158,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .unwrap_or_default())
     });
 
-    on.handle::<EntryConfigGet, _, _>(|p, ctx| async move {
+    on.twins::<ServerConfigGet, InstanceConfigGet, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let engine = ctx.runtime.engine();
         let value = match entry.kind {
@@ -171,7 +172,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         }
     });
 
-    on.handle::<EntryConfigSet, _, _>(|p, ctx| async move {
+    on.twins::<ServerConfigSet, InstanceConfigSet, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let engine = ctx.runtime.engine();
         match entry.kind {
@@ -183,7 +184,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         Ok(Empty {})
     });
 
-    on.handle::<EntryConfigList, _, _>(|target, ctx| async move {
+    on.twins::<ServerConfigList, InstanceConfigList, _, _>(|target, ctx| async move {
         let entry = entry_for(&ctx, &target, Intent::Read)?;
         let engine = ctx.runtime.engine();
         let (values, rules) = match entry.kind {

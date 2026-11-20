@@ -61,7 +61,7 @@ export function update(
   to: PackMove,
   job: JobRun,
 ): Promise<ModpackDone> {
-  return runJob('modpack.update', { target, to }, job);
+  return runJob(`${target.kind}.modpack.update`, { target, to }, job);
 }
 
 /** What updating from the pack file at `path` would do, before it starts. */
@@ -69,14 +69,14 @@ export function previewUpdate(
   target: EntryTarget,
   path: string,
 ): Promise<ModpackFilePreview> {
-  return call('modpack.preview_update', { target, path });
+  return call(`${target.kind}.modpack.preview_update`, { target, path });
 }
 
 /** `null` when the entry was not built from a pack — an ordinary answer. */
 export async function status(
   target: EntryTarget,
 ): Promise<InstalledModpack | null> {
-  const result = await call('modpack.status', { target });
+  const result = await call(`${target.kind}.modpack.status`, { target });
   return result.pack ?? null;
 }
 
@@ -85,7 +85,10 @@ export async function checkUpdate(
   target: EntryTarget,
   gameVersion = '',
 ): Promise<ModpackUpdate | null> {
-  const result = await call('modpack.check_update', { target, gameVersion });
+  const result = await call(`${target.kind}.modpack.check_update`, {
+    target,
+    gameVersion,
+  });
   return result.update ?? null;
 }
 
@@ -93,5 +96,5 @@ export function remove(
   target: EntryTarget,
   keepContent: boolean,
 ): Promise<ModpackRemoveResult> {
-  return call('modpack.remove', { target, keepContent });
+  return call(`${target.kind}.modpack.remove`, { target, keepContent });
 }

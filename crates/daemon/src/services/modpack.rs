@@ -4,22 +4,25 @@
 //! An install that *creates* its entry has nothing to guard — the entry does not
 //! exist yet. One aimed at an existing entry is guarded exactly as a content
 //! install is: stopped, and racing no backup, update or other content job.
-//! Installing keeps a channel per side because a server install carries an EULA
-//! and a port; every verb on an existing entry is one channel that names its
-//! side in the target.
+//! Installing keeps its own channel per side because a server install carries an
+//! EULA and a port; every verb on an existing entry is a twin pair of channels
+//! over one handler.
 
 use std::path::Path;
 
 use proto::error::{ErrorInfo, Field};
-use proto::job::JobStarted;
+use proto::job::{Job, JobStarted};
+use proto::minecraft::ProvisionProgress;
 use proto::modpack::{
-    EntryModpackCheckUpdate, EntryModpackPreviewUpdate, EntryModpackRemove, EntryModpackStatus,
-    EntryModpackUpdate, InstanceModpackInstall, ModpackRef, ModpackStatusResult, ModpackTarget,
-    ModpackUpdateResult, ServerModpackInstall,
+    EntryModpackUpdateParams, InstanceModpackCheckUpdate, InstanceModpackInstall,
+    InstanceModpackPreviewUpdate, InstanceModpackRemove, InstanceModpackStatus,
+    InstanceModpackUpdate, ModpackDone, ModpackRef, ModpackStatusResult, ModpackTarget,
+    ModpackUpdateResult, ServerModpackCheckUpdate, ServerModpackInstall,
+    ServerModpackPreviewUpdate, ServerModpackRemove, ServerModpackStatus, ServerModpackUpdate,
 };
 
 use super::guards::{entry_for, entry_held, instance_held, server_held, Hold, Intent};
-use crate::runtime::{Channels, JobKind, ModpackJob};
+use crate::runtime::{Channels, HandlerContext, JobKind, ModpackJob, ServiceResult};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     register_install(on);
@@ -76,26 +79,21 @@ fn register_install(on: &mut Channels<'_>) {
 }
 
 fn register_entry(on: &mut Channels<'_>) {
-    on.handle::<EntryModpackUpdate, _, _>(|p, ctx| async move {
-        let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Modpack))?;
-        let id = ctx.jobs().start_modpack::<EntryModpackUpdate>(
-            ModpackJob::Update { entry, to: p.to },
-            p.id,
-            Some(claim),
-        );
-        Ok(JobStarted { id })
-    });
+    on.handle_for::<ServerModpackUpdate, _, _>(update::<ServerModpackUpdate>);
+    on.handle_for::<InstanceModpackUpdate, _, _>(update::<InstanceModpackUpdate>);
 
-    on.handle::<EntryModpackPreviewUpdate, _, _>(|p, ctx| async move {
-        let entry = entry_for(&ctx, &p.target, Intent::Read)?;
-        ctx.runtime
-            .engine()
-            .preview_entry_modpack_file(entry.entry_ref(), Path::new(&p.path))
-            .await
-            .map_err(crate::runtime::engine_error)
-    });
+    on.twins::<ServerModpackPreviewUpdate, InstanceModpackPreviewUpdate, _, _>(
+        |p, ctx| async move {
+            let entry = entry_for(&ctx, &p.target, Intent::Read)?;
+            ctx.runtime
+                .engine()
+                .preview_entry_modpack_file(entry.entry_ref(), Path::new(&p.path))
+                .await
+                .map_err(crate::runtime::engine_error)
+        },
+    );
 
-    on.handle::<EntryModpackStatus, _, _>(|p, ctx| async move {
+    on.twins::<ServerModpackStatus, InstanceModpackStatus, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let pack = ctx
             .runtime
@@ -105,7 +103,7 @@ fn register_entry(on: &mut Channels<'_>) {
         Ok(ModpackStatusResult { pack })
     });
 
-    on.handle::<EntryModpackCheckUpdate, _, _>(|p, ctx| async move {
+    on.twins::<ServerModpackCheckUpdate, InstanceModpackCheckUpdate, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let update = ctx
             .runtime
@@ -116,13 +114,24 @@ fn register_entry(on: &mut Channels<'_>) {
         Ok(ModpackUpdateResult { update })
     });
 
-    on.handle::<EntryModpackRemove, _, _>(|p, ctx| async move {
+    on.twins::<ServerModpackRemove, InstanceModpackRemove, _, _>(|p, ctx| async move {
         let (entry, _claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Modpack))?;
         ctx.runtime
             .engine()
             .remove_entry_modpack(entry.entry_ref(), p.keep_content)
             .map_err(crate::runtime::engine_error)
     });
+}
+
+async fn update<C>(p: EntryModpackUpdateParams, ctx: HandlerContext) -> ServiceResult<JobStarted>
+where
+    C: Job<Progress = ProvisionProgress, Done = ModpackDone>,
+{
+    let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Modpack))?;
+    let id =
+        ctx.jobs()
+            .start_modpack::<C>(ModpackJob::Update { entry, to: p.to }, p.id, Some(claim));
+    Ok(JobStarted { id })
 }
 
 /// Exactly one selector, checked at the edge so a malformed reference never

@@ -1,5 +1,5 @@
 {
   "id": "server-content-add-1",
-  "channel": "content.add",
+  "channel": "server.content.add",
   "state": "cancelled"
 }

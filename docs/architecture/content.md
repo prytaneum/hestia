@@ -25,8 +25,8 @@ system. The registry is runtime-mutable (`register(owner, provider)`, `unregiste
 
 - **No source.** Every content channel still answers: `content.sources` is empty, and a search or install that names
   none fails `NoContentSource` (an unregistered id fails `ContentSourceUnknown`).
-- **Missing source.** Content installed from a source that is gone keeps its record and still loads; `content.list`
-  names it in `unavailableSources` and front-ends mark it.
+- **Missing source.** Content installed from a source that is gone keeps its record and still loads;
+  `<kind>.content.list` names it in `unavailableSources` and front-ends mark it.
 - **Normalized types.** Every response is mapped into `proto::content` at this boundary.
 - **Editions and kinds.** `ContentProvider::editions()` defaults to Java and rides on `content.sources`; a call naming
   the wrong edition is refused (`ContentSourceEdition`). A source skips kinds it does not catalogue, and one with no
@@ -117,25 +117,26 @@ A check runs when its answer is used, never on a timer:
 | Trigger                                                 | Checks                                                       |
 |---------------------------------------------------------|--------------------------------------------------------------|
 | daemon start, network back online                       | every ready Java entry, in one pass                          |
-| `content.check_updates` (a content tab opens, `list`)   | that entry and kind                                          |
+| `<kind>.content.check_updates` (a content tab opens, `list`) | that entry and kind                                          |
 | an instance launch                                      | every entry, off the launch path, unless auto-update runs in it |
 
 `UpdateCache` (`content/updates.rs`) keeps one answer per installed release, game version and loader for 30 minutes.
-`content.available_updates` lists what it holds without asking upstream. The flow (`flows/content/updates.rs`) groups
-items by source, game version and loader across entries and asks each group in one request through
+`<kind>.content.available_updates` lists what it holds without asking upstream. The flow (`flows/content/updates.rs`)
+groups items by source, game version and loader across entries and asks each group in one request through
 `ContentProvider::latest`, resolving exactly only items whose bulk answer differs. A source without `latest` resolves
 each item. An unpinned update plans from the same answers. A new finding publishes `content.updates_found { fresh }`.
 
 **Auto-update** (`content.auto-update`, off by default) moves every platform-sourced, unheld item not installed by a
-modpack. On an instance it runs inside the first session's launch, with failures as a `ContentNotUpdated` warning. On a
-server it starts a `content.update` job when a check finds updates while the server is stopped and unclaimed.
+modpack. On an instance it runs inside the first session's launch, with failures as a `ContentNotUpdated` warning; with
+the `content` plugin off the launch skips it and the launch job holds `content` on while it runs. On a server it starts
+a `server.content.update` job when a check finds updates while the server is stopped and unclaimed.
 
 ### Local files
 
 - **Inspected.** `content.inspect(path)` reads the archive's central directory and returns kind, validity and a reason.
-  Detection is loader-agnostic (any loader's manifest; a datapack versus resourcepack by `data/` versus `assets/`).
-  The kind is a suggestion: `content.add` hard-rejects only what cannot be single-file content (an unreadable archive or
-  a modpack) and otherwise honours the requested kind.
+  Detection is loader-agnostic (any loader's manifest; a datapack versus resourcepack by `data/` versus `assets/`). The
+  kind is a suggestion: `<kind>.content.add` hard-rejects only what cannot be single-file content (an unreadable archive
+  or a modpack) and otherwise honours the requested kind.
 - **Identified.** `ContentProvider::identify` hands each source the files and gets back the version each is. A
   recognised file is recorded as that release, so it updates and exports like a sourced one. The installed bytes stay
   local, dependencies are not resolved, and a failed lookup leaves the import untracked. `content.inspect` runs the
@@ -199,16 +200,17 @@ owns and leaves a tweaked one as found, reporting `WarningInfo::ModpackOverrides
 
 - **Removal** is told which of two things you mean. The default deletes the pool items and owned override files.
   `keepContent` clears `modpack.json` and the items' origin tag, so they become ordinary items.
-- **Updates are asked.** `modpack.check_update` resolves the newest version through the pick an unpinned update makes
-  and answers both version numbers plus `updatable`. A pack read off disk is first looked up by hash; one no source
-  recognises has nothing to check.
+- **Updates are asked.** `<kind>.modpack.check_update` resolves the newest version through the pick an unpinned update
+  makes and answers both version numbers plus `updatable`. A pack read off disk is first looked up by hash; one no
+  source recognises has nothing to check.
 - **A version change moves the pack.** `server.update` and `instance.update` take a pack policy (`move`, the default,
   or `keep`). `move` runs one job: a pack update when the pack has a build for the target game version, otherwise the
   plain version change plus a `PackNotMoved` warning.
-- **A file updates any pack.** `modpack.update` with a `path` goes through the same update (downgrade gate, stale-item
-  sweep, keep-if-edited). It is the only way an unpublished pack moves. A file carries a name and free-text version but
-  no id, so "the same pack" is the project where a source recognises both and the name otherwise; a different pack is
-  refused `ModpackDifferentPack` unless `allowOtherPack`. `modpack.preview_update` answers both questions first.
+- **A file updates any pack.** `<kind>.modpack.update` with a `path` goes through the same update (downgrade gate,
+  stale-item sweep, keep-if-edited). It is the only way an unpublished pack moves. A file carries a name and free-text
+  version but no id, so "the same pack" is the project where a source recognises both and the name otherwise; a
+  different pack is refused `ModpackDifferentPack` unless `allowOtherPack`. `<kind>.modpack.preview_update` answers both
+  questions first.
 - **Identity.** Every resolved `ModpackFile` leaves with source, ids, version and project. A pack naming files by URL
   and hash has each URL put to every source (`recognise_file_url`); `hydrate` fills what is missing in one bulk call
   per source, best-effort. A jar in an override tree is looked up by hash once on disk, and the pack's own source wins

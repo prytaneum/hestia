@@ -3,6 +3,7 @@
  * names its side in an `EntryTarget`: the `entry.*` verbs, the installed
  * content pool (`contentChannels`) and the modpack verbs (./modpack).
  */
+
 import type {
   ContentKind,
   EntryIcon,
@@ -17,7 +18,7 @@ import * as catalog from '../state/catalog';
 import * as content from '../state/content';
 import * as entries from '../state/entries';
 import * as processes from '../state/processes';
-import { type ChannelHandlers, ok, str, strings } from '../support';
+import { type ChannelHandlers, ok, str, strings, twinned } from '../support';
 
 /** Resolves the entry a payload names to its stable id. */
 export type Resolve = (payload: Record<string, unknown>) => string;
@@ -61,65 +62,68 @@ export function entryChannels(): ChannelHandlers {
     'entry.versions': (p) => catalog.versionsFor(str(p, 'flavor')),
     'entry.loaders': (p) => catalog.loaders(str(p, 'flavor')),
 
-    'entry.rename': (p) => {
-      const { id, name } = entries.rename(entryOf(p.target), str(p, 'name'));
-      return { id, name };
-    },
+    ...twinned({
+      'server.rename': (p) => {
+        const { id, name } = entries.rename(entryOf(p.target), str(p, 'name'));
+        return { id, name };
+      },
 
-    'entry.remove': (p) => {
-      const list =
-        p.kind === 'server' ? entries.listServers() : entries.listInstances();
-      entries.removeEntry(entryOf(p).id, list);
-      return ok();
-    },
+      'server.remove': (p) => {
+        const list =
+          p.kind === 'server' ? entries.listServers() : entries.listInstances();
+        entries.removeEntry(entryOf(p).id, list);
+        return ok();
+      },
 
-    'entry.icon.set': (p) => {
-      const entry: { id: string; icon?: EntryIcon } = targetEntry(p);
-      const source = p.source as IconSource;
-      entry.icon = {
-        path: source.from === 'file' ? source.path : `${entry.id}/icon.png`,
-        revision: Date.now(),
-        generator: source.from === 'generated' ? source.generator : undefined,
-      };
-      return entry.icon;
-    },
+      'server.icon.set': (p) => {
+        const entry: { id: string; icon?: EntryIcon } = targetEntry(p);
+        const source = p.source as IconSource;
+        entry.icon = {
+          path: source.from === 'file' ? source.path : `${entry.id}/icon.png`,
+          revision: Date.now(),
+          generator: source.from === 'generated' ? source.generator : undefined,
+        };
+        return entry.icon;
+      },
 
-    'entry.stop': (p) => {
-      const { id } = entryOf(p.target);
-      if (p.target?.kind === 'server') processes.stop(serverProcessId(id));
-      else processes.stopSessions(id, p.session || undefined);
-      return ok();
-    },
+      'server.stop': (p) => {
+        const { id } = entryOf(p.target);
+        if (p.target?.kind === 'server') processes.stop(serverProcessId(id));
+        else processes.stopSessions(id, p.session || undefined);
+        return ok();
+      },
 
-    'entry.logs': (p) => {
-      const { id } = entryOf(p.target);
-      const process =
-        p.target?.kind === 'server'
-          ? serverProcessId(id)
-          : p.session || processes.sessionsOf(id).at(-1)?.id || '';
-      return processes.logs(process, p.tail);
-    },
+      'server.logs': (p) => {
+        const { id } = entryOf(p.target);
+        const process =
+          p.target?.kind === 'server'
+            ? serverProcessId(id)
+            : p.session || processes.sessionsOf(id).at(-1)?.id || '';
+        return processes.logs(process, p.tail);
+      },
 
-    'entry.config.list': (p) => ({
-      entries: entries.entrySettings(entryOf(p).id),
-      rules: [],
+      'server.config.list': (p) => ({
+        entries: entries.entrySettings(entryOf(p).id),
+        rules: [],
+      }),
+      'server.config.set': (p) => {
+        const { id } = entryOf(p.target);
+        entries.setEntrySetting(id, str(p, 'key'), str(p, 'value'));
+        return ok();
+      },
     }),
-    'entry.config.set': (p) => {
-      const { id } = entryOf(p.target);
-      entries.setEntrySetting(id, str(p, 'key'), str(p, 'value'));
-      return ok();
-    },
   };
 }
 
 function contentJob(
-  channel: 'content.add' | 'content.update' | 'content.set_version',
+  verb: 'add' | 'update' | 'set_version',
   payload: Record<string, unknown>,
   done: () => InstalledContent[],
 ): { id: string } {
   return startJob({
     id: jobIdOf(payload, 'content'),
-    channel,
+    channel:
+      `${targetSubject(payload).kind}.content.${verb}` as 'server.content.add',
     subject: targetSubject(payload),
     steps: [
       { phase: 'resolving', detail: 'resolving versions' },
@@ -138,7 +142,7 @@ export function contentChannels(): ChannelHandlers {
     const items = Array.isArray(p.items)
       ? (p.items as Record<string, unknown>[])
       : [];
-    return contentJob('content.add', p, () =>
+    return contentJob('add', p, () =>
       items.flatMap((item) => {
         const path = str(item, 'path');
         if (path) return [content.installFile(id, kind, path)];
@@ -149,68 +153,75 @@ export function contentChannels(): ChannelHandlers {
   };
 
   return {
-    'content.list': (p) => content.listPool(resolve(p), kindOf(p)),
+    ...twinned({
+      'server.content.list': (p) => content.listPool(resolve(p), kindOf(p)),
 
-    'content.add': add,
+      'server.content.add': add,
 
-    'content.remove': (p) => {
-      content.remove(resolve(p), kindOf(p), strings(p, 'items'));
-      return ok();
-    },
+      'server.content.remove': (p) => {
+        content.remove(resolve(p), kindOf(p), strings(p, 'items'));
+        return ok();
+      },
 
-    'content.enable': (p) => {
-      content.setEnabled(
-        resolve(p),
-        kindOf(p),
-        str(p, 'item'),
-        p.enabled === true,
-      );
-      return ok();
-    },
-
-    'content.update': (p) =>
-      contentJob('content.update', p, () =>
-        str(p, 'path')
-          ? content.updateFromFile(
-              resolve(p),
-              kindOf(p),
-              strings(p, 'items')[0] ?? '',
-              str(p, 'path'),
-            )
-          : content.update(resolve(p), kindOf(p), strings(p, 'items')),
-      ),
-
-    'content.set_version': (p) =>
-      contentJob('content.set_version', p, () =>
-        content.setVersion(
+      'server.content.enable': (p) => {
+        content.setEnabled(
           resolve(p),
           kindOf(p),
           str(p, 'item'),
-          str(p, 'version'),
+          p.enabled === true,
+        );
+        return ok();
+      },
+
+      'server.content.update': (p) =>
+        contentJob('update', p, () =>
+          str(p, 'path')
+            ? content.updateFromFile(
+                resolve(p),
+                kindOf(p),
+                strings(p, 'items')[0] ?? '',
+                str(p, 'path'),
+              )
+            : content.update(resolve(p), kindOf(p), strings(p, 'items')),
         ),
-      ),
 
-    'content.matches': () => [],
+      'server.content.set_version': (p) =>
+        contentJob('set_version', p, () =>
+          content.setVersion(
+            resolve(p),
+            kindOf(p),
+            str(p, 'item'),
+            str(p, 'version'),
+          ),
+        ),
 
-    'content.check_updates': (p) => content.updates(resolve(p), kindOf(p)),
+      'server.content.matches': () => [],
 
-    'content.available_updates': () =>
-      content.available([
-        ...entries.listServers().map((s) => ({
+      'server.content.check_updates': (p) =>
+        content.updates(resolve(p), kindOf(p)),
+
+      'server.content.hold': (p) => {
+        content.setHeld(resolve(p), kindOf(p), str(p, 'item'), p.held === true);
+        return ok();
+      },
+    }),
+
+    'server.content.available_updates': () =>
+      content.available(
+        entries.listServers().map((s) => ({
           kind: 'server' as const,
           id: s.id,
           name: s.name,
         })),
-        ...entries.listInstances().map((i) => ({
+      ),
+
+    'instance.content.available_updates': () =>
+      content.available(
+        entries.listInstances().map((i) => ({
           kind: 'instance' as const,
           id: i.id,
           name: i.name,
         })),
-      ]),
-
-    'content.hold': (p) => {
-      content.setHeld(resolve(p), kindOf(p), str(p, 'item'), p.held === true);
-      return ok();
-    },
+      ),
   };
 }

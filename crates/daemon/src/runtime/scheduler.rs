@@ -109,3 +109,80 @@ async fn run_due_tasks(runtime: &Runtime) {
         }
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::sync::Arc;
+
+    use proto::error::EntryKind;
+    use proto::process::{LogSource, ProcessSpec};
+    use proto::profile::ServerProfile;
+    use proto::tasks::{ServerTask, TaskAction};
+
+    use super::*;
+
+    async fn run_with_servers(enabled: bool, action: TaskAction) -> (i64, bool) {
+        let home = tempfile::tempdir().unwrap();
+        let engine = engine::Engine::new(Some(home.path()));
+        let record = engine
+            .servers()
+            .create("smp", Default::default(), ServerProfile::default(), None)
+            .unwrap();
+        engine.servers().mark_ready(&record.id).unwrap();
+        engine
+            .servers()
+            .save_task(
+                &record.id,
+                ServerTask {
+                    action,
+                    command: "list".into(),
+                    schedule: "5m".into(),
+                    enabled: true,
+                    ..ServerTask::default()
+                },
+                1,
+            )
+            .unwrap();
+        let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
+        if !enabled {
+            runtime.plugins().disable(SERVERS, false).await.unwrap();
+        }
+        let process_id = server_process_id(&record.id);
+        runtime
+            .processes()
+            .start_entry(
+                EntryKind::Server,
+                ProcessSpec {
+                    id: process_id.clone(),
+                    program: "/bin/sh".into(),
+                    args: vec!["-c".into(), "sleep 300".into()],
+                    log: LogSource::Capture,
+                    ..ProcessSpec::default()
+                },
+            )
+            .await
+            .unwrap();
+
+        run_due_tasks(&runtime).await;
+
+        let stamped = runtime.engine().servers().get(&record.id).unwrap().tasks[0].last_run_unix;
+        let claimable = runtime
+            .claims()
+            .claim(process_id.clone(), JobKind::Launch)
+            .is_ok();
+        runtime.processes().stop(&process_id);
+        (stamped, claimable)
+    }
+
+    const SERVERS: &str = proto::naming::SERVERS_PLUGIN;
+
+    #[tokio::test]
+    async fn a_due_task_of_a_server_is_skipped_while_servers_is_off() {
+        let (stamped, claimable) = run_with_servers(false, TaskAction::Restart).await;
+        assert_eq!(stamped, 1, "a skipped task is not stamped");
+        assert!(claimable, "a skipped task takes no claim");
+
+        let (stamped, _) = run_with_servers(true, TaskAction::Command).await;
+        assert!(stamped > 1, "the same task runs once servers is on");
+    }
+}

@@ -106,7 +106,7 @@ export const modpackMutations = {
     jobMutation<ModpackDone, UpdateInput>({
       mutationKey: [...entryScope(kind).modpack(id), 'update'],
       meta: () => ({
-        channel: 'modpack.update',
+        channel: `${kind}.modpack.update`,
         subject: { kind, id },
       }),
       run: (to, job) => api.update(entryTarget(kind, id), to, job),

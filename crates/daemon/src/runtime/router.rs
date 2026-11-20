@@ -2,6 +2,7 @@
 //! unknown channel or a handler failure becomes a protocol-level error response,
 //! so the caller always gets a well-formed `Response` back.
 
+use std::any::TypeId;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -9,7 +10,7 @@ use std::sync::Arc;
 
 use ipc::protocol::{Request, Response};
 use proto::change::{ChangedEvent, Scope};
-use proto::error::ErrorInfo;
+use proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use proto::Contract;
 use serde_json::Value;
 use tracing::Instrument;
@@ -52,6 +53,7 @@ type Handler = Arc<dyn Fn(Request, HandlerContext) -> BoxFuture + Send + Sync>;
 
 struct Route {
     owners: &'static [&'static str],
+    kind: Option<EntryKind>,
     handler: Handler,
 }
 
@@ -61,9 +63,26 @@ pub struct Router {
 }
 
 impl Router {
-    pub fn on(&mut self, channel: &str, owners: &'static [&'static str], handler: Handler) {
-        self.routes
-            .insert(channel.to_string(), Route { owners, handler });
+    pub fn on(
+        &mut self,
+        channel: &str,
+        owners: &'static [&'static str],
+        kind: Option<EntryKind>,
+        handler: Handler,
+    ) {
+        self.routes.insert(
+            channel.to_string(),
+            Route {
+                owners,
+                kind,
+                handler,
+            },
+        );
+    }
+
+    /// The side of entry a channel is fixed to, when it is.
+    pub fn kind_of(&self, channel: &str) -> Option<EntryKind> {
+        self.routes.get(channel).and_then(|route| route.kind)
     }
 
     pub async fn route(&self, request: Request, call: CallContext) -> Response {
@@ -76,7 +95,9 @@ impl Router {
         );
         async move {
             match self.routes.get(&request.channel) {
-                Some(Route { owners, handler }) => {
+                Some(Route {
+                    owners, handler, ..
+                }) => {
                     let admission = match call.runtime.plugins().admit(owners) {
                         Ok(admission) => admission,
                         Err(refusal) => {
@@ -151,13 +172,62 @@ impl<'r> Channels<'r> {
         F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
         Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
     {
+        self.bind::<C, F, Fut>(None, f);
+    }
+
+    /// [`Channels::handle`] for a channel that belongs to one kind of entry, named
+    /// by its `server.` or `instance.` prefix. An absent `target.kind` takes that
+    /// kind before the payload decodes and a different one is refused, so the
+    /// channel the owner gate checked decides the side.
+    pub fn handle_for<C, F, Fut>(&mut self, f: F)
+    where
+        C: Contract + 'static,
+        C::Params: Send,
+        F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
+        Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
+    {
+        let kind = match C::CHANNEL.split_once('.') {
+            Some(("server", _)) => EntryKind::Server,
+            Some(("instance", _)) => EntryKind::Instance,
+            _ => panic!("{} is not a server or instance channel", C::CHANNEL),
+        };
+        self.bind::<C, F, Fut>(Some(kind), f);
+    }
+
+    /// One handler for the server and the instance twin of a shared verb.
+    pub fn twins<S, I, F, Fut>(&mut self, f: F)
+    where
+        S: Contract + 'static,
+        I: Contract<Params = S::Params, Result = S::Result> + 'static,
+        S::Params: Send,
+        F: Fn(S::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
+        Fut: Future<Output = ServiceResult<S::Result>> + Send + 'static,
+    {
+        self.handle_for::<S, F, Fut>(f.clone());
+        self.handle_for::<I, F, Fut>(f);
+    }
+
+    fn bind<C, F, Fut>(&mut self, kind: Option<EntryKind>, f: F)
+    where
+        C: Contract + 'static,
+        C::Params: Send,
+        F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
+        Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
+    {
         self.router.on(
             C::CHANNEL,
             C::OWNERS,
+            kind,
             Arc::new(move |req: Request, ctx: HandlerContext| {
                 let f = f.clone();
                 Box::pin(async move {
-                    let params: C::Params = match serde_json::from_value(req.payload) {
+                    let mut payload = req.payload;
+                    if let Some(kind) = kind {
+                        if let Err(refusal) = aim::<C>(&mut payload, kind) {
+                            return error_response(refusal);
+                        }
+                    }
+                    let params: C::Params = match serde_json::from_value(payload) {
                         Ok(p) => p,
                         Err(e) => {
                             return error_response(ErrorInfo::MalformedRequest {
@@ -181,6 +251,45 @@ impl<'r> Channels<'r> {
             }),
         );
     }
+}
+
+/// Sets the kind of the entry a payload names: its `target`, or the payload
+/// itself when the contract's params are the target. A kind already there must be
+/// `kind`; it is never overwritten.
+fn aim<C: Contract + 'static>(payload: &mut Value, kind: EntryKind) -> ServiceResult<()> {
+    let direct = TypeId::of::<C::Params>() == TypeId::of::<EntryTarget>();
+    let wanted = serde_json::to_value(kind).unwrap_or(Value::Null);
+    let target = if direct {
+        Some(payload)
+    } else {
+        match payload {
+            Value::Object(fields) => Some(
+                fields
+                    .entry("target")
+                    .and_modify(|target| {
+                        if target.is_null() {
+                            *target = Value::Object(Default::default());
+                        }
+                    })
+                    .or_insert_with(|| Value::Object(Default::default())),
+            ),
+            _ => None,
+        }
+    };
+    if let Some(Value::Object(target)) = target {
+        match target.get("kind") {
+            Some(given) if *given != wanted => {
+                return Err(ErrorInfo::MalformedRequest {
+                    detail: format!("{} takes a {kind} target", C::CHANNEL),
+                });
+            }
+            Some(_) => {}
+            None => {
+                target.insert("kind".to_string(), wanted);
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -389,7 +498,7 @@ mod tests {
 
         let renamed = call(
             &runtime,
-            "entry.rename",
+            "server.rename",
             json!({ "target": { "kind": "server", "entry": "My Server" }, "name": "Other" }),
         )
         .await;
@@ -422,12 +531,17 @@ mod tests {
         assert!(events[0].ids.is_empty());
     }
 
+    /// `entry.flavors|versions|loaders` read the catalogue and touch no entry, so
+    /// they stay open without an account.
     #[test]
     fn only_instance_and_sync_channels_are_gated_on_an_account() {
         for channel in [
             "instance.launch",
             "instance.list",
             "instance.modpack.install",
+            "instance.content.add",
+            "instance.modpack.status",
+            "instance.stop",
             "sync.set",
             "instance.sync.adopt",
         ] {
@@ -437,12 +551,143 @@ mod tests {
             "account.list",
             "server.start",
             "server.modpack.install",
-            "content.add",
-            "modpack.status",
+            "server.content.add",
+            "server.modpack.status",
             "content.search",
             "java.install",
+            "entry.flavors",
+            "entry.versions",
+            "entry.loaders",
         ] {
             assert!(!requires_account(channel), "{channel} should be open");
         }
+    }
+
+    #[test]
+    fn every_channel_is_owned_by_the_plugins_that_serve_it() {
+        const CONTENT: &str = "content";
+        const SERVERS: &str = "servers";
+        const INSTANCES: &str = "instances";
+        const OWNERSHIP: &[(&str, &[&str])] = &[
+            ("server.content.", &[CONTENT, SERVERS]),
+            ("server.modpack.", &[CONTENT, SERVERS]),
+            ("server.", &[SERVERS]),
+            ("instance.content.", &[CONTENT, INSTANCES]),
+            ("instance.modpack.", &[CONTENT, INSTANCES]),
+            ("instance.", &[INSTANCES]),
+            ("sync.", &[INSTANCES]),
+            ("screenshot.", &[INSTANCES]),
+            ("content.", &[CONTENT]),
+        ];
+        const CORE_CATALOGUE: &[&str] = &["entry.flavors", "entry.versions", "entry.loaders"];
+
+        let router = crate::services::make_router();
+        for family in ["content.", "modpack."] {
+            let verbs = |side: &str| {
+                let prefix = format!("{side}.{family}");
+                let mut verbs: Vec<_> = router
+                    .routes
+                    .keys()
+                    .filter_map(|channel| channel.strip_prefix(&prefix).map(str::to_owned))
+                    .collect();
+                verbs.sort();
+                verbs
+            };
+            assert!(!verbs("server").is_empty(), "no server.{family} verbs");
+            assert_eq!(verbs("server"), verbs("instance"), "{family} twins");
+        }
+        for (channel, route) in &router.routes {
+            let expected: &[&str] = OWNERSHIP
+                .iter()
+                .find(|(prefix, _)| channel.starts_with(prefix))
+                .map_or(&[], |(_, owners)| *owners);
+            assert_eq!(route.owners, expected, "owners of {channel}");
+            assert!(
+                !channel.starts_with("modpack.")
+                    && (!channel.starts_with("entry.")
+                        || CORE_CATALOGUE.contains(&channel.as_str())),
+                "{channel} shares a verb across kinds, so no plugin's gate covers it"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_target_of_the_other_kind_is_refused_before_any_scope_check() {
+        use kernel::HostCalls;
+        use proto::error::{EntryKind, EntryTarget, ErrorInfo};
+
+        let home = tempfile::tempdir().unwrap();
+        let engine = engine::Engine::new(Some(home.path()));
+        let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
+        let router = Arc::new(crate::services::make_router());
+        let calls = super::super::RouterCalls::new(router.clone(), &runtime);
+        let chain = kernel::Chain::default().enter("p").unwrap();
+        let instance = json!({ "kind": "instance", "entry": "x" });
+        for (channel, payload) in [
+            (
+                "server.content.list",
+                json!({ "target": instance, "kind": "mod" }),
+            ),
+            ("server.remove", instance.clone()),
+        ] {
+            let touched = [EntryTarget::new(EntryKind::Instance, "x")];
+            let gated = calls
+                .call(&chain, channel, payload.clone(), &touched)
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(gated, ErrorInfo::MalformedRequest { .. }),
+                "{channel} at the plugin gate: {gated:?}"
+            );
+
+            let (out, _) = unbounded_channel();
+            let ctx = CallContext {
+                runtime: runtime.clone(),
+                conn_id: 0,
+                out,
+                caller: Caller::Client,
+                changed: Changed::default(),
+                pinned: Default::default(),
+            };
+            let routed = router
+                .route(Request::new(channel, payload, None), ctx)
+                .await;
+            assert_eq!(
+                routed.error.expect("refused")["kind"],
+                "malformed_request",
+                "{channel} at the router"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_channel_takes_its_own_kind_without_touching_the_content_kind() {
+        let home = tempfile::tempdir().unwrap();
+        let engine = engine::Engine::new(Some(home.path()));
+        let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
+        let (out, _) = unbounded_channel();
+        let ctx = CallContext {
+            runtime,
+            conn_id: 0,
+            out,
+            caller: Caller::Client,
+            changed: Changed::default(),
+            pinned: Default::default(),
+        };
+
+        let routed = crate::services::make_router()
+            .route(
+                Request::new(
+                    "server.content.list",
+                    json!({ "target": { "entry": "none" }, "kind": "mod" }),
+                    None,
+                ),
+                ctx,
+            )
+            .await;
+
+        let error = routed.error.expect("no such server");
+        assert_eq!(error["kind"], "entry_not_found");
+        assert_eq!(error["entry"], "server");
     }
 }

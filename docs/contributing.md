@@ -326,7 +326,7 @@ and a dead key. A key reached dynamically (``m[`error.kind.${kind}`]``) needs it
 
 A built-in is Hestia's own code registered through the plugin registry, so it can be turned off and others can depend on
 it (see [the plugin kernel](architecture/plugins.md)). Implement `kernel::Builtin` and add it to `engine::builtins()`
-(`crates/engine/src/builtin.rs`); that list is the only wiring.
+(`crates/engine/src/builtin/mod.rs`); that list is the only wiring.
 
 ```rust
 pub struct Example;

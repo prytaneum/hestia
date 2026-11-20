@@ -37,7 +37,7 @@ pub(super) struct InstallJob {
     pub removals: Vec<Removal>,
 }
 
-/// One removal to perform: the key `content.remove` takes (the project id), the
+/// One removal to perform: the key `<kind>.content.remove` takes (the project id), the
 /// save worlds narrowing it (empty clears every copy), and the index entries it
 /// clears, carried along for the report.
 pub(super) struct Removal {

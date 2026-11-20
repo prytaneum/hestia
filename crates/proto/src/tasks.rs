@@ -46,6 +46,7 @@ pub struct ServerTask {
 pub struct ServerTaskList;
 impl Contract for ServerTaskList {
     const CHANNEL: &'static str = "server.task.list";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     type Params = ServerRef;
     type Result = Vec<ServerTask>;
 }
@@ -63,6 +64,7 @@ pub struct ServerTaskSaveParams {
 pub struct ServerTaskSave;
 impl Contract for ServerTaskSave {
     const CHANNEL: &'static str = "server.task.save";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = ServerTaskSaveParams;
     type Result = ServerTask;
@@ -79,6 +81,7 @@ pub struct ServerTaskRemoveParams {
 pub struct ServerTaskRemove;
 impl Contract for ServerTaskRemove {
     const CHANNEL: &'static str = "server.task.remove";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = ServerTaskRemoveParams;
     type Result = Empty;

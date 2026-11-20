@@ -160,12 +160,16 @@ async fn daemon_serves_the_full_client_surface() {
     let cache = client.cache().info().await.expect("cache.info");
     assert!(cache.path.starts_with(&daemon.home));
 
-    assert!(client
+    let mut plugins: Vec<_> = client
         .plugin()
         .list()
         .await
         .expect("plugin.list")
-        .is_empty());
+        .into_iter()
+        .map(|plugin| plugin.id)
+        .collect();
+    plugins.sort();
+    assert_eq!(plugins, ["content", "instances", "servers"]);
     let unknown = client.plugin().enable("nope").await.unwrap_err();
     assert!(matches!(
         client::error_info(&unknown),
@@ -496,6 +500,97 @@ async fn an_instance_target_is_gated_on_an_account_but_a_server_target_is_not() 
         client::error_info(&missing),
         ErrorInfo::EntryNotFound { .. }
     ));
+}
+
+/// One channel of each family a built-in owns, with the plugins each needs.
+const OWNED: &[(&str, &[&str])] = &[
+    ("server.list", &["servers"]),
+    ("server.stop", &["servers"]),
+    ("server.files.list", &["servers"]),
+    ("server.backup.list", &["servers"]),
+    ("server.task.list", &["servers"]),
+    ("instance.list", &["instances"]),
+    ("instance.stop", &["instances"]),
+    ("instance.export.formats", &["instances"]),
+    ("sync.get", &["instances"]),
+    ("screenshot.list", &["instances"]),
+    ("content.sources", &["content"]),
+    ("server.content.list", &["content", "servers"]),
+    ("instance.content.list", &["content", "instances"]),
+    ("server.modpack.status", &["content", "servers"]),
+    ("instance.modpack.status", &["content", "instances"]),
+];
+
+/// The plugin a call was refused for, if it was refused for being disabled.
+async fn refused_for(client: &Client, channel: &str) -> Option<String> {
+    let target = serde_json::json!({ "target": { "entry": "nothing-here" } });
+    let response = client
+        .session()
+        .call_raw(channel, target, Duration::from_secs(10))
+        .await
+        .expect(channel);
+    let error = response.error?;
+    (error["kind"] == "plugin_disabled").then(|| error["plugin"].as_str().unwrap().to_string())
+}
+
+/// One real call of the built-in `plugin`'s own, which must still answer.
+async fn works(client: &Client, plugin: &str) {
+    let answered = match plugin {
+        "servers" => client.server().list().await.map(drop),
+        "instances" => client.instance().list().await.map(drop),
+        _ => client.content().sources().await.map(drop),
+    };
+    answered.unwrap_or_else(|e| panic!("{plugin} stopped working: {e}"));
+}
+
+#[tokio::test]
+async fn a_disabled_built_in_closes_its_channels_and_only_those() {
+    let home = temp_home();
+    std::fs::write(
+        home.path().join("accounts.json"),
+        serde_json::json!({
+            "accounts": [{
+                "uuid": "00000000000000000000000000000001",
+                "name": "player",
+                "refreshToken": "r",
+                "accessToken": "a",
+                "expiresAt": i64::MAX,
+                "needsReauth": false,
+            }],
+            "defaultUuid": "00000000000000000000000000000001",
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (_daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    for disabled in ["servers", "instances", "content"] {
+        client
+            .plugin()
+            .disable(disabled, false)
+            .await
+            .expect(disabled);
+        for other in ["servers", "instances", "content"] {
+            if other != disabled {
+                works(&client, other).await;
+            }
+        }
+        for (channel, owners) in OWNED {
+            let expected = owners.contains(&disabled).then(|| disabled.to_string());
+            assert_eq!(
+                refused_for(&client, channel).await,
+                expected,
+                "{channel} with {disabled} disabled"
+            );
+        }
+        client.plugin().enable(disabled).await.expect(disabled);
+        for (channel, _) in OWNED {
+            assert_eq!(
+                refused_for(&client, channel).await,
+                None,
+                "{channel} after enabling {disabled}"
+            );
+        }
+    }
 }
 
 #[path = "../../kernel/tests/fixture/mod.rs"]

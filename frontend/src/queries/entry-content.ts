@@ -70,7 +70,7 @@ export const entryContentMutations = {
     jobMutation<ContentDone, ContentAddInput>({
       mutationKey: [...entryScope(kind).content(id), 'add'],
       meta: () => ({
-        channel: 'content.add',
+        channel: `${kind}.content.add`,
         subject: { kind, id },
       }),
       run: (spec, job) => api.add(entryTarget(kind, id), spec, job),
@@ -104,7 +104,7 @@ export const entryContentMutations = {
     >({
       mutationKey: [...entryScope(kind).content(id), 'update'],
       meta: () => ({
-        channel: 'content.update',
+        channel: `${kind}.content.update`,
         subject: { kind, id },
       }),
       run: ({ kind: contentKind, items, path = '' }, job) =>
@@ -156,7 +156,7 @@ export const entryContentMutations = {
     >({
       mutationKey: [...entryScope(kind).content(id), 'set-version'],
       meta: () => ({
-        channel: 'content.set_version',
+        channel: `${kind}.content.set_version`,
         subject: { kind, id },
       }),
       run: ({ kind: contentKind, item, version, source }, job) =>

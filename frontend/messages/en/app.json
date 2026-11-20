@@ -76,25 +76,23 @@
       "interrupted": "{title} interrupted",
       "interrupted_detail": "The daemon restarted before it finished",
       "kind": {
-        "content": {
-          "add": "Adding content to {name}",
-          "set_version": "Changing a version in {name}",
-          "update": "Updating content in {name}"
-        },
         "instance": {
+          "content": {
+            "add": "Adding content to {name}",
+            "set_version": "Changing a version in {name}",
+            "update": "Updating content in {name}"
+          },
           "export": "Exporting {name}",
           "import": "Importing an instance",
           "launch": "Launching {name}",
           "modpack": {
-            "install": "Installing a modpack"
+            "install": "Installing a modpack",
+            "update": "Updating the modpack of {name}"
           },
           "update": "Updating {name}"
         },
         "java": {
           "install": "Installing Java"
-        },
-        "modpack": {
-          "update": "Updating the modpack of {name}"
         },
         "plugin": {
           "install": "Installing a plugin",
@@ -106,9 +104,15 @@
             "create": "Backing up {name}",
             "restore": "Restoring a backup of {name}"
           },
+          "content": {
+            "add": "Adding content to {name}",
+            "set_version": "Changing a version in {name}",
+            "update": "Updating content in {name}"
+          },
           "create": "Creating a server",
           "modpack": {
-            "install": "Installing a modpack"
+            "install": "Installing a modpack",
+            "update": "Updating the modpack of {name}"
           },
           "update": "Updating {name}",
           "worlds": {
@@ -117,24 +121,22 @@
         }
       },
       "verb": {
-        "content": {
-          "add": "Adding content",
-          "set_version": "Changing a version",
-          "update": "Updating content"
-        },
         "instance": {
+          "content": {
+            "add": "Adding content",
+            "set_version": "Changing a version",
+            "update": "Updating content"
+          },
           "export": "Exporting",
           "import": "Importing",
           "modpack": {
-            "install": "Installing a modpack"
+            "install": "Installing a modpack",
+            "update": "Updating the modpack"
           },
           "update": "Updating"
         },
         "java": {
           "install": "Installing Java"
-        },
-        "modpack": {
-          "update": "Updating the modpack"
         },
         "plugin": {
           "install": "Installing a plugin",
@@ -146,9 +148,15 @@
             "create": "Backing up",
             "restore": "Restoring a backup"
           },
+          "content": {
+            "add": "Adding content",
+            "set_version": "Changing a version",
+            "update": "Updating content"
+          },
           "create": "Creating",
           "modpack": {
-            "install": "Installing a modpack"
+            "install": "Installing a modpack",
+            "update": "Updating the modpack"
           },
           "update": "Updating",
           "worlds": {

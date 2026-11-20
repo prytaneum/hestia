@@ -37,8 +37,9 @@ impl fmt::Display for EntryKind {
 }
 
 /// The entry a verb that exists on both sides is aimed at: which side, and the
-/// reference (id or name) that resolves on it. The side is data, so a verb is
-/// one channel rather than a server channel and an instance channel.
+/// reference (id or name) that resolves on it. Each side has its own channel
+/// (`server.rename`, `instance.rename`); the daemon takes `kind` from the
+/// channel, so one that disagrees with it is refused.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

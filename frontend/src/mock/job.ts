@@ -29,7 +29,7 @@ export const subjectOf = (
 interface Plan<K extends keyof Jobs> {
   /** The client's job id; every event of the job carries it. */
   id: string;
-  /** The start channel — `server.create`, `content.add`, `java.install`, … */
+  /** The start channel — `server.create`, `instance.content.add`, `java.install`, … */
   channel: K;
   /** The entry the job acts on, when it acts on one. */
   subject?: JobSubject;

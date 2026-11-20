@@ -12,8 +12,10 @@ import {
 } from '../components';
 
 /** Each entry's count of known content updates, keyed `kind:id`. */
-function useUpdateCounts(): (kind: EntryKind, id: string) => number {
-  const { data } = useQuery(contentQueries.available());
+function useUpdateCounts(
+  kind: EntryKind,
+): (kind: EntryKind, id: string) => number {
+  const { data } = useQuery(contentQueries.available(kind));
   return useMemo(() => {
     const counts = new Map(
       (data ?? []).map((entry) => [
@@ -30,7 +32,7 @@ export function useServerCards(): {
   isPending: boolean;
 } {
   const servers = useServers();
-  const updates = useUpdateCounts();
+  const updates = useUpdateCounts('server');
   const start = useMutation(serverMutations.startAny());
   const stop = useMutation(serverMutations.stopAny());
 
@@ -59,7 +61,7 @@ export function useInstanceCards(): {
   isPending: boolean;
 } {
   const instances = useInstances();
-  const updates = useUpdateCounts();
+  const updates = useUpdateCounts('instance');
   const { launch, restart, isLaunching } = useLaunch();
   const stop = useMutation(instanceMutations.stopAny());
 

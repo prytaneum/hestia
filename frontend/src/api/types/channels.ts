@@ -231,54 +231,59 @@ export interface Channels {
   "config.get": { params: ConfigGetParams; result: ConfigGetResult };
   "config.list": { params: Empty; result: ConfigListResult };
   "config.set": { params: ConfigSetParams; result: Empty };
-  "content.add": { params: Omit<Partial<EntryContentAddParams>, "target" | "items"> & { "target"?: Partial<EntryTarget>; "items"?: Array<Partial<ContentAddItem>> }; result: JobStarted };
-  "content.available_updates": { params: Empty; result: Array<EntryUpdates> };
-  "content.check_updates": { params: Omit<Partial<EntryContentCheckUpdatesParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ContentUpdate> };
-  "content.enable": { params: Omit<Partial<EntryContentEnableParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
-  "content.hold": { params: Omit<Partial<EntryContentHoldParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
   "content.inspect": { params: Partial<ContentInspectParams>; result: ContentInspectResult };
-  "content.list": { params: Omit<Partial<EntryContentListParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ContentListResult };
-  "content.matches": { params: Omit<Partial<EntryContentMatchesParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ContentMatch> };
   "content.project": { params: Partial<ProjectParams>; result: ContentProject };
-  "content.remove": { params: Omit<Partial<EntryContentRemoveParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
   "content.resolve_url": { params: Partial<ResolveUrlParams>; result: ResolvedUrl };
   "content.search": { params: Partial<SearchQuery>; result: SearchResult };
-  "content.set_version": { params: Omit<Partial<EntryContentSetVersionParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: JobStarted };
   "content.sources": { params: Empty; result: Array<ContentSource> };
-  "content.update": { params: Omit<Partial<EntryContentUpdateParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: JobStarted };
   "content.versions": { params: Partial<VersionQuery>; result: Array<ContentVersion> };
   "daemon.status": { params: Empty; result: DaemonStatusResult };
   "daemon.stop": { params: Partial<DaemonStopParams>; result: DaemonStopResult };
-  "entry.config.get": { params: Omit<Partial<EntryConfigGetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryConfigValue };
-  "entry.config.list": { params: Partial<EntryTarget>; result: EntryConfigListResult };
-  "entry.config.set": { params: Omit<Partial<EntryConfigSetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
   "entry.flavors": { params: Partial<EntryFlavorsParams>; result: FlavorsResult };
-  "entry.icon.set": { params: Omit<Partial<EntryIconSetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryIcon };
   "entry.loaders": { params: Partial<EntryLoadersParams>; result: Array<string> };
-  "entry.logs": { params: Omit<Partial<EntryLogsParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ProcessLogLine> };
-  "entry.remove": { params: Partial<EntryTarget>; result: Empty };
-  "entry.rename": { params: Omit<Partial<EntryRenameParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryRenamed };
-  "entry.stop": { params: Omit<Partial<EntryStopParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
   "entry.versions": { params: Partial<EntryVersionsParams>; result: Array<GameVersion> };
   "events.subscribe": { params: EventsSubscribeParams; result: EventsSubscribeResult };
   "health.ping": { params: Empty; result: PingResult };
   "host.info": { params: Empty; result: HostInfoResult };
   "image.fetch": { params: Partial<ImageFetchParams>; result: ImageFetchResult };
+  "instance.config.get": { params: Omit<Partial<EntryConfigGetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryConfigValue };
+  "instance.config.list": { params: Partial<EntryTarget>; result: EntryConfigListResult };
+  "instance.config.set": { params: Omit<Partial<EntryConfigSetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "instance.content.add": { params: Omit<Partial<EntryContentAddParams>, "target" | "items"> & { "target"?: Partial<EntryTarget>; "items"?: Array<Partial<ContentAddItem>> }; result: JobStarted };
+  "instance.content.available_updates": { params: Empty; result: Array<EntryUpdates> };
+  "instance.content.check_updates": { params: Omit<Partial<EntryContentCheckUpdatesParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ContentUpdate> };
+  "instance.content.enable": { params: Omit<Partial<EntryContentEnableParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "instance.content.hold": { params: Omit<Partial<EntryContentHoldParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "instance.content.list": { params: Omit<Partial<EntryContentListParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ContentListResult };
+  "instance.content.matches": { params: Omit<Partial<EntryContentMatchesParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ContentMatch> };
+  "instance.content.remove": { params: Omit<Partial<EntryContentRemoveParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "instance.content.set_version": { params: Omit<Partial<EntryContentSetVersionParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: JobStarted };
+  "instance.content.update": { params: Omit<Partial<EntryContentUpdateParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: JobStarted };
   "instance.create": { params: Omit<Partial<InstanceCreateParams>, "config"> & { "config"?: Array<Partial<ConfigEntry>> }; result: InstanceInfo };
   "instance.export": { params: Partial<InstanceExportParams>; result: JobStarted };
   "instance.export.contents": { params: Partial<InstanceRef>; result: Array<ArchiveEntry> };
   "instance.export.formats": { params: Empty; result: Array<ExportFormatInfo> };
+  "instance.icon.set": { params: Omit<Partial<EntryIconSetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryIcon };
   "instance.import": { params: Partial<InstanceImportParams>; result: JobStarted };
   "instance.import.inspect": { params: Partial<ArchiveRef>; result: ArchiveInfo };
   "instance.info": { params: Partial<InstanceRef>; result: InstanceDetails };
   "instance.launch": { params: Partial<InstanceLaunchParams>; result: JobStarted };
   "instance.list": { params: Empty; result: Array<InstanceInfo> };
+  "instance.logs": { params: Omit<Partial<EntryLogsParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ProcessLogLine> };
+  "instance.modpack.check_update": { params: Omit<Partial<EntryModpackCheckParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackUpdateResult };
   "instance.modpack.install": { params: Partial<InstanceModpackInstallParams>; result: JobStarted };
+  "instance.modpack.preview_update": { params: Omit<Partial<EntryModpackFileParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackFilePreview };
+  "instance.modpack.remove": { params: Omit<Partial<EntryModpackRemoveParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackRemoveResult };
+  "instance.modpack.status": { params: Omit<Partial<EntryModpackStatusParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackStatusResult };
+  "instance.modpack.update": { params: Omit<Partial<EntryModpackUpdateParams>, "target" | "to"> & { "target"?: Partial<EntryTarget>; "to"?: Partial<ModpackMove> }; result: JobStarted };
   "instance.recent": { params: Empty; result: Array<RecentPlay> };
+  "instance.remove": { params: Partial<EntryTarget>; result: Empty };
+  "instance.rename": { params: Omit<Partial<EntryRenameParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryRenamed };
   "instance.server.edit": { params: Partial<InstanceServerEditParams>; result: InstanceServersWriteResult };
   "instance.server.remove": { params: Partial<InstanceServerRef>; result: InstanceServersWriteResult };
   "instance.servers": { params: Partial<InstanceRef>; result: Array<ServerEntry> };
   "instance.servers.arrange": { params: Partial<InstanceServersArrangeParams>; result: InstanceServersWriteResult };
+  "instance.stop": { params: Omit<Partial<EntryStopParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
   "instance.sync.keys": { params: Partial<InstanceSyncKeysParams>; result: InstanceSyncStatus };
   "instance.sync.unit": { params: Partial<InstanceSyncUnitParams>; result: InstanceSyncStatus };
   "instance.update": { params: Partial<InstanceUpdateParams>; result: JobStarted };
@@ -290,11 +295,6 @@ export interface Channels {
   "job.cancel": { params: Partial<JobCancelParams>; result: JobCancelResult };
   "job.list": { params: Empty; result: Array<JobInfo> };
   "minecraft.ping": { params: Partial<AddressPingParams>; result: ServerPingResult };
-  "modpack.check_update": { params: Omit<Partial<EntryModpackCheckParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackUpdateResult };
-  "modpack.preview_update": { params: Omit<Partial<EntryModpackFileParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackFilePreview };
-  "modpack.remove": { params: Omit<Partial<EntryModpackRemoveParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackRemoveResult };
-  "modpack.status": { params: Omit<Partial<EntryModpackStatusParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackStatusResult };
-  "modpack.update": { params: Omit<Partial<EntryModpackUpdateParams>, "target" | "to"> & { "target"?: Partial<EntryTarget>; "to"?: Partial<ModpackMove> }; result: JobStarted };
   "net.status": { params: Empty; result: NetworkStatus };
   "plugin.answer": { params: Partial<PluginAnswerParams>; result: Empty };
   "plugin.disable": { params: Partial<PluginDisableParams>; result: PluginInfo };
@@ -328,6 +328,19 @@ export interface Channels {
   "server.backup.restore": { params: Partial<ServerBackupRestoreParams>; result: JobStarted };
   "server.command": { params: Partial<ServerCommandParams>; result: ServerCommandResult };
   "server.command.complete": { params: Partial<ServerCommandCompleteParams>; result: ServerCommandCompleteResult };
+  "server.config.get": { params: Omit<Partial<EntryConfigGetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryConfigValue };
+  "server.config.list": { params: Partial<EntryTarget>; result: EntryConfigListResult };
+  "server.config.set": { params: Omit<Partial<EntryConfigSetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "server.content.add": { params: Omit<Partial<EntryContentAddParams>, "target" | "items"> & { "target"?: Partial<EntryTarget>; "items"?: Array<Partial<ContentAddItem>> }; result: JobStarted };
+  "server.content.available_updates": { params: Empty; result: Array<EntryUpdates> };
+  "server.content.check_updates": { params: Omit<Partial<EntryContentCheckUpdatesParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ContentUpdate> };
+  "server.content.enable": { params: Omit<Partial<EntryContentEnableParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "server.content.hold": { params: Omit<Partial<EntryContentHoldParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "server.content.list": { params: Omit<Partial<EntryContentListParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ContentListResult };
+  "server.content.matches": { params: Omit<Partial<EntryContentMatchesParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ContentMatch> };
+  "server.content.remove": { params: Omit<Partial<EntryContentRemoveParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
+  "server.content.set_version": { params: Omit<Partial<EntryContentSetVersionParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: JobStarted };
+  "server.content.update": { params: Omit<Partial<EntryContentUpdateParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: JobStarted };
   "server.create": { params: Omit<Partial<ServerCreateParams>, "config"> & { "config"?: Array<Partial<ConfigEntry>> }; result: JobStarted };
   "server.files.compress": { params: Partial<ServerFilesCompressParams>; result: Empty };
   "server.files.copy": { params: Partial<ServerFileTransferParams>; result: Empty };
@@ -339,14 +352,24 @@ export interface Channels {
   "server.files.read": { params: Partial<ServerFileParams>; result: FileReadResult };
   "server.files.remove": { params: Partial<ServerFilesRemoveParams>; result: Empty };
   "server.files.write": { params: Partial<ServerFileWriteParams>; result: Empty };
+  "server.icon.set": { params: Omit<Partial<EntryIconSetParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryIcon };
   "server.info": { params: Partial<ServerRef>; result: ServerDetails };
   "server.list": { params: Empty; result: Array<ServerInfo> };
+  "server.logs": { params: Omit<Partial<EntryLogsParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Array<ProcessLogLine> };
+  "server.modpack.check_update": { params: Omit<Partial<EntryModpackCheckParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackUpdateResult };
   "server.modpack.install": { params: Partial<ServerModpackInstallParams>; result: JobStarted };
+  "server.modpack.preview_update": { params: Omit<Partial<EntryModpackFileParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackFilePreview };
+  "server.modpack.remove": { params: Omit<Partial<EntryModpackRemoveParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackRemoveResult };
+  "server.modpack.status": { params: Omit<Partial<EntryModpackStatusParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: ModpackStatusResult };
+  "server.modpack.update": { params: Omit<Partial<EntryModpackUpdateParams>, "target" | "to"> & { "target"?: Partial<EntryTarget>; "to"?: Partial<ModpackMove> }; result: JobStarted };
   "server.ping": { params: Partial<ServerRef>; result: ServerPingResult };
   "server.properties": { params: Partial<ServerRef>; result: Array<ServerProperty> };
+  "server.remove": { params: Partial<EntryTarget>; result: Empty };
+  "server.rename": { params: Omit<Partial<EntryRenameParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: EntryRenamed };
   "server.restart": { params: Partial<ServerRef>; result: ServerStartResult };
   "server.start": { params: Partial<ServerRef>; result: ServerStartResult };
   "server.status": { params: Partial<ServerRef>; result: ServerInfo };
+  "server.stop": { params: Omit<Partial<EntryStopParams>, "target"> & { "target"?: Partial<EntryTarget> }; result: Empty };
   "server.task.list": { params: Partial<ServerRef>; result: Array<ServerTask> };
   "server.task.remove": { params: Partial<ServerTaskRemoveParams>; result: Empty };
   "server.task.save": { params: Omit<Partial<ServerTaskSaveParams>, "task"> & { "task"?: Partial<ServerTask> }; result: ServerTask };
@@ -373,21 +396,25 @@ export interface Channels {
 }
 
 export interface Jobs {
-  "content.add": { progress: ProvisionProgress; done: ContentDone };
-  "content.set_version": { progress: ProvisionProgress; done: ContentDone };
-  "content.update": { progress: ProvisionProgress; done: ContentDone };
+  "instance.content.add": { progress: ProvisionProgress; done: ContentDone };
+  "instance.content.set_version": { progress: ProvisionProgress; done: ContentDone };
+  "instance.content.update": { progress: ProvisionProgress; done: ContentDone };
   "instance.export": { progress: ProvisionProgress; done: ExportDone };
   "instance.import": { progress: ProvisionProgress; done: ImportDone };
   "instance.launch": { progress: ProvisionProgress; done: InstanceLaunchDone };
   "instance.modpack.install": { progress: ProvisionProgress; done: ModpackDone };
+  "instance.modpack.update": { progress: ProvisionProgress; done: ModpackDone };
   "instance.update": { progress: ProvisionProgress; done: InstanceUpdateDone };
   "java.install": { progress: JavaInstallProgress; done: JavaInstallDone };
-  "modpack.update": { progress: ProvisionProgress; done: ModpackDone };
   "plugin.run": { progress: PluginRunProgress; done: PluginRunDone };
   "server.backup.create": { progress: ProvisionProgress; done: BackupDone };
   "server.backup.restore": { progress: ProvisionProgress; done: BackupDone };
+  "server.content.add": { progress: ProvisionProgress; done: ContentDone };
+  "server.content.set_version": { progress: ProvisionProgress; done: ContentDone };
+  "server.content.update": { progress: ProvisionProgress; done: ContentDone };
   "server.create": { progress: ProvisionProgress; done: ServerDone };
   "server.modpack.install": { progress: ProvisionProgress; done: ModpackDone };
+  "server.modpack.update": { progress: ProvisionProgress; done: ModpackDone };
   "server.update": { progress: ProvisionProgress; done: ServerDone };
   "server.worlds.import": { progress: ProvisionProgress; done: WorldInfo };
 }
@@ -419,12 +446,12 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "account.login.complete": 960000,
   "cape.clear": 30000,
   "cape.equip": 30000,
-  "content.check_updates": 120000,
-  "content.matches": 120000,
   "image.fetch": 30000,
+  "instance.content.check_updates": 120000,
+  "instance.content.matches": 120000,
   "instance.create": 60000,
-  "modpack.check_update": 120000,
-  "modpack.preview_update": 120000,
+  "instance.modpack.check_update": 120000,
+  "instance.modpack.preview_update": 120000,
   "plugin.entries": 60000,
   "plugin.inspect": 60000,
   "plugin.install": 60000,
@@ -435,12 +462,16 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "plugin.update": 300000,
   "plugin.update.inspect": 300000,
   "plugin.updates": 300000,
+  "server.content.check_updates": 120000,
+  "server.content.matches": 120000,
   "server.files.compress": 600000,
   "server.files.copy": 600000,
   "server.files.extract": 600000,
   "server.files.import": 600000,
   "server.files.move": 600000,
   "server.files.remove": 600000,
+  "server.modpack.check_update": 120000,
+  "server.modpack.preview_update": 120000,
   "server.restart": 150000,
   "skin.add": 30000,
   "skin.equip": 30000,

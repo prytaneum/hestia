@@ -153,7 +153,12 @@ export const keys = {
     url: (url: string) => [...keys.content.all, 'url', url] as const,
     versions: (query: Partial<VersionQuery>) =>
       [...keys.content.all, 'versions', query] as const,
-    available: () => [...keys.content.all, 'available-updates'] as const,
+    available: (kind?: EntryKind) =>
+      [
+        ...keys.content.all,
+        'available-updates',
+        ...(kind ? [kind] : []),
+      ] as const,
   },
   skins: {
     all: ['skins'] as const,

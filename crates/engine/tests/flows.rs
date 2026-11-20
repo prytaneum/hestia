@@ -1006,6 +1006,7 @@ fn launch<'a>(instance: &'a str, quick_play: Option<QuickPlay>) -> LaunchRequest
         account: "",
         session_seq: 1,
         reconcile: true,
+        auto_update: true,
         quick_play,
         offline: false,
     }

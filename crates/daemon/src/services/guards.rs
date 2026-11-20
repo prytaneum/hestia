@@ -10,8 +10,7 @@ use engine::Side;
 use proto::error::{EntryKind, EntryTarget, ErrorInfo, Field};
 
 use crate::runtime::{
-    create_key, instance_process_id, require_account, server_process_id, Claim, HandlerContext,
-    JobEntry, JobKind,
+    create_key, instance_process_id, server_process_id, Claim, HandlerContext, JobEntry, JobKind,
 };
 
 /// What a handler that holds nothing is about to do to an entry.
@@ -49,15 +48,12 @@ impl Hold {
     }
 }
 
-/// The side a shared verb names, refusing an instance without an account: the
-/// router's prefix gate cannot see a side carried in the payload.
-pub(super) fn side_for(ctx: &HandlerContext, kind: EntryKind) -> Result<Side, ErrorInfo> {
+/// The side a verb names. The account gate of an instance sits on its channels,
+/// which the router checks by prefix.
+pub(super) fn side_for(kind: EntryKind) -> Side {
     match kind {
-        EntryKind::Server => Ok(Side::Server),
-        EntryKind::Instance => {
-            require_account(ctx)?;
-            Ok(Side::Client)
-        }
+        EntryKind::Server => Side::Server,
+        EntryKind::Instance => Side::Client,
     }
 }
 
@@ -67,7 +63,7 @@ pub(super) fn entry_for(
     target: &EntryTarget,
     intent: Intent,
 ) -> Result<JobEntry, ErrorInfo> {
-    match side_for(ctx, target.kind)? {
+    match side_for(target.kind) {
         Side::Server => Ok(server_for(ctx, &target.entry, intent)?.into()),
         Side::Client => Ok(instance_for(ctx, &target.entry, intent)?.into()),
     }
@@ -79,7 +75,7 @@ pub(super) fn entry_held(
     target: &EntryTarget,
     hold: Hold,
 ) -> Result<(JobEntry, Claim), ErrorInfo> {
-    match side_for(ctx, target.kind)? {
+    match side_for(target.kind) {
         Side::Server => {
             let (record, claim) = server_held(ctx, &target.entry, hold)?;
             Ok((record.into(), claim))
@@ -414,6 +410,24 @@ mod tests {
             find_server(&ctx(pin(&ids[0])), "Beta"),
             Err(ErrorInfo::EntryNotFound { .. })
         ));
+        assert!(
+            matches!(
+                find_server(&ctx(pin(&ids[1])), "Alpha"),
+                Err(ErrorInfo::EntryNotFound { .. })
+            ),
+            "a reference the scope check never saw is refused"
+        );
+        let other_side = Pinned::new(vec![(
+            EntryTarget::new(EntryKind::Instance, "Beta"),
+            ids[1].clone(),
+        )]);
+        assert!(
+            matches!(
+                find_server(&ctx(other_side), "Beta"),
+                Err(ErrorInfo::EntryNotFound { .. })
+            ),
+            "a pin of the other kind does not cover a server"
+        );
     }
 
     #[test]

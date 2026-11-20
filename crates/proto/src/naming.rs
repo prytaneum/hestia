@@ -54,6 +54,8 @@ pub const INSTANCE_PROCESS_PREFIX: &str = "instance-";
 pub const SERVERS_PLUGIN: &str = "servers";
 /// The id of the built-in plugin that owns instances.
 pub const INSTANCES_PLUGIN: &str = "instances";
+/// The id of the built-in plugin that owns content and modpacks.
+pub const CONTENT_PLUGIN: &str = "content";
 
 /// The supervisor key a managed server's process runs under — deterministic,
 /// so every channel (and every front-end) can name a server's process from its

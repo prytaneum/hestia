@@ -44,6 +44,13 @@ impl RouterCalls {
         if touched.is_empty() {
             return Ok(Pinned::default());
         }
+        if let Some(kind) = self.router.kind_of(channel) {
+            if let Some(other) = touched.iter().find(|target| target.kind != kind) {
+                return Err(ErrorInfo::MalformedRequest {
+                    detail: format!("{channel} takes a {kind} target, not a {}", other.kind),
+                });
+            }
+        }
         let runtime = self.runtime()?;
         let ids = touched
             .iter()

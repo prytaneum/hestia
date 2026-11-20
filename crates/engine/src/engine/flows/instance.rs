@@ -179,6 +179,7 @@ impl Engine {
             account,
             session_seq,
             reconcile,
+            auto_update,
             quick_play,
             offline,
         } = request;
@@ -194,7 +195,7 @@ impl Engine {
         let (account, mut warnings) = self.launch_account(account, offline).await?;
         // Only the first session reconciles: another one has the mirror in use,
         // so the pool must not move under it.
-        if reconcile && self.config.settings().content.auto_update {
+        if reconcile && auto_update {
             warnings.extend(self.auto_update_for_launch(&record.id, on_progress).await?);
         }
 
@@ -451,6 +452,9 @@ pub struct LaunchRequest<'a> {
     /// Off skips the sync/mirror pass entirely — other sessions are already
     /// running, so the mirror is in use (jars are open, locked on Windows).
     pub reconcile: bool,
+    /// Update the entry's content before launching; the caller has checked the
+    /// setting and that the content plugin is on.
+    pub auto_update: bool,
     /// Join a world or server on start instead of opening to the title screen.
     pub quick_play: Option<QuickPlay>,
     /// Run without contacting Microsoft, on an unusable token.

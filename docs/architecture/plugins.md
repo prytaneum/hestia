@@ -54,6 +54,13 @@ changes nothing. The disabled ids persist in `plugins.json`; start-up never enab
 plugin whose requirement is off stays `failed`. The kernel depends on `proto` and `common` only, so it cannot reach the
 launcher. `hestiad`'s runtime builds the registry from `engine::builtins()` and the router consults it for owner gates.
 
+**The built-ins** are `servers`, `instances` and `content` (`crates/engine/src/builtin/`). Each is a descriptor; its
+code stays in the engine and the daemon's services, and it owns its contracts through `OWNERS`: `server.*` is `servers`,
+`instance.*`, `sync.*` and `screenshot.*` are `instances`, the catalogue calls `content.*` are `content`, and the shared
+verbs split by kind (`server.content.add`, `instance.modpack.status`) name `content` plus the kind's plugin. `content`
+requires neither entry plugin. Disabling one never touches data: its channels answer `plugin_disabled`, and update
+checks, scheduled tasks and a launch's auto-update skip it (the launch still deploys what is installed).
+
 ## Packages and the grant
 
 WASM plugins sit in the same registry. A package is a directory with `plugin.toml` (identity, the API version it was

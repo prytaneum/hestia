@@ -28,7 +28,7 @@ import { TargetStep } from './steps/target';
 import { WorldsStep } from './steps/worlds';
 
 /**
- * The content install modal over the daemon's `content.add`. It opens either way
+ * The content install modal over the daemon's `<kind>.content.add`. It opens either way
  * round: from Browse a `project` is fixed and the user picks a target; from an
  * entry's page the `entry` is
  * fixed and the user picks a project. The newest compatible version resolves

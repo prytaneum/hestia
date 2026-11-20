@@ -11,7 +11,7 @@ use std::time::Duration;
 use ipc::errors::IpcError;
 use ipc::protocol::{self, DecodeError, Event, Request, Response};
 use ipc::{Connection, FrameWriter};
-use proto::error::ErrorInfo;
+use proto::error::{EntryKind, ErrorInfo};
 use proto::job::{Job, JobEvent, JobState};
 use proto::Contract;
 use serde_json::Value;
@@ -181,6 +181,57 @@ impl Session {
         serde_json::from_value(res.payload)
             .map(Some)
             .map_err(|e| IpcError::Malformed(e.to_string()))
+    }
+
+    /// [`call`](Self::call) on the channel of the entry's kind: `S` for a
+    /// server, `I` for an instance.
+    pub async fn call_for<S, I>(
+        &self,
+        kind: EntryKind,
+        params: &S::Params,
+    ) -> Result<S::Result, IpcError>
+    where
+        S: Contract,
+        I: Contract<Params = S::Params, Result = S::Result>,
+    {
+        match kind {
+            EntryKind::Server => self.call::<S>(params).await,
+            EntryKind::Instance => self.call::<I>(params).await,
+        }
+    }
+
+    /// [`try_call`](Self::try_call) on the channel of the entry's kind.
+    pub async fn try_call_for<S, I>(
+        &self,
+        kind: EntryKind,
+        params: &S::Params,
+    ) -> Result<Option<S::Result>, IpcError>
+    where
+        S: Contract,
+        I: Contract<Params = S::Params, Result = S::Result>,
+    {
+        match kind {
+            EntryKind::Server => self.try_call::<S>(params).await,
+            EntryKind::Instance => self.try_call::<I>(params).await,
+        }
+    }
+
+    /// [`run_job`](Self::run_job) on the channel of the entry's kind.
+    pub async fn run_job_for<S, I>(
+        &self,
+        kind: EntryKind,
+        id: &str,
+        params: &S::Params,
+        on_progress: impl Fn(&S::Progress) + Send + Sync + 'static,
+    ) -> Result<S::Done, IpcError>
+    where
+        S: Job,
+        I: Job<Params = S::Params, Progress = S::Progress, Done = S::Done>,
+    {
+        match kind {
+            EntryKind::Server => self.run_job::<S>(id, params, on_progress).await,
+            EntryKind::Instance => self.run_job::<I>(id, params, on_progress).await,
+        }
     }
 
     /// Receive the daemon's events. `Some(scope)` hears only events whose

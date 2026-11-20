@@ -1,6 +1,6 @@
-//! The verbs a server and an instance share, one channel each with the side
-//! named in the payload. What only one side has stays under `server.*` or
-//! `instance.*`.
+//! The verbs a server and an instance share. The catalogue calls take the side in
+//! the payload; the rest are one channel per kind (`server.stop`,
+//! `instance.stop`) over the same payload, so each kind's plugin gates its own.
 
 use serde::{Deserialize, Serialize};
 
@@ -61,9 +61,20 @@ impl Contract for EntryLoaders {
 }
 
 /// Refused while the entry runs.
-pub struct EntryRemove;
-impl Contract for EntryRemove {
-    const CHANNEL: &'static str = "entry.remove";
+pub struct ServerRemove;
+impl Contract for ServerRemove {
+    const CHANNEL: &'static str = "server.remove";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryTarget;
+    type Result = Empty;
+}
+
+/// Refused while the entry runs.
+pub struct InstanceRemove;
+impl Contract for InstanceRemove {
+    const CHANNEL: &'static str = "instance.remove";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryTarget;
     type Result = Empty;
@@ -86,9 +97,19 @@ pub struct EntryRenamed {
     pub name: String,
 }
 
-pub struct EntryRename;
-impl Contract for EntryRename {
-    const CHANNEL: &'static str = "entry.rename";
+pub struct ServerRename;
+impl Contract for ServerRename {
+    const CHANNEL: &'static str = "server.rename";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryRenameParams;
+    type Result = EntryRenamed;
+}
+
+pub struct InstanceRename;
+impl Contract for InstanceRename {
+    const CHANNEL: &'static str = "instance.rename";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryRenameParams;
     type Result = EntryRenamed;
@@ -104,9 +125,18 @@ pub struct EntryStopParams {
     pub session: Option<String>,
 }
 
-pub struct EntryStop;
-impl Contract for EntryStop {
-    const CHANNEL: &'static str = "entry.stop";
+pub struct ServerStop;
+impl Contract for ServerStop {
+    const CHANNEL: &'static str = "server.stop";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    type Params = EntryStopParams;
+    type Result = Empty;
+}
+
+pub struct InstanceStop;
+impl Contract for InstanceStop {
+    const CHANNEL: &'static str = "instance.stop";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = EntryStopParams;
     type Result = Empty;
 }
@@ -125,9 +155,18 @@ pub struct EntryLogsParams {
     pub tail: Option<usize>,
 }
 
-pub struct EntryLogs;
-impl Contract for EntryLogs {
-    const CHANNEL: &'static str = "entry.logs";
+pub struct ServerLogs;
+impl Contract for ServerLogs {
+    const CHANNEL: &'static str = "server.logs";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    type Params = EntryLogsParams;
+    type Result = Vec<ProcessLogLine>;
+}
+
+pub struct InstanceLogs;
+impl Contract for InstanceLogs {
+    const CHANNEL: &'static str = "instance.logs";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = EntryLogsParams;
     type Result = Vec<ProcessLogLine>;
 }
@@ -147,9 +186,18 @@ pub struct EntryConfigValue {
     pub value: String,
 }
 
-pub struct EntryConfigGet;
-impl Contract for EntryConfigGet {
-    const CHANNEL: &'static str = "entry.config.get";
+pub struct ServerConfigGet;
+impl Contract for ServerConfigGet {
+    const CHANNEL: &'static str = "server.config.get";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    type Params = EntryConfigGetParams;
+    type Result = EntryConfigValue;
+}
+
+pub struct InstanceConfigGet;
+impl Contract for InstanceConfigGet {
+    const CHANNEL: &'static str = "instance.config.get";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = EntryConfigGetParams;
     type Result = EntryConfigValue;
 }
@@ -163,9 +211,19 @@ pub struct EntryConfigSetParams {
     pub value: String,
 }
 
-pub struct EntryConfigSet;
-impl Contract for EntryConfigSet {
-    const CHANNEL: &'static str = "entry.config.set";
+pub struct ServerConfigSet;
+impl Contract for ServerConfigSet {
+    const CHANNEL: &'static str = "server.config.set";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryConfigSetParams;
+    type Result = Empty;
+}
+
+pub struct InstanceConfigSet;
+impl Contract for InstanceConfigSet {
+    const CHANNEL: &'static str = "instance.config.set";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryConfigSetParams;
     type Result = Empty;
@@ -180,9 +238,18 @@ pub struct EntryConfigListResult {
     pub rules: Vec<KeyRule>,
 }
 
-pub struct EntryConfigList;
-impl Contract for EntryConfigList {
-    const CHANNEL: &'static str = "entry.config.list";
+pub struct ServerConfigList;
+impl Contract for ServerConfigList {
+    const CHANNEL: &'static str = "server.config.list";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    type Params = EntryTarget;
+    type Result = EntryConfigListResult;
+}
+
+pub struct InstanceConfigList;
+impl Contract for InstanceConfigList {
+    const CHANNEL: &'static str = "instance.config.list";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = EntryTarget;
     type Result = EntryConfigListResult;
 }

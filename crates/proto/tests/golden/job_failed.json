@@ -1,6 +1,6 @@
 {
   "id": "server-content-add-1",
-  "channel": "content.add",
+  "channel": "server.content.add",
   "state": "failed",
   "error": {
     "kind": "entry_not_found",

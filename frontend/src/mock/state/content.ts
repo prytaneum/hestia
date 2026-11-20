@@ -490,7 +490,7 @@ export function updates(id: string, kind: ContentKind): ContentUpdate[] {
     });
 }
 
-/** Every entry's updates, for `content.available_updates`. */
+/** Every entry's updates, for `<kind>.content.available_updates`. */
 export function available(
   entries: { kind: EntryKind; id: string; name: string }[],
 ): EntryUpdates[] {

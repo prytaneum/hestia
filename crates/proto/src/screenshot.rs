@@ -39,6 +39,7 @@ pub struct ScreenshotListResult {
 pub struct ScreenshotList;
 impl Contract for ScreenshotList {
     const CHANNEL: &'static str = "screenshot.list";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = ScreenshotListParams;
     type Result = ScreenshotListResult;
 }
@@ -55,6 +56,7 @@ pub struct ScreenshotDeleteParams {
 pub struct ScreenshotDelete;
 impl Contract for ScreenshotDelete {
     const CHANNEL: &'static str = "screenshot.delete";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Screenshots);
     type Params = ScreenshotDeleteParams;
     type Result = ScreenshotListResult;

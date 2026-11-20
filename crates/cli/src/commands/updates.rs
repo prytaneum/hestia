@@ -20,9 +20,7 @@ pub struct Updates {
 
 pub async fn run(args: Updates) -> Result<()> {
     let client = super::connect().await?;
-    let entries: Vec<_> = client
-        .content()
-        .available_updates()
+    let entries: Vec<_> = super::mc::known_updates(&client)
         .await?
         .into_iter()
         .filter(|e| e.updates.iter().any(|u| u.updatable))

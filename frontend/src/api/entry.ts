@@ -37,18 +37,18 @@ export function rename(
   target: EntryTarget,
   name: string,
 ): Promise<EntryRenamed> {
-  return call('entry.rename', { target, name });
+  return call(`${target.kind}.rename`, { target, name });
 }
 
 export async function remove(target: EntryTarget): Promise<void> {
-  await call('entry.remove', target);
+  await call(`${target.kind}.remove`, target);
 }
 
 export function setIcon(
   target: EntryTarget,
   source: IconSource,
 ): Promise<EntryIcon> {
-  return call('entry.icon.set', { target, source });
+  return call(`${target.kind}.icon.set`, { target, source });
 }
 
 /** An instance's one session when named, all of its sessions otherwise. */
@@ -56,7 +56,7 @@ export async function stop(
   target: EntryTarget,
   session?: string,
 ): Promise<void> {
-  await call('entry.stop', { target, session });
+  await call(`${target.kind}.stop`, { target, session });
 }
 
 /** An instance's newest running session unless one is named. */
@@ -64,7 +64,7 @@ export function logs(
   target: EntryTarget,
   options: { session?: string; tail?: number } = {},
 ): Promise<ProcessLogLine[]> {
-  return call('entry.logs', {
+  return call(`${target.kind}.logs`, {
     target,
     session: options.session,
     tail: options.tail,
@@ -74,11 +74,11 @@ export function logs(
 /** `memory` and `jvm-args`, plus any `server.properties` key on a server. */
 export const config = {
   async set(target: EntryTarget, key: string, value: string): Promise<void> {
-    await call('entry.config.set', { target, key, value });
+    await call(`${target.kind}.config.set`, { target, key, value });
   },
 
   async list(target: EntryTarget): Promise<ConfigEntry[]> {
-    const result = await call('entry.config.list', target);
+    const result = await call(`${target.kind}.config.list`, target);
     return result.entries;
   },
 };

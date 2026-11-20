@@ -280,6 +280,10 @@ pub struct ModpackRemoveResult {
 pub struct InstanceModpackInstall;
 impl Contract for InstanceModpackInstall {
     const CHANNEL: &'static str = "instance.modpack.install";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
     type Params = InstanceModpackInstallParams;
     type Result = JobStarted;
 }
@@ -292,6 +296,8 @@ impl Job for InstanceModpackInstall {
 pub struct ServerModpackInstall;
 impl Contract for ServerModpackInstall {
     const CHANNEL: &'static str = "server.modpack.install";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = ServerModpackInstallParams;
     type Result = JobStarted;
 }
@@ -301,44 +307,117 @@ impl Job for ServerModpackInstall {
     type Done = ModpackDone;
 }
 
-pub struct EntryModpackUpdate;
-impl Contract for EntryModpackUpdate {
-    const CHANNEL: &'static str = "modpack.update";
+pub struct ServerModpackUpdate;
+impl Contract for ServerModpackUpdate {
+    const CHANNEL: &'static str = "server.modpack.update";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = EntryModpackUpdateParams;
     type Result = JobStarted;
 }
 
-impl Job for EntryModpackUpdate {
+impl Job for ServerModpackUpdate {
     type Progress = ProvisionProgress;
     type Done = ModpackDone;
 }
 
-pub struct EntryModpackStatus;
-impl Contract for EntryModpackStatus {
-    const CHANNEL: &'static str = "modpack.status";
+pub struct InstanceModpackUpdate;
+impl Contract for InstanceModpackUpdate {
+    const CHANNEL: &'static str = "instance.modpack.update";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = EntryModpackUpdateParams;
+    type Result = JobStarted;
+}
+
+impl Job for InstanceModpackUpdate {
+    type Progress = ProvisionProgress;
+    type Done = ModpackDone;
+}
+
+pub struct ServerModpackStatus;
+impl Contract for ServerModpackStatus {
+    const CHANNEL: &'static str = "server.modpack.status";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = EntryModpackStatusParams;
     type Result = ModpackStatusResult;
 }
 
-pub struct EntryModpackPreviewUpdate;
-impl Contract for EntryModpackPreviewUpdate {
-    const CHANNEL: &'static str = "modpack.preview_update";
+pub struct InstanceModpackStatus;
+impl Contract for InstanceModpackStatus {
+    const CHANNEL: &'static str = "instance.modpack.status";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = EntryModpackStatusParams;
+    type Result = ModpackStatusResult;
+}
+
+pub struct ServerModpackPreviewUpdate;
+impl Contract for ServerModpackPreviewUpdate {
+    const CHANNEL: &'static str = "server.modpack.preview_update";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const TIMEOUT: Duration = Duration::from_secs(120);
     type Params = EntryModpackFileParams;
     type Result = ModpackFilePreview;
 }
 
-pub struct EntryModpackCheckUpdate;
-impl Contract for EntryModpackCheckUpdate {
-    const CHANNEL: &'static str = "modpack.check_update";
+pub struct InstanceModpackPreviewUpdate;
+impl Contract for InstanceModpackPreviewUpdate {
+    const CHANNEL: &'static str = "instance.modpack.preview_update";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const TIMEOUT: Duration = Duration::from_secs(120);
+    type Params = EntryModpackFileParams;
+    type Result = ModpackFilePreview;
+}
+
+pub struct ServerModpackCheckUpdate;
+impl Contract for ServerModpackCheckUpdate {
+    const CHANNEL: &'static str = "server.modpack.check_update";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const TIMEOUT: Duration = Duration::from_secs(120);
     type Params = EntryModpackCheckParams;
     type Result = ModpackUpdateResult;
 }
 
-pub struct EntryModpackRemove;
-impl Contract for EntryModpackRemove {
-    const CHANNEL: &'static str = "modpack.remove";
+pub struct InstanceModpackCheckUpdate;
+impl Contract for InstanceModpackCheckUpdate {
+    const CHANNEL: &'static str = "instance.modpack.check_update";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const TIMEOUT: Duration = Duration::from_secs(120);
+    type Params = EntryModpackCheckParams;
+    type Result = ModpackUpdateResult;
+}
+
+pub struct ServerModpackRemove;
+impl Contract for ServerModpackRemove {
+    const CHANNEL: &'static str = "server.modpack.remove";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryModpackRemoveParams;
+    type Result = ModpackRemoveResult;
+}
+
+pub struct InstanceModpackRemove;
+impl Contract for InstanceModpackRemove {
+    const CHANNEL: &'static str = "instance.modpack.remove";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryModpackRemoveParams;
     type Result = ModpackRemoveResult;

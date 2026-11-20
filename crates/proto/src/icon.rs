@@ -93,9 +93,21 @@ pub struct EntryIconSetParams {
 
 /// Replaces whatever icon the entry wore. The image must be a PNG, JPEG, WebP
 /// or GIF of at most 10 MB, recognised by its bytes rather than its name.
-pub struct EntryIconSet;
-impl Contract for EntryIconSet {
-    const CHANNEL: &'static str = "entry.icon.set";
+pub struct ServerIconSet;
+impl Contract for ServerIconSet {
+    const CHANNEL: &'static str = "server.icon.set";
+    const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryIconSetParams;
+    type Result = EntryIcon;
+}
+
+/// Replaces whatever icon the entry wore. The image must be a PNG, JPEG, WebP
+/// or GIF of at most 10 MB, recognised by its bytes rather than its name.
+pub struct InstanceIconSet;
+impl Contract for InstanceIconSet {
+    const CHANNEL: &'static str = "instance.icon.set";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryIconSetParams;
     type Result = EntryIcon;

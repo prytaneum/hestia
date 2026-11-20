@@ -1,16 +1,19 @@
 use ipc::errors::IpcError;
 use proto::content::{
-    ContentAddSpec, ContentAvailableUpdates, ContentDone, ContentInspect, ContentInspectParams,
-    ContentInspectResult, ContentKind, ContentListResult, ContentProject, ContentProjectGet,
-    ContentResolveUrl, ContentSearch, ContentSource, ContentSources, ContentUpdate, ContentVersion,
-    ContentVersions, EntryContentAdd, EntryContentAddParams, EntryContentCheckUpdates,
-    EntryContentCheckUpdatesParams, EntryContentEnable, EntryContentEnableParams, EntryContentHold,
-    EntryContentHoldParams, EntryContentList, EntryContentListParams, EntryContentRemove,
-    EntryContentRemoveParams, EntryContentSetVersion, EntryContentSetVersionParams,
-    EntryContentUpdate, EntryContentUpdateParams, EntryUpdates, InstalledContent, ProjectParams,
-    ResolveUrlParams, ResolvedUrl, SearchQuery, SearchResult, VersionQuery,
+    ContentAddSpec, ContentDone, ContentInspect, ContentInspectParams, ContentInspectResult,
+    ContentKind, ContentListResult, ContentProject, ContentProjectGet, ContentResolveUrl,
+    ContentSearch, ContentSource, ContentSources, ContentUpdate, ContentVersion, ContentVersions,
+    EntryContentAddParams, EntryContentCheckUpdatesParams, EntryContentEnableParams,
+    EntryContentHoldParams, EntryContentListParams, EntryContentRemoveParams,
+    EntryContentSetVersionParams, EntryContentUpdateParams, EntryUpdates, InstalledContent,
+    InstanceContentAdd, InstanceContentAvailableUpdates, InstanceContentCheckUpdates,
+    InstanceContentEnable, InstanceContentHold, InstanceContentList, InstanceContentRemove,
+    InstanceContentSetVersion, InstanceContentUpdate, ProjectParams, ResolveUrlParams, ResolvedUrl,
+    SearchQuery, SearchResult, ServerContentAdd, ServerContentAvailableUpdates,
+    ServerContentCheckUpdates, ServerContentEnable, ServerContentHold, ServerContentList,
+    ServerContentRemove, ServerContentSetVersion, ServerContentUpdate, VersionQuery,
 };
-use proto::error::EntryTarget;
+use proto::error::{EntryKind, EntryTarget};
 use proto::minecraft::ProvisionProgress;
 
 use crate::session::{job_id, Session};
@@ -83,7 +86,12 @@ impl Content<'_> {
             id: id.clone(),
         };
         self.session
-            .run_job::<EntryContentAdd>(&id, &params, on_progress)
+            .run_job_for::<ServerContentAdd, InstanceContentAdd>(
+                target.kind,
+                &id,
+                &params,
+                on_progress,
+            )
             .await
     }
 
@@ -96,7 +104,9 @@ impl Content<'_> {
             target: target.clone(),
             kind,
         };
-        self.session.call::<EntryContentList>(&params).await
+        self.session
+            .call_for::<ServerContentList, InstanceContentList>(target.kind, &params)
+            .await
     }
 
     /// Uninstall the named items and every mirror of them, in one call. A
@@ -115,7 +125,9 @@ impl Content<'_> {
             items: items.to_vec(),
             worlds: worlds.to_vec(),
         };
-        self.session.call::<EntryContentRemove>(&params).await?;
+        self.session
+            .call_for::<ServerContentRemove, InstanceContentRemove>(target.kind, &params)
+            .await?;
         Ok(())
     }
 
@@ -140,7 +152,12 @@ impl Content<'_> {
             id: id.clone(),
         };
         self.session
-            .run_job::<EntryContentUpdate>(&id, &params, on_progress)
+            .run_job_for::<ServerContentUpdate, InstanceContentUpdate>(
+                target.kind,
+                &id,
+                &params,
+                on_progress,
+            )
             .await
     }
 
@@ -161,7 +178,9 @@ impl Content<'_> {
             enabled,
             worlds: worlds.to_vec(),
         };
-        self.session.call::<EntryContentEnable>(&params).await?;
+        self.session
+            .call_for::<ServerContentEnable, InstanceContentEnable>(target.kind, &params)
+            .await?;
         Ok(())
     }
 
@@ -178,13 +197,21 @@ impl Content<'_> {
             kind,
             refresh,
         };
-        self.session.call::<EntryContentCheckUpdates>(&params).await
+        self.session
+            .call_for::<ServerContentCheckUpdates, InstanceContentCheckUpdates>(
+                target.kind,
+                &params,
+            )
+            .await
     }
 
-    /// Every entry's updates as the daemon's earlier checks left them.
-    pub async fn available_updates(&self) -> Result<Vec<EntryUpdates>, IpcError> {
+    /// Every entry of `kind` with updates, as the daemon's earlier checks left them.
+    pub async fn available_updates(&self, kind: EntryKind) -> Result<Vec<EntryUpdates>, IpcError> {
         self.session
-            .call::<ContentAvailableUpdates>(&proto::Empty {})
+            .call_for::<ServerContentAvailableUpdates, InstanceContentAvailableUpdates>(
+                kind,
+                &proto::Empty {},
+            )
             .await
     }
 
@@ -202,7 +229,9 @@ impl Content<'_> {
             item: item.to_string(),
             held,
         };
-        self.session.call::<EntryContentHold>(&params).await?;
+        self.session
+            .call_for::<ServerContentHold, InstanceContentHold>(target.kind, &params)
+            .await?;
         Ok(())
     }
 
@@ -227,7 +256,12 @@ impl Content<'_> {
         };
         Ok(self
             .session
-            .run_job::<EntryContentSetVersion>(&id, &params, on_progress)
+            .run_job_for::<ServerContentSetVersion, InstanceContentSetVersion>(
+                target.kind,
+                &id,
+                &params,
+                on_progress,
+            )
             .await?
             .items)
     }

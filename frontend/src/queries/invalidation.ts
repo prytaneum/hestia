@@ -66,14 +66,18 @@ const JOB_DONE: JobKeys = {
   'server.backup.create': sweepServers,
   'server.backup.restore': sweepServers,
   'server.worlds.import': sweepServers,
-  'content.add': sweepEntries,
-  'content.update': sweepEntries,
-  'content.set_version': sweepEntries,
+  'server.content.add': sweepEntries,
+  'server.content.update': sweepEntries,
+  'server.content.set_version': sweepEntries,
+  'instance.content.add': sweepEntries,
+  'instance.content.update': sweepEntries,
+  'instance.content.set_version': sweepEntries,
   // A pack install can have *created* its entry, so neither list is known to
   // be current — and the CLI or another window may have run it.
   'instance.modpack.install': sweepEntries,
   'server.modpack.install': sweepEntries,
-  'modpack.update': sweepEntries,
+  'server.modpack.update': sweepEntries,
+  'instance.modpack.update': sweepEntries,
   // An import creates an instance; an export changes the data home's
   // footprint when it lands in the daemon's own exports/.
   'instance.import': () => [keys.instances.all],

@@ -7,6 +7,8 @@ mod changed;
 mod claims;
 pub mod entries;
 mod event_hub;
+#[cfg(all(test, unix))]
+mod gating;
 mod managers;
 mod metrics;
 mod network;
@@ -50,7 +52,7 @@ pub use metrics::spawn_metrics_sampler;
 pub use network::spawn_network_watcher;
 pub use plugins::watch_plugin_repositories;
 pub use ready::spawn_ready_watcher;
-pub use router::{error_response, require_account, Channels, Router};
+pub use router::{error_response, Channels, Router, ServiceResult};
 pub use scheduler::spawn_task_scheduler;
 pub use schedules::spawn_plugin_schedules;
 pub use surface::Surface;

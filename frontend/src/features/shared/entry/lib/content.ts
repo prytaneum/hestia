@@ -20,7 +20,12 @@ export interface EntryTarget {
  * change per entry at a time, so anything started beside one of these is
  * refused as busy rather than queued.
  */
-const CONTENT_JOBS = ['content.add', 'content.update'];
+const CONTENT_JOBS = [
+  'server.content.add',
+  'server.content.update',
+  'instance.content.add',
+  'instance.content.update',
+];
 
 /** Whether one of an entry's jobs is a content change still running. */
 export const contentBusy = (jobs: Job[]): boolean =>

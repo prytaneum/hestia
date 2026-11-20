@@ -30,11 +30,13 @@ impl Pinned {
         Pinned(pins)
     }
 
+    /// A call with pins may only act on an entry the gate resolved to `id`: a
+    /// reference the gate never saw is refused, not waved through.
     pub fn holds(&self, kind: EntryKind, reference: &str, id: &str) -> bool {
-        self.0
-            .iter()
-            .filter(|(target, _)| target.kind == kind && target.entry == reference)
-            .all(|(_, pinned)| pinned == id)
+        self.0.is_empty()
+            || self.0.iter().any(|(target, pinned)| {
+                target.kind == kind && target.entry == reference && pinned == id
+            })
     }
 }
 

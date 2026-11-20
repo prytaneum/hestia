@@ -76,25 +76,23 @@
       "interrupted": "{title} interrompido",
       "interrupted_detail": "O daemon reiniciou antes de terminar",
       "kind": {
-        "content": {
-          "add": "Adicionando conteúdo a {name}",
-          "set_version": "Alterando uma versão em {name}",
-          "update": "Atualizando o conteúdo de {name}"
-        },
         "instance": {
+          "content": {
+            "add": "Adicionando conteúdo a {name}",
+            "set_version": "Alterando uma versão em {name}",
+            "update": "Atualizando o conteúdo de {name}"
+          },
           "export": "Exportando {name}",
           "import": "Importando uma instância",
           "launch": "Iniciando {name}",
           "modpack": {
-            "install": "Instalando um modpack"
+            "install": "Instalando um modpack",
+            "update": "Atualizando o modpack de {name}"
           },
           "update": "Atualizando {name}"
         },
         "java": {
           "install": "Instalando o Java"
-        },
-        "modpack": {
-          "update": "Atualizando o modpack de {name}"
         },
         "plugin": {
           "install": "Instalando um plugin",
@@ -106,9 +104,15 @@
             "create": "Fazendo backup de {name}",
             "restore": "Restaurando um backup de {name}"
           },
+          "content": {
+            "add": "Adicionando conteúdo a {name}",
+            "set_version": "Alterando uma versão em {name}",
+            "update": "Atualizando o conteúdo de {name}"
+          },
           "create": "Criando um servidor",
           "modpack": {
-            "install": "Instalando um modpack"
+            "install": "Instalando um modpack",
+            "update": "Atualizando o modpack de {name}"
           },
           "update": "Atualizando {name}",
           "worlds": {
@@ -117,24 +121,22 @@
         }
       },
       "verb": {
-        "content": {
-          "add": "Adicionando conteúdo",
-          "set_version": "Alterando uma versão",
-          "update": "Atualizando o conteúdo"
-        },
         "instance": {
+          "content": {
+            "add": "Adicionando conteúdo",
+            "set_version": "Alterando uma versão",
+            "update": "Atualizando o conteúdo"
+          },
           "export": "Exportando",
           "import": "Importando",
           "modpack": {
-            "install": "Instalando um modpack"
+            "install": "Instalando um modpack",
+            "update": "Atualizando o modpack"
           },
           "update": "Atualizando"
         },
         "java": {
           "install": "Instalando o Java"
-        },
-        "modpack": {
-          "update": "Atualizando o modpack"
         },
         "plugin": {
           "install": "Instalando um plugin",
@@ -146,9 +148,15 @@
             "create": "Fazendo backup",
             "restore": "Restaurando um backup"
           },
+          "content": {
+            "add": "Adicionando conteúdo",
+            "set_version": "Alterando uma versão",
+            "update": "Atualizando o conteúdo"
+          },
           "create": "Criando",
           "modpack": {
-            "install": "Instalando um modpack"
+            "install": "Instalando um modpack",
+            "update": "Atualizando o modpack"
           },
           "update": "Atualizando",
           "worlds": {

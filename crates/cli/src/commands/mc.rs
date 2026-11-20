@@ -7,14 +7,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
 use client::proto::backup::BackupInfo;
-use client::proto::error::{EntryKind, EntryTarget};
+use client::proto::content::EntryUpdates;
+use client::proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use client::proto::instance::WorldInfo;
 use client::proto::minecraft::{
     ConfigEntry, Edition, EditionCatalogue, Flavor, GameVersion, ProvisionPhase, ProvisionProgress,
     VersionKind,
 };
 use client::proto::process::{ProcessInfo, ProcessState};
-use client::Client;
+use client::{Client, IpcError};
 
 use crate::commands::content::format::kind_plural;
 use crate::commands::names::Names;
@@ -128,10 +129,9 @@ fn show_config_entries(
 /// keyed by entry id. Empty when it cannot say: a list view must not fail over
 /// one column.
 pub async fn update_counts(client: &Client, kind: EntryKind) -> HashMap<String, usize> {
-    match client.content().available_updates().await {
+    match client.content().available_updates(kind).await {
         Ok(entries) => entries
             .into_iter()
-            .filter(|e| e.target.kind == kind)
             .map(|e| {
                 let count = e.updates.iter().filter(|u| u.updatable).count();
                 (e.target.entry, count)
@@ -142,6 +142,23 @@ pub async fn update_counts(client: &Client, kind: EntryKind) -> HashMap<String, 
             HashMap::new()
         }
     }
+}
+
+/// Every entry's known updates, from each kind whose plugin is enabled.
+pub async fn known_updates(client: &Client) -> Result<Vec<EntryUpdates>, IpcError> {
+    let mut known = Vec::new();
+    for kind in [EntryKind::Server, EntryKind::Instance] {
+        match client.content().available_updates(kind).await {
+            Ok(entries) => known.extend(entries),
+            Err(error)
+                if matches!(
+                    client::error_info(&error),
+                    ErrorInfo::PluginDisabled { .. } | ErrorInfo::SignInRequired
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(known)
 }
 
 pub fn updates_cell(counts: &HashMap<String, usize>, id: &str) -> Cell {

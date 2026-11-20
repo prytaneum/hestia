@@ -6,8 +6,9 @@
 
 use std::sync::Arc;
 
-use proto::content::{ContentUpdatesFoundEvent, EntryContentCheckUpdates, EntryContentUpdate};
+use proto::content::{ContentUpdatesFoundEvent, ServerContentUpdate};
 use proto::error::EntryKind;
+use proto::naming::{CONTENT_PLUGIN, INSTANCES_PLUGIN, SERVERS_PLUGIN};
 use proto::net::NetworkState;
 
 use super::{server_process_id, ContentJob, JobEntry, JobKind, Runtime};
@@ -37,21 +38,35 @@ impl Runtime {
         if self.engine().network().status().state.is_offline() {
             return;
         }
-        let _admission = match self
-            .plugins()
-            .admit(<EntryContentCheckUpdates as proto::Contract>::OWNERS)
-        {
+        let content = match self.plugins().admit(&[CONTENT_PLUGIN]) {
             Ok(admission) => admission,
             Err(refusal) => {
                 tracing::debug!(%refusal, "update check skipped");
                 return;
             }
         };
-        let swept = self.engine().check_all_updates().await;
-        self.announce_updates(swept.fresh);
-        for record in self.engine().servers().list() {
-            self.auto_update_server(JobEntry::from(record));
+        let mut held = vec![content];
+        let mut kinds = Vec::new();
+        for (kind, plugin) in [
+            (EntryKind::Server, SERVERS_PLUGIN),
+            (EntryKind::Instance, INSTANCES_PLUGIN),
+        ] {
+            match self.plugins().admit(&[plugin]) {
+                Ok(admission) => {
+                    held.push(admission);
+                    kinds.push(kind);
+                }
+                Err(refusal) => tracing::debug!(%refusal, ?kind, "update check skips a kind"),
+            }
         }
+        let swept = self.engine().check_all_updates(&kinds).await;
+        self.announce_updates(swept.fresh);
+        if kinds.contains(&EntryKind::Server) {
+            for record in self.engine().servers().list() {
+                self.auto_update_server(JobEntry::from(record));
+            }
+        }
+        drop(held);
     }
 
     /// Run [`Runtime::check_updates`] off the caller's task.
@@ -77,7 +92,7 @@ impl Runtime {
         {
             return;
         }
-        let jobs = match self.admitted::<EntryContentUpdate>() {
+        let jobs = match self.admitted::<ServerContentUpdate>() {
             Ok(jobs) => jobs,
             Err(refusal) => {
                 tracing::debug!(server = %entry.id, %refusal, "auto-update skipped");
@@ -92,7 +107,7 @@ impl Runtime {
             return;
         }
         tracing::info!(server = %entry.id, "auto-updating a stopped server's content");
-        jobs.start_content::<EntryContentUpdate>(
+        jobs.start_content::<ServerContentUpdate>(
             ContentJob::AutoUpdate { entry },
             String::new(),
             claim,

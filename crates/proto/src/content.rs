@@ -585,95 +585,246 @@ pub struct EntryContentMatchesParams {
     pub item: String,
 }
 
-pub struct EntryContentAdd;
-impl Contract for EntryContentAdd {
-    const CHANNEL: &'static str = "content.add";
+pub struct ServerContentAdd;
+impl Contract for ServerContentAdd {
+    const CHANNEL: &'static str = "server.content.add";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = EntryContentAddParams;
     type Result = JobStarted;
 }
 
-impl Job for EntryContentAdd {
+impl Job for ServerContentAdd {
     type Progress = ProvisionProgress;
     type Done = ContentDone;
 }
 
-pub struct EntryContentList;
-impl Contract for EntryContentList {
-    const CHANNEL: &'static str = "content.list";
+pub struct InstanceContentAdd;
+impl Contract for InstanceContentAdd {
+    const CHANNEL: &'static str = "instance.content.add";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = EntryContentAddParams;
+    type Result = JobStarted;
+}
+
+impl Job for InstanceContentAdd {
+    type Progress = ProvisionProgress;
+    type Done = ContentDone;
+}
+
+pub struct ServerContentList;
+impl Contract for ServerContentList {
+    const CHANNEL: &'static str = "server.content.list";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = EntryContentListParams;
     type Result = ContentListResult;
 }
 
-pub struct EntryContentRemove;
-impl Contract for EntryContentRemove {
-    const CHANNEL: &'static str = "content.remove";
+pub struct InstanceContentList;
+impl Contract for InstanceContentList {
+    const CHANNEL: &'static str = "instance.content.list";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = EntryContentListParams;
+    type Result = ContentListResult;
+}
+
+pub struct ServerContentRemove;
+impl Contract for ServerContentRemove {
+    const CHANNEL: &'static str = "server.content.remove";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryContentRemoveParams;
     type Result = Empty;
 }
 
-pub struct EntryContentUpdate;
-impl Contract for EntryContentUpdate {
-    const CHANNEL: &'static str = "content.update";
+pub struct InstanceContentRemove;
+impl Contract for InstanceContentRemove {
+    const CHANNEL: &'static str = "instance.content.remove";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryContentRemoveParams;
+    type Result = Empty;
+}
+
+pub struct ServerContentUpdate;
+impl Contract for ServerContentUpdate {
+    const CHANNEL: &'static str = "server.content.update";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = EntryContentUpdateParams;
     type Result = JobStarted;
 }
 
-impl Job for EntryContentUpdate {
+impl Job for ServerContentUpdate {
     type Progress = ProvisionProgress;
     type Done = ContentDone;
 }
 
-pub struct EntryContentEnable;
-impl Contract for EntryContentEnable {
-    const CHANNEL: &'static str = "content.enable";
+pub struct InstanceContentUpdate;
+impl Contract for InstanceContentUpdate {
+    const CHANNEL: &'static str = "instance.content.update";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = EntryContentUpdateParams;
+    type Result = JobStarted;
+}
+
+impl Job for InstanceContentUpdate {
+    type Progress = ProvisionProgress;
+    type Done = ContentDone;
+}
+
+pub struct ServerContentEnable;
+impl Contract for ServerContentEnable {
+    const CHANNEL: &'static str = "server.content.enable";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryContentEnableParams;
     type Result = Empty;
 }
 
-pub struct EntryContentCheckUpdates;
-impl Contract for EntryContentCheckUpdates {
-    const CHANNEL: &'static str = "content.check_updates";
+pub struct InstanceContentEnable;
+impl Contract for InstanceContentEnable {
+    const CHANNEL: &'static str = "instance.content.enable";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryContentEnableParams;
+    type Result = Empty;
+}
+
+pub struct ServerContentCheckUpdates;
+impl Contract for ServerContentCheckUpdates {
+    const CHANNEL: &'static str = "server.content.check_updates";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const TIMEOUT: Duration = Duration::from_secs(120);
     type Params = EntryContentCheckUpdatesParams;
     type Result = Vec<ContentUpdate>;
 }
 
-pub struct EntryContentHold;
-impl Contract for EntryContentHold {
-    const CHANNEL: &'static str = "content.hold";
+pub struct InstanceContentCheckUpdates;
+impl Contract for InstanceContentCheckUpdates {
+    const CHANNEL: &'static str = "instance.content.check_updates";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const TIMEOUT: Duration = Duration::from_secs(120);
+    type Params = EntryContentCheckUpdatesParams;
+    type Result = Vec<ContentUpdate>;
+}
+
+pub struct ServerContentHold;
+impl Contract for ServerContentHold {
+    const CHANNEL: &'static str = "server.content.hold";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const CHANGES: Option<Scope> = Some(Scope::Entries);
     type Params = EntryContentHoldParams;
     type Result = Empty;
 }
 
-/// Every entry with an update the daemon already knows of, from what earlier
+pub struct InstanceContentHold;
+impl Contract for InstanceContentHold {
+    const CHANNEL: &'static str = "instance.content.hold";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const CHANGES: Option<Scope> = Some(Scope::Entries);
+    type Params = EntryContentHoldParams;
+    type Result = Empty;
+}
+
+/// Every server with an update the daemon already knows of, from what earlier
 /// checks found. Never asks upstream, so it answers at once — and an answer
 /// older than the TTL is still listed until a check replaces it.
-pub struct ContentAvailableUpdates;
-impl Contract for ContentAvailableUpdates {
-    const CHANNEL: &'static str = "content.available_updates";
+pub struct ServerContentAvailableUpdates;
+impl Contract for ServerContentAvailableUpdates {
+    const CHANNEL: &'static str = "server.content.available_updates";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = Empty;
     type Result = Vec<EntryUpdates>;
 }
 
-pub struct EntryContentMatches;
-impl Contract for EntryContentMatches {
-    const CHANNEL: &'static str = "content.matches";
+/// [`ServerContentAvailableUpdates`] for instances.
+pub struct InstanceContentAvailableUpdates;
+impl Contract for InstanceContentAvailableUpdates {
+    const CHANNEL: &'static str = "instance.content.available_updates";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = Empty;
+    type Result = Vec<EntryUpdates>;
+}
+
+pub struct ServerContentMatches;
+impl Contract for ServerContentMatches {
+    const CHANNEL: &'static str = "server.content.matches";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     const TIMEOUT: Duration = Duration::from_secs(120);
     type Params = EntryContentMatchesParams;
     type Result = Vec<ContentMatch>;
 }
 
-pub struct EntryContentSetVersion;
-impl Contract for EntryContentSetVersion {
-    const CHANNEL: &'static str = "content.set_version";
+pub struct InstanceContentMatches;
+impl Contract for InstanceContentMatches {
+    const CHANNEL: &'static str = "instance.content.matches";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    const TIMEOUT: Duration = Duration::from_secs(120);
+    type Params = EntryContentMatchesParams;
+    type Result = Vec<ContentMatch>;
+}
+
+pub struct ServerContentSetVersion;
+impl Contract for ServerContentSetVersion {
+    const CHANNEL: &'static str = "server.content.set_version";
+    const OWNERS: &'static [&'static str] =
+        &[crate::naming::CONTENT_PLUGIN, crate::naming::SERVERS_PLUGIN];
     type Params = EntryContentSetVersionParams;
     type Result = JobStarted;
 }
 
-impl Job for EntryContentSetVersion {
+impl Job for ServerContentSetVersion {
+    type Progress = ProvisionProgress;
+    type Done = ContentDone;
+}
+
+pub struct InstanceContentSetVersion;
+impl Contract for InstanceContentSetVersion {
+    const CHANNEL: &'static str = "instance.content.set_version";
+    const OWNERS: &'static [&'static str] = &[
+        crate::naming::CONTENT_PLUGIN,
+        crate::naming::INSTANCES_PLUGIN,
+    ];
+    type Params = EntryContentSetVersionParams;
+    type Result = JobStarted;
+}
+
+impl Job for InstanceContentSetVersion {
     type Progress = ProvisionProgress;
     type Done = ContentDone;
 }
@@ -697,6 +848,7 @@ pub struct ContentDone {
 pub struct ContentSources;
 impl Contract for ContentSources {
     const CHANNEL: &'static str = "content.sources";
+    const OWNERS: &'static [&'static str] = &[crate::naming::CONTENT_PLUGIN];
     type Params = Empty;
     type Result = Vec<ContentSource>;
 }
@@ -704,6 +856,7 @@ impl Contract for ContentSources {
 pub struct ContentSearch;
 impl Contract for ContentSearch {
     const CHANNEL: &'static str = "content.search";
+    const OWNERS: &'static [&'static str] = &[crate::naming::CONTENT_PLUGIN];
     type Params = SearchQuery;
     type Result = SearchResult;
 }
@@ -711,6 +864,7 @@ impl Contract for ContentSearch {
 pub struct ContentProjectGet;
 impl Contract for ContentProjectGet {
     const CHANNEL: &'static str = "content.project";
+    const OWNERS: &'static [&'static str] = &[crate::naming::CONTENT_PLUGIN];
     type Params = ProjectParams;
     type Result = ContentProject;
 }
@@ -718,6 +872,7 @@ impl Contract for ContentProjectGet {
 pub struct ContentVersions;
 impl Contract for ContentVersions {
     const CHANNEL: &'static str = "content.versions";
+    const OWNERS: &'static [&'static str] = &[crate::naming::CONTENT_PLUGIN];
     type Params = VersionQuery;
     type Result = Vec<ContentVersion>;
 }
@@ -725,6 +880,7 @@ impl Contract for ContentVersions {
 pub struct ContentResolveUrl;
 impl Contract for ContentResolveUrl {
     const CHANNEL: &'static str = "content.resolve_url";
+    const OWNERS: &'static [&'static str] = &[crate::naming::CONTENT_PLUGIN];
     type Params = ResolveUrlParams;
     type Result = ResolvedUrl;
 }
@@ -761,6 +917,7 @@ pub struct ContentMatch {
 pub struct ContentInspect;
 impl Contract for ContentInspect {
     const CHANNEL: &'static str = "content.inspect";
+    const OWNERS: &'static [&'static str] = &[crate::naming::CONTENT_PLUGIN];
     type Params = ContentInspectParams;
     type Result = ContentInspectResult;
 }

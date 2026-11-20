@@ -42,8 +42,12 @@ for streaming.
 drift from the client.
 
 The router also enforces the account gate: the whole `instance.*` surface (and the instance-only `sync.*`) answers
-`unauthorized` until an account exists. Verbs both sides share (`content.add`, `modpack.update`) have no prefix, so
-`guards::entry_for` applies the same gate by the target in the payload.
+`unauthorized` until an account exists. A verb both kinds share is one channel per kind (`server.content.add`,
+`instance.content.add`, `instance.stop`) over one handler, so the prefix gates it too. `Channels::twins` registers the
+pair and sets `target.kind` from the channel before the payload decodes: an absent kind takes the channel's, a different
+one is refused `bad_request`, and a plugin's call is checked for the same before its entry scope is. The catalogue calls
+(`entry.flavors|versions|loaders`) take the kind in the payload, belong to no plugin and need no account: they read the
+catalogue and touch no entry.
 
 The router also gates by owner: it takes an admission for the contract's `OWNERS` from the runtime's plugin registry and
 answers `plugin_disabled` naming the first owner that is not enabled. Only the router builds a `HandlerContext`, so a
@@ -113,16 +117,17 @@ entry and refuse whatever holds it.
 | `config`, `cache`, `java` | `config.*`, `cache.*`, `java.*`                                                                  |
 | `accounts`, `skins`      | `account.*`, `skin.*`, `cape.*`                                                                   |
 | `process`                | `process.start\|stop\|list\|status\|logs`                                                         |
-| `entry`                  | what a server and an instance share: `entry.flavors\|versions\|loaders\|rename\|remove\|stop\|logs\|config.*` |
+| `entry`                  | `entry.flavors\|versions\|loaders`, and each shared verb once per kind: `server.` and `instance.` `remove\|rename\|stop\|logs\|config.*\|icon.set` |
 | `server`, `files`, `tasks`, `backup` | `server.*` (create, update, start, command, properties, worlds), `server.files.*`, `server.task.*`, `server.backup.*` |
 | `instance`               | `instance.*` (create, update, launch, worlds, servers, recent)                                    |
-| `content`, `modpack`, `sync` | `content.*`, `modpack.*`, `sync.*`                                                            |
+| `content`, `modpack`, `sync` | `content.<source calls>`, `server.\|instance.` `content.*` and `modpack.*`, `sync.*`                |
 | `transfer`, `screenshot` | `instance.export*`, `instance.import*`, `screenshot.*`                                                      |
 | `net`, `host`, `image`   | `net.status`, `host.info`, `image.fetch`                                                          |
 
-- **A verb both sides share is one channel aimed by a target.** Params carry `EntryTarget { kind, entry }`, resolved by
-  `guards::entry_for`, so a handler holds no per-side branch. `server.modpack.install` and `instance.modpack.install`
-  stay separate because a server install carries the EULA and a port.
+- **A verb both sides share is one channel per kind over one handler.** Params carry `EntryTarget { kind, entry }`,
+  resolved by `guards::entry_for`, so a handler holds no per-side branch; `Channels::twins` registers the pair and
+  fixes the kind from the channel. `server.modpack.install` and `instance.modpack.install` have their own handlers
+  because a server install carries the EULA and a port.
 - **`info` is static, `status` is live.** `info` answers descriptor, locations and disk footprint (a directory walk);
   `status` merges the record with live process state, so it is cheap to poll.
 - `process.start` has no CLI verb: it is the supervisor's test seam for the end-to-end tests.

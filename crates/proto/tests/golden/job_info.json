@@ -1,6 +1,6 @@
 {
-  "id": "server-content-add-1",
-  "channel": "content.add",
+  "id": "instance-content-add-1",
+  "channel": "instance.content.add",
   "subject": { "kind": "instance", "id": "abc123" },
   "startedUnix": 1760000000,
   "progress": { "phase": "content", "current": 1024, "total": 4096 }

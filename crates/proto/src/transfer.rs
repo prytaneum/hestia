@@ -153,6 +153,7 @@ pub struct ArchiveEntry {
 pub struct InstanceExportFormats;
 impl Contract for InstanceExportFormats {
     const CHANNEL: &'static str = "instance.export.formats";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = Empty;
     type Result = Vec<ExportFormatInfo>;
 }
@@ -162,6 +163,7 @@ impl Contract for InstanceExportFormats {
 pub struct InstanceExport;
 impl Contract for InstanceExport {
     const CHANNEL: &'static str = "instance.export";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = InstanceExportParams;
     type Result = JobStarted;
 }
@@ -175,6 +177,7 @@ impl Job for InstanceExport {
 pub struct InstanceExportContents;
 impl Contract for InstanceExportContents {
     const CHANNEL: &'static str = "instance.export.contents";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = crate::instance::InstanceRef;
     type Result = Vec<ArchiveEntry>;
 }
@@ -185,6 +188,7 @@ impl Contract for InstanceExportContents {
 pub struct InstanceImport;
 impl Contract for InstanceImport {
     const CHANNEL: &'static str = "instance.import";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = InstanceImportParams;
     type Result = JobStarted;
 }
@@ -197,6 +201,7 @@ impl Job for InstanceImport {
 pub struct InstanceImportInspect;
 impl Contract for InstanceImportInspect {
     const CHANNEL: &'static str = "instance.import.inspect";
+    const OWNERS: &'static [&'static str] = &[crate::naming::INSTANCES_PLUGIN];
     type Params = ArchiveRef;
     type Result = ArchiveInfo;
 }

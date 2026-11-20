@@ -3,20 +3,26 @@
 //! instances alike.
 
 use proto::content::{
-    ContentAvailableUpdates, ContentInspect, ContentListResult, ContentProjectGet,
-    ContentResolveUrl, ContentSearch, ContentSources, ContentVersions, EntryContentAdd,
-    EntryContentCheckUpdates, EntryContentEnable, EntryContentHold, EntryContentList,
-    EntryContentMatches, EntryContentRemove, EntryContentSetVersion, EntryContentUpdate,
+    ContentDone, ContentInspect, ContentListResult, ContentProjectGet, ContentResolveUrl,
+    ContentSearch, ContentSources, ContentVersions, EntryContentAddParams,
+    EntryContentSetVersionParams, EntryContentUpdateParams, EntryUpdates, InstanceContentAdd,
+    InstanceContentAvailableUpdates, InstanceContentCheckUpdates, InstanceContentEnable,
+    InstanceContentHold, InstanceContentList, InstanceContentMatches, InstanceContentRemove,
+    InstanceContentSetVersion, InstanceContentUpdate, ServerContentAdd,
+    ServerContentAvailableUpdates, ServerContentCheckUpdates, ServerContentEnable,
+    ServerContentHold, ServerContentList, ServerContentMatches, ServerContentRemove,
+    ServerContentSetVersion, ServerContentUpdate,
 };
-use proto::error::{ErrorInfo, Field};
-use proto::job::JobStarted;
+use proto::error::{EntryKind, ErrorInfo, Field};
+use proto::job::{Job, JobStarted};
+use proto::minecraft::ProvisionProgress;
 use proto::Empty;
 
 use super::guards::{
     entry_for, entry_held, require_content_items, require_item_names, require_one_for_file, Hold,
     Intent,
 };
-use crate::runtime::{Channels, ContentJob, JobKind};
+use crate::runtime::{Channels, ContentJob, HandlerContext, JobKind, ServiceResult};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     register_sources(on);
@@ -89,21 +95,10 @@ fn register_sources(on: &mut Channels<'_>) {
 }
 
 fn register_entry(on: &mut Channels<'_>) {
-    on.handle::<EntryContentAdd, _, _>(|p, ctx| async move {
-        require_content_items(&p.spec)?;
-        let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-        let id = ctx.jobs().start_content::<EntryContentAdd>(
-            ContentJob::Add {
-                entry,
-                spec: p.spec,
-            },
-            p.id,
-            claim,
-        );
-        Ok(JobStarted { id })
-    });
+    on.handle_for::<ServerContentAdd, _, _>(add::<ServerContentAdd>);
+    on.handle_for::<InstanceContentAdd, _, _>(add::<InstanceContentAdd>);
 
-    on.handle::<EntryContentList, _, _>(|p, ctx| async move {
+    on.twins::<ServerContentList, InstanceContentList, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let engine = ctx.runtime.engine();
         let (items, untracked) = engine
@@ -116,7 +111,7 @@ fn register_entry(on: &mut Channels<'_>) {
         })
     });
 
-    on.handle::<EntryContentRemove, _, _>(|p, ctx| async move {
+    on.twins::<ServerContentRemove, InstanceContentRemove, _, _>(|p, ctx| async move {
         if p.items.is_empty() {
             return Err(ErrorInfo::FieldRequired { field: Field::Item });
         }
@@ -129,24 +124,10 @@ fn register_entry(on: &mut Channels<'_>) {
             .map_err(crate::runtime::engine_error)
     });
 
-    on.handle::<EntryContentUpdate, _, _>(|p, ctx| async move {
-        require_item_names(&p.items)?;
-        require_one_for_file(&p.items, &p.path)?;
-        let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-        let id = ctx.jobs().start_content::<EntryContentUpdate>(
-            ContentJob::Update {
-                entry,
-                kind: p.kind,
-                items: p.items,
-                path: p.path,
-            },
-            p.id,
-            claim,
-        );
-        Ok(JobStarted { id })
-    });
+    on.handle_for::<ServerContentUpdate, _, _>(update::<ServerContentUpdate>);
+    on.handle_for::<InstanceContentUpdate, _, _>(update::<InstanceContentUpdate>);
 
-    on.handle::<EntryContentEnable, _, _>(|p, ctx| async move {
+    on.twins::<ServerContentEnable, InstanceContentEnable, _, _>(|p, ctx| async move {
         if p.item.is_empty() {
             return Err(ErrorInfo::FieldRequired { field: Field::Item });
         }
@@ -166,7 +147,7 @@ fn register_entry(on: &mut Channels<'_>) {
         }
     });
 
-    on.handle::<EntryContentCheckUpdates, _, _>(|p, ctx| async move {
+    on.twins::<ServerContentCheckUpdates, InstanceContentCheckUpdates, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let checked = ctx
             .runtime
@@ -179,11 +160,14 @@ fn register_entry(on: &mut Channels<'_>) {
         Ok(checked.updates)
     });
 
-    on.handle::<ContentAvailableUpdates, _, _>(|_: Empty, ctx| async move {
-        Ok(ctx.runtime.engine().known_updates())
+    on.handle_for::<ServerContentAvailableUpdates, _, _>(|_: Empty, ctx| async move {
+        Ok(known_updates(&ctx, EntryKind::Server))
+    });
+    on.handle_for::<InstanceContentAvailableUpdates, _, _>(|_: Empty, ctx| async move {
+        Ok(known_updates(&ctx, EntryKind::Instance))
     });
 
-    on.handle::<EntryContentHold, _, _>(|p, ctx| async move {
+    on.twins::<ServerContentHold, InstanceContentHold, _, _>(|p, ctx| async move {
         if p.item.is_empty() {
             return Err(ErrorInfo::FieldRequired { field: Field::Item });
         }
@@ -195,7 +179,7 @@ fn register_entry(on: &mut Channels<'_>) {
             .map(|()| Empty {})
     });
 
-    on.handle::<EntryContentMatches, _, _>(|p, ctx| async move {
+    on.twins::<ServerContentMatches, InstanceContentMatches, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
         let matches = ctx
             .runtime
@@ -206,24 +190,76 @@ fn register_entry(on: &mut Channels<'_>) {
         Ok(matches)
     });
 
-    on.handle::<EntryContentSetVersion, _, _>(|p, ctx| async move {
-        if p.item.is_empty() || p.version.is_empty() {
-            return Err(ErrorInfo::FieldsRequired {
-                fields: vec![Field::Item, Field::Version],
-            });
-        }
-        let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-        let id = ctx.jobs().start_content::<EntryContentSetVersion>(
-            ContentJob::SetVersion {
-                entry,
-                kind: p.kind,
-                item: p.item,
-                version: p.version,
-                source: p.source,
-            },
-            p.id,
-            claim,
-        );
-        Ok(JobStarted { id })
-    });
+    on.handle_for::<ServerContentSetVersion, _, _>(set_version::<ServerContentSetVersion>);
+    on.handle_for::<InstanceContentSetVersion, _, _>(set_version::<InstanceContentSetVersion>);
+}
+
+async fn add<C>(p: EntryContentAddParams, ctx: HandlerContext) -> ServiceResult<JobStarted>
+where
+    C: Job<Progress = ProvisionProgress, Done = ContentDone>,
+{
+    require_content_items(&p.spec)?;
+    let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
+    let id = ctx.jobs().start_content::<C>(
+        ContentJob::Add {
+            entry,
+            spec: p.spec,
+        },
+        p.id,
+        claim,
+    );
+    Ok(JobStarted { id })
+}
+
+async fn update<C>(p: EntryContentUpdateParams, ctx: HandlerContext) -> ServiceResult<JobStarted>
+where
+    C: Job<Progress = ProvisionProgress, Done = ContentDone>,
+{
+    require_item_names(&p.items)?;
+    require_one_for_file(&p.items, &p.path)?;
+    let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
+    let id = ctx.jobs().start_content::<C>(
+        ContentJob::Update {
+            entry,
+            kind: p.kind,
+            items: p.items,
+            path: p.path,
+        },
+        p.id,
+        claim,
+    );
+    Ok(JobStarted { id })
+}
+
+async fn set_version<C>(
+    p: EntryContentSetVersionParams,
+    ctx: HandlerContext,
+) -> ServiceResult<JobStarted>
+where
+    C: Job<Progress = ProvisionProgress, Done = ContentDone>,
+{
+    if p.item.is_empty() || p.version.is_empty() {
+        return Err(ErrorInfo::FieldsRequired {
+            fields: vec![Field::Item, Field::Version],
+        });
+    }
+    let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
+    let id = ctx.jobs().start_content::<C>(
+        ContentJob::SetVersion {
+            entry,
+            kind: p.kind,
+            item: p.item,
+            version: p.version,
+            source: p.source,
+        },
+        p.id,
+        claim,
+    );
+    Ok(JobStarted { id })
+}
+
+fn known_updates(ctx: &HandlerContext, kind: EntryKind) -> Vec<EntryUpdates> {
+    let mut known = ctx.runtime.engine().known_updates();
+    known.retain(|entry| entry.target.kind == kind);
+    known
 }

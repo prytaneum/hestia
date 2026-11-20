@@ -10,12 +10,14 @@ use ipc::errors::IpcError;
 use proto::error::EntryTarget;
 use proto::minecraft::ProvisionProgress;
 use proto::modpack::{
-    EntryModpackCheckParams, EntryModpackCheckUpdate, EntryModpackFileParams,
-    EntryModpackPreviewUpdate, EntryModpackRemove, EntryModpackRemoveParams, EntryModpackStatus,
-    EntryModpackStatusParams, EntryModpackUpdate, EntryModpackUpdateParams, InstalledModpack,
-    InstanceModpackInstall, InstanceModpackInstallParams, ModpackDone, ModpackFilePreview,
-    ModpackMove, ModpackRef, ModpackRemoveResult, ModpackTarget, ModpackUpdate,
-    ServerModpackInstall, ServerModpackInstallParams,
+    EntryModpackCheckParams, EntryModpackFileParams, EntryModpackRemoveParams,
+    EntryModpackStatusParams, EntryModpackUpdateParams, InstalledModpack,
+    InstanceModpackCheckUpdate, InstanceModpackInstall, InstanceModpackInstallParams,
+    InstanceModpackPreviewUpdate, InstanceModpackRemove, InstanceModpackStatus,
+    InstanceModpackUpdate, ModpackDone, ModpackFilePreview, ModpackMove, ModpackRef,
+    ModpackRemoveResult, ModpackTarget, ModpackUpdate, ServerModpackCheckUpdate,
+    ServerModpackInstall, ServerModpackInstallParams, ServerModpackPreviewUpdate,
+    ServerModpackRemove, ServerModpackStatus, ServerModpackUpdate,
 };
 
 use crate::session::{job_id, Session};
@@ -82,7 +84,12 @@ impl Modpack<'_> {
             id: id.clone(),
         };
         self.session
-            .run_job::<EntryModpackUpdate>(&id, &params, on_progress)
+            .run_job_for::<ServerModpackUpdate, InstanceModpackUpdate>(
+                target.kind,
+                &id,
+                &params,
+                on_progress,
+            )
             .await
     }
 
@@ -97,7 +104,10 @@ impl Modpack<'_> {
             path: path.to_string(),
         };
         self.session
-            .call::<EntryModpackPreviewUpdate>(&params)
+            .call_for::<ServerModpackPreviewUpdate, InstanceModpackPreviewUpdate>(
+                target.kind,
+                &params,
+            )
             .await
     }
 
@@ -106,7 +116,11 @@ impl Modpack<'_> {
         let params = EntryModpackStatusParams {
             target: target.clone(),
         };
-        Ok(self.session.call::<EntryModpackStatus>(&params).await?.pack)
+        Ok(self
+            .session
+            .call_for::<ServerModpackStatus, InstanceModpackStatus>(target.kind, &params)
+            .await?
+            .pack)
     }
 
     /// Whether the entry's pack has a newer published version. `None` when
@@ -122,7 +136,7 @@ impl Modpack<'_> {
         };
         Ok(self
             .session
-            .call::<EntryModpackCheckUpdate>(&params)
+            .call_for::<ServerModpackCheckUpdate, InstanceModpackCheckUpdate>(target.kind, &params)
             .await?
             .update)
     }
@@ -136,6 +150,8 @@ impl Modpack<'_> {
             target: target.clone(),
             keep_content,
         };
-        self.session.call::<EntryModpackRemove>(&params).await
+        self.session
+            .call_for::<ServerModpackRemove, InstanceModpackRemove>(target.kind, &params)
+            .await
     }
 }

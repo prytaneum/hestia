@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-query';
 import type {
   ContentKind,
+  EntryKind,
   SearchQuery,
   SearchResult,
   VersionQuery,
@@ -31,11 +32,11 @@ export const isContentUrl = (text: string): boolean =>
 type PagedOffsets = Partial<Record<ContentKind, number | null>>;
 
 export const contentQueries = {
-  /** What the daemon's checks found across every entry — never upstream. */
-  available: () =>
+  /** What the daemon's checks found across every `kind` entry — never upstream. */
+  available: (kind: EntryKind) =>
     queryOptions({
-      queryKey: keys.content.available(),
-      queryFn: () => api.availableUpdates(),
+      queryKey: keys.content.available(kind),
+      queryFn: () => api.availableUpdates(kind),
     }),
   sources: () =>
     queryOptions({

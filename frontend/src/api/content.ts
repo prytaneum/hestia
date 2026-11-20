@@ -72,14 +72,14 @@ export function add(
   spec: ContentAddInput,
   job: JobRun,
 ): Promise<ContentDone> {
-  return runJob('content.add', { target, ...spec }, job);
+  return runJob(`${target.kind}.content.add`, { target, ...spec }, job);
 }
 
 export function list(
   target: EntryTarget,
   kind: ContentKind,
 ): Promise<ContentListResult> {
-  return call('content.list', { target, kind });
+  return call(`${target.kind}.content.list`, { target, kind });
 }
 
 /** Uninstalls the named items in one call; a name matching nothing takes none. */
@@ -89,7 +89,7 @@ export async function remove(
   items: string[],
   worlds: string[] = [],
 ): Promise<void> {
-  await call('content.remove', { target, kind, items, worlds });
+  await call(`${target.kind}.content.remove`, { target, kind, items, worlds });
 }
 
 /**
@@ -103,7 +103,11 @@ export function update(
   path: string,
   job: JobRun,
 ): Promise<ContentDone> {
-  return runJob('content.update', { target, kind, items, path }, job);
+  return runJob(
+    `${target.kind}.content.update`,
+    { target, kind, items, path },
+    job,
+  );
 }
 
 /** Enable or disable one installed item; applies at the next start. */
@@ -114,7 +118,13 @@ export async function enable(
   enabled: boolean,
   worlds: string[] = [],
 ): Promise<void> {
-  await call('content.enable', { target, kind, item, enabled, worlds });
+  await call(`${target.kind}.content.enable`, {
+    target,
+    kind,
+    item,
+    enabled,
+    worlds,
+  });
 }
 
 /**
@@ -126,12 +136,18 @@ export function checkUpdates(
   kind: ContentKind,
   refresh = false,
 ): Promise<ContentUpdate[]> {
-  return call('content.check_updates', { target, kind, refresh });
+  return call(`${target.kind}.content.check_updates`, {
+    target,
+    kind,
+    refresh,
+  });
 }
 
-/** Every entry's updates as the daemon's checks found them; never upstream. */
-export function availableUpdates(): Promise<EntryUpdates[]> {
-  return call('content.available_updates');
+/** Every `kind` entry's updates as the daemon's checks found them; never upstream. */
+export function availableUpdates(
+  kind: EntryTarget['kind'],
+): Promise<EntryUpdates[]> {
+  return call(`${kind}.content.available_updates`);
 }
 
 /** Hold one item at its version, or let it update again. */
@@ -141,7 +157,7 @@ export async function hold(
   item: string,
   held: boolean,
 ): Promise<void> {
-  await call('content.hold', { target, kind, item, held });
+  await call(`${target.kind}.content.hold`, { target, kind, item, held });
 }
 
 export function matches(
@@ -149,7 +165,7 @@ export function matches(
   kind: ContentKind,
   item: string,
 ): Promise<ContentMatch[]> {
-  return call('content.matches', { target, kind, item });
+  return call(`${target.kind}.content.matches`, { target, kind, item });
 }
 
 /** Re-pin one item to a specific published version (id or number). */
@@ -162,7 +178,7 @@ export function setVersion(
   job: JobRun,
 ): Promise<ContentDone> {
   return runJob(
-    'content.set_version',
+    `${target.kind}.content.set_version`,
     { target, kind, item, version, source },
     job,
   );

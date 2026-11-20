@@ -1,9 +1,10 @@
 use ipc::errors::IpcError;
 use proto::entry::{
-    EntryConfigGet, EntryConfigGetParams, EntryConfigList, EntryConfigSet, EntryConfigSetParams,
-    EntryFlavors, EntryFlavorsParams, EntryLoaders, EntryLoadersParams, EntryLogs, EntryLogsParams,
-    EntryRemove, EntryRename, EntryRenameParams, EntryRenamed, EntryStop, EntryStopParams,
-    EntryVersions, EntryVersionsParams,
+    EntryConfigGetParams, EntryConfigSetParams, EntryFlavors, EntryFlavorsParams, EntryLoaders,
+    EntryLoadersParams, EntryLogsParams, EntryRenameParams, EntryRenamed, EntryStopParams,
+    EntryVersions, EntryVersionsParams, InstanceConfigGet, InstanceConfigList, InstanceConfigSet,
+    InstanceLogs, InstanceRemove, InstanceRename, InstanceStop, ServerConfigGet, ServerConfigList,
+    ServerConfigSet, ServerLogs, ServerRemove, ServerRename, ServerStop,
 };
 use proto::error::{EntryKind, EntryTarget};
 use proto::minecraft::{ConfigEntry, Edition, EditionCatalogue, GameVersion};
@@ -52,7 +53,9 @@ impl Entry<'_> {
     }
 
     pub async fn remove(&self, target: &EntryTarget) -> Result<(), IpcError> {
-        self.session.call::<EntryRemove>(target).await?;
+        self.session
+            .call_for::<ServerRemove, InstanceRemove>(target.kind, target)
+            .await?;
         Ok(())
     }
 
@@ -63,7 +66,9 @@ impl Entry<'_> {
             target: target.clone(),
             name: name.to_string(),
         };
-        self.session.call::<EntryRename>(&params).await
+        self.session
+            .call_for::<ServerRename, InstanceRename>(target.kind, &params)
+            .await
     }
 
     pub async fn stop(
@@ -75,7 +80,9 @@ impl Entry<'_> {
             target: target.clone(),
             session,
         };
-        self.session.call::<EntryStop>(&params).await?;
+        self.session
+            .call_for::<ServerStop, InstanceStop>(target.kind, &params)
+            .await?;
         Ok(())
     }
 
@@ -90,7 +97,9 @@ impl Entry<'_> {
             session,
             tail,
         };
-        self.session.call::<EntryLogs>(&params).await
+        self.session
+            .call_for::<ServerLogs, InstanceLogs>(target.kind, &params)
+            .await
     }
 
     /// Read one setting; `None` when it is not set (a `not_found` from the
@@ -106,7 +115,7 @@ impl Entry<'_> {
         };
         Ok(self
             .session
-            .try_call::<EntryConfigGet>(&params)
+            .try_call_for::<ServerConfigGet, InstanceConfigGet>(target.kind, &params)
             .await?
             .map(|r| r.value))
     }
@@ -122,11 +131,17 @@ impl Entry<'_> {
             key: key.to_string(),
             value: value.to_string(),
         };
-        self.session.call::<EntryConfigSet>(&params).await?;
+        self.session
+            .call_for::<ServerConfigSet, InstanceConfigSet>(target.kind, &params)
+            .await?;
         Ok(())
     }
 
     pub async fn config_list(&self, target: &EntryTarget) -> Result<Vec<ConfigEntry>, IpcError> {
-        Ok(self.session.call::<EntryConfigList>(target).await?.entries)
+        Ok(self
+            .session
+            .call_for::<ServerConfigList, InstanceConfigList>(target.kind, target)
+            .await?
+            .entries)
     }
 }

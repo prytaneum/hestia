@@ -36,13 +36,19 @@ describe('contentBatches', () => {
 
 describe('contentBusy', () => {
   it('reads a running content job as busy, whatever started it', () => {
-    expect(contentBusy([job('content.update', 'running')])).toBe(true);
-    expect(contentBusy([job('content.add', 'running')])).toBe(true);
+    for (const channel of [
+      'server.content.add',
+      'server.content.update',
+      'instance.content.add',
+      'instance.content.update',
+    ]) {
+      expect(contentBusy([job(channel, 'running')]), channel).toBe(true);
+    }
   });
 
   it('ignores a settled one, and jobs that hold no content lock', () => {
-    expect(contentBusy([job('content.update', 'done')])).toBe(false);
-    expect(contentBusy([job('content.add', 'failed')])).toBe(false);
+    expect(contentBusy([job('server.content.update', 'done')])).toBe(false);
+    expect(contentBusy([job('instance.content.add', 'failed')])).toBe(false);
     expect(contentBusy([job('instance.launch', 'running')])).toBe(false);
     expect(contentBusy([])).toBe(false);
   });
