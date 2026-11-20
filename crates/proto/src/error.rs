@@ -932,6 +932,7 @@ impl ErrorInfo {
                 "run `hestia config set instance.multi-session true`".to_string()
             }
             OfflineMode => "run `hestia config set network.offline false`".to_string(),
+            PluginDisabled { plugin } => format!("run `hestia plugin enable {plugin}`"),
             _ => return None,
         };
         Some(hint)

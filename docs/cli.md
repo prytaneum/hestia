@@ -549,6 +549,11 @@ hestia plugin secret set <id> <key>   # store a secret for a plugin that asks fo
 hestia <plugin> <command> [--arg value]   # run a command the plugin declares; `hestia <plugin> --help` lists them
 ```
 
+Servers, instances and content are built-in plugins (`servers`, `instances`, `content`) and can be disabled. A command
+of a disabled plugin fails with `plugin 'servers' is disabled` and the hint ``run `hestia plugin enable servers` ``. The
+shared verbs (`start`, `stop`, `restart`, `logs`, `rename`) search only the enabled kinds; a name that matches nothing
+says which kind was not searched and how to enable it. A disable never touches data.
+
 `add` and `get` finish by printing the optional permissions granted and the entries the plugin may reach.
 The install prompt lists a plugin's optional permissions apart from the required ones, all declined. `add` and `get`
 take `--optional <permission>` (repeatable) to grant one and `--entry <id or name>` (repeatable) or `--all-entries` to

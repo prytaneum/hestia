@@ -46,6 +46,9 @@ fn an_error_hint_is_derived_from_the_variant_and_never_sent() {
         },
         MultiSessionDisabled { name: "smp".into() },
         OfflineMode,
+        PluginDisabled {
+            plugin: "content".into(),
+        },
     ];
     let without_hint = [
         FieldRequired { field: Field::Name },
