@@ -1,4 +1,4 @@
-use kernel::{Builtin, Descriptor};
+use kernel::{servers, Builtin, Descriptor, Table};
 use proto::naming::SERVERS_PLUGIN;
 
 pub struct Servers;
@@ -8,9 +8,13 @@ impl Builtin for Servers {
         Descriptor {
             id: SERVERS_PLUGIN,
             name: "Servers",
-            provides: None,
+            provides: Some(servers::PACKAGE),
             requires: &[],
         }
+    }
+
+    fn table(&self) -> Option<Table> {
+        Some(servers::table())
     }
 
     fn enable(&self) -> anyhow::Result<()> {

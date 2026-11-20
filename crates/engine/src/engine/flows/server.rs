@@ -242,7 +242,11 @@ impl Engine {
 
     /// The ready-to-spawn invocation for a provisioned server, with its ports
     /// reconciled into `server.properties`.
-    pub async fn server_launch_plan(&self, reference: &str) -> Result<(ServerRecord, LaunchPlan)> {
+    pub async fn server_launch_plan(
+        &self,
+        reference: &str,
+        hooked: &[String],
+    ) -> Result<(ServerRecord, LaunchPlan)> {
         let record = self.ready_server(reference)?;
         let record = self.servers.ensure_start_config(&record.id)?;
         let data_dir = self.servers.data_dir(&record);
@@ -259,7 +263,10 @@ impl Engine {
             .jvm
             .or_defaults(&self.config.settings().java_defaults())
             .or_defaults(&flavor_defaults(&record.profile));
-        let plan = self.servers.launch_plan(&record, java.as_deref(), &jvm)?;
+        let mut plan = self.servers.launch_plan(&record, java.as_deref(), &jvm)?;
+        if let Some(after_jvm) = plan.args.get(jvm.flags().len()).cloned() {
+            plan.adjust(&after_jvm, hooked.to_vec(), Vec::new());
+        }
         Ok((record, plan))
     }
 

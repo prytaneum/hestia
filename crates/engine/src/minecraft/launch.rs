@@ -39,11 +39,11 @@ impl LaunchPlan {
     /// Applies a launch hook's JVM arguments and wrappers. The heap is checked
     /// here, where the machine's memory is known; the hooks' arguments are one
     /// list, so one that breaks it drops them all.
-    pub fn adjust(&mut self, main_class: &str, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
+    pub fn adjust(&mut self, after_jvm: &str, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
         if !jvm.is_empty() {
             let kept = self.args.clone();
-            self.extend(main_class, jvm, Vec::new());
-            let section = self.args.iter().position(|arg| arg == main_class);
+            self.extend(after_jvm, jvm, Vec::new());
+            let section = self.args.iter().position(|arg| arg == after_jvm);
             if section.is_some_and(|end| !heap_fits(&self.args[..end])) {
                 tracing::warn!("a launch hook's JVM arguments leave an impossible heap; dropped");
                 self.args = kept;
@@ -54,13 +54,14 @@ impl LaunchPlan {
 
     /// Adds `jvm` ahead of every other JVM option, and `game` at the end. The
     /// JVM honours the last occurrence of an option, so the user's flags and
-    /// the launcher's own always win over these. Does nothing to the JVM
-    /// section when the main class is not in the plan.
-    pub fn extend(&mut self, main_class: &str, jvm: Vec<String>, game: Vec<String>) {
-        if self.args.iter().any(|arg| arg == main_class) {
+    /// the launcher's own always win over these. `after_jvm` is the first
+    /// argument past the JVM options (a client's main class, a server's `-jar`
+    /// or `@file`); does nothing to the JVM section when it is not in the plan.
+    pub fn extend(&mut self, after_jvm: &str, jvm: Vec<String>, game: Vec<String>) {
+        if self.args.iter().any(|arg| arg == after_jvm) {
             self.args.splice(0..0, jvm);
         } else if !jvm.is_empty() {
-            tracing::warn!("the main class is not in the plan; JVM options not added");
+            tracing::warn!("the end of the JVM options is not in the plan; JVM options not added");
         }
         self.args.extend(game);
     }
