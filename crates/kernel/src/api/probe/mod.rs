@@ -12,7 +12,7 @@ mod exports;
 mod host;
 mod table;
 
-use crate::builtin::{Builtin, Busy, Descriptor};
+use crate::builtin::{Builtin, Descriptor};
 use crate::grant::Table;
 
 pub use calls::{ProbeCalls, Recorded};
@@ -45,7 +45,9 @@ impl Builtin for Probe {
         Ok(())
     }
 
-    fn disable(&self) -> Result<(), Busy> {
-        Ok(())
+    fn busy(&self) -> bool {
+        false
     }
+
+    fn disable(&self) {}
 }

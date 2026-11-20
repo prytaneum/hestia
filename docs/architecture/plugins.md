@@ -46,12 +46,13 @@ reads a package: the manifest parse, the component shape, the grant derivation (
 one), the version gates, the `.hplugin` and index formats. Cargo unifies features within one invocation, so `cli` is
 built in its own (`scripts/sidecars.sh`, `scripts/package.sh`); in a build with the daemon the sandbox comes back.
 
-A built-in implements `Builtin` (a descriptor with `provides` and `requires`, plus `enable` and `disable`) and is
-enabled in dependency order. Disabling is refused, naming every enabled plugin that needs it, unless the caller confirms
-(`cascade`), which disables those first; it is also refused while it has work running. The disabled ids persist in
-`plugins.json`; start-up never enables what the user turned off, so a plugin whose requirement is off stays `failed`.
-The kernel depends on `proto` and `common` only, so it cannot reach the launcher. `hestiad`'s runtime builds the
-registry from `engine::builtins()` and the router consults it for owner gates.
+A built-in implements `Builtin` (a descriptor with `provides` and `requires`, plus `enable`, `disable` and `busy`) and
+is enabled in dependency order. Disabling is refused, naming every enabled plugin that needs it, unless the caller
+confirms (`cascade`), which disables those first; it is also refused while it or any plugin of the cascade has work
+running, checked before any is stopped, so a refusal changes nothing. The disabled ids persist in `plugins.json`;
+start-up never enables what the user turned off, so a plugin whose requirement is off stays `failed`. The kernel
+depends on `proto` and `common` only, so it cannot reach the launcher. `hestiad`'s runtime builds the registry from
+`engine::builtins()` and the router consults it for owner gates.
 
 ## Packages and the grant
 

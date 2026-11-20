@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use proto::plugin::{PluginInfo, PluginKind, PluginSource, PluginState};
 use serde::{Deserialize, Serialize};
 
-use crate::builtin::{Builtin, Busy};
+use crate::builtin::Builtin;
 use crate::commands::CommandDecl;
 use crate::error::PluginError;
 use crate::grant::{Reserved, Table};
@@ -101,10 +101,9 @@ impl Slot {
         }
     }
 
-    fn stop(&self) -> Result<(), Busy> {
-        match &self.kind {
-            Kind::Builtin(plugin) => plugin.disable(),
-            Kind::Guest(_) => Ok(()),
+    fn stop(&self) {
+        if let Kind::Builtin(plugin) = &self.kind {
+            plugin.disable();
         }
     }
 }
@@ -295,8 +294,10 @@ impl Plugins {
     }
 
     /// Refused while an enabled plugin requires it, which the error names, or
-    /// it has work running. With `cascade` the enabled plugins that need it, and
-    /// those that need them, are disabled first.
+    /// while any plugin it would stop (it, or with `cascade` its enabled
+    /// dependents) has work running. A refusal changes nothing. With `cascade`
+    /// the enabled plugins that need it, and those that need them, are disabled
+    /// first.
     pub async fn disable(&self, id: &str, cascade: bool) -> Result<PluginInfo, PluginError> {
         let _changing = self.changes.lock().await;
         let mut slots = self.slots();
@@ -317,24 +318,24 @@ impl Plugins {
                 });
             }
             stopping.push(index);
-            if let Some(busy) = stopping.iter().find(|i| self.running.any(slots[**i].id())) {
-                return Err(PluginError::Busy(slots[*busy].id().to_string()));
+            let has_work = |i: &usize| {
+                self.running.any(slots[*i].id())
+                    || matches!(&slots[*i].kind, Kind::Builtin(plugin) if plugin.busy())
+            };
+            if let Some(found) = stopping.iter().find(|i| has_work(i)) {
+                return Err(PluginError::Busy(slots[*found].id().to_string()));
             }
         } else {
             stopping.push(index);
         }
-        let mut outcome = Ok(());
+        self.save_stopping(&slots, &stopping)?;
         for stopped in stopping {
-            if slots[stopped].state == PluginState::Enabled && slots[stopped].stop().is_err() {
-                outcome = Err(PluginError::Busy(slots[stopped].id().to_string()));
-                break;
+            if slots[stopped].state == PluginState::Enabled {
+                slots[stopped].stop();
             }
             slots[stopped].state = PluginState::Disabled;
             tracing::info!(plugin = slots[stopped].id(), "plugin disabled");
         }
-        let saved = self.save(&slots);
-        outcome?;
-        saved?;
         Ok(info(&slots[index]))
     }
 
@@ -343,10 +344,15 @@ impl Plugins {
     }
 
     fn save(&self, slots: &[Slot]) -> Result<(), PluginError> {
+        self.save_stopping(slots, &[])
+    }
+
+    fn save_stopping(&self, slots: &[Slot], stopping: &[usize]) -> Result<(), PluginError> {
         let disabled = slots
             .iter()
-            .filter(|slot| slot.state == PluginState::Disabled)
-            .map(|slot| slot.id().to_string())
+            .enumerate()
+            .filter(|(i, slot)| slot.state == PluginState::Disabled || stopping.contains(i))
+            .map(|(_, slot)| slot.id().to_string())
             .collect();
         schema::save(&self.path, &Saved { disabled }).map_err(PluginError::Save)
     }

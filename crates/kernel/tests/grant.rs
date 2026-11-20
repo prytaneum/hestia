@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kernel::{
-    denials, Builtin, Busy, Descriptor, GrantError, GuestError, Limits, ManifestError,
-    PackageError, PluginError, Plugins, Sandbox, SandboxError, Shape, ShapeError,
+    denials, Builtin, Descriptor, GrantError, GuestError, Limits, ManifestError, PackageError,
+    PluginError, Plugins, Sandbox, SandboxError, Shape, ShapeError,
 };
 use proto::plugin::{PluginKind, PluginState, ScopeKind, Tier};
 use sha2::{Digest, Sha256};
@@ -288,9 +288,11 @@ impl Builtin for Core {
         Ok(())
     }
 
-    fn disable(&self) -> Result<(), Busy> {
-        Ok(())
+    fn busy(&self) -> bool {
+        false
     }
+
+    fn disable(&self) {}
 }
 
 #[tokio::test]

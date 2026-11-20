@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use kernel::{Builtin, Busy, Descriptor, PluginError, Plugins};
+use kernel::{Builtin, Descriptor, PluginError, Plugins};
 use proto::plugin::PluginState;
 
 type Log = Arc<Mutex<Vec<&'static str>>>;
@@ -43,12 +43,12 @@ impl Builtin for Fake {
         Ok(())
     }
 
-    fn disable(&self) -> Result<(), Busy> {
+    fn busy(&self) -> bool {
+        self.busy.load(Ordering::SeqCst)
+    }
+
+    fn disable(&self) {
         assert!(!self.broken, "a plugin that never enabled is not disabled");
-        match self.busy.load(Ordering::SeqCst) {
-            true => Err(Busy),
-            false => Ok(()),
-        }
     }
 }
 
@@ -144,39 +144,38 @@ async fn start_up_never_enables_what_the_user_turned_off() {
 }
 
 #[tokio::test]
-async fn a_busy_plugin_stays_enabled_and_a_failing_one_takes_its_dependents_down() {
+async fn a_busy_plugin_stops_none_of_its_cascade_and_a_failing_one_takes_its_dependents_down() {
     let dir = tempfile::tempdir().unwrap();
     let log = Log::default();
     let busy = Arc::new(fake("busy", &[], &log));
     busy.busy.store(true, Ordering::SeqCst);
-    let mut broken = fake("broken", &[], &log);
-    broken.broken = true;
-    let plugins = open(
-        dir.path(),
+    let build = |busy: &Arc<Fake>| -> Vec<Arc<dyn Builtin>> {
+        let mut broken = fake("broken", &[], &log);
+        broken.broken = true;
         vec![
-            busy,
+            busy.clone(),
+            Arc::new(fake("dependent", &["busy"], &log)),
             Arc::new(broken),
             Arc::new(fake("child", &["broken"], &log)),
-        ],
-    )
-    .unwrap();
+        ]
+    };
+    let plugins = open(dir.path(), build(&busy)).unwrap();
+    let expected = [
+        ("busy".into(), PluginState::Enabled),
+        ("dependent".into(), PluginState::Enabled),
+        ("broken".into(), PluginState::Failed),
+        ("child".into(), PluginState::Failed),
+    ];
 
     assert!(matches!(
-        plugins.disable("busy", false).await,
-        Err(PluginError::Busy(_))
+        plugins.disable("busy", true).await,
+        Err(PluginError::Busy(id)) if id == "busy"
     ));
-    assert!(plugins.is_enabled("busy"));
-    assert_eq!(
-        states(&plugins),
-        [
-            ("busy".into(), PluginState::Enabled),
-            ("broken".into(), PluginState::Failed),
-            ("child".into(), PluginState::Failed),
-        ]
-    );
+    assert_eq!(states(&plugins), expected);
+    assert_eq!(states(&open(dir.path(), build(&busy)).unwrap()), expected);
 
     plugins.disable("broken", false).await.unwrap();
-    assert_eq!(states(&plugins)[1].1, PluginState::Disabled);
+    assert_eq!(states(&plugins)[2].1, PluginState::Disabled);
 }
 
 #[test]

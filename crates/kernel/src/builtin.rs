@@ -9,16 +9,12 @@ pub struct Descriptor {
     pub requires: &'static [&'static str],
 }
 
-/// The plugin has running jobs or processes, so it cannot be turned off.
-#[derive(Debug)]
-pub struct Busy;
-
 /// Hestia's own native code, registered through the same registry as any plugin.
 ///
-/// The registry holds its lock while it calls `enable` and `disable`, and the
-/// router reads that lock on every call to a plugin-owned channel. Both must
-/// return promptly (register or unregister, never wait on work) and must not
-/// reach the registry.
+/// The registry holds its lock while it calls `enable`, `disable` and `busy`,
+/// and the router reads that lock on every call to a plugin-owned channel. All
+/// must return promptly (register, unregister or look, never wait on work) and
+/// must not reach the registry.
 pub trait Builtin: Send + Sync {
     fn descriptor(&self) -> Descriptor;
 
@@ -28,5 +24,7 @@ pub trait Builtin: Send + Sync {
         None
     }
     fn enable(&self) -> anyhow::Result<()>;
-    fn disable(&self) -> Result<(), Busy>;
+    /// Whether the plugin has running work; while it does, the registry refuses to turn it off.
+    fn busy(&self) -> bool;
+    fn disable(&self);
 }

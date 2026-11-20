@@ -337,16 +337,18 @@ impl Builtin for Example {
     }
     fn table(&self) -> Option<Table> { Some(table()) }
     fn enable(&self) -> anyhow::Result<()> { Ok(()) }
-    fn disable(&self) -> Result<(), Busy> { Ok(()) }
+    fn busy(&self) -> bool { false }
+    fn disable(&self) {}
 }
 ```
 
 - `provides` names the WIT package it owns and needs a `table()`; a built-in that owns no package returns `None` from
   both. `requires` lists built-ins that must be enabled first. The registry refuses duplicate ids, a missing or cyclic
   requirement and a table that does not match `provides`.
-- `enable` and `disable` run under the registry's lock and the router reads that lock on every owned call, so both only
-  register or unregister and return at once, and never reach the registry. `disable` answers `Busy` while work is
-  running; the registry then refuses to turn it off.
+- `enable`, `disable` and `busy` run under the registry's lock and the router reads that lock on every owned call, so
+  they only register, unregister or look and return at once, and never reach the registry. `busy` answers true while
+  work is running; the registry then refuses to turn it off, and checks every plugin of a cascade before `disable`
+  stops any.
 - Name the built-in as the owner of its contracts in `proto` with
   `const OWNER: Option<&'static str> = Some("example");`. The router answers `plugin_disabled` for them while it is off.
 

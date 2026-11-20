@@ -28,7 +28,7 @@ pub use api::probe;
 #[cfg(feature = "sandbox")]
 pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
 #[cfg(feature = "sandbox")]
-pub use builtin::{Builtin, Busy, Descriptor};
+pub use builtin::{Builtin, Descriptor};
 #[cfg(feature = "sandbox")]
 pub use error::{PackageError, PluginError};
 pub use grant::{
