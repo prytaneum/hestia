@@ -22,8 +22,8 @@ only.
 The registry is runtime-mutable: `register(owner, provider)` adds a provider whose id reads `<owner>.<id>`,
 `unregister(owner)` drops an owner's providers, and the built-ins are permanent. A bare name resolves through the
 roster (`roster.rs`, shared with the content, Java and pack registries): the built-in of that name first, then the
-only provider of that id; an unknown or ambiguous name is a typed error listing the full ids. No other flavor ships;
-flavors beyond the two vanillas return with the new plugin system.
+only provider of that id; an unknown or ambiguous name is a typed error listing the full ids. No other flavor ships
+built in; a WASM plugin that exports `flavor-provider` adds its own (`hosted/`).
 Tests register the native stand-in `fixture::Flavor` (`crates/engine/tests/fixture/`) through the same call.
 
 A provider names itself in one `FlavorInfo`:

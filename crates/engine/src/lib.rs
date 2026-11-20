@@ -20,6 +20,7 @@ mod extract;
 mod files;
 mod hold;
 pub mod host;
+mod hosted;
 mod icon;
 mod instances;
 mod java;

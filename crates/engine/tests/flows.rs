@@ -2,6 +2,8 @@
 //! is ordering: which step runs before which, and what is left on disk when one
 //! of them fails.
 
+mod flavor;
+mod hosted;
 mod java;
 mod pack;
 

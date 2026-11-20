@@ -104,8 +104,8 @@ pub fn instances(&self) -> &Instances { &self.instances }
 - The flavor, content, Java and pack seams are open to providers registered at runtime under an owner (see
   [Minecraft providers](architecture/minecraft.md), [content](architecture/content.md) and
   [transfer](architecture/transfer.md)). Tests drive them with the native stand-ins in `crates/engine/tests/fixture/`,
-  so a flow runs without the network. Flavors, content sources, pack formats and Java distributions beyond the
-  built-ins return with the new plugin system.
+  so a flow runs without the network. Flavors and Java distributions beyond the built-ins come from WASM plugins;
+  content sources and pack formats return with the new plugin system.
 
 ## Persist something, or change its shape
 
@@ -420,8 +420,9 @@ split into one interface per permission.
   event's.
 - Register the export's type check in `check_exports()` so a wrong signature fails the load, not each call.
 
-`api/probe/events.rs` and `exports.rs` are the working examples, driven by `tests/events.rs`. Neither the plumbing nor
-the probe package is compiled without the `probe` feature, because no production package uses them yet.
+`api/probe/events.rs` and `exports.rs` are the working examples, driven by `tests/events.rs`; `api/game/exports.rs` is a
+provider that production uses. Topics and hooks (`registry/events.rs`) and the probe package are compiled only with the
+`probe` feature, because no production package defines one yet.
 
 ---
 

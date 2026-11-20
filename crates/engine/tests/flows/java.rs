@@ -5,7 +5,10 @@ use std::io::Write;
 use std::sync::Arc;
 
 use crate::fixture;
-use engine::{Adoptium, Cancel, Java};
+use async_trait::async_trait;
+use engine::{Adoptium, Cancel, Java, JavaPackage, JavaProvider, JavaTarget};
+use proto::download::{Checksum, HashAlgorithm};
+use proto::java::JavaRelease;
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -95,4 +98,83 @@ async fn adoptium_installs_a_runtime_through_the_core_roster() {
     java.download_size("adoptium", 17)
         .await
         .expect_err("no build of 17 is published");
+}
+
+struct Plugged {
+    base: String,
+    checksum: String,
+}
+
+#[async_trait]
+impl JavaProvider for Plugged {
+    fn id(&self) -> &str {
+        "acme.jdk"
+    }
+
+    async fn releases(&self) -> anyhow::Result<Vec<JavaRelease>> {
+        Ok(vec![JavaRelease {
+            major: 21,
+            lts: true,
+        }])
+    }
+
+    async fn resolve(&self, major: i32, _: &JavaTarget) -> anyhow::Result<JavaPackage> {
+        anyhow::ensure!(major == 21, "no build of {major}");
+        Ok(JavaPackage {
+            vendor: "acme".into(),
+            major,
+            release_name: "acme-21".into(),
+            url: format!("{}/jdk.zip", self.base),
+            archive_name: "jdk.zip".into(),
+            checksum: Checksum {
+                algorithm: HashAlgorithm::Sha256,
+                hex: self.checksum.clone(),
+            },
+            size: 0,
+            policy: fixture::loopback(),
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_distribution_a_plugin_registers_installs_by_its_namespaced_id_until_it_leaves() {
+    if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        return;
+    }
+    let home = tempfile::tempdir().expect("temp home");
+    let bytes = archive();
+    let base = serve(bytes.clone()).await;
+    let java = Java::with_default(
+        home.path().join("java"),
+        Arc::new(Adoptium::at(base.clone(), fixture::loopback())),
+    );
+    java.register(
+        "acme",
+        Arc::new(Plugged {
+            base,
+            checksum: hex::encode(Sha256::digest(&bytes)),
+        }),
+    )
+    .expect("namespaced");
+
+    assert_eq!(java.releases("jdk").await.expect("bare name")[0].major, 21);
+    java.install("acme.jdk", 17, false, &Cancel::new(), |_| {})
+        .await
+        .err()
+        .expect("the provider has no build of 17");
+    assert!(
+        java.installed().is_empty(),
+        "a failed resolve installs nothing"
+    );
+    let outcome = java
+        .install("acme.jdk", 21, false, &Cancel::new(), |_| {})
+        .await
+        .expect("install");
+    assert_eq!(outcome.runtime.vendor, "acme");
+
+    assert_eq!(java.unregister("acme"), 1);
+    java.provider("acme.jdk")
+        .err()
+        .expect("gone with its owner");
+    assert_eq!(java.installed().len(), 1, "what it installed stays");
 }

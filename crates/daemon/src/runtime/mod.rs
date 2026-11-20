@@ -246,6 +246,7 @@ impl Runtime {
                 .with_developer(engine.config().settings().plugins.developer),
         );
         let engine = Arc::new(engine);
+        plugins.provide(engine.clone());
         // One registry for every cancellable job, keyed by job id — what
         // `job.cancel` looks a running job up in, whichever manager owns it.
         let cancellations = Cancellations::default();
