@@ -61,6 +61,7 @@ pub use updates::spawn_update_watcher;
 // The supervisor key vocabulary lives in `proto::naming`: a front-end names the
 // process it follows from the entry's id alone, so both sides must derive the
 // same keys.
+use proto::naming::SERVER_PROCESS_PREFIX;
 pub use proto::naming::{
     instance_id_of_session, instance_process_id, instance_session_id, instance_session_prefix,
     server_process_id,
@@ -71,9 +72,14 @@ pub use proto::naming::{
 pub async fn start_server(
     engine: &Engine,
     processes: &ProcessSupervisor,
+    plugins: &Arc<Plugins>,
     id: &str,
 ) -> Result<ProcessInfo, ErrorInfo> {
-    let (record, plan) = engine.server_launch_plan(id).await.map_err(engine_error)?;
+    let hooked = jvm_hooked(engine, plugins, id).await?;
+    let (record, plan) = engine
+        .server_launch_plan(id, &hooked)
+        .await
+        .map_err(engine_error)?;
     let ProcessIo { log, stdin, stop } = engine::process_io(record.edition, &plan.cwd);
     let spec = ProcessSpec {
         id: server_process_id(id),
@@ -87,8 +93,39 @@ pub async fn start_server(
         ..ProcessSpec::default()
     };
     match processes.start_entry(EntryKind::Server, spec).await {
-        Ok(info) => Ok(info),
+        Ok(info) => {
+            plugins.server_started(&record.id);
+            Ok(info)
+        }
         Err(e) => Err(start_error("server", e)),
+    }
+}
+
+// A native server has no JVM, so the hook does not run for it.
+async fn jvm_hooked(
+    engine: &Engine,
+    plugins: &Plugins,
+    id: &str,
+) -> Result<Vec<String>, ErrorInfo> {
+    let Some(record) = engine.servers().get(id) else {
+        return Ok(Vec::new());
+    };
+    if record.profile.runtime.java_major().is_none() {
+        return Ok(Vec::new());
+    }
+    let hook = plugins
+        .before_server_start(&record.id, &kernel::Chain::default())
+        .await;
+    match hook.vetoed {
+        Some(veto) => {
+            tracing::info!(server = %record.id, plugin = %veto.plugin, "start vetoed by a plugin");
+            Err(ErrorInfo::HookVetoed {
+                plugin: veto.plugin,
+                hook: "before-server-start".into(),
+                reason: veto.reason,
+            })
+        }
+        None => Ok(hook.jvm),
     }
 }
 
@@ -252,6 +289,12 @@ impl Runtime {
         let session_engine = engine.clone();
         let session_plugins = plugins.clone();
         let on_exit: ExitObserver = Arc::new(move |info: &proto::process::ProcessInfo| {
+            if let Some(server) = info.id.strip_prefix(SERVER_PROCESS_PREFIX) {
+                let success =
+                    info.state == proto::process::ProcessState::Exited && info.exit_code == Some(0);
+                session_plugins.server_stopped(server, success, info.exit_code);
+                return;
+            }
             let Some(instance_id) = instance_id_of_session(&info.id) else {
                 return;
             };
@@ -311,7 +354,7 @@ impl Runtime {
             .plugins
             .admit(<proto::server::ServerRestart as proto::Contract>::OWNERS)?;
         stop_server(&self.processes, record).await?;
-        start_server(&self.engine, &self.processes, &record.id).await
+        start_server(&self.engine, &self.processes, &self.plugins, &record.id).await
     }
 
     pub fn instance_view(&self, record: InstanceRecord) -> InstanceInfo {

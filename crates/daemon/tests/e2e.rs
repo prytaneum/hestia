@@ -912,3 +912,104 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
     let noted = std::fs::read_to_string(&noted).unwrap();
     assert_eq!(noted.lines().collect::<Vec<_>>(), expected);
 }
+
+fn write_server(home: &Path, id: &str) {
+    let dir = home.join("servers").join(id);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("server.json"),
+        serde_json::json!({
+            "id": id,
+            "name": id,
+            "createdUnix": 1,
+            "gamePort": 25565,
+            "phase": "ready",
+            "profile": { "flavor": "vanilla", "gameVersion": "1.21" },
+        })
+        .to_string(),
+    )
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
+    use client::proto::plugin::{Choice, EntryScope};
+
+    let home = temp_home();
+    write_server(home.path(), "alpha");
+    write_server(home.path(), "beta");
+    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    set_developer(&client, true).await;
+
+    let package = daemon.home.join("pkg-watcher");
+    std::fs::create_dir_all(&package).unwrap();
+    let commands: String = fixture::SERVERS_COMMANDS
+        .iter()
+        .map(|name| format!("[[commands]]\nname = \"{name}\"\n"))
+        .collect();
+    std::fs::write(
+        package.join("plugin.toml"),
+        format!(
+            "id = \"watcher\"\nname = \"watcher\"\nversion = \"0.1.0\"\n{}{commands}",
+            fixture::SERVERS_MANIFEST
+        ),
+    )
+    .unwrap();
+    std::fs::copy(
+        fixture::service_guest("servers"),
+        package.join("plugin.wasm"),
+    )
+    .unwrap();
+    let path = package.to_string_lossy().into_owned();
+    let inspection = client.plugin().inspect(&path).await.expect("inspect");
+    let alpha_only = Choice {
+        entries: EntryScope {
+            all: false,
+            ids: vec!["alpha".into()],
+        },
+        ..Choice::default()
+    };
+    client
+        .plugin()
+        .install(&path, &inspection.approval_digest, alpha_only)
+        .await
+        .expect("install");
+
+    let data = kernel::sandbox_root(&daemon.home).join("watcher");
+    std::fs::create_dir_all(&data).unwrap();
+    for (server, answer) in [("beta", "denied servers:read"), ("alpha", "ok")] {
+        std::fs::write(data.join("target"), server).unwrap();
+        client
+            .plugin()
+            .run("e2e-status", "watcher", "status", "{}", |_| {}, |_| {})
+            .await
+            .expect("status");
+        assert_eq!(
+            std::fs::read_to_string(data.join("status")).unwrap(),
+            answer,
+            "a typed call as the plugin on {server}"
+        );
+    }
+
+    let mut notices = client.session().listen_drawing_plugins().await.unwrap();
+    for server in ["beta", "alpha"] {
+        client
+            .entry()
+            .config_set(&EntryTarget::new(EntryKind::Server, server), "memory", "1G")
+            .await
+            .expect("config.set");
+    }
+    let heard = loop {
+        let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
+            .await
+            .expect("the plugin heard the change in time")
+            .expect("daemon events");
+        if event.topic == "plugin.notice" {
+            break event.payload["message"].as_str().unwrap().to_owned();
+        }
+    };
+    assert_eq!(
+        heard, "noted:changed alpha",
+        "an event about a server outside the scope is not delivered, one inside it is"
+    );
+}

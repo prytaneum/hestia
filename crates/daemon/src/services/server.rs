@@ -99,9 +99,13 @@ pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerStart, _, _>(|p, ctx| async move {
         let (record, _claim) = server_held(&ctx, &p.server, Hold::stopped(JobKind::Launch))?;
         tracing::info!(server = %record.id, name = %record.name, "starting server");
-        let info =
-            crate::runtime::start_server(ctx.runtime.engine(), ctx.runtime.processes(), &record.id)
-                .await?;
+        let info = crate::runtime::start_server(
+            ctx.runtime.engine(),
+            ctx.runtime.processes(),
+            ctx.runtime.plugins(),
+            &record.id,
+        )
+        .await?;
         Ok(ServerStartResult {
             process_id: info.id,
             pid: info.pid,

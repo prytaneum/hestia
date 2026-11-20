@@ -303,15 +303,11 @@ impl Jobs {
             let event = match outcome {
                 Ok(done) => {
                     tracing::info!(job = %job_id, kind, "job done");
-                    if let (
-                        true,
-                        Some(JobSubject {
-                            kind: EntryKind::Instance,
-                            id,
-                        }),
-                    ) = (rewrites, &subject)
-                    {
-                        plugins.instance_changed(id);
+                    if let (true, Some(JobSubject { kind, id })) = (rewrites, &subject) {
+                        match kind {
+                            EntryKind::Instance => plugins.instance_changed(id),
+                            EntryKind::Server => plugins.server_changed(id),
+                        }
                     }
                     job_event::<C>(&job_id, &subject, JobState::Done(&done))
                 }

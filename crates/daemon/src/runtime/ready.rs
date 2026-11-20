@@ -61,6 +61,7 @@ async fn watch(runtime: Weak<Runtime>, process: String, server: String) {
     if until_ready(probe, alive, PROBE_EVERY, GIVE_UP_AFTER).await {
         if let Some(runtime) = runtime.upgrade() {
             tracing::info!(%server, "server accepts players");
+            runtime.plugins().server_ready(&server);
             runtime
                 .hub()
                 .publish_topic(&ServerReadyEvent { id: server });

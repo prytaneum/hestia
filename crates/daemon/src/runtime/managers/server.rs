@@ -79,6 +79,7 @@ impl Admitted<'_> {
             admission: self.admission.clone(),
         };
         let processes = self.processes.clone();
+        let plugins = self.plugins.clone();
 
         self.run::<ServerUpdate, _>(spec, move |engine, reporter| {
             Box::pin(async move {
@@ -100,7 +101,7 @@ impl Admitted<'_> {
                     .update_server_with_pack(update, params.pack, &reporter.job())
                     .await;
                 let restarted = match stopped {
-                    true => Some(start_server(engine, &processes, &record.id).await),
+                    true => Some(start_server(engine, &processes, &plugins, &record.id).await),
                     false => None,
                 };
                 if let Some(Err(error)) = &restarted {

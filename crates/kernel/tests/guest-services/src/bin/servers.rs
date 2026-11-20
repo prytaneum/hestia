@@ -60,7 +60,9 @@ fn note(line: String) -> Result<(), PluginError> {
         .append(true)
         .open("/data/heard")
         .map_err(|e| PluginError::Other(e.to_string()))?;
-    writeln!(file, "{line}").map_err(|e| PluginError::Other(e.to_string()))
+    writeln!(file, "{line}").map_err(|e| PluginError::Other(e.to_string()))?;
+    let _ = ::hestia::notify::notify(::hestia::notify::Level::Info, &format!("noted:{line}"));
+    Ok(())
 }
 
 impl commands::Guest for Servers {

@@ -21,10 +21,18 @@ impl Changed {
     }
 
     pub fn instances(&self) -> Vec<String> {
+        self.of(EntryKind::Instance)
+    }
+
+    pub fn servers(&self) -> Vec<String> {
+        self.of(EntryKind::Server)
+    }
+
+    fn of(&self, wanted: EntryKind) -> Vec<String> {
         let resolved = self.0.lock().unwrap();
         resolved
             .iter()
-            .filter(|(_, kind)| **kind == EntryKind::Instance)
+            .filter(|(_, kind)| **kind == wanted)
             .map(|(id, _)| id.clone())
             .collect()
     }

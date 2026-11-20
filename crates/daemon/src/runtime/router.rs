@@ -244,6 +244,11 @@ impl<'r> Channels<'r> {
                                             runtime.plugins().instance_changed(&id);
                                         }
                                     }
+                                    for id in changed.servers() {
+                                        if runtime.engine().servers().get(&id).is_some() {
+                                            runtime.plugins().server_changed(&id);
+                                        }
+                                    }
                                 }
                                 publish_changed(&runtime, scope, changed.ids());
                             }
