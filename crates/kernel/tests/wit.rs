@@ -22,9 +22,10 @@ fn table() -> Table {
         .clone()
 }
 
-fn packages() -> [(&'static str, PathBuf); 2] {
+fn packages() -> [(&'static str, PathBuf); 3] {
     [
         ("hestia:kernel", root().join("sdk/wit/kernel")),
+        ("hestia:game", root().join("kernel/src/api/game/wit")),
         ("hestia:probe", root().join("kernel/src/api/probe/wit")),
     ]
 }

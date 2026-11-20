@@ -4,8 +4,11 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use kernel::{Builtin, Descriptor, PluginError, Plugins};
+use kernel::{Builtin, Descriptor, Limits, PluginError, Plugins, Sandbox};
 use proto::plugin::PluginState;
+
+#[allow(dead_code)]
+mod fixture;
 
 type Log = Arc<Mutex<Vec<&'static str>>>;
 
@@ -223,4 +226,54 @@ fn a_plugin_list_that_cannot_be_read_fails_the_start_and_is_left_alone() {
 
     assert!(matches!(opened, Err(PluginError::Load(_))));
     assert!(dir.path().join("plugins.json").is_dir());
+}
+
+#[tokio::test]
+async fn a_platform_package_is_satisfied_by_the_host_alone_and_no_built_in_may_provide_it() {
+    let home = tempfile::tempdir().unwrap();
+    let log = Log::default();
+    let sandbox = Sandbox::new(
+        fixture::scratch().join("plugin-cache"),
+        &fixture::scratch().join("plugin-cache.key"),
+        Limits::default(),
+    )
+    .unwrap()
+    .with_services(Arc::new(fixture::Files(home.path().to_owned())));
+    let plugins = Plugins::new(home.path(), Vec::new(), Some(Arc::new(sandbox)))
+        .unwrap()
+        .with_developer(true);
+
+    let dir = home.path().join("pkg");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("plugin.toml"),
+        "id = \"loom\"\nname = \"loom\"\nversion = \"0.1.0\"\n[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n",
+    )
+    .unwrap();
+    std::fs::copy(fixture::service_guest("flavor"), dir.join("plugin.wasm")).unwrap();
+    let inspection = plugins.inspect(&dir).await.unwrap();
+    assert_eq!(inspection.grant.requires, ["hestia:game"]);
+    let installed = plugins
+        .install(&dir, &inspection.approval_digest, Default::default())
+        .await
+        .unwrap();
+    assert_eq!(installed.state, PluginState::Enabled);
+    assert!(installed.requires.is_empty());
+
+    assert!(matches!(
+        plugins.disable("hestia:game", true).await,
+        Err(PluginError::NotFound(_))
+    ));
+
+    let claiming = Fake {
+        descriptor: Descriptor {
+            provides: Some("hestia:game"),
+            ..fake("claim", &[], &log).descriptor
+        },
+        ..fake("claim", &[], &log)
+    };
+    let refused = open(home.path(), vec![Arc::new(claiming)]);
+    assert!(
+        matches!(refused, Err(PluginError::Invalid(reason)) if reason.contains("host provides"))
+    );
 }

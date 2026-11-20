@@ -4,6 +4,7 @@
 mod approval;
 mod derivation;
 mod endpoint;
+pub(crate) mod game;
 pub mod jvm;
 mod kernel;
 #[cfg(feature = "sandbox")]
@@ -21,7 +22,6 @@ pub use approval::widens;
 #[cfg(feature = "sandbox")]
 pub(crate) use approval::{carry, check_choice, effective};
 pub use derivation::{derive, derive_everywhere};
-pub(crate) use kernel::table as kernel_table;
 #[cfg(all(feature = "sandbox", test))]
 pub(crate) use pin::digest;
 #[cfg(feature = "sandbox")]
@@ -32,6 +32,16 @@ pub use pin::{pin, Reserved};
 pub(crate) use plan::plan_digest;
 pub use table::{Gate, Permission, Stability, Table};
 pub use versions::check_versions;
+
+/// `hestia:kernel` and the platform packages the host provides, which a plugin
+/// may import with no built-in behind them.
+pub(crate) fn kernel_table() -> Table {
+    let mut table = kernel::table();
+    table
+        .merge(game::PACKAGE, game::table())
+        .expect("the platform tables do not overlap the kernel's");
+    table
+}
 
 pub(crate) fn package_of(interface: &str) -> Option<&str> {
     interface.split_once('/').map(|(package, _)| package)

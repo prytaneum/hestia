@@ -141,7 +141,6 @@ impl State {
 
 /// What an adapter of a built-in package calls through: the daemon's router,
 /// with this call's chain, which already ends with this plugin.
-#[cfg(feature = "probe")]
 impl State {
     pub(crate) fn link(
         &self,
@@ -160,6 +159,7 @@ impl State {
             permission,
             log: self.log.clone(),
             site,
+            entries: self.reach.entries.clone(),
         })
     }
 }

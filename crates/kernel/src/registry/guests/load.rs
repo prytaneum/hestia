@@ -37,11 +37,12 @@ impl Plugins {
     ) -> Result<(), PluginError> {
         let slots = self.slots();
         let provided = |package: &str| {
-            slots.iter().any(|slot| {
-                slot.state == PluginState::Enabled
-                    && matches!(&slot.kind, Kind::Builtin(plugin)
+            super::super::is_platform(package)
+                || slots.iter().any(|slot| {
+                    slot.state == PluginState::Enabled
+                        && matches!(&slot.kind, Kind::Builtin(plugin)
                         if plugin.descriptor().provides == Some(package))
-            })
+                })
         };
         match requires.iter().find(|package| !provided(package)) {
             Some(package) => Err(PackageError::Unprovided(package.clone()).into()),
@@ -131,6 +132,7 @@ impl Plugins {
             loaded: Some(loaded),
             #[cfg(feature = "probe")]
             inbox: Default::default(),
+            offers: Default::default(),
         })
     }
 

@@ -8,10 +8,12 @@ mod lifecycle;
 mod load;
 
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 use proto::error::IoOp;
 use proto::plugin::Dependency;
 
+use super::providers::Offers;
 use crate::commands::{CommandDecl, ScheduleDecl};
 use crate::entries::Entries;
 use crate::error::PluginError;
@@ -43,9 +45,21 @@ pub(crate) struct Guest {
     pub loaded: Option<Loaded>,
     #[cfg(feature = "probe")]
     pub inbox: super::events::Inbox,
+    offers: Mutex<Offers>,
 }
 
 impl Guest {
+    pub(in crate::registry) fn offers(&self) -> Offers {
+        self.offers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub(in crate::registry) fn set_offers(&self, offers: Offers) {
+        *self.offers.lock().unwrap_or_else(PoisonError::into_inner) = offers;
+    }
+
     /// The ids of every plugin it needs: those it declares and the built-ins
     /// behind the packages it imports.
     pub fn needs(&self) -> Vec<String> {
@@ -76,6 +90,7 @@ impl Guest {
             loaded: None,
             #[cfg(feature = "probe")]
             inbox: Default::default(),
+            offers: Mutex::default(),
         }
     }
 }

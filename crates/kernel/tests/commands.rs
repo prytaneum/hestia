@@ -16,6 +16,17 @@ use proto::plugin::ArgKind;
 mod fixture;
 use fixture::{guest, scratch, service_guest};
 
+/// A host that lists no provider.
+struct NoProviders;
+
+impl kernel::Providers for NoProviders {
+    fn flavors(&self, _: kernel::Provider, _: Vec<kernel::game::FlavorDecl>) {}
+
+    fn java(&self, _: kernel::Provider, _: String) {}
+
+    fn withdrawn(&self, _: &str) {}
+}
+
 fn now_unix() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -295,7 +306,8 @@ async fn a_plugin_runs_declared_commands_for_a_person_and_wakes_itself_within_it
 #[tokio::test]
 async fn a_command_that_ignores_its_cancel_is_dropped_and_one_running_keeps_its_plugin_in_place() {
     let home = tempfile::tempdir().unwrap();
-    let plugins = plugins(home.path(), Arc::new(Host::new(home.path())));
+    let plugins = Arc::new(plugins(home.path(), Arc::new(Host::new(home.path()))));
+    plugins.provide(Arc::new(NoProviders));
     let pkg = home.path().join("pkg");
     let optional = format!(
         "{MANIFEST}[permissions.\"secrets\"]\noptional = true\n[dependencies]\nbase = \"^0.1\"\n"

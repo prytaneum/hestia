@@ -55,7 +55,7 @@ impl Plugins {
 
     async fn reload(&self, package: Package, approved: &str) -> Result<PluginInfo, PluginError> {
         let plan = self.plan(&package, &Source::Dev).await?;
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         if plan.inspection.approval_digest != approved {
             return Err(PluginError::Changed(plan.inspection.id.clone()));
         }
@@ -81,7 +81,7 @@ impl Plugins {
         choice: Choice,
     ) -> Result<PluginInfo, PluginError> {
         let plan = self.plan(&package, &source).await?;
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         if plan.inspection.approval_digest != approved {
             return Err(PluginError::Changed(plan.inspection.id.clone()));
         }

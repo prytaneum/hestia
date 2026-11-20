@@ -96,7 +96,6 @@ impl Table {
         self.stability.iter().copied()
     }
 
-    #[cfg(feature = "sandbox")]
     /// Adds `package`'s table. Refused when a row lies outside `package`, an
     /// interface or permission is already in this table, or a row names a
     /// permission the table lacks: each would let one package's grant speak for

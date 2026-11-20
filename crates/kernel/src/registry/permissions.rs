@@ -24,7 +24,7 @@ impl Plugins {
         permission: &str,
         on: bool,
     ) -> Result<PluginInfo, PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         let old = self.listed(id)?;
         let record = self
             .store
@@ -53,7 +53,11 @@ impl Plugins {
                 self.running.halt(id);
             }
             match self.load_guest(id, Some(old.entries.clone())).await {
-                Ok(guest) => self.place(id, Arc::new(guest), None)?,
+                Ok(guest) => {
+                    let guest = Arc::new(guest);
+                    self.place(id, guest.clone(), None)?;
+                    self.redescribe(&guest).await;
+                }
                 Err(error) => {
                     self.save_optional(id, before).await?;
                     return Err(error);
@@ -77,7 +81,7 @@ impl Plugins {
         id: &str,
         scope: EntryScope,
     ) -> Result<PluginInfo, PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         let guest = self.listed(id)?;
         guest.entries.set(scope);
         self.save_entries(id, &guest.entries).await?;

@@ -102,10 +102,10 @@ does not ask again; one that makes an optional permission required does.
 
 ## Entries
 
-Permissions of a built-in's package that act on servers or instances take an **entries scope** the user picks (all, or
-chosen entries, changeable with `hestia plugin entries`), never the manifest. No `hestia:kernel` permission takes it,
-and no built-in package ships yet, so there is nothing to scope today; `hestia::permissions::entries()` reports what the
-user approved once there is.
+Permissions that act on servers or instances take an **entries scope** the user picks (all, or chosen entries,
+changeable with `hestia plugin entries`), never the manifest. No `hestia:kernel` permission takes it; `process:read` of
+`hestia:game` does, and lists only the processes of the entries in scope. `hestia::permissions::entries()` reports what
+the user approved.
 
 ## Approval and updates
 

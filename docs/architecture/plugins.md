@@ -201,8 +201,20 @@ built-in: an install is refused without it, a restart leaves the plugin `failed`
 while an enabled plugin needs it. `HostCalls` is the router as the plugin: the daemon's `RouterCalls` routes as
 `Caller::Plugin(chain)`, and `run_job` waits for the job's `done` and cancels the job if the plugin stops waiting. Every
 call enters its plugin into the `Chain` before it runs, so a plugin already in the chain, or a chain deeper than 8, is
-refused before anything runs. The `probe` feature compiles the test built-in `hestia:probe` and the adapter plumbing,
-which no production package uses yet; the kernel tests drive it with `tests/guest-services/src/bin/consumer.rs`.
+refused before anything runs. The `probe` feature compiles the test built-in `hestia:probe`, which the kernel tests
+drive with `tests/guest-services/src/bin/consumer.rs`.
+
+A **platform package** is a table with no built-in: the host provides it, so an import of it is always satisfied, it
+never blocks or cascades a disable, and `Plugins::new` refuses a built-in that provides the same package. Its table is
+part of `kernel::table()` (`grant/game.rs`), so the CLI's author tooling derives the same grant as the daemon.
+`hestia:game` (`api/game/`) is the first: `flavors`, `java-read`, `java-install`, `java-uninstall`, `accounts` and
+`processes` (narrowed to the entries in the plugin's scope), and the extension points `flavor-provider` and
+`java-provider`. A plugin that exports one is asked for its offer when it starts; while it is enabled the registry tells
+the host's `Providers` (the engine, which lists each as `<plugin>.<id>` in its rosters) and withdraws it when the plugin
+is disabled, replaced, removed or trapped out. Every call goes back through the registry, so the trap limit applies and
+a stop ends it; it counts as running, so the plugin cannot be disabled under it, and calls on one plugin may overlap.
+Every file a provider names is downloaded by the host under the hosts the plugin
+was granted.
 
 ### Topics and hooks
 

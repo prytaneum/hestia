@@ -50,7 +50,7 @@ impl Plugins {
         .await
         .unwrap_or_default();
         for id in ids {
-            let _changing = self.changes.lock().await;
+            let _changing = self.changing().await;
             if self.slots().iter().any(|slot| slot.id() == id) {
                 tracing::warn!(plugin = id, "an installed plugin shares a built-in's id");
                 continue;
@@ -182,7 +182,7 @@ impl Plugins {
     /// at once; turning it on starts the ones it stopped. A plugin the user
     /// disabled stays disabled either way. Returns the ids whose state changed.
     pub async fn set_developer(&self, on: bool) -> Vec<String> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         self.developer.store(on, Ordering::Relaxed);
         let devs: Vec<(Arc<Guest>, PluginState)> = self
             .slots()
@@ -244,7 +244,7 @@ impl Plugins {
     /// Deletes an installed plugin and its compiled cache entry. A built-in
     /// cannot be removed.
     pub async fn remove(&self, id: &str) -> Result<(), PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         self.remove_installed(id).await
     }
 
@@ -332,7 +332,10 @@ impl Plugins {
             return Err(error);
         }
         let outcome = match (&guest.loaded, self.sandbox()) {
-            (Some(loaded), Ok(sandbox)) => sandbox.init(loaded).await,
+            (Some(loaded), Ok(sandbox)) => match sandbox.init(loaded).await {
+                Ok(()) => self.describe(sandbox, guest, loaded).await,
+                failed => failed,
+            },
             _ => {
                 return Err(PluginError::Failed {
                     plugin: guest.id.clone(),

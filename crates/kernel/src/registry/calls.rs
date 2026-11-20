@@ -185,21 +185,29 @@ impl Plugins {
         id: &str,
         outcome: Result<(), SandboxError>,
     ) -> Result<(), PluginError> {
-        let Err(source) = outcome else { return Ok(()) };
+        outcome.map_err(|source| self.failed(id, source))
+    }
+
+    /// What a call of plugin `id` that failed with `source` comes to, after its
+    /// consequences: the trap limit disables the plugin.
+    pub(super) fn failed(&self, id: &str, source: SandboxError) -> PluginError {
         if matches!(source, SandboxError::TrapLimit(_)) {
-            let mut slots = self.slots();
-            if let Ok(index) = find(&slots, id) {
-                slots[index].state = PluginState::Disabled;
-                if let Err(error) = self.save(&slots) {
-                    tracing::warn!(plugin = id, %error, "cannot save a plugin disabled for its traps");
+            {
+                let mut slots = self.slots();
+                if let Ok(index) = find(&slots, id) {
+                    slots[index].state = PluginState::Disabled;
+                    if let Err(error) = self.save(&slots) {
+                        tracing::warn!(plugin = id, %error, "cannot save a plugin disabled for its traps");
+                    }
                 }
             }
             self.running.halt(id);
+            self.sync_providers();
             tracing::warn!(plugin = id, "plugin disabled after reaching its trap limit");
         }
-        Err(PluginError::Call {
+        PluginError::Call {
             plugin: id.to_owned(),
             source,
-        })
+        }
     }
 }

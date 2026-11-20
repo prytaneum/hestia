@@ -69,7 +69,7 @@ impl Plugins {
             sequence: 0,
         };
         let fetched = Fetched::index(&repository, &signer, self.policy_for).await?;
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         if self
             .repositories
             .get(id)
@@ -95,7 +95,7 @@ impl Plugins {
     }
 
     pub async fn remove_repository(&self, id: &str) -> Result<(), PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         let (repositories, owned) = (self.repositories.clone(), id.to_owned());
         match blocking(IoOp::Write, move || repositories.remove(&owned))
             .await?
@@ -213,7 +213,7 @@ impl Plugins {
         if update.plan.inspection.approval_digest != approved {
             return Err(PluginError::Changed(id.to_owned()));
         }
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         self.still_holds(&update.plan, true)?;
         let Plan {
             inspection,
@@ -326,7 +326,7 @@ impl Plugins {
         repository: &Repository,
         fetched: Fetched,
     ) -> Result<(Fetched, Vec<PluginRevoked>), PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         let known = self.repository(&repository.id)?;
         if !same_key(&known.key, &repository.key) {
             return Err(TrustError::RepositoryKey(repository.id.clone()).into());

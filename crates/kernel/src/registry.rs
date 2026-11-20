@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use proto::plugin::{PluginInfo, PluginKind, PluginSource, PluginState};
 use serde::{Deserialize, Serialize};
@@ -15,6 +15,7 @@ use crate::runtime::Sandbox;
 use crate::trust::{policy, PolicyFor, Repositories, Signer, OFFICIAL_KEYS};
 use common::schema::{self, Document};
 use guests::Guest;
+pub use providers::{Provider, Providers};
 pub use running::Admission;
 use running::Running;
 
@@ -26,6 +27,7 @@ mod events;
 pub(crate) use events::{Hook, Point};
 mod guests;
 mod permissions;
+mod providers;
 mod releases;
 mod running;
 mod schedules;
@@ -129,6 +131,7 @@ pub struct Plugins {
     developer: Arc<AtomicBool>,
     running: Arc<Running>,
     host_work: HostWork,
+    hosted: OnceLock<providers::Hosted>,
 }
 
 /// Whether the host has work for a plugin that the registry cannot count, such
@@ -155,6 +158,9 @@ impl Plugins {
             let descriptor = plugin.descriptor();
             let invalid =
                 |reason: String| PluginError::Invalid(format!("'{}' {reason}", descriptor.id));
+            if descriptor.provides.is_some_and(is_platform) {
+                return Err(invalid("provides a package the host provides".into()));
+            }
             match (descriptor.provides, plugin.table()) {
                 (Some(package), Some(provided)) => {
                     table.merge(package, provided).map_err(invalid)?;
@@ -202,6 +208,7 @@ impl Plugins {
             developer,
             running: Running::new(),
             host_work: Arc::new(|_| false),
+            hosted: OnceLock::new(),
         })
     }
 
@@ -289,7 +296,7 @@ impl Plugins {
     /// Enables the plugin after everything it requires. A WASM plugin runs its
     /// `init`; one that reaches its trap limit stays disabled across restarts.
     pub async fn enable(&self, id: &str) -> Result<PluginInfo, PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         let guest = {
             let slots = self.slots();
             match &slots[find(&slots, id)?].kind {
@@ -333,7 +340,7 @@ impl Plugins {
     /// the enabled plugins that need it, and those that need them, are disabled
     /// first.
     pub async fn disable(&self, id: &str, cascade: bool) -> Result<PluginInfo, PluginError> {
-        let _changing = self.changes.lock().await;
+        let _changing = self.changing().await;
         let mut slots = self.slots();
         let index = find(&slots, id)?;
         if slots[index].state == PluginState::Disabled {
@@ -371,6 +378,15 @@ impl Plugins {
         Ok(info(&slots[index]))
     }
 
+    /// Waits for every other change to end. When the change ends, the providers
+    /// the plugins offer are told what it altered.
+    async fn changing(&self) -> Changing<'_> {
+        Changing {
+            plugins: self,
+            _held: self.changes.lock().await,
+        }
+    }
+
     fn slots(&self) -> MutexGuard<'_, Vec<Slot>> {
         self.slots.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -388,6 +404,23 @@ impl Plugins {
             .collect();
         schema::save(&self.path, &Saved { disabled }).map_err(PluginError::Save)
     }
+}
+
+struct Changing<'a> {
+    plugins: &'a Plugins,
+    _held: tokio::sync::MutexGuard<'a, ()>,
+}
+
+impl Drop for Changing<'_> {
+    fn drop(&mut self) {
+        self.plugins.sync_providers();
+    }
+}
+
+/// Whether the host itself provides `package`: an import of it is always
+/// satisfied, and nothing can disable it.
+pub(crate) fn is_platform(package: &str) -> bool {
+    package == crate::grant::game::PACKAGE
 }
 
 /// The ids the user turned off. A file that cannot be read fails rather than

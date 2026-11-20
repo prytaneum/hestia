@@ -4,15 +4,16 @@
 //! defines. Nothing else in the kernel changes. The kernel's own package keeps
 //! its table in `grant/kernel.rs` and its adapters in `runtime`.
 //!
-//! The adapter plumbing (`Link`, the error mapping, extension calls) compiles
-//! with the packages that use it. Until the first real built-in package lands,
-//! that is only the test built-in, behind the `probe` feature.
+//! A platform package (`game`) is the same without a built-in: the host
+//! provides it, its table is part of the kernel's own (`grant::game`), and the
+//! registry never asks who does.
+//! The test built-in `probe`, behind the `probe` feature, exposes a package of
+//! its own for the tests of the mechanism.
 
 mod calls;
 mod chain;
-#[cfg(feature = "probe")]
 mod error;
-#[cfg(feature = "probe")]
+pub mod game;
 mod link;
 #[cfg(feature = "probe")]
 pub mod probe;
@@ -21,29 +22,26 @@ use wasmtime::component::{Component, InstancePre, Linker};
 
 pub use calls::{HostCalls, Reply, Settled};
 pub use chain::{Chain, ChainError};
-#[cfg(feature = "probe")]
 pub(crate) use link::Link;
 
 use crate::runtime::{SandboxError, State};
 
-/// Links the adapter of every built-in package this kernel carries.
+/// Links the adapter of every package this kernel carries.
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
+    game::link(linker)?;
     #[cfg(feature = "probe")]
     probe::link(linker)?;
-    #[cfg(not(feature = "probe"))]
-    let _ = linker;
     Ok(())
 }
 
-/// Type-checks each extension point of a built-in package that `component`
-/// exports, so a malformed one fails the load instead of trapping per call.
+/// Type-checks each extension point of a package that `component` exports, so a
+/// malformed one fails the load instead of trapping per call.
 pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,
 ) -> Result<(), SandboxError> {
+    game::check_exports(component, pre)?;
     #[cfg(feature = "probe")]
     probe::check_exports(component, pre)?;
-    #[cfg(not(feature = "probe"))]
-    let _ = (component, pre);
     Ok(())
 }

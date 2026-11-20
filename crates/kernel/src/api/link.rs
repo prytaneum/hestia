@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::calls::HostCalls;
 use super::chain::Chain;
 use super::error::plugin_error;
+use crate::entries::Entries;
 use crate::runtime::{GuestError, PluginLog};
 
 /// What one adapter call needs, owned so no borrow of the store crosses an await.
@@ -18,9 +19,15 @@ pub(crate) struct Link {
     pub log: PluginLog,
     /// The WIT interface and function calling, which a developer-mode denial names.
     pub site: (&'static str, &'static str),
+    pub entries: Entries,
 }
 
 impl Link {
+    /// Whether the plugin's `entries` scope holds the entry with this stable id.
+    pub fn in_scope(&self, entry: &str) -> bool {
+        self.entries.refused(&[entry.to_owned()]).is_none()
+    }
+
     fn refused(&self, info: proto::error::ErrorInfo) -> GuestError {
         let error = plugin_error(info, self.permission);
         if let GuestError::Denied(permission) = &error {

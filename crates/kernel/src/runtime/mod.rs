@@ -8,7 +8,6 @@ mod cache;
 mod data;
 mod download;
 mod error;
-#[cfg(feature = "probe")]
 pub(crate) mod extension;
 mod host;
 mod http;
@@ -49,22 +48,20 @@ use wasmtime::{
     Store, WasmBacktraceDetails,
 };
 
-#[cfg(feature = "probe")]
 use crate::api::Chain;
 use crate::api::HostCalls;
 use crate::entries::Entries;
 use crate::grant::Denials;
 use crate::grant::Reserved;
+use crate::vetting::Policy;
 use admission::Admission;
 use bindings::exports::hestia::kernel::{
     commands, lifecycle, on_job_done, on_schedule, settings_changed,
 };
 use cache::Cache;
 pub use error::{GuestError, SandboxError};
-#[cfg(feature = "probe")]
 pub(crate) use extension::{Budget, Extension};
 use host::Call;
-#[cfg(feature = "probe")]
 pub(crate) use host::PluginLog;
 pub(crate) use host::State;
 pub use jobs::{Invocation, JobOutcome};
@@ -86,7 +83,6 @@ const ON_JOB_DONE: &str = "hestia:kernel/on-job-done@0.1.0";
 enum Entry<'a> {
     Init(&'a lifecycle::GuestIndices),
     SettingChanged(&'a settings_changed::GuestIndices, &'a str, &'a str),
-    #[cfg(feature = "probe")]
     Extension(&'a dyn Extension),
     Command(&'a commands::GuestIndices, &'a str, &'a str),
     Tick(&'a on_schedule::GuestIndices, &'a str),
@@ -133,7 +129,6 @@ impl Loaded {
     }
 
     /// Whether the component exports `interface` (`package/name@version`).
-    #[cfg(feature = "probe")]
     pub(crate) fn exports(&self, interface: &str) -> bool {
         self.pre
             .component()
@@ -141,8 +136,12 @@ impl Loaded {
             .is_some()
     }
 
+    /// The hosts the plugin was granted, which any file it names is downloaded under.
+    pub(crate) fn policy(&self) -> Policy {
+        self.reach.policy.clone()
+    }
+
     /// Whether the plugin holds `permission` (an optional one only once granted).
-    #[cfg(feature = "probe")]
     pub(crate) fn holds(&self, permission: &str) -> bool {
         self.reach.granted.iter().any(|held| held == permission)
     }
@@ -397,7 +396,6 @@ impl Sandbox {
 
     /// One call into an extension point a built-in's package defines, run
     /// like any other call; `chain` is the plugins that led to it.
-    #[cfg(feature = "probe")]
     pub(crate) async fn extend(
         &self,
         loaded: &Loaded,
@@ -410,6 +408,7 @@ impl Sandbox {
         };
         let budget = match extension.budget() {
             Budget::Event => self.limits.event_timeout,
+            #[cfg(feature = "probe")]
             Budget::Hook => self.limits.hook_timeout,
         };
         self.run(loaded, budget, call, Entry::Extension(extension))
@@ -538,7 +537,6 @@ impl Sandbox {
                             .call_init(&mut store)
                             .await
                     }
-                    #[cfg(feature = "probe")]
                     Entry::Extension(extension) => {
                         extension.call(&mut store, &instance, &loaded.pre).await
                     }

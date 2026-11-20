@@ -23,6 +23,8 @@ mod shape;
 mod trust;
 pub mod vetting;
 
+#[cfg(feature = "sandbox")]
+pub use api::game;
 #[cfg(feature = "probe")]
 pub use api::probe;
 #[cfg(feature = "sandbox")]
@@ -39,7 +41,7 @@ pub use grant::{
 pub use install::sandbox_root;
 pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};
 #[cfg(feature = "sandbox")]
-pub use registry::{Admission, HostWork, Plugins};
+pub use registry::{Admission, HostWork, Plugins, Provider, Providers};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
     Answer, GuestError, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened, Sandbox,
@@ -50,8 +52,9 @@ pub use trust::{
     statement, Hplugin, Index, Listing, Release, Revocation, Signer, TrustError, LIFETIME_DAYS,
 };
 
-/// The permissions and interfaces of the kernel's own package, which the
-/// registry extends with those of the built-ins that provide a package.
+/// The permissions and interfaces of the kernel's own package and of the platform
+/// packages the host provides (`hestia:game`), which the registry extends with
+/// those of the built-ins that provide a package.
 pub fn table() -> Table {
     grant::kernel_table()
 }
