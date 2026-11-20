@@ -9,7 +9,7 @@ use proto::instance::QuickPlay;
 
 use super::profile::{InstanceProfile, ServerJar, ServerLaunch};
 use super::rules::host_os;
-use crate::jvm::JavaSettings;
+use crate::jvm::{heap_fits, JavaSettings};
 
 // Mojang's rule vocabulary spells the classpath separator per-OS; keep ours in
 // lockstep with the JVM's.
@@ -25,13 +25,33 @@ pub struct LaunchPlan {
 }
 
 impl LaunchPlan {
-    /// Runs the command through `wrappers`, the first outermost: each takes
-    /// the command it wraps as its arguments.
-    pub fn wrap(&mut self, wrappers: Vec<PathBuf>) {
+    /// Runs the command through `wrappers`, the first outermost: each takes its
+    /// own arguments, then the command it wraps.
+    pub fn wrap(&mut self, wrappers: Vec<Wrapper>) {
         for wrapper in wrappers.into_iter().rev() {
-            let inner = std::mem::replace(&mut self.program, wrapper);
-            self.args.insert(0, inner.to_string_lossy().into_owned());
+            let inner = std::mem::replace(&mut self.program, wrapper.program);
+            let mut args = wrapper.args;
+            args.push(inner.to_string_lossy().into_owned());
+            args.append(&mut self.args);
+            self.args = args;
         }
+    }
+
+    /// Applies what a launch hook asked for. The kernel has checked each setting
+    /// against the hook's grant and Hestia's allowlist; the heap is checked again
+    /// here, where this machine's memory is known and the entry's own flags are
+    /// in the command: a hook whose arguments leave it past the installed memory
+    /// or with `-Xms` above `-Xmx` loses its arguments, as the entry's own
+    /// `memory` setting is refused for the same.
+    pub fn adjust(&mut self, main_class: &str, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
+        let kept = self.args.clone();
+        self.extend(main_class, jvm, Vec::new());
+        let section = self.args.iter().position(|arg| arg == main_class);
+        if section.is_some_and(|end| !heap_fits(&self.args[..end])) {
+            tracing::warn!("a launch hook's JVM arguments leave an impossible heap; dropped");
+            self.args = kept;
+        }
+        self.wrap(wrappers);
     }
 
     /// Adds `jvm` ahead of every other JVM option, and `game` at the end. The
@@ -46,6 +66,12 @@ impl LaunchPlan {
         }
         self.args.extend(game);
     }
+}
+
+/// A program a launch is run through, with the arguments it was granted.
+pub struct Wrapper {
+    pub program: PathBuf,
+    pub args: Vec<String>,
 }
 
 /// The signed-in identity substituted into the client's auth placeholders.
@@ -350,11 +376,52 @@ mod tests {
             env: Vec::new(),
         };
         plan.wrap(vec![
-            PathBuf::from("gamemoderun"),
-            PathBuf::from("mangohud"),
+            Wrapper {
+                program: PathBuf::from("gamemoderun"),
+                args: Vec::new(),
+            },
+            Wrapper {
+                program: PathBuf::from("mangohud"),
+                args: vec!["--dlsym".into()],
+            },
         ]);
         assert_eq!(plan.program, PathBuf::from("gamemoderun"));
-        assert_eq!(plan.args, ["mangohud", "java", "-jar"]);
+        assert_eq!(plan.args, ["mangohud", "--dlsym", "java", "-jar"]);
+    }
+
+    #[test]
+    fn a_launch_hook_adjusts_the_command_unless_it_leaves_an_impossible_heap() {
+        let plan = || LaunchPlan {
+            program: PathBuf::from("java"),
+            args: vec!["-Xmx2G".into(), "Main".into(), "--demo".into()],
+            cwd: PathBuf::new(),
+            env: Vec::new(),
+        };
+        let wrapper = || {
+            vec![Wrapper {
+                program: PathBuf::from("wrap"),
+                args: Vec::new(),
+            }]
+        };
+
+        let mut accepted = plan();
+        accepted.adjust("Main", vec!["-XX:MaxGCPauseMillis=50".into()], wrapper());
+        assert_eq!(
+            accepted.args,
+            [
+                "java",
+                "-XX:MaxGCPauseMillis=50",
+                "-Xmx2G",
+                "Main",
+                "--demo"
+            ]
+        );
+        assert_eq!(accepted.program, PathBuf::from("wrap"));
+
+        let mut refused = plan();
+        refused.adjust("Main", vec!["-Xms8G".into()], wrapper());
+        assert_eq!(refused.args, ["java", "-Xmx2G", "Main", "--demo"]);
+        assert_eq!(refused.program, PathBuf::from("wrap"));
     }
 
     #[test]

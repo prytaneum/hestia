@@ -63,7 +63,7 @@ pub use instances::{InstanceRecord, Instances};
 pub use java::{Adoptium, Java, JavaInstallOutcome, JavaPackage, JavaProvider, JavaTarget};
 pub use jvm::JavaSettings;
 pub use kernel::vetting::{Hosts, Policy};
-pub use minecraft::launch::LaunchPlan;
+pub use minecraft::launch::{LaunchPlan, Wrapper};
 pub use minecraft::profile::{
     AssetIndex, InstanceProfile, Library, Native, ServerJar, ServerLaunch, ServerProfile,
     ServerRuntime,

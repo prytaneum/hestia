@@ -166,6 +166,27 @@ fn promote(digits: &str, unit: char) -> String {
     format!("{amount}{}", LADDER.get(at).copied().unwrap_or(unit))
 }
 
+/// Whether the heap a JVM section ends up with fits this machine: the last
+/// `-Xmx` and `-Xms` win, each within the installed memory, with `-Xms` at or
+/// below `-Xmx`. A size written some other way is the JVM's to judge.
+pub(crate) fn heap_fits(args: &[String]) -> bool {
+    heap_fits_within(args, crate::host::total_memory())
+}
+
+fn heap_fits_within(args: &[String], limit: Option<u64>) -> bool {
+    let size = |flag: &str| {
+        let value = args.iter().rev().find_map(|arg| arg.strip_prefix(flag))?;
+        let unit = value.chars().last()?;
+        let digits = &value[..value.len() - unit.len_utf8()];
+        bytes(digits, unit.to_ascii_uppercase())
+    };
+    let (max, min) = (size("-Xmx"), size("-Xms"));
+    let within = |amount: u64| limit.is_none_or(|limit| amount <= limit);
+    max.is_none_or(within)
+        && min.is_none_or(within)
+        && max.zip(min).is_none_or(|(max, min)| min <= max)
+}
+
 /// Split JVM args on whitespace; every token must start with `-`.
 pub(crate) fn parse_jvm_args(value: &str) -> Result<Vec<String>, Reason> {
     let mut args = Vec::new();
@@ -181,6 +202,23 @@ pub(crate) fn parse_jvm_args(value: &str) -> Result<Vec<String>, Reason> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_heap_must_fit_the_machine_and_start_no_higher_than_it_ends() {
+        let args = |flags: &[&str]| flags.iter().map(|f| f.to_string()).collect::<Vec<_>>();
+        let gib = 1u64 << 30;
+        let fits = |flags: &[&str]| heap_fits_within(&args(flags), Some(8 * gib));
+        assert!(fits(&["-Xms4G", "-Xmx8G"]));
+        assert!(fits(&["-Xss1M", "-Dx=1"]));
+        assert!(!fits(&["-Xmx9G"]));
+        assert!(!fits(&["-Xms8G", "-Xmx4G"]));
+        assert!(
+            !fits(&["-Xmx2G", "-Xms3G"]),
+            "the later flag of a kind wins"
+        );
+        assert!(fits(&["-Xmx64G", "-Xmx2G"]));
+        assert!(heap_fits_within(&args(&["-Xmx64G"]), None));
+    }
 
     #[test]
     fn memory_validation_normalizes_accepts_and_rejects() {
