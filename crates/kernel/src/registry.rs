@@ -15,6 +15,7 @@ use crate::runtime::Sandbox;
 use crate::trust::{policy, PolicyFor, Repositories, Signer, OFFICIAL_KEYS};
 use common::schema::{self, Document};
 use guests::Guest;
+pub use running::Admission;
 use running::Running;
 
 mod calls;
@@ -127,7 +128,13 @@ pub struct Plugins {
     /// [`Plugins::set_developer`], under `changes`.
     developer: Arc<AtomicBool>,
     running: Arc<Running>,
+    host_work: HostWork,
 }
+
+/// Whether the host has work for a plugin that the registry cannot count, such
+/// as a process that outlives the daemon. It runs under the registry lock, so
+/// it answers from memory and never reaches the registry.
+pub type HostWork = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 impl Plugins {
     /// Orders `builtins` by their requirements and enables each one the user
@@ -194,6 +201,7 @@ impl Plugins {
             policy_for: policy,
             developer,
             running: Running::new(),
+            host_work: Arc::new(|_| false),
         })
     }
 
@@ -207,6 +215,13 @@ impl Plugins {
         let reserved = Arc::make_mut(&mut self.reserved);
         reserved.programs = programs;
         reserved.endpoints = endpoints;
+        self
+    }
+
+    /// Asks the host whether a plugin has work the registry does not count,
+    /// before every disable.
+    pub fn with_host_work(mut self, host_work: HostWork) -> Self {
+        self.host_work = host_work;
         self
     }
 
@@ -250,6 +265,25 @@ impl Plugins {
         self.slots()
             .iter()
             .any(|slot| slot.id() == id && slot.state == PluginState::Enabled)
+    }
+
+    /// Admits one call or job of `owners`: every owner must be enabled, and
+    /// each counts as running until the returned admission and its clones drop.
+    /// The check and the count are one step under the registry lock that
+    /// `disable` also holds, so a start cannot slip past a disable. A refusal
+    /// names the first owner that is not enabled.
+    pub fn admit(&self, owners: &[&str]) -> Result<Admission, PluginError> {
+        let slots = self.slots();
+        if let Some(off) = owners.iter().find(|id| {
+            !slots
+                .iter()
+                .any(|slot| slot.id() == **id && slot.state == PluginState::Enabled)
+        }) {
+            return Err(PluginError::NotEnabled((*off).to_string()));
+        }
+        Ok(Admission::new(
+            owners.iter().map(|id| self.running.enter(id)).collect(),
+        ))
     }
 
     /// Enables the plugin after everything it requires. A WASM plugin runs its
@@ -318,10 +352,8 @@ impl Plugins {
                 });
             }
             stopping.push(index);
-            let has_work = |i: &usize| {
-                self.running.any(slots[*i].id())
-                    || matches!(&slots[*i].kind, Kind::Builtin(plugin) if plugin.busy())
-            };
+            let has_work =
+                |i: &usize| self.running.any(slots[*i].id()) || (self.host_work)(slots[*i].id());
             if let Some(found) = stopping.iter().find(|i| has_work(i)) {
                 return Err(PluginError::Busy(slots[*found].id().to_string()));
             }

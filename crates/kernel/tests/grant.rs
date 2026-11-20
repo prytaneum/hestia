@@ -288,10 +288,6 @@ impl Builtin for Core {
         Ok(())
     }
 
-    fn busy(&self) -> bool {
-        false
-    }
-
     fn disable(&self) {}
 }
 

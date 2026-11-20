@@ -7,7 +7,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use proto::backup::ServerBackupCreate;
+use proto::server::{ServerCommand, ServerRestart};
 use proto::tasks::TaskAction;
+use proto::Contract;
 
 use super::{server_process_id, BackupJob, JobKind, Runtime};
 
@@ -25,6 +27,15 @@ pub fn spawn_task_scheduler(runtime: Arc<Runtime>) {
             run_due_tasks(&runtime).await;
         }
     });
+}
+
+/// The owners of the contract a scheduled action corresponds to.
+fn owners(action: TaskAction) -> &'static [&'static str] {
+    match action {
+        TaskAction::Command => ServerCommand::OWNERS,
+        TaskAction::Restart => ServerRestart::OWNERS,
+        TaskAction::Backup => ServerBackupCreate::OWNERS,
+    }
 }
 
 /// Run each running server's scheduled tasks that have come due. A task is
@@ -45,6 +56,13 @@ async fn run_due_tasks(runtime: &Runtime) {
             if !due || !runtime.process_running(&process_id) {
                 continue;
             }
+            let admission = match runtime.plugins().admit(owners(task.action)) {
+                Ok(admission) => admission,
+                Err(refusal) => {
+                    tracing::info!(server = %record.id, task = %task.id, %refusal, "scheduled task skipped");
+                    continue;
+                }
+            };
             // A backup or a version change owns the tree; a task under it would
             // corrupt one or the other, so it waits for a later tick.
             let kind = match task.action {
@@ -80,6 +98,7 @@ async fn run_due_tasks(runtime: &Runtime) {
                     };
                     runtime
                         .jobs()
+                        .admitted(admission)
                         .start_backup::<ServerBackupCreate>(job, String::new(), claim);
                     Ok(())
                 }

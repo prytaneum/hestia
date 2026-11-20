@@ -19,7 +19,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             return Err(ErrorInfo::Provisioning { name: record.name });
         }
         let live = ctx.runtime.process_running(&server_process_id(&record.id));
-        let id = ctx.runtime.jobs().start_backup::<ServerBackupCreate>(
+        let id = ctx.jobs().start_backup::<ServerBackupCreate>(
             BackupJob::ServerBackup {
                 server_id: record.id,
                 live,
@@ -49,7 +49,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         }
         let (record, claim) = server_held(&ctx, &p.server, Hold::stopped(JobKind::Backup))?;
         require_backup(ctx.runtime.engine().server_backups(&record.id), &p.backup)?;
-        let id = ctx.runtime.jobs().start_backup::<ServerBackupRestore>(
+        let id = ctx.jobs().start_backup::<ServerBackupRestore>(
             BackupJob::ServerRestore {
                 server_id: record.id,
                 backup: p.backup,

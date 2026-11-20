@@ -92,7 +92,7 @@ fn register_entry(on: &mut Channels<'_>) {
     on.handle::<EntryContentAdd, _, _>(|p, ctx| async move {
         require_content_items(&p.spec)?;
         let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-        let id = ctx.runtime.jobs().start_content::<EntryContentAdd>(
+        let id = ctx.jobs().start_content::<EntryContentAdd>(
             ContentJob::Add {
                 entry,
                 spec: p.spec,
@@ -133,7 +133,7 @@ fn register_entry(on: &mut Channels<'_>) {
         require_item_names(&p.items)?;
         require_one_for_file(&p.items, &p.path)?;
         let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-        let id = ctx.runtime.jobs().start_content::<EntryContentUpdate>(
+        let id = ctx.jobs().start_content::<EntryContentUpdate>(
             ContentJob::Update {
                 entry,
                 kind: p.kind,
@@ -213,7 +213,7 @@ fn register_entry(on: &mut Channels<'_>) {
             });
         }
         let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-        let id = ctx.runtime.jobs().start_content::<EntryContentSetVersion>(
+        let id = ctx.jobs().start_content::<EntryContentSetVersion>(
             ContentJob::SetVersion {
                 entry,
                 kind: p.kind,

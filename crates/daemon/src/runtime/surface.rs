@@ -238,8 +238,11 @@ impl Services for Surface {
             .get()
             .and_then(Weak::upgrade)
             .ok_or(GuestError::Unsupported)?;
+        let jobs = runtime
+            .admitted::<proto::plugin::PluginRun>()
+            .map_err(|error| GuestError::Failed(error.to_string()))?;
         runtime
-            .start_plugin_command(plugin, command, args, false, String::new())
+            .start_plugin_command(&jobs, plugin, command, args, false, String::new())
             .map_err(|error| match error {
                 ErrorInfo::PluginInvalid { detail } => GuestError::Invalid(detail),
                 ErrorInfo::PluginNotFound { plugin } => GuestError::NotFound(plugin),

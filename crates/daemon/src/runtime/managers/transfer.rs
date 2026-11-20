@@ -8,7 +8,7 @@
 use proto::error::EntryKind;
 use proto::transfer::{ExportDone, ExportFormat, ImportDone, InstanceExport, InstanceImport};
 
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::{instance_info, Claim};
 
 /// What a caller asks the manager to export; owns its strings since the job
@@ -22,7 +22,7 @@ pub struct ExportOrder {
     pub exclude: Vec<String>,
 }
 
-impl Jobs {
+impl Admitted<'_> {
     pub fn start_export(&self, order: ExportOrder, claim: Claim) -> String {
         let ExportOrder {
             id,
@@ -36,6 +36,7 @@ impl Jobs {
             prefix: "instance-export",
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Instance, &instance_id),
+            admission: self.admission.clone(),
         };
 
         self.run::<InstanceExport, _>(spec, move |engine, reporter| {
@@ -65,6 +66,7 @@ impl Jobs {
             prefix: "instance-import",
             claim: None,
             subject: None,
+            admission: self.admission.clone(),
         };
 
         self.run::<InstanceImport, _>(spec, move |engine, reporter| {

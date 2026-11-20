@@ -3,7 +3,7 @@ use proto::error::EntryKind;
 use proto::job::Job;
 use proto::minecraft::ProvisionProgress;
 
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::Claim;
 
 /// One backup or restore job for one server — what `Jobs::start_backup` runs
@@ -38,7 +38,7 @@ impl BackupJob {
     }
 }
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start a backup/restore job off-thread, holding the server's claim until
     /// it settles.
     pub fn start_backup<C>(&self, job: BackupJob, id: String, claim: Claim) -> String
@@ -50,6 +50,7 @@ impl Jobs {
             prefix: job.id_prefix(),
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Server, job.server_id()),
+            admission: self.admission.clone(),
         };
 
         self.run::<C, _>(spec, move |engine, reporter| {

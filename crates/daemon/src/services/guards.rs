@@ -374,7 +374,7 @@ mod tests {
 
     use super::{find_server, require_content_items, require_item_names};
     use crate::runtime::entries::Pinned;
-    use crate::runtime::{Caller, Changed, HandlerContext, Runtime};
+    use crate::runtime::{CallContext, Caller, Changed, HandlerContext, Runtime};
 
     #[test]
     fn a_reference_renamed_after_the_scope_check_is_refused() {
@@ -391,13 +391,16 @@ mod tests {
         }
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
         let (out, _) = unbounded_channel();
-        let ctx = |pinned| HandlerContext {
-            runtime: runtime.clone(),
-            conn_id: 0,
-            out: out.clone(),
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned,
+        let ctx = |pinned| {
+            let call = CallContext {
+                runtime: runtime.clone(),
+                conn_id: 0,
+                out: out.clone(),
+                caller: Caller::Client,
+                changed: Changed::default(),
+                pinned,
+            };
+            HandlerContext::new(call, runtime.plugins().admit(&[]).unwrap())
         };
         let pin = |id: &str| {
             Pinned::new(vec![(

@@ -45,9 +45,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
     on.handle::<PluginRun, _, _>(|p, ctx| async move {
         let person = matches!(ctx.caller, Caller::Client);
-        let id = ctx
-            .runtime
-            .start_plugin_command(&p.plugin, &p.command, &p.args, person, p.id)?;
+        let id = ctx.runtime.start_plugin_command(
+            &ctx.jobs(),
+            &p.plugin,
+            &p.command,
+            &p.args,
+            person,
+            p.id,
+        )?;
         Ok(JobStarted { id })
     });
 

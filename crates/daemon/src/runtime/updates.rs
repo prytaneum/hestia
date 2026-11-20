@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use proto::content::{ContentUpdatesFoundEvent, EntryContentUpdate};
+use proto::content::{ContentUpdatesFoundEvent, EntryContentCheckUpdates, EntryContentUpdate};
 use proto::error::EntryKind;
 use proto::net::NetworkState;
 
@@ -37,6 +37,16 @@ impl Runtime {
         if self.engine().network().status().state.is_offline() {
             return;
         }
+        let _admission = match self
+            .plugins()
+            .admit(<EntryContentCheckUpdates as proto::Contract>::OWNERS)
+        {
+            Ok(admission) => admission,
+            Err(refusal) => {
+                tracing::debug!(%refusal, "update check skipped");
+                return;
+            }
+        };
         let swept = self.engine().check_all_updates().await;
         self.announce_updates(swept.fresh);
         for record in self.engine().servers().list() {
@@ -67,6 +77,13 @@ impl Runtime {
         {
             return;
         }
+        let jobs = match self.admitted::<EntryContentUpdate>() {
+            Ok(jobs) => jobs,
+            Err(refusal) => {
+                tracing::debug!(server = %entry.id, %refusal, "auto-update skipped");
+                return;
+            }
+        };
         let process_id = server_process_id(&entry.id);
         let Ok(claim) = self.claims().claim(process_id.clone(), JobKind::Content) else {
             return;
@@ -75,7 +92,7 @@ impl Runtime {
             return;
         }
         tracing::info!(server = %entry.id, "auto-updating a stopped server's content");
-        self.jobs().start_content::<EntryContentUpdate>(
+        jobs.start_content::<EntryContentUpdate>(
             ContentJob::AutoUpdate { entry },
             String::new(),
             claim,

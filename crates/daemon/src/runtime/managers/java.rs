@@ -1,9 +1,9 @@
 use proto::java::{JavaInstall, JavaInstallDone};
 
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::JobKind;
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start an install off-thread, one per release line at a time. Returns the
     /// job id, or `None` if that line is already installing.
     pub fn start_java_install(
@@ -22,6 +22,7 @@ impl Jobs {
             prefix: "java-install",
             claim: Some(claim),
             subject: None,
+            admission: self.admission.clone(),
         };
 
         Some(self.run::<JavaInstall, _>(spec, move |engine, reporter| {

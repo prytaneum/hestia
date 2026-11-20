@@ -7,7 +7,7 @@ use proto::server::{
 };
 use proto::warning::WarningInfo;
 
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::{
     create_key, server_info, server_process_id, start_server, stop_server, Claim, JobKind,
 };
@@ -23,7 +23,7 @@ fn provisioned(engine: &Engine, outcome: (engine::ServerRecord, Vec<WarningInfo>
     }
 }
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start a provisioning job off-thread, one per server name at a time.
     /// Returns the job id, or `None` if that name is already being created.
     pub fn start_server_create(&self, params: ServerCreateParams) -> Option<String> {
@@ -40,6 +40,7 @@ impl Jobs {
             prefix: "server-create",
             claim: Some(claim),
             subject: None,
+            admission: self.admission.clone(),
         };
 
         Some(self.run::<ServerCreate, _>(spec, move |engine, reporter| {
@@ -75,6 +76,7 @@ impl Jobs {
             prefix: "server-update",
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Server, &record.id),
+            admission: self.admission.clone(),
         };
         let processes = self.processes.clone();
 
@@ -122,7 +124,7 @@ impl Jobs {
     }
 }
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start a `.mcworld` import off-thread; `claim` is the server's.
     pub fn start_world_import(
         &self,
@@ -135,6 +137,7 @@ impl Jobs {
             prefix: "server-world-import",
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Server, &record.id),
+            admission: self.admission.clone(),
         };
 
         self.run::<ServerWorldImport, _>(spec, move |engine, reporter| {

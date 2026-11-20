@@ -55,10 +55,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             });
         }
         let (record, claim) = instance_held(&ctx, &p.instance, Hold::stopped(JobKind::Update))?;
-        let id = ctx
-            .runtime
-            .jobs()
-            .start_instance_update(record.id, p, claim);
+        let id = ctx.jobs().start_instance_update(record.id, p, claim);
         Ok(JobStarted { id })
     });
 
@@ -202,7 +199,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 });
             }
         }
-        let id = ctx.runtime.jobs().start_instance_launch(LaunchOrder {
+        let id = ctx.jobs().start_instance_launch(LaunchOrder {
             instance_id: record.id,
             instance_name: record.name,
             account: p.account,

@@ -39,7 +39,7 @@ pub use grant::{
 pub use install::sandbox_root;
 pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};
 #[cfg(feature = "sandbox")]
-pub use registry::Plugins;
+pub use registry::{Admission, HostWork, Plugins};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
     Answer, GuestError, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened, Sandbox,

@@ -337,7 +337,6 @@ impl Builtin for Example {
     }
     fn table(&self) -> Option<Table> { Some(table()) }
     fn enable(&self) -> anyhow::Result<()> { Ok(()) }
-    fn busy(&self) -> bool { false }
     fn disable(&self) {}
 }
 ```
@@ -345,12 +344,22 @@ impl Builtin for Example {
 - `provides` names the WIT package it owns and needs a `table()`; a built-in that owns no package returns `None` from
   both. `requires` lists built-ins that must be enabled first. The registry refuses duplicate ids, a missing or cyclic
   requirement and a table that does not match `provides`.
-- `enable`, `disable` and `busy` run under the registry's lock and the router reads that lock on every owned call, so
-  they only register, unregister or look and return at once, and never reach the registry. `busy` answers true while
-  work is running; the registry then refuses to turn it off, and checks every plugin of a cascade before `disable`
-  stops any.
-- Name the built-in as the owner of its contracts in `proto` with
-  `const OWNER: Option<&'static str> = Some("example");`. The router answers `plugin_disabled` for them while it is off.
+- `enable` and `disable` run under the registry's lock and the router reads that lock on every owned call, so they
+  only register, unregister or look and return at once, and never reach the registry. A built-in does not report its
+  own work: the registry counts it (below).
+- Name the built-in as an owner of its contracts in `proto` with
+  `const OWNERS: &'static [&'static str] = &["example"];`. The router asks the registry for an admission
+  (`Plugins::admit(C::OWNERS)`): every owner must be enabled, else `plugin_disabled` names the first that is not, and
+  each owner counts as running until the admission drops. Only the router builds a `HandlerContext`, so it always
+  carries the admission, and a handler starts jobs through `ctx.jobs()`: each `start_*` holds the admission until the
+  job settles, so `disable` is refused with `busy` while a call or job is in flight. Work the daemon starts on its own
+  takes `Runtime::admitted::<C>()` (or `Plugins::admit(C::OWNERS)`) for the contract it corresponds to and skips when
+  refused.
+- Work that outlives the daemon (a server or game process) is not counted in memory. The daemon hands the registry a
+  host-work check (`Plugins::with_host_work`), answered from the supervisor's live processes by the entry kind each was
+  started with (`ProcessSupervisor::start_entry`) and the plugin ids in `proto::naming` (`SERVERS_PLUGIN`,
+  `INSTANCES_PLUGIN`). A raw process (`process.start`) cannot take an id in the `server-` or `instance-` namespace, in
+  any letter case, so it cannot pose as an entry.
 
 ## Add a built-in's WIT package
 

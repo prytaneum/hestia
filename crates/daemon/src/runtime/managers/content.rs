@@ -6,7 +6,7 @@ use proto::error::EntryKind;
 use proto::job::{Job, JobSubject};
 use proto::minecraft::ProvisionProgress;
 
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::Claim;
 
 /// One content install or update for one entry — what `Jobs::start_content`
@@ -170,7 +170,7 @@ impl ContentJob {
     }
 }
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start an install/update job off-thread, holding the entry's claim until
     /// it settles.
     pub fn start_content<C>(&self, job: ContentJob, id: String, claim: Claim) -> String
@@ -182,6 +182,7 @@ impl Jobs {
             prefix: job.id_prefix(),
             claim: Some(claim),
             subject: job.entry().subject(),
+            admission: self.admission.clone(),
         };
 
         self.run::<C, _>(spec, move |engine, reporter| {

@@ -68,7 +68,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .provider(&provider)
             .map_err(crate::runtime::engine_error)?;
         match ctx
-            .runtime
             .jobs()
             .start_java_install(p.major, p.id, p.force, provider)
         {

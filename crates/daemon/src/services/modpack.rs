@@ -36,7 +36,7 @@ fn register_install(on: &mut Channels<'_>) {
                 (ModpackTarget::Existing { entry: record.id }, Some(claim))
             }
         };
-        let id = ctx.runtime.jobs().start_modpack::<InstanceModpackInstall>(
+        let id = ctx.jobs().start_modpack::<InstanceModpackInstall>(
             ModpackJob::InstallInstance {
                 pack: p.pack,
                 target,
@@ -61,7 +61,7 @@ fn register_install(on: &mut Channels<'_>) {
                 (ModpackTarget::Existing { entry: record.id }, Some(claim))
             }
         };
-        let id = ctx.runtime.jobs().start_modpack::<ServerModpackInstall>(
+        let id = ctx.jobs().start_modpack::<ServerModpackInstall>(
             ModpackJob::InstallServer {
                 pack: p.pack,
                 target,
@@ -78,7 +78,7 @@ fn register_install(on: &mut Channels<'_>) {
 fn register_entry(on: &mut Channels<'_>) {
     on.handle::<EntryModpackUpdate, _, _>(|p, ctx| async move {
         let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Modpack))?;
-        let id = ctx.runtime.jobs().start_modpack::<EntryModpackUpdate>(
+        let id = ctx.jobs().start_modpack::<EntryModpackUpdate>(
             ModpackJob::Update { entry, to: p.to },
             p.id,
             Some(claim),

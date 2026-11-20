@@ -24,8 +24,8 @@ registered through the same model) and **WASM** plugins (sandboxed, signed, appr
   provides and what it requires. `plugin.list` reads it. States: `enabled`, `disabled`, `failed`, `needs_approval`,
   `needs_update`, `missing_dependency`.
 - **Ids** are one namespace across both kinds; a WASM plugin cannot take a built-in's id or a CLI verb.
-- **A contract names its owner** with `const OWNER: Option<&'static str>`; the router answers `plugin_disabled` for a
-  contract whose owner is off.
+- **A contract names its owners** with `const OWNERS: &'static [&'static str]`; the router answers `plugin_disabled`
+  naming the first that is off. Each owner of an admitted call or job counts as running until it settles.
 - **The API** is typed WIT, one package per providing plugin, all at one version, with one import interface per
   permission. A component's permissions, dependencies and contributions are read from its imports and exports, never
   declared, so a manifest cannot ask for less or more than the code uses. Only `hestia:kernel` exists today; built-ins
@@ -46,13 +46,13 @@ reads a package: the manifest parse, the component shape, the grant derivation (
 one), the version gates, the `.hplugin` and index formats. Cargo unifies features within one invocation, so `cli` is
 built in its own (`scripts/sidecars.sh`, `scripts/package.sh`); in a build with the daemon the sandbox comes back.
 
-A built-in implements `Builtin` (a descriptor with `provides` and `requires`, plus `enable`, `disable` and `busy`) and
-is enabled in dependency order. Disabling is refused, naming every enabled plugin that needs it, unless the caller
-confirms (`cascade`), which disables those first; it is also refused while it or any plugin of the cascade has work
-running, checked before any is stopped, so a refusal changes nothing. The disabled ids persist in `plugins.json`;
-start-up never enables what the user turned off, so a plugin whose requirement is off stays `failed`. The kernel
-depends on `proto` and `common` only, so it cannot reach the launcher. `hestiad`'s runtime builds the registry from
-`engine::builtins()` and the router consults it for owner gates.
+A built-in implements `Builtin` (a descriptor with `provides` and `requires`, plus `enable` and `disable`) and is
+enabled in dependency order. Disabling is refused, naming every enabled plugin that needs it, unless the caller confirms
+(`cascade`), which disables those first; it is also refused while it or any plugin of the cascade has work running (an
+admitted call or job, or a live process the host-work check reports), checked before any is stopped, so a refusal
+changes nothing. The disabled ids persist in `plugins.json`; start-up never enables what the user turned off, so a
+plugin whose requirement is off stays `failed`. The kernel depends on `proto` and `common` only, so it cannot reach the
+launcher. `hestiad`'s runtime builds the registry from `engine::builtins()` and the router consults it for owner gates.
 
 ## Packages and the grant
 

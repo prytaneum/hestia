@@ -45,9 +45,5 @@ impl Builtin for Probe {
         Ok(())
     }
 
-    fn busy(&self) -> bool {
-        false
-    }
-
     fn disable(&self) {}
 }

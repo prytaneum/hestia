@@ -33,7 +33,7 @@ fn server(id: &str) -> Vec<EntryTarget> {
 pub struct Open;
 impl Contract for Open {
     const CHANNEL: &'static str = "probe.open";
-    const OWNER: Option<&'static str> = Some(ID);
+    const OWNERS: &'static [&'static str] = &[ID];
     type Params = EntryRef;
     type Result = EntryRef;
 }
@@ -51,7 +51,7 @@ impl EntryAccess for Open {
 pub struct Create;
 impl Contract for Create {
     const CHANNEL: &'static str = "probe.create";
-    const OWNER: Option<&'static str> = Some(ID);
+    const OWNERS: &'static [&'static str] = &[ID];
     type Params = EntryRef;
     type Result = EntryRef;
 }
@@ -69,7 +69,7 @@ impl EntryAccess for Create {
 pub struct Build;
 impl Contract for Build {
     const CHANNEL: &'static str = "probe.build";
-    const OWNER: Option<&'static str> = Some(ID);
+    const OWNERS: &'static [&'static str] = &[ID];
     type Params = EntryRef;
     type Result = JobStarted;
 }
@@ -96,7 +96,7 @@ impl JobAccess for Build {
 pub struct Echo;
 impl Contract for Echo {
     const CHANNEL: &'static str = "probe.echo";
-    const OWNER: Option<&'static str> = Some(ID);
+    const OWNERS: &'static [&'static str] = &[ID];
     type Params = EchoParams;
     type Result = Echoed;
 }
@@ -105,7 +105,7 @@ impl Contract for Echo {
 pub struct Shout;
 impl Contract for Shout {
     const CHANNEL: &'static str = "probe.shout";
-    const OWNER: Option<&'static str> = Some(ID);
+    const OWNERS: &'static [&'static str] = &[ID];
     type Params = EchoParams;
     type Result = JobStarted;
 }

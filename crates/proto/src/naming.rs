@@ -50,6 +50,11 @@ pub const SERVER_PROCESS_PREFIX: &str = "server-";
 /// The prefix of every instance process key, entry and session alike.
 pub const INSTANCE_PROCESS_PREFIX: &str = "instance-";
 
+/// The id of the built-in plugin that owns servers.
+pub const SERVERS_PLUGIN: &str = "servers";
+/// The id of the built-in plugin that owns instances.
+pub const INSTANCES_PLUGIN: &str = "instances";
+
 /// The supervisor key a managed server's process runs under — deterministic,
 /// so every channel (and every front-end) can name a server's process from its
 /// id alone, running or not.

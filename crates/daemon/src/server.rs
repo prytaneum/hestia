@@ -9,7 +9,7 @@ use ipc::protocol::{decode_request, encode_response, DecodeError};
 use ipc::Connection;
 use tracing::Instrument;
 
-use crate::runtime::{Caller, Changed, HandlerContext, Router, RouterCalls, Runtime};
+use crate::runtime::{CallContext, Caller, Changed, Router, RouterCalls, Runtime};
 use crate::services::make_router;
 
 pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
@@ -143,7 +143,7 @@ async fn serve_connection(
             }
         };
         let out = out_tx.clone();
-        let ctx = HandlerContext {
+        let ctx = CallContext {
             runtime: runtime.clone(),
             conn_id,
             out: out_tx.clone(),

@@ -5,7 +5,7 @@ use proto::minecraft::ProvisionProgress;
 use proto::modpack::{ModpackDone, ModpackMove, ModpackRef, ModpackTarget};
 
 use super::content::Entry;
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::Claim;
 
 /// One pack install or update — what `Jobs::start_modpack` runs off-thread.
@@ -83,7 +83,7 @@ impl ModpackJob {
     }
 }
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start a pack job off-thread. An install that creates its entry has no
     /// claim to hold: the entry does not exist yet to conflict with.
     pub fn start_modpack<C>(&self, job: ModpackJob, id: String, claim: Option<Claim>) -> String
@@ -95,6 +95,7 @@ impl Jobs {
             prefix: job.id_prefix(),
             claim,
             subject: job.subject(),
+            admission: self.admission.clone(),
         };
 
         self.run::<C, _>(spec, move |engine, reporter| {

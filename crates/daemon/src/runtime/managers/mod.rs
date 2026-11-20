@@ -16,7 +16,7 @@ mod transfer;
 pub use backup::BackupJob;
 pub use content::{ContentJob, Entry as JobEntry};
 pub use instance::LaunchOrder;
-pub use job::Jobs;
+pub use job::{Admitted, Jobs};
 pub use modpack::ModpackJob;
 pub use plugin::PluginCommand;
 pub use transfer::ExportOrder;

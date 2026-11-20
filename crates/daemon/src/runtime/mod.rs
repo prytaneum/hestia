@@ -17,6 +17,7 @@ mod scheduler;
 mod schedules;
 mod surface;
 mod updates;
+mod workload;
 
 use std::fmt;
 use std::path::PathBuf;
@@ -42,7 +43,8 @@ pub use engine::error_info as engine_error;
 pub use engine::{ExitObserver, ProcessSupervisor, StartError};
 pub use event_hub::EventHub;
 pub use managers::{
-    BackupJob, ContentJob, ExportOrder, JobEntry, Jobs, LaunchOrder, ModpackJob, PluginCommand,
+    Admitted, BackupJob, ContentJob, ExportOrder, JobEntry, Jobs, LaunchOrder, ModpackJob,
+    PluginCommand,
 };
 pub use metrics::spawn_metrics_sampler;
 pub use network::spawn_network_watcher;
@@ -196,6 +198,15 @@ impl Runtime {
     /// Build over a given engine, the seam a test crosses to use a temporary
     /// data home.
     pub fn over(engine: Engine, log_path: PathBuf) -> Self {
+        Runtime::over_with(engine, log_path, engine::builtins())
+    }
+
+    /// [`Runtime::over`] with the built-ins a test names instead of the compiled-in ones.
+    pub fn over_with(
+        engine: Engine,
+        log_path: PathBuf,
+        builtins: Vec<Arc<dyn kernel::Builtin>>,
+    ) -> Self {
         let home = engine.data_home();
         let hub = Arc::new(EventHub::default());
         let surface = Arc::new(Surface::new(hub.clone(), home.to_path_buf()));
@@ -224,11 +235,12 @@ impl Runtime {
             .to_string_lossy()
             .into_owned()];
         let plugins = Arc::new(
-            Plugins::new(home, engine::builtins(), sandbox.clone())
+            Plugins::new(home, builtins, sandbox.clone())
                 .expect(
                     "engine::builtins() must list unique ids whose requirements exist and do not cycle",
                 )
                 .reserving(own_programs, own_endpoints)
+                .with_host_work(workload::processes(engine.processes().clone()))
                 .with_developer(engine.config().settings().plugins.developer),
         );
         let engine = Arc::new(engine);
@@ -290,6 +302,9 @@ impl Runtime {
     /// Stop a running server, wait for its process to exit, and start it
     /// again — shared by the `server.restart` channel and a scheduled restart.
     pub async fn restart_server(&self, record: &ServerRecord) -> Result<ProcessInfo, ErrorInfo> {
+        let _admission = self
+            .plugins
+            .admit(<proto::server::ServerRestart as proto::Contract>::OWNERS)?;
         stop_server(&self.processes, record).await?;
         start_server(&self.engine, &self.processes, &record.id).await
     }
@@ -348,11 +363,18 @@ impl Runtime {
         &self.plugins
     }
 
+    /// Jobs that count the owners of contract `C` as running until each
+    /// settles, for work the daemon starts on its own.
+    pub fn admitted<C: proto::Contract>(&self) -> Result<Admitted<'_>, ErrorInfo> {
+        Ok(self.jobs.admitted(self.plugins.admit(C::OWNERS)?))
+    }
+
     /// Starts one of a plugin's commands as a job and returns its id. The
     /// command and its arguments are checked first, so a refusal answers the
     /// caller instead of failing a job.
     pub fn start_plugin_command(
         &self,
+        jobs: &Admitted<'_>,
         plugin: &str,
         command: &str,
         args: &str,
@@ -360,7 +382,7 @@ impl Runtime {
         id: String,
     ) -> Result<String, ErrorInfo> {
         self.plugins.check_command(plugin, command, args)?;
-        Ok(self.jobs.start_plugin_command(
+        Ok(jobs.start_plugin_command(
             self.plugins.clone(),
             self.surface.clone(),
             PluginCommand {
@@ -461,15 +483,43 @@ impl fmt::Display for Caller {
     }
 }
 
-/// What every handler receives: the shared runtime, the calling connection's
+/// What a request arrives with: the shared runtime, the calling connection's
 /// outbound channel (so streaming handlers like `events.subscribe` can push to
 /// it), and who is calling. `changed` collects what the request changed, for its `changed` event.
 #[derive(Clone)]
-pub struct HandlerContext {
+pub struct CallContext {
     pub runtime: Arc<Runtime>,
     pub conn_id: u64,
     pub out: UnboundedSender<String>,
     pub caller: Caller,
     pub changed: Changed,
     pub pinned: Pinned,
+}
+
+/// What every handler receives: the call plus the admission the router took
+/// for the channel's owners. A handler starts jobs through [`HandlerContext::jobs`],
+/// so each carries the admission until it settles and none can forget or forge it.
+#[derive(Clone)]
+pub struct HandlerContext {
+    call: CallContext,
+    admission: kernel::Admission,
+}
+
+impl HandlerContext {
+    /// The router's step; an [`Admission`](kernel::Admission) comes from `Plugins::admit` only.
+    pub fn new(call: CallContext, admission: kernel::Admission) -> Self {
+        HandlerContext { call, admission }
+    }
+
+    /// The job starters, each holding this call's admission until its job settles.
+    pub fn jobs(&self) -> Admitted<'_> {
+        self.call.runtime.jobs().admitted(self.admission.clone())
+    }
+}
+
+impl std::ops::Deref for HandlerContext {
+    type Target = CallContext;
+    fn deref(&self) -> &CallContext {
+        &self.call
+    }
 }

@@ -155,6 +155,8 @@ pub(super) struct Spec {
     /// The entry the job acts on; `None` for a global job or one whose entry
     /// does not exist yet.
     pub subject: Option<JobSubject>,
+    /// The owners the job counts as running until it settles.
+    pub admission: kernel::Admission,
 }
 
 impl Spec {
@@ -182,6 +184,20 @@ pub struct Jobs {
     pub(super) reserved: Arc<Mutex<HashSet<String>>>,
 }
 
+/// [`Jobs`] bound to an admission: every `start_*` takes it, so a job cannot be
+/// started without counting its owners, and the work counts until it settles.
+pub struct Admitted<'a> {
+    jobs: &'a Jobs,
+    pub(super) admission: kernel::Admission,
+}
+
+impl std::ops::Deref for Admitted<'_> {
+    type Target = Jobs;
+    fn deref(&self) -> &Jobs {
+        self.jobs
+    }
+}
+
 impl Jobs {
     pub fn new(
         engine: Arc<engine::Engine>,
@@ -198,6 +214,15 @@ impl Jobs {
             claims,
             processes,
             reserved: Arc::default(),
+        }
+    }
+
+    /// The starters of the jobs that count `admission`'s owners as running until
+    /// each settles.
+    pub fn admitted(&self, admission: kernel::Admission) -> Admitted<'_> {
+        Admitted {
+            jobs: self,
+            admission,
         }
     }
 
@@ -221,6 +246,7 @@ impl Jobs {
     {
         let id = job_id(spec.id, spec.prefix);
         let claim = spec.claim;
+        let admission = spec.admission;
         let engine = self.engine.clone();
         let hub = self.hub.clone();
         let cancellations = self.cancellations.clone();
@@ -243,6 +269,7 @@ impl Jobs {
         let (cancel, registered) = cancellations.register(&job_id);
         tokio::spawn(async move {
             let _claim = claim;
+            let _admission = admission;
             let _registered = registered;
 
             let publish_hub = hub.clone();
@@ -338,6 +365,7 @@ mod tests {
 
     struct Harness {
         jobs: Jobs,
+        plugins: kernel::Plugins,
         events: tokio::sync::mpsc::UnboundedReceiver<String>,
         _home: tempfile::TempDir,
     }
@@ -350,6 +378,7 @@ mod tests {
         hub.subscribe(1, tx, None, false);
         let processes = engine.processes().clone();
         Harness {
+            plugins: kernel::Plugins::new(home.path(), Vec::new(), None).expect("registry"),
             jobs: Jobs::new(
                 engine,
                 hub,
@@ -362,7 +391,7 @@ mod tests {
         }
     }
 
-    fn start<W>(jobs: &Jobs, work: W) -> String
+    fn start<W>(harness: &Harness, work: W) -> String
     where
         W: for<'a> FnOnce(
                 &'a engine::Engine,
@@ -376,8 +405,44 @@ mod tests {
             prefix: "test",
             claim: None,
             subject: Spec::subject(EntryKind::Server, "smp"),
+            admission: harness.plugins.admit(&[]).unwrap(),
         };
-        jobs.run::<stand_in::Test, _>(spec, work)
+        harness.jobs.run::<stand_in::Test, _>(spec, work)
+    }
+
+    #[tokio::test]
+    async fn a_job_holds_its_admission_until_it_settles() {
+        use crate::runtime::workload::tests::registry;
+        use kernel::PluginError;
+
+        let mut harness = harness();
+        let plugins = registry(harness._home.path(), &["owner"]);
+        let admission = plugins.admit(&["owner"]).unwrap();
+        let (reached, reached_rx) = tokio::sync::oneshot::channel::<()>();
+        let (release, release_rx) = tokio::sync::oneshot::channel::<()>();
+        let spec = Spec {
+            id: String::new(),
+            prefix: "test",
+            claim: None,
+            subject: None,
+            admission: harness.jobs.admitted(admission).admission,
+        };
+        harness.jobs.run::<stand_in::Test, _>(spec, move |_, _| {
+            Box::pin(async move {
+                let _ = reached.send(());
+                let _ = release_rx.await;
+                Ok(stand_in::Done {})
+            })
+        });
+        reached_rx.await.unwrap();
+
+        assert!(matches!(
+            plugins.disable("owner", false).await,
+            Err(PluginError::Busy(id)) if id == "owner"
+        ));
+        release.send(()).unwrap();
+        topics(&mut harness.events).await;
+        plugins.disable("owner", false).await.unwrap();
     }
 
     #[tokio::test]
@@ -386,7 +451,7 @@ mod tests {
             let mut harness = harness();
             let (reached, reached_rx) = tokio::sync::oneshot::channel::<()>();
             let (release, release_rx) = tokio::sync::oneshot::channel::<()>();
-            let id = start(&harness.jobs, move |_, reporter| {
+            let id = start(&harness, move |_, reporter| {
                 Box::pin(async move {
                     reporter.checked()(&stand_in::Progress { done: 500 })?;
                     let _ = reached.send(());
@@ -440,7 +505,7 @@ mod tests {
     #[tokio::test]
     async fn progress_is_coalesced_and_the_job_settles_on_done() {
         let mut harness = harness();
-        start(&harness.jobs, |_, reporter| {
+        start(&harness, |_, reporter| {
             Box::pin(async move {
                 let report = reporter.checked();
                 // A flood of sub-epsilon ticks, as an assets pass emits.

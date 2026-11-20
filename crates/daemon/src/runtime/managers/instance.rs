@@ -6,13 +6,13 @@ use proto::instance::{
 };
 use proto::process::{LogSource, ProcessSpec};
 
-use super::job::{Jobs, Spec};
+use super::job::{Admitted, Spec};
 use crate::runtime::{
     instance_info, instance_session_id, instance_session_prefix, start_error, Claim,
     ProcessSupervisor,
 };
 
-impl Jobs {
+impl Admitted<'_> {
     /// Start a version change off-thread; `claim` is the instance's, taken by
     /// the guard that admitted it.
     pub fn start_instance_update(
@@ -26,6 +26,7 @@ impl Jobs {
             prefix: "instance-update",
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Instance, &instance_id),
+            admission: self.admission.clone(),
         };
 
         self.run::<InstanceUpdate, _>(spec, move |engine, reporter| {
@@ -72,6 +73,7 @@ impl Jobs {
             prefix: "instance-launch",
             claim: None,
             subject: Spec::subject(EntryKind::Instance, &instance_id),
+            admission: self.admission.clone(),
         };
 
         let processes = self.processes.clone();

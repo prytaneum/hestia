@@ -10,7 +10,7 @@ use serde_json::Value;
 use tokio::sync::mpsc::unbounded_channel;
 
 use super::entries::{stable_id, Pinned};
-use super::{Caller, Changed, HandlerContext, Router, Runtime};
+use super::{CallContext, Caller, Changed, Router, Runtime};
 
 /// Holds the runtime weakly: the runtime owns the sandbox that owns this.
 pub struct RouterCalls {
@@ -79,7 +79,7 @@ impl RouterCalls {
     ) -> Result<Value, ErrorInfo> {
         let runtime = self.runtime()?;
         let (out, _) = unbounded_channel();
-        let ctx = HandlerContext {
+        let ctx = CallContext {
             runtime,
             conn_id: 0,
             out,

@@ -14,7 +14,7 @@ use proto::Contract;
 use serde_json::Value;
 use tracing::Instrument;
 
-use super::{Caller, HandlerContext, Runtime};
+use super::{CallContext, Caller, HandlerContext, Runtime};
 
 /// A handler's typed failure is the canonical `ErrorInfo` — the same value the
 /// socket carries and a front-end localizes.
@@ -51,7 +51,7 @@ type BoxFuture = Pin<Box<dyn Future<Output = Response> + Send>>;
 type Handler = Arc<dyn Fn(Request, HandlerContext) -> BoxFuture + Send + Sync>;
 
 struct Route {
-    owner: Option<&'static str>,
+    owners: &'static [&'static str],
     handler: Handler,
 }
 
@@ -61,30 +61,32 @@ pub struct Router {
 }
 
 impl Router {
-    pub fn on(&mut self, channel: &str, owner: Option<&'static str>, handler: Handler) {
+    pub fn on(&mut self, channel: &str, owners: &'static [&'static str], handler: Handler) {
         self.routes
-            .insert(channel.to_string(), Route { owner, handler });
+            .insert(channel.to_string(), Route { owners, handler });
     }
 
-    pub async fn route(&self, request: Request, ctx: HandlerContext) -> Response {
+    pub async fn route(&self, request: Request, call: CallContext) -> Response {
         let polled = is_polled(&request.channel);
         let span = tracing::info_span!(
             "req",
             channel = %request.channel,
             id = request.id.unwrap_or_default(),
-            caller = %ctx.caller
+            caller = %call.caller
         );
         async move {
             match self.routes.get(&request.channel) {
-                Some(Route { owner, handler }) => {
-                    if let Some(owner) = owner {
-                        if !ctx.runtime.plugins().is_enabled(owner) {
-                            tracing::warn!(plugin = owner, "rejected: owner plugin is not enabled");
-                            return error_response(ErrorInfo::PluginDisabled {
-                                plugin: owner.to_string(),
-                            });
+                Some(Route { owners, handler }) => {
+                    let admission = match call.runtime.plugins().admit(owners) {
+                        Ok(admission) => admission,
+                        Err(refusal) => {
+                            tracing::warn!(%refusal, "rejected: owner plugin is not enabled");
+                            return error_response(refusal.into());
                         }
-                    }
+                    };
+                    // A handler that ignores its context must still count as running.
+                    let _held = admission.clone();
+                    let ctx = HandlerContext::new(call, admission);
                     if request.channel.starts_with("plugin.")
                         && matches!(ctx.caller, Caller::Plugin(_))
                     {
@@ -151,7 +153,7 @@ impl<'r> Channels<'r> {
     {
         self.router.on(
             C::CHANNEL,
-            C::OWNER,
+            C::OWNERS,
             Arc::new(move |req: Request, ctx: HandlerContext| {
                 let f = f.clone();
                 Box::pin(async move {
@@ -193,7 +195,7 @@ mod tests {
     use tokio::sync::mpsc::unbounded_channel;
 
     use super::requires_account;
-    use crate::runtime::{Caller, Changed, HandlerContext, Runtime};
+    use crate::runtime::{CallContext, Caller, Changed, Runtime};
 
     fn changes(runtime: &Runtime) -> Arc<Mutex<Vec<ChangedEvent>>> {
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -213,7 +215,7 @@ mod tests {
 
     async fn call(runtime: &Arc<Runtime>, channel: &str, payload: Value) -> Value {
         let (out, _) = unbounded_channel();
-        let ctx = HandlerContext {
+        let ctx = CallContext {
             runtime: runtime.clone(),
             conn_id: 0,
             out,
@@ -231,7 +233,7 @@ mod tests {
     struct Ghost;
     impl proto::Contract for Ghost {
         const CHANNEL: &'static str = "ghost.ping";
-        const OWNER: Option<&'static str> = Some("ghost");
+        const OWNERS: &'static [&'static str] = &["ghost"];
         type Params = proto::Empty;
         type Result = proto::Empty;
     }
@@ -252,7 +254,7 @@ mod tests {
             }
         });
         let (out, _) = unbounded_channel();
-        let ctx = HandlerContext {
+        let ctx = CallContext {
             runtime,
             conn_id: 0,
             out,
@@ -272,6 +274,54 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_handler_keeps_its_owners_enabled_until_it_returns() {
+        use kernel::PluginError;
+
+        let home = tempfile::tempdir().unwrap();
+        let engine = engine::Engine::new(Some(home.path()));
+        let runtime = Arc::new(Runtime::over_with(
+            engine,
+            home.path().join("d.log"),
+            vec![Arc::new(crate::runtime::workload::tests::Owner("ghost"))],
+        ));
+        let (reached, mut reached_rx) = tokio::sync::mpsc::unbounded_channel();
+        let release = Arc::new(tokio::sync::Notify::new());
+        let gate = release.clone();
+        let mut router = super::Router::default();
+        super::Channels::new(&mut router).handle::<Ghost, _, _>(move |_, _| {
+            let (reached, gate) = (reached.clone(), gate.clone());
+            async move {
+                let _ = reached.send(());
+                gate.notified().await;
+                Ok(proto::Empty {})
+            }
+        });
+        let (out, _) = unbounded_channel();
+        let call = CallContext {
+            runtime: runtime.clone(),
+            conn_id: 0,
+            out,
+            caller: Caller::Client,
+            changed: Changed::default(),
+            pinned: Default::default(),
+        };
+        let routed = tokio::spawn(async move {
+            router
+                .route(Request::new("ghost.ping", json!({}), None), call)
+                .await
+        });
+        reached_rx.recv().await.unwrap();
+
+        assert!(matches!(
+            runtime.plugins().disable("ghost", false).await,
+            Err(PluginError::Busy(id)) if id == "ghost"
+        ));
+        release.notify_one();
+        assert!(routed.await.unwrap().error.is_none());
+        runtime.plugins().disable("ghost", false).await.unwrap();
+    }
+
+    #[tokio::test]
     async fn a_raw_process_cannot_take_an_entrys_id() {
         let home = tempfile::tempdir().unwrap();
         let engine = engine::Engine::new(Some(home.path()));
@@ -279,7 +329,7 @@ mod tests {
         let router = crate::services::make_router();
         for id in ["server-smp", "instance-abc_1", "SERVER-smp", "Instance-x"] {
             let (out, _) = unbounded_channel();
-            let ctx = HandlerContext {
+            let ctx = CallContext {
                 runtime: runtime.clone(),
                 conn_id: 0,
                 out,
@@ -302,7 +352,7 @@ mod tests {
         let router = crate::services::make_router();
         let route = |caller: Caller| {
             let (out, _) = unbounded_channel();
-            let ctx = HandlerContext {
+            let ctx = CallContext {
                 runtime: runtime.clone(),
                 conn_id: 0,
                 out,

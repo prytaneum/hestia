@@ -21,6 +21,23 @@ pub(super) struct Entry {
     halted: broadcast::Receiver<String>,
 }
 
+/// What a routed call or a job holds so its owners cannot be disabled under
+/// it: one entry per owner, released when the last clone drops.
+///
+/// Only [`Plugins::admit`](super::Plugins::admit) makes one.
+#[derive(Clone)]
+pub struct Admission {
+    _held: Arc<Vec<Entry>>,
+}
+
+impl Admission {
+    pub(super) fn new(entries: Vec<Entry>) -> Self {
+        Admission {
+            _held: Arc::new(entries),
+        }
+    }
+}
+
 impl Running {
     pub fn new() -> Arc<Self> {
         Arc::new(Running {

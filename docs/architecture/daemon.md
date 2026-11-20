@@ -45,8 +45,12 @@ The router also enforces the account gate: the whole `instance.*` surface (and t
 `unauthorized` until an account exists. Verbs both sides share (`content.add`, `modpack.update`) have no prefix, so
 `guards::entry_for` applies the same gate by the target in the payload.
 
-The router also gates by owner: a contract that sets `const OWNER` is answered with `plugin_disabled` while that plugin
-is not enabled in the runtime's plugin registry. The kernel's own channels have no owner.
+The router also gates by owner: it takes an admission for the contract's `OWNERS` from the runtime's plugin registry and
+answers `plugin_disabled` naming the first owner that is not enabled. Only the router builds a `HandlerContext`, so a
+handler always holds the admission, and it starts jobs through `ctx.jobs()`, whose `start_*` carry it into the job, so
+the owners count as running until the job settles. Work the daemon starts on its own (a scheduled task, an
+auto-update, a plugin's `jobs.start`) takes `Runtime::admitted::<C>()` or `Plugins::admit(C::OWNERS)` for the contract
+it corresponds to and skips when refused. The kernel's own channels have no owner.
 
 ### Job managers
 

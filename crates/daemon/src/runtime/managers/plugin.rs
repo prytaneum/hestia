@@ -5,7 +5,7 @@ use kernel::{Invocation, JobOutcome, Plugins};
 use proto::error::ErrorInfo;
 use proto::plugin::{PluginRun, PluginRunDone, PluginRunProgress};
 
-use super::job::{generate_id, job_id, Coalescible, Jobs, Spec};
+use super::job::{generate_id, job_id, Admitted, Coalescible, Spec};
 use crate::runtime::Surface;
 
 impl Coalescible for PluginRunProgress {
@@ -31,7 +31,7 @@ pub struct PluginCommand {
     pub person: bool,
 }
 
-impl Jobs {
+impl Admitted<'_> {
     /// Runs the command as a job: visible in the job list, cancellable, its
     /// progress and everything it shows tagged with the job id. Returns the id.
     ///
@@ -54,6 +54,7 @@ impl Jobs {
             prefix: "plugin",
             claim: None,
             subject: None,
+            admission: self.admission.clone(),
         };
         let PluginCommand {
             plugin,

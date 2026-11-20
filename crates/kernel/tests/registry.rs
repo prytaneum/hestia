@@ -12,7 +12,6 @@ type Log = Arc<Mutex<Vec<&'static str>>>;
 struct Fake {
     descriptor: Descriptor,
     log: Log,
-    busy: AtomicBool,
     broken: bool,
 }
 
@@ -25,7 +24,6 @@ fn fake(id: &'static str, requires: &'static [&'static str], log: &Log) -> Fake 
             requires,
         },
         log: log.clone(),
-        busy: AtomicBool::new(false),
         broken: false,
     }
 }
@@ -41,10 +39,6 @@ impl Builtin for Fake {
         }
         self.log.lock().unwrap().push(self.descriptor.id);
         Ok(())
-    }
-
-    fn busy(&self) -> bool {
-        self.busy.load(Ordering::SeqCst)
     }
 
     fn disable(&self) {
@@ -147,19 +141,22 @@ async fn start_up_never_enables_what_the_user_turned_off() {
 async fn a_busy_plugin_stops_none_of_its_cascade_and_a_failing_one_takes_its_dependents_down() {
     let dir = tempfile::tempdir().unwrap();
     let log = Log::default();
-    let busy = Arc::new(fake("busy", &[], &log));
-    busy.busy.store(true, Ordering::SeqCst);
-    let build = |busy: &Arc<Fake>| -> Vec<Arc<dyn Builtin>> {
+    let hosted = Arc::new(AtomicBool::new(true));
+    let probe = {
+        let hosted = hosted.clone();
+        Arc::new(move |id: &str| id == "busy" && hosted.load(Ordering::SeqCst))
+    };
+    let build = || -> Vec<Arc<dyn Builtin>> {
         let mut broken = fake("broken", &[], &log);
         broken.broken = true;
         vec![
-            busy.clone(),
+            Arc::new(fake("busy", &[], &log)),
             Arc::new(fake("dependent", &["busy"], &log)),
             Arc::new(broken),
             Arc::new(fake("child", &["broken"], &log)),
         ]
     };
-    let plugins = open(dir.path(), build(&busy)).unwrap();
+    let plugins = open(dir.path(), build()).unwrap().with_host_work(probe);
     let expected = [
         ("busy".into(), PluginState::Enabled),
         ("dependent".into(), PluginState::Enabled),
@@ -172,10 +169,49 @@ async fn a_busy_plugin_stops_none_of_its_cascade_and_a_failing_one_takes_its_dep
         Err(PluginError::Busy(id)) if id == "busy"
     ));
     assert_eq!(states(&plugins), expected);
-    assert_eq!(states(&open(dir.path(), build(&busy)).unwrap()), expected);
+    assert_eq!(states(&open(dir.path(), build()).unwrap()), expected);
 
     plugins.disable("broken", false).await.unwrap();
     assert_eq!(states(&plugins)[2].1, PluginState::Disabled);
+
+    hosted.store(false, Ordering::SeqCst);
+    plugins.disable("busy", true).await.unwrap();
+}
+
+#[tokio::test]
+async fn an_admission_counts_its_owners_until_the_last_clone_drops() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = Log::default();
+    let plugins = open(
+        dir.path(),
+        vec![
+            Arc::new(fake("one", &[], &log)),
+            Arc::new(fake("two", &[], &log)),
+        ],
+    )
+    .unwrap();
+    plugins.disable("two", false).await.unwrap();
+
+    assert!(matches!(
+        plugins.admit(&["one", "two"]),
+        Err(PluginError::NotEnabled(id)) if id == "two"
+    ));
+    plugins.disable("one", false).await.unwrap();
+    plugins.enable("one").await.unwrap();
+
+    let admission = plugins.admit(&["one"]).unwrap();
+    let job = admission.clone();
+    drop(admission);
+    assert!(matches!(
+        plugins.disable("one", false).await,
+        Err(PluginError::Busy(id)) if id == "one"
+    ));
+    drop(job);
+    plugins.disable("one", false).await.unwrap();
+    assert!(matches!(
+        plugins.admit(&["one"]),
+        Err(PluginError::NotEnabled(id)) if id == "one"
+    ));
 }
 
 #[test]
