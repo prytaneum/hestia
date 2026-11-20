@@ -205,7 +205,6 @@ impl Content<'_> {
             .await
     }
 
-    /// Every entry of `kind` with updates, as the daemon's earlier checks left them.
     pub async fn available_updates(&self, kind: EntryKind) -> Result<Vec<EntryUpdates>, IpcError> {
         self.session
             .call_for::<ServerContentAvailableUpdates, InstanceContentAvailableUpdates>(

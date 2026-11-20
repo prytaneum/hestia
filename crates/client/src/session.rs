@@ -183,8 +183,6 @@ impl Session {
             .map_err(|e| IpcError::Malformed(e.to_string()))
     }
 
-    /// [`call`](Self::call) on the channel of the entry's kind: `S` for a
-    /// server, `I` for an instance.
     pub async fn call_for<S, I>(
         &self,
         kind: EntryKind,
@@ -200,7 +198,6 @@ impl Session {
         }
     }
 
-    /// [`try_call`](Self::try_call) on the channel of the entry's kind.
     pub async fn try_call_for<S, I>(
         &self,
         kind: EntryKind,
@@ -216,7 +213,6 @@ impl Session {
         }
     }
 
-    /// [`run_job`](Self::run_job) on the channel of the entry's kind.
     pub async fn run_job_for<S, I>(
         &self,
         kind: EntryKind,
@@ -259,8 +255,7 @@ impl Session {
         self.subscribe(scope, false).await
     }
 
-    /// Every event, as a front-end that draws what plugins show: the daemon
-    /// asks the user plugin questions only while one of these is connected.
+    /// The daemon asks the user plugin questions only while one of these is connected.
     pub async fn listen_drawing_plugins(&self) -> Result<Listener, IpcError> {
         self.subscribe(None, true).await
     }
@@ -296,9 +291,8 @@ impl Session {
             .await
     }
 
-    /// [`run_job`](Self::run_job) as a front-end that draws what the job's
-    /// plugin shows: the notices, questions and links of this run, and only
-    /// this run, go to `on_plugin` as events the caller answers.
+    /// Only this run's notices, questions and links go to `on_plugin`, as events
+    /// the caller answers.
     pub async fn run_job_drawing<C: Job>(
         &self,
         id: &str,

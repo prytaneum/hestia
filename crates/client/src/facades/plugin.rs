@@ -116,8 +116,7 @@ impl Plugin<'_> {
             .map(|_| ())
     }
 
-    /// Runs one of a plugin's commands as a job under the caller's `id`,
-    /// drawing what it shows through `on_plugin`; blocks until it settles.
+    /// Blocks until the job settles.
     pub async fn run(
         &self,
         id: &str,
@@ -197,7 +196,6 @@ impl Plugin<'_> {
             .await
     }
 
-    /// Replaces the entries `id` may reach; they are named by id or name.
     pub async fn set_entries(
         &self,
         id: &str,
@@ -211,7 +209,6 @@ impl Plugin<'_> {
             .await
     }
 
-    /// Answers a question a plugin asked; the first answer wins.
     pub async fn answer(
         &self,
         request: &str,
