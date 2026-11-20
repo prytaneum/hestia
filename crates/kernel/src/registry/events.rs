@@ -1,8 +1,3 @@
-//! Topics and hooks: extension points a built-in's package defines for the
-//! plugins that export them. A topic is delivered through the receiver's inbox
-//! at the pace of its event budget; a hook is folded over the plugins in id
-//! order.
-
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -16,28 +11,22 @@ use crate::api::Chain;
 use crate::grant::{unversioned, Gate};
 use crate::runtime::Extension;
 
-/// What a plugin may have waiting to hear; past it the oldest is dropped. An
-/// event otherwise waits for the plugin's event budget to refill.
+// Past this the oldest event is dropped.
 const INBOX: usize = 256;
 
-/// One interface a plugin exports for the host to call.
 pub(crate) trait Point: Extension {
-    /// `package/interface@version`, as the component exports it.
     fn interface(&self) -> &'static str;
 
-    /// The stable ids of the entries the call is about. A plugin hears or
-    /// customises it only if its `entries` scope holds every one.
+    // A plugin hears or customises the call only if its `entries` scope holds every one.
     fn entries(&self) -> &[String] {
         &[]
     }
 }
 
-/// A point whose plugins each may stop the rest.
 pub(crate) trait Hook: Point {
     fn vetoed(&self) -> bool;
 }
 
-/// A plugin's events, oldest first, and the one task that delivers them.
 #[derive(Default)]
 pub(crate) struct Inbox {
     queue: Mutex<VecDeque<Arc<dyn Point>>>,
@@ -73,17 +62,13 @@ impl Inbox {
         cleared
     }
 
-    /// Whether the caller must start the task that delivers.
     fn schedule(&self) -> bool {
         !self.scheduled.swap(true, Ordering::AcqRel)
     }
 }
 
 impl Plugins {
-    /// Queues `event` for every enabled plugin that exports its interface, holds
-    /// the permission the table gives it and has every entry it names in scope,
-    /// and delivers in the background, one task per inbox. Each event is
-    /// checked again just before it is delivered.
+    // Each event is checked again just before it is delivered.
     pub(crate) fn publish(self: &Arc<Self>, event: Arc<dyn Point>) {
         for guest in self.exporters(&*event) {
             guest.inbox.push(event.clone(), &guest.id);
@@ -94,7 +79,6 @@ impl Plugins {
         }
     }
 
-    /// Resolves once every inbox has delivered what it held.
     pub async fn settle(&self) {
         let guests: Vec<_> = self
             .slots()
@@ -115,9 +99,7 @@ impl Plugins {
         }
     }
 
-    /// Runs `hook` through every plugin that exports it, in id order, for a call
-    /// made through `chain`. One that fails or runs out of time is skipped. Stops
-    /// at the first that vetoes and answers its id.
+    // A plugin that fails or runs out of time is skipped; only a veto stops the rest.
     pub(crate) async fn fold(&self, hook: &dyn Hook, chain: &Chain) -> Option<String> {
         let mut guests = self.exporters(hook);
         guests.sort_by(|a, b| a.id.cmp(&b.id));
@@ -158,9 +140,7 @@ impl Plugins {
         guest.inbox.idle.notify_waiters();
     }
 
-    /// Delivers the inbox one event at a time, each when the plugin's event
-    /// budget has one. A guest that is no longer the running one loses what was
-    /// queued for it; one that no longer hears an event skips that event alone.
+    // A guest that is no longer the running one loses what was queued for it.
     async fn deliver(&self, guest: &Arc<Guest>) {
         let Ok(sandbox) = self.sandbox() else {
             guest.inbox.clear();

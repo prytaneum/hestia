@@ -1,6 +1,3 @@
-//! What the user approved: the digest an approval is bound to, whether a new
-//! grant widens an old one, and what an optional choice carries across an update.
-
 #[cfg(feature = "sandbox")]
 use proto::plugin::Choice;
 use proto::plugin::{Grant, GrantedPermission, Program};
@@ -12,14 +9,11 @@ use super::GrantError;
 use crate::commands;
 
 #[cfg(feature = "sandbox")]
-/// Binds an approval to the package and what it reaches: the id, the exact
-/// manifest and component bytes, each permission with its scope (hosts,
-/// unhashed hosts, endpoints, JVM settings, and each program with its arguments and digest),
-/// the packages it requires, whether each permission is optional, and for a
-/// repository's package the repository and the author key that vouch for it.
-/// Hestia's own properties (its prompt text, tiers and which permissions take the
-/// entries scope) are left out, so changing them never invalidates an approval:
-/// a permission that gains the entries scope reaches none until the user picks.
+/// Covers the id, the exact manifest and component bytes, every permission with its scope,
+/// requirements, optionality and, for a repository's package, the repository and author key.
+/// Hestia's own properties (prompt text, tiers, which permissions take the entries scope) are
+/// left out, so changing them never invalidates an approval: a permission that gains the
+/// entries scope reaches none until the user picks.
 pub fn approval_digest(
     id: &str,
     manifest: &[u8],
@@ -89,12 +83,8 @@ pub fn approval_digest(
     hex::encode(hash.finalize())
 }
 
-/// Whether `new` asks for anything `old` did not: a permission, a scope entry
-/// (a host, an endpoint, a JVM setting, a host served without checksum, or a program whose
-/// path, arguments or digest pin differ), a required package, a dependency, an
-/// export, or a schedule that is new or ticks more often. Dropping or narrowing
-/// never widens, and a new optional permission arrives declined, so it does not
-/// widen either.
+/// Dropping or narrowing never widens, and a new optional permission arrives declined, so it
+/// does not widen either.
 pub fn widens(old: &Grant, new: &Grant) -> bool {
     let more_packages = new
         .requires
@@ -159,8 +149,6 @@ fn scope_widens(before: &GrantedPermission, now: &GrantedPermission) -> bool {
 }
 
 #[cfg(feature = "sandbox")]
-/// The grant as the user left it: every required permission and the optional
-/// ones they granted.
 pub(crate) fn effective(grant: &Grant, choice: &Choice) -> Grant {
     let mut effective = grant.clone();
     effective
@@ -170,11 +158,8 @@ pub(crate) fn effective(grant: &Grant, choice: &Choice) -> Grant {
 }
 
 #[cfg(feature = "sandbox")]
-/// What an update keeps of `choice`, which was made against `old`: an optional
-/// permission stays granted only if it was optional before and still is, with a
-/// scope no wider; one that was required and became optional stays granted, since
-/// the update's approval covered it. Anything else arrives declined, so a
-/// permission dropped and added back never returns with what nobody approved.
+// Anything not previously optional (or required) arrives declined, so a permission dropped
+// and added back never returns with what nobody approved.
 pub(crate) fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
     let held = |name: &str| old.permissions.iter().find(|p| p.permission == name);
     let optional = new
@@ -197,7 +182,6 @@ pub(crate) fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
 }
 
 #[cfg(feature = "sandbox")]
-/// Refuses a choice that grants a permission the plugin does not mark optional.
 pub(crate) fn check_choice(grant: &Grant, choice: &Choice) -> Result<(), GrantError> {
     match choice.optional.iter().find(|name| {
         !grant

@@ -1,7 +1,3 @@
-//! When each schedule of a plugin last ran, kept as wall-clock time under the
-//! plugin's directory so a restart or a suspend neither loses a run nor repeats
-//! one.
-
 use std::collections::BTreeMap;
 
 use common::schema::{self, Document};
@@ -14,7 +10,7 @@ use crate::commands::ScheduleDecl;
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Runs {
-    /// Unix seconds, by schedule id.
+    // Wall-clock unix seconds, so a restart or a suspend neither loses a run nor repeats one.
     last: BTreeMap<String, u64>,
 }
 
@@ -22,10 +18,8 @@ impl Document for Runs {
     const NAME: &'static str = "schedules.json";
 }
 
-/// Moves each declared schedule's last run to `now` where it came due, and
-/// returns those. A schedule never seen, or last run in the future (the clock
-/// was set back), starts counting from `now` without running. One that fell due
-/// while nothing ticked runs once, however many intervals went by.
+// A schedule never seen, or last run in the future (the clock was set back), starts counting
+// from `now` without running. One that fell due while nothing ticked runs once.
 fn advance(runs: &mut Runs, declared: &[ScheduleDecl], now: u64) -> Vec<String> {
     let mut due = Vec::new();
     runs.last
@@ -51,8 +45,6 @@ impl Plugins {
         self.store.dir(id).join(Runs::NAME)
     }
 
-    /// Starts every schedule of `guest` counting from `now`, as an install or
-    /// an enable does.
     pub(super) fn start_schedules(&self, guest: &Guest, now: u64) {
         if guest.schedules.is_empty() {
             return;
@@ -69,7 +61,6 @@ impl Plugins {
         }
     }
 
-    /// The schedules of `guest` that are due at `now`, recorded as run.
     pub(super) fn due_schedules(&self, guest: &Guest, now: u64) -> Vec<String> {
         if guest.schedules.is_empty() {
             return Vec::new();

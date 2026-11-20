@@ -8,16 +8,13 @@ use serde_json::{json, Value};
 use super::contract::{Build, Create, Echo, EchoParams, Echoed, EntryRef, Open, Shout};
 use crate::api::{Chain, HostCalls, Reply, Settled};
 
-/// One call that reached the host, as the router would have seen it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Recorded {
     pub chain: Vec<String>,
     pub channel: &'static str,
 }
 
-/// The probe's handlers standing in for the daemon's router: it answers the
-/// probe's channels itself and records who called. It
-/// applies no entries gate; that is the daemon's.
+/// Applies no entries gate; that is the daemon's.
 #[derive(Default)]
 pub struct ProbeCalls {
     seen: Mutex<Vec<Recorded>>,
@@ -36,7 +33,6 @@ impl ProbeCalls {
         self.seen.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Every entry a call said it touches.
     pub fn touched(&self) -> Vec<EntryTarget> {
         self.touched
             .lock()
@@ -44,7 +40,6 @@ impl ProbeCalls {
             .clone()
     }
 
-    /// Every entry a call said it made, whether it was a plain call or a job.
     pub fn created(&self) -> Vec<EntryTarget> {
         self.created
             .lock()

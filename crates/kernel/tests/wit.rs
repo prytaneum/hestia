@@ -1,7 +1,3 @@
-//! The WIT is the API, and a published version never changes: the version and
-//! stability the host's tables state are what the WIT says, and each package
-//! under its version is the one `crates/sdk/wit/snapshot.txt` recorded.
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -157,8 +153,7 @@ fn the_tables_state_the_version_and_stability_the_wit_declares() {
     }
 }
 
-/// The token stream of a WIT file: comments and layout do not change what a
-/// guest links against, every attribute and name does.
+// Comments and layout do not change what a guest links against; every attribute and name does.
 fn tokens(wit: &str) -> String {
     let mut tokens: Vec<String> = Vec::new();
     let mut word = String::new();

@@ -8,10 +8,9 @@ use cap_std::fs::{Dir, DirEntry};
 pub(super) const DATA_QUOTA: u64 = 8 * 1024 * 1024 * 1024;
 const DEPTH_MAX: usize = 64;
 
-/// What a plugin's `/data` may hold, and which plugins held more when last
-/// measured. Writes through the WASI preopen cannot be stopped as they happen,
-/// so the limit is enforced on the unattended path: `/data` is measured before
-/// each schedule tick, and an over-quota plugin gets none.
+// Writes through the WASI preopen cannot be stopped as they happen, so the limit is enforced
+// on the unattended path: `/data` is measured before each schedule tick, and an over-quota
+// plugin gets none.
 pub(super) struct Quota {
     limit: u64,
     over: Mutex<HashSet<String>>,
@@ -35,8 +34,7 @@ impl Quota {
         self.limit
     }
 
-    /// Measures `data` off the executor and answers whether it is within the
-    /// limit. A directory that cannot be measured keeps the last answer.
+    // A directory that cannot be measured keeps the last answer.
     pub async fn admits(&self, plugin: &str, data: PathBuf) -> bool {
         let used = tokio::task::spawn_blocking(move || {
             let dir = Dir::open_ambient_dir(data, ambient_authority())?;
@@ -74,7 +72,7 @@ impl Quota {
     }
 }
 
-/// The bytes of the regular files under `dir`; links are not followed.
+// Links are not followed.
 pub(super) fn stored(dir: &Dir, depth: usize) -> std::io::Result<u64> {
     if depth > DEPTH_MAX {
         return Err(std::io::Error::other(
@@ -124,10 +122,9 @@ fn dir_streams(dir: &Dir) -> std::io::Result<u64> {
     streams(dir)
 }
 
-/// The bytes in every stream of what `handle` opens. Windows lets a file or a
-/// directory carry alternate data streams (`name:stream`) that its length leaves
-/// out, and a plugin can create them through `/data`. More streams than one
-/// query lists count as over any quota.
+// Windows files and directories can carry alternate data streams (`name:stream`) that their
+// length leaves out, and a plugin can create them through `/data`. More streams than one
+// query lists count as over any quota.
 #[cfg(windows)]
 fn streams(handle: &impl std::os::windows::io::AsRawHandle) -> std::io::Result<u64> {
     use windows_sys::Win32::Foundation::{ERROR_HANDLE_EOF, ERROR_MORE_DATA};

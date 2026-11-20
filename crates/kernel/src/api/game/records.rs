@@ -1,28 +1,21 @@
-//! What the host knows of a plugin's provider: the records its exports answer
-//! in, as the launcher's own types. The engine turns them into its provider
-//! traits; the kernel never learns those.
-
 use proto::content::ContentKind;
 use proto::download::Checksum;
 use proto::minecraft::{Artifact, Edition};
 
 use crate::manifest::Os;
 
-/// The half of the game a flavor serves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
     Server,
     Client,
 }
 
-/// A CPU architecture a runtime is built for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Arch {
     X64,
     Aarch64,
 }
 
-/// A tool a flavor needs on the machine, with where to get it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prerequisite {
     pub command: String,
@@ -30,7 +23,7 @@ pub struct Prerequisite {
     pub url: String,
 }
 
-/// One flavor a plugin offers. The engine lists it as `<plugin>.<id>`.
+/// The engine lists it as `<plugin>.<id>`.
 #[derive(Debug, Clone)]
 pub struct FlavorDecl {
     pub id: String,
@@ -53,14 +46,12 @@ impl FlavorDecl {
     }
 }
 
-/// A file an install plan has the host fetch under the entry's root.
 #[derive(Debug, Clone)]
 pub struct PlannedFile {
     pub artifact: Artifact,
     pub path: String,
 }
 
-/// One resolved build of a runtime a plugin names.
 #[derive(Debug, Clone)]
 pub struct JavaPackage {
     pub vendor: String,

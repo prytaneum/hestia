@@ -74,7 +74,6 @@ impl Point for Echoed {
     }
 }
 
-/// The text as the plugins before have left it, and the reason of a veto.
 struct Folding {
     text: String,
     veto: Option<String>,
@@ -125,7 +124,6 @@ impl Hook for BeforeEcho {
     }
 }
 
-/// What `before_echo` came to: the text the plugins left, and who vetoed it.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Hooked {
     pub text: String,
@@ -139,23 +137,18 @@ pub struct Vetoed {
 }
 
 impl Plugins {
-    /// Tells the plugins that hear `entry-opened` that `entry`, a stable id,
-    /// was opened.
     pub fn entry_opened(self: &Arc<Self>, entry: &str) {
         self.publish(Arc::new(EntryOpened {
             entry: [entry.to_owned()],
         }));
     }
 
-    /// Tells the plugins that hear `echoed` the text that was echoed.
     pub fn echoed(self: &Arc<Self>, text: &str) {
         self.publish(Arc::new(Echoed {
             text: text.to_owned(),
         }));
     }
 
-    /// Runs `before-echo` over the plugins that export it, for a call made
-    /// through `chain`.
     pub async fn before_echo(&self, text: &str, chain: &Chain) -> Hooked {
         let hook = BeforeEcho(Mutex::new(Folding {
             text: text.to_owned(),

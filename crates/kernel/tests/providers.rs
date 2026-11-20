@@ -1,8 +1,3 @@
-//! The extension points of the platform package `hestia:game`: a plugin that
-//! exports `flavor-provider` or `java-provider` reaches the host's rosters
-//! through [`Providers`] while it is enabled. What the host does with what a
-//! provider names is the engine's, tested there.
-
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};

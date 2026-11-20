@@ -1,7 +1,5 @@
-//! The `entries` scope: which servers and instances a plugin may reach. The user
-//! picks it at approval; the router checks the entries a call touches against
-//! it, so a handler never does, and an entry the plugin creates joins it. The
-//! ids are the entries' stable ids; the daemon resolves what a call names.
+//! The router checks the entries a call touches against the scope, so a handler never does.
+//! Ids are the entries' stable ids.
 
 use std::sync::{Arc, Mutex};
 
@@ -11,8 +9,7 @@ use proto::plugin::EntryScope;
 use crate::api::Chain;
 use crate::registry::Plugins;
 
-/// One plugin's scope, shared by the guest the registry lists and the calls
-/// that read it, so an entry created mid-run is seen at once.
+// Shared by the guest and the calls that read it, so an entry created mid-run is seen at once.
 #[derive(Clone, Default)]
 pub struct Entries(Arc<Mutex<EntryScope>>);
 
@@ -29,7 +26,6 @@ impl Entries {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// The first of `ids` outside the scope.
     pub(crate) fn refused<'a>(&self, ids: &'a [String]) -> Option<&'a str> {
         let scope = self.0.lock().unwrap_or_else(|e| e.into_inner());
         ids.iter().map(String::as_str).find(|id| !scope.allows(id))
@@ -50,9 +46,8 @@ impl Entries {
     }
 }
 
-/// Refuses a call that touches an entry outside the scope of any plugin in
-/// `chain`: a plugin cannot reach through another what it may not reach itself.
-/// A call that touches nothing passes. `touched` holds stable ids.
+/// Checks every plugin in `chain`: a plugin cannot reach through another what it may not reach
+/// itself.
 pub fn guard(
     plugins: &Plugins,
     chain: &Chain,
@@ -74,7 +69,6 @@ pub fn guard(
     Ok(())
 }
 
-/// Adds the entries a call of the plugin ending `chain` made to its scope.
 pub async fn record(plugins: &Plugins, chain: &Chain, created: &[String]) {
     if let (Some(plugin), false) = (chain.caller(), created.is_empty()) {
         plugins.entries_created(plugin, created).await;

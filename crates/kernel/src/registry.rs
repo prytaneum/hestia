@@ -32,8 +32,7 @@ mod schedules;
 
 const FILE: &str = "plugins.json";
 
-/// Only the disabled ids are kept, so a built-in added by an update starts
-/// enabled.
+// Only disabled ids are kept, so a built-in added by an update starts enabled.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Saved {
@@ -69,9 +68,6 @@ impl Slot {
         }
     }
 
-    /// Whether this plugin, enabled, needs `plugin`: a built-in by its id, a
-    /// WASM plugin by the package `plugin` provides, or by the id it declares in
-    /// `[dependencies]`, a built-in's included.
     fn needs(&self, plugin: &Slot) -> bool {
         match (&self.kind, &plugin.kind) {
             (Kind::Guest(guest), Kind::Builtin(builtin)) => {
@@ -109,13 +105,11 @@ impl Slot {
     }
 }
 
-/// Every plugin: built-ins in dependency order, then installed WASM plugins.
 pub struct Plugins {
     path: PathBuf,
     slots: Mutex<Vec<Slot>>,
-    /// Held across every enable, disable, install and removal, `init` included,
-    /// so none of them observes another half done. `slots` is only ever held
-    /// briefly inside it.
+    // Held across every enable, disable, install and removal, `init` included;
+    // `slots` is only held briefly inside it.
     changes: tokio::sync::Mutex<()>,
     sandbox: Option<Arc<Sandbox>>,
     table: Table,
@@ -124,26 +118,18 @@ pub struct Plugins {
     repositories: Repositories,
     official: Vec<Signer>,
     policy_for: PolicyFor,
-    /// Whether a plugin installed from a directory may run. Changed only by
-    /// [`Plugins::set_developer`], under `changes`.
+    // Changed only by `set_developer`, under `changes`.
     developer: Arc<AtomicBool>,
     running: Arc<Running>,
     host_work: HostWork,
     hosted: OnceLock<providers::Hosted>,
 }
 
-/// Whether the host has work for a plugin that the registry cannot count, such
-/// as a process that outlives the daemon. It runs under the registry lock, so
-/// it answers from memory and never reaches the registry.
+/// Runs under the registry lock, so it answers from memory and never reaches the registry.
 pub type HostWork = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 impl Plugins {
-    /// Orders `builtins` by their requirements and enables each one the user
-    /// has not disabled. The registry keeps its state in `data_home`, and
-    /// refuses programs under its `sandbox/` directory.
-    ///
-    /// WASM plugins load through `sandbox` once [`Plugins::restore`] runs;
-    /// without one they are listed and never run.
+    /// Without a `sandbox`, WASM plugins are listed and never run.
     pub fn new(
         data_home: &Path,
         builtins: Vec<Arc<dyn Builtin>>,
@@ -210,9 +196,8 @@ impl Plugins {
         })
     }
 
-    /// Adds what no plugin may be granted because it is Hestia's own: its
-    /// binaries and its daemon's endpoints. The plugins' sandbox directories are reserved
-    /// already; the rest of the data home, such as its Java runtimes, can be granted.
+    /// Programs and endpoints no plugin may be granted. The rest of the data home, such as
+    /// its Java runtimes, can be.
     pub fn reserving(mut self, programs: Vec<PathBuf>, endpoints: Vec<String>) -> Self {
         if let Some(sandbox) = &self.sandbox {
             sandbox.reserve_endpoints(endpoints.clone());
@@ -223,22 +208,17 @@ impl Plugins {
         self
     }
 
-    /// Asks the host whether a plugin has work the registry does not count,
-    /// before every disable.
     pub fn with_host_work(mut self, host_work: HostWork) -> Self {
         self.host_work = host_work;
         self
     }
 
-    /// Whether a plugin installed from a directory may run from the start.
-    /// Later changes go through [`Plugins::set_developer`].
     pub fn with_developer(self, on: bool) -> Self {
         self.developer
             .store(on, std::sync::atomic::Ordering::Relaxed);
         self
     }
 
-    /// Replaces the keys that stand for Hestia, which no repository may pin.
     #[cfg(feature = "probe")]
     pub fn with_official_keys(mut self, keys: &[&str]) -> Result<Self, PluginError> {
         self.official = keys
@@ -248,16 +228,13 @@ impl Plugins {
         Ok(self)
     }
 
-    /// Reaches repositories over plain-http loopback, for tests that serve their
-    /// files locally.
+    /// Reaches repositories over plain-http loopback; for tests only.
     #[cfg(feature = "loopback")]
     pub fn with_loopback(mut self) -> Self {
         self.policy_for = crate::trust::loopback;
         self
     }
 
-    /// Every package's interfaces and permissions: the kernel's and those of
-    /// the built-ins.
     pub fn table(&self) -> &Table {
         &self.table
     }
@@ -272,11 +249,9 @@ impl Plugins {
             .any(|slot| slot.id() == id && slot.state == PluginState::Enabled)
     }
 
-    /// Admits one call or job of `owners`: every owner must be enabled, and
-    /// each counts as running until the returned admission and its clones drop.
-    /// The check and the count are one step under the registry lock that
-    /// `disable` also holds, so a start cannot slip past a disable. A refusal
-    /// names the first owner that is not enabled.
+    /// Every owner must be enabled and counts as running until the admission and its clones
+    /// drop. Check and count are one step under the lock `disable` holds, so a start cannot
+    /// slip past a disable. A refusal names the first owner that is not enabled.
     pub fn admit(&self, owners: &[&str]) -> Result<Admission, PluginError> {
         let slots = self.slots();
         if let Some(off) = owners.iter().find(|id| {
@@ -291,8 +266,7 @@ impl Plugins {
         ))
     }
 
-    /// Enables the plugin after everything it requires. A WASM plugin runs its
-    /// `init`; one that reaches its trap limit stays disabled across restarts.
+    /// A WASM plugin that reaches its trap limit stays disabled across restarts.
     pub async fn enable(&self, id: &str) -> Result<PluginInfo, PluginError> {
         let _changing = self.changing().await;
         let guest = {
@@ -332,11 +306,8 @@ impl Plugins {
         Ok(info(&slots[index]))
     }
 
-    /// Refused while an enabled plugin requires it, which the error names, or
-    /// while any plugin it would stop (it, or with `cascade` its enabled
-    /// dependents) has work running. A refusal changes nothing. With `cascade`
-    /// the enabled plugins that need it, and those that need them, are disabled
-    /// first.
+    /// Refused, changing nothing, while an enabled plugin requires it or any plugin it would
+    /// stop has work running. With `cascade` the enabled dependents are disabled first.
     pub async fn disable(&self, id: &str, cascade: bool) -> Result<PluginInfo, PluginError> {
         let _changing = self.changing().await;
         let mut slots = self.slots();
@@ -376,8 +347,6 @@ impl Plugins {
         Ok(info(&slots[index]))
     }
 
-    /// Waits for every other change to end. When the change ends, the providers
-    /// the plugins offer are told what it altered.
     async fn changing(&self) -> Changing<'_> {
         Changing {
             plugins: self,
@@ -415,15 +384,12 @@ impl Drop for Changing<'_> {
     }
 }
 
-/// Whether the host itself provides `package`: an import of it is always
-/// satisfied, and nothing can disable it.
 pub(crate) fn is_platform(package: &str) -> bool {
     package == crate::grant::game::PACKAGE
 }
 
-/// The ids the user turned off. A file that cannot be read fails rather than
-/// reading as empty, which would start every disabled plugin again and let the
-/// next save replace the list.
+// An unreadable file fails rather than reading as empty, which would restart every
+// disabled plugin and let the next save replace the list.
 fn disabled_ids(path: &Path) -> Result<HashSet<String>, schema::SchemaError> {
     Ok(schema::try_load::<Saved>(path)?
         .map(|saved| saved.disabled.into_iter().collect())
@@ -468,8 +434,6 @@ fn info(slot: &Slot) -> PluginInfo {
     }
 }
 
-/// The enabled plugins that need `target`, directly or through each other, in
-/// the order to stop them: each before what it needs.
 fn enabled_dependents(slots: &[Slot], target: usize) -> Vec<usize> {
     let mut found: Vec<usize> = Vec::new();
     let mut frontier = vec![target];
@@ -503,10 +467,7 @@ fn find(slots: &[Slot], id: &str) -> Result<usize, PluginError> {
         .ok_or_else(|| PluginError::NotFound(id.to_string()))
 }
 
-/// Start-up enables only what the user left on, and never a requirement they
-/// turned off: a plugin whose requirement is not enabled stays failed. Not
-/// persisted, so it recovers once the requirement is enabled and the plugin is
-/// enabled again.
+// Never enables a requirement the user turned off; the dependent stays failed, unpersisted.
 fn enable_at_start_up(slots: &mut [Slot], index: usize) -> Result<(), PluginError> {
     for required in slots[index].requires() {
         let required_index = find(slots, required)?;
@@ -523,8 +484,6 @@ fn enable_at_start_up(slots: &mut [Slot], index: usize) -> Result<(), PluginErro
     enable_with_requirements(slots, index)
 }
 
-/// Requirements come first in `slots`, so recursing into them enables in
-/// dependency order. A requirement that fails leaves the dependent failed too.
 fn enable_with_requirements(slots: &mut [Slot], index: usize) -> Result<(), PluginError> {
     if slots[index].state == PluginState::Enabled {
         return Ok(());

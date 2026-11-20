@@ -1,8 +1,3 @@
-//! Topics and hooks a built-in's package defines, against the test built-in
-//! `probe` and a component that exports both: delivery honours the receiver's
-//! `entries` scope and the wake-up budget; a hook folds over plugins in id
-//! order and only a veto stops it.
-
 use std::path::Path;
 use std::sync::Arc;
 

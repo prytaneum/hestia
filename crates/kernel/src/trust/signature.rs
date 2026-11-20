@@ -7,9 +7,8 @@ use super::error::TrustError;
 
 const ED25519_AT: std::ops::Range<usize> = 10..42;
 
-/// A minisign public key. Two keys are the same when their ed25519 bytes are:
-/// minisign's key id sits beside the key and nothing signs it, so it never
-/// decides who someone is.
+/// Two keys are the same when their ed25519 bytes are: minisign's key id sits beside the key
+/// and nothing signs it, so it never decides who someone is.
 #[derive(Debug, Clone)]
 pub struct Signer {
     key: PublicKey,
@@ -18,7 +17,7 @@ pub struct Signer {
 }
 
 impl Signer {
-    /// The base64 key line, or the two lines of a `minisign.pub` file.
+    /// Takes the base64 key line, or the two lines of a `minisign.pub` file.
     pub fn parse(text: &str) -> Result<Self, TrustError> {
         let line = text.trim().lines().last().unwrap_or_default().trim();
         let key = PublicKey::from_base64(line).map_err(|_| TrustError::BadKey)?;
@@ -34,7 +33,6 @@ impl Signer {
         })
     }
 
-    /// The base64 key line, whole.
     pub fn key(&self) -> &str {
         &self.text
     }
@@ -43,12 +41,12 @@ impl Signer {
         self.bytes == other.bytes
     }
 
-    /// SHA-256 of the ed25519 key, in hex: what a person compares.
+    /// SHA-256 of the ed25519 key, in hex.
     pub fn fingerprint(&self) -> String {
         hex::encode(Sha256::digest(self.bytes))
     }
 
-    /// The trusted comment of `signature` once it verifies over `body`.
+    /// Returns the trusted comment once the signature verifies over `body`.
     pub fn verify(&self, body: &[u8], signature: &str) -> Result<String, TrustError> {
         let signature = Signature::decode(signature).map_err(|_| TrustError::BadSignature)?;
         self.key
@@ -59,7 +57,6 @@ impl Signer {
 }
 
 #[cfg(feature = "sandbox")]
-/// Whether two key lines name the same key.
 pub(crate) fn same_key(a: &str, b: &str) -> bool {
     matches!((Signer::parse(a), Signer::parse(b)), (Ok(a), Ok(b)) if a.same_key(&b))
 }

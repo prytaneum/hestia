@@ -1,10 +1,3 @@
-//! The one network policy: every request and download Hestia makes, core or
-//! plugin, is vetted here. https only, no IP literal, no credentials in the URL,
-//! a granted host, a resolver that refuses addresses inside the machine, a time
-//! and size cap per request, and a body that is checksummed or comes from a host
-//! declared to serve unhashed files. Redirects are walked by [`Policy::get`], so
-//! each hop is vetted again.
-
 #[cfg(feature = "sandbox")]
 mod client;
 mod hosts;
@@ -21,7 +14,6 @@ pub use policy::{read, Failure, Limits, Policy};
 #[cfg(feature = "sandbox")]
 pub use resolver::was_refused;
 
-/// Why a request was not made or its answer was refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     #[error("only https requests are allowed")]

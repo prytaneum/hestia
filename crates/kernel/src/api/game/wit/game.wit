@@ -1,7 +1,6 @@
 package hestia:game@0.1.0;
 
-/// The vocabulary the interfaces below share. It owns no function, so it asks
-/// for nothing.
+/// Owns no function, so it asks for nothing.
 interface types {
     enum edition { java, bedrock }
     enum side { server, client }
@@ -26,7 +25,6 @@ interface types {
         id: string,
         name: string,
         summary: string,
-        /// The kinds of content an entry of it accepts.
         accepts: list<content-kind>,
     }
 
@@ -54,9 +52,8 @@ interface types {
         running: bool,
     }
 
-    /// A file the host downloads, never the plugin. `unhashed` says the host
-    /// serves it generated on request; only a host the manifest lists as such
-    /// may.
+    /// The host downloads it, never the plugin. `unhashed` means the host serves it generated
+    /// on request; only a host the manifest lists as such may.
     record artifact {
         url: string,
         filename: string,
@@ -113,7 +110,6 @@ interface types {
         jvm-args: list<string>,
     }
 
-    /// A server that is its own executable, as Bedrock's is.
     record native-server {
         archive: artifact,
         /// Relative to the server's data directory.
@@ -148,7 +144,7 @@ interface types {
     }
 }
 
-/// Permission `game:read`. The flavors the launcher offers and their versions.
+/// Permission `game:read`.
 interface flavors {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{edition, side, flavor, game-version};
@@ -158,7 +154,7 @@ interface flavors {
     loaders: func(side: side, edition: edition, flavor: string, version: string) -> result<list<string>, plugin-error>;
 }
 
-/// Permission `java:read`. The runtimes installed and the releases on offer.
+/// Permission `java:read`.
 interface java-read {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{java-release, java-runtime};
@@ -167,8 +163,8 @@ interface java-read {
     releases: func() -> result<list<java-release>, plugin-error>;
 }
 
-/// Permission `java:install`. Waits for the install job; the runtime comes
-/// from a vetted release of the selected provider.
+/// Permission `java:install`. Waits for the install job; the runtime comes from a vetted
+/// release of the selected provider.
 interface java-install {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{java-runtime};
@@ -183,7 +179,7 @@ interface java-uninstall {
     uninstall: func(major: s32) -> result<_, plugin-error>;
 }
 
-/// Permission `account:read`. Names and ids; a token never leaves the host.
+/// Permission `account:read`. A token never leaves the host.
 interface accounts {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{account};
@@ -199,9 +195,9 @@ interface processes {
     tracked: func() -> result<list<process>, plugin-error>;
 }
 
-/// Permission `flavor:provide`. The plugin chooses the code the game runs, so
-/// every URL it names is downloaded by the host under the hosts the plugin was
-/// granted, and a file with no checksum only from a host it lists as `unhashed`.
+/// Permission `flavor:provide`. The plugin chooses the code the game runs, so every URL it
+/// names is downloaded by the host under the hosts the plugin was granted, and a file with no
+/// checksum only from a host it lists as `unhashed`.
 interface flavor-provider {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{edition, side, os, content-kind, game-version, artifact, server-profile, instance-profile};
@@ -226,11 +222,10 @@ interface flavor-provider {
         /// The name a content platform gives its loader, when not its id.
         loader: option<string>,
         compatible: list<string>,
-        /// How each interchange format names its loader, by format id.
+        /// By format id.
         interchange: list<tuple<string, string>>,
     }
 
-    /// A file the install plan has the host fetch under the entry's root.
     record planned-file {
         artifact: artifact,
         /// Relative, with no `..`.
@@ -245,9 +240,8 @@ interface flavor-provider {
     install-plan: func(flavor: string, side: side, version: string, loader-version: option<string>, built: list<string>) -> result<list<planned-file>, plugin-error>;
 }
 
-/// Permission `java:provide`. The plugin chooses the runtime Hestia executes,
-/// so the archive it names is downloaded by the host under its granted hosts
-/// and must carry a checksum.
+/// Permission `java:provide`. The plugin chooses the runtime Hestia executes, so the archive
+/// it names is downloaded by the host under its granted hosts and must carry a checksum.
 interface java-provider {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{os, arch, checksum, java-release};
@@ -278,8 +272,6 @@ world host {
     import processes;
 }
 
-/// A plugin that fills the flavor roster, apart from `host` so it need not
-/// implement the other.
 world flavor-plugin {
     export flavor-provider;
 }
@@ -288,7 +280,6 @@ world java-plugin {
     export java-provider;
 }
 
-/// What the sandbox knows of the package.
 world full {
     include host;
     include flavor-plugin;

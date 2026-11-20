@@ -9,21 +9,17 @@ use super::error::plugin_error;
 use crate::entries::Entries;
 use crate::runtime::{GuestError, PluginLog};
 
-/// What one adapter call needs, owned so no borrow of the store crosses an await.
-/// `permission` is the one that gates the interface calling, if any, which a
-/// refusal of the router names.
+// Owned, so no borrow of the store crosses an await. A refusal of the router names `permission`.
 pub(crate) struct Link {
     pub calls: Arc<dyn HostCalls>,
     pub chain: Chain,
     pub permission: Option<&'static str>,
     pub log: PluginLog,
-    /// The WIT interface and function calling, which a developer-mode denial names.
     pub site: (&'static str, &'static str),
     pub entries: Entries,
 }
 
 impl Link {
-    /// Whether the plugin's `entries` scope holds the entry with this stable id.
     pub fn in_scope(&self, entry: &str) -> bool {
         self.entries.refused(&[entry.to_owned()]).is_none()
     }

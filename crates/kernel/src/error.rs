@@ -82,7 +82,6 @@ pub enum PluginError {
     Load(common::schema::SchemaError),
 }
 
-/// Why a package cannot be installed or loaded.
 #[derive(Debug, thiserror::Error)]
 pub enum PackageError {
     #[error("{0} is not a regular file")]

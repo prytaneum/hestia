@@ -1,8 +1,3 @@
-//! Repositories end to end: a signed index served over loopback listing
-//! author-signed `.hplugin` packages, install from it, updates and what widens
-//! them, rollback, revocation, and every way an index or a package is refused.
-//! The files are served locally; nothing reaches a network.
-
 use std::collections::HashMap;
 use std::io::{Cursor, Write};
 use std::path::Path;
@@ -97,7 +92,6 @@ fn optional_manifest(id: &str, version: &str, hosts: &[&str]) -> String {
     )
 }
 
-/// A plugin author with a signing key of their own.
 struct Author(minisign::KeyPair);
 
 impl Author {
@@ -126,8 +120,8 @@ fn sign(keys: &minisign::KeyPair, body: &[u8], comment: &str) -> String {
     .to_string()
 }
 
-/// What an author signs. Written out here, not shared with the kernel, so a
-/// change of the statement fails this test as a change of the wire format.
+// Written out here, not shared with the kernel, so a change of the statement fails this test
+// as a change of the wire format.
 fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8]) -> String {
     format!(
         "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n",
@@ -149,8 +143,6 @@ fn entry(zip: &mut Zip, name: &str, bytes: &[u8]) {
     zip.write_all(bytes).unwrap();
 }
 
-/// A well-formed `.hplugin`: the manifest, the component and the author's
-/// signature over the statement of both.
 fn hplugin(author: &Author, id: &str, version: &str, manifest: &str, wasm: &[u8]) -> Vec<u8> {
     let signature = author.sign(&statement(id, version, manifest.as_bytes(), wasm));
     zip_of(|zip| {
@@ -160,8 +152,6 @@ fn hplugin(author: &Author, id: &str, version: &str, manifest: &str, wasm: &[u8]
     })
 }
 
-/// A repository under one key, publishing signed indexes of author-signed
-/// packages to a local site.
 struct Publisher {
     name: String,
     keys: minisign::KeyPair,
@@ -208,8 +198,6 @@ impl Publisher {
         self.list(id, &author.key(), version, archive, None);
     }
 
-    /// Lists `archive` as `version` of `id` under `author_key`, with the digest
-    /// it really has unless `claimed` says another.
     fn list(
         &mut self,
         id: &str,
@@ -302,8 +290,6 @@ fn installed_version(home: &Path, id: &str) -> String {
         .to_owned()
 }
 
-/// A component whose core module fails validation: it is read as a package
-/// but cannot be compiled, so an update to it fails at the link.
 fn unlinkable() -> Vec<u8> {
     let module = [
         &b"\0asm\x01\0\0\0"[..],
@@ -1029,7 +1015,6 @@ async fn an_update_keeps_the_repository_and_the_author_that_vouched_for_the_inst
     );
 }
 
-/// A key naming the same ed25519 key under another minisign key id.
 fn other_key_id(key: &str) -> String {
     format!("{}AAAA{}", &key[..4], &key[8..])
 }

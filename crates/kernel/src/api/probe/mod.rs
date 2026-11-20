@@ -1,8 +1,3 @@
-//! The test built-in. It owns `hestia:probe` (`wit/probe.wit`) the way a real
-//! built-in owns its package: a table, an adapter, contracts and an extension
-//! point, so tests of the mechanism (and of what is built on it) need no real
-//! feature. Compiled only with the `probe` feature.
-
 mod bindings;
 mod calls;
 mod contract;

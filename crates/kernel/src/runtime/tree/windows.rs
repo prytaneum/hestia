@@ -15,14 +15,13 @@ use windows_sys::Win32::System::Threading::{
     OpenThread, ResumeThread, CREATE_NO_WINDOW, CREATE_SUSPENDED, THREAD_SUSPEND_RESUME,
 };
 
-/// The program starts suspended, so that [`Tree::of`] can put it in its job
-/// before it runs a single instruction and nothing it starts escapes.
+// Starts suspended, so `Tree::of` puts it in its job before it runs a single instruction and
+// nothing it starts escapes.
 pub(in crate::runtime) fn isolate(command: &mut Command) {
     command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
 }
 
-/// The processes of one run. Dropping it ends them, unless they were ended
-/// already: the job is terminated once.
+// Dropping it ends the processes unless they were ended already: the job is terminated once.
 pub(in crate::runtime) struct Tree(HANDLE, AtomicBool);
 
 unsafe impl Send for Tree {}
@@ -54,8 +53,7 @@ impl Tree {
         }
     }
 
-    /// Resumes the suspended program. std does not hand out the thread of a
-    /// process it created, so the process's only thread is found by snapshot.
+    // std does not hand out the thread of a process it created, so it is found by snapshot.
     pub fn start(&self, child: &Child) -> io::Result<()> {
         let pid = child
             .id()

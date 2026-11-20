@@ -1,6 +1,3 @@
-//! Manifest, derived grant, install and start-up of WASM plugins, against real
-//! components built from `tests/guest/` and `tests/guest-services/`.
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -508,7 +505,6 @@ async fn a_plugin_reaches_only_what_it_was_granted_and_a_moved_program_loses_its
     );
 }
 
-/// A component whose only import is `wasi:http/outgoing-handler@0.2.6`.
 fn http_component() -> Vec<u8> {
     let name = b"wasi:http/outgoing-handler@0.2.6";
     let mut bytes = vec![0, 0x61, 0x73, 0x6d, 0x0d, 0, 1, 0, 7, 3, 1, 0x42, 0];

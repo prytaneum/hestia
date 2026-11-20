@@ -1,18 +1,15 @@
-//! What a launch hook may adjust: the only JVM flags and Java system properties
-//! (`-D<key>`) a manifest may list under `jvm`, each with the values it may be
-//! set to. Names match exactly. Anything that loads code, runs a command,
-//! writes a file or widens the sandbox is absent on purpose.
+//! Anything that loads code, runs a command, writes a file or widens the sandbox is absent
+//! from the allowlist on purpose.
 
 const KIB: u64 = 1 << 10;
 const MIB: u64 = 1 << 20;
 const GIB: u64 = 1 << 30;
 
-/// What the kernel accepts for an entry's value. The kernel cannot read the
-/// host's memory, so heap sizes are capped by a fixed limit instead.
+// The kernel cannot read the host's memory, so heap sizes are capped by a fixed limit.
 #[derive(Debug, Clone, Copy)]
 enum Rule {
     Flag,
-    /// A size such as `512M` or `4G`, within the bounds in bytes.
+    /// Bounds in bytes.
     Memory(u64, u64),
     Range(u64, u64),
     OneOf(&'static [&'static str]),
@@ -34,17 +31,14 @@ const ALLOWED: &[(&str, Rule)] = &[
 
 const SHOWN_MAX: usize = 48;
 
-/// Why a JVM setting was refused. A name or value a plugin supplied is shown
-/// quoted and cut short, so it cannot forge a log line.
+/// A name or value a plugin supplied is shown quoted and cut short, so it cannot forge a log
+/// line.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum JvmError {
-    /// The plugin's grant does not list the setting.
     #[error("{0:?} is not among the plugin's granted JVM settings")]
     NotGranted(String),
-    /// The setting is not on Hestia's allowlist.
     #[error("{0:?} is not on Hestia's allowlist")]
     NotAllowed(String),
-    /// The value is missing, present on a flag, or outside the setting's rule.
     #[error("{0:?} does not accept the value {1:?}")]
     Value(String, String),
 }
@@ -78,11 +72,9 @@ fn memory(value: &str) -> Option<u64> {
     digits.parse::<u64>().ok()?.checked_mul(scale)
 }
 
-/// Checks a setting a launch hook asks for and renders the argument to pass to
-/// the JVM. `granted` is the plugin's approved `jvm` values; `name` must be in
-/// it and on the allowlist, and `value` (`None` for a flag) must fit the
-/// setting's rule. Renders `-Xmx4G` (glued), `-XX:Name=200`, `-Dkey=value` or a
-/// bare `-XX:+Flag`.
+/// `granted` is the plugin's approved `jvm` values; `name` must be in it and on the allowlist,
+/// and `value` (`None` for a flag) must fit its rule. Renders `-Xmx4G` (glued),
+/// `-XX:Name=200`, `-Dkey=value` or a bare `-XX:+Flag`.
 pub fn check(granted: &[String], name: &str, value: Option<&str>) -> Result<String, JvmError> {
     if !granted.iter().any(|g| g == name) {
         return Err(JvmError::NotGranted(shown(name)));

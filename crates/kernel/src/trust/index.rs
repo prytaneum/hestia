@@ -7,23 +7,22 @@ use super::error::TrustError;
 use super::hplugin::ARCHIVE_MAX;
 use super::signature::Signer;
 
-/// The longest an index may live, counted from when it is fetched. A stolen
-/// repository key cannot publish an index that outlasts the key's rotation.
+/// Longest an index may live from when it is fetched, so a stolen repository key cannot
+/// publish one that outlasts the key's rotation.
 pub const LIFETIME_DAYS: u64 = 30;
 
-/// A repository's catalogue, signed as a whole. The trusted comment of its
-/// signature repeats the subject, `hestia-index <repository> <sequence>
-/// <expires>`, so a signature cannot be lifted onto another repository, an
-/// older sequence or a longer life.
+/// The signature's trusted comment repeats the subject `hestia-index <repository> <sequence>
+/// <expires>`, so a signature cannot be lifted onto another repository, an older sequence or
+/// a longer life.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Index {
     pub repository: String,
-    /// Rises with every published index; one below what was seen is a replay.
+    /// One below what was seen is a replay.
     pub sequence: u64,
-    /// Unix seconds; an index past it is refused, so a frozen copy ends.
+    /// Unix seconds; an index past it is refused.
     pub expires: u64,
-    /// Hosts, besides the index's own, that serve the packages it lists.
+    /// Besides the index's own host.
     #[serde(default)]
     pub hosts: Vec<String>,
     #[serde(default)]
@@ -32,8 +31,7 @@ pub struct Index {
     pub revoked: Vec<Revocation>,
 }
 
-/// A plugin of the repository: the key its author signs releases with, and the
-/// releases. The key is the author's own; the repository only names it.
+/// `author` is the author's own key; the repository only names it.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Listing {
@@ -42,8 +40,6 @@ pub struct Listing {
     pub releases: Vec<Release>,
 }
 
-/// One `.hplugin` of a plugin and the SHA-256 and size the signed index vouches
-/// for.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Release {
@@ -95,8 +91,7 @@ fn well_formed(index: &Index) -> Result<(), String> {
 }
 
 impl Index {
-    /// The index `body` signed by `signer` as `signature`, for `repository`, no
-    /// older than `floor`, not expired at `now` and not living past
+    /// Refuses a sequence below `floor`, an index expired at `now` or living past
     /// [`LIFETIME_DAYS`].
     pub fn verify(
         body: &[u8],
@@ -142,7 +137,7 @@ impl Index {
         self.plugins.iter().find(|listing| listing.id == id)
     }
 
-    /// The release of `id` at `version` unless the index revokes it.
+    /// `None` when the index revokes it.
     pub fn release(&self, id: &str, version: &str) -> Option<(&Listing, &Release)> {
         let listing = self.listing(id)?;
         listing
@@ -153,7 +148,7 @@ impl Index {
             .map(|release| (listing, release))
     }
 
-    /// The newest release of `id` that is not revoked and `range` accepts.
+    /// Never a revoked release.
     pub fn matching(&self, id: &str, range: &VersionReq) -> Option<(&Listing, &Release)> {
         let listing = self.listing(id)?;
         listing
@@ -165,7 +160,7 @@ impl Index {
             .map(|release| (listing, release))
     }
 
-    /// The newest release of `id` that is not revoked.
+    /// Never a revoked release.
     pub fn latest(&self, id: &str) -> Option<(&Listing, &Release)> {
         let listing = self.listing(id)?;
         listing
@@ -178,8 +173,7 @@ impl Index {
 }
 
 #[cfg(feature = "sandbox")]
-/// Whether `candidate` is a higher version than `installed`. An installed
-/// version that is not semver, as a dev install may have, is always older.
+/// An installed version that is not semver, as a dev install may have, is always older.
 pub fn is_newer(candidate: &str, installed: &str) -> bool {
     match (semver(candidate), semver(installed)) {
         (Some(candidate), Some(installed)) => candidate > installed,
@@ -189,8 +183,7 @@ pub fn is_newer(candidate: &str, installed: &str) -> bool {
 }
 
 #[cfg(feature = "sandbox")]
-/// Whether `version` is one the caret `range` accepts. A version that is not
-/// semver, as a dev install may have, is accepted by none.
+/// A version that is not semver, as a dev install may have, is accepted by none.
 pub fn accepts(range: &str, version: &str) -> bool {
     match (VersionReq::parse(range), semver(version)) {
         (Ok(range), Some(version)) => range.matches(&version),

@@ -1,7 +1,3 @@
-//! The two extension points of `hestia:game`: a plugin fills the flavor roster
-//! or the Java roster by exporting `flavor-provider` or `java-provider`. Each
-//! call runs the export in a fresh instance under the sandbox's bounds.
-
 use std::sync::{Mutex, PoisonError};
 
 use proto::java::JavaRelease;
@@ -21,7 +17,6 @@ use crate::runtime::{Loaded, Sandbox, SandboxError, State};
 pub const FLAVOR_PROVIDER: &str = "hestia:game/flavor-provider@0.1.0";
 pub const JAVA_PROVIDER: &str = "hestia:game/java-provider@0.1.0";
 
-/// What the host asks a flavor provider.
 pub enum FlavorOp<'a> {
     Declare,
     Versions(&'a str),
@@ -116,7 +111,6 @@ impl Extension for FlavorCall<'_> {
     }
 }
 
-/// What the host asks a Java provider.
 pub enum JavaOp {
     Id,
     Releases,
@@ -169,7 +163,6 @@ impl Extension for JavaCall {
     }
 }
 
-/// An export of the wrong type fails the load, not each call.
 pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,

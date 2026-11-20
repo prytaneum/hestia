@@ -1,6 +1,3 @@
-//! Fills the Java roster through `hestia:game/java-provider`: `acme`, which
-//! names its archives on `cdn.example.test`.
-
 #![no_main]
 
 ::hestia::wit_bindgen::generate!({

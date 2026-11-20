@@ -1,6 +1,3 @@
-//! Uses `hestia:probe`: a typed call and a job function, and fills the `filler`
-//! extension point by calling both.
-
 #![no_main]
 
 ::hestia::wit_bindgen::generate!({

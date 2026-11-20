@@ -1,7 +1,3 @@
-//! The launcher's types and the WIT records, both ways. Only what crosses a
-//! boundary is converted: what a plugin reads goes out, what a provider answers
-//! comes in.
-
 use proto::content::ContentKind;
 use proto::download::{Checksum, HashAlgorithm};
 use proto::error::EntryKind;
@@ -212,7 +208,6 @@ impl From<proto::accounts::Account> for wit::Account {
     }
 }
 
-/// An entry's process, or `None` for one that belongs to no entry.
 pub(super) fn process(info: ProcessInfo) -> Option<wit::Process> {
     let entry = proto::naming::entry_of_process(&info.id)?.to_owned();
     Some(wit::Process {

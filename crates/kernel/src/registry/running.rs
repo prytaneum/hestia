@@ -1,12 +1,9 @@
-//! The commands running on each plugin: what keeps it from being disabled or
-//! removed, and how the host stops them when it cannot wait.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::broadcast;
 
-/// Stops every command, whatever its plugin.
+// Halts every plugin's commands.
 const ALL: &str = "";
 
 pub(super) struct Running {
@@ -14,16 +11,12 @@ pub(super) struct Running {
     halt: broadcast::Sender<String>,
 }
 
-/// One running command; held for as long as it runs.
 pub(super) struct Entry {
     running: Arc<Running>,
     plugin: String,
     halted: broadcast::Receiver<String>,
 }
 
-/// What a routed call or a job holds so its owners cannot be disabled under
-/// it: one entry per owner, released when the last clone drops.
-///
 /// Only [`Plugins::admit`](super::Plugins::admit) makes one.
 #[derive(Clone)]
 pub struct Admission {
@@ -74,8 +67,7 @@ impl Running {
 }
 
 impl Entry {
-    /// Resolves when the host stops this command's plugin. A receiver that
-    /// missed messages stops too: a stop must never be lost.
+    // A receiver that missed messages stops too: a stop must never be lost.
     pub async fn halted(&mut self) {
         loop {
             match self.halted.recv().await {

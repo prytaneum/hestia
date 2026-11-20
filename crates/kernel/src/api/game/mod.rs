@@ -1,9 +1,5 @@
-//! `hestia:game`, a platform package: the Minecraft services every feature
-//! shares (flavors, Java, accounts, processes) and the two extension points a
-//! plugin fills (`flavor-provider`, `java-provider`). The host provides it, so
-//! it has no built-in: an import of it is always satisfied and it can never be
-//! disabled. Fabric serves instances and servers alike, so a provider must not
-//! depend on either.
+//! The host provides this package, so it has no built-in: an import of it is always satisfied
+//! and it can never be disabled. A provider must not depend on servers or instances alone.
 
 mod bindings;
 mod convert;

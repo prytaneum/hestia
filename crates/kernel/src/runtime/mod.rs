@@ -1,7 +1,3 @@
-//! The WASM sandbox: one wasmtime engine, a fresh store and instance per call,
-//! bounded time, memory and concurrency, and a verified cache of compiled
-//! components.
-
 mod admission;
 pub(crate) mod bindings;
 mod cache;
@@ -92,8 +88,7 @@ enum Entry<'a> {
     JobDone(&'a on_job_done::GuestIndices, &'a String, &'a JobOutcome),
 }
 
-/// Runs plugin components. Calls need a tokio runtime; dropping a call's future
-/// stops the guest.
+/// Calls need a tokio runtime; dropping a call's future stops the guest.
 pub struct Sandbox {
     engine: Engine,
     linker: Linker<State>,
@@ -105,8 +100,6 @@ pub struct Sandbox {
     shared: Shared,
 }
 
-/// A component ready to run. Each export is found on its own; one the component
-/// does not have is not provided.
 #[derive(Clone)]
 pub struct Loaded {
     plugin: String,
@@ -119,19 +112,16 @@ pub struct Loaded {
     on_job_done: Option<on_job_done::GuestIndices>,
 }
 
-/// A compiled component that is not linked yet.
 pub struct Opened {
     plugin: String,
     component: Component,
 }
 
 impl Loaded {
-    /// Whether the component exports `lifecycle`.
     pub fn provides_lifecycle(&self) -> bool {
         self.lifecycle.is_some()
     }
 
-    /// Whether the component exports `interface` (`package/name@version`).
     pub(crate) fn exports(&self, interface: &str) -> bool {
         self.pre
             .component()
@@ -139,17 +129,14 @@ impl Loaded {
             .is_some()
     }
 
-    /// The hosts the plugin was granted, which any file it names is downloaded under.
     pub(crate) fn policy(&self) -> Policy {
         self.reach.policy.clone()
     }
 
-    /// Whether the plugin holds `permission` (an optional one only once granted).
     pub(crate) fn holds(&self, permission: &str) -> bool {
         self.reach.granted.iter().any(|held| held == permission)
     }
 
-    /// Whether the component exports `settings-changed`.
     pub fn provides_settings_changed(&self) -> bool {
         self.settings_changed.is_some()
     }
@@ -160,9 +147,7 @@ impl Loaded {
 }
 
 impl Sandbox {
-    /// `cache_dir` holds compiled components (`meta/plugins/` of the data home);
-    /// `key_file` holds the key that vouches for them and must not be under
-    /// `meta/`, which downloads write to.
+    /// `key_file` must not be under `meta/`, which downloads write to.
     pub fn new(cache_dir: PathBuf, key_file: &Path, limits: Limits) -> Result<Self, SandboxError> {
         let engine = Engine::new(&engine_config(&limits)).map_err(SandboxError::Engine)?;
         let mut linker = Linker::new(&engine);
@@ -202,21 +187,18 @@ impl Sandbox {
         })
     }
 
-    /// Gives plugins the files, grants and front-ends of the host around the sandbox.
     pub fn with_services(mut self, services: Arc<dyn Services>) -> Self {
         self.shared.services = services;
         self
     }
 
-    /// The router the adapters of built-in packages call through.
     pub fn set_calls(&self, calls: Arc<dyn HostCalls>) {
         if self.shared.calls.set(calls).is_err() {
             tracing::warn!("the host calls were already set");
         }
     }
 
-    /// Hestia's own endpoints, which `ipc.connect` refuses at connection time
-    /// whatever a grant or a symlink says.
+    /// `ipc.connect` refuses these at connection time whatever a grant or a symlink says.
     pub fn reserve_endpoints(&self, endpoints: Vec<String>) {
         let own = Reserved {
             endpoints,
@@ -227,27 +209,19 @@ impl Sandbox {
         }
     }
 
-    /// What `app.info` reports as network status to calls that start later.
     pub fn set_online(&self, online: bool) {
         self.online.store(online, Ordering::Relaxed);
     }
 
-    /// In developer mode a denial names the function in the plugin log and a
-    /// trap logs the guest backtrace. The backtrace carries file and line when
-    /// the component has DWARF; the engine keeps it for every component, which
-    /// costs compile-time memory and is bounded by the trap limit.
     pub fn set_developer(&self, on: bool) {
         self.shared.developer.store(on, Ordering::Relaxed);
     }
 
-    /// The developer-mode flag, shared with the registry so the two cannot differ.
     pub(crate) fn developer_flag(&self) -> Arc<AtomicBool> {
         self.shared.developer.clone()
     }
 
-    /// Compiles `wasm` off the async executor, or takes it from the cache.
-    /// The caller passes the bytes it checked, so what runs is what was
-    /// approved.
+    /// The caller passes the bytes it checked, so what runs is what was approved.
     pub async fn open(&self, plugin: &str, wasm: Vec<u8>) -> Result<Opened, SandboxError> {
         let (engine, cache, id) = (self.engine.clone(), self.cache.clone(), plugin.to_owned());
         let component = tokio::task::spawn_blocking(move || cache.component(&engine, &id, &wasm))
@@ -259,11 +233,8 @@ impl Sandbox {
         })
     }
 
-    /// Links `opened`, each denied import to a stub that answers `denied`; a
-    /// denied import the sandbox cannot answer (`grant::deniable`) fails the
-    /// load. An export that is present but malformed fails the load. Calls reach
-    /// only the hosts, programs and endpoints `grant` lists, and the entries
-    /// `entries` holds now, which the registry keeps current.
+    /// A denied import the sandbox cannot answer (`grant::deniable`) fails the load, as does a
+    /// malformed export. Calls reach only what `grant` lists and the `entries` held now.
     pub fn link(
         &self,
         opened: &Opened,
@@ -339,7 +310,6 @@ impl Sandbox {
         })
     }
 
-    /// `open` and `link` with nothing denied.
     pub async fn load(&self, plugin: &str, wasm: Vec<u8>) -> Result<Loaded, SandboxError> {
         self.link(
             &self.open(plugin, wasm).await?,
@@ -349,8 +319,7 @@ impl Sandbox {
         )
     }
 
-    /// Drops the plugin's compiled cache entry and the settings and secrets held
-    /// in memory, so a plugin installed under the same id starts from its disk.
+    /// Drops cached state so a plugin installed under the same id starts from its disk.
     pub fn forget(&self, plugin: &str) {
         self.cache.forget(plugin);
         if let Some(dir) = self.shared.services.state_dir(plugin) {
@@ -358,7 +327,7 @@ impl Sandbox {
         }
     }
 
-    /// Runs the plugin's `lifecycle.init`; a component without one succeeds.
+    /// A component without `lifecycle` succeeds.
     pub async fn init(&self, loaded: &Loaded) -> Result<(), SandboxError> {
         let Some(indices) = &loaded.lifecycle else {
             return Ok(());
@@ -368,7 +337,6 @@ impl Sandbox {
             .await
     }
 
-    /// Stores a setting the user changed, then tells the plugin if it listens.
     /// A plugin that fails the notice keeps the stored value.
     pub async fn change_setting(
         &self,
@@ -396,8 +364,6 @@ impl Sandbox {
         .await
     }
 
-    /// One call into an extension point a built-in's package defines, run
-    /// like any other call; `chain` is the plugins that led to it.
     pub(crate) async fn extend(
         &self,
         loaded: &Loaded,
@@ -416,8 +382,6 @@ impl Sandbox {
             .await
     }
 
-    /// Runs the plugin's `commands.run` for up to the command budget. A person's
-    /// call may ask them to confirm; a call in a job reports its progress.
     pub async fn command(
         &self,
         loaded: &Loaded,
@@ -434,8 +398,7 @@ impl Sandbox {
             .await
     }
 
-    /// Tells the plugin a schedule it declared ticked; a plugin that does not
-    /// listen succeeds.
+    /// A plugin that does not listen succeeds.
     pub async fn tick(&self, loaded: &Loaded, schedule: &str) -> Result<(), SandboxError> {
         let Some(indices) = &loaded.on_schedule else {
             return Ok(());
@@ -459,8 +422,7 @@ impl Sandbox {
         .await
     }
 
-    /// Tells the plugin a job it started ended; a plugin that does not listen
-    /// succeeds.
+    /// A plugin that does not listen succeeds.
     pub async fn job_done(
         &self,
         loaded: &Loaded,
@@ -480,19 +442,15 @@ impl Sandbox {
         .await
     }
 
-    /// Spends one of the plugin's wake-ups: what a schedule tick or a job the
-    /// plugin starts costs. `false` when it has none left.
+    /// `false` when the plugin has no wake-ups left.
     pub fn spend_wakeup(&self, plugin: &str) -> bool {
         self.shared.wakeups.spend(plugin)
     }
 
-    /// Spends one of the plugin's event deliveries, a budget apart from its
-    /// wake-ups; otherwise says how long until one is refilled.
     pub(crate) fn spend_event(&self, plugin: &str) -> Result<(), Duration> {
         self.shared.events.take(plugin)
     }
 
-    /// Stores a secret the user entered for the plugin.
     pub async fn store_secret(
         &self,
         plugin: &str,
@@ -504,8 +462,6 @@ impl Sandbox {
             .map_err(SandboxError::Setting)
     }
 
-    /// One call under the sandbox's bounds: a slot, a fresh store, and `budget`
-    /// of wall clock, paused while the call waits on a person.
     async fn run(
         &self,
         loaded: &Loaded,
@@ -599,8 +555,8 @@ impl Sandbox {
         store
     }
 
-    /// Runs in the same poll that produced the outcome, so a caller dropping the
-    /// call cannot skip the trap count.
+    // Runs in the same poll that produced the outcome, so a caller dropping the call
+    // cannot skip the trap count.
     fn settle(
         &self,
         plugin: &str,
@@ -632,9 +588,7 @@ impl Sandbox {
     }
 }
 
-/// Resolves once `cancelled` has been raised for `grace`; never for a call
-/// that has no flag to watch. The flag is polled because the job's cancel is a
-/// bare atomic shared with every other kind of job.
+// Polled because the job's cancel is a bare atomic shared with every other kind of job.
 async fn dropped_after_cancel(cancelled: Option<Arc<AtomicBool>>, grace: Duration) {
     let Some(cancelled) = cancelled else {
         return std::future::pending().await;

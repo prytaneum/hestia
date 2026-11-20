@@ -1,5 +1,3 @@
-//! Reading an installed package back and linking it against what was approved.
-
 use std::sync::Arc;
 
 use proto::plugin::{Choice, Grant, PluginState};
@@ -50,10 +48,7 @@ impl Plugins {
         }
     }
 
-    /// Reads an installed package and links it if it still derives the digest
-    /// the user approved.
-    /// `live` is the scope the plugin runs with now, when the guest replaces one
-    /// that is running.
+    // `live` is the scope a running guest has now, when this replaces it.
     pub(in crate::registry) async fn load_guest(
         &self,
         id: &str,
@@ -83,8 +78,6 @@ impl Plugins {
         .await
     }
 
-    /// Compiles the very bytes the digest covered, each ungranted import
-    /// linked to the denied stub.
     pub(super) async fn link(
         &self,
         sandbox: &Sandbox,

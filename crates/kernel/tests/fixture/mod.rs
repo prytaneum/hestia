@@ -36,7 +36,6 @@ pub fn wasm(component: PathBuf) -> Vec<u8> {
     std::fs::read(component).expect("read the guest component")
 }
 
-/// A component from `tests/guest/`.
 pub fn guest(name: &str) -> PathBuf {
     static BUILT: OnceLock<PathBuf> = OnceLock::new();
     BUILT
@@ -44,7 +43,6 @@ pub fn guest(name: &str) -> PathBuf {
         .join(format!("{name}.wasm"))
 }
 
-/// A component from `tests/guest-services/`.
 pub fn service_guest(name: &str) -> PathBuf {
     static BUILT: OnceLock<PathBuf> = OnceLock::new();
     BUILT
@@ -52,8 +50,7 @@ pub fn service_guest(name: &str) -> PathBuf {
         .join(format!("{name}.wasm"))
 }
 
-/// Every guest workspace shares one target directory, so their common
-/// dependencies compile once.
+// Every guest workspace shares one target directory, so their common dependencies compile once.
 fn build(workspace: &str) -> PathBuf {
     let target = scratch().join("guest");
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -81,7 +78,6 @@ fn build(workspace: &str) -> PathBuf {
     target.join("wasm32-wasip2/release")
 }
 
-/// Mounts `/data` and keeps settings and secrets beside it, under one home.
 pub struct Files(pub PathBuf);
 
 impl Services for Files {

@@ -1,6 +1,3 @@
-//! Commands, schedules and background work of WASM plugins, against the
-//! `tour` component built from `tests/guest-services/`.
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -16,7 +13,6 @@ use proto::plugin::ArgKind;
 mod fixture;
 use fixture::{guest, scratch, service_guest};
 
-/// A host that lists no provider.
 struct NoProviders;
 
 impl kernel::Providers for NoProviders {
@@ -48,7 +44,6 @@ fn plugins(home: &Path, host: Arc<Host>) -> Plugins {
         .with_developer(true)
 }
 
-/// Mounts `/data` and records what the plugin asked of the host.
 struct Host {
     home: PathBuf,
     seen: Mutex<Vec<String>>,

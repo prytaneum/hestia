@@ -11,10 +11,8 @@ use crate::vetting::{was_refused, Limits, Refusal};
 
 type Sent = Box<dyn Future<Output = Result<(), Error>> + Send>;
 
-/// How `wasi:http` requests leave: through the plugin's own policy, the same
-/// one core requests pass, and not at all while offline. A granted host is
-/// enough; only a download has a body to checksum. The guest follows redirects
-/// itself, so every hop is a new request that the policy sees.
+// A granted host is enough; only a download has a body to checksum. The guest follows
+// redirects itself, so every hop is a new request that the policy sees.
 pub(super) struct Hooks {
     pub plugin: String,
     pub online: bool,

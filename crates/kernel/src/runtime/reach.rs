@@ -3,15 +3,12 @@ use proto::plugin::{Grant, Program, ScopeKind};
 use crate::entries::Entries;
 use crate::vetting::{Hosts, Policy};
 
-/// Where a plugin may go, read from the scopes the user approved: the hosts it
-/// may reach, the invocations it may run and the endpoints it may connect to.
-/// What is not listed here is refused, so the default reaches nothing.
+// What is not listed here is refused, so the default reaches nothing.
 pub(super) struct Reach {
     pub policy: Policy,
     pub programs: Vec<Program>,
     pub endpoints: Vec<String>,
     pub jvm: Vec<(String, Vec<String>)>,
-    /// The permissions the plugin holds, which `permissions.granted` answers from.
     pub granted: Vec<String>,
     pub entries: Entries,
 }

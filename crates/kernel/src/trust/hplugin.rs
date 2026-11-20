@@ -1,7 +1,5 @@
-//! The `.hplugin` package: a zip of exactly `plugin.toml`, `plugin.wasm` and
-//! `plugin.minisig`, the last the author's signature over a statement of what
-//! the other two are. Nothing of the archive is trusted until it is read under
-//! its caps and the signature verifies.
+//! Nothing of the archive is trusted until it is read under its caps and the signature
+//! verifies.
 
 use std::collections::HashSet;
 use std::io::{Cursor, Read, Write};
@@ -19,8 +17,6 @@ const SIGNATURE_MAX: u64 = 4 << 10;
 const SYMLINK: u32 = 0o120000;
 const FILE_TYPE: u32 = 0o170000;
 
-/// The most a downloaded archive may be: the component and some headroom for
-/// the other entries.
 pub(crate) const ARCHIVE_MAX: u64 = COMPONENT_MAX + (1 << 20);
 
 pub struct Hplugin {
@@ -33,8 +29,8 @@ fn refused(reason: impl Into<String>) -> TrustError {
     TrustError::Archive(reason.into())
 }
 
-/// What the author signs. The id and version are the manifest's, so a
-/// signature cannot be moved to another plugin or release.
+/// The id and version are the manifest's, so a signature cannot be moved to another plugin or
+/// release.
 pub fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8]) -> Vec<u8> {
     format!(
         "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n",
@@ -57,8 +53,7 @@ fn read_entry(entry: impl Read, name: &str, max: u64) -> Result<Vec<u8>, TrustEr
 }
 
 impl Hplugin {
-    /// The archive of `manifest`, `wasm` and the author's `signature`: exactly
-    /// the three entries [`Hplugin::read`] accepts.
+    /// Exactly the three entries [`Hplugin::read`] accepts.
     pub fn pack(manifest: &[u8], wasm: &[u8], signature: &str) -> Result<Vec<u8>, TrustError> {
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
@@ -123,7 +118,6 @@ impl Hplugin {
         }
     }
 
-    /// Whether `author` signed this manifest and component as `id` at `version`.
     pub fn verify(&self, author: &Signer, id: &str, version: &str) -> Result<(), TrustError> {
         let statement = statement(id, version, &self.manifest, &self.wasm);
         author

@@ -29,7 +29,6 @@ fn server(id: &str) -> Vec<EntryTarget> {
     vec![EntryTarget::new(EntryKind::Server, id)]
 }
 
-/// Acts on the entry it names.
 pub struct Open;
 impl Contract for Open {
     const CHANNEL: &'static str = "probe.open";
@@ -47,7 +46,6 @@ impl EntryAccess for Open {
     }
 }
 
-/// Makes the entry it names.
 pub struct Create;
 impl Contract for Create {
     const CHANNEL: &'static str = "probe.create";
@@ -65,7 +63,6 @@ impl EntryAccess for Create {
     }
 }
 
-/// A job that makes the entry it names, known when it is done.
 pub struct Build;
 impl Contract for Build {
     const CHANNEL: &'static str = "probe.build";
@@ -92,7 +89,6 @@ impl JobAccess for Build {
     }
 }
 
-/// A typed call.
 pub struct Echo;
 impl Contract for Echo {
     const CHANNEL: &'static str = "probe.echo";
@@ -101,7 +97,6 @@ impl Contract for Echo {
     type Result = Echoed;
 }
 
-/// A job: answers the shouted text when it is done.
 pub struct Shout;
 impl Contract for Shout {
     const CHANNEL: &'static str = "probe.shout";

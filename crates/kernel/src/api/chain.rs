@@ -1,7 +1,7 @@
 const MAX_DEPTH: usize = 8;
 
-/// The plugins a call has passed through. A plugin cannot appear twice and the
-/// chain is at most [`MAX_DEPTH`] long, so extension points cannot loop.
+/// A plugin cannot appear twice and the chain is at most [`MAX_DEPTH`] long, so extension
+/// points cannot loop.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Chain(Vec<String>);
 
@@ -30,7 +30,6 @@ impl Chain {
         &self.0
     }
 
-    /// The plugin making the call: the last one entered.
     pub fn caller(&self) -> Option<&str> {
         self.0.last().map(String::as_str)
     }

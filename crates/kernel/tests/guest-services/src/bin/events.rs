@@ -1,8 +1,3 @@
-//! Hears `entry-opened` by noting the entry in `/data/heard` and `echoed` by
-//! noting the text in `/data/heard-echoed`, and customises
-//! `before-echo`: text ending in `!` is vetoed, `fail` errors, `trap` traps,
-//! anything else gets a `!`.
-
 #![no_main]
 
 ::hestia::wit_bindgen::generate!({

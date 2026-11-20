@@ -1,6 +1,3 @@
-//! Installed packages on disk: `<data_home>/plugins/<id>/` holds `plugin.toml`,
-//! `plugin.wasm` and the record of what the user approved and where it came from.
-
 use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -21,7 +18,6 @@ const COMPONENT: &str = "plugin.wasm";
 const STAGING: &str = ".staging";
 const PREVIOUS: &str = ".previous";
 
-/// A package read from a directory; nothing of it has run or been compiled.
 pub(crate) struct Package {
     pub manifest: Manifest,
     pub manifest_bytes: Vec<u8>,
@@ -50,10 +46,8 @@ impl Package {
     }
 }
 
-/// Refuses a link, so a package cannot point Hestia at another file of the
-/// user's, and anything but a regular file, whose length says nothing about
-/// what reading it returns. The check is made on the opened handle, so a swap
-/// between the check and the read cannot redirect it.
+// Refuses links, so a package cannot point Hestia at another file of the user's, and
+// non-regular files. The check is on the opened handle, so a swap cannot redirect the read.
 fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>, PackageError> {
     let file = path.display().to_string();
     let unreadable = |error: std::io::Error| PackageError::Unreadable {
@@ -74,9 +68,7 @@ fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>, PackageError> {
     Ok(bytes)
 }
 
-/// Where an installed package came from. A repository install keeps the key of
-/// the repository that vouched for it, and the key of the author who signed
-/// it, which every update must be signed by too.
+// A repository install keeps the author key, which every update must be signed by too.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Source {
@@ -90,7 +82,6 @@ pub(crate) enum Source {
 }
 
 impl Source {
-    /// The repository and author key an approval covers; none for a dev install.
     pub fn signer(&self) -> Option<(&str, &str)> {
         match self {
             Source::Dev => None,
@@ -100,8 +91,6 @@ impl Source {
         }
     }
 
-    /// Whether `repository`, as it is pinned now, is the one that vouched for
-    /// this install: the same id under the same key.
     pub fn vouched_by(&self, repository: &Repository) -> bool {
         matches!(self, Source::Repository { repository: id, repository_key, .. }
             if *id == repository.id && same_key(repository_key, &repository.key))
@@ -115,9 +104,6 @@ impl Source {
     }
 }
 
-/// What the user approved: the digest, the grant it covered (what an update is
-/// compared with), what they chose within it (optional permissions, entries),
-/// where the package came from, and why it was revoked, if so.
 #[derive(Serialize, Deserialize, Default, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Approval {
@@ -132,9 +118,8 @@ impl Document for Approval {
     const NAME: &'static str = "approval.json";
 }
 
-/// `amending` serialises every rewrite of a record and the swap and removal of
-/// a plugin's directory, so an amend never lands in a directory being replaced
-/// and two amends never lose one another's field.
+// `amending` serialises every record rewrite and every swap and removal of a plugin's
+// directory, so an amend never lands in a directory being replaced.
 #[derive(Clone)]
 pub(crate) struct Store {
     root: PathBuf,
@@ -142,10 +127,8 @@ pub(crate) struct Store {
     amending: Arc<Mutex<()>>,
 }
 
-/// The plugins a plan is installing for `plugin`, kept until the plan finishes
-/// so a crash leaves them to be undone at the next start. `digest` is what
-/// `plugin` is stored under once it is installed or updated: a record that
-/// carries it says the plan finished.
+// Kept until the plan finishes so a crash leaves it to be undone at the next start. A
+// plugin stored under `digest` means the plan finished.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Pending {
@@ -158,7 +141,6 @@ impl Document for Pending {
     const NAME: &'static str = "pending.json";
 }
 
-/// `<data_home>/sandbox`, which holds one directory per plugin: its `/data`.
 pub fn sandbox_root(data_home: &Path) -> PathBuf {
     data_home.join("sandbox")
 }
@@ -176,8 +158,6 @@ impl Store {
         self.root.join(id)
     }
 
-    /// Records the plugins a plan is about to install for `plugin`, which is
-    /// stored under `digest` once the plan is done.
     pub fn begin(
         &self,
         plugin: &str,
@@ -192,8 +172,6 @@ impl Store {
         schema::save_private(&self.root.join(Pending::NAME), &pending).map_err(PluginError::Save)
     }
 
-    /// Clears the record of a plan that finished or was undone. The record
-    /// stays only if it cannot be deleted, which the log says.
     pub fn finish(&self) {
         match common::fsys::remove_file(self.root.join(Pending::NAME)) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
@@ -203,10 +181,6 @@ impl Store {
         }
     }
 
-    /// Settles a plan that was never cleared. If its plugin is stored under the
-    /// recorded digest the plan finished and only the record goes; otherwise
-    /// what it brought is discarded, and the record stays while any of that
-    /// fails so the next start retries.
     pub fn recover(&self) {
         let Some(plan) = schema::load::<Pending>(&self.root.join(Pending::NAME)) else {
             return;
@@ -234,8 +208,6 @@ impl Store {
         self.finish();
     }
 
-    /// [`Store::remove`], and the plugin's `/data` with it: for a plugin an
-    /// install brought that the user never ran as theirs.
     pub fn discard(&self, id: &str) -> Result<(), PluginError> {
         self.remove(id)?;
         match common::fsys::remove_dir_all(self.data.join(id)) {
@@ -246,9 +218,6 @@ impl Store {
         }
     }
 
-    /// The installed ids. Staging left by an install that never finished is
-    /// deleted on the way, and an update that never finished is undone: its
-    /// `.previous` returns, whether or not the new version was moved in.
     pub fn ids(&self) -> Vec<String> {
         let names: Vec<String> = std::fs::read_dir(&self.root)
             .into_iter()
@@ -291,17 +260,14 @@ impl Store {
         schema::load::<Approval>(&self.dir(id).join(Approval::NAME))
     }
 
-    /// Staged beside the final directory and renamed into place, so a crash
-    /// leaves no half-installed plugin. The caller serialises installs.
+    // The caller serialises installs.
     pub fn save(&self, package: &Package, record: &Approval) -> Result<(), PluginError> {
         let staging = self.stage(package, record)?;
         common::fsys::rename(&staging, self.dir(&package.manifest.id))
             .map_err(|e| PluginError::io(IoOp::Move, e))
     }
 
-    /// Puts `package` in place of the installed version, which waits beside it
-    /// until [`Store::commit`] or [`Store::rollback`]. `record` is built once
-    /// nothing else can amend, so it carries the latest of what an amend wrote.
+    // `record` is built once nothing else can amend, so it carries the latest amend.
     pub fn swap(
         &self,
         package: &Package,
@@ -320,9 +286,8 @@ impl Store {
         })
     }
 
-    /// Deletes what a [`Store::swap`] set aside. Its name changes first, in one
-    /// rename, to one a start-up scan deletes rather than restores: a crash
-    /// halfway through the delete must not bring back a partial old version.
+    // Renamed first to a name the start-up scan deletes rather than restores: a crash
+    // halfway through the delete must not bring back a partial old version.
     pub fn commit(&self, id: &str) {
         let previous = self.root.join(format!("{id}{PREVIOUS}"));
         if !previous.exists() {
@@ -339,7 +304,6 @@ impl Store {
         }
     }
 
-    /// Brings back the version a [`Store::swap`] set aside.
     pub fn rollback(&self, id: &str) -> Result<(), PluginError> {
         let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
         let previous = self.root.join(format!("{id}{PREVIOUS}"));
@@ -347,8 +311,6 @@ impl Store {
         common::fsys::rename(&previous, self.dir(id)).map_err(|e| PluginError::io(IoOp::Move, e))
     }
 
-    /// Rewrites the record in place; the digest and the package are untouched.
-    /// A plugin that is not installed has no record to rewrite.
     pub fn amend(&self, id: &str, change: impl FnOnce(&mut Approval)) -> Result<(), PluginError> {
         let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
         let mut record = self
@@ -373,10 +335,6 @@ impl Store {
         Ok(staging)
     }
 
-    /// Copies what else the installed version's directory holds (the plugin's
-    /// settings, secrets and schedule runs, which the store does not name) into
-    /// `staging`, permissions kept, so an update neither loses it nor leaves a
-    /// rollback without it.
     fn carry_state(&self, id: &str, staging: &Path) -> Result<(), PluginError> {
         let Ok(entries) = std::fs::read_dir(self.dir(id)) else {
             return Ok(());
@@ -396,8 +354,6 @@ impl Store {
         Ok(())
     }
 
-    /// Deletes the plugin and any version an update set aside, which would
-    /// otherwise return at the next start.
     pub fn remove(&self, id: &str) -> Result<(), PluginError> {
         let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
         self.commit(id);

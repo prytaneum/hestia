@@ -1,6 +1,3 @@
-//! The version gates: the API a package was built against, and the interfaces
-//! it uses that are not part of the stable baseline.
-
 use proto::warning::WarningInfo;
 use semver::Version;
 
@@ -13,9 +10,8 @@ fn release(version: &Version) -> (u64, u64, u64) {
     (version.major, version.minor, version.patch)
 }
 
-/// A plugin runs on a host at its version or a later release of the same line,
-/// as wasmtime's linker matches: `0.y` is a line of its own until 1.0, `0.0.z`
-/// is exact, a pre-release never matches and build metadata is ignored.
+// Matches as wasmtime's linker does: `0.y` is a line of its own until 1.0, `0.0.z` is exact,
+// a pre-release never matches and build metadata is ignored.
 fn provided(wanted: &Version, host: &Version) -> bool {
     if !wanted.pre.is_empty() {
         return false;
@@ -35,11 +31,9 @@ fn refused(what: &str, asked: &Version, host: &Version) -> GrantError {
     }
 }
 
-/// Refuses a package built against an API this host does not provide, one
-/// whose `api` is not the version it imports, one that uses an `@unstable`
-/// interface without being a dev install, or one that uses an interface from
-/// after the version it names. What it uses that is deprecated comes back as
-/// warnings. A package without `api` is held to the versions its imports name.
+/// Refuses an `@unstable` interface unless `dev`, and one from after the version `api` names.
+/// What is deprecated comes back as warnings. A package without `api` is held to the versions
+/// its imports name.
 pub fn check_versions(
     table: &Table,
     manifest: &Manifest,

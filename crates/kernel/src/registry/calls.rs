@@ -1,6 +1,3 @@
-//! What the host asks an enabled WASM plugin to do after it started: run a
-//! command, tick a schedule, hear that a job it started ended.
-
 use std::sync::Arc;
 
 use proto::plugin::PluginState;
@@ -13,17 +10,13 @@ use crate::error::PluginError;
 use crate::runtime::{Invocation, JobOutcome, Loaded, SandboxError};
 
 impl Plugins {
-    /// Whether `id` is an enabled plugin that declares `command` and `args`
-    /// fit it, so a job is only started for a call that can run.
     pub fn check_command(&self, id: &str, command: &str, args: &str) -> Result<(), PluginError> {
         self.ready(id, command)
             .and_then(|(_, _, decl)| decl.check(args).map_err(PluginError::Arguments))
     }
 
-    /// Runs the command for up to its budget. While it runs the plugin cannot
-    /// be disabled or removed; one that is stopped anyway (developer mode off,
-    /// its trap limit, the daemon stopping) ends the call. A failure that is the
-    /// plugin's last allowed trap disables it.
+    /// While it runs the plugin cannot be disabled or removed; one stopped anyway (developer
+    /// mode off, trap limit, daemon stopping) ends the call.
     pub async fn run_command(
         &self,
         id: &str,
@@ -48,8 +41,6 @@ impl Plugins {
         self.settled(&guest.id, outcome)
     }
 
-    /// Fills the test built-in's extension point through the enabled plugin
-    /// `id`, as the router would call it.
     #[cfg(feature = "probe")]
     pub async fn fill(&self, id: &str, text: &str) -> Result<Option<String>, PluginError> {
         let (guest, loaded) = self
@@ -64,13 +55,11 @@ impl Plugins {
             })
     }
 
-    /// Ends every running command, for a daemon that is stopping.
     pub fn stop_commands(&self) {
         self.running.halt_all();
     }
 
-    /// Tells the plugin a job it started ended. Never fails the caller: the
-    /// job is over whatever the plugin makes of it.
+    /// Never fails the caller: the job is over whatever the plugin makes of it.
     pub async fn job_done(&self, id: &str, job: &str, outcome: &JobOutcome) {
         let Some((guest, loaded)) = self.running(id) else {
             return;
@@ -82,10 +71,8 @@ impl Plugins {
         }
     }
 
-    /// Ticks every schedule of an enabled plugin that has come due at `now`
-    /// (unix seconds). Plugins tick side by side, a plugin's own schedules one
-    /// after another; a tick that finds the plugin out of wake-ups, disabled or
-    /// stopped meanwhile is skipped.
+    /// `now` is unix seconds. A tick that finds the plugin out of wake-ups, disabled or stopped
+    /// meanwhile is skipped.
     pub async fn run_due(self: &Arc<Self>, now: u64) {
         let mut ticking = JoinSet::new();
         for guest in self.listening() {
@@ -178,8 +165,7 @@ impl Plugins {
         Ok((guest.clone(), loaded, decl))
     }
 
-    /// A call that reached the trap limit leaves the plugin disabled, as an
-    /// `init` that does, and ends the commands it still has running.
+    // A call that reached the trap limit leaves the plugin disabled and ends its commands.
     pub(super) fn settled(
         &self,
         id: &str,
@@ -188,8 +174,6 @@ impl Plugins {
         outcome.map_err(|source| self.failed(id, source))
     }
 
-    /// What a call of plugin `id` that failed with `source` comes to, after its
-    /// consequences: the trap limit disables the plugin.
     pub(super) fn failed(&self, id: &str, source: SandboxError) -> PluginError {
         if matches!(source, SandboxError::TrapLimit(_)) {
             {

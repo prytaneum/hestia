@@ -1,13 +1,13 @@
-//! What a plugin id may be. It names directories on every platform, so it is
-//! held to the narrowest form that is safe everywhere.
+//! An id names directories on every platform, so it is held to the narrowest form that is
+//! safe everywhere.
 
 const MAX_BYTES: usize = 64;
 
-/// Device names Windows reserves in any directory, with or without an extension.
+// Windows reserves these in any directory, with or without an extension.
 const RESERVED: [&str; 4] = ["con", "nul", "aux", "prn"];
 
-/// Lowercase ASCII letters, digits and `-`, starting with a letter or digit, at
-/// most 64 bytes, and not a name Windows reserves (`con`, `com1`, `lpt9`, ...).
+/// Lowercase ASCII letters, digits and `-`, starting with a letter or digit, at most 64 bytes,
+/// and not a name Windows reserves (`con`, `com1`, `lpt9`, ...).
 pub fn is_valid(id: &str) -> bool {
     let shape = (1..=MAX_BYTES).contains(&id.len())
         && id

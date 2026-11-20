@@ -1,5 +1,3 @@
-//! Deriving a grant from what a component imports, exports and its manifest.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use proto::plugin::{Dependency, Grant, GrantedPermission, PermissionScope, Program, ScopeKind};
@@ -12,24 +10,18 @@ use crate::commands::ScheduleDecl;
 use crate::manifest::{Manifest, Scopes};
 use crate::shape::Shape;
 
-/// The scope the manifest writes; the entries scope is the user's.
 fn manifest_scope(permission: &Permission) -> Option<ScopeKind> {
     permission.scope.filter(|kind| *kind != ScopeKind::Entries)
 }
 
-/// A permission is needed by importing or exporting an interface that `table`
-/// maps to it (a topic's export needs its read permission). A `hestia:` package
-/// other than the kernel's, imported or exported, is a requirement on the
-/// built-in providing it. Pure: a program's digest is left empty, for [`pin`] to fill.
-/// A program or endpoint written for another platform is left out, as the
-/// sandbox does not grant it here.
+/// Pure: a program's digest is left empty, for [`pin`] to fill. A program or endpoint written
+/// for another platform is left out, as the sandbox does not grant it here.
 pub fn derive(table: &Table, manifest: &Manifest, shape: &Shape) -> Result<Grant, GrantError> {
     derive_for(table, manifest, shape, Platforms::Here)
 }
 
-/// [`derive`] with the programs and endpoints of every platform, the same on
-/// every machine: what a review of the plugin's reach needs. An entry that is
-/// not valid for the platform it is written for is refused.
+/// The same on every machine, for reviewing a plugin's reach. An entry not valid for the
+/// platform it is written for is refused.
 pub fn derive_everywhere(
     table: &Table,
     manifest: &Manifest,
@@ -253,7 +245,6 @@ fn scope_of(
     Ok(scope)
 }
 
-/// One manifest can list both forms.
 fn endpoint_here(entry: &str) -> Result<bool, GrantError> {
     let unix = entry.starts_with('/');
     let pipe = endpoint::pipe_name(entry);

@@ -21,11 +21,8 @@ fn denied() -> PluginError {
 
 const FORBIDDEN: [char; 8] = ['<', '>', ':', '"', '\\', '|', '?', '*'];
 
-/// `path` as a place under `/data`: relative, no `..`, and every name valid on
-/// every platform the daemon runs on, so a plugin behaves the same everywhere.
-/// Links the plugin plants inside `/data` are never followed out of it: every
-/// step runs through a [`Dir`] handle on `/data`, which refuses a link that
-/// leaves it.
+// Links the plugin plants inside `/data` are never followed out of it: every step runs
+// through a `Dir` handle on `/data`, which refuses a link that leaves it.
 fn relative(path: &str) -> Result<PathBuf, PluginError> {
     let invalid = || PluginError::Invalid("path".into());
     if path.is_empty() || path.len() > PATH_BYTES || path.starts_with('/') {
@@ -44,8 +41,7 @@ fn relative(path: &str) -> Result<PathBuf, PluginError> {
     }
 }
 
-/// A name Windows would also accept: no reserved characters, no device name
-/// (with or without an extension), no trailing dot or space, which it drops.
+// Windows drops a trailing dot or space and reserves device names, with or without an extension.
 fn portable(name: &str) -> bool {
     !name
         .chars()
@@ -79,8 +75,6 @@ fn device(name: &str) -> bool {
     })
 }
 
-/// The staged file of a download. Unless it is committed, dropping it unlinks
-/// the staging file, however the download ended.
 pub(super) struct Staged {
     dir: Dir,
     part: PathBuf,
@@ -89,8 +83,7 @@ pub(super) struct Staged {
 }
 
 impl Staged {
-    /// Creates the parent directories of `target` and a fresh staging file
-    /// beside it, all inside `data`. Blocking.
+    // Blocking.
     pub(super) fn create(
         data: &Path,
         target: PathBuf,
@@ -129,8 +122,7 @@ impl Staged {
         Ok((staged, file.into_std()))
     }
 
-    /// How many more bytes `/data` may take before `quota`,
-    /// counting what the target now holds as freed. Blocking.
+    // Blocking.
     fn headroom(&self, quota: u64) -> std::io::Result<u64> {
         let replaced = self.dir.symlink_metadata(&self.target).map_or(0, |found| {
             if found.is_file() {
@@ -143,7 +135,7 @@ impl Staged {
         Ok(quota.saturating_sub(held))
     }
 
-    /// Renames the staging file into place. Blocking.
+    // Blocking.
     pub(super) fn commit(mut self) -> std::io::Result<()> {
         common::fsys::retry(|| self.dir.rename(&self.part, &self.dir, &self.target))?;
         self.committed = true;
@@ -159,14 +151,12 @@ impl Drop for Staged {
     }
 }
 
-/// cap-std refuses a path that leaves the directory with a bare
-/// `PermissionDenied`; an operating-system refusal always carries its code.
+// cap-std refuses a path that leaves the directory with a bare `PermissionDenied`; an
+// operating-system refusal always carries its code.
 fn is_escape(error: &std::io::Error) -> bool {
     error.kind() == std::io::ErrorKind::PermissionDenied && error.raw_os_error().is_none()
 }
 
-/// What one download has written, counted against the plugin's `/data` quota
-/// together with its other downloads in flight until it ends.
 struct Reservation {
     downloading: Downloading,
     plugin: String,
@@ -292,8 +282,7 @@ impl download::Host for State {
     }
 }
 
-/// Streams the body to `<target>.part` and renames it into place once the size
-/// and checksum hold, so a refused or failed body leaves nothing at `target`.
+// A refused or failed body leaves nothing at `target`.
 async fn write(
     mut response: reqwest::Response,
     data: PathBuf,

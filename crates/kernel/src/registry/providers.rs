@@ -1,9 +1,3 @@
-//! The plugins that fill the launcher's flavor and Java rosters. The registry
-//! tells a host-side [`Providers`] when an enabled plugin offers one and when it
-//! no longer does, and each [`Provider`] it hands over calls back through the
-//! registry, so a call that reaches the trap limit disables the plugin as any
-//! other call does.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
@@ -23,7 +17,6 @@ use crate::error::PluginError;
 use crate::runtime::{Loaded, Sandbox, SandboxError};
 use crate::vetting::Policy;
 
-/// What an enabled plugin offers, found when it started.
 #[derive(Default, Clone)]
 pub(crate) struct Offers {
     flavors: Vec<FlavorDecl>,
@@ -36,22 +29,19 @@ impl Offers {
     }
 }
 
-/// Where the host registers what plugins offer. Called with the registry's
-/// plugin list unlocked, so an implementation may call back into the registry
-/// only through a [`Provider`].
+/// Called with the registry's plugin list unlocked, so an implementation may call back into
+/// the registry only through a [`Provider`].
 pub trait Providers: Send + Sync {
-    /// `plugin` is enabled and offers `flavors`, replacing any it offered before.
+    /// Replaces any flavors the plugin offered before.
     fn flavors(&self, provider: Provider, flavors: Vec<FlavorDecl>);
 
-    /// `plugin` is enabled and offers a Java distribution named `id`.
     fn java(&self, provider: Provider, id: String);
 
-    /// `plugin` no longer offers anything: it was disabled, replaced or removed.
+    /// The plugin was disabled, replaced or removed.
     fn withdrawn(&self, plugin: &str);
 }
 
-/// One enabled plugin's provider exports. Every download the plugin names is
-/// the host's to make, under [`Provider::policy`].
+/// Every download the plugin names is the host's to make, under [`Provider::policy`].
 #[derive(Clone)]
 pub struct Provider {
     plugins: Weak<Plugins>,
@@ -60,13 +50,11 @@ pub struct Provider {
 }
 
 impl Provider {
-    /// The id of the plugin this provider calls.
     pub fn plugin(&self) -> &str {
         &self.plugin
     }
 
-    /// The hosts the user granted the plugin: where any file it names may come
-    /// from, and whether it may come without a checksum.
+    /// The hosts the user granted; any file the plugin names must come from them.
     pub fn policy(&self) -> Arc<Policy> {
         self.policy.clone()
     }
@@ -85,7 +73,6 @@ impl Provider {
             .ok_or_else(|| PluginError::NotEnabled(self.plugin.clone()))
     }
 
-    /// The game versions `flavor` (the plugin's own id for it) offers.
     pub async fn versions(&self, flavor: &str) -> Result<Vec<GameVersion>, PluginError> {
         match self.flavored(FlavorOp::Versions(flavor)).await? {
             Flavored::Versions(versions) => Ok(versions),
@@ -93,7 +80,6 @@ impl Provider {
         }
     }
 
-    /// The loader versions `flavor` offers for the game version `game`.
     pub async fn loader_versions(
         &self,
         flavor: &str,
@@ -108,7 +94,6 @@ impl Provider {
         }
     }
 
-    /// The profile a server of `flavor` at `version` runs from.
     pub async fn resolve_server(
         &self,
         flavor: &str,
@@ -124,7 +109,6 @@ impl Provider {
         }
     }
 
-    /// The profile an instance of `flavor` at `version` launches from.
     pub async fn resolve_client(
         &self,
         flavor: &str,
@@ -140,7 +124,6 @@ impl Provider {
         }
     }
 
-    /// The files the host fetches to build what the profile names as `built`.
     pub async fn install_plan(
         &self,
         flavor: &str,
@@ -164,7 +147,6 @@ impl Provider {
         }
     }
 
-    /// The Java majors the distribution publishes.
     pub async fn java_releases(&self) -> Result<Vec<JavaRelease>, PluginError> {
         match self.javaed(JavaOp::Releases).await? {
             Javaed::Releases(releases) => Ok(releases),
@@ -172,7 +154,6 @@ impl Provider {
         }
     }
 
-    /// The build of Java `major` for `os` and `arch`.
     pub async fn java_resolve(
         &self,
         major: i32,
@@ -193,7 +174,6 @@ fn mismatch(plugin: &str) -> PluginError {
     }
 }
 
-/// The host-side observer and what it was last told.
 pub(super) struct Hosted {
     observer: Arc<dyn Providers>,
     plugins: Weak<Plugins>,
@@ -201,8 +181,6 @@ pub(super) struct Hosted {
 }
 
 impl Plugins {
-    /// Registers what enabled plugins offer with `providers`, now and each time
-    /// a change to the plugins alters it. Once.
     pub fn provide(self: &Arc<Self>, providers: Arc<dyn Providers>) {
         let hosted = Hosted {
             observer: providers,
@@ -215,9 +193,7 @@ impl Plugins {
         self.sync_providers();
     }
 
-    /// Tells the observer what changed since it last heard: a plugin that left,
-    /// or one that joined or was replaced. Runs when a change ends, so it
-    /// never sees a plugin half started.
+    // Runs when a change ends, so it never sees a plugin half started.
     pub(super) fn sync_providers(&self) {
         let Some(hosted) = self.hosted.get() else {
             return;
@@ -273,9 +249,6 @@ impl Plugins {
         }
     }
 
-    /// What `guest` offers, asked once its `init` has run. A plugin that cannot
-    /// say offers nothing; one that reaches its trap limit answering does not
-    /// start.
     pub(super) async fn describe(
         &self,
         sandbox: &Sandbox,
@@ -305,8 +278,6 @@ impl Plugins {
         Ok(())
     }
 
-    /// Asks a relinked guest again what it offers, since the permissions that
-    /// let it answer changed. The end of the change tells the observer.
     pub(super) async fn redescribe(&self, guest: &Guest) {
         if let (Some(_), Some(loaded), Ok(sandbox)) = (
             self.running(&guest.id),
@@ -319,9 +290,7 @@ impl Plugins {
         }
     }
 
-    /// Starts a call into plugin `id`'s provider exports. Every such call
-    /// counts as running, so the plugin cannot be disabled under it and a stop
-    /// ends it. Calls on one plugin may overlap.
+    // Counts as running, so the plugin cannot be disabled under the call.
     fn begin(&self, id: &str) -> Result<(Loaded, Entry), PluginError> {
         let entry = self.running.enter(id);
         let (_, loaded) = self

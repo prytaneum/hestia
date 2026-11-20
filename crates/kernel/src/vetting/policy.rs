@@ -8,40 +8,32 @@ use super::{client, Hosts, Refusal};
 
 const MAX_REDIRECTS: usize = 5;
 
-/// What one request may cost: the time until its body is read, and the bytes of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
-    /// The whole exchange; `None` leaves only the stall timeout, which ends a
-    /// connection that sends nothing for 30 s.
+    /// `None` leaves only the stall timeout, which ends a connection that sends nothing for 30 s.
     pub time: Option<Duration>,
-    /// The body, declared or streamed.
+    /// Counted whether declared or streamed.
     pub bytes: u64,
 }
 
 impl Limits {
-    /// A plugin's request, and a core API or metadata call.
     pub const REQUEST: Limits = Limits {
         time: Some(Duration::from_secs(30)),
         bytes: 32 * 1024 * 1024,
     };
-    /// A core file download: a Java runtime or a game jar on a slow line is not
-    /// a failure, so only the stall timeout and the size cap apply.
+    /// A slow line is not a failure, so only the stall timeout and the size cap apply.
     pub const DOWNLOAD: Limits = Limits {
         time: None,
         bytes: 2 * 1024 * 1024 * 1024,
     };
 }
 
-/// A request refused by the policy, or one that failed while being sent or read.
 #[derive(Debug)]
 pub enum Failure<E> {
-    /// The policy refused the URL, a redirect or the body.
     Refused(Refusal),
-    /// The caller's sender, or the body stream, failed.
     Send(E),
 }
 
-/// The hosts one caller may reach, and the checks every request it makes passes.
 #[derive(Debug, Clone)]
 pub struct Policy {
     hosts: Hosts,
@@ -52,8 +44,8 @@ impl Policy {
         Policy { hosts }
     }
 
-    /// Whether a request to `url` may be made. `unhashed` is true when nothing
-    /// verifies the body, which then has to come from a host declared for that.
+    /// `unhashed` means nothing verifies the body, which then must come from a host declared
+    /// for that.
     pub fn vet(&self, url: &Url, unhashed: bool) -> Result<(), Refusal> {
         if !url.username().is_empty() || url.password().is_some() {
             return Err(Refusal::Credentials);
@@ -77,9 +69,8 @@ impl Policy {
         Ok(())
     }
 
-    /// A request to an API host, which has no checksum to offer: the host must
-    /// be declared as serving unhashed files. Redirects are not followed; a 3xx
-    /// answer reaches the caller as it is. Read its body with [`read`].
+    /// The host must be declared as serving unhashed files. Redirects are not followed; a 3xx
+    /// answer reaches the caller as it is.
     pub fn request(
         &self,
         method: Method,
@@ -89,8 +80,7 @@ impl Policy {
         self.vetted_request(method, url, limits, true)
     }
 
-    /// [`Policy::request`] for a caller whose hosts are all granted by the
-    /// user, such as a plugin: the host must be one of them, and nothing more.
+    /// For a caller whose hosts are all user-granted: the host must be one of them.
     pub fn granted_request(
         &self,
         method: Method,
@@ -121,10 +111,8 @@ impl Policy {
         }
     }
 
-    /// Fetches `url`, following redirects only to targets the policy allows;
-    /// `unhashed` is held on every hop. `send` makes each hop's request, so a
-    /// caller adds its retries and bookkeeping. The body is the caller's to read
-    /// under `limits.bytes`, through [`read`] or its own stream.
+    /// Follows redirects only to targets the policy allows; `unhashed` is held on every hop.
+    /// The body is the caller's to read under `limits.bytes`, through [`read`].
     pub async fn get<S, F, E>(
         &self,
         url: &str,
@@ -160,7 +148,7 @@ impl Policy {
     }
 }
 
-/// The body of `response`, refused when it declares or streams past `limits.bytes`.
+/// Refused when the body declares or streams past `limits.bytes`.
 pub async fn read(
     mut response: Response,
     limits: Limits,

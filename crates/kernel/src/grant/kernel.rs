@@ -2,13 +2,11 @@ use proto::plugin::{ScopeKind, Tier};
 
 use crate::grant::{Permission, Table, KERNEL_PACKAGE};
 
-/// The version of `crates/sdk/wit/kernel`; the WIT snapshot test keeps the two equal.
+// The WIT snapshot test keeps this equal to the version of `crates/sdk/wit/kernel`.
 const KERNEL_VERSION: &str = "0.1.0";
 
-/// `hestia:kernel` and the `wasi:http` that rides on `network:connect`.
-/// Beyond `secrets` and the network, programs and local endpoints, nothing
-/// asks: the rest stays inside the plugin's own call, files and dialogs
-/// Hestia draws.
+// Beyond `secrets`, the network, programs and local endpoints, nothing asks: the rest stays
+// inside the plugin's own call, files and dialogs Hestia draws.
 pub fn table() -> Table {
     Table::new(
         vec![

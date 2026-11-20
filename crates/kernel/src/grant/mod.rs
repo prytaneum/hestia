@@ -1,6 +1,3 @@
-//! What a component asks for, read from its imports and exports, and the
-//! digest the user's approval is bound to.
-
 mod approval;
 mod derivation;
 mod endpoint;
@@ -33,8 +30,6 @@ pub(crate) use plan::plan_digest;
 pub use table::{Gate, Permission, Stability, Table};
 pub use versions::check_versions;
 
-/// `hestia:kernel` and the platform packages the host provides, which a plugin
-/// may import with no built-in behind them.
 pub(crate) fn kernel_table() -> Table {
     let mut table = kernel::table();
     table
@@ -108,16 +103,14 @@ pub enum GrantError {
     },
 }
 
-/// The WIT package of the kernel's own interfaces.
 pub const KERNEL_PACKAGE: &str = "hestia:kernel";
 
 pub(crate) fn unversioned(name: &str) -> &str {
     name.split_once('@').map_or(name, |(base, _)| base)
 }
 
-/// Whether the sandbox can answer `denied` for the interface when its
-/// permission is withheld: `wasi:` interfaces and `ipc`, which holds resources,
-/// cannot, so a plugin importing one without the permission does not load.
+// `wasi:` interfaces and `ipc`, which holds resources, cannot be stubbed, so a plugin
+// importing one without the permission does not load.
 pub(crate) fn deniable(import: &str) -> bool {
     let interface = unversioned(import);
     !interface.starts_with("wasi:") && interface != "hestia:kernel/ipc"
@@ -126,7 +119,6 @@ pub(crate) fn deniable(import: &str) -> bool {
 /// Interface name to the permission whose absence replaces it with a stub.
 pub type Denials = std::collections::HashMap<String, String>;
 
-/// Each import that needs a permission the grant lacks, to that permission.
 pub fn denials(table: &Table, shape: &Shape, granted: &[&str]) -> Denials {
     shape
         .imports

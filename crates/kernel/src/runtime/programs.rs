@@ -11,8 +11,7 @@ use super::tree::{isolate, Tree};
 
 pub(crate) const PERMISSION: &str = "process:spawn";
 const OUTPUT_BYTES: u64 = 1024 * 1024;
-/// How long output still in flight is read after the program ended; a process
-/// that left its group (`setsid`) may hold the pipes open for good.
+// A process that left its group (`setsid`) may hold the pipes open for good.
 const DRAIN: Duration = Duration::from_millis(250);
 
 pub(crate) async fn verified(plugin: &str, granted: &proto::plugin::Program) -> Option<Program> {

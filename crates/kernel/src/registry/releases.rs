@@ -1,8 +1,3 @@
-//! Plugins that come from a repository: adding one, installing from it, checking
-//! it for updates and applying what its signed index revokes. The index says
-//! which key each plugin's author signs with and the digest of each release;
-//! the release itself is a `.hplugin` that author signed.
-
 use proto::error::IoOp;
 use proto::plugin::{
     Choice, EntryScope, Inspection, PluginInfo, PluginRevoked, PluginState, PluginUpdate,
@@ -50,8 +45,7 @@ impl Plugins {
             .collect()
     }
 
-    /// Pins `key` for `id` once an index at `url` verifies under it. A key that
-    /// stands for Hestia is refused: only Hestia's own repository may use it.
+    /// A key that stands for Hestia is refused: only Hestia's own repository may use it.
     pub async fn add_repository(
         &self,
         id: &str,
@@ -116,7 +110,6 @@ impl Plugins {
         Ok(self.plan(&package, &source).await?.inspection)
     }
 
-    /// Installs a release of a repository if it still derives `approved`.
     pub async fn install_release(
         &self,
         repository: &str,
@@ -130,8 +123,7 @@ impl Plugins {
             .await
     }
 
-    /// Fetches every repository's index, together, which disables an installed
-    /// version it revokes, and lists what is newer than what is installed.
+    /// Disables an installed version a fetched index revokes.
     pub async fn check_updates(&self) -> PluginUpdatesResult {
         let mut fetches = Vec::new();
         let listed = match self.repositories.list() {
@@ -189,8 +181,6 @@ impl Plugins {
         result
     }
 
-    /// What updating `id` would install and whether it asks for more than the
-    /// user approved.
     pub async fn inspect_update(&self, id: &str) -> Result<UpdateInspection, PluginError> {
         let update = self.prepare_update(id).await?;
         Ok(UpdateInspection {
@@ -200,9 +190,8 @@ impl Plugins {
         })
     }
 
-    /// Replaces `id` with its update if it still derives `approved`. A widened
-    /// update is only ever applied this way, never on its own. What it newly
-    /// needs is installed first, and removed again if the update fails.
+    /// Applies only if the update still derives `approved`; a widened update is never
+    /// applied on its own. What it newly needs is removed again if the update fails.
     pub async fn update(
         &self,
         id: &str,
@@ -228,8 +217,6 @@ impl Plugins {
         .await
     }
 
-    /// The newest release of `id`, signed by the author who signed the
-    /// installed version and listed by the repository that vouched for it.
     async fn prepare_update(&self, id: &str) -> Result<Update, PluginError> {
         let (installed, source) = {
             let slots = self.slots();
@@ -307,9 +294,6 @@ impl Plugins {
         Ok((package, source))
     }
 
-    /// The index of `repository`, verified under its pinned key and no older
-    /// than the last one seen. It records the sequence and disables what the
-    /// index revokes among the plugins installed from this repository.
     pub(super) async fn fetch(
         &self,
         repository: &Repository,
@@ -319,8 +303,7 @@ impl Plugins {
         self.accept(repository, fetched).await
     }
 
-    /// Takes in an index that verified under `repository`'s key, unless the
-    /// repository was removed or pinned to another key while it was fetched.
+    // Refused if the repository was removed or re-pinned to another key while it was fetched.
     async fn accept(
         &self,
         repository: &Repository,
@@ -357,8 +340,7 @@ impl Plugins {
             .collect()
     }
 
-    /// Marks each installed version the index revokes and stops it if it runs.
-    /// The mark persists, so it stays off after a restart and cannot be enabled.
+    // The mark persists, so a revoked version stays off after a restart and cannot be enabled.
     async fn revoke_listed(
         &self,
         repository: &Repository,
@@ -420,9 +402,8 @@ struct Update {
     source: Source,
 }
 
-/// A release of a verified index: the `.hplugin` held to the index's digest
-/// and signed by `author` as the plugin and version the index lists, whose
-/// manifest says the same.
+// Held to the index's digest, signed by `author` as the plugin and version the index
+// lists, and its manifest must say the same.
 pub(super) async fn download(
     fetched: &Fetched,
     listing: &Listing,

@@ -1,5 +1,3 @@
-//! What happens to an installed guest over time: restore at start, update, developer mode, removal, `init`.
-
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
@@ -15,10 +13,8 @@ use crate::install::{Approval, Package, Source};
 use crate::runtime::{Sandbox, SandboxError};
 
 impl Plugins {
-    /// Loads every installed package, one at a time so a client's change waits
-    /// for at most one `init`. One that cannot be read or no longer derives
-    /// what was approved is listed `failed` (or `disabled`, if the user turned
-    /// it off) and never runs.
+    /// One at a time, so a client's change waits for at most one `init`. A package that no
+    /// longer derives what was approved is listed `failed` and never runs.
     pub async fn restore(&self) {
         let disabled = match disabled_ids(&self.path) {
             Ok(disabled) => disabled,
@@ -79,9 +75,7 @@ impl Plugins {
         }
     }
 
-    /// Puts `package` in place of the installed version, the caller holding
-    /// `changes`. One that fails to link or to start is rolled back: the
-    /// previous files return and the previous version keeps its place and state.
+    // The caller holds `changes`. A failed link or start rolls back to the previous version.
     pub(in crate::registry) async fn replace(
         &self,
         package: Package,
@@ -173,14 +167,12 @@ impl Plugins {
         sandbox.forget(id);
     }
 
-    /// Whether a plugin installed from a directory may run.
     pub(in crate::registry) fn developer(&self) -> bool {
         self.developer.load(Ordering::Relaxed)
     }
 
-    /// Developer mode changed. Turning it off fails every running dev install
-    /// at once; turning it on starts the ones it stopped. A plugin the user
-    /// disabled stays disabled either way. Returns the ids whose state changed.
+    /// Turning it off fails every running dev install at once; a plugin the user disabled
+    /// stays disabled either way. Returns the ids whose state changed.
     pub async fn set_developer(&self, on: bool) -> Vec<String> {
         let _changing = self.changing().await;
         self.developer.store(on, Ordering::Relaxed);
@@ -224,7 +216,6 @@ impl Plugins {
         changed
     }
 
-    /// Replaces what the slot of `id` runs, and its state when one is given.
     pub(in crate::registry) fn place(
         &self,
         id: &str,
@@ -241,15 +232,13 @@ impl Plugins {
         Ok(())
     }
 
-    /// Deletes an installed plugin and its compiled cache entry. A built-in
-    /// cannot be removed.
+    /// A built-in cannot be removed.
     pub async fn remove(&self, id: &str) -> Result<(), PluginError> {
         let _changing = self.changing().await;
         self.remove_installed(id).await
     }
 
-    /// [`Plugins::remove`], the caller holding `changes`. Refused while an
-    /// installed plugin declares it as a dependency.
+    // The caller holds `changes`. Refused while an installed plugin declares it as a dependency.
     pub(in crate::registry) async fn remove_installed(&self, id: &str) -> Result<(), PluginError> {
         {
             let slots = self.slots();
@@ -282,8 +271,7 @@ impl Plugins {
         Ok(())
     }
 
-    /// Stores a secret the user entered for a WASM plugin that asks for the
-    /// `secrets` permission. The value never reaches a log.
+    /// The value never reaches a log.
     pub async fn store_secret(&self, id: &str, key: &str, value: &str) -> Result<(), PluginError> {
         let asks = {
             let slots = self.slots();
@@ -305,9 +293,8 @@ impl Plugins {
         Ok(())
     }
 
-    /// Runs `init` with `changes` held. Success enables the plugin; a failure
-    /// leaves it `failed`, and one that reaches the trap limit is disabled and
-    /// stays so after a restart.
+    // Runs `init` with `changes` held. A plugin that reaches the trap limit is disabled and
+    // stays so after a restart.
     pub(in crate::registry) async fn start_guest(&self, guest: &Guest) -> Result<(), PluginError> {
         if guest.source == Source::Dev && !self.developer() {
             return Err(PluginError::DeveloperMode);

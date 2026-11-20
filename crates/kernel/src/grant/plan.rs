@@ -1,8 +1,7 @@
 use sha2::{Digest, Sha256};
 
-/// The digest the user approves for an install that brings other plugins: the
-/// plugin's own digest and each planned plugin's, in install order. A plugin
-/// that brings nothing is approved by its own digest alone.
+/// Covers the plugin's own digest and each planned plugin's, in install order. A plugin that
+/// brings nothing is approved by its own digest alone.
 pub fn plan_digest(own: &str, planned: &[&str]) -> String {
     if planned.is_empty() {
         return own.to_owned();

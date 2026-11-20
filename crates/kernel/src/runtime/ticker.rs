@@ -16,13 +16,12 @@ struct Shared {
     wake: Condvar,
 }
 
-/// Advances the engine's epoch every tick while a call runs, so compute-bound
-/// guest code yields to its timeout; idle, the thread sleeps.
+// Advances the epoch while a call runs, so compute-bound guest code yields to its timeout;
+// idle, the thread sleeps.
 pub(super) struct Ticker {
     shared: Arc<Shared>,
 }
 
-/// Keeps the epoch advancing while held.
 pub(super) struct Ticking {
     shared: Arc<Shared>,
 }

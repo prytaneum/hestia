@@ -11,15 +11,12 @@ struct Slot {
     traps: VecDeque<Instant>,
 }
 
-/// Who may run now: bounded concurrency per plugin and overall, and the trap
-/// window. Whether a plugin is enabled is the registry's, not this.
 pub(super) struct Admission {
     limits: Limits,
     total: Arc<Semaphore>,
     plugins: Mutex<HashMap<String, Slot>>,
 }
 
-/// Held for the length of a call.
 pub(super) struct Permit {
     _plugin: OwnedSemaphorePermit,
     _total: OwnedSemaphorePermit,
@@ -34,8 +31,8 @@ impl Admission {
         }
     }
 
-    /// Waits for the plugin's own slot, then for one overall, so a plugin at
-    /// its cap never holds an overall slot while it waits.
+    // The plugin's own slot comes first, so a plugin at its cap never holds an overall slot
+    // while it waits.
     pub async fn admit(&self, plugin: &str) -> Result<Permit, AcquireError> {
         let calls = self.slot(plugin, |slot| slot.calls.clone());
         let own = calls.acquire_owned().await?;
@@ -46,8 +43,7 @@ impl Admission {
         })
     }
 
-    /// Counts a trap; true when it reaches the limit, which also starts a new
-    /// window.
+    // True when the limit is reached, which also starts a new window.
     pub fn record_trap(&self, plugin: &str) -> bool {
         let now = Instant::now();
         let window = self.limits.trap_window;

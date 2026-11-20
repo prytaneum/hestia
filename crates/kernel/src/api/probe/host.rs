@@ -36,7 +36,6 @@ impl entries::Host for State {
     }
 }
 
-/// Only the package's own interfaces: the kernel's `types` is already linked.
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
     read::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
         .and_then(|()| work::add_to_linker::<State, HasSelf<State>>(linker, |state| state))

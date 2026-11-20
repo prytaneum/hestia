@@ -1,6 +1,5 @@
 use crate::vetting::HostError;
 
-/// Why a repository, its index or one of its packages was not trusted.
 #[derive(Debug, thiserror::Error)]
 pub enum TrustError {
     #[error("the repository key is not a minisign public key")]

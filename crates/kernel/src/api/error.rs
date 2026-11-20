@@ -2,10 +2,8 @@ use proto::error::{code, ErrorInfo};
 
 use crate::runtime::GuestError;
 
-/// The router's failure as the error a plugin handles. Plugin authors branch on
-/// these, so each is chosen per variant, never by code alone. `permission` is the
-/// one that gates the interface which made the call, which an entry outside the
-/// plugin's scope is denied under.
+// Plugin authors branch on these, so each is chosen per variant, never by code alone. An
+// entry outside the plugin's scope is denied under `permission`, the one gating the interface.
 pub(crate) fn plugin_error(info: ErrorInfo, permission: Option<&str>) -> GuestError {
     use ErrorInfo::*;
     let text = info.to_string();

@@ -1,7 +1,3 @@
-//! Acts on entries through `hestia:probe` and reports what it was granted. The
-//! text it is filled with says what to do: `open:ID`, `create:ID`, `build:ID`, `echo:TEXT`,
-//! `granted:PERMISSION` or `scope`.
-
 #![no_main]
 
 ::hestia::wit_bindgen::generate!({

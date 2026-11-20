@@ -12,14 +12,10 @@ use crate::vetting::{self, Failure, Hosts, Limits, Policy};
 const INDEX_MAX: u64 = 4 << 20;
 const SIGNATURE_MAX: u64 = 4 << 10;
 const SIGNATURE_SUFFIX: &str = ".minisig";
-/// Per request. A repository costs an index and its signature, so adding one
-/// or checking one for updates takes 40 s at most.
+// Per request; an index and its signature make adding or checking a repository take 40 s at most.
 const INDEX_TIME: Duration = Duration::from_secs(20);
 const ARCHIVE_TIME: Duration = Duration::from_secs(120);
 
-/// How a repository's URL and the hosts its index names become the policy
-/// every request to it passes. [`policy`] is the one production uses; a test
-/// that serves files locally hands in its own.
 pub(crate) type PolicyFor = fn(&Url, &[String], bool) -> Result<Policy, TrustError>;
 
 fn limits(time: Duration, bytes: u64) -> Limits {
@@ -29,9 +25,7 @@ fn limits(time: Duration, bytes: u64) -> Limits {
     }
 }
 
-/// A policy for one repository's host and the hosts its signed index adds. Only
-/// the repository's own host may serve what nothing verifies, and only while
-/// `unhashed`.
+// Only the repository's own host may serve what nothing verifies, and only while `unhashed`.
 pub(crate) fn policy(url: &Url, extra: &[String], unhashed: bool) -> Result<Policy, TrustError> {
     let host = url
         .host_str()
@@ -42,7 +36,6 @@ pub(crate) fn policy(url: &Url, extra: &[String], unhashed: bool) -> Result<Poli
     Ok(Policy::new(Hosts::new(&connect, served)?))
 }
 
-/// The policy of a test that serves its files over plain-http loopback.
 #[cfg(feature = "loopback")]
 pub(crate) fn loopback(_: &Url, _: &[String], unhashed: bool) -> Result<Policy, TrustError> {
     Ok(Policy::new(
@@ -76,14 +69,12 @@ fn now() -> u64 {
         .map_or(0, |elapsed| elapsed.as_secs())
 }
 
-/// A verified index and the policy its packages are fetched under.
 pub struct Fetched {
     pub index: Index,
     packages: Policy,
 }
 
 impl Fetched {
-    /// The index of `repository` and its signature, verified under `signer`.
     /// The signature is read from the index URL with `.minisig` added.
     pub async fn index(
         repository: &Repository,
@@ -114,7 +105,7 @@ impl Fetched {
         Ok(Fetched { index, packages })
     }
 
-    /// A `.hplugin`, held to the size and digest the signed index lists.
+    /// Held to the size and digest the signed index lists.
     pub async fn archive(&self, release: &Release) -> Result<Vec<u8>, TrustError> {
         let limits = limits(ARCHIVE_TIME, release.size);
         let bytes = get(&self.packages, &release.url, false, limits).await?;

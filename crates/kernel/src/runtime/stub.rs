@@ -6,11 +6,9 @@ use super::error::SandboxError;
 use super::host::State;
 use crate::grant::Denials;
 
-/// Replaces each denied import with functions that answer `denied(permission)`.
-/// Only an interface whose every item is a function returning a `result` can be
-/// denied: anything else would have to trap, and traps count toward the
-/// plugin's limit, or leave a host resource linked. In developer mode each
-/// denial also names the function in the plugin log.
+// Only an interface whose every item is a function returning a `result` can be denied:
+// anything else would have to trap, and traps count toward the plugin's limit, or leave a
+// host resource linked.
 pub(super) fn link_denials(
     linker: &mut Linker<State>,
     engine: &Engine,

@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-/// Time a call spends waiting on a person, which its budget does not count.
 #[derive(Default)]
 pub(super) struct Pause {
     clock: Mutex<Clock>,
@@ -15,7 +14,6 @@ struct Clock {
     total: Duration,
 }
 
-/// Keeps the call's budget paused while held.
 pub(super) struct Waiting {
     pause: Arc<Pause>,
 }
@@ -28,7 +26,6 @@ impl Pause {
         }
     }
 
-    /// The paused time so far, counting a wait still under way.
     pub fn paused(&self) -> Duration {
         let clock = self.clock();
         clock.total + clock.since.map_or(Duration::ZERO, |since| since.elapsed())

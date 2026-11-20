@@ -9,7 +9,6 @@ pub(super) const MEMORIES_PER_STORE: usize = 2;
 pub(super) const TABLES_PER_STORE: usize = 2;
 pub(super) const CORE_INSTANCES_PER_STORE: usize = 4;
 
-/// The bounds every plugin call runs under.
 #[derive(Debug, Clone)]
 pub struct Limits {
     pub(super) init_timeout: Duration,
@@ -31,10 +30,9 @@ pub struct Limits {
 }
 
 impl Default for Limits {
-    /// 10 s for `init`, 5 s for an event such as `settings-changed`, 2 s for a
-    /// hook, an hour for a command and 5 s more once its job is cancelled,
-    /// 256 MiB of memory per call, 10 notices then one more every 5 s, 4 calls per plugin and 16 overall, 16 instance slots in the host's pool, 8 GiB of data per plugin, three traps in
-    /// ten minutes.
+    /// `init` 10 s, an event 5 s, a hook 2 s, a command an hour plus 5 s after its job is
+    /// cancelled; 256 MiB per call; 4 calls per plugin, 16 overall; 8 GiB of data per plugin;
+    /// three traps in ten minutes disable it.
     fn default() -> Self {
         Limits {
             init_timeout: Duration::from_secs(10),
@@ -58,8 +56,7 @@ impl Default for Limits {
 }
 
 impl Limits {
-    /// The wall-clock budget of every call kind, including any wait for a call
-    /// slot and excluding any wait on a person.
+    /// Includes any wait for a call slot and excludes any wait on a person.
     pub fn with_timeout(self, budget: Duration) -> Self {
         Limits {
             init_timeout: budget,
@@ -70,8 +67,6 @@ impl Limits {
         }
     }
 
-    /// The deliveries a plugin may hear at once, and how many more it earns each
-    /// second.
     pub fn with_event_budget(self, burst: f64, refill_per_second: f64) -> Self {
         Limits {
             event_burst: burst,
@@ -80,8 +75,6 @@ impl Limits {
         }
     }
 
-    /// The notices a plugin may show at once across its calls, and how many more
-    /// it earns each second.
     pub fn with_notice_budget(self, burst: f64, refill_per_second: f64) -> Self {
         Limits {
             notice_burst: burst,
@@ -90,8 +83,7 @@ impl Limits {
         }
     }
 
-    /// How many instances the host's pool holds. A call that finds it full
-    /// fails with `Exhausted`; the call limits keep the default from reaching it.
+    /// A call that finds the pool full fails with `Exhausted`.
     pub fn with_pool_slots(self, slots: usize) -> Self {
         Limits {
             pool_slots: slots,
@@ -99,7 +91,6 @@ impl Limits {
         }
     }
 
-    /// How many bytes a plugin's `/data` may hold in all.
     pub fn with_data_quota(self, bytes: u64) -> Self {
         Limits {
             data_quota: bytes,
@@ -107,8 +98,6 @@ impl Limits {
         }
     }
 
-    /// How long a command may keep running after its job is cancelled before the
-    /// call is dropped.
     pub fn with_cancel_grace(self, grace: Duration) -> Self {
         Limits {
             cancel_grace: grace,
@@ -117,9 +106,8 @@ impl Limits {
     }
 }
 
-/// The memory of every linear memory a call holds together stays under `max`; a
-/// refused growth is reported to the guest as a failed `memory.grow`, and the
-/// flag lets the host tell that trap from any other.
+// A refused growth is reported to the guest as a failed `memory.grow`; `exceeded` lets the
+// host tell that trap from any other.
 pub(super) struct MemoryCap {
     max: usize,
     held: usize,

@@ -1,6 +1,3 @@
-//! The plugin registry driven by test built-ins. Production registers none yet,
-//! so these live here rather than in the release binary.
-
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 

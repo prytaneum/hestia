@@ -19,14 +19,10 @@ pub(super) fn hold(path: &Path) -> io::Result<(Held, String)> {
     Ok((Held(file), digest))
 }
 
-/// What most programs cannot start without; TEMP and TMP point into the
-/// plugin's own directory rather than the user's.
 const SYSTEM: [&str; 5] = ["SystemRoot", "SystemDrive", "windir", "ComSpec", "PATHEXT"];
 
-/// The working directory is the plugin's `/data`, which the plugin writes.
-/// Windows looks for a program named without a path there first, in
-/// `CreateProcess` and in `cmd.exe`, unless this variable is set; children
-/// inherit it.
+// The working directory is the plugin's writable `/data`. Windows looks there first for a
+// program named without a path, in `CreateProcess` and `cmd.exe`, unless this is set.
 const NO_EXE_SEARCH_IN_CWD: &str = "NoDefaultCurrentDirectoryInExePath";
 
 impl Held {

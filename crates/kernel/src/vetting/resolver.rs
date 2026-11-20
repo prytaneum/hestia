@@ -2,16 +2,13 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 
-/// A name resolved to an address inside this machine or its networks.
 #[derive(Debug, thiserror::Error)]
 #[error("{host} resolves to a non-public address")]
 pub struct NonPublic {
     pub host: String,
 }
 
-/// Public means reachable from anywhere: not loopback, private, link-local,
-/// carrier-grade NAT, multicast, reserved or unspecified. IPv6 forms that wrap
-/// an IPv4 address are judged as that address.
+// IPv6 forms that wrap an IPv4 address are judged as that address.
 fn is_public(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => is_public_v4(v4),
@@ -75,8 +72,8 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
             && (segments[1] == 0 || segments[1] == 0x0db8 || (segments[1] & 0xfff0) == 0x0010)))
 }
 
-/// Every address must be public: one private answer among public ones is what a
-/// rebinding attacker serves, and a connector would happily try it.
+// Every address must be public: one private answer among public ones is what a rebinding
+// attacker serves, and a connector would happily try it.
 fn vet(host: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, NonPublic> {
     if addrs.is_empty() || addrs.iter().any(|addr| !is_public(addr.ip())) {
         return Err(NonPublic {
@@ -86,16 +83,15 @@ fn vet(host: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, NonPublic>
     Ok(addrs)
 }
 
-/// The check is made on the addresses the connection will use: a resolver that
-/// vetted a name and let the connector resolve it again would be open to a
-/// rebinding answer.
+// The check is made on the addresses the connection will use: vetting a name and letting the
+// connector resolve it again would be open to a rebinding answer.
 #[derive(Default)]
 pub(super) struct Guarded {
     trusted: Option<String>,
 }
 
 impl Guarded {
-    /// Resolves `host`, the user's own proxy, without vetting its addresses.
+    // `host` is the user's own proxy, resolved without vetting.
     pub fn trusting(host: Option<String>) -> Self {
         Guarded {
             trusted: host.map(|host| host.to_ascii_lowercase()),
@@ -116,8 +112,7 @@ impl Resolve for Guarded {
     }
 }
 
-/// Whether a failed request failed because the resolver refused, which is the
-/// answer, not a sign the network is down.
+/// A refusal is the answer, not a sign the network is down.
 pub fn was_refused(error: &reqwest::Error) -> bool {
     let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error);
     while let Some(current) = source {

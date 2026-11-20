@@ -1,8 +1,5 @@
-//! The WASM half of the registry: reading a package, installing it, and
-//! loading what is installed. Every change to a guest runs under
-//! `Plugins::changes`, so installs, enables, disables and removals never
-//! interleave.
-
+// Every change to a guest runs under `Plugins::changes`, so installs, enables, disables and
+// removals never interleave.
 mod install;
 mod lifecycle;
 mod load;
@@ -23,23 +20,19 @@ use crate::trust::TrustError;
 
 const SECRETS: &str = "secrets";
 
-/// A WASM plugin in the registry. `loaded` is missing when its package could
-/// not be read or no longer derives what was approved.
+// `loaded` is missing when its package could not be read or no longer derives what was approved.
 pub(crate) struct Guest {
     pub id: String,
     pub name: String,
     pub version: String,
     pub source: Source,
     granted: Vec<String>,
-    /// The packages its imports need an enabled built-in to provide.
     pub requires: Vec<String>,
     providers: Vec<String>,
     pub dependencies: Vec<Dependency>,
     pub commands: Vec<CommandDecl>,
     pub schedules: Vec<ScheduleDecl>,
-    /// The optional permissions the user granted.
     pub optional: Vec<String>,
-    /// Whether it holds a permission that takes the entries scope.
     pub scoped: bool,
     pub entries: Entries,
     pub loaded: Option<Loaded>,
@@ -59,8 +52,6 @@ impl Guest {
         *self.offers.lock().unwrap_or_else(PoisonError::into_inner) = offers;
     }
 
-    /// The ids of every plugin it needs: those it declares and the built-ins
-    /// behind the packages it imports.
     pub fn needs(&self) -> Vec<String> {
         let mut ids: Vec<String> = self.dependencies.iter().map(|d| d.id.clone()).collect();
         for provider in &self.providers {

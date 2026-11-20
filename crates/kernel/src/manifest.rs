@@ -14,27 +14,23 @@ const SCOPE_VALUE_MAX: usize = 255;
 const PROGRAM_ARGS_MAX: usize = 32;
 const DEPENDENCIES_MAX: usize = 16;
 
-/// `plugin.toml`: what the component cannot say about itself. Permissions and
-/// contributions are read from the component, never declared here.
+/// Permissions and contributions are read from the component, never declared here.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
     pub id: String,
     pub name: String,
     pub version: String,
-    /// The Hestia API version the plugin was built against, set by its author;
-    /// it must be the version the component imports. Without it the imports
-    /// alone are checked.
+    /// Must be the version the component imports; without it only the imports are checked.
     #[serde(default)]
     pub api: Option<String>,
-    /// The scope of each permission that takes one, by permission name.
     #[serde(default)]
     pub permissions: BTreeMap<String, Scopes>,
     #[serde(default)]
     pub commands: Vec<CommandDecl>,
     #[serde(default)]
     pub schedules: Vec<ScheduleDecl>,
-    /// The plugins this one needs, by id, each with a caret range of versions.
+    /// Each value is a caret range of versions.
     #[serde(default)]
     pub dependencies: BTreeMap<String, String>,
 }
@@ -42,7 +38,6 @@ pub struct Manifest {
 #[derive(Deserialize, Default, Debug, Clone)]
 #[serde(default, deny_unknown_fields)]
 pub struct Scopes {
-    /// The user may decline the permission; it then arrives declined.
     pub optional: bool,
     pub hosts: Vec<String>,
     /// Of `hosts`, those that may serve a body nothing verifies.
@@ -53,8 +48,6 @@ pub struct Scopes {
     pub jvm: Vec<String>,
 }
 
-/// The operating systems a program entry can be limited to, named as
-/// `std::env::consts::OS` names them.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Os {
@@ -77,8 +70,7 @@ impl Os {
     }
 }
 
-/// One invocation a plugin may run: a program and its exact arguments, for one
-/// operating system or, with no `os`, for all of them.
+/// With no `os`, the entry applies to all of them.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct ProgramEntry {
@@ -92,8 +84,6 @@ pub struct ProgramEntry {
 }
 
 impl Scopes {
-    /// The plain values of a scope; `programs` are structured and read from
-    /// [`Scopes::programs`].
     pub fn values(&self, kind: ScopeKind) -> &[String] {
         match kind {
             ScopeKind::Hosts => &self.hosts,
@@ -104,7 +94,6 @@ impl Scopes {
         }
     }
 
-    /// How many entries the manifest lists for `kind`, for any platform.
     pub fn listed(&self, kind: ScopeKind) -> usize {
         match kind {
             ScopeKind::Programs => self.programs.len(),
@@ -235,9 +224,8 @@ impl Manifest {
     }
 }
 
-/// Text the approval prompt prints as is: no control characters, which could
-/// move the cursor over other rows, and no direction or zero-width marks, which
-/// could reorder or hide what the user reads.
+// Control characters could move the cursor over other rows; direction and zero-width marks
+// could reorder or hide what the user reads.
 pub(crate) fn is_plain(text: &str, max: usize) -> bool {
     let hidden = |c: char| {
         c.is_control()

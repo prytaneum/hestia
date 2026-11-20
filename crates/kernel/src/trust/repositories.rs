@@ -6,8 +6,7 @@ use serde::{Deserialize, Serialize};
 use super::error::TrustError;
 use super::signature::Signer;
 
-/// A repository the user added: where its index is, the key every index must
-/// verify under, and the highest sequence seen.
+/// `key` is the one every index must verify under; `sequence` is the highest seen.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Repository {
@@ -33,8 +32,8 @@ impl Document for Saved {
     const NAME: &'static str = "repositories.json";
 }
 
-/// A key a repository may pin: never one of Hestia's own, whose signatures stand
-/// for Hestia and so cannot be vouched by anyone who merely names a URL.
+/// Never one of Hestia's own keys, whose signatures stand for Hestia and so cannot be
+/// vouched by anyone who merely names a URL.
 pub fn pinned(key: &str, official: &[Signer]) -> Result<Signer, TrustError> {
     let signer = Signer::parse(key)?;
     match official.iter().any(|own| own.same_key(&signer)) {
@@ -43,8 +42,7 @@ pub fn pinned(key: &str, official: &[Signer]) -> Result<Signer, TrustError> {
     }
 }
 
-/// The repositories on disk. The disk is the registry: every call reads it, and
-/// the caller serialises changes.
+/// Every call reads the disk; the caller serialises changes.
 #[derive(Clone)]
 pub struct Repositories {
     path: PathBuf,
@@ -57,9 +55,8 @@ impl Repositories {
         }
     }
 
-    /// Only a missing file is an empty list. One that cannot be read is an
-    /// error, because the next `put` would otherwise replace it and forget the
-    /// pinned keys and the highest sequence seen, which replay protection rests on.
+    /// Only a missing file is an empty list: replacing an unreadable one on the next `put`
+    /// would forget the pinned keys and highest sequence, which replay protection rests on.
     pub fn list(&self) -> Result<Vec<Repository>, SchemaError> {
         Ok(schema::try_load::<Saved>(&self.path)?
             .map(|saved| saved.repositories)

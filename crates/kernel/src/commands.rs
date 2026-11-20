@@ -1,6 +1,4 @@
-//! The commands and schedules a manifest declares, and the checks of what
-//! callers pass them. The values are JSON because the manifest, not the WIT,
-//! declares their shape.
+//! Argument values are JSON because the manifest, not the WIT, declares their shape.
 
 use std::collections::HashSet;
 use std::time::Duration;
@@ -41,8 +39,8 @@ pub struct ArgDecl {
     pub summary: String,
 }
 
-/// A schedule ticks every `every`: a whole number of minutes, hours or days
-/// (`30m`, `6h`, `1d`), counted from its last run.
+/// `every` is a whole number of minutes, hours or days (`30m`, `6h`, `1d`), counted from the
+/// last run.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct ScheduleDecl {
@@ -97,7 +95,7 @@ fn unique<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), DeclError> {
     Ok(())
 }
 
-/// Names clap defines on every command it parses, so a declaration may not take them.
+// Names clap defines on every command it parses, so a declaration may not take them.
 fn reserved<'a>(mut names: impl Iterator<Item = &'a str>, taken: &[&str]) -> Result<(), DeclError> {
     match names.find(|name| taken.contains(name)) {
         Some(name) => Err(DeclError::Reserved(name.to_owned())),
@@ -139,7 +137,6 @@ pub(crate) fn validate(
     }
 }
 
-/// The length of an `every` such as `30m`: digits and one ASCII unit, nothing else.
 pub(crate) fn interval(every: &str) -> Option<Duration> {
     let (digits, unit) = [("m", MINUTE), ("h", MINUTE * 60), ("d", MINUTE * 60 * 24)]
         .into_iter()
@@ -182,8 +179,6 @@ impl CommandDecl {
         }
     }
 
-    /// `args` must be a JSON object that names only declared arguments, each
-    /// of its declared kind, with every required one present.
     pub fn check(&self, args: &str) -> Result<(), String> {
         if args.len() > ARGS_BYTES {
             return Err(format!("arguments are larger than {ARGS_BYTES} bytes"));

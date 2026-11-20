@@ -1,6 +1,3 @@
-//! What the user decided within a grant, after approval: optional permissions
-//! granted or revoked, and the entries a plugin may reach.
-
 use std::sync::Arc;
 
 use proto::error::IoOp;
@@ -13,11 +10,9 @@ use crate::error::{PackageError, PluginError};
 use crate::grant::GrantError;
 
 impl Plugins {
-    /// Grants or revokes an optional permission of an installed WASM plugin and
-    /// relinks it at once: a revoked interface answers `denied` from the next
-    /// call. A revoke narrows, so it halts the plugin's running commands; a grant
-    /// is refused while it has work running. A call already in flight keeps the
-    /// link it began with until it ends.
+    /// Relinks at once: a revoked interface answers `denied` from the next call. A revoke halts
+    /// the plugin's running commands; a grant is refused while it has work running. A call in
+    /// flight keeps the link it began with.
     pub async fn set_permission(
         &self,
         id: &str,
@@ -74,8 +69,7 @@ impl Plugins {
         Ok(info(&slots[find(&slots, id)?]))
     }
 
-    /// Replaces the entries an installed WASM plugin may reach. The plugin keeps
-    /// its link: the scope is read at each call.
+    /// The plugin keeps its link: the scope is read at each call.
     pub async fn set_entries(
         &self,
         id: &str,
@@ -99,8 +93,7 @@ impl Plugins {
         .map_err(|error| PluginError::io(IoOp::Write, error))?
     }
 
-    /// Keeps `entries` as they are now: read inside the store's lock, so a
-    /// write that lost the race still saves what the others added.
+    // Read inside the store's lock, so a write that lost the race still saves what the others added.
     async fn save_entries(&self, id: &str, entries: &Entries) -> Result<(), PluginError> {
         let (store, id, entries) = (self.store.clone(), id.to_owned(), entries.clone());
         tokio::task::spawn_blocking(move || {
@@ -125,8 +118,7 @@ impl Plugins {
         })
     }
 
-    /// The first of `touched` (stable ids) that lies outside the `entries` scope
-    /// of `plugin`. A plugin the registry does not list reaches no entry.
+    /// A plugin the registry does not list reaches no entry.
     pub fn refused_entry(&self, plugin: &str, touched: &[String]) -> Option<String> {
         match self.guest(plugin) {
             Some(guest) => guest.entries.refused(touched).map(str::to_owned),
@@ -134,8 +126,6 @@ impl Plugins {
         }
     }
 
-    /// Adds entries `plugin` created to its scope, and keeps them across a
-    /// restart.
     pub async fn entries_created(&self, plugin: &str, created: &[String]) {
         let Some(guest) = self.guest(plugin) else {
             return;

@@ -1,5 +1,3 @@
-//! Installing a package from a directory or a plan, and undoing a failed install.
-
 use std::future::Future;
 use std::path::Path;
 
@@ -16,19 +14,14 @@ use crate::install::{Approval, Package, Source};
 use crate::trust::Signer;
 
 impl Plugins {
-    /// Derives the grant of the package in `dir` without compiling or running
-    /// any of it.
+    /// Compiles and runs nothing of the package.
     pub async fn inspect(&self, dir: &Path) -> Result<Inspection, PluginError> {
         Ok(self.plan(&read(dir).await?, &Source::Dev).await?.inspection)
     }
 
-    /// Installs the package in `dir` if it still derives `approved`, then starts
-    /// it. Only developer mode installs from a directory, which no signature
-    /// vouches for. A plugin whose `init` fails stays installed, `failed`.
-    ///
-    /// A directory whose id is already a dev install replaces it as an update
-    /// does: settings, secrets and schedule runs stay, the granted optional
-    /// permissions are carried, and `choice` is ignored.
+    /// Only developer mode installs from a directory, which no signature vouches for. A plugin
+    /// whose `init` fails stays installed, `failed`. A directory whose id is already a dev
+    /// install replaces it as an update does, and `choice` is ignored.
     pub async fn install(
         &self,
         dir: &Path,
@@ -100,10 +93,8 @@ impl Plugins {
         .await
     }
 
-    /// Installs what a plan brings, then runs `top`, the caller holding
-    /// `changes`. If either fails, everything installed for this call is removed
-    /// again with its data. The plan is on disk meanwhile, so a crash is undone
-    /// at the next start.
+    // The caller holds `changes`. The plan is on disk meanwhile, so a crash is undone at the
+    // next start.
     pub(in crate::registry) async fn with_members<T>(
         &self,
         members: Vec<Member>,
@@ -134,7 +125,7 @@ impl Plugins {
         outcome
     }
 
-    /// The caller holds `changes`. One that fails, or does not start, is an error.
+    // The caller holds `changes`.
     async fn install_members(
         &self,
         members: Vec<Member>,
@@ -163,7 +154,7 @@ impl Plugins {
         Ok(())
     }
 
-    /// So a plan never undoes a plugin it did not create.
+    // So a plan never undoes a plugin it did not create.
     fn ensure_absent(&self, id: &str) -> Result<(), PluginError> {
         match self.slots().iter().any(|slot| slot.id() == id) || self.store.dir(id).exists() {
             true => Err(PluginError::Exists(id.to_owned())),
@@ -171,7 +162,7 @@ impl Plugins {
         }
     }
 
-    /// The caller holds `changes`. `own` is the digest it is stored under.
+    // The caller holds `changes`.
     async fn install_one(
         &self,
         package: Package,
@@ -227,7 +218,7 @@ impl Plugins {
         Ok(info(&slots[find(&slots, &id)?]))
     }
 
-    /// The caller holds `changes`. Returns whether all of it is gone.
+    // The caller holds `changes`.
     async fn undo(&self, installed: &[String]) -> bool {
         let mut clean = true;
         for id in installed.iter().rev() {
@@ -244,8 +235,6 @@ impl Plugins {
         clean
     }
 
-    /// The grant of `package` with its programs pinned, read off the async
-    /// executor.
     pub(in crate::registry) async fn inspection(
         &self,
         package: &Package,

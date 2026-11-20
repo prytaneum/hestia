@@ -1,6 +1,3 @@
-//! A built-in exposes a typed package: the test built-in `probe`, driven by a
-//! component that imports it and fills its extension point.
-
 use std::path::Path;
 use std::sync::Arc;
 

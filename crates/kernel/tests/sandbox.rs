@@ -1,5 +1,3 @@
-//! The sandbox against real components built from `tests/guest/`.
-
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -33,8 +31,8 @@ fn captured() -> String {
     String::from_utf8_lossy(&LOG.lock().unwrap()).into_owned()
 }
 
-/// The log entries of one plugin: an entry starts at a timestamp line and may
-/// span several, and tests of this binary run concurrently into one capture.
+// An entry starts at a timestamp line and may span several, and tests of this binary run
+// concurrently into one capture.
 fn captured_for(plugin: &str) -> String {
     let marker = format!("plugin=\"{plugin}\"");
     let log = captured();
@@ -217,8 +215,6 @@ async fn calls_past_the_concurrency_bounds_wait_for_a_slot() {
     );
 }
 
-/// A host for the service tests: files under a scratch root, a catalogue of
-/// one message, and a person who answers `confirm` after `answer_after`.
 #[derive(Default)]
 struct Host {
     root: PathBuf,

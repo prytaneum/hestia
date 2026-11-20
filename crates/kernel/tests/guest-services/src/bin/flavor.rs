@@ -1,9 +1,3 @@
-//! Fills the flavor roster through `hestia:game/flavor-provider`: `loom`, a Java
-//! flavor, and `slate`, a Bedrock one on a native server. It names its files on
-//! `cdn.example.test`, except where a version asks it to misbehave: `extra`
-//! plans a file nobody built, `stranger` plans one from another host, and
-//! `escape`, `absolute` and `args` name paths outside the entry.
-
 #![no_main]
 
 ::hestia::wit_bindgen::generate!({

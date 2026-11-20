@@ -1,9 +1,6 @@
-//! Where a program may be, written for the platform that will run it. The rule
-//! is syntactic and independent of the OS doing the check, so a manifest reads
-//! the same on every machine, and it runs before any file is opened: a UNC or
-//! device path would make Windows authenticate to a remote host or wait on a
-//! device.
-
+// The rule is syntactic and independent of the OS doing the check, and it runs before any file
+// is opened: a UNC or device path would make Windows authenticate to a remote host or wait on
+// a device.
 use crate::manifest::{Os, ProgramEntry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,9 +23,7 @@ impl Family {
         }
     }
 
-    /// The family an entry is written for: its `os`, or, with none, the one its
-    /// path is written in. A path in neither form is judged as this platform's,
-    /// which refuses it.
+    // A path in neither form is judged as this platform's, which refuses it.
     pub(super) fn of_entry(entry: &ProgramEntry) -> Family {
         match entry.os {
             Some(os) => Family::of(os),

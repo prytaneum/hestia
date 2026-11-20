@@ -6,15 +6,12 @@ use super::bindings::hestia::kernel::jobs;
 use super::bindings::hestia::kernel::types::PluginError;
 use super::host::{Call, State};
 
-/// What the host says about a command's call.
 #[derive(Default)]
 pub struct Invocation {
-    /// Whether a person asked for it; only then may it ask them to confirm.
+    /// Only a call a person asked for may ask them to confirm.
     pub person: bool,
-    /// The job it runs in: its progress reports belong to that job.
     pub job: Option<String>,
-    /// Raised when the user cancels the job; the plugin sees it through
-    /// `progress.cancelled`.
+    /// Raised when the user cancels the job; the plugin sees it through `progress.cancelled`.
     pub cancelled: Arc<AtomicBool>,
 }
 

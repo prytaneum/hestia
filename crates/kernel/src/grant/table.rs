@@ -1,41 +1,33 @@
 use proto::plugin::{ScopeKind, Tier};
 
-/// What the user is asked to approve for one permission.
 #[derive(Debug, Clone, Copy)]
 pub struct Permission {
     pub name: &'static str,
     pub tier: Tier,
-    /// The manifest scope the permission requires, if it takes one;
-    /// [`ScopeKind::Entries`] is chosen by the user instead.
+    /// [`ScopeKind::Entries`] is chosen by the user instead of the manifest.
     pub scope: Option<ScopeKind>,
     pub prompt: &'static str,
 }
 
-/// How far an interface's contract can be relied on, as its WIT says: a plain
-/// interface is part of the package's baseline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Stability {
     #[default]
     Baseline,
-    /// `@since(version = ..)`, and `@deprecated(version = ..)` when it is on its way out.
     Stable {
         since: &'static str,
         deprecated: Option<&'static str>,
     },
-    /// `@unstable(feature = ..)`: it may change in any release.
+    /// May change in any release.
     Unstable { feature: &'static str },
 }
 
-/// What importing or exporting an interface needs.
 pub enum Gate<'a> {
     Open,
     Needs(&'a Permission),
     Unknown,
 }
 
-/// One package's interfaces, each mapped to the permission it needs. A function
-/// with no interface here is unreachable, so there is no denied list. Built-ins
-/// add their package's table beside the kernel's.
+/// A function with no interface here is unreachable, so there is no denied list.
 #[derive(Debug, Clone, Default)]
 pub struct Table {
     interfaces: Vec<(&'static str, Option<&'static str>)>,
@@ -45,8 +37,7 @@ pub struct Table {
 }
 
 impl Table {
-    /// `interfaces` are `package/interface` names without a version; the
-    /// permission of each is a name in `permissions`.
+    /// `interfaces` are `package/interface` names without a version.
     pub fn new(
         interfaces: Vec<(&'static str, Option<&'static str>)>,
         permissions: Vec<Permission>,
@@ -58,19 +49,17 @@ impl Table {
         }
     }
 
-    /// The version `package` is at; a plugin built against a later one is refused.
+    /// A plugin built against a later version is refused.
     pub fn versioned(mut self, package: &'static str, version: &'static str) -> Self {
         self.versions.push((package, version));
         self
     }
 
-    /// Marks `interface` as stable since a version, deprecated, or unstable.
     pub fn stability(mut self, interface: &'static str, stability: Stability) -> Self {
         self.stability.push((interface, stability));
         self
     }
 
-    /// The version `package` is at, if the table states one.
     pub fn version(&self, package: &str) -> Option<&'static str> {
         self.versions
             .iter()
@@ -78,7 +67,6 @@ impl Table {
             .map(|(_, version)| *version)
     }
 
-    /// What `interface` promises; a plain one is the package's baseline.
     pub fn stability_of(&self, interface: &str) -> Stability {
         self.stability
             .iter()
@@ -86,20 +74,15 @@ impl Table {
             .map_or(Stability::Baseline, |(_, stability)| *stability)
     }
 
-    /// Every interface the table maps.
     pub fn interfaces(&self) -> impl Iterator<Item = &'static str> + '_ {
         self.interfaces.iter().map(|(name, _)| *name)
     }
 
-    /// Every interface the table marks with a stability.
     pub fn stabilities(&self) -> impl Iterator<Item = (&'static str, Stability)> + '_ {
         self.stability.iter().copied()
     }
 
-    /// Adds `package`'s table. Refused when a row lies outside `package`, an
-    /// interface or permission is already in this table, or a row names a
-    /// permission the table lacks: each would let one package's grant speak for
-    /// another's.
+    // Each refusal would let one package's grant speak for another's.
     pub(crate) fn merge(&mut self, package: &str, other: Table) -> Result<(), String> {
         let prefix = format!("{package}/");
         for (interface, permission) in &other.interfaces {

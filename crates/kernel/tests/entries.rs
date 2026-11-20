@@ -1,8 +1,3 @@
-//! What the user decides within a grant: optional permissions (declined unless
-//! granted, granted and revoked later) and the entries scope the registry keeps,
-//! against the test built-in `probe` and a component that reports what it holds.
-//! The gate over the entries a call touches is the daemon's router, tested there.
-
 use std::path::Path;
 use std::sync::Arc;
 

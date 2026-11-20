@@ -9,28 +9,23 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 const PROXY_VARIABLES: [&str; 4] = ["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"];
 
-/// The host of a plain-http loopback URL, the one shape a test policy may grant.
 pub(super) fn loopback_host(url: &Url) -> Option<String> {
     let host = url.host_str()?.to_ascii_lowercase();
     (url.scheme() == "http" && matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]"))
         .then_some(host)
 }
 
-/// How a vetted request leaves the machine.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Route {
-    /// A test's plain-http loopback server.
     Loopback,
-    /// The environment's proxy when one is set, else direct and guarded.
     Granted,
-    /// Direct and guarded, never through a proxy.
+    // Never through a proxy.
     Open,
 }
 
-/// A policy that lists its hosts may go through the proxy the environment
-/// names: the proxy resolves the target, so the guard cannot, but the target is
-/// a name the policy granted. A policy open to any host goes direct, so a
-/// user-supplied URL cannot reach what the proxy can see inside the network.
+// A policy that lists its hosts may use the environment's proxy: the proxy resolves the target,
+// so the guard cannot, but the target is a name the policy granted. A policy open to any host
+// goes direct, so a user-supplied URL cannot reach what the proxy can see inside the network.
 pub(super) fn route(url: &Url, lists_hosts: bool) -> Route {
     if loopback_host(url).is_some() {
         Route::Loopback
@@ -41,7 +36,6 @@ pub(super) fn route(url: &Url, lists_hosts: bool) -> Route {
     }
 }
 
-/// The client a request on `route` goes out on.
 pub(super) fn client(route: Route) -> &'static Client {
     match route {
         Route::Loopback => loopback(),
@@ -58,7 +52,7 @@ fn base() -> ClientBuilder {
         .redirect(reqwest::redirect::Policy::none())
 }
 
-/// Cookies are off because the `cookies` feature is not built.
+// Cookies are off because the `cookies` feature is not built.
 fn direct() -> &'static Client {
     static CLIENT: OnceLock<Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
@@ -70,9 +64,8 @@ fn direct() -> &'static Client {
     })
 }
 
-/// The user's own proxy is trusted to be inside the network, so its name is the
-/// one the guard resolves without vetting; a host `NO_PROXY` exempts is dialled
-/// direct and guarded.
+// The user's own proxy is trusted to be inside the network, so its name is the one the guard
+// resolves without vetting; a host `NO_PROXY` exempts is dialled direct and guarded.
 fn proxied() -> Option<&'static Client> {
     static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
     CLIENT
@@ -96,7 +89,7 @@ fn proxied() -> Option<&'static Client> {
         .as_ref()
 }
 
-/// The first non-empty proxy variable, as a URL; a bare `host:port` is http.
+// A bare `host:port` is http.
 pub(super) fn proxy_setting(var: impl Fn(&str) -> Option<String>) -> Option<Url> {
     let raw = PROXY_VARIABLES
         .iter()

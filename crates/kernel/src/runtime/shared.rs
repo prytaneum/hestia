@@ -11,28 +11,19 @@ use crate::grant::Reserved;
 
 pub(super) type Downloading = Arc<Mutex<HashMap<String, u64>>>;
 
-/// What every call of a sandbox shares: the host's services and the state that
-/// outlives a call.
 #[derive(Clone)]
 pub(super) struct Shared {
     pub services: Arc<dyn Services>,
-    /// The named locks held now, as (plugin, name).
     pub locks: Arc<Mutex<HashSet<(String, String)>>>,
     pub files: Arc<Files>,
-    /// Bytes the plugin's downloads in flight have written into `/data` so far.
     pub downloading: Downloading,
-    /// Plugins whose `/data` directory exists, so a call does not create it again.
     pub mounted: Arc<Mutex<HashSet<String>>>,
     pub quota: Arc<Quota>,
-    /// The router the adapters call through; set once the daemon has one.
     pub calls: Arc<OnceLock<Arc<dyn HostCalls>>>,
-    /// Hestia's own endpoints, which no connection may reach however it is spelled.
+    // No connection may reach these however the endpoint is spelled.
     pub own: Arc<OnceLock<Reserved>>,
     pub wakeups: Arc<Wakeups>,
-    /// The notices a plugin shows across all its calls, apart from the
-    /// allowance of each call.
     pub notices: Arc<Wakeups>,
-    /// Developer mode, which every plugin log of the sandbox reads.
     pub developer: Arc<AtomicBool>,
     pub events: Arc<Wakeups>,
 }

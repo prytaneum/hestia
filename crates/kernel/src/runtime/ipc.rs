@@ -26,13 +26,11 @@ mod platform {
 
     pub type Stream = tokio::net::UnixStream;
 
-    /// A grant names a path, but what the path leads to can change after the
-    /// approval, so it is judged again as the file it resolves to: a symlink, or a
-    /// path through one, to Hestia's own socket is refused. A directory can still
-    /// be swapped for a symlink between that check and the connect, so the path
-    /// the server is bound to is read back from the connection and judged too.
-    /// An unnamed or abstract address is allowed: Hestia's sockets are always
-    /// bound to a path.
+    // What a granted path leads to can change after approval, so it is judged again as the
+    // file it resolves to: a symlink, or a path through one, to Hestia's own socket is
+    // refused. A directory can still be swapped for a symlink between that check and the
+    // connect, so the path the server is bound to is read back and judged too. An unnamed
+    // or abstract address is allowed: Hestia's sockets are always bound to a path.
     pub async fn open(endpoint: &str, own: &Reserved) -> Result<Stream, Opening> {
         let path = Path::new(endpoint);
         let linked = std::fs::symlink_metadata(path)
@@ -72,8 +70,7 @@ mod platform {
 
     pub type Stream = tokio::net::windows::named_pipe::NamedPipeClient;
 
-    /// `ERROR_PIPE_BUSY`: every instance of the pipe is in use, which clears when
-    /// the server accepts the next client.
+    // Every instance of the pipe is in use; clears when the server accepts the next client.
     const ERROR_PIPE_BUSY: i32 = 231;
     const PIPE_BUSY_RETRY: Duration = Duration::from_millis(50);
     const PIPE_BUSY_WAIT: Duration = Duration::from_secs(5);
@@ -97,7 +94,6 @@ mod platform {
     }
 }
 
-/// An open endpoint, held in the call's resource table.
 pub struct Connection(Stream);
 
 fn failed(error: impl ToString) -> PluginError {

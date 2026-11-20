@@ -2,7 +2,6 @@ use proto::plugin::{ScopeKind, Tier};
 
 use super::{Permission, Table};
 
-/// The WIT package of the platform: the host provides it, so it has no built-in.
 pub const PACKAGE: &str = "hestia:game";
 
 pub const GAME_READ: &str = "game:read";
@@ -16,10 +15,9 @@ pub const JAVA_PROVIDE: &str = "java:provide";
 
 pub const VERSION: &str = "0.1.0";
 
-/// `hestia:game`: what the launcher offers every feature. Uninstalling a
-/// runtime deletes from the user's `java/` and can break an entry pinned to it,
-/// and a provider chooses the code or the runtime Hestia executes, so those
-/// three are unrestricted.
+// Uninstalling a runtime deletes from the user's `java/` and can break an entry pinned to it,
+// and a provider chooses the code or the runtime Hestia executes, so those three are
+// unrestricted.
 pub(super) fn table() -> Table {
     Table::new(
         vec![

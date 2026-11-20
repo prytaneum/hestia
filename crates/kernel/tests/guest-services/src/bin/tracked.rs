@@ -1,6 +1,3 @@
-//! A flavor provider whose one flavor's versions are the ids of the processes
-//! `hestia:game/processes` lets it see.
-
 #![no_main]
 
 ::hestia::wit_bindgen::generate!({

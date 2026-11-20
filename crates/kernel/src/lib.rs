@@ -1,6 +1,3 @@
-//! The plugin kernel: the registry every plugin, built-in or not, is listed in,
-//! the sandbox WASM plugins run in, and the network policy every request passes.
-
 #[cfg(feature = "sandbox")]
 mod api;
 #[cfg(feature = "sandbox")]
@@ -54,9 +51,7 @@ pub use trust::{
     statement, Hplugin, Index, Listing, Release, Revocation, Signer, TrustError, LIFETIME_DAYS,
 };
 
-/// The permissions and interfaces of the kernel's own package and of the platform
-/// packages the host provides (`hestia:game`), which the registry extends with
-/// those of the built-ins that provide a package.
+/// The kernel and platform packages; the registry extends it with the built-ins'.
 pub fn table() -> Table {
     grant::kernel_table()
 }

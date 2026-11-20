@@ -1,6 +1,3 @@
-//! Plugins that need other plugins: resolving what an install would bring,
-//! checking that what a plugin needs is there, and the order they start in.
-
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
@@ -17,11 +14,10 @@ use crate::grant;
 use crate::install::{Package, Source};
 use crate::trust::{accepts, Fetched, Signer};
 
-/// A chain of dependencies is at most this many plugins long, not counting the
-/// one being installed. It bounds the recursion.
+// Chain length, not counting the plugin being installed; bounds the recursion.
 const DEPTH_MAX: usize = 8;
 
-/// One prompt brings at most this many plugins besides the one asked for.
+// Plugins one prompt brings besides the one asked for.
 const MEMBERS_MAX: usize = 32;
 
 #[derive(Default)]
@@ -31,16 +27,14 @@ struct Walk {
     indexes: HashMap<String, Option<Fetched>>,
 }
 
-/// A plugin an install brings because another needs it.
 pub(super) struct Member {
     pub package: Package,
     pub source: Source,
     pub inspection: Inspection,
 }
 
-/// What approving an install covers: the plugin and, in install order, each
-/// plugin it brings. `inspection` carries the plan and the digest of all of it;
-/// `own` is the plugin's digest alone, which is what it is stored under.
+// `inspection` carries the digest of the whole plan; `own` is the plugin's digest alone,
+// which is what it is stored under.
 pub(super) struct Plan {
     pub inspection: Inspection,
     pub own: String,
@@ -50,8 +44,7 @@ pub(super) struct Plan {
 type Resolving<'a> = Pin<Box<dyn Future<Output = Result<(), PluginError>> + Send + 'a>>;
 
 impl Plugins {
-    /// Reads `package` and resolves everything it declares it needs, before any
-    /// of it runs. Fetches indexes, so it never runs under `changes`.
+    // Fetches indexes, so it never runs under `changes`.
     pub(super) async fn plan(
         &self,
         package: &Package,
@@ -82,10 +75,6 @@ impl Plugins {
         })
     }
 
-    /// Each dependency must be installed and enabled at an accepted version, or
-    /// be listed by an added repository, which then joins the plan after what it
-    /// needs itself. What an installed dependency needs is walked too, so a
-    /// loop through installed plugins is found.
     fn resolve<'a>(
         &'a self,
         dependencies: &'a [Dependency],
@@ -152,9 +141,6 @@ impl Plugins {
         })
     }
 
-    /// The newest release some repository lists for `dependency`, the one that
-    /// vouched for the dependent first. A repository that cannot be reached, or
-    /// whose release cannot be fetched, is skipped.
     async fn find_release(
         &self,
         dependency: &Dependency,
@@ -215,8 +201,6 @@ impl Plugins {
         self.slots().iter().any(|slot| slot.id() == id)
     }
 
-    /// Whether `dependency`, which `plugin` needs, is installed at a version its
-    /// range accepts and enabled.
     pub(super) fn dependency_ready(
         &self,
         plugin: &str,
@@ -240,10 +224,8 @@ impl Plugins {
         }
     }
 
-    /// Whether what `plan` was resolved against still holds, once `changes` is
-    /// held: nothing it brings is installed, and everything else it needs still
-    /// is, and enabled. It also holds everything that can still refuse the call,
-    /// so nothing is installed for a plan that cannot finish.
+    // Checked once `changes` is held, with everything that can still refuse the call, so
+    // nothing is installed for a plan that cannot finish.
     pub(super) fn still_holds(&self, plan: &Plan, updating: bool) -> Result<(), PluginError> {
         let top = &plan.inspection;
         let changed = || PluginError::Changed(top.id.clone());
@@ -289,7 +271,6 @@ impl Plugins {
         Ok(())
     }
 
-    /// Refuses `version` of `id` when an installed plugin's range rejects it.
     pub(super) fn accepted(&self, id: &str, version: &str) -> Result<(), PluginError> {
         let dependents = self.dependents_rejecting(id, version);
         match dependents.is_empty() {
@@ -301,8 +282,6 @@ impl Plugins {
         }
     }
 
-    /// The installed plugins that declare `id` as a dependency, whatever their
-    /// state.
     pub(super) fn dependents_of(&self, id: &str) -> Vec<String> {
         self.guests()
             .into_iter()
@@ -311,7 +290,6 @@ impl Plugins {
             .collect()
     }
 
-    /// The installed plugins that declare `id` and whose range rejects `version`.
     pub(super) fn dependents_rejecting(&self, id: &str, version: &str) -> Vec<String> {
         self.guests()
             .into_iter()
@@ -335,7 +313,6 @@ impl Plugins {
             .collect()
     }
 
-    /// Every installed plugin `guest` needs, what each needs first.
     pub(super) fn needed_by(&self, guest: &Guest) -> Vec<Arc<Guest>> {
         let installed = self.guests();
         let mut order = Vec::new();
@@ -362,8 +339,6 @@ fn visit(
     }
 }
 
-/// `ids` with each one after the ones `needs` names for it, so start-up enables
-/// what a plugin needs first. A loop is cut where it is found.
 pub(super) fn dependency_order(
     ids: Vec<String>,
     needs: impl Fn(&str) -> Vec<String>,

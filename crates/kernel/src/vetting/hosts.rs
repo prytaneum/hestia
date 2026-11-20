@@ -5,7 +5,6 @@ use std::net::IpAddr;
 
 use super::Refusal;
 
-/// A host entry that cannot be granted.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum HostError {
     #[error("`{0}` is not a host name")]
@@ -31,22 +30,18 @@ impl Allowed {
     }
 }
 
-/// The hosts a request may reach, and those that may also serve a body nothing
-/// verifies. An entry is an exact name or `*.domain`, which matches the names
-/// exactly one label below `domain`. Wildcards serve plugin grants, which name
-/// a service's CDN rather than each of its hosts.
+/// An entry is an exact name or `*.domain`, which matches names exactly one label below
+/// `domain`.
 #[derive(Debug, Clone)]
 pub struct Hosts {
     connect: Allowed,
     unhashed: Allowed,
-    /// Plain-http loopback, granted only by a test policy; `Some(true)` also
-    /// lets its files carry no checksum.
+    // Granted only by a test policy; `Some(true)` also lets its files carry no checksum.
     loopback: Option<bool>,
 }
 
 impl Hosts {
-    /// The named hosts, each validated: no IP address, a well-formed name, and
-    /// no wildcard over a public suffix (`*.com`, `*.github.io`).
+    /// Refuses an IP address and a wildcard over a public suffix (`*.com`, `*.github.io`).
     pub fn new<S: AsRef<str>>(connect: &[S], unhashed: &[S]) -> Result<Self, HostError> {
         let entries = |list: &[S]| {
             list.iter()
@@ -60,8 +55,7 @@ impl Hosts {
         })
     }
 
-    /// Any public host, for a URL the user or untrusted content supplied. A body
-    /// must still carry a checksum.
+    /// A body must still carry a checksum.
     pub fn open() -> Self {
         Hosts {
             connect: Allowed::Any,
@@ -70,8 +64,6 @@ impl Hosts {
         }
     }
 
-    /// [`Hosts::open`] without the checksum requirement, for what cannot have
-    /// one: a page, an image.
     pub fn open_unhashed() -> Self {
         Hosts {
             connect: Allowed::Any,
@@ -80,9 +72,7 @@ impl Hosts {
         }
     }
 
-    /// These hosts plus plain-http loopback, for tests that serve files locally;
-    /// `unhashed` lets those files carry no checksum. Nothing else reaches
-    /// loopback, and only a test build has this.
+    /// Nothing else reaches loopback, and only a test build has this.
     #[cfg(any(test, feature = "loopback"))]
     pub fn with_loopback(self, unhashed: bool) -> Self {
         Hosts {
@@ -95,7 +85,7 @@ impl Hosts {
         matches!(self.connect, Allowed::Only(_))
     }
 
-    /// Whether `host`, lowercase and without a trailing dot, is one of the hosts.
+    /// `host` must be lowercase and without a trailing dot.
     pub fn reaches(&self, host: &str) -> bool {
         self.connect.matches(host)
     }

@@ -3,13 +3,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::process::{Child, Command};
 
-/// Puts the program in a group of its own, so the tree can be signalled.
 pub(in crate::runtime) fn isolate(command: &mut Command) {
     command.process_group(0);
 }
 
-/// The processes of one run. Dropping it ends them, unless they were ended
-/// already: the group is signalled once.
+// Dropping it ends the processes unless they were ended already: the group is signalled once.
 pub(in crate::runtime) struct Tree(libc::pid_t, AtomicBool);
 
 impl Tree {
@@ -24,8 +22,8 @@ impl Tree {
         Ok(())
     }
 
-    /// shortcut: once the whole group has ended and been reaped its id could be
-    /// reused; a call is short and the window is tiny, so no pidfd.
+    // Once the whole group has ended and been reaped its id could be reused; a call is short
+    // and the window is tiny, so no pidfd.
     pub fn kill(&self) {
         if self.1.swap(true, Ordering::Relaxed) {
             return;

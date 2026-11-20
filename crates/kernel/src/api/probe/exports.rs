@@ -38,7 +38,6 @@ impl Extension for Fill<'_> {
     }
 }
 
-/// A `filler` export of the wrong type fails the load.
 pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,
@@ -59,8 +58,7 @@ pub(crate) fn check_exports(
 }
 
 impl Sandbox {
-    /// Fills the extension point through `loaded`'s `filler` export, or answers
-    /// `None` when the component does not export it.
+    /// `None` when the component does not export `filler`.
     pub async fn fill(
         &self,
         loaded: &Loaded,
