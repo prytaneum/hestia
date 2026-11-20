@@ -72,6 +72,23 @@ pub fn is_entry_process_id(id: &str) -> bool {
     id.starts_with(SERVER_PROCESS_PREFIX) || id.starts_with(INSTANCE_PROCESS_PREFIX)
 }
 
+/// The stable id of the entry a supervisor key belongs to: a server's key, an
+/// instance's key, or one of its sessions'. `None` for any other process.
+pub fn entry_of_process(id: &str) -> Option<&str> {
+    if let Some(server) = id.strip_prefix(SERVER_PROCESS_PREFIX) {
+        return Some(server);
+    }
+    let instance = id.strip_prefix(INSTANCE_PROCESS_PREFIX)?;
+    Some(session_parts(id).map_or(instance, |(id, _seq)| id))
+}
+
+/// The instance id and sequence of a session key (`instance-<id>_<seq>`).
+fn session_parts(session_id: &str) -> Option<(&str, &str)> {
+    session_id
+        .strip_prefix(INSTANCE_PROCESS_PREFIX)?
+        .rsplit_once('_')
+}
+
 /// The instance *entry* key — the unit for the backup/content/update in-flight
 /// sets and the lifecycle guards. Not a supervisor process key: an instance can
 /// have many concurrent sessions, each keyed by [`instance_session_id`].
@@ -93,10 +110,7 @@ pub fn instance_session_prefix(id: &str) -> String {
 
 /// The instance id embedded in a session key (`instance-<id>_<seq>`).
 pub fn instance_id_of_session(session_id: &str) -> Option<String> {
-    session_id
-        .strip_prefix(INSTANCE_PROCESS_PREFIX)
-        .and_then(|rest| rest.rsplit_once('_'))
-        .map(|(id, _seq)| id.to_string())
+    session_parts(session_id).map(|(id, _seq)| id.to_string())
 }
 
 /// Does a subscription scoped to `key` cover events from process `id`? An entry
