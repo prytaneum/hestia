@@ -3,7 +3,7 @@
 
 #[cfg(feature = "sandbox")]
 use proto::plugin::Choice;
-use proto::plugin::{Grant, GrantedPermission};
+use proto::plugin::{Grant, GrantedPermission, Program};
 #[cfg(feature = "sandbox")]
 use sha2::{Digest, Sha256};
 
@@ -32,7 +32,7 @@ pub fn approval_digest(
         hash.update((bytes.len() as u64).to_le_bytes());
         hash.update(bytes);
     };
-    field(b"hestia-approval-v7");
+    field(b"hestia-approval-v8");
     field(id.as_bytes());
     field(&Sha256::digest(manifest));
     field(&Sha256::digest(wasm));
@@ -67,6 +67,7 @@ pub fn approval_digest(
                 field(arg.as_bytes());
             }
             field(program.sha256.as_bytes());
+            field(&[program.wrapper as u8]);
         }
     }
     let mut requires: Vec<&str> = grant.requires.iter().map(String::as_str).collect();
@@ -130,6 +131,13 @@ pub fn widens(old: &Grant, new: &Grant) -> bool {
         })
 }
 
+/// `old` already allows `new`: the same file, arguments and digest, and no new
+/// right to wrap the game.
+fn covers(old: &Program, new: &Program) -> bool {
+    (&old.path, &old.args, &old.sha256) == (&new.path, &new.args, &new.sha256)
+        && (old.wrapper || !new.wrapper)
+}
+
 fn scope_widens(before: &GrantedPermission, now: &GrantedPermission) -> bool {
     match (&now.scope, &before.scope) {
         (None, _) => false,
@@ -147,7 +155,7 @@ fn scope_widens(before: &GrantedPermission, now: &GrantedPermission) -> bool {
                 || now
                     .programs
                     .iter()
-                    .any(|program| !before.programs.contains(program))
+                    .any(|program| !before.programs.iter().any(|old| covers(old, program)))
         }
     }
 }
@@ -228,6 +236,7 @@ mod tests {
             path: path.into(),
             args: args.iter().map(|arg| arg.to_string()).collect(),
             sha256: sha256.into(),
+            ..Program::default()
         };
         let permission =
             |name: &str, kind, values: &[&str], programs: Vec<Program>| GrantedPermission {
@@ -263,7 +272,7 @@ mod tests {
             }],
         };
         type Change = fn(&mut Grant);
-        let widened: [(&str, Change); 13] = [
+        let widened: [(&str, Change); 14] = [
             ("a new schedule", |g| {
                 g.schedules.push(GrantedSchedule {
                     id: "extra".into(),
@@ -323,6 +332,9 @@ mod tests {
                     .args
                     .push("-x".into())
             }),
+            ("a program that may now wrap the game", |g| {
+                g.permissions[1].scope.as_mut().unwrap().programs[0].wrapper = true
+            }),
             ("a program at another path", |g| {
                 g.permissions[1].scope.as_mut().unwrap().programs[0].path = "/bin/u".into()
             }),
@@ -351,6 +363,17 @@ mod tests {
             "an optional permission turned required may have been declined"
         );
         assert!(!widens(&before, &Grant::default()), "dropping never widens");
+        let mut wrapping = before.clone();
+        wrapping.permissions[1].scope.as_mut().unwrap().programs[0].wrapper = true;
+        assert!(
+            !widens(&wrapping, &before),
+            "a program that stops wrapping never widens"
+        );
+        assert_ne!(
+            approval_digest("t", b"m", b"w", &before, None),
+            approval_digest("t", b"m", b"w", &wrapping, None),
+            "the wrapper flag is part of the approval"
+        );
         let mut slower = before.clone();
         slower.schedules[0].every = "7d".into();
         assert!(!widens(&before, &slower), "a rarer schedule never widens");

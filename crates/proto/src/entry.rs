@@ -85,7 +85,7 @@ impl Contract for InstanceRemove {
 #[serde(default, rename_all = "camelCase")]
 pub struct EntryRenameParams {
     pub target: EntryTarget,
-    /// The new display name; the id (directory slug) is re-derived from it.
+    /// The new display name; the id stays.
     pub name: String,
 }
 

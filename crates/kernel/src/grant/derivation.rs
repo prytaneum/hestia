@@ -236,6 +236,7 @@ fn scope_of(
                     path: entry.path.clone(),
                     args: entry.args.clone(),
                     sha256: String::new(),
+                    wrapper: entry.wrapper,
                 });
             }
         }
@@ -482,7 +483,8 @@ pub(super) mod tests {
             &[Program {
                 path: tool.clone(),
                 args: vec!["--list".into()],
-                sha256: String::new()
+                sha256: String::new(),
+                wrapper: false
             }],
             "only this platform's entries are granted, and none is pinned by derive"
         );

@@ -751,6 +751,15 @@ pub enum ErrorInfo {
     PluginBusy {
         plugin: String,
     },
+    /// A plugin's hook stopped what was about to happen (a server start, an
+    /// instance launch, a content install). `hook` names it as the plugin's
+    /// package does; `reason` is the plugin's own text, capped and free of
+    /// control characters before it reaches here.
+    HookVetoed {
+        plugin: String,
+        hook: String,
+        reason: String,
+    },
     /// A plugin declared in `[dependencies]` is not installed, or not at a
     /// version the range accepts.
     PluginMissingDependency {
@@ -913,6 +922,7 @@ impl ErrorInfo {
             | DownloadFailed { .. }
             | StopTimedOut { .. }
             | PluginFailed { .. }
+            | HookVetoed { .. }
             | JobCancelled { .. }
             | Internal { .. } => "handler_error",
             _ => code::BAD_REQUEST,
@@ -933,6 +943,7 @@ impl ErrorInfo {
             }
             OfflineMode => "run `hestia config set network.offline false`".to_string(),
             PluginDisabled { plugin } => format!("run `hestia plugin enable {plugin}`"),
+            HookVetoed { plugin, .. } => format!("run `hestia plugin disable {plugin}` to stop it"),
             _ => return None,
         };
         Some(hint)
@@ -1169,6 +1180,11 @@ impl fmt::Display for ErrorInfo {
                 dependents.join(", ")
             ),
             PluginBusy { plugin } => write!(f, "plugin '{plugin}' has work running"),
+            HookVetoed {
+                plugin,
+                hook,
+                reason,
+            } => write!(f, "plugin '{plugin}' stopped it at {hook}: {reason}"),
             PluginMissingDependency {
                 plugin,
                 dependency,

@@ -3,18 +3,30 @@
 //! guards records its stable id, because a caller may have named it by display
 //! name and a rename changes the id.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use proto::error::EntryKind;
+
 #[derive(Clone, Default)]
-pub struct Changed(Arc<Mutex<BTreeSet<String>>>);
+pub struct Changed(Arc<Mutex<BTreeMap<String, EntryKind>>>);
 
 impl Changed {
-    pub fn add(&self, id: &str) {
-        self.0.lock().unwrap().insert(id.to_string());
+    pub fn add(&self, kind: EntryKind, id: &str) {
+        self.0.lock().unwrap().insert(id.to_string(), kind);
     }
 
     pub fn ids(&self) -> Vec<String> {
-        self.0.lock().unwrap().iter().cloned().collect()
+        self.0.lock().unwrap().keys().cloned().collect()
+    }
+
+    /// The stable ids of the instances among them.
+    pub fn instances(&self) -> Vec<String> {
+        let resolved = self.0.lock().unwrap();
+        resolved
+            .iter()
+            .filter(|(_, kind)| **kind == EntryKind::Instance)
+            .map(|(id, _)| id.clone())
+            .collect()
     }
 }

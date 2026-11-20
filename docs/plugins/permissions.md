@@ -58,6 +58,14 @@ the program asks for and finds neither beside itself nor in the system folders f
 `/data`. A plugin can write `/data`, so approving a program trusts the plugin with what that program may load: this is
 part of why `process:spawn` is unrestricted.
 
+A program may also run the game, but only when its entry says `wrapper = true`
+(`{ path = "/usr/bin/gamemoderun", args = [], wrapper = true }`). A `before-launch` hook of `hestia:instances` (see
+`instances:patch`) may then ask for it, and the game's command line runs through it after the entry's arguments. The
+prompt says so: the program "may run the game through it, which sees your session (account token)", since the command
+line, environment and working directory are the game's. The mark is part of the approval, and adding it asks again. A
+hook naming a program without the mark is refused, and what runs is the file that was hashed. The game runs through one
+wrapper; a second plugin's is dropped.
+
 ## Local sockets: `ipc:connect`
 
 `endpoints` lists exact unix socket paths or Windows pipe names; only the current platform's form is granted, and
@@ -104,13 +112,15 @@ does not ask again; one that makes an optional permission required does.
 
 Permissions that act on servers or instances take an **entries scope** the user picks (all, or chosen entries,
 changeable with `hestia plugin entries`), never the manifest. No `hestia:kernel` permission takes it; `process:read` of
-`hestia:game` does, and lists only the processes of the entries in scope. `hestia::permissions::entries()` reports what
-the user approved.
+`hestia:game` does, and lists only the processes of the entries in scope, and so do `instances:read`,
+`instances:manage` and `instances:launch` of `hestia:instances`. `hestia::permissions::entries()` reports what the
+user approved.
 
 ## Approval and updates
 
 The prompt shows the plugin's permissions with their scopes, its schedules, its requirements and its signer, and the
 approval covers the exact package: one that changes between the prompt and the install is refused. An update asks again
 when it adds a required permission, a scope entry (a host, an endpoint, an unchecked host, a program with another path,
-arguments or digest), a required package, an export or a schedule, or one that ticks more often. A grant that widened
+arguments, digest or a new `wrapper` mark), a required package, an export or a schedule, or one that ticks more
+often. A grant that widened
 because a dependency changed is caught earlier by [the lockfile](grant.md).

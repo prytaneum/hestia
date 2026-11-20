@@ -577,8 +577,8 @@ fingerprint and whether it is Hestia's own before the prompt. Only the key you p
 stands for Hestia is refused for any repository you add, and an index that is expired, lives more than 30 days, is
 older than one already seen or is signed for another repository is refused. An update never applies on its own:
 `update` asks again when the new version needs a permission, a scope entry (a host, an endpoint, an unchecked host or a
-program with another path, arguments or digest), a required package or an export the approved one did not, and it must
-be signed by the author key that signed the installed version, from the repository you installed it through. One that
+program with another path, arguments or digest, or a new wrapper mark), a required package or an export the approved
+one did not, and it must be signed by the author key that signed the installed version, from the repository you installed it through. One that
 fails to load is rolled back. A version the signed index revokes is disabled when the daemon checks every repository
 (at start and every 6 hours) or when `updates` does, is listed there, and stays off after a restart. `repo remove`
 followed by `repo add` starts the sequence floor again, which recovers a repository whose floor is out of reach.

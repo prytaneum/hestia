@@ -49,6 +49,11 @@ fn an_error_hint_is_derived_from_the_variant_and_never_sent() {
         PluginDisabled {
             plugin: "content".into(),
         },
+        HookVetoed {
+            plugin: "ann".into(),
+            hook: "before-launch".into(),
+            reason: "not tonight".into(),
+        },
     ];
     let without_hint = [
         FieldRequired { field: Field::Name },

@@ -17,7 +17,7 @@ use bindings::exports::hestia::instances::{
 };
 pub use hook::{Hooked, Vetoed, Wrapper};
 pub(crate) use host::link;
-pub use table::{table, LAUNCH, MANAGE, PACKAGE, PATCH, READ, VERSION};
+pub use table::{table, PACKAGE};
 
 use crate::runtime::{SandboxError, State};
 

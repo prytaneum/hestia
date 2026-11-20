@@ -57,6 +57,7 @@
       "fields_required": "{fields} são obrigatórios.",
       "hardcore_locked": "{key} fica travado em '{value}' enquanto o hardcore está ativo. Desative o hardcore primeiro.",
       "hardcore_requires": "O hardcore exige {settings}. Defina isso primeiro.",
+      "hook_vetoed": "O plugin {plugin} interrompeu isto em {hook}: {reason}",
       "icon_not_an_image": "Um ícone precisa ser uma imagem PNG, JPEG, WebP ou GIF.",
       "icon_too_large": "Um ícone pode ter no máximo {megabytes} MB.",
       "incompatible_version": "Este app e o daemon estão em versões diferentes (protocolo {got} vs {want}). Atualize o Hestia.",

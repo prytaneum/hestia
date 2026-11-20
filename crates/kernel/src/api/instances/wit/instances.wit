@@ -49,8 +49,10 @@ interface types {
     }
 
     /// What a launch hook changes for this launch only. `wrapper` is the path of
-    /// a program the plugin was granted under `process:spawn`: the game's command
-    /// runs through it, after the arguments the grant lists.
+    /// a program the plugin was granted under `process:spawn` and the manifest
+    /// marks `wrapper = true`: the game's command runs through it, after the
+    /// arguments the grant lists. It sees the whole command, the session's
+    /// account token included.
     record adjustment {
         jvm: list<jvm-setting>,
         wrapper: option<string>,
@@ -83,7 +85,7 @@ interface instance-manage {
 
     /// The instance made joins the plugin's scope.
     create: func(name: string, flavor: string, version: string, loader-version: option<string>) -> result<instance, plugin-error>;
-    /// Answers the new id, which is re-derived from the name.
+    /// Answers the id, which the new name does not change.
     rename: func(instance: string, name: string) -> result<string, plugin-error>;
     remove: func(instance: string) -> result<_, plugin-error>;
     config-get: func(instance: string, key: string) -> result<string, plugin-error>;
@@ -104,8 +106,9 @@ interface instance-launch {
 }
 
 /// Permission `instances:patch`, with the `jvm` scope: the settings the manifest
-/// lists, each on Hestia's allowlist and inside its value rule. A wrapper
-/// program also needs `process:spawn`. A hook that asks for more is skipped,
+/// lists, each on Hestia's allowlist and inside its value rule, at most one
+/// setting per name. A wrapper program also needs `process:spawn` and its
+/// `wrapper` mark. A hook that asks for more is skipped,
 /// whole. Runs for every launch.
 interface before-launch {
     use hestia:kernel/types@0.1.0.{plugin-error};

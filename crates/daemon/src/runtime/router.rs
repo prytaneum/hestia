@@ -241,13 +241,14 @@ impl<'r> Channels<'r> {
                         Ok(result) => {
                             let payload = serde_json::to_value(result).unwrap_or(Value::Null);
                             if let Some(scope) = C::CHANGES {
-                                let ids = changed.ids();
-                                if scope == Scope::Entries && C::CHANNEL.starts_with("instance.") {
-                                    for id in &ids {
-                                        runtime.plugins().instance_changed(id);
+                                if scope == Scope::Entries {
+                                    for id in changed.instances() {
+                                        if runtime.engine().instances().get(&id).is_some() {
+                                            runtime.plugins().instance_changed(&id);
+                                        }
                                     }
                                 }
-                                publish_changed(&runtime, scope, ids);
+                                publish_changed(&runtime, scope, changed.ids());
                             }
                             Response::success(payload)
                         }

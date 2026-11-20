@@ -25,8 +25,12 @@ pub(super) fn hold(path: &Path) -> io::Result<(Held, String)> {
 
 impl Held {
     pub fn command(&self, path: &str, _data: &Path) -> Command {
-        let mut command = Command::new(path);
+        let mut command = self.bare(path);
         command.env_clear();
         command
+    }
+
+    pub fn bare(&self, path: &str) -> Command {
+        Command::new(path)
     }
 }

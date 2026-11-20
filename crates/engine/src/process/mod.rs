@@ -23,6 +23,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use kernel::HeldProgram;
 use proto::error::EntryKind;
 use proto::process::{
     LogSource, LogStream, ProcessExitEvent, ProcessInfo, ProcessLogLine, ProcessSpec,
@@ -186,7 +187,7 @@ impl ProcessSupervisor {
     }
 
     pub async fn start(&self, spec: ProcessSpec) -> Result<ProcessInfo, StartError> {
-        self.launch(None, spec).await
+        self.launch(None, spec, None).await
     }
 
     /// Starts a launcher entry's process, recording its kind so the host can
@@ -196,13 +197,27 @@ impl ProcessSupervisor {
         kind: EntryKind,
         spec: ProcessSpec,
     ) -> Result<ProcessInfo, StartError> {
-        self.launch(Some(kind), spec).await
+        self.launch(Some(kind), spec, None).await
+    }
+
+    /// [`start_entry`](Self::start_entry) running `program`, a file already
+    /// hashed and held, in place of the path in `spec.program` (which only
+    /// names it): what runs is what was verified, whatever happens to the path
+    /// meanwhile. `spec.stdin` must be off.
+    pub async fn start_entry_held(
+        &self,
+        kind: EntryKind,
+        spec: ProcessSpec,
+        program: &HeldProgram,
+    ) -> Result<ProcessInfo, StartError> {
+        self.launch(Some(kind), spec, Some(program)).await
     }
 
     async fn launch(
         &self,
         kind: Option<EntryKind>,
         mut spec: ProcessSpec,
+        held: Option<&HeldProgram>,
     ) -> Result<ProcessInfo, StartError> {
         if spec.program.trim().is_empty() {
             return Err(StartError::EmptyProgram);
@@ -223,15 +238,16 @@ impl ProcessSupervisor {
             source,
         };
         let io = prepare_stdio(&spec, &proc_dir).map_err(failed)?;
+        debug_assert!(!(spec.stdin && held.is_some()));
         let (stdin_endpoint, child) = if spec.stdin {
             let relay = self.relay_program.get().map(PathBuf::as_path);
             let launch = stdin::create(&spec, &proc_dir, relay).map_err(failed)?;
-            let child = build_command(&launch.spec, launch.stdin, io.out, io.err)
+            let child = build_command(&launch.spec, None, launch.stdin, io.out, io.err)
                 .spawn()
                 .map_err(failed)?;
             (Some(launch.target), child)
         } else {
-            let child = build_command(&spec, Stdio::null(), io.out, io.err)
+            let child = build_command(&spec, held, Stdio::null(), io.out, io.err)
                 .spawn()
                 .map_err(failed)?;
             (None, child)
@@ -657,8 +673,14 @@ fn remove_endpoint(record: &ProcessRecord) {
     }
 }
 
-fn build_command(spec: &ProcessSpec, stdin: Stdio, out: Stdio, err: Stdio) -> Command {
-    let mut cmd = Command::new(&spec.program);
+fn build_command(
+    spec: &ProcessSpec,
+    held: Option<&HeldProgram>,
+    stdin: Stdio,
+    out: Stdio,
+    err: Stdio,
+) -> Command {
+    let mut cmd = held.map_or_else(|| Command::new(&spec.program), HeldProgram::exec);
     cmd.args(&spec.args).stdin(stdin).stdout(out).stderr(err);
     // The child must outlive the daemon: no kill_on_drop, and its own process
     // group so terminal signals aimed at hestiad never reach it.

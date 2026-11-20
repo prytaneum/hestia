@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use wasmtime::component::{Instance, InstancePre};
@@ -10,21 +11,27 @@ use crate::api::Chain;
 use crate::grant::jvm;
 use crate::registry::{Hook, Point};
 use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{still_pinned, GuestError, State};
+use crate::runtime::{verified, GuestError, HeldProgram, PluginLog, State, SPAWN};
 use crate::Plugins;
 use proto::plugin::Program;
 
 pub const BEFORE_LAUNCH: &str = "hestia:instances/before-launch@0.1.0";
 
-const SPAWN: &str = "process:spawn";
+/// The longest veto reason kept; the plugin's own text has no limit.
+const REASON_MAX: usize = 200;
 
-/// A granted program the game's command runs through, as the grant lists it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A granted program marked `wrapper` that the game's command runs through, as
+/// the grant lists it. `program` is the file that was hashed, held: start the
+/// game through [`HeldProgram::exec`] while it lives, never by `path`.
+#[derive(Debug)]
 pub struct Wrapper {
     pub path: String,
     pub args: Vec<String>,
+    pub program: HeldProgram,
 }
 
+/// The plugin that stopped a launch, with its reason as the user sees it:
+/// at most [`REASON_MAX`] characters, none of them control characters.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Vetoed {
     pub plugin: String,
@@ -32,18 +39,18 @@ pub struct Vetoed {
 }
 
 /// What the plugins that hook `before-launch` came to: JVM arguments rendered
-/// for the command line, wrappers outermost first, and who vetoed.
-#[derive(Debug, Default, PartialEq, Eq)]
+/// for the command line, the one wrapper the game runs through, and who vetoed.
+#[derive(Debug, Default)]
 pub struct Hooked {
     pub jvm: Vec<String>,
-    pub wrappers: Vec<Wrapper>,
+    pub wrapper: Option<Wrapper>,
     pub vetoed: Option<Vetoed>,
 }
 
 #[derive(Default)]
 struct Folding {
     jvm: Vec<String>,
-    wrappers: Vec<Wrapper>,
+    wrapper: Option<Wrapper>,
     veto: Option<String>,
 }
 
@@ -58,29 +65,68 @@ impl BeforeLaunch {
     }
 }
 
+/// What the plugin was granted, copied out of its store so the checks can wait.
+struct Granted {
+    plugin: String,
+    jvm: Vec<String>,
+    wrapper: Option<Option<Program>>,
+    log: PluginLog,
+}
+
 /// Every setting is checked against the plugin's `jvm` grant and Hestia's rule
-/// for it, and the wrapper against its `process:spawn` grant and pin, before
-/// any of it is taken: a plugin that asks for one thing too many gets nothing.
+/// for it (one per name), and the wrapper against its `process:spawn` grant,
+/// its `wrapper` mark and its pin, before any of it is taken: a plugin that asks
+/// for one thing too many gets nothing.
 async fn accepted(
-    granted: &[String],
-    program: Option<Option<Program>>,
+    granted: Granted,
     adjustment: &Adjustment,
 ) -> Result<(Vec<String>, Option<Wrapper>), GuestError> {
+    let mut named = HashSet::new();
+    if !adjustment
+        .jvm
+        .iter()
+        .all(|setting| named.insert(&setting.name))
+    {
+        return Err(GuestError::Invalid(
+            "a launch hook names each JVM setting at most once".into(),
+        ));
+    }
     let jvm = adjustment
         .jvm
         .iter()
-        .map(|setting| jvm::check(granted, &setting.name, setting.value.as_deref()))
+        .map(|setting| jvm::check(&granted.jvm, &setting.name, setting.value.as_deref()))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| GuestError::Invalid(error.to_string()))?;
-    let wrapper = match program {
-        None => None,
-        Some(Some(program)) if still_pinned(&program).await => Some(Wrapper {
-            path: program.path,
-            args: program.args,
-        }),
-        Some(_) => return Err(GuestError::Denied(SPAWN.to_owned())),
+    let Some(requested) = granted.wrapper else {
+        return Ok((jvm, None));
     };
-    Ok((jvm, wrapper))
+    let wrapper = match requested {
+        Some(program) => verified(&granted.plugin, &program)
+            .await
+            .map(|held| Wrapper {
+                path: program.path,
+                args: program.args,
+                program: held,
+            }),
+        None => None,
+    };
+    match wrapper {
+        Some(wrapper) => Ok((jvm, Some(wrapper))),
+        None => {
+            granted
+                .log
+                .denied("hestia:instances/before-launch", "check", SPAWN);
+            Err(GuestError::Denied(SPAWN.to_owned()))
+        }
+    }
+}
+
+fn shown(reason: &str) -> String {
+    reason
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(REASON_MAX)
+        .collect()
 }
 
 impl Extension for BeforeLaunch {
@@ -101,19 +147,29 @@ impl Extension for BeforeLaunch {
                 Err(error) => return Ok(Err(error)),
             };
             match verdict {
-                Verdict::Veto(reason) => self.folding().veto = Some(reason),
+                Verdict::Veto(reason) => self.folding().veto = Some(shown(&reason)),
                 Verdict::Proceed(adjustment) => {
                     let state = store.data();
-                    let granted = state.jvm_granted(PATCH);
-                    let program = adjustment
-                        .wrapper
-                        .as_deref()
-                        .map(|path| state.granted_program(path));
-                    match accepted(&granted, program, &adjustment).await {
+                    let granted = Granted {
+                        plugin: state.plugin().to_owned(),
+                        jvm: state.jvm_granted(PATCH),
+                        wrapper: adjustment
+                            .wrapper
+                            .as_deref()
+                            .map(|path| state.granted_wrapper(path)),
+                        log: state.log.clone(),
+                    };
+                    match accepted(granted, &adjustment).await {
                         Ok((jvm, wrapper)) => {
                             let mut folding = self.folding();
                             folding.jvm.extend(jvm);
-                            folding.wrappers.extend(wrapper);
+                            match (&folding.wrapper, wrapper) {
+                                (None, Some(wrapper)) => folding.wrapper = Some(wrapper),
+                                (Some(_), Some(_)) => {
+                                    tracing::warn!("a second launch wrapper was dropped; the game runs through one")
+                                }
+                                _ => {}
+                            }
                         }
                         Err(error) => return Ok(Err(error)),
                     }
@@ -138,24 +194,22 @@ impl Hook for BeforeLaunch {
 
 impl Plugins {
     /// Runs `before-launch` over the plugins that export it, in id order, for a
-    /// launch of the instance with this stable id.
-    pub async fn before_launch(&self, instance: &str) -> Hooked {
+    /// launch of the instance with this stable id. `chain` is the plugins that
+    /// led to the launch: one already in it is skipped at once, not left to
+    /// wait on its own busy store.
+    pub async fn before_launch(&self, instance: &str, chain: &Chain) -> Hooked {
         let hook = BeforeLaunch {
             instance: instance.to_owned(),
             folding: Mutex::default(),
         };
-        let plugin = self.fold(&hook, &Chain::default()).await;
-        let Folding {
-            jvm,
-            wrappers,
-            veto,
-        } = hook
+        let plugin = self.fold(&hook, chain).await;
+        let Folding { jvm, wrapper, veto } = hook
             .folding
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner);
         Hooked {
             jvm,
-            wrappers,
+            wrapper,
             vetoed: plugin
                 .zip(veto)
                 .map(|(plugin, reason)| Vetoed { plugin, reason }),

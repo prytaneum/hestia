@@ -86,6 +86,9 @@ pub struct ProgramEntry {
     #[serde(default)]
     pub args: Vec<String>,
     pub os: Option<Os>,
+    /// May run the game through itself, seeing the session's account token.
+    #[serde(default)]
+    pub wrapper: bool,
 }
 
 impl Scopes {

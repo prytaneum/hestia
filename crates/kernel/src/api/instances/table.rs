@@ -3,12 +3,12 @@ use proto::plugin::{ScopeKind, Tier};
 use crate::grant::{Permission, Table};
 
 pub const PACKAGE: &str = "hestia:instances";
-pub const VERSION: &str = "0.1.0";
+const VERSION: &str = "0.1.0";
 
-pub const READ: &str = "instances:read";
-pub const MANAGE: &str = "instances:manage";
-pub const LAUNCH: &str = "instances:launch";
-pub const PATCH: &str = "instances:patch";
+pub(super) const READ: &str = "instances:read";
+pub(super) const MANAGE: &str = "instances:manage";
+pub(super) const LAUNCH: &str = "instances:launch";
+pub(super) const PATCH: &str = "instances:patch";
 
 /// `hestia:instances`. Managing removes instances and moves them between game
 /// versions, so it is unrestricted. The launch hook changes what the game runs
@@ -49,7 +49,7 @@ pub fn table() -> Table {
                 name: PATCH,
                 tier: Tier::Sandboxed,
                 scope: Some(ScopeKind::Jvm),
-                prompt: "Adjust the JVM settings listed for each launch of any instance, or stop a launch",
+                prompt: "Adjust the JVM settings listed for each launch of any instance, run the game through a program marked as a wrapper (which sees your session, including the account token), or stop a launch",
             },
         ],
     )

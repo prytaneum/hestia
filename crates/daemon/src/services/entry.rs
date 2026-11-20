@@ -86,7 +86,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             }
         };
         tracing::info!(kind = ?entry.kind, %id, %name, "entry renamed");
-        ctx.changed.add(&id);
+        ctx.changed.add(entry.kind, &id);
         Ok(EntryRenamed { id, name })
     });
 

@@ -50,6 +50,7 @@ impl Claims {
         Ok(Claim {
             held: self.held.clone(),
             key,
+            kind,
         })
     }
 }
@@ -57,6 +58,18 @@ impl Claims {
 pub struct Claim {
     held: Arc<Mutex<HashMap<String, JobKind>>>,
     key: String,
+    kind: JobKind,
+}
+
+impl Claim {
+    /// Whether the work holding this claim rewrites the entry's record, settings
+    /// or files, so its settling is a change of the entry.
+    pub fn rewrites(&self) -> bool {
+        matches!(
+            self.kind,
+            JobKind::Update | JobKind::Content | JobKind::Modpack
+        )
+    }
 }
 
 impl Drop for Claim {

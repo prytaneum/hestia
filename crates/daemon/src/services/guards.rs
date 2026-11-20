@@ -232,7 +232,7 @@ pub(super) fn find_server(
             reference: reference.to_string(),
         })?;
     refuse_renamed(ctx, EntryKind::Server, reference, &record.id)?;
-    ctx.changed.add(&record.id);
+    ctx.changed.add(EntryKind::Server, &record.id);
     Ok(record)
 }
 
@@ -250,7 +250,7 @@ pub(super) fn find_instance(
             reference: reference.to_string(),
         })?;
     refuse_renamed(ctx, EntryKind::Instance, reference, &record.id)?;
-    ctx.changed.add(&record.id);
+    ctx.changed.add(EntryKind::Instance, &record.id);
     Ok(record)
 }
 

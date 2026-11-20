@@ -4,4 +4,9 @@
  * A program the user approved: the file at `path`, as its digest was at
  * approval, and the exact arguments it may run with.
  */
-export type Program = { path: string, args: Array<string>, sha256: string, };
+export type Program = { path: string, args: Array<string>, sha256: string, 
+/**
+ * The program may run a game launch through itself (`instances:patch`),
+ * and so sees the session's account token.
+ */
+wrapper: boolean, };

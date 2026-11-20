@@ -1,7 +1,7 @@
 //! Hears the events of `hestia:instances` by noting them in `/data/launched`,
 //! `/data/exited` and `/data/changed`, and hooks `before-launch`: the instance
 //! it is asked about says what it adjusts. `ok` sets `-Xmx4G`, `ungranted`
-//! `-Xss1M`, `value` `-Xmx999G`, `both` the first two, `wrap` asks to run through the
+//! `-Xss1M`, `value` `-Xmx999G`, `both` the first two, `twice` `-Xmx` twice, `wrap` asks to run through the
 //! program named in `/data/wrapper`, and `veto` stops the launch.
 
 #![no_main]
@@ -52,8 +52,16 @@ impl before_launch::Guest for Launch {
             "both" => adjustment
                 .jvm
                 .extend([setting("-Xmx", "4G"), setting("-Xss", "1M")]),
+            "twice" => adjustment
+                .jvm
+                .extend([setting("-Xmx", "4G"), setting("-Xmx", "2G")]),
             "wrap" => adjustment.wrapper = std::fs::read_to_string("/data/wrapper").ok(),
-            "veto" => return Ok(Verdict::Veto("not tonight".into())),
+            "veto" => {
+                return Ok(Verdict::Veto(format!(
+                    "not\ttonight{}",
+                    "!".repeat(300)
+                )))
+            }
             _ => {}
         }
         Ok(Verdict::Proceed(adjustment))

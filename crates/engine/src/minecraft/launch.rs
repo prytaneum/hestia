@@ -25,16 +25,15 @@ pub struct LaunchPlan {
 }
 
 impl LaunchPlan {
-    /// Runs the command through `wrappers`, the first outermost: each takes its
-    /// own arguments, then the command it wraps.
-    pub fn wrap(&mut self, wrappers: Vec<Wrapper>) {
-        for wrapper in wrappers.into_iter().rev() {
-            let inner = std::mem::replace(&mut self.program, wrapper.program);
-            let mut args = wrapper.args;
-            args.push(inner.to_string_lossy().into_owned());
-            args.append(&mut self.args);
-            self.args = args;
-        }
+    /// Runs the command through `wrapper`, which takes its own arguments, then
+    /// the command it wraps.
+    pub fn wrap(&mut self, wrapper: Option<Wrapper>) {
+        let Some(wrapper) = wrapper else { return };
+        let inner = std::mem::replace(&mut self.program, wrapper.program);
+        let mut args = wrapper.args;
+        args.push(inner.to_string_lossy().into_owned());
+        args.append(&mut self.args);
+        self.args = args;
     }
 
     /// Applies what a launch hook asked for. The kernel has checked each setting
@@ -42,16 +41,20 @@ impl LaunchPlan {
     /// here, where this machine's memory is known and the entry's own flags are
     /// in the command: a hook whose arguments leave it past the installed memory
     /// or with `-Xms` above `-Xmx` loses its arguments, as the entry's own
-    /// `memory` setting is refused for the same.
-    pub fn adjust(&mut self, main_class: &str, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
-        let kept = self.args.clone();
-        self.extend(main_class, jvm, Vec::new());
-        let section = self.args.iter().position(|arg| arg == main_class);
-        if section.is_some_and(|end| !heap_fits(&self.args[..end])) {
-            tracing::warn!("a launch hook's JVM arguments leave an impossible heap; dropped");
-            self.args = kept;
+    /// `memory` setting is refused for the same. The arguments of every hook
+    /// arrive as one list, so they are kept or dropped together, whichever
+    /// plugin's flag broke the heap.
+    pub fn adjust(&mut self, main_class: &str, jvm: Vec<String>, wrapper: Option<Wrapper>) {
+        if !jvm.is_empty() {
+            let kept = self.args.clone();
+            self.extend(main_class, jvm, Vec::new());
+            let section = self.args.iter().position(|arg| arg == main_class);
+            if section.is_some_and(|end| !heap_fits(&self.args[..end])) {
+                tracing::warn!("a launch hook's JVM arguments leave an impossible heap; dropped");
+                self.args = kept;
+            }
         }
-        self.wrap(wrappers);
+        self.wrap(wrapper);
     }
 
     /// Adds `jvm` ahead of every other JVM option, and `game` at the end. The
@@ -375,18 +378,12 @@ mod tests {
             cwd: PathBuf::new(),
             env: Vec::new(),
         };
-        plan.wrap(vec![
-            Wrapper {
-                program: PathBuf::from("gamemoderun"),
-                args: Vec::new(),
-            },
-            Wrapper {
-                program: PathBuf::from("mangohud"),
-                args: vec!["--dlsym".into()],
-            },
-        ]);
-        assert_eq!(plan.program, PathBuf::from("gamemoderun"));
-        assert_eq!(plan.args, ["mangohud", "--dlsym", "java", "-jar"]);
+        plan.wrap(Some(Wrapper {
+            program: PathBuf::from("mangohud"),
+            args: vec!["--dlsym".into()],
+        }));
+        assert_eq!(plan.program, PathBuf::from("mangohud"));
+        assert_eq!(plan.args, ["--dlsym", "java", "-jar"]);
     }
 
     #[test]
@@ -398,10 +395,10 @@ mod tests {
             env: Vec::new(),
         };
         let wrapper = || {
-            vec![Wrapper {
+            Some(Wrapper {
                 program: PathBuf::from("wrap"),
                 args: Vec::new(),
-            }]
+            })
         };
 
         let mut accepted = plan();

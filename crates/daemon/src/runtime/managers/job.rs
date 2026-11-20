@@ -179,6 +179,8 @@ pub struct Jobs {
     running: Registry,
     pub(super) claims: Claims,
     pub(super) processes: Arc<ProcessSupervisor>,
+    /// Hears what the jobs change, and runs the hooks a launch asks for.
+    pub(super) plugins: Arc<kernel::Plugins>,
     /// Session ids reserved between seq allocation and the supervisor accepting
     /// them, so two concurrent launches of one instance can't collide on a seq.
     pub(super) reserved: Arc<Mutex<HashSet<String>>>,
@@ -204,6 +206,7 @@ impl Jobs {
         hub: Arc<crate::runtime::EventHub>,
         claims: Claims,
         processes: Arc<ProcessSupervisor>,
+        plugins: Arc<kernel::Plugins>,
         cancellations: Cancellations,
     ) -> Self {
         Jobs {
@@ -213,6 +216,7 @@ impl Jobs {
             running: Registry::default(),
             claims,
             processes,
+            plugins,
             reserved: Arc::default(),
         }
     }
@@ -245,8 +249,10 @@ impl Jobs {
             + 'static,
     {
         let id = job_id(spec.id, spec.prefix);
+        let rewrites = spec.claim.as_ref().is_some_and(Claim::rewrites);
         let claim = spec.claim;
         let admission = spec.admission;
+        let plugins = self.plugins.clone();
         let engine = self.engine.clone();
         let hub = self.hub.clone();
         let cancellations = self.cancellations.clone();
@@ -301,6 +307,16 @@ impl Jobs {
             let event = match outcome {
                 Ok(done) => {
                     tracing::info!(job = %job_id, kind, "job done");
+                    if let (
+                        true,
+                        Some(JobSubject {
+                            kind: EntryKind::Instance,
+                            id,
+                        }),
+                    ) = (rewrites, &subject)
+                    {
+                        plugins.instance_changed(id);
+                    }
                     job_event::<C>(&job_id, &subject, JobState::Done(&done))
                 }
                 Err(e) if engine::is_cancelled(&e) => {
@@ -365,7 +381,7 @@ mod tests {
 
     struct Harness {
         jobs: Jobs,
-        plugins: kernel::Plugins,
+        plugins: Arc<kernel::Plugins>,
         events: tokio::sync::mpsc::UnboundedReceiver<String>,
         _home: tempfile::TempDir,
     }
@@ -377,13 +393,16 @@ mod tests {
         let (tx, events) = tokio::sync::mpsc::unbounded_channel();
         hub.subscribe(1, tx, None, false);
         let processes = engine.processes().clone();
+        let plugins =
+            Arc::new(kernel::Plugins::new(home.path(), Vec::new(), None).expect("registry"));
         Harness {
-            plugins: kernel::Plugins::new(home.path(), Vec::new(), None).expect("registry"),
+            plugins: plugins.clone(),
             jobs: Jobs::new(
                 engine,
                 hub,
                 Claims::default(),
                 processes,
+                plugins,
                 Cancellations::default(),
             ),
             events,

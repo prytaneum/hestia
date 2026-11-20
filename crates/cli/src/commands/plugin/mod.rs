@@ -186,7 +186,8 @@ fn quoted(token: &str) -> String {
 }
 
 /// Everything a scope lets through, so that approving it is informed: a host
-/// that may serve unchecked files says so, a program shows its arguments.
+/// that may serve unchecked files says so, a program shows its arguments, and one that may wrap the game
+/// says what it then sees.
 fn scope_text(scope: &PermissionScope) -> String {
     let hosts = scope.values.iter().map(|value| {
         match scope
@@ -199,12 +200,18 @@ fn scope_text(scope: &PermissionScope) -> String {
         }
     });
     let programs = scope.programs.iter().map(|program| {
-        [program.path.as_str()]
+        let command = [program.path.as_str()]
             .into_iter()
             .chain(program.args.iter().map(String::as_str))
             .map(quoted)
             .collect::<Vec<_>>()
-            .join(" ")
+            .join(" ");
+        match program.wrapper {
+            true => format!(
+                "{command} - may run the game through it, which sees your session (account token)"
+            ),
+            false => command,
+        }
     });
     hosts.chain(programs).collect::<Vec<_>>().join(", ")
 }
@@ -714,7 +721,7 @@ mod tests {
             programs: vec![Program {
                 path: "/usr/bin/tool".into(),
                 args: vec!["--all".into(), "-x".into()],
-                sha256: String::new(),
+                ..Default::default()
             }],
             ..Default::default()
         };
@@ -723,13 +730,25 @@ mod tests {
             programs: vec![Program {
                 path: r"C:\Program Files\x".into(),
                 args: vec!["--flag".into(), "a b".into(), r#"say "hi""#.into()],
-                sha256: String::new(),
+                ..Default::default()
             }],
             ..Default::default()
         };
         assert_eq!(
             scope_text(&spaced),
             r#""C:\Program Files\x" --flag "a b" "say \"hi\"""#
+        );
+        let wrapping = PermissionScope {
+            programs: vec![Program {
+                path: "/usr/bin/gamemoderun".into(),
+                wrapper: true,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert_eq!(
+            scope_text(&wrapping),
+            "/usr/bin/gamemoderun - may run the game through it, which sees your session (account token)"
         );
     }
 }

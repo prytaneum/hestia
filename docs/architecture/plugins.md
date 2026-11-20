@@ -70,8 +70,8 @@ it: each `hestia:kernel` interface maps, through the package's table, to a permi
 ask for less or more than the code uses. Another `hestia:` package is a requirement an enabled built-in must provide;
 anything else but `wasi:` is refused, and a `wasi:` package the table lists (`wasi:http`) goes through it like any other
 without becoming a requirement. The `approval_digest` covers the id, the exact manifest and component bytes, each
-permission with its scope (its unhashed hosts and, for each program, its arguments and pinned digest), and the
-requirements, never Hestia's prompt text; `plugin.install` refuses a package that no longer derives it, and start-up
+permission with its scope (its unhashed hosts and, for each program, its arguments, pinned digest and `wrapper`
+mark), and the requirements, never Hestia's prompt text; `plugin.install` refuses a package that no longer derives it, and start-up
 recomputes it and lists a changed package `failed` without running it. A permission the grant lacks links as a stub
 whose functions answer `denied(<permission>)`; an interface with a function that has no error to answer with cannot be
 denied. A manifest's `[dependencies]` (`id = "^1.2"`, caret ranges only, at most 16) names other plugins, built-ins
@@ -131,8 +131,9 @@ by the same author key, whatever the index now says; an author-key change is ref
 through a `.previous` directory: a version that fails to link or to start is rolled back, and a restart restores the
 previous version of an update that never finished (a finished one renames `.previous` to `.staging` before deleting it,
 and `remove` deletes both). It asks for approval again when `grant::widens` finds a permission, a scope entry (host,
-endpoint, unchecked host, or program by path, arguments and digest), a required package, an export or a schedule (a new
-one, or one that ticks more often) the approved grant lacked; nothing updates without the digest of what was shown.
+endpoint, unchecked host, or program by path, arguments, digest and a new wrapper mark), a required package, an
+export or a schedule (a new one, or one that ticks more often) the approved grant lacked; nothing updates without the
+digest of what was shown.
 
 Every repository's index is fetched when the daemon starts, after recovery, and every 6 hours while online. A version
 the index revokes is marked in its record, disabled and listed in the `revoked` of `plugin.updates`, so it never starts
@@ -219,11 +220,11 @@ was granted.
 ### Topics and hooks
 
 A package also defines **topics** and **hooks**, export interfaces the emitting plugin calls (`hestia:instances` has
-`before-launch` and the `on-instance-*` events). The table maps an exported interface to a
-permission like an imported one, so exporting a topic needs its read permission (and appears in the grant); a topic
-whose permission depends on its payload is split into one interface per permission. An exported `hestia:` package other
-than the kernel's is a requirement on its built-in exactly like an import: an install is refused without it, and
-disabling the built-in is refused or cascades. A topic is delivered to each enabled plugin that exports it, holds that
+`before-launch` and the `on-instance-*` events). The table maps an exported interface to a permission like an imported
+one, so exporting a topic needs its read permission (and appears in the grant); a topic whose permission depends on its
+payload is split into one interface per permission. An exported `hestia:` package other than the kernel's is a
+requirement on its built-in exactly like an import: an install is refused without it, and disabling the built-in is
+refused or cascades. A topic is delivered to each enabled plugin that exports it, holds that
 permission and has every entry the event names in its `entries` scope (the emitter passes stable ids), through a
 per-plugin inbox of 256 with one delivering task. Events wait there for the plugin's event budget (30 in a burst, one
 more each second, apart from its wake-ups, so a flood never starves its schedules or `jobs.start`); only a full inbox

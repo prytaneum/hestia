@@ -17,6 +17,7 @@ use proto::content::{
     InstalledContent, SearchQuery,
 };
 use proto::daemon::{DaemonStatusResult, DaemonStopParams};
+use proto::error::ErrorInfo;
 use proto::instance::{InstanceInfo, InstanceLaunchParams, RecentPlay, ServerEntry};
 use proto::java::{JavaInstallProgress, JavaRuntime};
 use proto::job::{JobEvent, JobInfo};
@@ -132,6 +133,7 @@ type ContentJobEvent = JobEvent<ProvisionProgress, ContentDone>;
 golden!(job_progress, ContentJobEvent, "job_progress.json");
 golden!(job_done, ContentJobEvent, "job_done.json");
 golden!(job_failed, ContentJobEvent, "job_failed.json");
+golden!(error_hook_vetoed, ErrorInfo, "error_hook_vetoed.json");
 golden!(job_cancelled, ContentJobEvent, "job_cancelled.json");
 golden!(
     job_event_subject,

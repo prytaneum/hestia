@@ -22,14 +22,21 @@ use std::path::Path;
 
 use tokio::process::Command;
 
-pub(super) struct Program {
+/// A program read and hashed, held so that what runs is what was hashed.
+pub struct Program {
     held: platform::Held,
     path: String,
 }
 
+impl std::fmt::Debug for Program {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("Program").field(&self.path).finish()
+    }
+}
+
 impl Program {
     /// Blocking: reads the program. `None` when it is not the one with `sha256`.
-    pub fn verify(path: &str, sha256: &str) -> io::Result<Option<Program>> {
+    pub(crate) fn verify(path: &str, sha256: &str) -> io::Result<Option<Program>> {
         let (held, digest) = platform::hold(Path::new(path))?;
         Ok((digest == sha256).then(|| Program {
             held,
@@ -40,8 +47,15 @@ impl Program {
     /// The command that runs the verified program, with an empty environment
     /// but for what the platform cannot run without. `data` is the plugin's own
     /// directory.
-    pub fn command(&self, data: &Path) -> Command {
+    pub(crate) fn command(&self, data: &Path) -> Command {
         self.held.command(&self.path, data)
+    }
+
+    /// The command that runs the verified program as it is, with the
+    /// environment it is given: for the one process, the game's, that cannot
+    /// run on an empty one. Keep `self` alive until the process has started.
+    pub fn exec(&self) -> Command {
+        self.held.bare(&self.path)
     }
 }
 

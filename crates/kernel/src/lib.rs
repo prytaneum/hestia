@@ -46,8 +46,8 @@ pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};
 pub use registry::{Admission, HostWork, Plugins, Provider, Providers};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
-    Answer, GuestError, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened, Sandbox,
-    SandboxError, Services,
+    Answer, GuestError, HeldProgram, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened,
+    Sandbox, SandboxError, Services,
 };
 pub use shape::{Shape, ShapeError};
 pub use trust::{

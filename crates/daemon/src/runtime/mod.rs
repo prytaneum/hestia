@@ -279,6 +279,7 @@ impl Runtime {
             hub.clone(),
             claims.clone(),
             processes.clone(),
+            plugins.clone(),
             cancellations.clone(),
         );
         Runtime {

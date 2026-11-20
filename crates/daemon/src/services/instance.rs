@@ -14,7 +14,7 @@ use proto::process::ProcessState;
 use proto::Empty;
 
 use super::guards::{instance_for, instance_held, Hold, Intent};
-use crate::runtime::{Channels, JobKind, LaunchOrder};
+use crate::runtime::{Caller, Channels, JobKind, LaunchOrder};
 
 /// The shared shape of a multiplayer-list write: the list as it now stands,
 /// carrying whatever the write could not guarantee.
@@ -45,7 +45,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             version = %record.profile.game_version,
             "instance created"
         );
-        ctx.changed.add(&record.id);
+        ctx.changed.add(EntryKind::Instance, &record.id);
         Ok(ctx.runtime.instance_view(record))
     });
 
@@ -216,7 +216,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
             offline: p.offline,
             replace,
             id: p.id,
-            plugins: ctx.runtime.plugins().clone(),
+            chain: match &ctx.caller {
+                Caller::Plugin(chain) => chain.clone(),
+                Caller::Client => kernel::Chain::default(),
+            },
         });
         // Auto-update checks inside the launch itself; otherwise look now, off
         // the launch's path, so a found update is reported while it plays.

@@ -1,0 +1,6 @@
+{
+  "kind": "hook_vetoed",
+  "plugin": "ann",
+  "hook": "before-launch",
+  "reason": "not tonight"
+}

@@ -9,11 +9,27 @@ use super::host::State;
 use super::launch::Program;
 use super::tree::{isolate, Tree};
 
-const PERMISSION: &str = "process:spawn";
+pub(crate) const PERMISSION: &str = "process:spawn";
 const OUTPUT_BYTES: u64 = 1024 * 1024;
 /// How long output still in flight is read after the program ended; a process
 /// that left its group (`setsid`) may hold the pipes open for good.
 const DRAIN: Duration = Duration::from_millis(250);
+
+/// `granted`, held, when the file is still the one the user approved. A refusal
+/// is logged here; the caller answers it.
+pub(crate) async fn verified(plugin: &str, granted: &proto::plugin::Program) -> Option<Program> {
+    let (file, pinned) = (granted.path.clone(), granted.sha256.clone());
+    let held = tokio::task::spawn_blocking(move || Program::verify(&file, &pinned)).await;
+    let held = held.ok().and_then(Result::ok).flatten();
+    if held.is_none() {
+        tracing::warn!(
+            plugin,
+            program = granted.path,
+            "program differs from the one approved; refused"
+        );
+    }
+    held
+}
 
 fn denied() -> PluginError {
     PluginError::Denied(PERMISSION.to_owned())
@@ -37,16 +53,7 @@ impl programs::Host for State {
             self.log.denied("hestia:kernel/programs", "run", PERMISSION);
             return Err(denied());
         };
-        let (file, pinned) = (program.clone(), granted.sha256.clone());
-        let verified = tokio::task::spawn_blocking(move || Program::verify(&file, &pinned))
-            .await
-            .map_err(|error| PluginError::Failed(error.to_string()))?;
-        let Some(verified) = verified.ok().flatten() else {
-            tracing::warn!(
-                plugin,
-                program,
-                "program differs from the one approved; refused"
-            );
+        let Some(verified) = verified(plugin, granted).await else {
             self.log.denied("hestia:kernel/programs", "run", PERMISSION);
             return Err(denied());
         };

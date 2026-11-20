@@ -326,6 +326,7 @@ fn granted(program: &Path, sha256: String) -> Reach {
             path: program.to_str().unwrap().to_owned(),
             args: SCRIPT_ARGS.iter().map(|a| a.to_string()).collect(),
             sha256,
+            wrapper: false,
         }],
         ..Reach::default()
     }
@@ -395,6 +396,7 @@ async fn a_program_never_runs_a_program_the_plugin_put_in_its_directory() {
                 path: cmd.to_str().unwrap().to_owned(),
                 args: args.iter().map(|a| a.to_string()).collect(),
                 sha256: digest(&cmd).unwrap(),
+                wrapper: false,
             }],
             ..Reach::default()
         },

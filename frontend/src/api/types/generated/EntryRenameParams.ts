@@ -3,6 +3,6 @@ import type { EntryTarget } from "./EntryTarget";
 
 export type EntryRenameParams = { target: EntryTarget, 
 /**
- * The new display name; the id (directory slug) is re-derived from it.
+ * The new display name; the id stays.
  */
 name: string, };

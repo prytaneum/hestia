@@ -55,6 +55,8 @@ struct Program {
     args: Vec<String>,
     #[serde(default)]
     os: Option<String>,
+    #[serde(default)]
+    wrapper: bool,
 }
 
 fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
@@ -98,6 +100,7 @@ impl Lock {
                                         path: program.path.clone(),
                                         args: program.args.clone(),
                                         os: program.os.map(|os| os.name().to_owned()),
+                                        wrapper: program.wrapper,
                                     })
                                     .collect(),
                             )
@@ -202,8 +205,13 @@ impl Permit {
                         .os
                         .as_ref()
                         .map_or_else(String::new, |os| format!(", os = {}", quote(os)));
+                    let wrapper = if program.wrapper {
+                        ", wrapper = true"
+                    } else {
+                        ""
+                    };
                     format!(
-                        "{{ path = {}, args = {}{os} }}",
+                        "{{ path = {}, args = {}{os}{wrapper} }}",
                         quote(&program.path),
                         list(&program.args)
                     )

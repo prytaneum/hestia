@@ -39,9 +39,15 @@ fn memfd() -> io::Result<File> {
 
 impl Held {
     pub fn command(&self, path: &str, _data: &Path) -> Command {
+        let mut command = self.bare(path);
+        command.env_clear();
+        command
+    }
+
+    pub fn bare(&self, path: &str) -> Command {
         let fd: RawFd = self.0.as_raw_fd();
         let mut command = Command::new(format!("/proc/self/fd/{fd}"));
-        command.arg0(path).env_clear();
+        command.arg0(path);
         // The descriptor is close-on-exec so no other spawn inherits it; this
         // child alone keeps it open, because an interpreter reopens the path.
         unsafe {

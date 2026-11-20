@@ -31,7 +31,7 @@ const NO_EXE_SEARCH_IN_CWD: &str = "NoDefaultCurrentDirectoryInExePath";
 
 impl Held {
     pub fn command(&self, path: &str, data: &Path) -> Command {
-        let mut command = Command::new(path);
+        let mut command = self.bare(path);
         command.env_clear();
         for name in SYSTEM {
             if let Some(value) = std::env::var_os(name) {
@@ -44,5 +44,9 @@ impl Held {
             .env("TMP", &temp)
             .env(NO_EXE_SEARCH_IN_CWD, "1");
         command
+    }
+
+    pub fn bare(&self, path: &str) -> Command {
+        Command::new(path)
     }
 }

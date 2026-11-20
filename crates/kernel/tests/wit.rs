@@ -6,36 +6,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kernel::probe::Probe;
-use kernel::{instances, Builtin, Descriptor, Gate, Plugins, Stability, Table};
+use kernel::{Gate, Plugins, Stability, Table};
 use sha2::{Digest, Sha256};
 use wit_parser::Resolve;
 
+#[allow(dead_code)]
+mod fixture;
+use fixture::Instances;
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
-/// Stands in for the engine's `instances` built-in, which owns the package.
-struct Instances;
-
-impl Builtin for Instances {
-    fn descriptor(&self) -> Descriptor {
-        Descriptor {
-            id: "instances",
-            name: "Instances",
-            provides: Some(instances::PACKAGE),
-            requires: &[],
-        }
-    }
-
-    fn table(&self) -> Option<Table> {
-        Some(instances::table())
-    }
-
-    fn enable(&self) -> anyhow::Result<()> {
-        Ok(())
-    }
-
-    fn disable(&self) {}
 }
 
 fn table() -> Table {

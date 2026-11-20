@@ -184,6 +184,7 @@ mod tests {
             path: path.to_str().unwrap().to_owned(),
             args: args.iter().map(|a| a.to_string()).collect(),
             sha256: String::new(),
+            ..Program::default()
         };
         let grant = |programs: Vec<Program>, endpoints: &[&str]| Grant {
             permissions: vec![

@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use engine::{Engine, InstanceUpdateSpec, LaunchRequest, Wrapper};
+use kernel::instances::{Hooked, Vetoed};
 use kernel::Plugins;
 use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::{
@@ -70,7 +71,7 @@ impl Admitted<'_> {
             offline,
             replace,
             id,
-            plugins,
+            chain,
         } = order;
         let (session_id, seq) = self.reserve_session(&instance_id);
 
@@ -84,32 +85,37 @@ impl Admitted<'_> {
 
         let processes = self.processes.clone();
         let reserved = self.reserved.clone();
+        let plugins = self.plugins.clone();
         self.run::<InstanceLaunch, _>(spec, move |engine, reporter| {
             Box::pin(async move {
                 let _content = &auto_update;
-                if !replace.is_empty() && !processes.stop_and_wait(&replace).await {
-                    reserved.lock().unwrap().remove(&session_id);
-                    return Err(ErrorInfo::StopTimedOut {
-                        name: instance_name,
+                let outcome: anyhow::Result<InstanceLaunchDone> = async {
+                    let hooked = before_launch(&plugins, &instance_id, &chain).await?;
+                    if !replace.is_empty() && !processes.stop_and_wait(&replace).await {
+                        return Err(ErrorInfo::StopTimedOut {
+                            name: instance_name,
+                        }
+                        .into());
                     }
-                    .into());
+                    launch(
+                        engine,
+                        &processes,
+                        &plugins,
+                        hooked,
+                        &session_id,
+                        LaunchRequest {
+                            instance: &instance_id,
+                            account: &account,
+                            session_seq: seq,
+                            reconcile,
+                            auto_update: auto_update.is_some(),
+                            quick_play,
+                            offline,
+                        },
+                        &reporter.job(),
+                    )
+                    .await
                 }
-                let outcome = launch(
-                    engine,
-                    &processes,
-                    &plugins,
-                    &session_id,
-                    LaunchRequest {
-                        instance: &instance_id,
-                        account: &account,
-                        session_seq: seq,
-                        reconcile,
-                        auto_update: auto_update.is_some(),
-                        quick_play,
-                        offline,
-                    },
-                    &reporter.job(),
-                )
                 .await;
                 // The supervisor now owns the id (or the launch failed) — release it.
                 reserved.lock().unwrap().remove(&session_id);
@@ -142,39 +148,66 @@ impl Admitted<'_> {
     }
 }
 
+/// Runs `before-launch` ahead of anything the launch would download or write,
+/// so a veto leaves nothing behind. `chain` is the plugins that asked for the
+/// launch.
+async fn before_launch(
+    plugins: &Plugins,
+    instance_id: &str,
+    chain: &kernel::Chain,
+) -> Result<Hooked, ErrorInfo> {
+    vetoed(instance_id, plugins.before_launch(instance_id, chain).await)
+}
+
+fn vetoed(instance_id: &str, hooked: Hooked) -> Result<Hooked, ErrorInfo> {
+    match hooked.vetoed {
+        None => Ok(hooked),
+        Some(Vetoed { plugin, reason }) => {
+            tracing::info!(instance = %instance_id, %plugin, "launch vetoed by a plugin");
+            Err(ErrorInfo::HookVetoed {
+                plugin,
+                hook: "before-launch".into(),
+                reason,
+            })
+        }
+    }
+}
+
 /// Materialise the instance, then hand the plan to the supervisor under the
-/// session's own id and per-session log file.
+/// session's own id and per-session log file, through the wrapper the hooks
+/// chose, if any.
 async fn launch(
     engine: &Engine,
     processes: &ProcessSupervisor,
     plugins: &Arc<Plugins>,
+    hooked: Hooked,
     session_id: &str,
     request: LaunchRequest<'_>,
     on_progress: &engine::Job<'_>,
 ) -> anyhow::Result<InstanceLaunchDone> {
     let instance_id = request.instance.to_string();
+    let auto_updated = request.reconcile && request.auto_update;
     let mut prepared = engine.prepare_instance(request, on_progress).await?;
-
-    let hooked = plugins.before_launch(&prepared.record.id).await;
-    if let Some(vetoed) = hooked.vetoed {
-        tracing::info!(instance = %prepared.record.id, plugin = %vetoed.plugin, "launch vetoed by a plugin");
-        anyhow::bail!(
-            "plugin '{}' stopped the launch: {}",
-            vetoed.plugin,
-            vetoed.reason
-        );
+    if auto_updated {
+        plugins.instance_changed(&prepared.record.id);
     }
-    let wrappers = hooked
-        .wrappers
-        .into_iter()
-        .map(|wrapper| Wrapper {
-            program: PathBuf::from(wrapper.path),
-            args: wrapper.args,
-        })
-        .collect();
+
+    let wrapped = hooked.wrapper.map(|wrapper| {
+        (
+            Wrapper {
+                program: PathBuf::from(wrapper.path),
+                args: wrapper.args,
+            },
+            wrapper.program,
+        )
+    });
+    let (wrapper, held) = match wrapped {
+        Some((wrapper, held)) => (Some(wrapper), Some(held)),
+        None => (None, None),
+    };
     prepared
         .plan
-        .adjust(&prepared.record.profile.main_class, hooked.jvm, wrappers);
+        .adjust(&prepared.record.profile.main_class, hooked.jvm, wrapper);
 
     let spec = ProcessSpec {
         id: session_id.to_string(),
@@ -185,7 +218,15 @@ async fn launch(
         env: prepared.plan.env.into_iter().collect(),
         ..ProcessSpec::default()
     };
-    match processes.start_entry(EntryKind::Instance, spec).await {
+    let started = match &held {
+        Some(program) => {
+            processes
+                .start_entry_held(EntryKind::Instance, spec, program)
+                .await
+        }
+        None => processes.start_entry(EntryKind::Instance, spec).await,
+    };
+    match started {
         Ok(info) => {
             plugins.instance_launched(&prepared.record.id, &info.id);
             if let Err(e) = engine.instances().mark_launched(&instance_id) {
@@ -222,6 +263,33 @@ pub struct LaunchOrder {
     pub replace: Vec<String>,
     /// Client-supplied job id; empty asks for an allocated one.
     pub id: String,
-    /// Runs `before-launch` and hears the launch.
-    pub plugins: Arc<Plugins>,
+    /// The plugins that led to the launch, empty for a person's: a plugin whose
+    /// hook is among them is not asked again.
+    pub chain: kernel::Chain,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_veto_ends_the_launch_with_its_own_kind_not_an_internal_failure() {
+        let hooked = Hooked {
+            vetoed: Some(Vetoed {
+                plugin: "ann".into(),
+                reason: "not tonight".into(),
+            }),
+            ..Hooked::default()
+        };
+        let info = engine::error_info(vetoed("x", hooked).unwrap_err().into());
+        assert_eq!(
+            info,
+            ErrorInfo::HookVetoed {
+                plugin: "ann".into(),
+                hook: "before-launch".into(),
+                reason: "not tonight".into()
+            }
+        );
+        assert!(vetoed("x", Hooked::default()).is_ok());
+    }
 }

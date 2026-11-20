@@ -2,7 +2,32 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-use kernel::Services;
+use kernel::{instances, Builtin, Descriptor, Services, Table};
+
+/// Stands in for the engine's `instances` built-in, which owns the package.
+#[allow(dead_code)]
+pub struct Instances;
+
+impl Builtin for Instances {
+    fn descriptor(&self) -> Descriptor {
+        Descriptor {
+            id: "instances",
+            name: "Instances",
+            provides: Some(instances::PACKAGE),
+            requires: &[],
+        }
+    }
+
+    fn table(&self) -> Option<Table> {
+        Some(instances::table())
+    }
+
+    fn enable(&self) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn disable(&self) {}
+}
 
 pub fn scratch() -> PathBuf {
     PathBuf::from(env!("CARGO_TARGET_TMPDIR"))

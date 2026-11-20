@@ -57,6 +57,9 @@ pub struct Program {
     pub path: String,
     pub args: Vec<String>,
     pub sha256: String,
+    /// The program may run a game launch through itself (`instances:patch`),
+    /// and so sees the session's account token.
+    pub wrapper: bool,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
