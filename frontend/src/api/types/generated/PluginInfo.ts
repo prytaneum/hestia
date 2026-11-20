@@ -7,17 +7,10 @@ import type { PluginState } from "./PluginState";
 
 export type PluginInfo = { id: string, name: string, kind: PluginKind, source: PluginSource, version: string, state: PluginState, provides?: string, 
 /**
- * The ids of the plugins it needs. For a WASM plugin, the ones it declares
- * in `[dependencies]` and the built-ins that provide the packages it
- * imports.
+ * For a WASM plugin: its `[dependencies]` and the built-ins that provide the packages it imports.
  */
-requires: Array<string>, commands: Array<CommandSpec>, 
+requires: Array<string>, commands: Array<CommandSpec>, optional: Array<string>, 
 /**
- * The optional permissions the user granted.
- */
-optional: Array<string>, 
-/**
- * The entries it may reach; absent unless it holds a permission that takes
- * them.
+ * Absent unless it holds a permission that takes entries.
  */
 entries?: EntryScope, };

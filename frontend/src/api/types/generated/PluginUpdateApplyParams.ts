@@ -3,7 +3,6 @@ import type { EntryScope } from "./EntryScope";
 
 export type PluginUpdateApplyParams = { id: string, approvalDigest: string, 
 /**
- * The entries to reach from now on, when the update adds an entries-scoped
- * permission; omitted, the scope stays as it is.
+ * Omitted, the scope stays as it is.
  */
 entries?: EntryScope, };

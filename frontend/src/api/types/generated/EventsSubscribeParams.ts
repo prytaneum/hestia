@@ -6,7 +6,7 @@ export type EventsSubscribeParams = {
  */
 id: string, 
 /**
- * The subscriber draws what plugins show (notices, questions, links), so
- * the daemon may ask the user through it.
+ * The daemon asks the user through a subscriber that draws plugin notices,
+ * questions and links.
  */
 drawsPlugins: boolean, };

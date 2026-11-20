@@ -3,19 +3,4 @@ import type { Dependency } from "./Dependency";
 import type { GrantedPermission } from "./GrantedPermission";
 import type { GrantedSchedule } from "./GrantedSchedule";
 
-/**
- * What the user approves, derived from the component and the manifest.
- */
-export type Grant = { permissions: Array<GrantedPermission>, 
-/**
- * The interfaces the component exports.
- */
-contributes: Array<string>, 
-/**
- * The packages other than the kernel's that the component imports.
- */
-requires: Array<string>, 
-/**
- * The plugins `[dependencies]` names.
- */
-dependencies: Array<Dependency>, schedules: Array<GrantedSchedule>, };
+export type Grant = { permissions: Array<GrantedPermission>, contributes: Array<string>, requires: Array<string>, dependencies: Array<Dependency>, schedules: Array<GrantedSchedule>, };

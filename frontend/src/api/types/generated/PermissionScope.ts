@@ -6,8 +6,4 @@ export type PermissionScope = { kind: ScopeKind, values: Array<string>,
 /**
  * For `hosts`: those that may serve a body nothing verifies.
  */
-unhashed: Array<string>, 
-/**
- * For `programs`: each invocation approved for this platform.
- */
-programs: Array<Program>, };
+unhashed: Array<string>, programs: Array<Program>, };

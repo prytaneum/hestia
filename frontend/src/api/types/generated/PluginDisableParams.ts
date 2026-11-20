@@ -2,7 +2,6 @@
 
 export type PluginDisableParams = { id: string, 
 /**
- * Also disable every enabled plugin that needs this one. Without it, the
- * call is refused with `plugin_required` naming them.
+ * Without it, an enabled dependent refuses the call with `plugin_required`.
  */
 cascade: boolean, };

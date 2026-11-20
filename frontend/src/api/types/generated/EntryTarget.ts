@@ -2,9 +2,6 @@
 import type { EntryKind } from "./EntryKind";
 
 /**
- * The entry a verb that exists on both sides is aimed at: which side, and the
- * reference (id or name) that resolves on it. Each side has its own channel
- * (`server.rename`, `instance.rename`); the daemon takes `kind` from the
- * channel, so one that disagrees with it is refused.
+ * The daemon takes `kind` from the channel, so one that disagrees with it is refused.
  */
 export type EntryTarget = { kind: EntryKind, entry: string, };

@@ -3,6 +3,6 @@ import type { EntryScope } from "./EntryScope";
 
 export type PluginEntriesParams = { id: string, 
 /**
- * Entries by id or name; the daemon resolves and refuses what it cannot.
+ * Entries by id or name; the daemon resolves them to ids.
  */
 entries: EntryScope, };

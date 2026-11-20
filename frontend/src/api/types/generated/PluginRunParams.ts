@@ -2,11 +2,10 @@
 
 export type PluginRunParams = { 
 /**
- * The job id its events carry, and the scope the notices, questions and
- * links of the run are delivered in; empty generates one.
+ * Empty generates one.
  */
 id: string, plugin: string, command: string, 
 /**
- * A JSON object of the command's declared arguments.
+ * A JSON object.
  */
 args: string, };

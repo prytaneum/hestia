@@ -2,11 +2,10 @@
 
 export type PluginRepoAddParams = { id: string, 
 /**
- * Where the signed `index.json` is; its signature is the same URL with
- * `.minisig` added.
+ * The signed `index.json`; its signature is the same URL plus `.minisig`.
  */
 url: string, 
 /**
- * The minisign public key every index of this repository must verify under.
+ * The minisign public key every index must verify under.
  */
 key: string, };

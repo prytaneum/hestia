@@ -2,8 +2,7 @@
 import type { Inspection } from "./Inspection";
 
 /**
- * What an update would install. `widened` says it asks for more than the user
- * approved: a new permission, a scope entry or a required package. Such an
- * update is never applied without the digest of what was shown.
+ * `widened`: it asks for more than the user approved (a new permission, scope
+ * entry or required package), so it is never applied without the shown digest.
  */
 export type UpdateInspection = { installed: string, inspection: Inspection, widened: boolean, };
