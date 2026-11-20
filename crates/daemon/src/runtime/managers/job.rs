@@ -155,7 +155,6 @@ pub(super) struct Spec {
     /// The entry the job acts on; `None` for a global job or one whose entry
     /// does not exist yet.
     pub subject: Option<JobSubject>,
-    /// The owners the job counts as running until it settles.
     pub admission: kernel::Admission,
 }
 
@@ -185,8 +184,8 @@ pub struct Jobs {
     pub(super) reserved: Arc<Mutex<HashSet<String>>>,
 }
 
-/// [`Jobs`] bound to an admission: every `start_*` takes it, so a job cannot be
-/// started without counting its owners, and the work counts until it settles.
+/// Every `start_*` takes the admission, so a job cannot be started without
+/// counting its owners as running until it settles.
 pub struct Admitted<'a> {
     jobs: &'a Jobs,
     pub(super) admission: kernel::Admission,
@@ -220,8 +219,6 @@ impl Jobs {
         }
     }
 
-    /// The starters of the jobs that count `admission`'s owners as running until
-    /// each settles.
     pub fn admitted(&self, admission: kernel::Admission) -> Admitted<'_> {
         Admitted {
             jobs: self,

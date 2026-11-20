@@ -15,8 +15,6 @@ use super::Runtime;
 
 const TICK: Duration = Duration::from_secs(5);
 
-/// Plugins see the network only when it is reachable and the user has not
-/// pinned the daemon offline.
 fn tell_plugins(runtime: &Runtime, status: &NetworkStatus) {
     if let Some(sandbox) = runtime.sandbox() {
         sandbox.set_online(status.state == NetworkState::Online && !status.offline_mode);

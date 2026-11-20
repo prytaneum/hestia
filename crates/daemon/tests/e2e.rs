@@ -2,9 +2,6 @@
 //! data directory, then drive it through the client SDK exactly as a front-end
 //! would. This exercises the full stack — transport, router, services, the
 //! process supervisor — against a running daemon.
-//!
-//! The launched children are shell scripts, written once for `sh` and once for
-//! `cmd.exe`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -101,7 +98,6 @@ fn endpoint(home: &Path) -> PathBuf {
     PathBuf::from(format!(r"\\.\pipe\{name}"))
 }
 
-/// A process running `posix` under `sh`, or `cmd` under `cmd.exe`.
 fn shell(posix: &str, cmd: &str) -> ProcessSpec {
     #[cfg(unix)]
     let (program, args) = ("/bin/sh".to_owned(), ["-c", posix]);
@@ -310,10 +306,6 @@ async fn supervised_processes_survive_a_daemon_restart() {
     drop(daemon);
 }
 
-/// Following a key outlives the processes it runs: one subscription taken
-/// against it sees the current run's output, its exit, and the next
-/// run's start and output — the CLI's `logs -f` and the desktop's log panel both
-/// stay on the stream across a stop/start instead of ending with the process.
 #[tokio::test]
 async fn following_a_key_survives_a_stop_and_start() {
     let (daemon, client) = spawn_daemon().await;
@@ -502,7 +494,6 @@ async fn an_instance_target_is_gated_on_an_account_but_a_server_target_is_not() 
     ));
 }
 
-/// One channel of each family a built-in owns, with the plugins each needs.
 const OWNED: &[(&str, &[&str])] = &[
     ("server.list", &["servers"]),
     ("server.stop", &["servers"]),
@@ -521,7 +512,6 @@ const OWNED: &[(&str, &[&str])] = &[
     ("instance.modpack.status", &["content", "instances"]),
 ];
 
-/// The plugin a call was refused for, if it was refused for being disabled.
 async fn refused_for(client: &Client, channel: &str) -> Option<String> {
     let target = serde_json::json!({ "target": { "entry": "nothing-here" } });
     let response = client
@@ -533,7 +523,6 @@ async fn refused_for(client: &Client, channel: &str) -> Option<String> {
     (error["kind"] == "plugin_disabled").then(|| error["plugin"].as_str().unwrap().to_string())
 }
 
-/// One real call of the built-in `plugin`'s own, which must still answer.
 async fn works(client: &Client, plugin: &str) {
     let answered = match plugin {
         "servers" => client.server().list().await.map(drop),
@@ -658,8 +647,6 @@ async fn a_plugin_installed_from_a_directory_runs_only_while_developer_mode_is_o
     assert_eq!(state().await, Some(PluginState::Enabled));
 }
 
-/// Installs the `tour` component as plugin `id` declaring `commands`, with its
-/// `/data` ready, and returns that directory.
 async fn install_tour(daemon: &Daemon, client: &Client, id: &str, commands: &[&str]) -> PathBuf {
     let package = daemon.home.join(format!("pkg-{id}"));
     std::fs::create_dir_all(&package).unwrap();

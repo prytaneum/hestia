@@ -19,22 +19,18 @@ impl Coalescible for PluginRunProgress {
     }
 }
 
-/// One command of one plugin, already checked against its declaration.
 pub struct PluginCommand {
-    /// The caller's job id; empty generates one naming the plugin.
+    /// Empty generates one naming the plugin.
     pub id: String,
     pub plugin: String,
     pub command: String,
     pub args: String,
-    /// Whether a person asked for it, as against the plugin itself through
-    /// `jobs.start`; only the plugin hears when its own job ends.
+    /// Otherwise the plugin started it itself through `jobs.start`, and only it
+    /// hears when its own job ends.
     pub person: bool,
 }
 
 impl Admitted<'_> {
-    /// Runs the command as a job: visible in the job list, cancellable, its
-    /// progress and everything it shows tagged with the job id. Returns the id.
-    ///
     /// A cancel is cooperative first: the plugin sees it through
     /// `progress.cancelled`, and one that has not stopped when its grace runs
     /// out is dropped. The job then reports `cancelled`; whatever the plugin

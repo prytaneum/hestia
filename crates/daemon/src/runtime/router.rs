@@ -80,7 +80,6 @@ impl Router {
         );
     }
 
-    /// The side of entry a channel is fixed to, when it is.
     pub fn kind_of(&self, channel: &str) -> Option<EntryKind> {
         self.routes.get(channel).and_then(|route| route.kind)
     }
@@ -175,10 +174,9 @@ impl<'r> Channels<'r> {
         self.bind::<C, F, Fut>(None, f);
     }
 
-    /// [`Channels::handle`] for a channel that belongs to one kind of entry, named
-    /// by its `server.` or `instance.` prefix. An absent `target.kind` takes that
-    /// kind before the payload decodes and a different one is refused, so the
-    /// channel the owner gate checked decides the side.
+    /// An absent `target.kind` takes the channel's kind before the payload
+    /// decodes and a different one is refused, so the channel the owner gate
+    /// checked decides the side.
     pub fn handle_for<C, F, Fut>(&mut self, f: F)
     where
         C: Contract + 'static,
@@ -194,7 +192,6 @@ impl<'r> Channels<'r> {
         self.bind::<C, F, Fut>(Some(kind), f);
     }
 
-    /// One handler for the server and the instance twin of a shared verb.
     pub fn twins<S, I, F, Fut>(&mut self, f: F)
     where
         S: Contract + 'static,
@@ -260,9 +257,7 @@ impl<'r> Channels<'r> {
     }
 }
 
-/// Sets the kind of the entry a payload names: its `target`, or the payload
-/// itself when the contract's params are the target. A kind already there must be
-/// `kind`; it is never overwritten.
+/// A kind already there must be `kind`; it is never overwritten.
 fn aim<C: Contract + 'static>(payload: &mut Value, kind: EntryKind) -> ServiceResult<()> {
     let direct = TypeId::of::<C::Params>() == TypeId::of::<EntryTarget>();
     let wanted = serde_json::to_value(kind).unwrap_or(Value::Null);
@@ -538,8 +533,6 @@ mod tests {
         assert!(events[0].ids.is_empty());
     }
 
-    /// `entry.flavors|versions|loaders` read the catalogue and touch no entry, so
-    /// they stay open without an account.
     #[test]
     fn only_instance_and_sync_channels_are_gated_on_an_account() {
         for channel in [

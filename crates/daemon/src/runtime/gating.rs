@@ -1,6 +1,3 @@
-//! What turning the `content` plugin off leaves running, driven in-process
-//! against the engine's fixture providers: no socket, no network.
-
 #[allow(dead_code)]
 #[path = "../../../engine/tests/fixture/mod.rs"]
 mod fixture;
@@ -28,7 +25,6 @@ struct Setup {
     _files: fixture::Files,
 }
 
-/// An instance with the older sodium installed and a newer one upstream.
 async fn setup(auto_update: bool) -> Setup {
     let home = tempfile::tempdir().unwrap();
     let files = fixture::Files::serve().await;

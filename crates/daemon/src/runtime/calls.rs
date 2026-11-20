@@ -1,5 +1,3 @@
-//! What a built-in's adapter calls through: the router, as the plugin.
-
 use std::sync::{Arc, Weak};
 
 use ipc::protocol::Request;
@@ -32,9 +30,8 @@ impl RouterCalls {
         })
     }
 
-    /// Refuses a call that touches an entry no plugin in `chain` may reach, or
-    /// one that resolves to none. The router never learns of entries: only here
-    /// does a call carry what it touches.
+    /// Refuses a call touching an entry no plugin in `chain` may reach, or one
+    /// that resolves to none. Only here does a call carry what it touches.
     fn gate(
         &self,
         chain: &Chain,
@@ -110,9 +107,8 @@ impl RouterCalls {
         }
     }
 
-    /// The listener is in place before the job starts, so none of its events
-    /// can be missed. Dropping the call (the guest's budget ran out) cancels the
-    /// job, so no work outlives the plugin that wanted it.
+    /// The listener is in place before the job starts, so no event is missed.
+    /// Dropping the call (the guest's budget ran out) cancels the job.
     async fn finish(
         &self,
         chain: &Chain,
@@ -153,7 +149,6 @@ impl RouterCalls {
     }
 }
 
-/// The hub listener of one plugin-started job, and the job until it settles.
 struct Running {
     runtime: Arc<Runtime>,
     key: String,
@@ -385,7 +380,6 @@ mod tests {
         record.id
     }
 
-    /// What an adapter's `Link` does around a router call.
     async fn call<C: EntryAccess>(
         calls: &RouterCalls,
         chain: &Chain,

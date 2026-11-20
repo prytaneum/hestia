@@ -1,6 +1,3 @@
-//! The clock of WASM plugins' declared schedules, checked once a minute, the
-//! finest a schedule can be.
-
 use std::sync::Arc;
 use std::time::Duration;
 

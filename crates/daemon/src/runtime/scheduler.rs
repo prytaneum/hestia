@@ -29,7 +29,6 @@ pub fn spawn_task_scheduler(runtime: Arc<Runtime>) {
     });
 }
 
-/// The owners of the contract a scheduled action corresponds to.
 fn owners(action: TaskAction) -> &'static [&'static str] {
     match action {
         TaskAction::Command => ServerCommand::OWNERS,

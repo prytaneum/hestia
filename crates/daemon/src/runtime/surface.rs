@@ -1,7 +1,3 @@
-//! The daemon's half of `kernel::Services`: where a plugin's files live and
-//! the front-ends that draw what it shows. The message catalogue comes with
-//! the plugin install, which has the manifest.
-
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
@@ -29,9 +25,8 @@ pub struct Surface {
     runtime: OnceLock<Weak<Runtime>>,
 }
 
-/// The progress of one running command, latest report only: a plugin reporting
-/// faster than the job publishes leaves nothing queued. Dropping it stops the
-/// routing.
+/// Latest report only: a plugin reporting faster than the job publishes leaves
+/// nothing queued. Dropping it stops the routing.
 pub struct ProgressWatch {
     surface: Arc<Surface>,
     job: String,
@@ -39,13 +34,11 @@ pub struct ProgressWatch {
 }
 
 impl ProgressWatch {
-    /// The newest report, once there is one the job has not seen.
     pub async fn changed(&mut self) -> Option<PluginRunProgress> {
         self.reports.changed().await.ok()?;
         Some(self.reports.borrow_and_update().clone())
     }
 
-    /// A report that arrived and has not been seen.
     pub fn unseen(&mut self) -> Option<PluginRunProgress> {
         match self.reports.has_changed() {
             Ok(true) => Some(self.reports.borrow_and_update().clone()),
@@ -60,8 +53,6 @@ impl Drop for ProgressWatch {
     }
 }
 
-/// Withdraws a question however its wait ends, so no front-end keeps a dialog
-/// for a call that is gone.
 struct Asked<'a> {
     surface: &'a Surface,
     request: String,
@@ -79,9 +70,8 @@ impl Drop for Asked<'_> {
 }
 
 impl Surface {
-    /// `<data_home>/sandbox/<id>` is the plugin's `/data`;
-    /// `<data_home>/plugins/<id>` holds what only Hestia reads, apart from it,
-    /// so no link inside `/data` can name it by a relative path.
+    /// `<data_home>/plugins/<id>` holds what only Hestia reads, apart from the
+    /// plugin's `/data`, so no link inside `/data` can name it by a relative path.
     pub fn new(hub: Arc<EventHub>, data_home: PathBuf) -> Self {
         Surface {
             hub,
@@ -93,13 +83,11 @@ impl Surface {
         }
     }
 
-    /// Lets plugins start their own jobs through `runtime`, which owns the
-    /// surface and so cannot be handed to it at construction.
+    /// The runtime owns the surface, so it cannot be handed over at construction.
     pub fn bind(&self, runtime: &Arc<Runtime>) {
         let _ = self.runtime.set(Arc::downgrade(runtime));
     }
 
-    /// Routes what the plugin reports in job `job` to the returned watch.
     pub fn watch_progress(self: &Arc<Self>, job: &str) -> ProgressWatch {
         let (sender, reports) = watch::channel(PluginRunProgress::default());
         self.routes().insert(job.to_owned(), sender);
@@ -116,8 +104,7 @@ impl Surface {
         self.progress.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Delivers the user's answer to `request` from `plugin`; false when nobody
-    /// is waiting on that question from that plugin.
+    /// False when nobody is waiting on that question from that plugin.
     pub fn answer(&self, request: &str, plugin: &str, accepted: bool) -> bool {
         let mut questions = self.questions();
         if questions

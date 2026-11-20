@@ -1,6 +1,5 @@
-//! When the daemon checks plugin repositories. A revocation is the one thing
-//! that must not wait for a person to ask, so every repository's index is
-//! fetched once plugins are restored and then every few hours.
+//! A revocation must not wait for a person to ask, so every repository's index
+//! is fetched once plugins are restored and then every few hours.
 
 use std::sync::Arc;
 use std::time::Duration;

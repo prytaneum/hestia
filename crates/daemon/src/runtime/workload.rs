@@ -1,6 +1,5 @@
-//! Answers the registry's question "does this plugin have work you cannot
-//! count" from the supervisor's live processes. They outlive the daemon, so the
-//! registry's own counter cannot see them.
+//! Entry processes outlive the daemon, so the registry's own counter cannot see
+//! them; the supervisor answers instead.
 
 use std::sync::Arc;
 
@@ -23,7 +22,6 @@ pub(crate) mod tests {
 
     use kernel::{Builtin, Descriptor};
 
-    /// A built-in that owns nothing but its id, for tests of what counts as its work.
     pub(crate) struct Owner(pub &'static str);
 
     impl Builtin for Owner {

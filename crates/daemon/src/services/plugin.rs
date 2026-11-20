@@ -1,5 +1,3 @@
-//! The plugin registry.
-
 use std::path::Path;
 
 use proto::error::ErrorInfo;
@@ -27,7 +25,6 @@ fn package_dir(path: &str) -> Result<&Path, ErrorInfo> {
     }
 }
 
-/// The choice with the entries it names resolved to stable ids.
 fn resolved(ctx: &HandlerContext, mut choice: Choice) -> Result<Choice, ErrorInfo> {
     choice.entries = resolve_scope(ctx.runtime.engine(), choice.entries)?;
     Ok(choice)

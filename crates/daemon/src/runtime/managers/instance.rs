@@ -246,8 +246,7 @@ pub struct LaunchOrder {
     pub account: String,
     /// Off skips the sync/mirror pass — other sessions have the mirror in use.
     pub reconcile: bool,
-    /// Set when the setting is on and the content plugin is enabled; the launch
-    /// holds it, so content cannot be turned off while the update runs.
+    /// Held by the launch, so content cannot be turned off while the update runs.
     pub auto_update: Option<kernel::Admission>,
     /// Join a world or server on start instead of the title screen.
     pub quick_play: Option<QuickPlay>,

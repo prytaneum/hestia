@@ -67,8 +67,7 @@ pub use proto::naming::{
 };
 
 /// Spawn a server's process from its launch plan — the one way a server is
-/// started, whether a client asked, a scheduled restart did, or an update put
-/// back a server it had stopped.
+/// started.
 pub async fn start_server(
     engine: &Engine,
     processes: &ProcessSupervisor,
@@ -204,7 +203,6 @@ impl Runtime {
         Runtime::over_with(engine, log_path, engine::builtins())
     }
 
-    /// [`Runtime::over`] with the built-ins a test names instead of the compiled-in ones.
     pub fn over_with(
         engine: Engine,
         log_path: PathBuf,
@@ -370,15 +368,12 @@ impl Runtime {
         &self.plugins
     }
 
-    /// Jobs that count the owners of contract `C` as running until each
-    /// settles, for work the daemon starts on its own.
     pub fn admitted<C: proto::Contract>(&self) -> Result<Admitted<'_>, ErrorInfo> {
         Ok(self.jobs.admitted(self.plugins.admit(C::OWNERS)?))
     }
 
-    /// Starts one of a plugin's commands as a job and returns its id. The
-    /// command and its arguments are checked first, so a refusal answers the
-    /// caller instead of failing a job.
+    /// Checked before the job starts, so a refusal answers the caller instead
+    /// of failing a job.
     pub fn start_plugin_command(
         &self,
         jobs: &Admitted<'_>,
@@ -411,7 +406,6 @@ impl Runtime {
         &self.hub
     }
 
-    /// What plugins draw through and keep their files in.
     pub fn surface(&self) -> &Arc<Surface> {
         &self.surface
     }
@@ -473,8 +467,6 @@ impl Runtime {
     }
 }
 
-/// Who a request came from, for the request span. A plugin's call carries the
-/// plugins that led to it.
 #[derive(Clone, Debug)]
 pub enum Caller {
     Client,
@@ -490,9 +482,6 @@ impl fmt::Display for Caller {
     }
 }
 
-/// What a request arrives with: the shared runtime, the calling connection's
-/// outbound channel (so streaming handlers like `events.subscribe` can push to
-/// it), and who is calling. `changed` collects what the request changed, for its `changed` event.
 #[derive(Clone)]
 pub struct CallContext {
     pub runtime: Arc<Runtime>,
@@ -503,9 +492,8 @@ pub struct CallContext {
     pub pinned: Pinned,
 }
 
-/// What every handler receives: the call plus the admission the router took
-/// for the channel's owners. A handler starts jobs through [`HandlerContext::jobs`],
-/// so each carries the admission until it settles and none can forget or forge it.
+/// A handler starts jobs through [`HandlerContext::jobs`], so each carries the
+/// admission until it settles and none can forget or forge it.
 #[derive(Clone)]
 pub struct HandlerContext {
     call: CallContext,
@@ -513,12 +501,11 @@ pub struct HandlerContext {
 }
 
 impl HandlerContext {
-    /// The router's step; an [`Admission`](kernel::Admission) comes from `Plugins::admit` only.
+    /// An [`Admission`](kernel::Admission) comes from `Plugins::admit` only.
     pub fn new(call: CallContext, admission: kernel::Admission) -> Self {
         HandlerContext { call, admission }
     }
 
-    /// The job starters, each holding this call's admission until its job settles.
     pub fn jobs(&self) -> Admitted<'_> {
         self.call.runtime.jobs().admitted(self.admission.clone())
     }

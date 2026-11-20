@@ -18,7 +18,6 @@ struct Sub {
     // subscribes to every event. An entry key also covers the session keys
     // beneath it, so following an entry outlives its processes.
     filter: Option<String>,
-    /// Draws what plugins show, so a plugin question can be put to the user.
     draws_plugins: bool,
 }
 
@@ -82,9 +81,7 @@ impl EventHub {
         subs.iter().any(|s| s.filter.is_none())
     }
 
-    /// Whether a connected front-end draws plugin notices, questions and links
-    /// for `run`, the job whose call shows them: one that takes every event, or
-    /// one following that job.
+    /// A subscriber counts when it takes every event or follows `run`.
     pub fn has_plugin_surface(&self, run: Option<&str>) -> bool {
         let mut subs = self.subs.lock().unwrap();
         subs.retain(|s| !s.out.is_closed());
@@ -164,8 +161,6 @@ mod tests {
 
     use crate::runtime::Runtime;
 
-    /// Following an instance covers sessions that start after the subscription
-    /// (`logs -f` on an instance): the entry key matches the session keys beneath it.
     #[tokio::test]
     async fn following_an_instance_covers_its_later_sessions() {
         let home = tempfile::tempdir().unwrap();

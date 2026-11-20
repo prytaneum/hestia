@@ -48,8 +48,6 @@ impl Hold {
     }
 }
 
-/// The side a verb names. The account gate of an instance sits on its channels,
-/// which the router checks by prefix.
 pub(super) fn side_for(kind: EntryKind) -> Side {
     match kind {
         EntryKind::Server => Side::Server,
@@ -337,8 +335,8 @@ pub(super) fn require_backup(
     }
 }
 
-/// A plugin's call was scope-checked against the entry its reference named at
-/// the gate; a reference that now names another entry was renamed in between.
+/// The gate scope-checked the entry the reference named then; one that now names
+/// another entry was renamed in between.
 fn refuse_renamed(
     ctx: &HandlerContext,
     kind: EntryKind,

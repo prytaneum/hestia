@@ -4,9 +4,6 @@
 //! An install that *creates* its entry has nothing to guard — the entry does not
 //! exist yet. One aimed at an existing entry is guarded exactly as a content
 //! install is: stopped, and racing no backup, update or other content job.
-//! Installing keeps its own channel per side because a server install carries an
-//! EULA and a port; every verb on an existing entry is a twin pair of channels
-//! over one handler.
 
 use std::path::Path;
 
