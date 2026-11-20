@@ -133,6 +133,7 @@ pub enum Reason {
     ListOrder,
     RealmId,
     ProcessIdCharset,
+    ProcessIdReserved,
     ScheduleFormat,
     ConsoleLine,
 }
@@ -161,6 +162,9 @@ impl fmt::Display for Reason {
             Reason::RealmId => f.write_str("a realm is named by its numeric id"),
             Reason::ProcessIdCharset => {
                 f.write_str("a process id may only contain letters, digits, '-', '_' and '.'")
+            }
+            Reason::ProcessIdReserved => {
+                f.write_str("ids starting with 'server-' or 'instance-' belong to those entries")
             }
             Reason::ScheduleFormat => f.write_str(
                 "a schedule is an interval of at least 5m (30m, 6h, 1d) or a daily time (04:30)",

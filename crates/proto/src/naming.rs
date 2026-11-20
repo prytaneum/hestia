@@ -45,36 +45,49 @@ pub fn provider_id(id: &str) -> &str {
     id.split_once('.').map_or(id, |(_, provider)| provider)
 }
 
+/// The prefix of every server process key.
+pub const SERVER_PROCESS_PREFIX: &str = "server-";
+/// The prefix of every instance process key, entry and session alike.
+pub const INSTANCE_PROCESS_PREFIX: &str = "instance-";
+
 /// The supervisor key a managed server's process runs under — deterministic,
 /// so every channel (and every front-end) can name a server's process from its
 /// id alone, running or not.
 pub fn server_process_id(id: &str) -> String {
-    format!("server-{id}")
+    format!("{SERVER_PROCESS_PREFIX}{id}")
+}
+
+/// Whether `id` lies in the namespace of a server's or an instance's process
+/// keys, which only a launch of that entry may use. Case-insensitive, because
+/// NTFS resolves `SERVER-smp` to the directory of `server-smp`.
+pub fn is_entry_process_id(id: &str) -> bool {
+    let id = id.to_ascii_lowercase();
+    id.starts_with(SERVER_PROCESS_PREFIX) || id.starts_with(INSTANCE_PROCESS_PREFIX)
 }
 
 /// The instance *entry* key — the unit for the backup/content/update in-flight
 /// sets and the lifecycle guards. Not a supervisor process key: an instance can
 /// have many concurrent sessions, each keyed by [`instance_session_id`].
 pub fn instance_process_id(id: &str) -> String {
-    format!("instance-{id}")
+    format!("{INSTANCE_PROCESS_PREFIX}{id}")
 }
 
 /// The supervisor process key for one launch (session) of an instance. An id
 /// never contains `_` (it is a uuid hex string), so the `_` separator keeps the
 /// prefix `instance-<id>_` unambiguous across instances.
 pub fn instance_session_id(id: &str, seq: u32) -> String {
-    format!("instance-{id}_{seq}")
+    format!("{INSTANCE_PROCESS_PREFIX}{id}_{seq}")
 }
 
 /// The prefix every session key of one instance shares.
 pub fn instance_session_prefix(id: &str) -> String {
-    format!("instance-{id}_")
+    format!("{INSTANCE_PROCESS_PREFIX}{id}_")
 }
 
 /// The instance id embedded in a session key (`instance-<id>_<seq>`).
 pub fn instance_id_of_session(session_id: &str) -> Option<String> {
     session_id
-        .strip_prefix("instance-")
+        .strip_prefix(INSTANCE_PROCESS_PREFIX)
         .and_then(|rest| rest.rsplit_once('_'))
         .map(|(id, _seq)| id.to_string())
 }

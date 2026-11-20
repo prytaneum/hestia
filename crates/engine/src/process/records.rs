@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::Path;
 
+use proto::error::EntryKind;
 use proto::process::{ProcessInfo, ProcessSpec, ProcessState};
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,9 @@ pub struct ProcessRecord {
     pub stdin_endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended: Option<Ended>,
+    /// The entry kind a Hestia launch declared; absent for a raw process.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<EntryKind>,
 }
 
 /// How a process ended, kept beside its logs so a post-mortem survives the
@@ -46,6 +50,7 @@ impl ProcessRecord {
     /// shows this record to every client.
     pub fn for_spawn(
         spec: &ProcessSpec,
+        kind: Option<EntryKind>,
         pid: u32,
         started_unix: i64,
         stdin_endpoint: Option<String>,
@@ -66,6 +71,7 @@ impl ProcessRecord {
             started_unix,
             stdin_endpoint,
             ended: None,
+            kind,
         }
     }
 
@@ -170,7 +176,7 @@ mod tests {
         };
         save(
             &proc_dir,
-            &ProcessRecord::for_spawn(&spec, std::process::id(), 42, None),
+            &ProcessRecord::for_spawn(&spec, None, std::process::id(), 42, None),
         );
 
         let on_disk = fs::read_to_string(proc_dir.join(FILE)).unwrap();
@@ -190,7 +196,7 @@ mod tests {
         let proc_dir = dir.path().join("server-x");
         fs::create_dir_all(&proc_dir).unwrap();
 
-        let live = ProcessRecord::for_spawn(&spec("server-x"), 1234, 100, None);
+        let live = ProcessRecord::for_spawn(&spec("server-x"), None, 1234, 100, None);
         save(&proc_dir, &live);
         assert!(scan_finished(dir.path()).is_empty());
 

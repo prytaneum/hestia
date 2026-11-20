@@ -152,7 +152,7 @@ async fn launch(
         env: prepared.plan.env.into_iter().collect(),
         ..ProcessSpec::default()
     };
-    match processes.start(spec).await {
+    match processes.start_entry(EntryKind::Instance, spec).await {
         Ok(info) => {
             if let Err(e) = engine.instances().mark_launched(&instance_id) {
                 tracing::warn!(instance = %instance_id, error = %e, "failed to stamp last-played");

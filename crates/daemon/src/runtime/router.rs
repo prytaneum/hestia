@@ -272,6 +272,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_raw_process_cannot_take_an_entrys_id() {
+        let home = tempfile::tempdir().unwrap();
+        let engine = engine::Engine::new(Some(home.path()));
+        let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
+        let router = crate::services::make_router();
+        for id in ["server-smp", "instance-abc_1", "SERVER-smp", "Instance-x"] {
+            let (out, _) = unbounded_channel();
+            let ctx = HandlerContext {
+                runtime: runtime.clone(),
+                conn_id: 0,
+                out,
+                caller: Caller::Client,
+                changed: Changed::default(),
+                pinned: Default::default(),
+            };
+            let request = Request::new("process.start", json!({ "id": id, "program": "x" }), None);
+            let error = router.route(request, ctx).await.error.expect("refused");
+            assert_eq!(error["kind"], "invalid_value", "{id}");
+            assert_eq!(error["reason"], "process_id_reserved", "{id}");
+        }
+    }
+
+    #[tokio::test]
     async fn a_plugin_cannot_call_the_registrys_channels() {
         let home = tempfile::tempdir().unwrap();
         let engine = engine::Engine::new(Some(home.path()));

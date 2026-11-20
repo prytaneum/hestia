@@ -153,3 +153,54 @@ impl engine::ProcessEvents for EventHub {
         );
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::sync::Arc;
+
+    use proto::error::EntryKind;
+    use proto::naming::{instance_process_id, instance_session_id};
+    use proto::process::ProcessSpec;
+
+    use crate::runtime::Runtime;
+
+    /// Following an instance covers sessions that start after the subscription
+    /// (`logs -f` on an instance): the entry key matches the session keys beneath it.
+    #[tokio::test]
+    async fn following_an_instance_covers_its_later_sessions() {
+        let home = tempfile::tempdir().unwrap();
+        let engine = engine::Engine::new(Some(home.path()));
+        let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
+        let (tx, mut frames) = tokio::sync::mpsc::unbounded_channel();
+        runtime
+            .hub()
+            .subscribe(1, tx, Some(instance_process_id("e2e")), false);
+
+        let session = instance_session_id("e2e", 1);
+        runtime
+            .processes()
+            .start_entry(
+                EntryKind::Instance,
+                ProcessSpec {
+                    id: session.clone(),
+                    program: "/bin/sh".into(),
+                    args: vec!["-c".into(), "echo session".into()],
+                    ..Default::default()
+                },
+            )
+            .await
+            .expect("the session starts");
+
+        let mut topics = Vec::new();
+        while let Some(frame) = frames.recv().await {
+            let value: serde_json::Value = serde_json::from_str(&frame).unwrap();
+            assert_eq!(value["payload"]["id"], session.as_str());
+            topics.push(value["event"].as_str().unwrap().to_string());
+            if topics.last().is_some_and(|topic| topic == "process.exit") {
+                break;
+            }
+        }
+        assert!(topics.contains(&"process.started".to_string()));
+        assert!(topics.contains(&"process.output".to_string()));
+    }
+}

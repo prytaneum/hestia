@@ -169,3 +169,74 @@ async fn a_stop_line_ends_the_process_without_a_signal() {
     );
     assert!(logged(&supervisor, "graceful", "got:quit"));
 }
+
+#[tokio::test]
+async fn an_entry_process_keeps_its_kind_across_a_restart_and_a_raw_one_has_none() {
+    use proto::error::EntryKind;
+    let dir = temp_dir("kind");
+    let processes = dir.path().join("processes");
+    let sleeper = |id: &str| ProcessSpec {
+        id: id.into(),
+        program: "/bin/sh".into(),
+        args: vec!["-c".into(), "sleep 300".into()],
+        ..Default::default()
+    };
+    let first = ProcessSupervisor::new(processes.clone());
+    first
+        .start(sleeper("raw"))
+        .await
+        .expect("the raw process starts");
+    assert!(!first.running_of(EntryKind::Server));
+    first
+        .start_entry(EntryKind::Server, sleeper("entry"))
+        .await
+        .expect("the entry process starts");
+    assert!(first.running_of(EntryKind::Server));
+    assert!(!first.running_of(EntryKind::Instance));
+
+    let second = ProcessSupervisor::new(processes);
+    second.recover();
+    assert!(second.running_of(EntryKind::Server));
+
+    second.stop_all_and_wait().await;
+    assert!(!second.running_of(EntryKind::Server));
+}
+
+#[tokio::test]
+async fn an_entry_process_counts_as_running_until_its_exit_observer_has_run() {
+    use engine::ProcessEvents;
+    use proto::error::EntryKind;
+    use std::sync::Arc;
+
+    struct Mute;
+    impl ProcessEvents for Mute {
+        fn publish(&self, _: &str, _: serde_json::Value) {}
+    }
+
+    let dir = temp_dir("observer");
+    let supervisor = Arc::new(ProcessSupervisor::new(dir.path().join("processes")));
+    let (seen, mut observed) = tokio::sync::mpsc::unbounded_channel();
+    let probe = supervisor.clone();
+    supervisor.attach(
+        Arc::new(Mute),
+        Some(Arc::new(move |_| {
+            let _ = seen.send(probe.running_of(EntryKind::Server));
+        })),
+    );
+    supervisor
+        .start_entry(
+            EntryKind::Server,
+            ProcessSpec {
+                id: "server-x".into(),
+                program: "/bin/sh".into(),
+                args: vec!["-c".into(), "sleep 300".into()],
+                ..Default::default()
+            },
+        )
+        .await
+        .expect("the entry process starts");
+
+    assert!(supervisor.stop("server-x"));
+    assert_eq!(observed.recv().await, Some(true));
+    assert!(wait_for(|| !supervisor.running_of(EntryKind::Server)).await);
+}

@@ -27,7 +27,7 @@ use std::time::Instant;
 use engine::{Engine, InstanceRecord, ProcessIo, ServerRecord};
 use entries::Pinned;
 use kernel::{Limits, Plugins, Sandbox};
-use proto::error::ErrorInfo;
+use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::InstanceInfo;
 use proto::process::{ProcessInfo, ProcessSpec};
 use proto::server::ServerInfo;
@@ -83,7 +83,7 @@ pub async fn start_server(
         stop,
         ..ProcessSpec::default()
     };
-    match processes.start(spec).await {
+    match processes.start_entry(EntryKind::Server, spec).await {
         Ok(info) => Ok(info),
         Err(e) => Err(start_error("server", e)),
     }
@@ -91,9 +91,11 @@ pub async fn start_server(
 
 pub fn start_error(what: &str, error: StartError) -> ErrorInfo {
     match error {
-        StartError::EmptyProgram | StartError::InvalidId(_) => ErrorInfo::Internal {
-            detail: "invalid launch plan".into(),
-        },
+        StartError::EmptyProgram | StartError::InvalidId(_) | StartError::ReservedId(_) => {
+            ErrorInfo::Internal {
+                detail: "invalid launch plan".into(),
+            }
+        }
         StartError::Spawn { .. } => ErrorInfo::Internal {
             detail: format!("cannot spawn the {what}: {error}"),
         },

@@ -199,6 +199,7 @@
       "provider": "{name}",
       "process_id": "id do processo",
       "process_id_charset": "um id de processo só pode conter letras, dígitos, '-', '_' e '.'",
+      "process_id_reserved": "ids que começam com 'server-' ou 'instance-' pertencem a essas entradas",
       "program": "programa",
       "project": "projeto",
       "read": "ler",

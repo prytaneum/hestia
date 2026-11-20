@@ -23,6 +23,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use proto::error::EntryKind;
 use proto::process::{
     LogSource, LogStream, ProcessExitEvent, ProcessInfo, ProcessLogLine, ProcessSpec,
     ProcessStartedEvent, ProcessState, StopMethod,
@@ -84,6 +85,7 @@ fn is_safe_id(id: &str) -> bool {
 /// supervision task and read back through the table by the query handlers.
 struct Entry {
     info: Mutex<ProcessInfo>,
+    kind: Option<EntryKind>,
     log_path: PathBuf,
     err_path: Option<PathBuf>,
     stdin_endpoint: Option<String>,
@@ -94,12 +96,14 @@ struct Entry {
 impl Entry {
     fn new(
         info: ProcessInfo,
+        kind: Option<EntryKind>,
         log_path: PathBuf,
         err_path: Option<PathBuf>,
         stdin_endpoint: Option<String>,
     ) -> Arc<Self> {
         Arc::new(Entry {
             info: Mutex::new(info),
+            kind,
             log_path,
             err_path,
             stdin_endpoint,
@@ -181,7 +185,25 @@ impl ProcessSupervisor {
         self.events.get()
     }
 
-    pub async fn start(&self, mut spec: ProcessSpec) -> Result<ProcessInfo, StartError> {
+    pub async fn start(&self, spec: ProcessSpec) -> Result<ProcessInfo, StartError> {
+        self.launch(None, spec).await
+    }
+
+    /// Starts a launcher entry's process, recording its kind so the host can
+    /// tell which plugin's work is running without trusting its id.
+    pub async fn start_entry(
+        &self,
+        kind: EntryKind,
+        spec: ProcessSpec,
+    ) -> Result<ProcessInfo, StartError> {
+        self.launch(Some(kind), spec).await
+    }
+
+    async fn launch(
+        &self,
+        kind: Option<EntryKind>,
+        mut spec: ProcessSpec,
+    ) -> Result<ProcessInfo, StartError> {
         if spec.program.trim().is_empty() {
             return Err(StartError::EmptyProgram);
         }
@@ -190,6 +212,9 @@ impl ProcessSupervisor {
         }
         if !is_safe_id(&spec.id) {
             return Err(StartError::InvalidId(spec.id.clone()));
+        }
+        if kind.is_none() && proto::naming::is_entry_process_id(&spec.id) {
+            return Err(StartError::ReservedId(spec.id.clone()));
         }
 
         let proc_dir = self.dir().join(&spec.id);
@@ -214,8 +239,15 @@ impl ProcessSupervisor {
         let pid = child.id().unwrap_or(0);
         let started_unix = common::now_unix();
 
-        let record = ProcessRecord::for_spawn(&spec, pid, started_unix, stdin_endpoint.clone());
-        let entry = Entry::new(record.info(), io.log_path, io.err_path, stdin_endpoint);
+        let record =
+            ProcessRecord::for_spawn(&spec, kind, pid, started_unix, stdin_endpoint.clone());
+        let entry = Entry::new(
+            record.info(),
+            kind,
+            io.log_path,
+            io.err_path,
+            stdin_endpoint,
+        );
         self.table
             .lock()
             .unwrap()
@@ -289,6 +321,7 @@ impl ProcessSupervisor {
             let tail_from = std::fs::metadata(&log_path).map(|m| m.len()).unwrap_or(0);
             let entry = Entry::new(
                 record.info(),
+                record.kind,
                 log_path,
                 err_path,
                 record.stdin_endpoint.clone(),
@@ -467,6 +500,15 @@ impl ProcessSupervisor {
         true
     }
 
+    /// Whether a live process was started for an entry of `kind`.
+    pub fn running_of(&self, kind: EntryKind) -> bool {
+        self.table
+            .lock()
+            .unwrap()
+            .values()
+            .any(|e| e.kind == Some(kind) && e.is_running())
+    }
+
     pub fn any_running(&self) -> bool {
         self.table.lock().unwrap().values().any(|e| e.is_running())
     }
@@ -476,12 +518,17 @@ impl ProcessSupervisor {
     /// from memory, so what the list says does not depend on whether the daemon
     /// happens to have restarted since.
     pub fn list(&self) -> Vec<ProcessInfo> {
-        let live = self.table.lock().unwrap();
-        let mut all: Vec<ProcessInfo> = live.values().map(|e| e.snapshot()).collect();
+        let (mut all, live): (Vec<ProcessInfo>, Vec<String>) = {
+            let table = self.table.lock().unwrap();
+            (
+                table.values().map(|e| e.snapshot()).collect(),
+                table.keys().cloned().collect(),
+            )
+        };
         all.extend(
             records::scan_finished(self.dir())
                 .iter()
-                .filter(|r| !live.contains_key(&r.id))
+                .filter(|r| !live.contains(&r.id))
                 .map(ProcessRecord::info),
         );
         all
@@ -537,6 +584,8 @@ pub enum StartError {
     EmptyProgram,
     #[error("'{0}' is not a usable process id")]
     InvalidId(String),
+    #[error("'{0}' is in the namespace of a server's or an instance's processes")]
+    ReservedId(String),
     #[error("cannot spawn {program}: {source}")]
     Spawn {
         program: String,
@@ -657,15 +706,31 @@ async fn supervise(
     } else {
         ProcessState::Exited
     };
-    {
-        let mut info = entry.info.lock().unwrap();
-        info.state = state;
-        info.exit_code = code;
-    }
+    let ended = ProcessInfo {
+        state,
+        exit_code: code,
+        ..entry.snapshot()
+    };
     if success || killed {
         tracing::info!(id = %record.id, ?state, exit_code = code, "process exited");
     } else {
         tracing::warn!(id = %record.id, ?state, exit_code = code, "process exited with failure");
+    }
+
+    remove_endpoint(&record);
+    records::save(
+        &proc_dir,
+        &record.clone().end(state, code, common::now_unix()),
+    );
+    // The terminal state is published after the observer, so the host's work
+    // check keeps counting the process until its bookkeeping is done.
+    if let Some(observe) = &on_exit {
+        observe(&ended);
+    }
+    {
+        let mut info = entry.info.lock().unwrap();
+        info.state = state;
+        info.exit_code = code;
     }
     emit(
         events.as_ref(),
@@ -676,12 +741,6 @@ async fn supervise(
             success,
         },
     );
-
-    remove_endpoint(&record);
-    records::save(&proc_dir, &record.end(state, code, common::now_unix()));
-    if let Some(observe) = &on_exit {
-        observe(&entry.snapshot());
-    }
 }
 
 async fn send_stop_line(record: &ProcessRecord) -> bool {

@@ -306,14 +306,14 @@ async fn supervised_processes_survive_a_daemon_restart() {
     drop(daemon);
 }
 
-/// Following an entry outlives the processes it runs: one subscription taken
-/// against the entry key sees the current run's output, its exit, and the next
+/// Following a key outlives the processes it runs: one subscription taken
+/// against it sees the current run's output, its exit, and the next
 /// run's start and output — the CLI's `logs -f` and the desktop's log panel both
 /// stay on the stream across a stop/start instead of ending with the process.
 #[tokio::test]
-async fn following_an_entry_survives_a_stop_and_start() {
+async fn following_a_key_survives_a_stop_and_start() {
     let (daemon, client) = spawn_daemon().await;
-    let entry = client::proto::naming::server_process_id("e2e");
+    let entry = "follow-e2e".to_string();
 
     let spec = |marker: &str| ProcessSpec {
         id: entry.clone(),
@@ -358,41 +358,6 @@ async fn following_an_entry_survives_a_stop_and_start() {
     client.process().stop(&entry).await.expect("process.stop");
     client.daemon().stop(true).await.expect("daemon.stop");
     drop(daemon);
-}
-
-/// An instance runs each launch under its own session key, so following the
-/// instance means the subscription must cover the session keys beneath its
-/// entry key — including sessions that start after the subscription.
-#[tokio::test]
-async fn following_an_instance_covers_its_later_sessions() {
-    let (mut daemon, client) = spawn_daemon().await;
-    let entry = client::proto::naming::instance_process_id("e2e");
-
-    let mut events = client
-        .process()
-        .subscribe(&entry)
-        .await
-        .expect("process.subscribe");
-
-    client
-        .process()
-        .start(ProcessSpec {
-            id: client::proto::naming::instance_session_id("e2e", 1),
-            ..repeating("session")
-        })
-        .await
-        .expect("process.start");
-
-    wait_for(&mut events, |e| matches!(e, ProcessEvent::Started(_))).await;
-    wait_for(
-        &mut events,
-        |e| matches!(e, ProcessEvent::Output(l) if l.line == "session"),
-    )
-    .await;
-
-    client.daemon().stop(true).await.expect("daemon.stop");
-    drop(client);
-    daemon.wait_exit();
 }
 
 /// Pull events until one satisfies `wanted`, failing the test on a timeout —
