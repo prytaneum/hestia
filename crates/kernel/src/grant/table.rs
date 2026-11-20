@@ -34,6 +34,7 @@ pub struct Table {
     permissions: Vec<Permission>,
     versions: Vec<(&'static str, &'static str)>,
     stability: Vec<(&'static str, Stability)>,
+    entry_scoped: Vec<&'static str>,
 }
 
 impl Table {
@@ -53,6 +54,17 @@ impl Table {
     pub fn versioned(mut self, package: &'static str, version: &'static str) -> Self {
         self.versions.push((package, version));
         self
+    }
+
+    /// The user also picks the entries each named permission reaches, beside the manifest scope
+    /// its own `scope` names.
+    pub fn entries_too(mut self, permissions: &[&'static str]) -> Self {
+        self.entry_scoped.extend_from_slice(permissions);
+        self
+    }
+
+    pub fn takes_entries(&self, permission: &Permission) -> bool {
+        permission.scope == Some(ScopeKind::Entries) || self.entry_scoped.contains(&permission.name)
     }
 
     pub fn stability(mut self, interface: &'static str, stability: Stability) -> Self {
@@ -139,10 +151,18 @@ impl Table {
         {
             return Err(format!("'{name}' is not an interface of {package}"));
         }
+        if let Some(name) = other
+            .entry_scoped
+            .iter()
+            .find(|name| !other.permissions.iter().any(|p| p.name == **name))
+        {
+            return Err(format!("'{name}' is not a permission of {package}"));
+        }
         self.interfaces.extend(other.interfaces);
         self.permissions.extend(other.permissions);
         self.versions.extend(other.versions);
         self.stability.extend(other.stability);
+        self.entry_scoped.extend(other.entry_scoped);
         Ok(())
     }
 

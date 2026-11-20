@@ -1,0 +1,286 @@
+package hestia:servers@0.1.0;
+
+/// The vocabulary the interfaces below share. It owns no function, so it asks
+/// for nothing. A `server` argument is the server's id or its name; the ids a
+/// plugin hears and reads are the stable ones the `entries` scope lists.
+interface types {
+    enum edition { java, bedrock }
+    enum backup-kind { manual, scheduled, update }
+    enum task-action { restart, command, backup }
+
+    record server {
+        id: string,
+        name: string,
+        flavor: string,
+        game-version: string,
+        loader-version: option<string>,
+        edition: edition,
+        /// False while the create job is still provisioning files.
+        ready: bool,
+        game-port: u16,
+        running: bool,
+    }
+
+    record server-details {
+        id: string,
+        name: string,
+        flavor: string,
+        game-version: string,
+        loader-version: option<string>,
+        java-major: option<s32>,
+        game-port: u16,
+        disk-bytes: u64,
+        /// The JVM flags the server starts with.
+        jvm-args: list<string>,
+    }
+
+    record ping-reply {
+        players-online: u32,
+        players-max: u32,
+        motd: string,
+        version: string,
+    }
+
+    record world-info {
+        folder: string,
+        name: string,
+        version: string,
+        hardcore: bool,
+        size-bytes: u64,
+    }
+
+    record backup {
+        id: string,
+        kind: backup-kind,
+        created-unix: s64,
+        size: u64,
+    }
+
+    record task {
+        /// Empty on a task being created.
+        id: string,
+        action: task-action,
+        /// The console command; unused by a restart or a backup.
+        command: string,
+        /// An interval (`30m`, `6h`, `1d`) or a daily time (`04:30`).
+        schedule: string,
+        enabled: bool,
+        /// How many scheduled archives a backup keeps; unset keeps 7.
+        retention: option<u32>,
+        last-run-unix: s64,
+    }
+
+    record file-entry {
+        name: string,
+        path: string,
+        dir: bool,
+        size: u64,
+    }
+
+    record new-server {
+        name: string,
+        edition: edition,
+        flavor: string,
+        version: string,
+        loader-version: option<string>,
+        port: option<u16>,
+        /// The user has accepted the Minecraft EULA for this server.
+        eula: bool,
+    }
+
+    record jvm-setting {
+        /// A JVM flag or `-D` property from Hestia's allowlist, such as `-Xmx`.
+        name: string,
+        /// `none` for a flag that takes no value.
+        value: option<string>,
+    }
+}
+
+/// Permission `servers:read`. Narrowed to the servers in the plugin's entries scope.
+interface server-read {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{server, server-details, ping-reply, world-info, backup, task};
+
+    %list: func() -> result<list<server>, plugin-error>;
+    details: func(server: string) -> result<server-details, plugin-error>;
+    status: func(server: string) -> result<server, plugin-error>;
+    /// Only a running server answers.
+    ping: func(server: string) -> result<ping-reply, plugin-error>;
+    worlds: func(server: string) -> result<list<world-info>, plugin-error>;
+    backups: func(server: string) -> result<list<backup>, plugin-error>;
+    tasks: func(server: string) -> result<list<task>, plugin-error>;
+}
+
+/// Permission `servers:manage`. Creates, changes and deletes servers.
+interface server-manage {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{server, new-server};
+
+    /// Waits for the create job. The server joins the plugin's entries scope.
+    create: func(spec: new-server) -> result<server, plugin-error>;
+    /// Waits for the update job. A downgrade needs `allow-downgrade`; `restart`
+    /// stops a running server for the update and starts it again.
+    change-version: func(server: string, version: string, loader-version: option<string>, allow-downgrade: bool, restart: bool) -> result<server, plugin-error>;
+    rename: func(server: string, name: string) -> result<_, plugin-error>;
+    /// Refused while the server runs.
+    remove: func(server: string) -> result<_, plugin-error>;
+    /// A memory or `jvm-args` setting or a `server.properties` key.
+    set-config: func(server: string, key: string, value: string) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:control`.
+interface server-control {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    start: func(server: string) -> result<_, plugin-error>;
+    stop: func(server: string) -> result<_, plugin-error>;
+    restart: func(server: string) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:console`. Runs a command as the console.
+interface server-console {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    command: func(server: string, command: string) -> result<string, plugin-error>;
+}
+
+/// Permission `servers:files-read`. Narrowed to the servers in the plugin's
+/// entries scope and the paths it lists, relative to the server's data
+/// directory. `server.properties` is never readable.
+interface server-files-read {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{file-entry};
+
+    %list: func(server: string, path: string) -> result<list<file-entry>, plugin-error>;
+    /// A text file whole; a binary one or one past the editable size is refused.
+    read: func(server: string, path: string) -> result<string, plugin-error>;
+}
+
+/// Permission `servers:files`. Under the same narrowing as `server-files-read`.
+interface server-files {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    write: func(server: string, path: string, content: string) -> result<_, plugin-error>;
+    make-directory: func(server: string, path: string) -> result<_, plugin-error>;
+    /// Never replaces what is already at `destination`.
+    move: func(server: string, source: string, destination: string) -> result<_, plugin-error>;
+    copy: func(server: string, source: string, destination: string) -> result<_, plugin-error>;
+    remove: func(server: string, paths: list<string>) -> result<_, plugin-error>;
+    /// Unpacks the `.zip` or `.tar.gz` at `source` into the directory `destination`.
+    extract: func(server: string, source: string, destination: string) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:backup`. Sandboxed: it only adds an archive.
+interface server-backup {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{backup};
+
+    /// Waits for the backup job and returns its record.
+    create: func(server: string) -> result<backup, plugin-error>;
+}
+
+/// Permission `servers:restore`. Replaces the world or deletes an archive.
+interface server-restore {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{backup};
+
+    restore: func(server: string, backup: string) -> result<backup, plugin-error>;
+    remove: func(server: string, backup: string) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:tasks`. Saving a task also needs the permission its
+/// action uses: `servers:console` for a command, `servers:control` for a
+/// restart, `servers:backup` and `servers:restore` for a backup.
+interface server-tasks {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{task};
+
+    /// Creates the task when its id is empty, replaces the one with that id
+    /// otherwise, and answers it as stored.
+    save: func(server: string, task: task) -> result<task, plugin-error>;
+    remove: func(server: string, id: string) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:patch`, scope `jvm`. A hook: runs before a Java server
+/// starts, in plugin id order, each seeing the settings the plugins before it
+/// asked for. Only `veto` stops the others.
+interface before-server-start {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{jvm-setting};
+
+    variant verdict {
+        /// The settings to apply for this start; a name set again by a later
+        /// plugin takes its value.
+        proceed(list<jvm-setting>),
+        veto(string),
+    }
+
+    check: func(server: string, so-far: list<jvm-setting>) -> result<verdict, plugin-error>;
+}
+
+/// Permission `servers:read`. A topic: delivered only for servers in the
+/// plugin's entries scope.
+interface on-server-started {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    record started { server: string }
+    handle: func(event: started) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:read`. The server answered a ping, so it accepts players.
+interface on-server-ready {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    record ready { server: string }
+    handle: func(event: ready) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:read`.
+interface on-server-stopped {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    record stopped {
+        server: string,
+        /// Whether the process ended cleanly.
+        success: bool,
+        exit-code: option<s32>,
+    }
+    handle: func(event: stopped) -> result<_, plugin-error>;
+}
+
+/// Permission `servers:read`. The server's record, settings, content, backups
+/// or tasks changed.
+interface on-server-changed {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    record changed { server: string }
+    handle: func(event: changed) -> result<_, plugin-error>;
+}
+
+world host {
+    import server-read;
+    import server-manage;
+    import server-control;
+    import server-console;
+    import server-files-read;
+    import server-files;
+    import server-backup;
+    import server-restore;
+    import server-tasks;
+}
+
+/// The hook and topics a plugin fills, apart from `host` so a guest that only
+/// uses the package need not implement them.
+world listener {
+    export before-server-start;
+    export on-server-started;
+    export on-server-ready;
+    export on-server-stopped;
+    export on-server-changed;
+}
+
+/// What the sandbox knows of the package.
+world full {
+    include host;
+    include listener;
+}

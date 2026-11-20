@@ -6,6 +6,8 @@ pub mod instances;
 mod link;
 #[cfg(feature = "probe")]
 pub mod probe;
+mod reason;
+pub mod servers;
 
 use wasmtime::component::{Component, InstancePre, Linker};
 
@@ -18,6 +20,7 @@ use crate::runtime::{SandboxError, State};
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
     game::link(linker)?;
     instances::link(linker)?;
+    servers::link(linker)?;
     #[cfg(feature = "probe")]
     probe::link(linker)?;
     Ok(())
@@ -29,6 +32,7 @@ pub(crate) fn check_exports(
 ) -> Result<(), SandboxError> {
     game::check_exports(component, pre)?;
     instances::check_exports(component, pre)?;
+    servers::check_exports(component, pre)?;
     #[cfg(feature = "probe")]
     probe::check_exports(component, pre)?;
     Ok(())

@@ -9,6 +9,7 @@ pub(super) struct Reach {
     pub programs: Vec<Program>,
     pub endpoints: Vec<String>,
     pub jvm: Vec<(String, Vec<String>)>,
+    pub paths: Vec<(String, Vec<String>)>,
     pub granted: Vec<String>,
     pub entries: Entries,
 }
@@ -21,6 +22,7 @@ impl Default for Reach {
             programs: Vec::new(),
             endpoints: Vec::new(),
             jvm: Vec::new(),
+            paths: Vec::new(),
             granted: Vec::new(),
             entries: Entries::default(),
         }
@@ -56,6 +58,9 @@ impl Reach {
                 ("ipc:connect", ScopeKind::Endpoints) => reach.endpoints = scope.values.clone(),
                 (permission, ScopeKind::Jvm) => reach
                     .jvm
+                    .push((permission.to_owned(), scope.values.clone())),
+                (permission, ScopeKind::Paths) => reach
+                    .paths
                     .push((permission.to_owned(), scope.values.clone())),
                 _ => {}
             }

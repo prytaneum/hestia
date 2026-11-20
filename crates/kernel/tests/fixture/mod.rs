@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-use kernel::{instances, Builtin, Descriptor, Services, Table};
+use kernel::{instances, servers, Builtin, Descriptor, Services, Table};
 
 #[allow(dead_code)]
 pub struct Instances;
@@ -19,6 +19,30 @@ impl Builtin for Instances {
 
     fn table(&self) -> Option<Table> {
         Some(instances::table())
+    }
+
+    fn enable(&self) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn disable(&self) {}
+}
+
+#[allow(dead_code)]
+pub struct Servers;
+
+impl Builtin for Servers {
+    fn descriptor(&self) -> Descriptor {
+        Descriptor {
+            id: "servers",
+            name: "Servers",
+            provides: Some(servers::PACKAGE),
+            requires: &[],
+        }
+    }
+
+    fn table(&self) -> Option<Table> {
+        Some(servers::table())
     }
 
     fn enable(&self) -> anyhow::Result<()> {
@@ -89,3 +113,29 @@ impl Services for Files {
         Some(self.0.join("plugins").join(plugin))
     }
 }
+
+pub const SERVERS_MANIFEST: &str = r#"
+[permissions."servers:console"]
+optional = true
+[permissions."servers:restore"]
+optional = true
+[permissions."servers:files-read"]
+paths = ["mods", "config/app.toml"]
+[permissions."servers:files"]
+paths = ["mods"]
+[permissions."servers:patch"]
+jvm = ["-Xmx", "-XX:MaxGCPauseMillis"]
+"#;
+
+pub const SERVERS_COMMANDS: &[&str] = &[
+    "status",
+    "save-command-task",
+    "save-backup-task",
+    "backup",
+    "restore",
+    "say",
+    "files-ok",
+    "files-outside",
+    "files-escape",
+    "files-secret",
+];

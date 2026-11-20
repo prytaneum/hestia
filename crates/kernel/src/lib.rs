@@ -27,6 +27,8 @@ pub use api::instances;
 #[cfg(feature = "probe")]
 pub use api::probe;
 #[cfg(feature = "sandbox")]
+pub use api::servers;
+#[cfg(feature = "sandbox")]
 pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
 #[cfg(feature = "sandbox")]
 pub use builtin::{Builtin, Descriptor};

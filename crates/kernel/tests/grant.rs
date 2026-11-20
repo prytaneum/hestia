@@ -8,6 +8,7 @@ use kernel::{
 use proto::plugin::{PluginKind, PluginState, ScopeKind, Tier};
 use sha2::{Digest, Sha256};
 
+#[allow(dead_code)]
 mod fixture;
 use fixture::{guest, scratch, service_guest, wasm, Files};
 

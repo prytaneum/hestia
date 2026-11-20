@@ -142,7 +142,7 @@ fn derive_for(
             prompt: permission.prompt.to_owned(),
             scope,
             optional: manifest.permissions.get(name).is_some_and(|s| s.optional),
-            entries: permission.scope == Some(ScopeKind::Entries),
+            entries: table.takes_entries(permission),
         });
     }
     Ok(Grant {

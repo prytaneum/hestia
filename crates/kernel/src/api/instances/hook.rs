@@ -7,6 +7,7 @@ use wasmtime::Store;
 use super::bindings::exports::hestia::instances::before_launch;
 use super::bindings::hestia::instances::types::{Adjustment, Verdict};
 use super::table::PATCH;
+use crate::api::reason::shown;
 use crate::api::Chain;
 use crate::grant::jvm;
 use crate::registry::{Hook, Point};
@@ -16,8 +17,6 @@ use crate::Plugins;
 use proto::plugin::Program;
 
 pub const BEFORE_LAUNCH: &str = "hestia:instances/before-launch@0.1.0";
-
-const REASON_MAX: usize = 200;
 
 /// Run `program`, the hashed file held, never `path`: the outermost through
 /// [`HeldProgram::exec`], inner ones named by [`HeldProgram::argv`].
@@ -110,14 +109,6 @@ async fn accepted(
             Err(GuestError::Denied(SPAWN.to_owned()))
         }
     }
-}
-
-fn shown(reason: &str) -> String {
-    reason
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(REASON_MAX)
-        .collect()
 }
 
 impl Extension for BeforeLaunch {

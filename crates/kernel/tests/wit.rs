@@ -8,7 +8,7 @@ use wit_parser::Resolve;
 
 #[allow(dead_code)]
 mod fixture;
-use fixture::Instances;
+use fixture::{Instances, Servers};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
@@ -18,7 +18,7 @@ fn table() -> Table {
     let home = tempfile::tempdir().unwrap();
     Plugins::new(
         home.path(),
-        vec![Arc::new(Probe), Arc::new(Instances)],
+        vec![Arc::new(Probe), Arc::new(Instances), Arc::new(Servers)],
         None,
     )
     .unwrap()
@@ -26,7 +26,7 @@ fn table() -> Table {
     .clone()
 }
 
-fn packages() -> [(&'static str, PathBuf); 4] {
+fn packages() -> [(&'static str, PathBuf); 5] {
     [
         ("hestia:kernel", root().join("sdk/wit/kernel")),
         ("hestia:game", root().join("kernel/src/api/game/wit")),
@@ -35,6 +35,7 @@ fn packages() -> [(&'static str, PathBuf); 4] {
             "hestia:instances",
             root().join("kernel/src/api/instances/wit"),
         ),
+        ("hestia:servers", root().join("kernel/src/api/servers/wit")),
     ]
 }
 
