@@ -1,5 +1,3 @@
-//! `hestia:instances`: the package of the `instances` built-in.
-
 mod bindings;
 mod convert;
 mod events;

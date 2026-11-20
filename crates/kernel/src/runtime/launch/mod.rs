@@ -56,7 +56,7 @@ impl Program {
         self.held.bare(&self.path)
     }
 
-    /// How an argument of a process `inherit` was applied to names this file.
+    /// The argv entry that names this verified file in a command it was `inherit`ed into.
     pub fn argv(&self) -> String {
         self.held.argv(&self.path)
     }
