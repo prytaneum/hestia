@@ -263,8 +263,8 @@ mod platform {
     }
 
     /// Server side: a fresh pipe instance is created per accepted connection.
-    /// Every instance carries the same access list (the current user and the
-    /// system) and refuses remote clients.
+    /// Every instance is limited to the current user and the system and refuses
+    /// remote clients.
     pub struct Listener {
         name: String,
         security: PipeSecurity,

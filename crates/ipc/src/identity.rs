@@ -1,7 +1,3 @@
-//! The Windows user behind a pipe: the SID that names the endpoint, the access
-//! list the daemon's pipe is created with, and the check that a server answering
-//! on it runs as that same user.
-
 use std::ffi::c_void;
 use std::io;
 use std::os::windows::io::AsRawHandle;
@@ -103,9 +99,7 @@ impl Sid {
     }
 }
 
-/// The current user's SID as text, the part of the daemon's pipe name that makes
-/// it per user. The pipe's access list and its server check still hold when this
-/// is unavailable.
+/// The pipe's access list and its server check still hold when this is unavailable.
 pub fn user_tag() -> String {
     static TAG: OnceLock<String> = OnceLock::new();
     TAG.get_or_init(|| {
@@ -119,7 +113,6 @@ pub fn user_tag() -> String {
     .clone()
 }
 
-/// An access list that grants the current user and the system, and nobody else.
 pub struct PipeSecurity {
     descriptor: PSECURITY_DESCRIPTOR,
     attributes: SECURITY_ATTRIBUTES,
@@ -170,8 +163,7 @@ impl Drop for PipeSecurity {
     }
 }
 
-/// Refuses a pipe whose server runs as another user: the name is predictable, so
-/// another local user could have created it first.
+/// The name is predictable, so another local user could have created the pipe first.
 pub fn ensure_served_by_current_user(pipe: &impl AsRawHandle) -> io::Result<()> {
     let denied = |why: &str| io::Error::new(io::ErrorKind::PermissionDenied, why.to_owned());
     let mut pid = 0u32;
