@@ -8,14 +8,20 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::access::{EntryAccess, JobAccess};
 use crate::change::Scope;
 use crate::content::{ContentFailure, ContentKind};
 use crate::contract::{Contract, Empty};
+use crate::entry::{
+    InstanceConfigGet, InstanceConfigSet, InstanceRemove, InstanceRename, InstanceStop,
+};
+use crate::error::{EntryKind, EntryTarget};
 use crate::icon::EntryIcon;
 use crate::job::{Job, JobStarted};
 use crate::minecraft::{ConfigEntry, ProvisionProgress};
 use crate::modpack::PackPolicy;
 use crate::process::ProcessInfo;
+use crate::screenshot::ScreenshotList;
 use crate::warning::WarningInfo;
 
 /// A managed instance: the stored record plus, when launched, its live sessions.
@@ -509,4 +515,59 @@ pub struct InstanceLaunchDone {
     /// say what it is running against.
     #[serde(default)]
     pub warnings: Vec<WarningInfo>,
+}
+
+fn instance(entry: &str) -> Vec<EntryTarget> {
+    vec![EntryTarget::new(EntryKind::Instance, entry)]
+}
+
+macro_rules! touches_instance {
+    ($($contract:ty => |$params:ident| $named:expr),+ $(,)?) => {$(
+        impl EntryAccess for $contract {
+            fn touches($params: &<$contract as Contract>::Params) -> Vec<EntryTarget> {
+                $named
+            }
+
+            fn creates(_: &<$contract as Contract>::Result) -> Vec<EntryTarget> {
+                Vec::new()
+            }
+        }
+    )+};
+}
+
+touches_instance!(
+    InstanceList => |_p| Vec::new(),
+    InstanceInfoQuery => |p| instance(&p.instance),
+    InstanceWorlds => |p| instance(&p.instance),
+    InstanceServers => |p| instance(&p.instance),
+    ScreenshotList => |p| instance(&p.instance),
+    InstanceUpdate => |p| instance(&p.instance),
+    InstanceLaunch => |p| instance(&p.instance),
+    InstanceRemove => |p| vec![p.clone()],
+    InstanceRename => |p| vec![p.target.clone()],
+    InstanceStop => |p| vec![p.target.clone()],
+    InstanceConfigGet => |p| vec![p.target.clone()],
+    InstanceConfigSet => |p| vec![p.target.clone()],
+);
+
+impl EntryAccess for InstanceCreate {
+    fn touches(_: &InstanceCreateParams) -> Vec<EntryTarget> {
+        Vec::new()
+    }
+
+    fn creates(created: &InstanceInfo) -> Vec<EntryTarget> {
+        instance(&created.id)
+    }
+}
+
+impl JobAccess for InstanceUpdate {
+    fn creates_done(_: &InstanceUpdateDone) -> Vec<EntryTarget> {
+        Vec::new()
+    }
+}
+
+impl JobAccess for InstanceLaunch {
+    fn creates_done(_: &InstanceLaunchDone) -> Vec<EntryTarget> {
+        Vec::new()
+    }
 }
