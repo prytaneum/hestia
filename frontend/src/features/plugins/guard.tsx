@@ -11,7 +11,6 @@ const NOTICE: Record<Owner, () => string> = {
   content: m['plugin.disabled.notice.content'],
 };
 
-/** Sends a route whose plugin is off back to the library, saying why. */
 export function OwnerGuard() {
   const { pathname } = useLocation();
   const navigate = useNavigate();

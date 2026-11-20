@@ -23,11 +23,6 @@ export type ChannelHandlers = {
   ) => Channels[K]['result'];
 };
 
-/**
- * The daemon's twin contracts share one handler: the instance channels answer
- * as the `server.*` ones written here, the payload still naming its kind in
- * `target`.
- */
 export function twinned(server: ChannelHandlers): ChannelHandlers {
   const both: Record<string, unknown> = { ...server };
   for (const [channel, handler] of Object.entries(server)) {

@@ -15,7 +15,6 @@ export const pluginQueries = {
     }),
 };
 
-/** The name the user approved for a plugin id, or the id until it is known. */
 export function usePluginNamer(): (id: string) => string {
   const { data } = useQuery(pluginQueries.list());
   return (id) => data?.find((plugin) => plugin.id === id)?.name || id;
@@ -30,10 +29,7 @@ export const pluginMutations = {
     }),
 };
 
-/**
- * What the built-in plugins allow the shell to show. Until the list arrives
- * everything is shown, so a slow daemon never flashes a page away.
- */
+// Until the list arrives everything is shown, so a slow daemon never flashes a page away.
 export function usePlugins() {
   const { data } = useQuery(pluginQueries.list());
   return useMemo(

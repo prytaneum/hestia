@@ -32,8 +32,7 @@ const TRANSPORT_CODES = new Set([TRANSPORT, CONNECTION_LOST, TIMEOUT, OFFLINE]);
 const silent = (error: HestiaError) =>
   error.code === UNAUTHORIZED || TRANSPORT_CODES.has(error.code);
 
-// A background read of a disabled plugin is expected while the shell catches up
-// with the plugin list; a write the user asked for is not, and says why.
+// Expected while the shell catches up with the plugin list; a write the user asked for still says why.
 const silentQuery = (error: HestiaError) =>
   silent(error) || error.info?.kind === 'plugin_disabled';
 

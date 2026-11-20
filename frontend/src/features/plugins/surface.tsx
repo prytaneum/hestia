@@ -13,11 +13,7 @@ const NOTICE = {
   error: notify.error,
 } satisfies Record<PluginNotice['level'], typeof notify.info>;
 
-/**
- * Everything a plugin puts in front of the user. The shell draws it and names
- * the plugin in the title; the plugin supplies only the text, so it cannot pass
- * itself off as Hestia.
- */
+// The shell draws plugin output and names the plugin in the title, so a plugin cannot pass itself off as Hestia.
 export function PluginSurface() {
   const [questions, setQuestions] = useState<PluginQuestion[]>([]);
   const [links, setLinks] = useState<PluginLink[]>([]);

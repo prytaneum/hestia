@@ -11,10 +11,6 @@ const ROW = {
   instance: { plugin: 'instances', text: m['plugin.disabled.row.instances'] },
 } satisfies Record<EntryKind, { plugin: string; text: () => string }>;
 
-/**
- * What the library shows in place of a kind whose plugin is off: its entries
- * are kept, only hidden, and one action brings them back.
- */
 export function DisabledKind({ kind }: { kind: EntryKind }) {
   const { plugin, text } = ROW[kind];
   const enable = useMutation(pluginMutations.enable(plugin));
