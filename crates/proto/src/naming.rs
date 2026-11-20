@@ -45,16 +45,11 @@ pub fn provider_id(id: &str) -> &str {
     id.split_once('.').map_or(id, |(_, provider)| provider)
 }
 
-/// The prefix of every server process key.
 pub const SERVER_PROCESS_PREFIX: &str = "server-";
-/// The prefix of every instance process key, entry and session alike.
 pub const INSTANCE_PROCESS_PREFIX: &str = "instance-";
 
-/// The id of the built-in plugin that owns servers.
 pub const SERVERS_PLUGIN: &str = "servers";
-/// The id of the built-in plugin that owns instances.
 pub const INSTANCES_PLUGIN: &str = "instances";
-/// The id of the built-in plugin that owns content and modpacks.
 pub const CONTENT_PLUGIN: &str = "content";
 
 /// The supervisor key a managed server's process runs under — deterministic,
@@ -64,16 +59,13 @@ pub fn server_process_id(id: &str) -> String {
     format!("{SERVER_PROCESS_PREFIX}{id}")
 }
 
-/// Whether `id` lies in the namespace of a server's or an instance's process
-/// keys, which only a launch of that entry may use. Case-insensitive, because
-/// NTFS resolves `SERVER-smp` to the directory of `server-smp`.
+/// Case-insensitive, because NTFS resolves `SERVER-smp` to the directory of
+/// `server-smp`.
 pub fn is_entry_process_id(id: &str) -> bool {
     let id = id.to_ascii_lowercase();
     id.starts_with(SERVER_PROCESS_PREFIX) || id.starts_with(INSTANCE_PROCESS_PREFIX)
 }
 
-/// The stable id of the entry a supervisor key belongs to: a server's key, an
-/// instance's key, or one of its sessions'. `None` for any other process.
 pub fn entry_of_process(id: &str) -> Option<&str> {
     if let Some(server) = id.strip_prefix(SERVER_PROCESS_PREFIX) {
         return Some(server);
@@ -82,7 +74,6 @@ pub fn entry_of_process(id: &str) -> Option<&str> {
     Some(session_parts(id).map_or(instance, |(id, _seq)| id))
 }
 
-/// The instance id and sequence of a session key (`instance-<id>_<seq>`).
 fn session_parts(session_id: &str) -> Option<(&str, &str)> {
     session_id
         .strip_prefix(INSTANCE_PROCESS_PREFIX)?
@@ -177,9 +168,8 @@ fn field_to_config_key(field: &str) -> String {
     out
 }
 
-/// The top-level commands of the `hestia` CLI and their aliases. `hestia <plugin>
-/// <command>` runs a plugin, so a plugin id may not equal one of these. The
-/// CLI's own test keeps the list in step with its parser.
+/// `hestia <plugin> <command>` runs a plugin, so a plugin id may not equal one of
+/// these. The CLI's own test keeps the list in step with its parser.
 pub const CLI_VERBS: [&str; 29] = [
     "play",
     "account",

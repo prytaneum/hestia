@@ -91,8 +91,7 @@ pub struct EntryIconSetParams {
     pub source: IconSource,
 }
 
-/// Replaces whatever icon the entry wore. The image must be a PNG, JPEG, WebP
-/// or GIF of at most 10 MB, recognised by its bytes rather than its name.
+/// PNG, JPEG, WebP or GIF of at most 10 MB, recognised by its bytes, not its name.
 pub struct ServerIconSet;
 impl Contract for ServerIconSet {
     const CHANNEL: &'static str = "server.icon.set";
@@ -102,8 +101,7 @@ impl Contract for ServerIconSet {
     type Result = EntryIcon;
 }
 
-/// Replaces whatever icon the entry wore. The image must be a PNG, JPEG, WebP
-/// or GIF of at most 10 MB, recognised by its bytes rather than its name.
+/// PNG, JPEG, WebP or GIF of at most 10 MB, recognised by its bytes, not its name.
 pub struct InstanceIconSet;
 impl Contract for InstanceIconSet {
     const CHANNEL: &'static str = "instance.icon.set";

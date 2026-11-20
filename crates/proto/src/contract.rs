@@ -27,9 +27,8 @@ pub trait Contract {
     /// [`ChangedEvent`](crate::change::ChangedEvent) so other clients refresh;
     /// a read leaves it `None`, and a job reports on the `job` topic instead.
     const CHANGES: Option<Scope> = None;
-    /// The plugins this channel needs, all of which must be enabled. The router
-    /// answers `plugin_disabled` naming the first that is off; empty is the
-    /// kernel's own.
+    /// Every owner must be enabled, else `plugin_disabled` names the first that
+    /// is off; empty is the kernel's own.
     const OWNERS: &'static [&'static str] = &[];
     type Params: Serialize + DeserializeOwned;
     type Result: Serialize + DeserializeOwned;

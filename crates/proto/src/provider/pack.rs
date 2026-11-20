@@ -1,14 +1,7 @@
-//! The pack format vocabulary: an archive format that carries a game version, a
-//! loader and the files to run it with, such as a Modrinth or CurseForge pack
-//! or another launcher's instance. The host owns every archive: a format is
-//! handed the member names and the text of the members it declared, and every
-//! path, URL and tree it answers is vetted before a byte is copied or fetched.
-
 use serde::{Deserialize, Serialize};
 
 use crate::content::{InstalledContent, ResolvedModpack};
 
-/// What a pack format says of itself. Asked once, when the format is registered.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -124,7 +117,6 @@ pub struct WriteQuery {
     pub content: Vec<PoolItem>,
 }
 
-/// A file the format writes into the archive.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]

@@ -1,7 +1,3 @@
-//! The platform channels a plugin reaches through `hestia:game`: the catalogue,
-//! Java, accounts and processes. None acts on an entry, so each states that on
-//! purpose; `process.list` is narrowed to the plugin's scope by its adapter.
-
 use crate::access::{EntryAccess, JobAccess};
 use crate::accounts::AccountList;
 use crate::entry::{EntryFlavors, EntryLoaders, EntryVersions};
@@ -25,6 +21,7 @@ macro_rules! touches_nothing {
     )+};
 }
 
+// `process.list` is narrowed to the plugin's scope by its adapter.
 touches_nothing!(
     EntryFlavors,
     EntryVersions,

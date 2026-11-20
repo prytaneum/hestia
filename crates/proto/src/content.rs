@@ -765,7 +765,6 @@ impl Contract for ServerContentAvailableUpdates {
     type Result = Vec<EntryUpdates>;
 }
 
-/// [`ServerContentAvailableUpdates`] for instances.
 pub struct InstanceContentAvailableUpdates;
 impl Contract for InstanceContentAvailableUpdates {
     const CHANNEL: &'static str = "instance.content.available_updates";

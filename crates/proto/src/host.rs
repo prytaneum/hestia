@@ -1,6 +1,3 @@
-//! Facts about the machine the daemon runs on, for a front-end that must
-//! offer only what that machine can honour.
-
 use serde::{Deserialize, Serialize};
 
 use crate::contract::{Contract, Empty};

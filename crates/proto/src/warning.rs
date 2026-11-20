@@ -110,9 +110,7 @@ pub enum WarningInfo {
     /// The icon a pack named could not be used, so the instance has none of its
     /// own. `detail` is operational English, shown as secondary text.
     PackIconDropped { pack: String, detail: String },
-    /// The package imports an interface of Hestia's API that is deprecated
-    /// (`deprecated_in` is the API version that deprecated it), so it will stop
-    /// working once a later API line removes it.
+    /// `deprecated_in` is the API version that deprecated the interface.
     PluginImportDeprecated {
         interface: String,
         deprecated_in: String,

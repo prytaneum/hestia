@@ -1,5 +1,3 @@
-//! Subscribing to daemon events.
-
 use serde::{Deserialize, Serialize};
 
 use crate::contract::Contract;
@@ -11,8 +9,8 @@ pub struct EventsSubscribeParams {
     /// Empty subscribes to every event.
     #[serde(default)]
     pub id: String,
-    /// The subscriber draws what plugins show (notices, questions, links), so
-    /// the daemon may ask the user through it.
+    /// The daemon asks the user through a subscriber that draws plugin notices,
+    /// questions and links.
     #[serde(default)]
     pub draws_plugins: bool,
 }

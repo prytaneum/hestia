@@ -30,7 +30,6 @@ pub enum Scope {
     Sync,
     Screenshots,
     Cache,
-    /// Which plugins are enabled, and so which channels answer.
     Plugins,
 }
 

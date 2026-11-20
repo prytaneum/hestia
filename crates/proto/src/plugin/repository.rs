@@ -8,7 +8,6 @@ use super::registry::{PluginInfo, PluginTarget};
 use crate::change::Scope;
 use crate::contract::{Contract, Empty};
 
-/// A repository the user added and the key pinned for it.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -24,10 +23,9 @@ pub struct RepositoryInfo {
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginRepoAddParams {
     pub id: String,
-    /// Where the signed `index.json` is; its signature is the same URL with
-    /// `.minisig` added.
+    /// The signed `index.json`; its signature is the same URL plus `.minisig`.
     pub url: String,
-    /// The minisign public key every index of this repository must verify under.
+    /// The minisign public key every index must verify under.
     pub key: String,
 }
 
@@ -38,7 +36,7 @@ impl Contract for PluginRepoList {
     type Result = Vec<RepositoryInfo>;
 }
 
-/// Pins the key and fetches the index once, so a wrong key or URL fails here.
+/// Fetches the index once, so a wrong key or URL fails here.
 pub struct PluginRepoAdd;
 impl Contract for PluginRepoAdd {
     const CHANNEL: &'static str = "plugin.repo.add";
@@ -48,7 +46,7 @@ impl Contract for PluginRepoAdd {
     type Result = RepositoryInfo;
 }
 
-/// Forgets the repository. What it installed stays, but no longer updates.
+/// What it installed stays, but no longer updates.
 pub struct PluginRepoRemove;
 impl Contract for PluginRepoRemove {
     const CHANNEL: &'static str = "plugin.repo.remove";
@@ -57,7 +55,7 @@ impl Contract for PluginRepoRemove {
     type Result = Empty;
 }
 
-/// A plugin of a repository, newest unrevoked version unless one is named.
+/// `version` absent means the newest unrevoked.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -77,8 +75,7 @@ pub struct PluginInstallReleaseParams {
     pub choice: Choice,
 }
 
-/// Downloads the release, checks it against the signed index and derives its
-/// grant; nothing is installed or run.
+/// Checked against the signed index; nothing is installed or run.
 pub struct PluginInspectRelease;
 impl Contract for PluginInspectRelease {
     const CHANNEL: &'static str = "plugin.release.inspect";
@@ -88,7 +85,7 @@ impl Contract for PluginInspectRelease {
     type Result = Inspection;
 }
 
-/// Installs the release if it still derives the approved digest, then starts it.
+/// Refused unless the release still derives the approved digest.
 pub struct PluginInstallRelease;
 impl Contract for PluginInstallRelease {
     const CHANNEL: &'static str = "plugin.release.install";

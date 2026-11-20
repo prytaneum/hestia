@@ -1,7 +1,3 @@
-//! The verbs a server and an instance share. The catalogue calls take the side in
-//! the payload; the rest are one channel per kind (`server.stop`,
-//! `instance.stop`) over the same payload, so each kind's plugin gates its own.
-
 use serde::{Deserialize, Serialize};
 
 use crate::change::Scope;

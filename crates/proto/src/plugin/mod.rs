@@ -1,5 +1,3 @@
-//! The plugin registry's wire types.
-
 mod choice;
 mod command;
 mod grant;

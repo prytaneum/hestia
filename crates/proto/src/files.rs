@@ -43,8 +43,7 @@ pub struct FileReadResult {
     pub content: String,
 }
 
-/// Reads a text file whole. A binary file or one past the editable size is
-/// refused rather than truncated.
+/// A binary file or one past the editable size is refused, not truncated.
 pub struct ServerFilesRead;
 impl Contract for ServerFilesRead {
     const CHANNEL: &'static str = "server.files.read";

@@ -12,8 +12,6 @@ pub enum PluginKind {
     Wasm,
 }
 
-/// How a plugin got here: with Hestia, from a directory in developer mode, or
-/// from a repository whose signed index vouched for it.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -32,7 +30,6 @@ pub enum PluginState {
     Enabled,
     Disabled,
     Failed,
-    /// A plugin it declares in `[dependencies]` is not installed at a version it accepts.
     MissingDependency,
 }
 
@@ -48,15 +45,11 @@ pub struct PluginInfo {
     pub state: PluginState,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub provides: Option<String>,
-    /// The ids of the plugins it needs. For a WASM plugin, the ones it declares
-    /// in `[dependencies]` and the built-ins that provide the packages it
-    /// imports.
+    /// For a WASM plugin: its `[dependencies]` and the built-ins that provide the packages it imports.
     pub requires: Vec<String>,
     pub commands: Vec<super::CommandSpec>,
-    /// The optional permissions the user granted.
     pub optional: Vec<String>,
-    /// The entries it may reach; absent unless it holds a permission that takes
-    /// them.
+    /// Absent unless it holds a permission that takes entries.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entries: Option<super::EntryScope>,
 }
@@ -75,7 +68,6 @@ impl Contract for PluginList {
     type Result = Vec<PluginInfo>;
 }
 
-/// Enables the plugin after everything it requires.
 pub struct PluginEnable;
 impl Contract for PluginEnable {
     const CHANNEL: &'static str = "plugin.enable";
@@ -89,14 +81,12 @@ impl Contract for PluginEnable {
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginDisableParams {
     pub id: String,
-    /// Also disable every enabled plugin that needs this one. Without it, the
-    /// call is refused with `plugin_required` naming them.
+    /// Without it, an enabled dependent refuses the call with `plugin_required`.
     pub cascade: bool,
 }
 
-/// Refused while an enabled plugin requires this one, naming all of them,
-/// unless `cascade` disables them first; refused too while the plugin has work
-/// running. Only hides and unlinks, so its data on disk is untouched.
+/// Refused while an enabled plugin requires this one (unless `cascade`) or while
+/// the plugin has work running. Its data on disk is untouched.
 pub struct PluginDisable;
 impl Contract for PluginDisable {
     const CHANNEL: &'static str = "plugin.disable";
@@ -105,8 +95,7 @@ impl Contract for PluginDisable {
     type Result = PluginInfo;
 }
 
-/// Deletes an installed plugin and its compiled cache entry. A built-in cannot
-/// be removed, nor a plugin another installed plugin depends on.
+/// A built-in cannot be removed, nor a plugin another installed plugin depends on.
 pub struct PluginRemove;
 impl Contract for PluginRemove {
     const CHANNEL: &'static str = "plugin.remove";
@@ -115,8 +104,7 @@ impl Contract for PluginRemove {
     type Result = Empty;
 }
 
-/// A secret the user entered for a plugin. Deliberately not `Debug`, so the
-/// value cannot reach a log line through a formatted payload.
+/// Not `Debug`, so the value cannot reach a log line.
 #[derive(Serialize, Deserialize, Default, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -126,7 +114,6 @@ pub struct PluginSecretParams {
     pub value: String,
 }
 
-/// Stores a secret for a WASM plugin that asks for the `secrets` permission.
 pub struct PluginSecretSet;
 impl Contract for PluginSecretSet {
     const CHANNEL: &'static str = "plugin.secret.set";

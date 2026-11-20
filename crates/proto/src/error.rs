@@ -36,10 +36,7 @@ impl fmt::Display for EntryKind {
     }
 }
 
-/// The entry a verb that exists on both sides is aimed at: which side, and the
-/// reference (id or name) that resolves on it. Each side has its own channel
-/// (`server.rename`, `instance.rename`); the daemon takes `kind` from the
-/// channel, so one that disagrees with it is refused.
+/// The daemon takes `kind` from the channel, so one that disagrees with it is refused.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -751,52 +748,40 @@ pub enum ErrorInfo {
     PluginBusy {
         plugin: String,
     },
-    /// A plugin's hook stopped a server start, instance launch or content
-    /// install. `reason` is the plugin's own text, capped.
+    /// `reason` is the plugin's own text, capped.
     HookVetoed {
         plugin: String,
         hook: String,
         reason: String,
     },
-    /// A plugin declared in `[dependencies]` is not installed, or not at a
-    /// version the range accepts.
     PluginMissingDependency {
         plugin: String,
         dependency: String,
         range: String,
     },
-    /// A built-in's start-up failed; `detail` is its English reason.
     PluginFailed {
         plugin: String,
         detail: String,
     },
-    /// A package that cannot be installed; `detail` is its English reason.
     PluginInvalid {
         detail: String,
     },
-    /// The id is installed already, or a built-in's.
     PluginExists {
         plugin: String,
     },
-    /// The package no longer derives the grant the user approved.
     PluginChanged {
         plugin: String,
     },
-    /// A built-in plugin ships with Hestia and cannot be removed, only disabled.
     PluginBuiltin {
         plugin: String,
     },
-    /// A job a plugin started on a built-in's channel was cancelled before it
-    /// finished.
+    /// A job a plugin started on a built-in's channel was cancelled.
     JobCancelled {
         channel: String,
     },
-    /// A repository, its signed index or a package of it was refused; `detail`
-    /// is the English reason.
     PluginUntrusted {
         detail: String,
     },
-    /// A plugin installed from a directory needs `plugins.developer` to install or run.
     PluginDeveloperMode,
     PluginRepositoryNotFound {
         repository: String,
@@ -808,23 +793,21 @@ pub enum ErrorInfo {
         repository: String,
         plugin: String,
     },
-    /// The plugin was installed from a directory, so no repository updates it.
     PluginNotFromRepository {
         plugin: String,
     },
     PluginUpToDate {
         plugin: String,
     },
-    /// An id of a plugin or repository must be lowercase letters, digits and `-`.
+    /// An id must be lowercase letters, digits and `-`.
     PluginIdInvalid {
         id: String,
     },
-    /// A plugin reached for an entry outside the `entries` scope the user approved.
     EntryOutOfScope {
         plugin: String,
         entry: String,
     },
-    /// A plugin called a channel only a person may: the registry's own.
+    /// The registry's own channels.
     PersonOnly {
         channel: String,
     },

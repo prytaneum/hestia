@@ -1,11 +1,8 @@
-//! A plugin's commands: what its manifest declares and the job that runs one.
-
 use serde::{Deserialize, Serialize};
 
 use crate::contract::Contract;
 use crate::job::{Job, JobStarted};
 
-/// The kind of value a command argument takes.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -49,12 +46,11 @@ pub struct CommandSpec {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginRunParams {
-    /// The job id its events carry, and the scope the notices, questions and
-    /// links of the run are delivered in; empty generates one.
+    /// Empty generates one.
     pub id: String,
     pub plugin: String,
     pub command: String,
-    /// A JSON object of the command's declared arguments.
+    /// A JSON object.
     pub args: String,
 }
 
@@ -72,12 +68,9 @@ pub struct PluginRunProgress {
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginRunDone {}
 
-/// Runs one of a plugin's commands as a person's request, so it may ask the
-/// user to confirm. A job: a cancel is raised for the plugin to see between
-/// steps, and a plugin still running 5 s later is dropped. Either way the job
-/// is `cancelled`: what the plugin already wrote to its own files stays, and the
-/// named locks it held are released. The command's own hour is the only other
-/// stop.
+/// A cancel is raised for the plugin to see between steps, and a plugin still
+/// running 5 s later is dropped. The job is `cancelled` either way: what the
+/// plugin already wrote to its own files stays, and its named locks are released.
 pub struct PluginRun;
 impl Contract for PluginRun {
     const CHANNEL: &'static str = "plugin.run";

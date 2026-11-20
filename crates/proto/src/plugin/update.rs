@@ -7,7 +7,6 @@ use super::registry::{PluginInfo, PluginTarget};
 use crate::change::Scope;
 use crate::contract::{Contract, Empty};
 
-/// A newer version a repository's signed index lists for an installed plugin.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -18,7 +17,6 @@ pub struct PluginUpdate {
     pub available: String,
 }
 
-/// A repository whose index could not be trusted or reached.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -27,8 +25,7 @@ pub struct RepositoryFailure {
     pub detail: String,
 }
 
-/// An installed version a repository's signed index revokes. It is disabled and
-/// never starts again.
+/// Disabled, and never starts again.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -48,9 +45,8 @@ pub struct PluginUpdatesResult {
     pub failed: Vec<RepositoryFailure>,
 }
 
-/// Fetches every repository's index and lists the newer versions of what it
-/// installed. A revoked installed version is disabled on the way and listed.
-/// Repositories are fetched together, each within its own time cap.
+/// A revoked installed version is disabled on the way. Repositories are fetched
+/// together, each within its own time cap.
 pub struct PluginUpdates;
 impl Contract for PluginUpdates {
     const CHANNEL: &'static str = "plugin.updates";
@@ -60,9 +56,8 @@ impl Contract for PluginUpdates {
     type Result = PluginUpdatesResult;
 }
 
-/// What an update would install. `widened` says it asks for more than the user
-/// approved: a new permission, a scope entry or a required package. Such an
-/// update is never applied without the digest of what was shown.
+/// `widened`: it asks for more than the user approved (a new permission, scope
+/// entry or required package), so it is never applied without the shown digest.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -87,16 +82,14 @@ impl Contract for PluginUpdateInspect {
 pub struct PluginUpdateApplyParams {
     pub id: String,
     pub approval_digest: String,
-    /// The entries to reach from now on, when the update adds an entries-scoped
-    /// permission; omitted, the scope stays as it is.
+    /// Omitted, the scope stays as it is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entries: Option<super::EntryScope>,
 }
 
-/// Replaces the installed version with the update if it still derives the
-/// approved digest. A version that fails to load is rolled back. An optional
-/// permission the old version held stays granted only while the update keeps it
-/// optional with no wider scope; a new one arrives declined.
+/// Refused unless the update still derives the approved digest; a version that
+/// fails to load is rolled back. An optional permission stays granted only while
+/// the update keeps it optional with no wider scope; a new one arrives declined.
 pub struct PluginUpdateApply;
 impl Contract for PluginUpdateApply {
     const CHANNEL: &'static str = "plugin.update";
