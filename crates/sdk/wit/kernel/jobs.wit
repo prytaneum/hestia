@@ -4,8 +4,7 @@ package hestia:kernel@0.1.0;
 interface jobs {
     use types.{plugin-error, job-id};
 
-    /// Starts one of this plugin's own commands in the background, as a job
-    /// anyone can see in the job list and cancel.
+    /// Starts one of this plugin's own commands as a job anyone can see and cancel.
     start: func(command: string, args: string) -> result<job-id, plugin-error>;
 }
 

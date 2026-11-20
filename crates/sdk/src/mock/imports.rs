@@ -1,10 +1,5 @@
-//! The functions of each import, with the signatures the generated bindings have
-//! on `wasm32` (a compile-time check below keeps them equal), so a plugin builds
-//! unchanged for either target.
-
 use super::{denied, gate, note, with};
 
-/// In memory; the WIT interface `log` has the same functions.
 pub mod log {
     pub use crate::base::hestia::kernel::log::Level;
 
@@ -14,7 +9,6 @@ pub mod log {
     }
 }
 
-/// In memory; the WIT interface `app` has the same functions.
 pub mod app {
     pub use crate::base::hestia::kernel::app::AppInfo;
 
@@ -31,7 +25,6 @@ pub mod app {
     }
 }
 
-/// In memory; the WIT interface `data` has the same functions.
 pub mod data {
     pub use crate::base::hestia::kernel::types::PluginError;
 
@@ -46,7 +39,6 @@ pub mod data {
     }
 }
 
-/// In memory; the WIT interface `settings` has the same functions.
 pub mod settings {
     pub use crate::base::hestia::kernel::types::PluginError;
 
@@ -78,7 +70,6 @@ pub mod secrets {
     }
 }
 
-/// In memory; the WIT interface `messages` has the same functions.
 pub mod messages {
     pub fn text(key: &str, args: &[(String, String)]) -> String {
         super::note("hestia:kernel/messages", "text");
@@ -88,7 +79,6 @@ pub mod messages {
     }
 }
 
-/// In memory; the WIT interface `progress` has the same functions.
 pub mod progress {
     pub fn report(_current: u64, _total: u64, _message: &str) {
         super::note("hestia:kernel/progress", "report");
@@ -100,7 +90,6 @@ pub mod progress {
     }
 }
 
-/// In memory; the WIT interface `notify` has the same functions.
 pub mod notify {
     pub use crate::base::hestia::kernel::notify::Level;
 
@@ -122,7 +111,6 @@ pub mod notify {
     }
 }
 
-/// In memory; the WIT interface `jobs` has the same functions.
 pub mod jobs {
     pub use crate::base::hestia::kernel::jobs::JobId;
     pub use crate::base::hestia::kernel::types::PluginError;
@@ -136,7 +124,6 @@ pub mod jobs {
     }
 }
 
-/// In memory; the WIT interface `permissions` has the same functions.
 pub mod permissions {
     pub use crate::base::hestia::kernel::permissions::EntryScope;
 
@@ -156,7 +143,7 @@ pub mod permissions {
     }
 }
 
-/// Permission `network:connect`: `fetch` checks the grant's hosts as the host does.
+/// Permission `network:connect`.
 pub mod download {
     pub use crate::base::hestia::kernel::types::PluginError;
 
@@ -187,9 +174,8 @@ pub mod download {
         }
     }
 
-    /// Permission `network:connect`. Answers as the host does for a path that is
-    /// not relative (`invalid`), a host the grant does not list, or no `sha256`
-    /// from a host not listed as unhashed (`denied`). Writes nothing.
+    /// `invalid` for a path that is not relative; `denied` for a host the grant does not list, or
+    /// no `sha256` from a host not listed as unhashed. Writes nothing.
     pub fn fetch(url: &str, path: &str, sha256: Option<&str>) -> Result<u64, PluginError> {
         super::gate(INTERFACE, "fetch")?;
         if let Some(text) = sha256 {
@@ -220,8 +206,8 @@ pub mod programs {
     pub use crate::base::hestia::kernel::programs::Output;
     pub use crate::base::hestia::kernel::types::PluginError;
 
-    /// Permission `process:spawn`. Only an invocation in the grant's scope (the
-    /// path and exact arguments, for this OS) runs; anything else is `denied`.
+    /// Only an invocation in the grant's scope (path and exact arguments, for this OS) runs;
+    /// anything else is `denied`.
     pub fn run(program: &str, args: &[String]) -> Result<Output, PluginError> {
         super::gate("hestia:kernel/programs", "run")?;
         let declared = super::with(|state| {
@@ -249,7 +235,6 @@ pub mod programs {
 pub mod ipc {
     pub use crate::base::hestia::kernel::types::PluginError;
 
-    /// An open connection, which reads end-of-stream.
     #[derive(Debug)]
     pub struct Connection(());
 
@@ -265,8 +250,7 @@ pub mod ipc {
         }
     }
 
-    /// Permission `ipc:connect`. Only an endpoint in the grant's scope opens;
-    /// any other is `denied`.
+    /// Only an endpoint in the grant's scope opens; any other is `denied`.
     pub fn connect(endpoint: &str) -> Result<Connection, PluginError> {
         super::gate("hestia:kernel/ipc", "connect")?;
         match super::with(|state| state.scope.endpoints.iter().any(|e| e == endpoint)) {
@@ -276,8 +260,7 @@ pub mod ipc {
     }
 }
 
-/// Every function has the signature the generated bindings give it, or this does
-/// not compile; `ipc::connect` differs only in the connection type it returns.
+// Fails to compile if a signature drifts from the generated bindings; `ipc::connect` differs only in its connection type.
 const _: () = {
     use crate::base::hestia::kernel as wit;
     let _ = [wit::log::write, log::write];

@@ -1,7 +1,7 @@
 package hestia:kernel@0.1.0;
 
-/// No permission. The plugin's files are the `/data` preopen; this interface
-/// holds the named locks that keep concurrent calls from interleaving them.
+/// No permission. Named locks that keep concurrent calls from interleaving the
+/// plugin's `/data` files.
 interface data {
     use types.{plugin-error};
 

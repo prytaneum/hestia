@@ -1,5 +1,3 @@
-//! The mock host denies what the grant lacks, in permission and in scope.
-
 use hestia::mock::{self, Program, Scope};
 use hestia::{download, ipc, programs, secrets, Error};
 

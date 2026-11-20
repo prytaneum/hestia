@@ -1,6 +1,6 @@
 package hestia:kernel@0.1.0;
 
-/// No permission. Lets a plugin adapt to what the user approved.
+/// No permission.
 interface permissions {
     record entry-scope {
         /// Every entry is reachable; `ids` is then empty.

@@ -1,6 +1,4 @@
-//! The Hestia plugin SDK. The imports every plugin may use are always here;
-//! each export is a cargo feature, and [`export!`] exports exactly the enabled
-//! ones.
+//! The Hestia plugin SDK. Each export is a cargo feature; [`export!`] exports the enabled ones.
 
 #[doc(hidden)]
 pub mod base {
@@ -25,8 +23,7 @@ pub use mock::imports::{
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mock;
-/// The bindings generator the SDK is built with, for a guest that imports a
-/// built-in's package (`runtime_path: "hestia::wit_bindgen::rt"`).
+/// For a guest that imports a built-in's package (`runtime_path: "hestia::wit_bindgen::rt"`).
 pub use wit_bindgen;
 
 #[doc(hidden)]
@@ -171,8 +168,7 @@ pub use on_job_done::exports::hestia::kernel::on_job_done::{
     Guest as OnJobDone, Outcome as JobOutcome,
 };
 
-/// Exports `$plugin` for every export feature enabled on this crate; the type
-/// implements the trait of each one.
+/// Exports `$plugin`, which must implement the trait of every enabled export feature.
 #[macro_export]
 macro_rules! export {
     ($plugin:ident) => {
