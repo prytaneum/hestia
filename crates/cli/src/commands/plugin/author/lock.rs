@@ -44,6 +44,7 @@ struct Permit {
     paths: Vec<String>,
     endpoints: Vec<String>,
     programs: Vec<Program>,
+    jvm: Vec<String>,
 }
 
 #[derive(Deserialize, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -85,6 +86,7 @@ impl Lock {
                         }
                         ScopeKind::Paths => permit.paths = values,
                         ScopeKind::Endpoints => permit.endpoints = values,
+                        ScopeKind::Jvm => permit.jvm = values,
                         ScopeKind::Programs => {
                             permit.programs = sorted(
                                 manifest
@@ -185,6 +187,7 @@ impl Permit {
             ("unhashed", &self.unhashed),
             ("paths", &self.paths),
             ("endpoints", &self.endpoints),
+            ("jvm", &self.jvm),
         ] {
             if !values.is_empty() {
                 fields.push(format!("{name} = {}", list(values)));

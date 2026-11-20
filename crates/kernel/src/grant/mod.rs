@@ -4,6 +4,7 @@
 mod approval;
 mod derivation;
 mod endpoint;
+pub mod jvm;
 mod kernel;
 #[cfg(feature = "sandbox")]
 mod pin;
@@ -70,6 +71,8 @@ pub enum GrantError {
         entry: String,
         reason: String,
     },
+    #[error("plugin.toml grants '{permission}' the JVM setting `{entry}`, which is not on Hestia's allowlist")]
+    Jvm { permission: String, entry: String },
     #[error("plugin.toml declares {0}, but the component does not export them")]
     NotExported(&'static str),
     #[error("{what} is at API {asked}, but this Hestia provides {host}")]

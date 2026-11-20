@@ -32,7 +32,7 @@ pub use builtin::{Builtin, Descriptor};
 #[cfg(feature = "sandbox")]
 pub use error::{PackageError, PluginError};
 pub use grant::{
-    check_versions, denials, derive, derive_everywhere, widens, Denials, Gate, GrantError,
+    check_versions, denials, derive, derive_everywhere, jvm, widens, Denials, Gate, GrantError,
     Permission, Stability, Table, KERNEL_PACKAGE,
 };
 #[cfg(feature = "sandbox")]

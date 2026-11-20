@@ -29,6 +29,8 @@ pub enum ScopeKind {
     Paths,
     Endpoints,
     Programs,
+    /// JVM flags and `-D` system properties, from Hestia's allowlist.
+    Jvm,
     /// Chosen by the user at approval, never written in the manifest.
     Entries,
 }
@@ -40,6 +42,7 @@ impl std::fmt::Display for ScopeKind {
             ScopeKind::Paths => "paths",
             ScopeKind::Endpoints => "endpoints",
             ScopeKind::Programs => "programs",
+            ScopeKind::Jvm => "jvm",
             ScopeKind::Entries => "entries",
         })
     }

@@ -68,6 +68,7 @@ for what each means.
 | `unhashed`  | `network:connect`: the `hosts` allowed to serve a download with no checksum                        |
 | `endpoints` | `ipc:connect`: exact unix socket paths or Windows pipe names                                       |
 | `programs`  | `process:spawn`: `{ path, args, os }` invocations                                                  |
+| `jvm`       | a launch hook's JVM settings, from the [allowlist](permissions.md#jvm-settings-the-jvm-scope)      |
 
 Each list holds at most 64 values of at most 255 characters, a program at most 32 arguments. Everything shown in the
 prompt must be plain text: control, zero-width and direction characters are refused.

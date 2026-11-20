@@ -14,7 +14,7 @@ use crate::commands;
 #[cfg(feature = "sandbox")]
 /// Binds an approval to the package and what it reaches: the id, the exact
 /// manifest and component bytes, each permission with its scope (hosts,
-/// unhashed hosts, endpoints, and each program with its arguments and digest),
+/// unhashed hosts, endpoints, JVM settings, and each program with its arguments and digest),
 /// the packages it requires, whether each permission is optional, and for a
 /// repository's package the repository and the author key that vouch for it.
 /// Hestia's own properties (its prompt text, tiers and which permissions take the
@@ -89,7 +89,7 @@ pub fn approval_digest(
 }
 
 /// Whether `new` asks for anything `old` did not: a permission, a scope entry
-/// (a host, an endpoint, a host served without checksum, or a program whose
+/// (a host, an endpoint, a JVM setting, a host served without checksum, or a program whose
 /// path, arguments or digest pin differ), a required package, a dependency, an
 /// export, or a schedule that is new or ticks more often. Dropping or narrowing
 /// never widens, and a new optional permission arrives declined, so it does not

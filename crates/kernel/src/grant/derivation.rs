@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use proto::plugin::{Dependency, Grant, GrantedPermission, PermissionScope, Program, ScopeKind};
 
 use super::{
-    deniable, endpoint, package_of, program, unversioned, Gate, GrantError, Permission, Table,
+    deniable, endpoint, jvm, package_of, program, unversioned, Gate, GrantError, Permission, Table,
     KERNEL_PACKAGE,
 };
 use crate::commands::ScheduleDecl;
@@ -239,6 +239,14 @@ fn scope_of(
                 });
             }
         }
+        ScopeKind::Jvm => {
+            if let Some(entry) = scope.values.iter().find(|v| !jvm::allowed(v)) {
+                return Err(GrantError::Jvm {
+                    permission: name.to_owned(),
+                    entry: entry.clone(),
+                });
+            }
+        }
         ScopeKind::Paths | ScopeKind::Entries => {}
     }
     Ok(scope)
@@ -326,6 +334,41 @@ pub(super) mod tests {
             exports: Vec::new(),
         };
         derive(&crate::grant::kernel_table(), &manifest, &shape)
+    }
+
+    #[test]
+    fn a_jvm_setting_outside_hestias_allowlist_is_refused() {
+        let table = Table::new(
+            vec![("hestia:probe/patch", Some("patch"))],
+            vec![Permission {
+                name: "patch",
+                tier: proto::plugin::Tier::Sandboxed,
+                scope: Some(ScopeKind::Jvm),
+                prompt: "Adjust the JVM",
+            }],
+        )
+        .versioned("hestia:probe", "0.1.0");
+        let shape = Shape {
+            imports: vec!["hestia:probe/patch@0.1.0".into()],
+            exports: Vec::new(),
+        };
+        let grant = |list: &str| {
+            let manifest = Manifest::parse(&format!(
+                "id = \"t\"\nname = \"t\"\nversion = \"1\"\n[permissions.\"patch\"]\njvm = [{list}]\n"
+            ))
+            .unwrap();
+            derive(&table, &manifest, &shape)
+        };
+        let derived = grant("\"-Xmx\", \"-Dfile.encoding\"").unwrap();
+        let scope = derived.permissions[0].scope.as_ref().unwrap();
+        assert_eq!(scope.values, ["-Xmx", "-Dfile.encoding"]);
+        for entry in ["-javaagent:x.jar", "-Djava.security.manager", "-cp"] {
+            let refused = grant(&format!("\"{entry}\"")).unwrap_err();
+            assert!(
+                matches!(&refused, GrantError::Jvm { entry: e, .. } if e == entry),
+                "{entry}"
+            );
+        }
     }
 
     #[test]

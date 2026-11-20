@@ -50,6 +50,7 @@ pub struct Scopes {
     pub paths: Vec<String>,
     pub endpoints: Vec<String>,
     pub programs: Vec<ProgramEntry>,
+    pub jvm: Vec<String>,
 }
 
 /// The operating systems a program entry can be limited to, named as
@@ -95,6 +96,7 @@ impl Scopes {
             ScopeKind::Hosts => &self.hosts,
             ScopeKind::Paths => &self.paths,
             ScopeKind::Endpoints => &self.endpoints,
+            ScopeKind::Jvm => &self.jvm,
             ScopeKind::Programs | ScopeKind::Entries => &[],
         }
     }
@@ -114,6 +116,7 @@ impl Scopes {
             ScopeKind::Paths,
             ScopeKind::Endpoints,
             ScopeKind::Programs,
+            ScopeKind::Jvm,
         ]
         .into_iter()
         .filter(|kind| self.listed(*kind) > 0)
@@ -128,9 +131,15 @@ impl Scopes {
                 && entry.args.len() <= PROGRAM_ARGS_MAX
                 && entry.args.iter().all(|arg| is_plain(arg, SCOPE_VALUE_MAX))
         };
-        [&self.hosts, &self.unhashed, &self.paths, &self.endpoints]
-            .into_iter()
-            .all(|values| plain(values))
+        [
+            &self.hosts,
+            &self.unhashed,
+            &self.paths,
+            &self.endpoints,
+            &self.jvm,
+        ]
+        .into_iter()
+        .all(|values| plain(values))
             && self.programs.len() <= SCOPE_VALUES_MAX
             && self.programs.iter().all(program)
     }

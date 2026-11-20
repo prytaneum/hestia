@@ -65,6 +65,29 @@ Hestia's own endpoint is refused. `ipc::connect` returns a connection with `writ
 when the call ends (at most 8 open). Because the interface holds a resource it cannot be answered `denied`: a plugin
 that imports `ipc` without the permission fails to load, and `ipc:connect` cannot be optional.
 
+## JVM settings: the `jvm` scope
+
+The `jvm` scope is for the launch-hook permissions of `hestia:servers` and `hestia:instances`, which are not published
+yet; no permission takes it today. It lists the JVM flags and `-D<key>` system properties a hook may adjust, written by
+name. A name must be on Hestia's allowlist, matched exactly, and a hook may set it only to a value its rule allows. A
+hook never chooses the garbage collector, loads code, runs a command or writes a file. Anything else is refused at
+install. The prompt lists the settings and an update that adds one asks again. Server settings are changed through
+`servers:manage`, not this scope.
+
+| Name                          | Value                                                              |
+|-------------------------------|--------------------------------------------------------------------|
+| `-Xmx`, `-Xms`                | a size (`512M`, `4G`; `k`, `m`, `g`) from 256M to 64G              |
+| `-Xss`                        | a size from 256K to 16M                                            |
+| `-XX:+ParallelRefProcEnabled` | none (a flag)                                                      |
+| `-XX:MaxGCPauseMillis`        | a whole number from 1 to 10000                                     |
+| `-XX:G1HeapRegionSize`        | one of `1M`, `2M`, `4M`, `8M`, `16M`, `32M`                        |
+| `-Dfile.encoding`             | `UTF-8`                                                            |
+| `-Dsun.stdout.encoding`       | `UTF-8`                                                            |
+
+The 64G cap is fixed because the kernel cannot read the host's memory; the launch hooks will check sizes against the
+host. `kernel::jvm::check` takes the granted names, a name and its value and returns the argument to pass (`-Xmx4G`,
+`-XX:MaxGCPauseMillis=200`, `-Dfile.encoding=UTF-8`, `-XX:+ParallelRefProcEnabled`).
+
 ## Optional permissions
 
 Mark a permission `optional = true` in its `[permissions."<name>"]` table when the plugin can work without it. The

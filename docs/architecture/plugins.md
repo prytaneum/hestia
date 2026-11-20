@@ -290,6 +290,15 @@ grant). A plugin that is offline reaches nothing: `download` answers `offline` a
   `write` and `read`, closed when dropped or when the call ends. A plugin whose `ipc` permission was not granted fails
   to load, like one whose `wasi:http` was not: those interfaces hold resources, which cannot be answered with `denied`.
 
+## The jvm scope
+
+A permission whose table row has `ScopeKind::Jvm` takes a `jvm` list: the JVM flags and `-D` properties a launch hook
+may adjust. `derive` refuses a name off the allowlist in `grant/jvm.rs` (`GrantError::Jvm`), and `kernel::jvm::check` is
+the check the launch hooks will make at call time: the name must be granted, on the allowlist, and its value inside the
+entry's rule; it returns the argument for the command line. No permission takes the scope until the servers and
+instances packages publish their launch hooks. The allowlist is in
+[permissions](../plugins/permissions.md#jvm-settings-the-jvm-scope).
+
 ## Services
 
 The services a plugin calls reach the host through the `Services` trait the sandbox is given (`with_services`); the
