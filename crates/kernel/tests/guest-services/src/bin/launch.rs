@@ -1,5 +1,5 @@
 //! Hears the events of `hestia:instances` by noting them in `/data/launched`,
-//! `/data/exited` and `/data/changed`, and hooks `before-launch`: the instance
+//! `/data/exited` and `/data/changed` (and as a notice each), and hooks `before-launch`: the instance
 //! it is asked about says what it adjusts. `ok` sets `-Xmx4G`, `ungranted`
 //! `-Xss1M`, `value` `-Xmx999G`, `both` the first two, `twice` `-Xmx` twice, `wrap` asks to run through the
 //! program named in `/data/wrapper`, and `veto` stops the launch.
@@ -30,6 +30,7 @@ fn note(file: &str, line: &str) {
         .open(format!("/data/{file}"))
         .expect("open the note");
     writeln!(file, "{line}").expect("write the note");
+    let _ = ::hestia::notify::notify(::hestia::notify::Level::Info, &format!("noted:{line}"));
 }
 
 fn setting(name: &str, value: &str) -> JvmSetting {

@@ -872,6 +872,7 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
         .join("ann")
         .join("changed");
     let instance = |id: &str| EntryTarget::new(EntryKind::Instance, id);
+    let mut notices_rx = client.session().listen_drawing_plugins().await.unwrap();
 
     client
         .entry()
@@ -905,21 +906,22 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
         .await
         .unwrap();
 
-    let mut heard = Vec::new();
-    for _ in 0..200 {
-        heard = std::fs::read_to_string(&noted)
-            .unwrap_or_default()
-            .lines()
-            .map(str::to_owned)
-            .collect();
-        if heard.len() >= 3 {
-            break;
+    let mut notices = Vec::new();
+    while notices.len() < 3 {
+        let event = tokio::time::timeout(Duration::from_secs(10), notices_rx.recv())
+            .await
+            .expect("the plugin heard the changes in time")
+            .expect("daemon events");
+        if event.topic == "plugin.notice" {
+            notices.push(event.payload["message"].as_str().unwrap().to_owned());
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
     }
+    let expected = [ex, imported, other];
     assert_eq!(
-        heard,
-        [ex, imported, other],
+        notices,
+        expected.clone().map(|id| format!("noted:{id}")),
         "an edit and an import are heard; an export and a removal are not"
     );
+    let noted = std::fs::read_to_string(&noted).unwrap();
+    assert_eq!(noted.lines().collect::<Vec<_>>(), expected);
 }
