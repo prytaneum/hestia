@@ -53,6 +53,12 @@ impl Contract for InstanceList {
 
 Rules:
 
+- **A feature's contracts name their plugin** with `const OWNERS: &'static [&'static str]`
+  (`proto::naming::SERVERS_PLUGIN`, `INSTANCES_PLUGIN`, `CONTENT_PLUGIN`); the router answers `plugin_disabled` while
+  any owner is off. A verb both kinds share is two contracts over one params type (`ServerStop`, `InstanceStop`; content
+  and modpack verbs name `content` and the kind's plugin), registered once with
+  `on.twins::<ServerStop, InstanceStop, _, _>(…)`, which sets `target.kind` from the channel.
+  `crates/daemon/src/runtime/router.rs` checks every route against the ownership table.
 - **Camel case on the wire.** Every fielded struct carries `#[serde(rename_all = "camelCase")]`
   (`tests/casing.rs` enforces it). Enum variant values keep their existing `snake_case`/`lowercase` form. The one
   kebab-case vocabulary is the `config.*` keys.

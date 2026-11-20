@@ -41,6 +41,10 @@ captured and re-parsed by a `no_binary_name` parser, so per-entry actions keep f
 Two shortcuts sit on top: `hestia play [instance]` and verb-first `hestia start|stop|restart|logs|rename <name>`, which
 resolves a name across both registries. Everything scriptable also has the explicit noun-first form.
 
+A command of a disabled built-in plugin fails with `plugin 'servers' is disabled` and the hint to run `hestia plugin
+enable servers` (`ErrorInfo::hint`). The verb-first shortcuts search only the kinds whose plugin is enabled, and a name
+that matches none adds that hint for each disabled kind.
+
 - **Edition first.** `server create` takes `--edition java|bedrock` (default `java`) and the wizard asks for it before
   the provider, skipping the step when only one is offered. The CLI labels lists `allowlist` or `whitelist` by edition
   and takes the listed-name property from the catalogue's `nameKey`, never from a flavor table.
@@ -189,6 +193,16 @@ than testing for Bedrock: ports from `ServerInfo.ports`, content tabs and source
 `ContentSource.editions`, worlds from `server.worlds` with `.mcworld` import, and a Java row only when `javaMajor` is
 present. A flavor's display name is looked up scoped by edition.
 
+## Plugin state
+
+`usePlugins()` (`queries/plugin.ts`) reads `plugin.list`; the `changed` event of the plugin scope refreshes it, and
+until it arrives everything is shown. `features/plugins/owners.ts` is the one table of what each navigation item, route
+and slot needs (`/servers` needs `servers`, `/browse` and an entry's content tab need `content`, the settings
+`instances` tab and its sync section need `instances`). The sidebar and the tabs filter by it, `OwnerGuard` sends a
+route whose plugin is off back to the library with a notice, and the library shows a disabled kind as one row with a
+turn-on action in place of its entries, which are kept, only hidden. A `plugin_disabled` failure of a background read
+never toasts.
+
 ## Notifications and saves
 
 Every piece of feedback has one surface and one owner:
@@ -270,7 +284,8 @@ A resident helper wearing the desktop app's icon. It publishes a `org.kde.Status
 running or stopped), a start or restart action, a start-at-login toggle bound to the `autostart` key, and a quit that
 stops the daemon while leaving workloads running. A worker thread polls the daemon every two seconds through the client
 SDK and reports changes through a `Sink`, so the loop is platform-agnostic; menu actions return over an mpsc channel so
-nothing rendering the icon blocks on the socket. Left-click launches the desktop shell.
+nothing rendering the icon blocks on the socket. Left-click launches the desktop shell. The menu has no per-kind actions
+yet, so a disabled `servers` or `instances` plugin changes nothing in it.
 
 A session with no tray host yet is not a failure: the item stays published and registers when a watcher appears.
 Single-instance is enforced in each front-end (the tray by an exclusive lock keyed by endpoint, so a dev daemon's tray
