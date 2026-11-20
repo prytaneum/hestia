@@ -2,6 +2,7 @@
 mod calls;
 #[cfg(feature = "sandbox")]
 mod chain;
+pub mod content;
 #[cfg(feature = "sandbox")]
 mod error;
 #[cfg(feature = "sandbox")]
@@ -34,6 +35,7 @@ pub(crate) fn tables() -> Vec<(&'static str, Table)> {
     let mut tables = vec![
         (instances::PACKAGE, instances::table()),
         (servers::PACKAGE, servers::table()),
+        (content::PACKAGE, content::table()),
     ];
     #[cfg(feature = "probe")]
     tables.push((probe::PACKAGE, probe::table()));
@@ -45,6 +47,7 @@ pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
     game::link(linker)?;
     instances::link(linker)?;
     servers::link(linker)?;
+    content::link(linker)?;
     #[cfg(feature = "probe")]
     probe::link(linker)?;
     Ok(())
@@ -58,6 +61,7 @@ pub(crate) fn check_exports(
     game::check_exports(component, pre)?;
     instances::check_exports(component, pre)?;
     servers::check_exports(component, pre)?;
+    content::check_exports(component, pre)?;
     #[cfg(feature = "probe")]
     probe::check_exports(component, pre)?;
     Ok(())

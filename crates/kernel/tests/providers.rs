@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use kernel::content::{PackDecl, SourceDecl};
 use kernel::game::{Arch, FlavorDecl, Os, Side};
 use kernel::vetting::Policy;
 use kernel::{
@@ -24,6 +25,8 @@ const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.t
 struct Seen {
     flavors: Mutex<Vec<(Provider, Vec<FlavorDecl>)>>,
     java: Mutex<Vec<(Provider, String)>>,
+    sources: Mutex<Vec<(Provider, SourceDecl)>>,
+    packs: Mutex<Vec<(Provider, PackDecl)>>,
     withdrawn: Mutex<Vec<String>>,
 }
 
@@ -34,6 +37,14 @@ impl Providers for Seen {
 
     fn java(&self, provider: Provider, id: String) {
         self.java.lock().unwrap().push((provider, id));
+    }
+
+    fn source(&self, provider: Provider, source: SourceDecl) {
+        self.sources.lock().unwrap().push((provider, source));
+    }
+
+    fn pack(&self, provider: Provider, pack: PackDecl) {
+        self.packs.lock().unwrap().push((provider, pack));
     }
 
     fn withdrawn(&self, plugin: &str) {

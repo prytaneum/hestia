@@ -1,4 +1,4 @@
-use kernel::{Builtin, Descriptor};
+use kernel::{content, Builtin, Descriptor};
 use proto::naming::CONTENT_PLUGIN;
 
 pub struct Content;
@@ -8,7 +8,7 @@ impl Builtin for Content {
         Descriptor {
             id: CONTENT_PLUGIN,
             name: "Content",
-            provides: None,
+            provides: Some(content::PACKAGE),
             requires: &[],
         }
     }

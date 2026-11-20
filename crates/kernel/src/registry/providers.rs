@@ -1,14 +1,22 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
+use proto::content::{
+    ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
+};
 use proto::java::JavaRelease;
 use proto::minecraft::GameVersion;
 use proto::plugin::PluginState;
 use proto::profile::{InstanceProfile, ServerProfile};
+use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 
 use super::guests::Guest;
 use super::running::Entry;
 use super::{Kind, Plugins};
+use crate::api::content::{
+    ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDER, PACK,
+    PACK_PROVIDER, PROVIDE,
+};
 use crate::api::game::{
     Arch, FlavorDecl, FlavorOp, Flavored, JavaOp, JavaPackage, Javaed, Os, PlannedFile, Side,
     FLAVOR_PROVIDE, JAVA_PROVIDE,
@@ -21,11 +29,16 @@ use crate::vetting::Policy;
 pub(crate) struct Offers {
     flavors: Vec<FlavorDecl>,
     java: Option<String>,
+    source: Option<SourceDecl>,
+    pack: Option<PackDecl>,
 }
 
 impl Offers {
     fn none(&self) -> bool {
-        self.flavors.is_empty() && self.java.is_none()
+        self.flavors.is_empty()
+            && self.java.is_none()
+            && self.source.is_none()
+            && self.pack.is_none()
     }
 }
 
@@ -36,6 +49,10 @@ pub trait Providers: Send + Sync {
     fn flavors(&self, provider: Provider, flavors: Vec<FlavorDecl>);
 
     fn java(&self, provider: Provider, id: String);
+
+    fn source(&self, provider: Provider, source: SourceDecl);
+
+    fn pack(&self, provider: Provider, pack: PackDecl);
 
     /// The plugin was disabled, replaced or removed.
     fn withdrawn(&self, plugin: &str);
@@ -65,6 +82,14 @@ impl Provider {
 
     async fn javaed(&self, op: JavaOp) -> Result<Javaed, PluginError> {
         self.plugins()?.javaed(&self.plugin, op).await
+    }
+
+    async fn contented(&self, op: ContentOp<'_>) -> Result<Contented, PluginError> {
+        self.plugins()?.contented(&self.plugin, op).await
+    }
+
+    async fn packed(&self, op: PackOp<'_>) -> Result<Packed, PluginError> {
+        self.plugins()?.packed(&self.plugin, op).await
     }
 
     fn plugins(&self) -> Result<Arc<Plugins>, PluginError> {
@@ -167,6 +192,64 @@ impl Provider {
     }
 }
 
+impl Provider {
+    pub async fn search(&self, query: &SearchQuery) -> Result<SearchResult, PluginError> {
+        match self.contented(ContentOp::Search(query)).await? {
+            Contented::Search(result) => Ok(result),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+
+    pub async fn project(
+        &self,
+        project: &str,
+        kind: Option<ContentKind>,
+    ) -> Result<ContentProject, PluginError> {
+        match self.contented(ContentOp::Project(project, kind)).await? {
+            Contented::Project(project) => Ok(project),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+
+    pub async fn content_versions(
+        &self,
+        query: &VersionQuery,
+    ) -> Result<Vec<ContentVersion>, PluginError> {
+        match self.contented(ContentOp::Versions(query)).await? {
+            Contented::Versions(versions) => Ok(versions),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+
+    pub async fn resolve_url(&self, url: &str) -> Result<Option<UrlRef>, PluginError> {
+        match self.contented(ContentOp::ResolveUrl(url)).await? {
+            Contented::Url(found) => Ok(found),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+
+    pub async fn pack_claims(&self, members: &[PackMember]) -> Result<bool, PluginError> {
+        match self.packed(PackOp::Claims(members)).await? {
+            Packed::Claims(claimed) => Ok(claimed),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+
+    pub async fn pack_read(&self, members: &[PackMember]) -> Result<PackRead, PluginError> {
+        match self.packed(PackOp::Read(members)).await? {
+            Packed::Read(read) => Ok(*read),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+
+    pub async fn pack_write(&self, query: &WriteQuery) -> Result<PackWritten, PluginError> {
+        match self.packed(PackOp::Write(query)).await? {
+            Packed::Write(written) => Ok(written),
+            _ => Err(mismatch(&self.plugin)),
+        }
+    }
+}
+
 fn mismatch(plugin: &str) -> PluginError {
     PluginError::Failed {
         plugin: plugin.to_owned(),
@@ -242,7 +325,13 @@ impl Plugins {
                 hosted.observer.flavors(provider.clone(), offers.flavors);
             }
             if let Some(id) = offers.java {
-                hosted.observer.java(provider, id);
+                hosted.observer.java(provider.clone(), id);
+            }
+            if let Some(source) = offers.source {
+                hosted.observer.source(provider.clone(), source);
+            }
+            if let Some(pack) = offers.pack {
+                hosted.observer.pack(provider, pack);
             }
             tracing::info!(plugin = guest.id, "plugin offers providers");
             told.insert(guest.id.clone(), guest);
@@ -272,6 +361,26 @@ impl Plugins {
                 Ok(_) => {}
                 Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
                 Err(error) => tracing::warn!(plugin = guest.id, %error, "Java provider not named"),
+            }
+        }
+        if loaded.exports(CONTENT_PROVIDER) && loaded.holds(PROVIDE) {
+            match sandbox.content(loaded, ContentOp::Info).await {
+                Ok(Contented::Info(decl)) => offers.source = Some(decl),
+                Ok(_) => {}
+                Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
+                Err(error) => {
+                    tracing::warn!(plugin = guest.id, %error, "content source not declared")
+                }
+            }
+        }
+        if loaded.exports(PACK_PROVIDER) && loaded.holds(PACK) {
+            match sandbox.pack(loaded, PackOp::Info).await {
+                Ok(Packed::Info(decl)) => offers.pack = Some(decl),
+                Ok(_) => {}
+                Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
+                Err(error) => {
+                    tracing::warn!(plugin = guest.id, %error, "pack format not declared")
+                }
             }
         }
         guest.set_offers(offers);
@@ -314,6 +423,26 @@ impl Plugins {
         let sandbox = self.sandbox()?;
         let outcome = tokio::select! {
             outcome = sandbox.java(&loaded, op) => outcome,
+            () = entry.halted() => Err(SandboxError::Stopped),
+        };
+        outcome.map_err(|source| self.failed(id, source))
+    }
+
+    async fn contented(&self, id: &str, op: ContentOp<'_>) -> Result<Contented, PluginError> {
+        let (loaded, mut entry) = self.begin(id)?;
+        let sandbox = self.sandbox()?;
+        let outcome = tokio::select! {
+            outcome = sandbox.content(&loaded, op) => outcome,
+            () = entry.halted() => Err(SandboxError::Stopped),
+        };
+        outcome.map_err(|source| self.failed(id, source))
+    }
+
+    async fn packed(&self, id: &str, op: PackOp<'_>) -> Result<Packed, PluginError> {
+        let (loaded, mut entry) = self.begin(id)?;
+        let sandbox = self.sandbox()?;
+        let outcome = tokio::select! {
+            outcome = sandbox.pack(&loaded, op) => outcome,
             () = entry.halted() => Err(SandboxError::Stopped),
         };
         outcome.map_err(|source| self.failed(id, source))

@@ -406,8 +406,7 @@ fn the_check_derives_against_the_tables_of_the_built_in_packages() {
             "hestia:servers/before-server-start@0.1.0",
             true,
             "servers:patch",
-            "jvm",
-            "-Xmx",
+            Some(("jvm", "-Xmx")),
             Some("-javaagent"),
         ),
         (
@@ -415,8 +414,7 @@ fn the_check_derives_against_the_tables_of_the_built_in_packages() {
             "hestia:instances/before-launch@0.1.0",
             true,
             "instances:patch",
-            "jvm",
-            "-Xmx",
+            Some(("jvm", "-Xmx")),
             Some("-javaagent"),
         ),
         (
@@ -424,15 +422,26 @@ fn the_check_derives_against_the_tables_of_the_built_in_packages() {
             "hestia:servers/server-files-read@0.1.0",
             false,
             "servers:files-read",
-            "paths",
-            "mods",
+            Some(("paths", "mods")),
+            None,
+        ),
+        (
+            "hestia:content",
+            "hestia:content/before-content-install@0.1.0",
+            true,
+            "content:guard",
+            None,
             None,
         ),
     ];
-    for (package, interface, exported, permission, scope, value, refused) in cases {
-        let manifest = |value: &str| {
+    for (package, interface, exported, permission, scoped, refused) in cases {
+        let manifest = |value: Option<&str>| {
+            let scope = scoped
+                .zip(value)
+                .map(|((kind, _), value)| format!("{kind} = [\"{value}\"]\n"))
+                .unwrap_or_default();
             Manifest::parse(&format!(
-                "id = \"plug\"\nname = \"Plug\"\nversion = \"1.0.0\"\n[permissions.\"{permission}\"]\n{scope} = [\"{value}\"]\n"
+                "id = \"plug\"\nname = \"Plug\"\nversion = \"1.0.0\"\n[permissions.\"{permission}\"]\n{scope}"
             ))
             .expect("a manifest")
         };
@@ -447,14 +456,18 @@ fn the_check_derives_against_the_tables_of_the_built_in_packages() {
                 exports: Vec::new(),
             },
         };
+        let value = scoped.map(|(_, value)| value);
         let grant = kernel::derive_everywhere(&table, &manifest(value), &shape).expect("a grant");
         assert_eq!(grant.requires, [package], "{permission}");
         let granted = &grant.permissions[0];
         assert_eq!(granted.permission, permission);
-        assert_eq!(granted.scope.as_ref().unwrap().values, [value]);
+        assert_eq!(
+            granted.scope.as_ref().map(|scope| scope.values.clone()),
+            value.map(|value| vec![value.to_owned()])
+        );
         if let Some(refused) = refused {
             assert!(
-                kernel::derive_everywhere(&table, &manifest(refused), &shape).is_err(),
+                kernel::derive_everywhere(&table, &manifest(Some(refused)), &shape).is_err(),
                 "{permission} takes only what Hestia allows"
             );
         }

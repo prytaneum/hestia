@@ -19,6 +19,7 @@ mod shape;
 mod trust;
 pub mod vetting;
 
+pub use api::content;
 #[cfg(feature = "sandbox")]
 pub use api::game;
 pub use api::instances;

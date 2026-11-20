@@ -8,7 +8,7 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
-fn packages() -> [(&'static str, PathBuf); 5] {
+fn packages() -> [(&'static str, PathBuf); 6] {
     [
         ("hestia:kernel", root().join("sdk/wit/kernel")),
         ("hestia:game", root().join("kernel/src/api/game/wit")),
@@ -18,6 +18,7 @@ fn packages() -> [(&'static str, PathBuf); 5] {
             root().join("kernel/src/api/instances/wit"),
         ),
         ("hestia:servers", root().join("kernel/src/api/servers/wit")),
+        ("hestia:content", root().join("kernel/src/api/content/wit")),
     ]
 }
 

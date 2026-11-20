@@ -20,6 +20,10 @@ impl kernel::Providers for NoProviders {
 
     fn java(&self, _: kernel::Provider, _: String) {}
 
+    fn source(&self, _: kernel::Provider, _: kernel::content::SourceDecl) {}
+
+    fn pack(&self, _: kernel::Provider, _: kernel::content::PackDecl) {}
+
     fn withdrawn(&self, _: &str) {}
 }
 

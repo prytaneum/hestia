@@ -2,7 +2,27 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-use kernel::{instances, servers, Builtin, Descriptor, Services};
+use kernel::{content, instances, servers, Builtin, Descriptor, Services};
+
+#[allow(dead_code)]
+pub struct Content;
+
+impl Builtin for Content {
+    fn descriptor(&self) -> Descriptor {
+        Descriptor {
+            id: "content",
+            name: "Content",
+            provides: Some(content::PACKAGE),
+            requires: &[],
+        }
+    }
+
+    fn enable(&self) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn disable(&self) {}
+}
 
 #[allow(dead_code)]
 pub struct Instances;

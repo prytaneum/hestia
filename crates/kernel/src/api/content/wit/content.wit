@@ -1,0 +1,405 @@
+package hestia:content@0.1.0;
+
+/// The vocabulary the interfaces below share. It owns no function, so it asks
+/// for nothing.
+interface types {
+    enum entry-kind { server, instance }
+    enum edition { java, bedrock }
+    enum content-kind { %mod, modpack, resource-pack, shader, data-pack, plugin, behavior-pack }
+    enum side-support { required, optional, unsupported, unknown }
+    enum release-channel { release, beta, alpha }
+    enum dependency-kind { required, optional, incompatible, embedded }
+    enum search-sort { relevance, downloads, follows, newest, updated }
+    enum hash-algorithm { sha1, sha256, sha512 }
+
+    /// An entry by the kind of its side and its stable id or name.
+    record entry {
+        kind: entry-kind,
+        id: string,
+    }
+
+    record checksum {
+        algorithm: hash-algorithm,
+        hex: string,
+    }
+
+    /// A file the host downloads, never the plugin. `unhashed` says the host
+    /// serves it generated on request; only a host the manifest lists as such
+    /// may.
+    record artifact {
+        url: string,
+        filename: string,
+        size: u64,
+        checksum: option<checksum>,
+        unhashed: bool,
+    }
+
+    record gallery-image {
+        url: string,
+        featured: bool,
+        title: string,
+        description: string,
+    }
+
+    record content-project {
+        source: string,
+        id: string,
+        slug: string,
+        kind: content-kind,
+        kinds: list<content-kind>,
+        title: string,
+        description: string,
+        body: string,
+        author: string,
+        categories: list<string>,
+        downloads: u64,
+        follows: u64,
+        icon-url: string,
+        gallery: list<gallery-image>,
+        client-side: side-support,
+        server-side: side-support,
+    }
+
+    record content-file {
+        artifact: artifact,
+        primary: bool,
+    }
+
+    record content-dependency {
+        project-id: string,
+        version-id: string,
+        kind: dependency-kind,
+    }
+
+    record content-version {
+        source: string,
+        id: string,
+        project-id: string,
+        name: string,
+        version-number: string,
+        channel: release-channel,
+        game-versions: list<string>,
+        loaders: list<string>,
+        featured: bool,
+        date-published: string,
+        downloads: u64,
+        files: list<content-file>,
+        dependencies: list<content-dependency>,
+    }
+
+    record search-query {
+        source: string,
+        kind: content-kind,
+        query: string,
+        loaders: list<string>,
+        game-version: option<string>,
+        categories: list<string>,
+        sort: search-sort,
+        limit: u32,
+        offset: u32,
+    }
+
+    record search-result {
+        hits: list<content-project>,
+        offset: u32,
+        limit: u32,
+        total: u32,
+    }
+
+    record version-query {
+        source: string,
+        project: string,
+        loaders: list<string>,
+        game-version: option<string>,
+    }
+
+    /// What a source says of itself. The host offers it as `<plugin>.<id>`.
+    record source-decl {
+        id: string,
+        name: string,
+        kinds: list<content-kind>,
+        editions: list<edition>,
+    }
+
+    record installed-content {
+        kind: content-kind,
+        source: string,
+        project-id: string,
+        slug: string,
+        title: string,
+        version-id: string,
+        version-number: string,
+        filename: string,
+        sha1: string,
+        url: string,
+        origin: string,
+        enabled: bool,
+        held: bool,
+        worlds: list<string>,
+    }
+
+    record content-update {
+        kind: content-kind,
+        title: string,
+        held: bool,
+        filename: string,
+        project-id: string,
+        current-version-id: string,
+        current-version-number: string,
+        latest-version-id: string,
+        latest-version-number: string,
+        updatable: bool,
+    }
+
+    /// One thing to install: a `project` (optionally pinned by `version`) or a
+    /// page `url` on a source. A plugin cannot name a file of the host.
+    record add-item {
+        project: string,
+        version: string,
+        url: string,
+        source: string,
+    }
+
+    /// What an install, update or version change settled with: the items now
+    /// installed, and one line per item that could not be.
+    record installed {
+        items: list<installed-content>,
+        failures: list<string>,
+    }
+}
+
+/// Permission `content:read`, with the user's entries scope for the entry-bound
+/// functions: search a source, read a project or its versions, and what an
+/// entry has installed.
+interface content-read {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{entry, content-kind, search-query, search-result, content-project, version-query, content-version, source-decl, installed-content, content-update};
+
+    sources: func() -> result<list<source-decl>, plugin-error>;
+    search: func(query: search-query) -> result<search-result, plugin-error>;
+    project: func(source: string, project: string, kind: option<content-kind>) -> result<content-project, plugin-error>;
+    versions: func(query: version-query) -> result<list<content-version>, plugin-error>;
+    installed: func(entry: entry, kind: content-kind) -> result<list<installed-content>, plugin-error>;
+    /// Asks upstream unless an answer younger than the daemon's TTL is held;
+    /// `refresh` asks anyway.
+    check-updates: func(entry: entry, kind: content-kind, refresh: bool) -> result<list<content-update>, plugin-error>;
+}
+
+/// Permission `content:install`, unrestricted: it adds code to an entry and
+/// removes it. Each function that downloads waits for its job.
+interface content-install {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{entry, entry-kind, content-kind, add-item, installed};
+
+    /// Where a pack install lands: a new entry of that name (empty takes the
+    /// pack's), or an existing one.
+    variant pack-target {
+        create(string),
+        existing(string),
+    }
+
+    record pack-ref {
+        source: string,
+        project: string,
+        version: string,
+        url: string,
+    }
+
+    record pack-installed {
+        entry: string,
+        entry-name: string,
+    }
+
+    add: func(entry: entry, kind: content-kind, source: string, items: list<add-item>) -> result<installed, plugin-error>;
+    remove: func(entry: entry, kind: content-kind, items: list<string>) -> result<_, plugin-error>;
+    enable: func(entry: entry, kind: content-kind, item: string, enabled: bool) -> result<_, plugin-error>;
+    hold: func(entry: entry, kind: content-kind, item: string, held: bool) -> result<_, plugin-error>;
+    set-version: func(entry: entry, kind: content-kind, item: string, version: string) -> result<installed, plugin-error>;
+    /// `items` empty updates every item of the kind that came from a source.
+    update: func(entry: entry, kind: content-kind, items: list<string>) -> result<installed, plugin-error>;
+    /// A server created from a pack needs the EULA accepted by the user:
+    /// `eula` is that confirmation.
+    install-pack: func(side: entry-kind, pack: pack-ref, target: pack-target, eula: bool) -> result<pack-installed, plugin-error>;
+    /// An empty `version` takes the newest.
+    update-pack: func(entry: entry, version: string, allow-downgrade: bool) -> result<pack-installed, plugin-error>;
+}
+
+/// Permission `content:provide`, unrestricted. The plugin fills the source
+/// roster: it picks the files the game runs, which the host downloads under
+/// the hosts the plugin was granted. A function it does not need answers
+/// `unsupported`; the host then does without (a source with no `resolve-url`
+/// recognises no page of its own).
+interface content-provider {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{content-kind, search-query, search-result, content-project, version-query, content-version, source-decl};
+
+    /// A project reference found in a page URL of the source.
+    record url-ref {
+        project: string,
+        version: option<string>,
+        kind: option<content-kind>,
+    }
+
+    info: func() -> source-decl;
+    search: func(query: search-query) -> result<search-result, plugin-error>;
+    project: func(project: string, kind: option<content-kind>) -> result<content-project, plugin-error>;
+    versions: func(query: version-query) -> result<list<content-version>, plugin-error>;
+    resolve-url: func(url: string) -> result<option<url-ref>, plugin-error>;
+}
+
+/// Permission `pack:provide`, unrestricted. The host opens the archive and
+/// hands over the text of the members the format declared; every path, URL and
+/// tree it answers is vetted before a byte is copied or fetched.
+interface pack-provider {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{artifact, side-support, installed-content};
+
+    record pack-decl {
+        /// Local to the plugin; the host offers it as `<plugin>.<id>`.
+        id: string,
+        name: string,
+        /// The archive members it reads, relative to where the pack starts: a
+        /// path or a pattern whose `*` stands for a run of characters inside
+        /// one path segment.
+        members: list<string>,
+        /// What an export of this format is named; empty if it only reads.
+        extension: string,
+    }
+
+    record member {
+        path: string,
+        text: string,
+    }
+
+    record pack-file {
+        path: string,
+        artifact: artifact,
+        client: side-support,
+        server: side-support,
+    }
+
+    record override-trees {
+        shared: list<string>,
+        client: list<string>,
+        server: list<string>,
+    }
+
+    /// A manifest only a content source understands, which resolves it.
+    record delegate {
+        source: string,
+        /// JSON text.
+        manifest: string,
+    }
+
+    record pack-read {
+        name: string,
+        version-number: string,
+        game-version: string,
+        loader: option<string>,
+        loader-version: option<string>,
+        files: list<pack-file>,
+        resolve: option<delegate>,
+        overrides: override-trees,
+        memory: option<string>,
+        jvm-args: option<string>,
+        icon: option<string>,
+    }
+
+    record pack-instance {
+        name: string,
+        game-version: string,
+        loader: string,
+        loader-version: string,
+    }
+
+    record pool-item {
+        path: string,
+        referenceable: bool,
+        size: u64,
+        sha512: string,
+        item: installed-content,
+    }
+
+    record write-query {
+        instance: pack-instance,
+        files: list<string>,
+        content: list<pool-item>,
+    }
+
+    record pack-copy {
+        entry-path: string,
+        archive-path: string,
+    }
+
+    record pack-written {
+        members: list<member>,
+        copies: list<pack-copy>,
+        warnings: list<string>,
+    }
+
+    info: func() -> pack-decl;
+    claims: func(members: list<member>) -> bool;
+    read: func(members: list<member>) -> result<pack-read, plugin-error>;
+    write: func(query: write-query) -> result<pack-written, plugin-error>;
+}
+
+/// Permission `content:guard`: a hook run before content is installed. It may
+/// only warn or veto, so it is sandboxed. Delivered only for entries in the
+/// plugin's scope.
+interface before-content-install {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{entry, content-kind, add-item};
+
+    record request {
+        entry: entry,
+        kind: content-kind,
+        /// Empty when an update or version change names no new item.
+        items: list<add-item>,
+    }
+
+    variant verdict {
+        proceed,
+        warn(string),
+        veto(string),
+    }
+
+    check: func(request: request) -> result<verdict, plugin-error>;
+}
+
+/// Needs `content:read`. Delivered only for entries in the plugin's scope.
+interface on-content-changed {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{entry};
+
+    handle: func(entry: entry) -> result<_, plugin-error>;
+}
+
+world host {
+    import content-read;
+    import content-install;
+}
+
+world source-plugin {
+    export content-provider;
+}
+
+world pack-plugin {
+    export pack-provider;
+}
+
+world guard-plugin {
+    export before-content-install;
+}
+
+world listener-plugin {
+    export on-content-changed;
+}
+
+/// What the sandbox knows of the package.
+world full {
+    include host;
+    include source-plugin;
+    include pack-plugin;
+    include guard-plugin;
+    include listener-plugin;
+}
