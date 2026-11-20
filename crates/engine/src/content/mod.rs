@@ -423,9 +423,8 @@ impl Content {
         }
     }
 
-    /// The policy the files of source `id` are downloaded under. An empty or
-    /// local source names files only through an archive, which is untrusted;
-    /// any other unknown source is refused.
+    /// An empty or local source names files only through an archive, which is
+    /// untrusted; any other unknown source is refused.
     pub(crate) fn download_policy(&self, id: &str) -> Result<Arc<Policy>> {
         if id.is_empty() || id == LOCAL_SOURCE {
             return Ok(crate::net::hosts::untrusted());

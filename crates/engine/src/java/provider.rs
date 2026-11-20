@@ -21,13 +21,11 @@ pub struct JavaPackage {
     pub checksum: Checksum,
     /// `0` when the provider does not know it before the download starts.
     pub size: u64,
-    /// The policy the archive is downloaded under: the hosts the provider states.
     pub policy: Arc<Policy>,
 }
 
 #[async_trait]
 pub trait JavaProvider: Send + Sync {
-    /// The id the provider is selected by: bare for a built-in, `<owner>.<id>` for one registered under an owner.
     fn id(&self) -> &str;
 
     /// The feature versions on offer, ascending.

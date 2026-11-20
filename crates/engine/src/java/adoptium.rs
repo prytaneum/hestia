@@ -1,6 +1,3 @@
-//! Eclipse Temurin release catalogue via the Adoptium API. Fetches metadata
-//! only; downloading, extraction, and registration live in `Java`.
-
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
@@ -32,8 +29,6 @@ impl Adoptium {
         Self::at(API_BASE, hosts::adoptium())
     }
 
-    /// Point at another API root under another policy; the seam a test uses to
-    /// serve a recorded index.
     pub fn at(base: impl Into<String>, policy: Arc<Policy>) -> Self {
         Adoptium {
             base: base.into(),

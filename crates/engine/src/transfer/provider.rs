@@ -1,6 +1,5 @@
-//! A pack format other than Hestia's own: it declares the members it reads and
-//! answers what an archive holds and how to write one. The host opens the
-//! archive and vets every answer; a provider never touches the filesystem.
+//! The host opens the archive and vets every answer; a provider never touches
+//! the filesystem.
 
 use std::sync::Arc;
 
@@ -13,7 +12,6 @@ use proto::warning::WarningInfo;
 use super::archive::Reader;
 use crate::minecraft::Loaders;
 
-/// A provider's answer after vetting, with what the host dropped from it.
 pub struct Vetted {
     pub read: PackRead,
     pub warnings: Vec<WarningInfo>,
@@ -25,14 +23,11 @@ pub trait PackProvider: Send + Sync {
 
     fn info(&self) -> &PackInfo;
 
-    /// The policy the files this format names are fetched under.
     fn policy(&self) -> Arc<Policy>;
 
-    /// The directory the archive's pack starts at, when it holds every member
-    /// the format declared.
+    /// `None` unless the archive holds every declared member.
     fn root_of(&self, names: &[String]) -> Option<String>;
 
-    /// Whether the format accepts an archive that holds its declared members.
     async fn claims(&self, reader: &mut Reader, root: &str) -> bool;
 
     async fn read(&self, reader: &mut Reader, root: &str, loaders: &Loaders) -> Result<Vetted>;

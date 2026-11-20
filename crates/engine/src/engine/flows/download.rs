@@ -16,7 +16,7 @@ use crate::engine::Engine;
 use crate::minecraft::materialize;
 
 /// A file to fetch to `target`; `label` and `source` name it if its author has
-/// opted out of distribution. `policy` is the one the file is fetched under.
+/// opted out of distribution.
 pub(super) struct Download {
     pub artifact: Artifact,
     pub target: PathBuf,

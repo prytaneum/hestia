@@ -1,11 +1,3 @@
-//! A native pack format identified by `replay.json`, whose members it answers
-//! almost verbatim: the manifest names the files, the override trees and,
-//! optionally, a content source to resolve a manifest through, plus its
-//! `memory`, `jvmArgs`, `loader` and `icon`, so a test scripts every answer a
-//! pack can give. An archive holding `replay.skip`, or whose manifest says
-//! `"decline": true`, is not claimed. An export names every file of the
-//! instance and stores what the host said of the content pool in `pool.json`.
-
 use std::sync::Arc;
 
 use anyhow::Result;

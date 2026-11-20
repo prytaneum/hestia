@@ -1,6 +1,3 @@
-//! A flavor a plugin registers lists beside the built-ins under its namespace,
-//! resolves by its bare name while it is the only one, and leaves with its owner.
-
 use std::sync::Arc;
 
 use crate::fixture;

@@ -27,8 +27,6 @@ pub fn error_info(error: anyhow::Error) -> ErrorInfo {
     }
 }
 
-/// The refusal an archive's schema failure becomes: a document from a newer
-/// build is unsupported, anything else is a malformed manifest.
 pub(crate) fn archive_error(
     format: proto::error::ArchiveFormat,
     error: common::schema::SchemaError,

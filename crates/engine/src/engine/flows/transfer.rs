@@ -54,7 +54,7 @@ pub struct ImportOutcome {
 }
 
 impl Engine {
-    /// Adds `owner`'s pack format under `pack.id()`, which must read `<owner>.<id>`.
+    /// `pack.id()` must read `<owner>.<id>`.
     pub fn register_pack(
         &self,
         owner: &str,

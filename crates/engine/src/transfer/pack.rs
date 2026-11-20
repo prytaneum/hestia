@@ -1,8 +1,5 @@
-//! Exporting an instance through a pack format. The format is handed the
-//! instance's description, the game directory's files and the content pool, and
-//! answers the manifests to store and which of those files to carry; the host
-//! vets the answer and does the writing, so a format never opens the instance or
-//! the archive.
+//! The host vets the format's answer and does the writing, so a format never
+//! opens the instance or the archive.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

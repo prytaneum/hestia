@@ -1,10 +1,6 @@
-//! Every outbound HTTP request the engine makes goes through here: the kernel's
-//! network policy vets it, then one place retries what is worth retrying,
-//! classifies what went wrong and observes whether the machine can reach upstream.
-//!
-//! A fetch written anywhere else would be a request with no vetting and no
-//! timeout — the shape that turns a dropped connection into a job that hangs
-//! until it is cancelled.
+//! Every outbound HTTP request goes through here: a fetch written elsewhere has
+//! no vetting and no timeout, so a dropped connection hangs the job until it is
+//! cancelled.
 
 mod answer;
 pub(crate) mod hosts;
@@ -22,22 +18,16 @@ use kernel::vetting::{self, Failure, Limits, Policy, Refusal};
 use proto::error::{ErrorInfo, Service};
 use reqwest::{Method, RequestBuilder, Response};
 
-/// The refusal as an [`ErrorInfo`] with the typed reason attached, so a caller
-/// that answers a plugin can tell a refusal from a transfer failure.
 fn refused(reason: Refusal) -> anyhow::Error {
     anyhow::Error::new(ErrorInfo::from(reason.clone())).context(reason)
 }
 
-/// A request to an API host `policy` declares, under the request limits; send
-/// it with [`call`] so its body is read under them too.
 pub(crate) fn request(policy: &Policy, method: Method, url: &str) -> Result<RequestBuilder> {
     policy
         .request(method, url, Limits::REQUEST)
         .map_err(refused)
 }
 
-/// `url` under `policy`, redirects vetted on every hop, each hop sent through
-/// [`send`]. The body is read with [`read`] or streamed under `limits.bytes`.
 pub(crate) async fn fetch(
     policy: &Policy,
     service: Option<Service>,
@@ -56,7 +46,6 @@ pub(crate) async fn fetch(
         })
 }
 
-/// A body read under `limits.bytes`.
 pub(crate) async fn read(
     service: Option<Service>,
     response: Response,

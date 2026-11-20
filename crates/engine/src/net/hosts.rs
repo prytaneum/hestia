@@ -1,7 +1,3 @@
-//! The hosts Hestia's own code reaches. Each core caller names its policy here,
-//! so what the launcher may contact is one list, under the same vetting a
-//! plugin's requests get.
-
 use std::sync::{Arc, OnceLock};
 
 use kernel::vetting::{Hosts, Policy};
@@ -18,8 +14,7 @@ fn granted(
     .clone()
 }
 
-/// The vanilla game: Mojang's catalogue and the files it names, each carrying
-/// the SHA-1 its manifest gives. The manifests themselves are fetched unhashed.
+/// The files carry the SHA-1 their manifest gives; the manifests are fetched unhashed.
 pub(crate) fn mojang() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     granted(
@@ -36,7 +31,6 @@ pub(crate) fn mojang() -> Arc<Policy> {
     )
 }
 
-/// The Bedrock Dedicated Server catalogue, Mojang's service and its mirror.
 pub(crate) fn bedrock_catalogue() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     let hosts = [
@@ -46,14 +40,13 @@ pub(crate) fn bedrock_catalogue() -> Arc<Policy> {
     granted(&POLICY, &hosts, &hosts)
 }
 
-/// The Bedrock Dedicated Server archives, which carry no checksum.
+/// The archives carry no checksum.
 pub(crate) fn bedrock() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     let hosts = ["www.minecraft.net"];
     granted(&POLICY, &hosts, &hosts)
 }
 
-/// Sign-in and the profile: Microsoft, Xbox and Minecraft services, all API calls.
 pub(crate) fn accounts() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     let hosts = [
@@ -67,7 +60,7 @@ pub(crate) fn accounts() -> Arc<Policy> {
     granted(&POLICY, &hosts, &hosts)
 }
 
-/// Eclipse Temurin: the API answers unhashed, the archives it links carry a SHA-256.
+/// The API answers unhashed; the archives it links carry a SHA-256.
 pub(crate) fn adoptium() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     granted(
@@ -82,7 +75,7 @@ pub(crate) fn adoptium() -> Arc<Policy> {
     )
 }
 
-/// A page or file whose URL the user typed: any public host, and nothing to verify it by.
+/// Any public host, and nothing verifies the body.
 pub(crate) fn typed() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     POLICY
@@ -90,7 +83,7 @@ pub(crate) fn typed() -> Arc<Policy> {
         .clone()
 }
 
-/// A file an archive named: any public host, and a checksum is required.
+/// Any public host, and a checksum is required.
 pub(crate) fn untrusted() -> Arc<Policy> {
     static POLICY: OnceLock<Arc<Policy>> = OnceLock::new();
     POLICY

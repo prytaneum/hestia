@@ -1,15 +1,9 @@
-//! Mojang-style `rules` against the machine: the one evaluator behind the game's
-//! own libraries and arguments.
-
 use proto::rules::{Rule, RuleAction};
 use serde_json::Value;
 
-/// The machine rules are evaluated against.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Target {
-    /// `windows`, `osx` or `linux`: the vocabulary of a rule's `os.name`.
     pub os: String,
-    /// `x86`, `x86_64` or `arm64`: the vocabulary of a rule's `os.arch`.
     pub arch: String,
 }
 
@@ -37,7 +31,6 @@ pub(crate) fn host_arch() -> &'static str {
     }
 }
 
-/// This machine in the vocabulary of a rule's `os`.
 pub(crate) fn host_target() -> Target {
     Target {
         os: host_os().to_string(),

@@ -1,6 +1,3 @@
-//! Eclipse Temurin through the core Java roster: a runtime resolves and installs from a
-//! recorded Adoptium index, with no network.
-
 use std::io::Write;
 use std::sync::Arc;
 

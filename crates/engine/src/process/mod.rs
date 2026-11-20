@@ -192,8 +192,8 @@ impl ProcessSupervisor {
         self.launch(None, spec, Vec::new()).await
     }
 
-    /// Starts a launcher entry's process, recording its kind so the host can
-    /// tell which plugin's work is running without trusting its id.
+    /// Records the kind so the host can tell which plugin's work is running
+    /// without trusting the id.
     pub async fn start_entry(
         &self,
         kind: EntryKind,
@@ -520,7 +520,6 @@ impl ProcessSupervisor {
         true
     }
 
-    /// Whether a live process was started for an entry of `kind`.
     pub fn running_of(&self, kind: EntryKind) -> bool {
         self.table
             .lock()

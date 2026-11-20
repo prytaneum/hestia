@@ -456,8 +456,7 @@ pub struct LaunchRequest<'a> {
     /// Off skips the sync/mirror pass entirely — other sessions are already
     /// running, so the mirror is in use (jars are open, locked on Windows).
     pub reconcile: bool,
-    /// Update the entry's content before launching; the caller has checked the
-    /// setting and that the content plugin is on.
+    /// The caller has checked the setting and that the content plugin is on.
     pub auto_update: bool,
     /// Join a world or server on start instead of opening to the title screen.
     pub quick_play: Option<QuickPlay>,

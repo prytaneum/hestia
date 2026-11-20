@@ -36,8 +36,7 @@ pub struct Settings {
     pub plugins: PluginSettings,
 }
 
-/// Plugin trust, keyed `plugins.developer`. Developer mode lets a plugin be
-/// installed from a directory, which no repository signature vouches for.
+/// Developer mode allows installing from a directory, which no signature vouches for.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginSettings {

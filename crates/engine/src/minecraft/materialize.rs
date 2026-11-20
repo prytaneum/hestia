@@ -56,7 +56,6 @@ pub(crate) fn present(path: &Path, size: u64) -> bool {
 }
 
 /// Ensure one artifact at `destination`, reporting byte progress under `phase`.
-/// `policy` is the one the artifact is fetched under.
 pub async fn ensure_artifact(
     cache: Option<&Cache>,
     policy: Arc<Policy>,

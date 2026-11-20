@@ -1,6 +1,5 @@
-//! A Java distribution a WASM plugin offers through `java-provider`, as the
-//! engine's [`JavaProvider`]. The archive it names is downloaded by `Java`
-//! under the hosts the user granted the plugin, and must carry a checksum.
+//! The archive it names is downloaded under the hosts the user granted the
+//! plugin, and must carry a checksum.
 
 use anyhow::{bail, Result};
 use async_trait::async_trait;

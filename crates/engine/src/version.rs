@@ -1,8 +1,6 @@
-//! Reading a game version id as a comparable `x.y.z` triple.
-
-/// The release triple an id starts with: `1.21.4`, `1.21-pre1` and
-/// `1.14 Pre-Release 1` read as their release, and `1.2` fills the patch with 0.
-/// A weekly snapshot (`24w14a`) and an id from before releases have none.
+/// `1.21-pre1` and `1.14 Pre-Release 1` read as their release, and `1.2` fills
+/// the patch with 0. A weekly snapshot (`24w14a`) and an id from before releases
+/// have none.
 pub fn parse(id: &str) -> Option<(u64, u64, u64)> {
     let id = id.trim();
     let end = id
@@ -18,9 +16,6 @@ pub fn parse(id: &str) -> Option<(u64, u64, u64)> {
     Some((major, minor, patch))
 }
 
-/// Whether the id names a version from before 1.0: alpha (`a1.2.6`), beta
-/// (`b1.7.3`), classic (`c0.30_01c`), indev, infdev and pre-classic
-/// (`rd-132211`). Every such id starts with a letter; every later one with a digit.
 pub fn predates_releases(id: &str) -> bool {
     id.trim().starts_with(|c: char| c.is_ascii_alphabetic())
 }

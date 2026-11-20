@@ -1,6 +1,3 @@
-//! Plugins that fill the flavor and Java rosters, built from the kernel's test
-//! guests and run in a real sandbox.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, OnceLock};
@@ -14,8 +11,6 @@ fn scratch() -> PathBuf {
     PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
 }
 
-/// A component from the kernel's `tests/guest-services/`, built once into the
-/// target directory the kernel's own tests share.
 fn component(name: &str) -> PathBuf {
     static BUILT: OnceLock<PathBuf> = OnceLock::new();
     BUILT
@@ -73,7 +68,6 @@ pub fn plugins(home: &Path) -> Arc<Plugins> {
     )
 }
 
-/// Installs the test guest `guest` as plugin `id`, allowed `cdn.example.test`.
 pub async fn install(plugins: &Plugins, home: &Path, id: &str, guest: &str) {
     let dir = home.join("pkg").join(id);
     std::fs::create_dir_all(&dir).expect("package dir");

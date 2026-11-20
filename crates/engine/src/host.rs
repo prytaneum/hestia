@@ -5,7 +5,6 @@ use std::sync::OnceLock;
 use proto::host::HostInfoResult;
 use sysinfo::{MemoryRefreshKind, System};
 
-/// The facts about this machine a caller may always be told.
 pub fn info() -> HostInfoResult {
     HostInfoResult {
         total_memory_bytes: total_memory(),

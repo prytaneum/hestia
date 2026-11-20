@@ -1,6 +1,5 @@
-//! A flavor a WASM plugin offers through `flavor-provider`, as the engine's
-//! [`FlavorProvider`]. The plugin only answers: every file it names is fetched
-//! here, under the hosts the user granted it.
+//! The plugin only answers: every file it names is fetched here, under the hosts
+//! the user granted it.
 
 use std::borrow::Cow;
 use std::path::Path;
@@ -74,8 +73,7 @@ impl Hosted {
     }
 }
 
-/// Every path a plugin's profile makes the engine run or read stays inside the
-/// entry: its executable and its argument files.
+/// Every path the profile makes the engine run or read stays inside the entry.
 fn confined(profile: &ServerProfile) -> Result<()> {
     let root = Path::new("");
     match &profile.runtime {

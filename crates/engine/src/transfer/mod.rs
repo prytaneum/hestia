@@ -7,12 +7,6 @@
 //! instance is something you play, share, and move between machines, so its
 //! archive is one portable file that says what it is.
 //!
-//! Hestia's own archive is the only built-in instance format. Every other format
-//! is a [`PackProvider`], which declares the
-//! members it reads and answers what the archive holds. [`detect`] ranks them
-//! beside hestia's own and the modpack flow receives a pack archive already
-//! open.
-//!
 //! Export is the same shape: [`Exporter`] picks a writer, and the rules for
 //! what an archive leaves out are shared ([`exclude`]) so two exporters cannot
 //! drift on the question of what an instance's files actually are.

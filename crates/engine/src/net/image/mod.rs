@@ -5,9 +5,7 @@
 //! network policy for a URL nobody granted: https, a host name rather than an
 //! address, no credentials, a resolver that refuses this machine, at most
 //! [`MAX_BYTES`] and [`TOTAL_TIMEOUT`], redirects vetted on every hop, and a
-//! body that must sniff as an image. What arrives is stored in the
-//! content-addressed cache by its SHA-256, with a small URL index beside it, so
-//! a repeat view — or an offline one — is served from disk.
+//! body that must sniff as an image.
 
 mod index;
 mod sniff;
@@ -142,8 +140,6 @@ fn refused(reason: impl std::fmt::Display) -> anyhow::Error {
     .into()
 }
 
-/// A refusal by the policy is an answer about this image, which reads better
-/// attributed to it; a dropped network stays what it was.
 fn as_refused(error: anyhow::Error) -> anyhow::Error {
     match error.downcast_ref::<ErrorInfo>() {
         Some(ErrorInfo::DownloadFailed { detail }) if !detail.starts_with("image refused") => {
@@ -165,9 +161,6 @@ mod tests {
 
     const PNG: &[u8] = b"\x89PNG\r\n\x1a\n pixels";
 
-    /// A plain-HTTP origin on loopback, which stands in for the internet: the
-    /// proxy's open policy also grants plain-http loopback, and everything else
-    /// follows its production rules.
     struct Origin {
         addr: std::net::SocketAddr,
         hits: Arc<AtomicUsize>,

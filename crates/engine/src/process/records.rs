@@ -27,7 +27,7 @@ pub struct ProcessRecord {
     pub stdin_endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended: Option<Ended>,
-    /// The entry kind a Hestia launch declared; absent for a raw process.
+    /// Absent for a raw process.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<EntryKind>,
 }

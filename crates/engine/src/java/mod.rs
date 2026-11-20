@@ -21,7 +21,6 @@ pub use adoptium::Adoptium;
 pub use platform::JavaTarget;
 pub use provider::{JavaPackage, JavaProvider};
 
-/// The built-in provider a bare Java install uses: Eclipse Temurin from Adoptium.
 pub const DEFAULT_PROVIDER: &str = adoptium::ID;
 
 const RUNTIME_RECORD: &str = "runtime.json";
@@ -46,7 +45,6 @@ impl Java {
         Self::with_default(dir, Arc::new(Adoptium::new()))
     }
 
-    /// Build over another built-in provider: the seam a test crosses to serve a recorded index.
     pub fn with_default(dir: PathBuf, provider: Arc<dyn JavaProvider>) -> Self {
         Java {
             dir,

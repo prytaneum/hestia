@@ -1,7 +1,3 @@
-//! A pack format, from the native `replay` fixture: detected by the members it
-//! declares, claimed or not by the format, read into a pack and written out
-//! through the host.
-
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

@@ -42,15 +42,12 @@ impl LocalFile {
     }
 }
 
-/// One installed file a bulk update lookup asks about.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InstalledFile {
     pub project_id: String,
     pub sha1: String,
 }
 
-/// What one bulk update lookup covers: files sharing a game version and the
-/// loaders their kind installs for.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LatestQuery {
     pub game_version: String,
@@ -84,8 +81,6 @@ pub trait ContentProvider: Send + Sync {
     async fn recognise_file_url(&self, _url: &str) -> Option<SourceFileRef> {
         None
     }
-    /// The policy the files this source names are downloaded under: the hosts
-    /// the source states.
     fn download_policy(&self) -> Arc<Policy>;
     /// Whether a datapack is catalogued as a `Mod` project here.
     fn datapacks_as_mods(&self) -> bool {

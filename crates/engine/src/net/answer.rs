@@ -5,14 +5,12 @@ use reqwest::header::HeaderMap;
 use reqwest::{RequestBuilder, Response, StatusCode};
 use serde::de::DeserializeOwned;
 
-/// An API call's answer, whose body can only be read under the request size
-/// cap: the reason an API caller gets this rather than a bare response.
+/// The body can only be read under the request size cap.
 pub(crate) struct Answer {
     response: Response,
     service: Service,
 }
 
-/// Sends an API request through [`super::send`].
 pub(crate) async fn call(service: Service, request: RequestBuilder) -> Result<Answer> {
     let response = super::send(Some(service.clone()), request).await?;
     Ok(Answer { response, service })
@@ -23,7 +21,6 @@ impl Answer {
         self.response.status()
     }
 
-    /// This answer when it is a 2xx, an upstream failure naming its status otherwise.
     pub fn success(self) -> Result<Self> {
         if self.status().is_success() {
             return Ok(self);

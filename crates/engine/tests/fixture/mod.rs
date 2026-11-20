@@ -21,8 +21,6 @@ use proto::content::{
 
 use proto::minecraft::{Artifact, Edition, GameVersion};
 
-/// The policy every stand-in hands out: the loopback host the file servers
-/// run on, which the `loopback` feature of the vetting policy allows in tests.
 pub fn loopback() -> Arc<Policy> {
     let hosts = Hosts::new::<&str>(&[], &[])
         .expect("no hosts")

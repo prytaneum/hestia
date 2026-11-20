@@ -1,8 +1,3 @@
-//! What WASM plugins offer the launcher's rosters. The kernel tells the engine
-//! when an enabled plugin offers flavors or a Java distribution and when it no
-//! longer does; the engine lists each as `<plugin>.<id>` beside the built-ins.
-//! This is the one place a WIT export becomes an engine provider.
-
 mod flavor;
 mod java;
 

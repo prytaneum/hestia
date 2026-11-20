@@ -90,9 +90,6 @@ impl Engine {
         Ok(Checked { updates, fresh })
     }
 
-    /// Check every platform-sourced item of every ready Java entry of `kinds` in
-    /// one pass, so entries on the same game version and loader share their
-    /// requests.
     pub async fn check_all_updates(&self, kinds: &[EntryKind]) -> Swept {
         let entries: Vec<_> = self
             .update_targets()

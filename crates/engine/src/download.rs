@@ -35,10 +35,8 @@ fn typed(fault: Fault) -> anyhow::Error {
 
 pub type ProgressFn<'a> = dyn Fn(&DownloadProgress) -> Result<()> + Send + Sync + 'a;
 
-/// The policy an artifact is fetched under, by its URL.
 pub type PolicyFor<'a> = &'a (dyn Fn(&str) -> Arc<Policy> + Send + Sync);
 
-/// Fetches under `policy`: the hosts, the size cap and the redirect rules are its.
 pub struct Downloader<'a> {
     cache: Option<&'a Cache>,
     policy: Arc<Policy>,

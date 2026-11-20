@@ -1,7 +1,3 @@
-//! A WASM plugin that fills the flavor and Java rosters lists beside the
-//! built-ins as `<plugin>.<id>`, fails with a typed error, and has nothing it
-//! names reach outside the entry or the hosts it was granted.
-
 use std::sync::Arc;
 
 use crate::fixture;

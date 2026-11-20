@@ -55,7 +55,6 @@ pub struct JavaInstall<'a> {
     /// The vanilla jar for this side, already materialized; none for a server
     /// whose own jar is built.
     pub minecraft_jar: Option<&'a Path>,
-    /// The Java major of `java`, from the profile.
     pub java_major: i32,
     pub java: &'a Path,
 }
@@ -213,9 +212,7 @@ pub trait FlavorProvider: Send + Sync {
         bail!("unknown instance flavor: {}", self.info().id)
     }
 
-    /// The policy the artifact at `url` in this flavor's profile is downloaded
-    /// under: the hosts the flavor states. A profile persists, so this is
-    /// asked again whenever its files are fetched.
+    /// A profile persists, so this is asked again whenever its files are fetched.
     fn download_policy(&self, url: &str) -> Arc<Policy>;
 
     /// Build whatever the profile cannot name — the patched jar a NeoForge
