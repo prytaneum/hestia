@@ -1,7 +1,3 @@
-//! The daemon's log entries of one plugin, as they are written. A plugin's log
-//! goes to the daemon's debug log, not over the socket: that file holds every
-//! level, where `latest.log` keeps only what the file level lets through.
-
 use std::io::{Read, Seek, SeekFrom};
 use std::time::Duration;
 
@@ -9,8 +5,6 @@ use crate::ui::{self, View};
 
 const POLL: Duration = Duration::from_millis(250);
 
-/// Groups log lines into entries: a line that opens with a timestamp starts
-/// one, and the lines that follow it belong to it, as a trap's backtrace does.
 #[derive(Default)]
 struct Entries {
     open: Option<String>,
@@ -22,7 +16,6 @@ fn starts_entry(line: &str) -> bool {
 }
 
 impl Entries {
-    /// The entry `line` completes, if it opens the next one.
     fn push(&mut self, line: &str) -> Option<String> {
         match (starts_entry(line), self.open.as_mut()) {
             (false, Some(open)) => {
@@ -39,8 +32,6 @@ impl Entries {
     }
 }
 
-/// Whether `entry` is the plugin's own log line: its target is `plugin`, and
-/// its fields, which come after the message, carry the id exactly.
 fn is_of(entry: &str, id: &str) -> bool {
     let first = entry.lines().next().unwrap_or_default();
     first.contains(" plugin: ") && entry.contains(&format!("plugin=\"{id}\""))
@@ -53,6 +44,7 @@ fn show(entry: Option<String>, id: &str) {
 }
 
 pub async fn follow(id: String) {
+    // A plugin's log is not sent over the socket; the debug log holds every level where latest.log does not.
     let path = common::paths::log_dir(None)
         .join("hestiad")
         .join("debug")

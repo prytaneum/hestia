@@ -13,10 +13,8 @@ use super::{connect, instance, mc, server};
 use crate::ui::{self, Spinner, View};
 
 /// Resolve a name (or id) to the single server or instance it identifies,
-/// erroring when it matches both or neither. Only the kinds whose plugin is
-/// enabled are searched; a name that matches none says which kinds were not. A
-/// signed-out account refuses the instance list, which only matters when the
-/// name is not a server.
+/// erroring when it matches both or neither. A signed-out account refuses the
+/// instance list, which only matters when the name is not a server.
 async fn resolve(client: &Client, name: &str) -> Result<EntryKind> {
     let servers = client
         .server()
@@ -30,8 +28,6 @@ async fn resolve(client: &Client, name: &str) -> Result<EntryKind> {
     classify(name, servers, instances)
 }
 
-/// Whether a name matched in one kind, where a disabled plugin matches nothing
-/// and is remembered for the answer to a name that matches none.
 fn searched(found: Result<bool, IpcError>, disabled: &mut Vec<String>) -> Result<bool, IpcError> {
     match found {
         Err(error) => match client::error_info(&error) {

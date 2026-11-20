@@ -1,6 +1,3 @@
-//! `hestia plugin check`: the manifest, the component and `plugin.grant`, held
-//! to the rules Hestia applies at install.
-
 use anyhow::{bail, Result};
 use clap::Args;
 
@@ -17,7 +14,6 @@ pub struct CheckArgs {
     update_grant: bool,
 }
 
-/// Prints what an analysis found: warnings, then every error, failing on any.
 pub fn report(analysis: &Analysis) -> Result<()> {
     for warning in &analysis.warnings {
         ui::show(View::note(warning))?;

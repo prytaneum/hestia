@@ -1,5 +1,3 @@
-//! `hestia plugin …` — the plugin registry.
-
 use anyhow::{bail, Context, Result};
 use clap::{Args, Subcommand};
 use proto::error::ErrorInfo;
@@ -14,8 +12,6 @@ mod author;
 
 use crate::ui::{self, View};
 
-/// The servers and instances a plugin may reach, as flags. A reference is an
-/// id or a name; the daemon resolves it.
 #[derive(Args, Default, Clone)]
 pub struct EntryArgs {
     /// Let it reach this server or instance; repeat for more
@@ -27,7 +23,6 @@ pub struct EntryArgs {
 }
 
 impl EntryArgs {
-    /// The scope the flags name; `None` when none was given.
     fn scope(self) -> Option<EntryScope> {
         match (self.all_entries, self.entries.is_empty()) {
             (false, true) => None,
@@ -39,7 +34,6 @@ impl EntryArgs {
     }
 }
 
-/// What you decide at approval beyond the permissions it lists.
 #[derive(Args, Clone)]
 pub struct ChoiceArgs {
     /// Grant an optional permission; none is granted unless named
@@ -63,17 +57,14 @@ pub enum ManageCmd {
     List,
     /// Enable a plugin, and what it requires
     Enable { id: String },
-    /// Disable a plugin; one that other enabled plugins need asks before
-    /// disabling them too
+    /// Disable a plugin, asking first when others need it
     Disable {
         id: String,
         /// Also disable the plugins that need it, without prompting
         #[arg(long)]
         yes: bool,
     },
-    /// Install a plugin from a directory holding plugin.toml and plugin.wasm;
-    /// needs `plugins.developer`. A directory whose plugin is already a dev
-    /// install replaces it, keeping its settings, secrets and schedules
+    /// Install a plugin from a directory (needs `plugins.developer`)
     Add {
         path: String,
         #[command(flatten)]
@@ -97,7 +88,7 @@ pub enum ManageCmd {
     },
     /// Check every repository for newer versions of what is installed
     Updates,
-    /// Update a plugin; one that asks for more than you approved shows it first
+    /// Update a plugin, showing first anything it asks for beyond what you approved
     Update {
         id: String,
         #[command(flatten)]
@@ -111,8 +102,7 @@ pub enum ManageCmd {
         #[command(subcommand)]
         cmd: RepoCmd,
     },
-    /// Grant an optional permission of an installed plugin; for one that takes
-    /// entries, shows what it may reach and accepts the entry flags
+    /// Grant an optional permission of an installed plugin
     Grant {
         id: String,
         permission: String,
@@ -176,8 +166,7 @@ fn state_name(state: PluginState) -> &'static str {
     }
 }
 
-/// `token`, in double quotes when it holds whitespace or a quote, so that the
-/// prompt tells one argument from two and a path from its arguments.
+// Quoted so the approval prompt cannot blur one argument into two.
 fn quoted(token: &str) -> String {
     match token.contains(|c: char| c.is_whitespace() || c == '"') {
         true => format!("\"{}\"", token.replace('"', "\\\"")),
@@ -185,8 +174,6 @@ fn quoted(token: &str) -> String {
     }
 }
 
-/// Everything a scope lets through, so that approving it is informed: a host
-/// that may serve unchecked files says so, a program shows its arguments.
 fn scope_text(scope: &PermissionScope) -> String {
     let hosts = scope.values.iter().map(|value| {
         match scope
@@ -319,8 +306,6 @@ fn show_grant(inspection: &Inspection) -> Result<()> {
     Ok(())
 }
 
-/// The plugin and, before it, each plugin the install brings with it, all
-/// shown for one approval.
 fn show_plan(inspection: &Inspection) -> Result<()> {
     for planned in &inspection.plan {
         ui::show(View::note(format!(
@@ -343,7 +328,6 @@ fn approve(question: &str, yes: bool) -> Result<()> {
     Ok(())
 }
 
-/// Which servers and instances to let a plugin reach, picked on a terminal.
 async fn pick_entries(client: &Client) -> Result<EntryScope> {
     let options = [
         "none yet".to_owned(),
@@ -379,11 +363,6 @@ async fn pick_entries(client: &Client) -> Result<EntryScope> {
     }
 }
 
-/// What the user decides at an install: the optional permissions named by flag
-/// (or, on a terminal, each one agreed to), and the entries it may reach (the
-/// flags, or picked on a terminal when it holds a permission that takes them).
-/// Without a terminal, or with `--yes`, nothing optional is granted and no entry
-/// is reachable unless a flag says so.
 async fn choose(client: &Client, grant: &Grant, args: ChoiceArgs, yes: bool) -> Result<Choice> {
     let ask = ui::is_interactive() && !yes;
     let mut optional = args.optional;
@@ -414,8 +393,6 @@ async fn choose(client: &Client, grant: &Grant, args: ChoiceArgs, yes: bool) -> 
     Ok(Choice { optional, entries })
 }
 
-/// What the user granted within the plugin's grant: its optional permissions and
-/// the entries it may reach.
 fn show_granted(plugin: &PluginInfo) -> Result<()> {
     let optional = match plugin.optional.is_empty() {
         true => "none".to_owned(),

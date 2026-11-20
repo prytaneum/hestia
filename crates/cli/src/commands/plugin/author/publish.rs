@@ -1,7 +1,3 @@
-//! `hestia plugin publish`: a signed package added to a repository's index, and
-//! the two other ways the index changes: a refresh, which signs it again for a
-//! new life, and a revocation.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
@@ -30,19 +26,16 @@ pub struct PublishArgs {
     /// The repository's minisign secret key, which signs the index
     #[arg(long, value_name = "FILE")]
     pub(super) key: PathBuf,
-    /// The https URL the package will be served at; its file name is the
-    /// package's name in the repository directory
+    /// The https URL the package will be served at
     #[arg(long, requires = "package")]
     pub(super) url: Option<String>,
-    /// The author's minisign public key (the key or its file); needed the first
-    /// time a plugin is published
+    /// The author's minisign public key or its file; needed the first time a plugin is published
     #[arg(long, value_name = "KEY", requires = "package")]
     pub(super) author: Option<String>,
     /// The repository's name, when it has no index yet
     #[arg(long)]
     pub(super) name: Option<String>,
-    /// A host the index lists as serving packages, beyond those it lists
-    /// already; the package URL's host must be one of them
+    /// A host to list as serving packages; the package URL's host must be one
     #[arg(long, value_name = "HOST", requires = "package")]
     pub(super) host: Vec<String>,
     /// Publish a version that asks for more than the last one did
@@ -54,8 +47,7 @@ pub struct PublishArgs {
     /// Sign the index again for a new life and a new sequence
     #[arg(long, conflicts_with = "revoke")]
     pub(super) refresh: bool,
-    /// Revoke a published version, written `<plugin>@<version>`: clients
-    /// disable it and never run it again
+    /// Revoke a published version; clients disable it and never run it again
     #[arg(long, value_name = "PLUGIN@VERSION")]
     pub(super) revoke: Option<String>,
     /// Why it is revoked
@@ -63,8 +55,6 @@ pub struct PublishArgs {
     pub(super) reason: Option<String>,
 }
 
-/// The host and the file name of a release URL: https, a host, a path ending
-/// in a name the repository directory can hold that is not the index's.
 fn split(url: &str) -> Result<(&str, &str)> {
     let rest = url
         .strip_prefix("https://")
@@ -97,7 +87,6 @@ fn author_key(text: &str) -> Result<Signer> {
     Ok(Signer::parse(&text)?)
 }
 
-/// A package as Hestia derives it at install, for every platform.
 fn described(archive: &Hplugin) -> Result<Analysis> {
     let analysis = analyze(&kernel::table(), &archive.manifest, &archive.wasm, false);
     if !analysis.errors.is_empty() {
@@ -115,9 +104,7 @@ fn newest(listing: &Listing) -> Option<&Release> {
         .map(|(_, release)| release)
 }
 
-/// The last published version of `listing`, read from the repository and held
-/// to the digest and size the signed index gives it, so a package swapped in
-/// the directory cannot lower the widening gate.
+// Held to the signed index's digest and size so a swapped package cannot lower the widening gate.
 fn previous(repository: &Repository, last: &Release) -> Result<Analysis> {
     let (_, name) = split(&last.url)?;
     let bytes = std::fs::read(repository.file(name)).with_context(|| {
@@ -258,8 +245,6 @@ fn revoke(args: &PublishArgs, target: &str, now: u64) -> Result<String> {
     ))
 }
 
-/// Applies what `args` asks for to the repository as of `now` (unix seconds),
-/// signs the new index and checks it verifies as a client would.
 pub fn publish(args: &PublishArgs, now: u64) -> Result<String> {
     match (&args.package, &args.url, &args.revoke) {
         (Some(package), Some(url), _) => add(args, package, url, now),

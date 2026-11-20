@@ -1,5 +1,3 @@
-//! `hestia plugin pack`: the `.hplugin` a repository serves.
-
 use std::path::PathBuf;
 
 use anyhow::{bail, Context, Result};
@@ -28,13 +26,10 @@ pub struct PackArgs {
 #[derive(Debug)]
 pub struct Packed {
     pub archive: Vec<u8>,
-    /// The manifest the package carries: the project's, with `api` written.
     pub manifest: Vec<u8>,
     pub file_name: String,
 }
 
-/// `api = "<version>"` among the manifest's top-level keys, which end at the
-/// first table.
 fn with_api(manifest: &[u8], api: &str) -> Result<Vec<u8>> {
     let text = std::str::from_utf8(manifest)?;
     let at = text
@@ -57,8 +52,6 @@ fn with_api(manifest: &[u8], api: &str) -> Result<Vec<u8>> {
     }
 }
 
-/// The package of a project: checked against its lockfile, which refuses the
-/// interfaces that are still unstable, `api` written, and signed by `author`.
 pub fn package(table: &Table, source: &Source, author: &SecretKey) -> Result<Packed> {
     let analysis = review(table, source, false, false);
     report(&analysis)?;

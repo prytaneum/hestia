@@ -1,6 +1,5 @@
-//! `plugin.grant`, the committed record of what the built component asks for.
-//! Hestia never reads it: the host derives the grant itself, so the file only
-//! lets a review see, and the build refuse, a grant that grew unnoticed.
+//! Hestia never reads `plugin.grant`: the host derives the grant itself, so the
+//! file only lets a review see a grant that grew.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -18,9 +17,7 @@ use super::project::LOCK;
 pub struct Lock {
     api: Option<String>,
     requires: Vec<String>,
-    /// The interfaces it imports from the packages that are not the kernel's:
-    /// the CLI cannot see the permissions of a built-in's package, so what
-    /// changes there shows here until the merged table replaces this.
+    // The CLI cannot see the permissions of a built-in's package, so its imports stand in for them.
     imports: Vec<String>,
     permissions: BTreeMap<String, Permit>,
     dependencies: BTreeMap<String, String>,
@@ -65,10 +62,7 @@ fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
 }
 
 impl Lock {
-    /// What `grant` asks for, as built from `manifest` and `shape`. The grant
-    /// is derived for every platform, and the programs are read from the
-    /// manifest to keep the `os` each is written for, so the file is the same
-    /// on every machine.
+    // Programs come from the manifest to keep each one's `os`, so the file is the same on every machine.
     pub fn of(manifest: &Manifest, grant: &Grant, shape: &Shape) -> Lock {
         let permissions = grant
             .permissions
@@ -139,7 +133,6 @@ impl Lock {
         }
     }
 
-    /// The file's text. Parsing it back gives the same lock.
     pub fn render(&self) -> String {
         let mut text = String::from(
             "# plugin.grant - written by `hestia plugin check --update-grant`, committed, never edited by hand\n",
@@ -226,7 +219,7 @@ impl Permit {
     }
 }
 
-/// A TOML basic string. JSON's escaping leaves U+007F bare, which TOML refuses.
+// Not JSON escaping: that leaves U+007F bare, which TOML refuses.
 pub fn quote(text: &str) -> String {
     let mut quoted = String::from('"');
     for c in text.chars() {
@@ -248,7 +241,6 @@ fn list(items: &[String]) -> String {
     format!("[{}]", quoted.join(", "))
 }
 
-/// The lines only one side has: `-` for the locked file, `+` for the build.
 fn diff(locked: &str, built: &str) -> String {
     let only = |from: &str, other: &str, mark: char| -> Vec<String> {
         let mut left: Vec<&str> = other.lines().collect();
@@ -268,7 +260,6 @@ fn diff(locked: &str, built: &str) -> String {
         .join("\n")
 }
 
-/// What `built` asks for that `before` did not and the reverse, as a diff.
 pub fn changes(before: &Lock, built: &Lock) -> String {
     diff(&before.render(), &built.render())
 }
@@ -277,7 +268,6 @@ pub fn write(dir: &Path, lock: &Lock) -> std::io::Result<()> {
     common::atomic::write(&dir.join(LOCK), lock.render().as_bytes())
 }
 
-/// Why the file in `dir` is not `built`, or nothing when it is.
 pub fn mismatch(dir: &Path, built: &Lock) -> Option<String> {
     let rewrite = "run `hestia plugin check --update-grant` if the change is intended";
     let text = match std::fs::read_to_string(dir.join(LOCK)) {

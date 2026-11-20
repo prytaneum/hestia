@@ -1,6 +1,3 @@
-//! The commands of a plugin author: they work on a project directory and need
-//! no daemon, except `dev`, which installs the project into one.
-
 mod check;
 mod dev;
 mod inspect;
@@ -39,7 +36,6 @@ pub enum AuthorCmd {
     Publish(publish::PublishArgs),
 }
 
-/// Runs a command that builds or reads files off the async executor.
 async fn blocking(command: impl FnOnce() -> Result<()> + Send + 'static) -> Result<()> {
     tokio::task::spawn_blocking(command)
         .await

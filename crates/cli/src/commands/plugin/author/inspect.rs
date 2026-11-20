@@ -1,7 +1,3 @@
-//! What a project's manifest and component say, through the kernel's own
-//! rules: the same parse, shape, version gates and grant derivation Hestia
-//! applies at install.
-
 use kernel::{Manifest, Shape, Table, KERNEL_PACKAGE};
 use proto::plugin::Grant;
 
@@ -17,10 +13,6 @@ pub struct Analysis {
     pub warnings: Vec<String>,
 }
 
-/// The problems that can be found independently of the others: the manifest,
-/// the component's shape, and the version gates and grant derivation, each of
-/// which stops at its first problem. `dev` allows the unstable interfaces a dev
-/// install may use. The grant holds every platform's programs and endpoints.
 pub fn analyze(table: &Table, manifest: &[u8], wasm: &[u8], dev: bool) -> Analysis {
     let mut analysis = Analysis::default();
     match std::str::from_utf8(manifest)
@@ -53,8 +45,6 @@ pub fn analyze(table: &Table, manifest: &[u8], wasm: &[u8], dev: bool) -> Analys
     analysis
 }
 
-/// The version of the API the component imports, which `api` in the manifest
-/// must name.
 pub fn api_of(shape: &Shape) -> Option<String> {
     shape
         .imports
@@ -67,7 +57,6 @@ pub fn api_of(shape: &Shape) -> Option<String> {
         .find_map(|name| name.split_once('@').map(|(_, version)| version.to_owned()))
 }
 
-/// The lock the built component calls for.
 pub fn lock_of(analysis: &Analysis) -> Option<Lock> {
     let (manifest, grant, shape) = (
         analysis.manifest.as_ref()?,
@@ -77,9 +66,6 @@ pub fn lock_of(analysis: &Analysis) -> Option<Lock> {
     Some(Lock::of(manifest, grant, shape))
 }
 
-/// [`analyze`] of a project, with the lockfile held to the grant (or, with
-/// `update`, rewritten to it): every problem, the lockfile's included, in one
-/// list.
 pub fn review(table: &Table, source: &Source, dev: bool, update: bool) -> Analysis {
     let mut analysis = analyze(table, &source.manifest, &source.wasm, dev);
     let Some(lock) = lock_of(&analysis) else {

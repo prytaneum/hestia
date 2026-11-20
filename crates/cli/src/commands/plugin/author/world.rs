@@ -1,5 +1,3 @@
-//! `hestia plugin world`: what a component imports, exports and asks for.
-
 use anyhow::Result;
 use clap::Args;
 

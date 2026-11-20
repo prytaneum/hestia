@@ -1,8 +1,3 @@
-//! A repository directory: its index, verified before anything is changed, and
-//! the signing that replaces it. It is what a web server serves: `index.json`,
-//! its signature `index.json.minisig` and the packages the index lists, each
-//! under the file name of its URL.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
@@ -22,11 +17,8 @@ pub struct Repository {
 }
 
 impl Repository {
-    /// The repository in `dir` as its own key signed it. An index that is not
-    /// signed by `key`, or whose signature does not cover what it says, is
-    /// refused, so nothing planted in the directory is signed by the next
-    /// change. One that has expired is still read: refreshing it is the
-    /// repair. A directory without an index starts one named `name`.
+    // An index not signed by `key` is refused, so nothing planted in the directory is signed by the
+    // next change. An expired one is still read: refreshing it is the repair.
     pub fn open(dir: &Path, key_file: &Path, name: Option<&str>) -> Result<Self> {
         let secret = key::load(key_file)?;
         let path = dir.join(INDEX);
@@ -74,14 +66,11 @@ impl Repository {
         })
     }
 
-    /// The path of a file in the repository directory.
     pub fn file(&self, name: &str) -> PathBuf {
         self.dir.join(name)
     }
 
-    /// Signs the index as it now is under the next sequence and a fresh expiry,
-    /// checks it verifies as a client would, and writes `files` (the packages
-    /// it lists) before the index and its signature. The sequence it carries.
+    // Packages are written before the index and its signature.
     pub fn commit(mut self, now: u64, files: &[(&str, &[u8])]) -> Result<u64> {
         self.index.sequence += 1;
         self.index.expires = now + (LIFETIME_DAYS - 1) * DAY;

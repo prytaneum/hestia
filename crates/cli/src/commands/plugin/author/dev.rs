@@ -1,6 +1,3 @@
-//! `hestia plugin dev`: a project installed as a dev install, rebuilt and
-//! reloaded whenever its sources change, with the plugin's log alongside.
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -32,8 +29,6 @@ pub struct DevArgs {
     yes: bool,
 }
 
-/// Whether a change at `path` in `dir` is one that calls for a rebuild: not the
-/// build's own output, and not version control or the target directory.
 fn relevant(dir: &Path, path: &Path) -> bool {
     let inside = path.strip_prefix(dir).unwrap_or(path);
     let ignored_dir = inside.components().any(|part| {
@@ -52,9 +47,7 @@ fn relevant(dir: &Path, path: &Path) -> bool {
     !ignored_dir && !own_file
 }
 
-/// Watches the project's own files and each directory in it but the ignored
-/// ones, so the build's output under `target` costs no watch. A directory
-/// created later is not watched until `dev` restarts.
+// A directory created after the start is not watched until `dev` restarts.
 fn watch(dir: &Path) -> Result<(notify::RecommendedWatcher, UnboundedReceiver<()>)> {
     let (sender, receiver) = unbounded_channel();
     let root = dir.to_owned();

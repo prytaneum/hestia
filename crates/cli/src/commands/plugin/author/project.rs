@@ -1,5 +1,3 @@
-//! A plugin project on disk: its files, and how its component is built.
-
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -12,7 +10,6 @@ pub const COMPONENT: &str = "plugin.wasm";
 pub const LOCK: &str = "plugin.grant";
 const TARGET: &str = "wasm32-wasip2";
 
-/// Which project to act on, and whether to build it.
 #[derive(Args, Clone)]
 pub struct Where {
     /// The project directory
@@ -23,7 +20,6 @@ pub struct Where {
     pub wasm: Option<PathBuf>,
 }
 
-/// A project's manifest and component, read.
 pub struct Source {
     pub dir: PathBuf,
     pub manifest: Vec<u8>,
@@ -51,17 +47,13 @@ fn read(path: &Path) -> Result<Vec<u8>> {
     std::fs::read(path).with_context(|| format!("cannot read {}", path.display()))
 }
 
-/// How `build` compiles: what a package ships, or what `dev` rebuilds on every
-/// save, without the LTO and the stripping that cost time and the names a
-/// backtrace needs.
 #[derive(Clone, Copy)]
 pub enum Profile {
     Release,
     Dev,
 }
 
-/// `cargo` run in `dir`, with the toolchain of the project there: the variables
-/// a `cargo run` of Hestia exports would pin it to Hestia's own.
+// The variables a `cargo run` of Hestia exports would pin the build to Hestia's own toolchain.
 pub fn cargo(dir: &Path) -> Command {
     let mut cargo = Command::new("cargo");
     cargo
@@ -71,8 +63,6 @@ pub fn cargo(dir: &Path) -> Command {
     cargo
 }
 
-/// Builds the project for `wasm32-wasip2` and copies the component beside its
-/// manifest, where a dev install and a package read it.
 pub fn build(dir: &Path, profile: Profile) -> Result<PathBuf> {
     tracing::info!(dir = %dir.display(), "building the plugin");
     let mut command = cargo(dir);

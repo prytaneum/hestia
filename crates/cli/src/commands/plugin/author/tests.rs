@@ -1,6 +1,3 @@
-//! The author's flow end to end, against hand-assembled components: no build,
-//! and the kernel's own verifiers decide whether what was written is accepted.
-
 use std::path::Path;
 
 use kernel::{Hplugin, Index, Manifest, Shape, Stability, Table};
@@ -17,8 +14,6 @@ fn leb(length: usize) -> u8 {
     u8::try_from(length).expect("a short name")
 }
 
-/// A component whose top level imports and exports these interfaces: all the
-/// shape a grant is derived from.
 fn component(imports: &[&str], exports: &[&str]) -> Vec<u8> {
     let name = |name: &str| [&[0, leb(name.len())][..], name.as_bytes()].concat();
     let section = |id: u8, body: Vec<u8>| [&[id, leb(body.len())][..], &body].concat();
@@ -120,7 +115,6 @@ fn a_package_is_signed_for_the_kernel_and_refuses_unstable_imports() {
     package(&preview, &unstable, &secret).expect_err("packing refuses it");
 }
 
-/// A repository with one author and one plugin, and what publishing needs.
 struct Hub {
     home: tempfile::TempDir,
     repository: tempfile::TempDir,

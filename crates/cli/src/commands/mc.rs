@@ -144,7 +144,6 @@ pub async fn update_counts(client: &Client, kind: EntryKind) -> HashMap<String, 
     }
 }
 
-/// Every entry's known updates, from each kind whose plugin is enabled.
 pub async fn known_updates(client: &Client) -> Result<Vec<EntryUpdates>, IpcError> {
     let mut known = Vec::new();
     for kind in [EntryKind::Server, EntryKind::Instance] {

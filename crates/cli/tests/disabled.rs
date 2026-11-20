@@ -1,6 +1,3 @@
-//! The real `hestia` binary against a daemon that answers every call as a
-//! disabled plugin would.
-
 use std::path::{Path, PathBuf};
 
 use ipc::protocol::{decode_request, encode_response, Response};

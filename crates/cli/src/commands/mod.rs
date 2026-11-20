@@ -68,8 +68,7 @@ const STOP_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 ///
 /// The job's own future is still awaited afterwards, so the command exits on
 /// the daemon's `cancelled` event rather than guessing that the cancel took. A
-/// second Ctrl-C gives up on that wait (a job may take a grace to stop) and
-/// reports the job cancelled; the daemon keeps its own cancel path.
+/// second Ctrl-C stops waiting and reports the job cancelled.
 pub async fn cancellable<T>(
     client: &Client,
     id: &str,

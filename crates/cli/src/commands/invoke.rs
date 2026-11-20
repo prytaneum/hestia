@@ -1,7 +1,3 @@
-//! `hestia <plugin> <command> …` — a plugin's own commands. The arguments are
-//! the ones its manifest declares, so they are parsed here from the daemon's
-//! list; the run is a job whose notices, questions and links this CLI draws.
-
 use anyhow::{anyhow, bail, Result};
 use clap::error::{ContextKind, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches, Command};
@@ -60,7 +56,6 @@ fn arguments(spec: &CommandSpec, given: &ArgMatches) -> String {
     Value::Object(args).to_string()
 }
 
-/// What clap says of a word that is no command of the CLI, suggestions included.
 fn unrecognised(cli: &Command, word: &str) -> clap::Error {
     let strict = Command::new("hestia").subcommands(cli.get_subcommands().cloned());
     match strict.try_get_matches_from(["hestia", word]) {
@@ -72,8 +67,6 @@ fn unrecognised(cli: &Command, word: &str) -> clap::Error {
     }
 }
 
-/// `cli` is the CLI's own parser, to word a refusal as clap does for any other
-/// mistyped command.
 pub async fn run(words: Vec<String>, cli: Command) -> Result<()> {
     let Some(name) = words.first().cloned() else {
         bail!("no plugin named");
@@ -163,8 +156,7 @@ pub async fn run(words: Vec<String>, cli: Command) -> Result<()> {
     }
 }
 
-/// A question on the terminal. The read cannot be interrupted, so a question
-/// the daemon withdraws is abandoned: its reader ends with the next line typed.
+// The terminal read cannot be interrupted: a withdrawn question's reader ends with the next line typed.
 struct Asking {
     question: PluginQuestion,
     reply: JoinHandle<bool>,

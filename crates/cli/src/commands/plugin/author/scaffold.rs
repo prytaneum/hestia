@@ -1,5 +1,3 @@
-//! `hestia plugin new`: a Rust plugin project that builds, checks and packs.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
@@ -24,8 +22,7 @@ pub struct NewArgs {
     tag: Option<String>,
 }
 
-/// `dir` as a path cargo reads: Windows' canonical form starts with `\\?\`, which
-/// belongs in no manifest.
+// Windows' canonical form starts with `\\?\`, which belongs in no manifest.
 fn plain(dir: &Path) -> String {
     let text = dir.to_string_lossy();
     match text.strip_prefix(r"\\?\") {

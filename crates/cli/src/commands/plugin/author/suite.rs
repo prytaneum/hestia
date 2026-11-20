@@ -1,5 +1,3 @@
-//! `hestia plugin test`: the project's own tests, natively.
-
 use std::path::PathBuf;
 
 use anyhow::{bail, Context, Result};

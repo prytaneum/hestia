@@ -169,8 +169,7 @@ pub fn prompt(text: &str) -> Result<String> {
     Ok(line.trim().to_string())
 }
 
-/// Ask for a secret inline without echoing it. Piped input is read as one
-/// line, so a script can pass the value on stdin instead.
+/// Piped input is read as one line, so a script can pass the secret on stdin.
 pub fn prompt_secret(text: &str) -> Result<String> {
     use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
     use ratatui::crossterm::terminal::{disable_raw_mode, enable_raw_mode};
