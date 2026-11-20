@@ -1,6 +1,18 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "plugin": {
+    "disabled": {
+      "enable": "Ativar",
+      "notice": {
+        "content": "Conteúdo está desativado",
+        "instances": "Instâncias estão desativadas",
+        "servers": "Servidores estão desativados"
+      },
+      "row": {
+        "instances": "Instâncias estão desativadas. As suas foram mantidas, apenas ocultas.",
+        "servers": "Servidores estão desativados. Os seus foram mantidos, apenas ocultos."
+      }
+    },
     "link": {
       "body": "Este plugin quer abrir este endereço no seu navegador.",
       "dismiss": "Agora não",

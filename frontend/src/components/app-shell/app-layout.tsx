@@ -10,7 +10,7 @@ import { StatusBar } from '@/components/app-shell/status-bar';
 import { TopNav } from '@/components/app-shell/top-nav';
 import { TourProvider } from '@/features/onboarding';
 import { WelcomeDialog } from '@/features/onboarding/welcome';
-import { PluginSurface } from '@/features/plugins';
+import { OwnerGuard, PluginSurface } from '@/features/plugins';
 
 export function AppLayout() {
   const { pathname } = useLocation();
@@ -42,6 +42,7 @@ export function AppLayout() {
         <FileDropOverlay />
         <OfflineOverlay />
         <PluginSurface />
+        <OwnerGuard />
       </TourProvider>
     </SearchProvider>
   );

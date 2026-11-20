@@ -32,6 +32,11 @@ const TRANSPORT_CODES = new Set([TRANSPORT, CONNECTION_LOST, TIMEOUT, OFFLINE]);
 const silent = (error: HestiaError) =>
   error.code === UNAUTHORIZED || TRANSPORT_CODES.has(error.code);
 
+// A background read of a disabled plugin is expected while the shell catches up
+// with the plugin list; a write the user asked for is not, and says why.
+const silentQuery = (error: HestiaError) =>
+  silent(error) || error.info?.kind === 'plugin_disabled';
+
 // A mutation is something the user asked for, so being offline is an answer
 // they are owed — unlike a background read, where the status bar already says
 // it. Only the daemon-side codes stay quiet.
@@ -54,7 +59,7 @@ export const queryClient = new QueryClient({
   // a retriggering refetch replacing its own toast rather than stacking.
   queryCache: new QueryCache({
     onError: (error, query) => {
-      const quiet = silent(error) || vanished(error, query.queryKey);
+      const quiet = silentQuery(error) || vanished(error, query.queryKey);
       log[quiet ? 'debug' : 'warn'](
         { key: query.queryHash, code: error.code },
         `query failed: ${error.message}`,

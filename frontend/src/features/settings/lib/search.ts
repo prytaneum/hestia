@@ -212,6 +212,9 @@ export function search(query: string): SettingsMatch {
 }
 
 /** The first tab holding a match, for the jump a filtered page performs. */
-export function firstTabWithMatch(match: SettingsMatch): SettingsTab | null {
-  return SETTINGS_TABS.find((tab) => match.perTab[tab] > 0) ?? null;
+export function firstTabWithMatch(
+  match: SettingsMatch,
+  tabs: readonly SettingsTab[] = SETTINGS_TABS,
+): SettingsTab | null {
+  return tabs.find((tab) => match.perTab[tab] > 0) ?? null;
 }

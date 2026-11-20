@@ -21,6 +21,7 @@ import {
 } from '@/features/settings/tabs';
 import { useConfig } from '@/features/settings/use-config';
 import { m } from '@/paraglide/messages.js';
+import { usePlugins } from '@/queries/plugin';
 import { usePrefs } from '@/queries/prefs';
 
 const TAB_LABELS: Record<SettingsTab, () => string> = {
@@ -46,10 +47,15 @@ export function SettingsPage({
   const { pending } = useConfig();
   const prefs = usePrefs();
   const [query, setQuery] = useState('');
+  const { shown } = usePlugins();
+  const tabs = SETTINGS_TABS.filter((name) => shown(`settings.${name}`));
 
   const match = useMemo(() => (query.trim() ? search(query) : null), [query]);
+  const wanted = tabs.includes(tab) ? tab : 'general';
   const active =
-    match && match.perTab[tab] === 0 ? (firstTabWithMatch(match) ?? tab) : tab;
+    match && match.perTab[wanted] === 0
+      ? (firstTabWithMatch(match, tabs) ?? wanted)
+      : wanted;
 
   return (
     <Page
@@ -90,7 +96,7 @@ export function SettingsPage({
           variant="line"
           className="h-auto gap-6 border-b border-border"
         >
-          {SETTINGS_TABS.map((name) => (
+          {tabs.map((name) => (
             <TabsTrigger key={name} value={name}>
               {TAB_LABELS[name]()}
               {match && <TabCount n={match.perTab[name]} />}
@@ -115,16 +121,20 @@ export function SettingsPage({
                   <JavaTab />
                 </FieldGroup>
               </TabsContent>
-              <TabsContent value="content">
-                <FieldGroup>
-                  <ContentTab />
-                </FieldGroup>
-              </TabsContent>
-              <TabsContent value="instances">
-                <FieldGroup>
-                  <InstancesTab />
-                </FieldGroup>
-              </TabsContent>
+              {tabs.includes('content') && (
+                <TabsContent value="content">
+                  <FieldGroup>
+                    <ContentTab />
+                  </FieldGroup>
+                </TabsContent>
+              )}
+              {tabs.includes('instances') && (
+                <TabsContent value="instances">
+                  <FieldGroup>
+                    <InstancesTab />
+                  </FieldGroup>
+                </TabsContent>
+              )}
               <TabsContent value="storage">
                 <FieldGroup>
                   <StorageTab />

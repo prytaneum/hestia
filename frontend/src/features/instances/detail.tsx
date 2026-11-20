@@ -49,6 +49,7 @@ import { entryMutations, entryQueries } from '@/queries/entry';
 import { entryContentQueries } from '@/queries/entry-content';
 import { instanceQueries, useInstance } from '@/queries/instance';
 import { useBusyJob } from '@/queries/jobs';
+import { usePlugins } from '@/queries/plugin';
 
 export type InstanceTab =
   | 'overview'
@@ -108,6 +109,9 @@ function InstanceDetail({
   onContentKindChange,
 }: DetailProps & { instance: Instance }) {
   const id = instance.id;
+  const { shown } = usePlugins();
+  const withContent = shown('entry.content');
+  const withModpack = shown('entry.modpack');
   const providerName = useProviderNamer();
   const info = useQuery(instanceQueries.info(id));
   useAutoTour('instance', Boolean(info.data));
@@ -122,7 +126,10 @@ function InstanceDetail({
   // Shared with the content tab's own per-kind queries (cached), just for the
   // headline count.
   const contentLists = useQueries({
-    queries: accepts.map((k) => entryContentQueries.list('instance', id, k)),
+    queries: accepts.map((k) => ({
+      ...entryContentQueries.list('instance', id, k),
+      enabled: withContent,
+    })),
   });
   const contentCount = contentLists.reduce(
     (n, q) => n + (q.data?.items.length ?? 0),
@@ -212,10 +219,12 @@ function InstanceDetail({
           <TabsTrigger value="overview">
             {m['app.label.overview']()}
           </TabsTrigger>
-          <TabsTrigger value="content" {...anchor('instance-content')}>
-            {m['app.label.content']()}
-            <TabCount n={contentCount} />
-          </TabsTrigger>
+          {withContent && (
+            <TabsTrigger value="content" {...anchor('instance-content')}>
+              {m['app.label.content']()}
+              <TabCount n={contentCount} />
+            </TabsTrigger>
+          )}
           <TabsTrigger value="worlds" {...anchor('instance-worlds')}>
             {m['app.label.worlds']()}
             <TabCount n={worldList.length} />
@@ -318,30 +327,34 @@ function InstanceDetail({
                   />
                 </div>
               </SideCard>
-              <ModpackCard
-                kind="instance"
-                id={instance.id}
-                name={instance.name}
-                flavor={instance.flavor}
-                gameVersion={instance.gameVersion}
-                running={running}
-              />
+              {withModpack && (
+                <ModpackCard
+                  kind="instance"
+                  id={instance.id}
+                  name={instance.name}
+                  flavor={instance.flavor}
+                  gameVersion={instance.gameVersion}
+                  running={running}
+                />
+              )}
             </div>
           </div>
         </TabsContent>
 
-        <EntryContentTab
-          install={install}
-          entry={{
-            kind: 'instance',
-            id,
-            flavor: instance.flavor,
-            gameVersion: instance.gameVersion,
-          }}
-          kinds={accepts}
-          kind={contentKind}
-          onKindChange={onContentKindChange}
-        />
+        {withContent && (
+          <EntryContentTab
+            install={install}
+            entry={{
+              kind: 'instance',
+              id,
+              flavor: instance.flavor,
+              gameVersion: instance.gameVersion,
+            }}
+            kinds={accepts}
+            kind={contentKind}
+            onKindChange={onContentKindChange}
+          />
+        )}
 
         <TabsContent value="worlds" className="flex flex-col p-5">
           {worlds.isPending ? (

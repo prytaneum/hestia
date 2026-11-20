@@ -18,6 +18,8 @@ import {
 import { ImportInstanceDialog } from '@/features/instances/dialogs';
 import { useOpenedArchive } from '@/features/instances/hooks';
 import { GettingStarted, useAutoTour } from '@/features/onboarding';
+import { DisabledKind } from '@/features/plugins';
+import { disabledKinds } from '@/features/plugins/owners';
 import {
   EntryCollection,
   EntryGridSkeleton,
@@ -35,6 +37,7 @@ import {
 import { useDropzone } from '@/hooks/use-dropzone';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries';
+import { usePlugins } from '@/queries/plugin';
 import { useArchiveExtensions } from '@/queries/transfer';
 
 const InstanceIcon = entryIcon('instance');
@@ -57,6 +60,9 @@ export function LibraryPage({
 }) {
   const { query } = useSearch();
   const { signedIn, ready } = useAccounts();
+  const off = disabledKinds(usePlugins().list);
+  const serversOff = off.includes('server');
+  const instancesOff = off.includes('instance');
 
   const { cards: serverCards, isPending: serversPending } = useServerCards();
   const { cards: instanceCards, isPending: instancesPending } =
@@ -132,19 +138,22 @@ export function LibraryPage({
             />
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem
-                disabled={!signedIn}
+                disabled={!signedIn || instancesOff}
                 onClick={() => openNew('instance')}
               >
                 <InstanceIcon />
                 {m['instance.new']()}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openNew('server')}>
+              <DropdownMenuItem
+                disabled={serversOff}
+                onClick={() => openNew('server')}
+              >
                 <ServerIcon />
                 {m['server.new']()}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                disabled={!signedIn}
+                disabled={!signedIn || instancesOff}
                 onClick={async () => {
                   const [archive] =
                     await dialog.pickInstanceArchive(archiveExtensions);
@@ -164,9 +173,9 @@ export function LibraryPage({
 
         <Section
           title={m['app.nav.instances']()}
-          count={signedIn ? inst.length : undefined}
+          count={signedIn && !instancesOff ? inst.length : undefined}
           action={
-            signedIn ? (
+            signedIn && !instancesOff ? (
               <div className="flex items-center gap-3">
                 <FilterMenu
                   groups={[
@@ -188,7 +197,9 @@ export function LibraryPage({
             ) : undefined
           }
         >
-          {signedIn ? (
+          {instancesOff ? (
+            <DisabledKind kind="instance" />
+          ) : signedIn ? (
             <EntryCollection
               cards={inst}
               view={view}
@@ -201,33 +212,39 @@ export function LibraryPage({
 
         <Section
           title={m['library.your_servers']()}
-          count={srv.length}
+          count={serversOff ? undefined : srv.length}
           action={
-            <div className="flex items-center gap-3">
-              <FilterMenu
-                groups={[
-                  flavorGroup(
-                    serverFlavors,
-                    serverFlavor,
-                    onServerFlavorChange,
-                  ),
-                ]}
-                label={m['app.collection.filter_by_flavor']()}
-              />
-              <Link
-                to="/servers"
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                {m['library.manage_all']()}
-              </Link>
-            </div>
+            serversOff ? undefined : (
+              <div className="flex items-center gap-3">
+                <FilterMenu
+                  groups={[
+                    flavorGroup(
+                      serverFlavors,
+                      serverFlavor,
+                      onServerFlavorChange,
+                    ),
+                  ]}
+                  label={m['app.collection.filter_by_flavor']()}
+                />
+                <Link
+                  to="/servers"
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {m['library.manage_all']()}
+                </Link>
+              </div>
+            )
           }
         >
-          <EntryCollection
-            cards={srv}
-            view={view}
-            empty={m['server.none_match']()}
-          />
+          {serversOff ? (
+            <DisabledKind kind="server" />
+          ) : (
+            <EntryCollection
+              cards={srv}
+              view={view}
+              empty={m['server.none_match']()}
+            />
+          )}
         </Section>
       </div>
 

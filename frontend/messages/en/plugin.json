@@ -1,6 +1,18 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "plugin": {
+    "disabled": {
+      "enable": "Turn on",
+      "notice": {
+        "content": "Content is turned off",
+        "instances": "Instances are turned off",
+        "servers": "Servers are turned off"
+      },
+      "row": {
+        "instances": "Instances are turned off. Yours are kept, only hidden.",
+        "servers": "Servers are turned off. Yours are kept, only hidden."
+      }
+    },
     "link": {
       "body": "This plugin wants to open this address in your browser.",
       "dismiss": "Not now",

@@ -54,6 +54,7 @@ import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { entryMutations, entryQueries } from '@/queries/entry';
 import { useBusyJob } from '@/queries/jobs';
+import { usePlugins } from '@/queries/plugin';
 import { serverMutations, serverQueries, useServer } from '@/queries/server';
 
 export type ServerTab =
@@ -126,6 +127,9 @@ function ServerDetail({
   onOpenFile,
 }: DetailProps & { server: Server }) {
   const id = server.id;
+  const { shown } = usePlugins();
+  const withContent = shown('entry.content');
+  const withModpack = shown('entry.modpack');
   const info = useQuery(serverQueries.info(id));
   useAutoTour('server', Boolean(info.data));
   const config = useQuery(entryQueries.config('server', id));
@@ -255,7 +259,11 @@ function ServerDetail({
           <TabsTrigger value="console" {...anchor('server-console')}>
             {m['app.label.console']()}
           </TabsTrigger>
-          <TabsTrigger value="content">{m['app.label.content']()}</TabsTrigger>
+          {withContent && (
+            <TabsTrigger value="content">
+              {m['app.label.content']()}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="files">{m['server.files.title']()}</TabsTrigger>
           <TabsTrigger value="backups" {...anchor('server-backups')}>
             {m['app.label.backups']()}
@@ -353,14 +361,16 @@ function ServerDetail({
                   </div>
                 </SideCard>
               </span>
-              <ModpackCard
-                kind="server"
-                id={server.id}
-                name={server.name}
-                flavor={server.flavor}
-                gameVersion={server.gameVersion}
-                running={running}
-              />
+              {withModpack && (
+                <ModpackCard
+                  kind="server"
+                  id={server.id}
+                  name={server.name}
+                  flavor={server.flavor}
+                  gameVersion={server.gameVersion}
+                  running={running}
+                />
+              )}
             </div>
           </div>
         </TabsContent>
@@ -369,18 +379,20 @@ function ServerDetail({
           <ServerConsoleTab id={id} running={running} name={server.name} />
         </TabsContent>
 
-        <EntryContentTab
-          install={install}
-          entry={{
-            kind: 'server',
-            id,
-            flavor: server.flavor,
-            gameVersion: server.gameVersion,
-          }}
-          kinds={server.accepts ?? []}
-          kind={contentKind}
-          onKindChange={onContentKindChange}
-        />
+        {withContent && (
+          <EntryContentTab
+            install={install}
+            entry={{
+              kind: 'server',
+              id,
+              flavor: server.flavor,
+              gameVersion: server.gameVersion,
+            }}
+            kinds={server.accepts ?? []}
+            kind={contentKind}
+            onKindChange={onContentKindChange}
+          />
+        )}
 
         <TabsContent value="files" className="flex min-h-0 flex-col p-5">
           <ServerFilesTab

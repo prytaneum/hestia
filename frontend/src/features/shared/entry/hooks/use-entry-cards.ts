@@ -4,6 +4,7 @@ import type { EntryKind } from '@/api';
 import { useLaunch } from '@/features/instances/hooks';
 import { contentQueries } from '@/queries/content';
 import { instanceMutations, useInstances } from '@/queries/instance';
+import { usePlugins } from '@/queries/plugin';
 import { serverMutations, useServers } from '@/queries/server';
 import {
   type EntryCardModel,
@@ -15,7 +16,11 @@ import {
 function useUpdateCounts(
   kind: EntryKind,
 ): (kind: EntryKind, id: string) => number {
-  const { data } = useQuery(contentQueries.available(kind));
+  const withContent = usePlugins().shown('entry.content');
+  const { data } = useQuery({
+    ...contentQueries.available(kind),
+    enabled: withContent,
+  });
   return useMemo(() => {
     const counts = new Map(
       (data ?? []).map((entry) => [
