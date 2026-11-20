@@ -38,6 +38,14 @@ impl ModpackJob {
         }
     }
 
+    fn kind(&self) -> EntryKind {
+        match self {
+            ModpackJob::InstallInstance { .. } => EntryKind::Instance,
+            ModpackJob::InstallServer { .. } => EntryKind::Server,
+            ModpackJob::Update { entry, .. } => entry.kind,
+        }
+    }
+
     fn subject(&self) -> Option<JobSubject> {
         match self {
             ModpackJob::InstallInstance {
@@ -98,9 +106,12 @@ impl Admitted<'_> {
             admission: self.admission.clone(),
         };
 
+        let plugins = self.plugins.clone();
+        let kind = job.kind();
         self.run::<C, _>(spec, move |engine, reporter| {
             Box::pin(async move {
                 let outcome = job.run(engine, &reporter.job()).await?;
+                plugins.content_changed(kind, &outcome.entry);
                 Ok(ModpackDone {
                     entry: outcome.entry,
                     entry_name: outcome.entry_name,

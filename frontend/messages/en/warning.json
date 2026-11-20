@@ -2,6 +2,7 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "warning": {
     "hint": {
+      "content_install_warned": "The install went ahead. Turn off {plugin} if you do not want its warnings.",
       "content_not_updated": "Update them yourself from the entry's content list to see why, or hold one to keep it where it is.",
       "document_quarantined": "Nothing was deleted — the file is at {path}. Update hestia if it came from a newer version, or delete it once you have what you need from it.",
       "import_content_missing": "Install them again from a source if you still want them.",
@@ -21,6 +22,7 @@
       "sync_unit_unsupported": "This instance keeps its own copy. Sharing {unit} needs Minecraft {requires} or newer."
     },
     "kind": {
+      "content_install_warned": "The plugin {plugin} warned about the install: {detail}",
       "content_not_updated": "{count} item(s) could not be updated before the launch and kept their version.",
       "document_quarantined": "{document} could not be read and was set aside: {detail}",
       "import_content_missing": "{count} file(s) were not in the archive and had no download, so they were left out.",

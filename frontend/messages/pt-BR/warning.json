@@ -2,6 +2,7 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "warning": {
     "hint": {
+      "content_install_warned": "A instalação seguiu em frente. Desative {plugin} se não quiser os avisos dele.",
       "content_not_updated": "Atualize-os você mesmo pela lista de conteúdo da entrada para ver o motivo, ou fixe um para mantê-lo onde está.",
       "document_quarantined": "Nada foi apagado — o arquivo está em {path}. Atualize o hestia se ele veio de uma versão mais nova, ou apague-o quando já tiver tirado dele o que precisa.",
       "import_content_missing": "Instale-os novamente a partir de uma fonte, se ainda os quiser.",
@@ -21,6 +22,7 @@
       "sync_unit_unsupported": "Esta instância mantém a própria cópia. Compartilhar {unit} exige o Minecraft {requires} ou mais recente."
     },
     "kind": {
+      "content_install_warned": "O plugin {plugin} avisou sobre a instalação: {detail}",
       "content_not_updated": "{count} item(ns) não puderam ser atualizados antes de iniciar e mantiveram a versão.",
       "document_quarantined": "{document} não pôde ser lido e foi posto de lado: {detail}",
       "import_content_missing": "{count} arquivo(s) não estavam no arquivo importado e não tinham download, então ficaram de fora.",

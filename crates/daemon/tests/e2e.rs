@@ -1142,3 +1142,64 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
         "beta was never in scope, and veto only after the scope was widened"
     );
 }
+
+#[tokio::test]
+async fn a_plugin_guarding_content_installs_vetoes_one_before_any_job_starts() {
+    use client::proto::plugin::{Choice, EntryScope};
+
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    let server_dir = daemon.home.join("servers").join("smp");
+    std::fs::create_dir_all(&server_dir).unwrap();
+    std::fs::write(
+        server_dir.join("server.json"),
+        r#"{"schemaVersion":1,"id":"smp","name":"smp","createdUnix":0,"gamePort":25565,"phase":"ready","profile":{}}"#,
+    )
+    .unwrap();
+
+    let package = daemon.home.join("pkg-guard");
+    std::fs::create_dir_all(&package).unwrap();
+    std::fs::write(
+        package.join("plugin.toml"),
+        "id = \"guard\"\nname = \"guard\"\nversion = \"0.1.0\"\n",
+    )
+    .unwrap();
+    std::fs::copy(fixture::service_guest("guard"), package.join("plugin.wasm")).unwrap();
+    let path = package.to_string_lossy().into_owned();
+    let inspection = client.plugin().inspect(&path).await.expect("inspect");
+    let everywhere = Choice {
+        entries: EntryScope {
+            all: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    client
+        .plugin()
+        .install(&path, &inspection.approval_digest, everywhere)
+        .await
+        .expect("install");
+
+    let spec = ContentAddSpec {
+        kind: ContentKind::Mod,
+        items: vec![ContentAddItem {
+            project: "evil".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let target = EntryTarget::new(EntryKind::Server, "smp");
+    let refused = client
+        .content()
+        .add(&target, spec, |_| {})
+        .await
+        .expect_err("the guard vetoes the install");
+    assert_eq!(
+        client::error_info(&refused),
+        ErrorInfo::HookVetoed {
+            plugin: "guard".into(),
+            hook: "before-content-install".into(),
+            reason: "no evil".into()
+        }
+    );
+}

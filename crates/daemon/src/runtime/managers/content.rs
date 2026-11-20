@@ -5,6 +5,7 @@ use proto::content::{ContentAddSpec, ContentDone, ContentKind};
 use proto::error::EntryKind;
 use proto::job::{Job, JobSubject};
 use proto::minecraft::ProvisionProgress;
+use proto::warning::WarningInfo;
 
 use super::job::{Admitted, Spec};
 use crate::runtime::Claim;
@@ -173,7 +174,13 @@ impl ContentJob {
 impl Admitted<'_> {
     /// Start an install/update job off-thread, holding the entry's claim until
     /// it settles.
-    pub fn start_content<C>(&self, job: ContentJob, id: String, claim: Claim) -> String
+    pub fn start_content<C>(
+        &self,
+        job: ContentJob,
+        id: String,
+        claim: Claim,
+        warnings: Vec<WarningInfo>,
+    ) -> String
     where
         C: Job<Progress = ProvisionProgress, Done = ContentDone>,
     {
@@ -185,8 +192,15 @@ impl Admitted<'_> {
             admission: self.admission.clone(),
         };
 
+        let plugins = self.plugins.clone();
+        let changed = (job.entry().kind, job.entry().id.clone());
         self.run::<C, _>(spec, move |engine, reporter| {
-            Box::pin(async move { job.run(engine, &reporter.job()).await })
+            Box::pin(async move {
+                let mut done = job.run(engine, &reporter.job()).await?;
+                done.warnings.extend(warnings);
+                plugins.content_changed(changed.0, &changed.1);
+                Ok(done)
+            })
         })
     }
 }

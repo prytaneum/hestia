@@ -54,6 +54,10 @@ impl Services for Files {
 }
 
 pub fn plugins(home: &Path) -> Arc<Plugins> {
+    plugins_with(home, Vec::new())
+}
+
+pub fn plugins_with(home: &Path, builtins: Vec<Arc<dyn kernel::Builtin>>) -> Arc<Plugins> {
     let sandbox = Sandbox::new(
         scratch().join("plugin-cache"),
         &scratch().join("plugin-cache.key"),
@@ -62,7 +66,7 @@ pub fn plugins(home: &Path) -> Arc<Plugins> {
     .expect("sandbox")
     .with_services(Arc::new(Files(home.to_owned())));
     Arc::new(
-        Plugins::new(home, Vec::new(), Some(Arc::new(sandbox)))
+        Plugins::new(home, builtins, Some(Arc::new(sandbox)))
             .expect("plugins")
             .with_developer(true),
     )

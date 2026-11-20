@@ -98,6 +98,9 @@ pub enum WarningInfo {
     /// A pack format's export could not carry something faithfully. `detail`
     /// is the plugin's own operational English, shown as secondary text.
     PackExportWarned { pack: String, detail: String },
+    /// A plugin's `before-content-install` hook warned about an install that went
+    /// ahead. `detail` is the plugin's own words, shown as secondary text.
+    ContentInstallWarned { plugin: String, detail: String },
     /// A pack's own `memory` or `jvm-args` was one the launcher's setting
     /// rejects, so the instance the pack created has the default instead.
     /// `setting` is the setting's key; `detail` is operational English, shown
@@ -171,6 +174,9 @@ impl WarningInfo {
             }
             PackExportWarned { .. } => {
                 "the archive was written; check what it left out before sharing it".to_string()
+            }
+            ContentInstallWarned { plugin, .. } => {
+                format!("the install went ahead; turn off '{plugin}' if you do not want its warnings")
             }
             PackSettingDropped { setting, .. } => {
                 format!("the instance runs on the default; set `{setting}` yourself if you want it")
@@ -257,6 +263,12 @@ impl fmt::Display for WarningInfo {
             ),
             PackExportWarned { pack, detail } => {
                 write!(f, "the {pack} export is not exact: {detail}")
+            }
+            ContentInstallWarned { plugin, detail } => {
+                write!(
+                    f,
+                    "the plugin '{plugin}' warned about the install: {detail}"
+                )
             }
             PackSettingDropped {
                 pack,

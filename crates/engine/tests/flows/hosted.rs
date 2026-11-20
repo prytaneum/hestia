@@ -7,6 +7,7 @@ use engine::{
     error_info, Cancel, Engine, InstallRequest, JavaTarget, Job, ProcessSupervisor, ServerRuntime,
     Side,
 };
+use proto::content::{ContentKind, SearchQuery, VersionQuery};
 use proto::error::ErrorInfo;
 use proto::minecraft::Edition;
 
@@ -113,4 +114,48 @@ async fn a_plugin_flavor_lists_resolves_and_names_nothing_outside_its_entry_or_h
 
     plugins.disable("flavor", false).await.expect("disable");
     assert!(listed(Side::Server, Edition::Java).is_empty());
+}
+
+#[tokio::test]
+async fn a_plugin_source_is_stamped_as_its_own_and_cannot_name_a_file_outside_the_entry() {
+    let home = tempfile::tempdir().expect("temp home");
+    let engine = Arc::new(fixture::engine(home.path(), vec![], vec![]));
+    let plugins = guest::plugins_with(home.path(), engine::builtins());
+    plugins.provide(engine.clone());
+    guest::install(&plugins, home.path(), "src", "source").await;
+
+    let content = engine.content();
+    let ids: Vec<_> = content.sources().into_iter().map(|s| s.id).collect();
+    assert_eq!(ids, ["src.acme"]);
+
+    let found = content
+        .search(&SearchQuery {
+            source: "src.acme".into(),
+            kind: ContentKind::Mod,
+            query: "sodium".into(),
+            limit: 5,
+            ..SearchQuery::default()
+        })
+        .await
+        .expect("search");
+    assert_eq!(found.hits[0].source, "src.acme");
+
+    let versions = |project: &str| VersionQuery {
+        source: "src.acme".into(),
+        project: project.into(),
+        ..VersionQuery::default()
+    };
+    let honest = content.versions(&versions("acme")).await.expect("versions");
+    assert_eq!(honest[0].source, "src.acme");
+    let error = content
+        .versions(&versions("evil"))
+        .await
+        .expect_err("a file outside the entry is refused");
+    assert!(
+        format!("{error:#}").contains("plain file name"),
+        "{error:#}"
+    );
+
+    plugins.disable("src", false).await.expect("disable");
+    assert!(content.sources().is_empty());
 }
