@@ -251,6 +251,7 @@ impl Runtime {
         // `job.cancel` looks a running job up in, whichever manager owns it.
         let cancellations = Cancellations::default();
         let session_engine = engine.clone();
+        let session_plugins = plugins.clone();
         let on_exit: ExitObserver = Arc::new(move |info: &proto::process::ProcessInfo| {
             let Some(instance_id) = instance_id_of_session(&info.id) else {
                 return;
@@ -264,6 +265,7 @@ impl Runtime {
             }
             session_engine.record_plays(&instance_id);
             session_engine.finish_instance_sync(&info.id);
+            session_plugins.instance_exited(&instance_id, &info.id, elapsed);
         });
         let processes = engine.processes().clone();
         processes.attach(hub.clone(), Some(on_exit));

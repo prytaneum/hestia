@@ -1,4 +1,8 @@
-use engine::{Engine, InstanceUpdateSpec, LaunchRequest};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use engine::{Engine, InstanceUpdateSpec, LaunchRequest, Wrapper};
+use kernel::Plugins;
 use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::{
     InstanceLaunch, InstanceLaunchDone, InstanceUpdate, InstanceUpdateDone, InstanceUpdateParams,
@@ -66,6 +70,7 @@ impl Admitted<'_> {
             offline,
             replace,
             id,
+            plugins,
         } = order;
         let (session_id, seq) = self.reserve_session(&instance_id);
 
@@ -92,6 +97,7 @@ impl Admitted<'_> {
                 let outcome = launch(
                     engine,
                     &processes,
+                    &plugins,
                     &session_id,
                     LaunchRequest {
                         instance: &instance_id,
@@ -141,12 +147,34 @@ impl Admitted<'_> {
 async fn launch(
     engine: &Engine,
     processes: &ProcessSupervisor,
+    plugins: &Arc<Plugins>,
     session_id: &str,
     request: LaunchRequest<'_>,
     on_progress: &engine::Job<'_>,
 ) -> anyhow::Result<InstanceLaunchDone> {
     let instance_id = request.instance.to_string();
-    let prepared = engine.prepare_instance(request, on_progress).await?;
+    let mut prepared = engine.prepare_instance(request, on_progress).await?;
+
+    let hooked = plugins.before_launch(&prepared.record.id).await;
+    if let Some(vetoed) = hooked.vetoed {
+        tracing::info!(instance = %prepared.record.id, plugin = %vetoed.plugin, "launch vetoed by a plugin");
+        anyhow::bail!(
+            "plugin '{}' stopped the launch: {}",
+            vetoed.plugin,
+            vetoed.reason
+        );
+    }
+    let wrappers = hooked
+        .wrappers
+        .into_iter()
+        .map(|wrapper| Wrapper {
+            program: PathBuf::from(wrapper.path),
+            args: wrapper.args,
+        })
+        .collect();
+    prepared
+        .plan
+        .adjust(&prepared.record.profile.main_class, hooked.jvm, wrappers);
 
     let spec = ProcessSpec {
         id: session_id.to_string(),
@@ -159,6 +187,7 @@ async fn launch(
     };
     match processes.start_entry(EntryKind::Instance, spec).await {
         Ok(info) => {
+            plugins.instance_launched(&prepared.record.id, &info.id);
             if let Err(e) = engine.instances().mark_launched(&instance_id) {
                 tracing::warn!(instance = %instance_id, error = %e, "failed to stamp last-played");
             }
@@ -193,4 +222,6 @@ pub struct LaunchOrder {
     pub replace: Vec<String>,
     /// Client-supplied job id; empty asks for an allocated one.
     pub id: String,
+    /// Runs `before-launch` and hears the launch.
+    pub plugins: Arc<Plugins>,
 }

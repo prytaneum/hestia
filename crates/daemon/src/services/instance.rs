@@ -216,6 +216,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             offline: p.offline,
             replace,
             id: p.id,
+            plugins: ctx.runtime.plugins().clone(),
         });
         // Auto-update checks inside the launch itself; otherwise look now, off
         // the launch's path, so a found update is reported while it plays.
