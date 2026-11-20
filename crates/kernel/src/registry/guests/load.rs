@@ -130,7 +130,6 @@ impl Plugins {
             scoped: effective.permissions.iter().any(|granted| granted.entries),
             entries,
             loaded: Some(loaded),
-            #[cfg(feature = "probe")]
             inbox: Default::default(),
             offers: Default::default(),
         })

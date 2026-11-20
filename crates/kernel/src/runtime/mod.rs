@@ -180,7 +180,6 @@ impl Sandbox {
             )),
             ..shared
         };
-        #[cfg(feature = "probe")]
         let shared = Shared {
             events: Arc::new(wakeups::Wakeups::new(
                 limits.event_burst,
@@ -408,7 +407,6 @@ impl Sandbox {
         };
         let budget = match extension.budget() {
             Budget::Event => self.limits.event_timeout,
-            #[cfg(feature = "probe")]
             Budget::Hook => self.limits.hook_timeout,
         };
         self.run(loaded, budget, call, Entry::Extension(extension))
@@ -487,7 +485,6 @@ impl Sandbox {
 
     /// Spends one of the plugin's event deliveries, a budget apart from its
     /// wake-ups; otherwise says how long until one is refilled.
-    #[cfg(feature = "probe")]
     pub(crate) fn spend_event(&self, plugin: &str) -> Result<(), Duration> {
         self.shared.events.take(plugin)
     }

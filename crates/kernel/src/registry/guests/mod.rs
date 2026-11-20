@@ -43,7 +43,6 @@ pub(crate) struct Guest {
     pub scoped: bool,
     pub entries: Entries,
     pub loaded: Option<Loaded>,
-    #[cfg(feature = "probe")]
     pub inbox: super::events::Inbox,
     offers: Mutex<Offers>,
 }
@@ -88,7 +87,6 @@ impl Guest {
             scoped: false,
             entries: Entries::new(record.choice.entries),
             loaded: None,
-            #[cfg(feature = "probe")]
             inbox: Default::default(),
             offers: Mutex::default(),
         }

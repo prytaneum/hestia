@@ -34,7 +34,6 @@ pub(super) struct Shared {
     pub notices: Arc<Wakeups>,
     /// Developer mode, which every plugin log of the sandbox reads.
     pub developer: Arc<AtomicBool>,
-    #[cfg(feature = "probe")]
     pub events: Arc<Wakeups>,
 }
 
@@ -52,7 +51,6 @@ impl Shared {
             wakeups: Arc::default(),
             notices: Arc::default(),
             developer: Arc::default(),
-            #[cfg(feature = "probe")]
             events: Arc::default(),
         }
     }
