@@ -12,7 +12,7 @@ use proto::files::{
 use proto::Empty;
 
 use super::guards::{server_for, Intent};
-use crate::runtime::{Channels, HandlerContext};
+use crate::runtime::{Caller, Channels, HandlerContext};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerFilesList, _, _>(|p, ctx| async move {
@@ -81,9 +81,11 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
 fn tree(ctx: &HandlerContext, server: &str, intent: Intent) -> Result<FileTree, ErrorInfo> {
     let record = server_for(ctx, server, intent)?;
-    Ok(FileTree::new(
-        ctx.runtime.engine().servers().data_dir(&record),
-    ))
+    let root = ctx.runtime.engine().servers().data_dir(&record);
+    Ok(match &ctx.caller {
+        Caller::Client => FileTree::new(root),
+        Caller::Plugin(_) => FileTree::for_plugin(root),
+    })
 }
 
 fn require_some(paths: &[String]) -> Result<(), ErrorInfo> {

@@ -16,11 +16,25 @@ const EDITABLE_BYTES: u64 = 2 * 1024 * 1024;
 
 pub struct FileTree {
     root: PathBuf,
+    for_plugin: bool,
 }
 
 impl FileTree {
     pub fn new(root: PathBuf) -> Self {
-        FileTree { root }
+        FileTree {
+            root,
+            for_plugin: false,
+        }
+    }
+
+    /// A tree for a plugin: `server.properties`, which holds the RCON password, is out of reach
+    /// however a path spells it or whatever link leads to it, and archives unpack without their
+    /// links.
+    pub fn for_plugin(root: PathBuf) -> Self {
+        FileTree {
+            root,
+            for_plugin: true,
+        }
     }
 
     /// The entries of the directory at `path`, directories first.
@@ -210,7 +224,11 @@ impl FileTree {
         if target.exists() && !target.is_dir() {
             bail!(rejected(to, FileFault::NotADirectory));
         }
-        crate::extract::extract_archive(&source, &target).map_err(|e| ErrorInfo::Io {
+        let unpacked = match self.for_plugin {
+            true => crate::extract::extract_archive_unlinked(&source, &target),
+            false => crate::extract::extract_archive(&source, &target),
+        };
+        unpacked.map_err(|e| ErrorInfo::Io {
             operation: IoOp::Extract,
             detail: format!("{from}: {e:#}"),
         })?;
@@ -271,6 +289,15 @@ impl FileTree {
             .unwrap_or_else(|| root.clone());
         if !real.starts_with(&root) {
             tracing::warn!(path, "refused a path resolving outside the tree");
+            bail!(rejected(path, FileFault::OutsideEntry));
+        }
+        if self.for_plugin
+            && root
+                .join(crate::properties::PROPERTIES)
+                .canonicalize()
+                .is_ok_and(|secret| secret == real)
+        {
+            tracing::warn!(path, "refused a path resolving to server.properties");
             bail!(rejected(path, FileFault::OutsideEntry));
         }
         Ok(target)
@@ -393,6 +420,66 @@ mod tests {
             FileFault::OutsideEntry
         );
         assert!(!outside.join("planted").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_plugin_tree_never_reaches_the_withheld_file_through_a_link() {
+        let (_dir, own) = tree();
+        let plugin = FileTree::for_plugin(own.root.clone());
+        std::os::unix::fs::symlink("../server.properties", own.root.join("world/props")).unwrap();
+
+        assert_eq!(fault(plugin.read("world/props")), FileFault::OutsideEntry);
+        assert_eq!(
+            fault(plugin.write("world/props", "x")),
+            FileFault::OutsideEntry
+        );
+        assert_eq!(
+            fault(plugin.rename("world/props", "moved")),
+            FileFault::OutsideEntry
+        );
+        assert_eq!(own.read("world/props").unwrap(), "motd=hi\n");
+        plugin.write("world/notes.txt", "x").unwrap();
+        assert_eq!(own.read("server.properties").unwrap(), "motd=hi\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_plugin_tree_unpacks_an_archive_without_its_links() {
+        use tar::{EntryType, Header};
+
+        let (_dir, own) = tree();
+        let archive = std::fs::File::create(own.root.join("bundle.tar.gz")).unwrap();
+        let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(
+            archive,
+            flate2::Compression::default(),
+        ));
+        let mut header = Header::new_gnu();
+        header.set_size(2);
+        builder
+            .append_data(&mut header, "mods/a.txt", &b"hi"[..])
+            .unwrap();
+        for (kind, name, target) in [
+            (EntryType::Symlink, "mods/soft", "../../server.properties"),
+            (EntryType::Link, "mods/hard", "mods/a.txt"),
+        ] {
+            let mut header = Header::new_gnu();
+            header.set_entry_type(kind);
+            header.set_size(0);
+            builder.append_link(&mut header, name, target).unwrap();
+        }
+        builder.into_inner().unwrap().finish().unwrap();
+
+        let plugin = FileTree::for_plugin(own.root.clone());
+        plugin.extract("bundle.tar.gz", "plugin-out").unwrap();
+        assert_eq!(names(&plugin, "plugin-out/mods"), ["a.txt"]);
+
+        own.extract("bundle.tar.gz", "own-out").unwrap();
+        assert_eq!(
+            names(&own, "own-out/mods"),
+            ["a.txt", "hard", "soft"],
+            "the user's own extraction keeps what the archive holds"
+        );
     }
 
     #[test]

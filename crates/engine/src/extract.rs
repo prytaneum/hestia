@@ -10,6 +10,16 @@ use anyhow::{bail, Context, Result};
 
 /// Extract `archive` into `dest`.
 pub fn extract_archive(archive: &Path, dest: &Path) -> Result<()> {
+    unpack(archive, dest, true)
+}
+
+/// [`extract_archive`] for an archive nobody vouched for: a tar's symbolic and hard links are
+/// skipped, as one could point a later write anywhere under `dest`.
+pub fn extract_archive_unlinked(archive: &Path, dest: &Path) -> Result<()> {
+    unpack(archive, dest, false)
+}
+
+fn unpack(archive: &Path, dest: &Path, links: bool) -> Result<()> {
     std::fs::create_dir_all(dest)?;
     let name = archive
         .file_name()
@@ -19,13 +29,13 @@ pub fn extract_archive(archive: &Path, dest: &Path) -> Result<()> {
     if name.ends_with(".zip") {
         extract_zip(archive, dest)
     } else if name.ends_with(".tar.gz") || name.ends_with(".tgz") {
-        extract_tar_gz(archive, dest)
+        extract_tar_gz(archive, dest, links)
     } else {
         bail!("unsupported archive format: {name}");
     }
 }
 
-fn extract_tar_gz(archive: &Path, dest: &Path) -> Result<()> {
+fn extract_tar_gz(archive: &Path, dest: &Path, links: bool) -> Result<()> {
     let file = File::open(archive).with_context(|| format!("cannot open {}", archive.display()))?;
     let decoder = flate2::read::GzDecoder::new(file);
     let mut tar = tar::Archive::new(decoder);
@@ -34,6 +44,11 @@ fn extract_tar_gz(archive: &Path, dest: &Path) -> Result<()> {
 
     for entry in tar.entries().context("reading tar entries")? {
         let mut entry = entry?;
+        let kind = entry.header().entry_type();
+        if !links && (kind.is_symlink() || kind.is_hard_link()) {
+            tracing::warn!(entry = %entry.path()?.display(), "skipped a link in an archive");
+            continue;
+        }
         entry.unpack_in(dest).context("extracting tar entry")?;
     }
     Ok(())
