@@ -96,7 +96,11 @@ takes an https address, which the user sees before opening.
 ## Events and hooks
 
 An event or hook is an export interface that the plugin providing an API package defines and a plugin fills by exporting
-it. The kernel's own are the table above. Built-in packages that define more (a server stopped, a hook before a backup)
-are not shipped yet, so there are none to hear today. When they arrive, a plugin hears a topic by exporting its
-interface (which needs the topic's read permission), events about entries outside its entries scope are not delivered,
-and a hook runs briefly (2 s), in plugin-id order, and may veto.
+it. The kernel's own are the table above. The built-in packages define more: [`hestia:servers`](servers.md#events) and
+[`hestia:instances`](instances.md#events) tell a plugin when a server or a session starts and stops,
+[`hestia:content`](content.md) when content changed, and each has a hook that runs before the action
+([`before-server-start`](servers.md#before-server-start), [`before-launch`](instances.md#before-launch),
+[`before-content-install`](content.md#before-content-install)). A plugin hears an event by exporting its interface
+(which needs the event's read permission); `handle` answers `result<_, plugin-error>`, and events about entries outside
+its entries scope are not delivered. A hook has its own permission, runs briefly (2 s), in plugin-id order, and may
+veto.

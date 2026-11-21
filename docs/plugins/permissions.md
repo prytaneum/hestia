@@ -20,6 +20,9 @@ rustdoc in the SDK says which. Run `hestia plugin world` to see what your build 
 | `programs`                                       | `process:spawn`   | unrestricted | `programs`          |
 | `ipc`                                            | `ipc:connect`     | unrestricted | `endpoints`         |
 
+The permissions of the game packages are on their pages: [`hestia:game`](game.md), [`hestia:servers`](servers.md),
+[`hestia:instances`](instances.md) and [`hestia:content`](content.md).
+
 An *unrestricted* permission reaches native code or local services, and the prompt says so for that permission alone.
 Your own files are the WASI `/data` preopen, which needs nothing: it is the only directory the plugin sees (backed by
 `<data_home>/sandbox/<id>/`). The environment is empty, and TCP, UDP and name lookup are off; reaching outside goes
@@ -94,8 +97,9 @@ install. The prompt lists the settings and an update that adds one asks again. S
 | `-Dfile.encoding`             | `UTF-8`                                                            |
 | `-Dsun.stdout.encoding`       | `UTF-8`                                                            |
 
-The 64G cap is fixed because the kernel cannot read the host's memory; the launch hooks will check sizes against the
-host. `kernel::jvm::check` takes the granted names, a name and its value and returns the argument to pass (`-Xmx4G`,
+The 64G cap is fixed because the kernel cannot read the host's memory; where the engine composes the command it checks
+the heap against installed memory (and `-Xms` against `-Xmx`) and drops every hook's flags for that launch when it does
+not fit. A modpack's own `memory` and `jvm-args` go through the same allowlist. `kernel::jvm::check` takes the granted names, a name and its value and returns the argument to pass (`-Xmx4G`,
 `-XX:MaxGCPauseMillis=200`, `-Dfile.encoding=UTF-8`, `-XX:+ParallelRefProcEnabled`).
 
 ## Optional permissions
@@ -115,9 +119,9 @@ does not ask again; one that makes an optional permission required does.
 Permissions that act on servers or instances take an **entries scope** the user picks (all, or chosen entries,
 changeable with `hestia plugin entries`), never the manifest. No `hestia:kernel` permission takes it; `process:read` of
 `hestia:game` does, and lists only the processes of the entries in scope, and so do the `instances:*` permissions of
-`hestia:instances` and the `servers:*` permissions of `hestia:servers`. A launch hook (`instances:patch`,
-`servers:patch`) is asked only for the entries in scope. `hestia::permissions::entries()` reports what the user
-approved.
+`hestia:instances`, the `servers:*` permissions of `hestia:servers` and the entry-bound `content:*` ones of
+`hestia:content`. A hook (`instances:patch`, `servers:patch`, `content:guard`) is asked only about the entries in scope.
+`hestia::permissions::entries()` reports what the user approved.
 
 `servers:files-read` and `servers:files` take both: the user's entries scope and a `paths` scope in the manifest, the
 directories and files under a server's data directory the plugin may list, read or (with `servers:files`) change. A path
