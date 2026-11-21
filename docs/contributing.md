@@ -366,6 +366,31 @@ impl Builtin for Example {
   `INSTANCES_PLUGIN`). A raw process (`process.start`) cannot take an id in the `server-` or `instance-` namespace, in
   any letter case, so it cannot pose as an entry.
 
+## Carve a feature into a built-in
+
+`servers`, `instances` and `content` are the models: the code stays in its crates, and the descriptor is what makes it a
+plugin. To carve another out of the core:
+
+1. **The plugin.** Add its id to `proto::naming` (`SERVERS_PLUGIN`, ...) and a `Builtin` in
+   `crates/engine/src/builtin/<id>.rs`, listed in `builtins()` (the recipe above). `requires` only what it cannot work
+   without: `content` requires neither entry plugin, so it works on the entries of whichever is enabled.
+2. **Own every contract.** Each contract of the feature sets `OWNERS`. A channel both kinds of entry share is split by
+   kind into `server.<verb>` and `instance.<verb>` over one handler (`on.twins`), each owned by the feature plus the
+   kind's plugin (`&[CONTENT_PLUGIN, SERVERS_PLUGIN]`), so the router's gate refuses it while either is off with no
+   per-entry check in the handler. A channel that names no entry stays unsplit and unowned (the catalogue calls,
+   `process.*`). Add the prefix to `OWNERSHIP` in `every_channel_is_owned_by_the_plugins_that_serve_it`
+   (`crates/daemon/src/runtime/router.rs`), which fails any route with other owners.
+3. **Admit work of the daemon's own.** A scheduled task, an update check, an auto-update or a launch-time step never
+   passes the router, so it takes `Runtime::admitted::<C>()` or `Plugins::admit(C::OWNERS)` of the contract it matches
+   and skips when refused. A job started through `ctx.jobs()` already holds the handler's admission.
+4. **Disabled means not managed.** Never delete or hide data to disable; what is already installed keeps working (a
+   launch deploys the installed content), and only the feature's own calls answer `plugin_disabled`.
+5. **Front-ends.** The CLI needs nothing for a command of an owned domain (`ErrorInfo::hint` words the enable step);
+   verb-first shortcuts search only enabled kinds. The desktop lists what each navigation item, route and slot needs in
+   `frontend/src/features/plugins/owners.ts`, and the library shows a disabled kind as one row with an enable action.
+6. **Tests.** The ownership test above, and a table-driven e2e that a disabled plugin's channels answer
+   `plugin_disabled` and an enabled one's do not.
+
 ## Add a built-in's WIT package
 
 A package is what lets a WASM plugin call a built-in. It lives in the kernel crate at `crates/kernel/src/api/<package>/`
@@ -401,6 +426,28 @@ A package is what lets a WASM plugin call a built-in. It lives in the kernel cra
 
 Importing the package, or exporting one of its interfaces, is then a requirement on the built-in: an install is refused
 without it and it cannot be disabled while an enabled plugin needs it.
+
+## Add a platform package
+
+A platform package is for what several built-ins share and no one of them may own, so a plugin built on it depends on
+none of them (`hestia:game`: the flavor registry, Java, accounts and processes serve both servers and instances). The
+host provides it: no built-in, an import always satisfied, never disabled and never in a cascade. Follow the recipe
+above, with these differences (the model is `api/game/`):
+
+1. **The table lives in `crates/kernel/src/grant/<package>.rs`**, not in `api/<package>/`, because it must exist
+   without the `sandbox` feature. `grant::kernel_table()` merges it, so the CLI's author tooling and the daemon derive
+   the same grant. It is **not** listed in `api::tables()`, which holds the built-ins' packages; `Plugins::new` refuses
+   a built-in whose `provides` names it. Add the package to `registry::is_platform`.
+2. **The contracts it calls own no plugin.** Its adapter calls core channels (`entry.flavors`, `java.install`,
+   `process.list`), so no `OWNERS` gate can switch it off. Each still implements `EntryAccess`, and a function that
+   lists entries (`processes`) narrows its answer to the plugin's scope.
+3. **A provider export** (a plugin that fills an extension point) is a `Providers` method the engine implements
+   (`crates/engine/src/hosted/`), which registers it in its roster as `<plugin>.<id>`. The registry asks for the offer
+   when the plugin starts and calls `withdrawn` when it is disabled, replaced, removed or trapped out. Every file the
+   provider names is downloaded by the host under `Provider::policy()`, the plugin's own grant, and the host
+   validates what comes back (paths stay inside the entry, a Java archive carries a checksum) before it acts on it.
+4. **Wire it in** `api/mod.rs`: `mod`, `link()` and `check_exports()`, but not `tables()`; add the WIT to the snapshot
+   test as for any package.
 
 ## Add an extension point
 
