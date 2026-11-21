@@ -134,6 +134,7 @@ impl ContentJob {
                             kind,
                             item,
                             Path::new(&path),
+                            on_progress,
                         )
                         .await
                 }

@@ -16,6 +16,7 @@ pub(crate) mod updates;
 use std::path::Path;
 
 use anyhow::{bail, Result};
+use kernel::content::Candidate;
 use proto::content::{
     ContentAddSpec, ContentDone, ContentInspectResult, ContentKind, ContentMatch, InstalledContent,
     UntrackedFile,
@@ -29,6 +30,7 @@ use super::phase_progress;
 use crate::content::inspect::modpack_refusal;
 use crate::content::install;
 use crate::engine::{Engine, Repin};
+use crate::gate;
 use crate::minecraft::materialize::OnProgress;
 use crate::minecraft::Side;
 use crate::transfer::{self, archive::Reader};
@@ -114,20 +116,28 @@ impl Engine {
     }
 
     /// Update one local item from the file at `path`, keeping its enabled
-    /// state, world targeting and disables. A tracked item is refused.
+    /// state, world targeting and disables. A tracked item is refused, and the
+    /// job's gate is asked about the replacing file before anything is written.
     pub async fn update_entry_content_from_file(
         &self,
         entry: EntryRef<'_>,
         kind: ContentKind,
         item: &str,
         path: &Path,
+        on_progress: OnProgress<'_>,
     ) -> Result<ContentDone> {
         let ctx = self.content_ctx(entry)?;
         self.refuse_pack_file(path).await?;
+        let replacing = Candidate {
+            filename: file_name(path),
+            installed: true,
+            ..Candidate::default()
+        };
+        let warnings = gate::permit(on_progress, ctx.entry(), kind, vec![replacing]).await?;
         Ok(ContentDone {
             items: vec![update_from_file(&ctx, kind, item, path)?],
             failures: Vec::new(),
-            warnings: Vec::new(),
+            warnings,
         })
     }
 

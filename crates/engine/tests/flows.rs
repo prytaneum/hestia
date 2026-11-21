@@ -442,12 +442,39 @@ async fn a_new_build_updates_a_local_item_and_keeps_it_disabled() {
         .expect("disable");
 
     let newer = local_mod(drops.path(), "homemade-1.1.jar");
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    let guarded = Gate::new("homemade-1.1.jar");
+    let vetoed = engine
+        .update_entry_content_from_file(
+            EntryRef::Instance(&id),
+            ContentKind::Mod,
+            "homemade-1.0.jar",
+            std::path::Path::new(&newer),
+            &job(&cancel, &report).with_gate(&guarded),
+        )
+        .await
+        .expect_err("the replacing file is guarded");
+    assert!(matches!(
+        engine::error_info(vetoed),
+        ErrorInfo::HookVetoed { plugin, .. } if plugin == "guard"
+    ));
+    assert!(
+        guarded.asked()[0].1.iter().all(|c| c.installed),
+        "the file replaces an installed item"
+    );
+    assert!(
+        entry_dir.join("mods").join("homemade-1.0.jar").is_file()
+            && !entry_dir.join("mods").join("homemade-1.1.jar").exists(),
+        "a veto writes nothing"
+    );
+
     engine
         .update_entry_content_from_file(
             EntryRef::Instance(&id),
             ContentKind::Mod,
             "homemade-1.0.jar",
             std::path::Path::new(&newer),
+            &job(&cancel, &report),
         )
         .await
         .expect("update from the file");
@@ -477,6 +504,7 @@ async fn a_build_under_the_same_name_is_what_the_game_then_loads() {
     let (engine, id) = with_local_mod(home.path(), drops.path(), "homemade.jar").await;
     let rebuilt = tempfile::tempdir().expect("temp rebuild");
     let newer = built_mod(rebuilt.path(), "homemade.jar", "rebuilt");
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
 
     engine
         .update_entry_content_from_file(
@@ -484,6 +512,7 @@ async fn a_build_under_the_same_name_is_what_the_game_then_loads() {
             ContentKind::Mod,
             "homemade.jar",
             std::path::Path::new(&newer),
+            &job(&cancel, &report),
         )
         .await
         .expect("update from the file");
@@ -507,6 +536,7 @@ async fn a_tracked_item_is_not_updated_from_a_file() {
     let drops = tempfile::tempdir().expect("temp drops");
     let (engine, id, _files) = updatable(home.path(), "").await;
     let build = local_mod(drops.path(), "sodium-fork.jar");
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
 
     let refused = engine
         .update_entry_content_from_file(
@@ -514,6 +544,7 @@ async fn a_tracked_item_is_not_updated_from_a_file() {
             ContentKind::Mod,
             "sodium",
             std::path::Path::new(&build),
+            &job(&cancel, &report),
         )
         .await
         .expect_err("a tracked item keeps its source");
