@@ -9,15 +9,17 @@ use proto::content::{
     VersionQuery, LOCAL_SOURCE,
 };
 use proto::minecraft::ProvisionPhase;
+use proto::warning::WarningInfo;
 
 use super::super::batch::gather_ordered;
-use super::add::{failure, file_name, import_file, release_of};
+use super::add::{failure, file_name, import_file, moved_candidate, release_of};
 use super::entry::EntryContent;
 use super::phase_progress;
 use crate::content::pool::Pool;
 use crate::content::{install, record, Identified, LocalFile};
 use crate::edition;
 use crate::engine::{Engine, Repin};
+use crate::gate;
 use crate::minecraft::materialize::OnProgress;
 
 impl Engine {
@@ -50,18 +52,21 @@ impl Engine {
 
         on_progress.report(&phase_progress(ProvisionPhase::Resolving));
         let held = !pin.is_empty();
-        let (planned, failures) = match held {
-            false => self.newer_versions(ctx, platform).await,
-            true => {
-                let resolved = self.resolve_versions(ctx, platform, pin).await;
-                let (planned, failures, unmoved) = split_resolved(resolved);
-                hold_items(ctx, &unmoved, true)?;
-                (planned, failures)
+        let (planned, failures, unmoved) = match held {
+            false => {
+                let (planned, failures) = self.newer_versions(ctx, platform).await;
+                (planned, failures, Vec::new())
             }
+            true => split_resolved(self.resolve_versions(ctx, platform, pin).await),
         };
         on_progress.check()?;
-        self.install_updates(ctx, planned, failures, held, on_progress)
-            .await
+        let warnings = permit_moves(ctx, &planned, on_progress).await?;
+        hold_items(ctx, &unmoved, true)?;
+        let mut done = self
+            .install_updates(ctx, planned, failures, held, on_progress)
+            .await?;
+        done.warnings.extend(warnings);
+        Ok(done)
     }
 
     /// Download each planned release and put it where its item stood, under
@@ -275,6 +280,18 @@ impl Engine {
             .target_version(ctx, kind, source, &known.project.id, "", pin)
             .await
             .with_context(|| format!("cannot move '{}' to {source}", item.title))?;
+        let warnings = permit_moves(
+            ctx,
+            &[(
+                InstalledContent {
+                    project_id: known.project.id.clone(),
+                    ..item.clone()
+                },
+                version.clone(),
+            )],
+            on_progress,
+        )
+        .await?;
         let release = self
             .fetch_release(ctx, item.kind, &known.project.title, &version, on_progress)
             .await?;
@@ -296,12 +313,36 @@ impl Engine {
         Ok(ContentDone {
             items: vec![moved],
             failures: Vec::new(),
-            warnings: Vec::new(),
+            warnings,
         })
     }
 }
 
 type Planned = Vec<(InstalledContent, ContentVersion)>;
+
+/// The hook is asked once per kind, since a request names one.
+pub(super) async fn permit_moves(
+    ctx: &EntryContent,
+    planned: &[(InstalledContent, ContentVersion)],
+    job: OnProgress<'_>,
+) -> Result<Vec<WarningInfo>> {
+    let mut kinds = Vec::new();
+    for (item, _) in planned {
+        if !kinds.contains(&item.kind) {
+            kinds.push(item.kind);
+        }
+    }
+    let mut warnings = Vec::new();
+    for kind in kinds {
+        let moving = planned
+            .iter()
+            .filter(|(item, _)| item.kind == kind)
+            .map(|(item, version)| moved_candidate(item, version))
+            .collect();
+        warnings.extend(gate::permit(job, ctx.entry(), kind, moving).await?);
+    }
+    Ok(warnings)
+}
 
 /// Exact resolutions sorted into what moves, what failed, and what already
 /// sits at the version asked for.

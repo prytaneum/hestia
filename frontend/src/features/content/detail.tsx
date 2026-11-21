@@ -83,6 +83,7 @@ export function ProjectDetailPage({
         parentSearch={{ source: p.source }}
         icon={contentIcon(p.kind)}
         iconUrl={p.iconUrl || undefined}
+        iconSource={p.source}
         name={p.title}
         badges={
           <>
@@ -123,7 +124,9 @@ export function ProjectDetailPage({
 
         <TabsContent value="description" className="p-5">
           <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
-            <Markdown className="max-w-2xl">{p.body || p.description}</Markdown>
+            <Markdown className="max-w-2xl" source={p.source}>
+              {p.body || p.description}
+            </Markdown>
 
             <aside className="space-y-4">
               <div className="divide-y divide-border border border-border p-3">

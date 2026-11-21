@@ -18,6 +18,7 @@ mod engine;
 mod error;
 mod extract;
 mod files;
+mod gate;
 mod hold;
 pub mod host;
 mod hosted;
@@ -59,6 +60,7 @@ pub use engine::{
 };
 pub use error::error_info;
 pub use files::FileTree;
+pub use gate::InstallGate;
 pub use instances::{InstanceRecord, Instances};
 pub use java::{Adoptium, Java, JavaInstallOutcome, JavaPackage, JavaProvider, JavaTarget};
 pub use jvm::JavaSettings;

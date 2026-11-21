@@ -33,8 +33,8 @@ pub use builtin::{Builtin, Descriptor};
 #[cfg(feature = "sandbox")]
 pub use error::{PackageError, PluginError};
 pub use grant::{
-    check_versions, denials, derive, derive_everywhere, jvm, widens, Denials, Gate, GrantError,
-    Permission, Stability, Table, KERNEL_PACKAGE,
+    check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, widens, Denials, Gate,
+    GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
 };
 #[cfg(feature = "sandbox")]
 pub use install::sandbox_root;

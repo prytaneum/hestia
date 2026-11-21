@@ -615,6 +615,66 @@ async fn a_pack_no_source_published_updates_from_a_newer_file() {
     assert_eq!(mods, ["kept.jar", "new.jar"]);
 }
 
+async fn update_gated(
+    engine: &engine::Engine,
+    entry: EntryRef<'_>,
+    path: String,
+    gate: &Gate,
+) -> anyhow::Result<engine::ModpackOutcome> {
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    let to = ModpackMove {
+        path,
+        ..ModpackMove::default()
+    };
+    engine
+        .update_entry_modpack(entry, &to, &job(&cancel, &report).with_gate(gate))
+        .await
+}
+
+#[tokio::test]
+async fn a_pack_update_is_put_to_the_gate_with_its_files_before_the_entry_changes() {
+    let (home, drops) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let files = fixture::Files::serve().await;
+    let engine = engine_with(home.path(), fixture::Source::default()).await;
+    let pack = |file: &str, version: &str, mods: &[&str]| {
+        pack_file(drops.path(), file, ("Cozy", version), &files, mods, &[])
+    };
+    let outcome = install(&engine, pack("v1.zip", "1.0.0", &["old.jar"]))
+        .await
+        .expect("the pack installs");
+    let entry = EntryRef::Instance(&outcome.entry);
+    let gate = Gate::new("new.jar");
+    let v2 = pack("v2.zip", "2.0.0", &["old.jar", "new.jar"]);
+    let Err(refused) = update_gated(&engine, entry, v2, &gate).await else {
+        panic!("a file of the pack is guarded");
+    };
+    assert!(matches!(
+        engine::error_info(refused),
+        ErrorInfo::HookVetoed { .. }
+    ));
+    let asked = gate.asked();
+    assert_eq!(asked[0].0, ContentKind::Modpack);
+    assert_eq!(asked[0].1[0].filename, "Cozy", "the pack comes first");
+    let names: Vec<&str> = asked[0].1[1..]
+        .iter()
+        .map(|c| c.filename.as_str())
+        .collect();
+    assert_eq!(names, ["old.jar", "new.jar"]);
+    assert_eq!(
+        engine.entry_modpack(entry).unwrap().unwrap().version_number,
+        "1.0.0"
+    );
+
+    let gate = Gate::new("");
+    let updated = update_gated(&engine, entry, pack("v3.zip", "3.0.0", &["old.jar"]), &gate)
+        .await
+        .expect("nothing guarded");
+    assert!(matches!(
+        updated.warnings.as_slice(),
+        [WarningInfo::ContentInstallWarned { .. }]
+    ));
+}
+
 #[tokio::test]
 async fn a_disabled_file_in_an_override_tree_is_a_disabled_pool_item_that_can_be_enabled() {
     let (home, drops) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());

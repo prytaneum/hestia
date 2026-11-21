@@ -56,6 +56,7 @@ export function ContentCard({
         <ListingCard
           icon={Icon}
           image={project.iconUrl}
+          source={project.source}
           title={project.title}
           author={project.author}
           badges={

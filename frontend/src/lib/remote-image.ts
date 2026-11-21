@@ -7,13 +7,25 @@ const SCHEME = 'hestia-image';
  * webview never contacts the host; anything that is not an `https` URL (a data
  * URI, a local asset, a relative path) is returned unchanged.
  *
+ * `source` is the content source that listed the image. The daemon fetches an
+ * image from a plugin's source only from the hosts that plugin was granted, so
+ * every image a content project or item names must pass it; skins, avatars and
+ * the launcher's own images pass none.
+ *
  * `convertFileSrc` picks the scheme's form per platform:
  * `hestia-image://localhost/…`, or `http://hestia-image.localhost/…` on
  * WebView2.
  */
-export function remoteImage(src: string): string;
-export function remoteImage(src: string | undefined): string | undefined;
-export function remoteImage(src: string | undefined): string | undefined {
+export function remoteImage(src: string, source?: string): string;
+export function remoteImage(
+  src: string | undefined,
+  source?: string,
+): string | undefined;
+export function remoteImage(
+  src: string | undefined,
+  source?: string,
+): string | undefined {
   if (!src?.toLowerCase().startsWith('https://')) return src;
-  return `${convertFileSrc('fetch', SCHEME)}?u=${encodeURIComponent(src)}`;
+  const origin = source ? `&s=${encodeURIComponent(source)}` : '';
+  return `${convertFileSrc('fetch', SCHEME)}?u=${encodeURIComponent(src)}${origin}`;
 }

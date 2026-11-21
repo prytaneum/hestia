@@ -4,8 +4,11 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
+use kernel::content::Candidate;
+use kernel::vetting::Policy;
 use proto::content::{
     ContentAddItem, ContentAddSpec, ContentDone, ContentFailure, ContentKind, ContentProject,
     ContentVersion, DependencyKind, InstalledContent, LOCAL_SOURCE,
@@ -21,6 +24,7 @@ use super::phase_progress;
 use crate::content::pool::Pool;
 use crate::content::{bedrock, inspect, install, record, Identified, LocalFile};
 use crate::engine::Engine;
+use crate::gate;
 use crate::minecraft::materialize::{self, OnProgress};
 
 /// One platform selector of a batch, resolved from its item: where it came
@@ -41,6 +45,37 @@ struct Node {
     project: ContentProject,
 }
 
+enum Import<'a> {
+    Packs(&'a ContentAddItem),
+    File {
+        item: &'a ContentAddItem,
+        filename: String,
+        known: Option<&'a Identified>,
+        matches: &'a [Identified],
+    },
+}
+
+pub(super) fn new_candidate(project: &str, version: &ContentVersion) -> Candidate {
+    Candidate {
+        source: version.source.clone(),
+        project: project.to_owned(),
+        version: version.id.clone(),
+        filename: install::primary_file(version)
+            .map(|file| file.artifact.filename.clone())
+            .unwrap_or_default(),
+        ..Candidate::default()
+    }
+}
+
+pub(super) fn moved_candidate(item: &InstalledContent, version: &ContentVersion) -> Candidate {
+    Candidate {
+        project: item.project_id.clone(),
+        filename: item.filename.clone(),
+        installed: true,
+        ..new_candidate(&item.project_id, version)
+    }
+}
+
 impl Engine {
     pub(super) async fn add_content(
         &self,
@@ -57,10 +92,9 @@ impl Engine {
         let worlds = datapack_worlds(ctx, spec)?;
 
         let mut failures = Vec::new();
-        let mut warnings = Vec::new();
         let mut roots = Vec::new();
         let mut files = Vec::new();
-        let mut items = Vec::new();
+        let mut direct = Vec::new();
         for item in &spec.items {
             let picked = [&item.project, &item.url, &item.path]
                 .iter()
@@ -85,17 +119,7 @@ impl Engine {
                         project: parsed.project,
                     }),
                     None => match bedrock::url_filename(&item.url) {
-                        Some(filename) => {
-                            match self
-                                .add_downloaded_packs(ctx, &item.url, &filename, on_progress)
-                                .await
-                            {
-                                Ok(mut packs) => items.append(&mut packs),
-                                Err(e) => {
-                                    failures.push(failure(&item.url, "", crate::error_info(e)))
-                                }
-                            }
-                        }
+                        Some(filename) => direct.push((item.url.as_str(), filename)),
                         None => failures.push(failure(
                             &item.url,
                             "",
@@ -137,13 +161,11 @@ impl Engine {
             on_progress.report(&phase_progress(ProvisionPhase::Resolving));
         }
         let identified = self.content.identify(&hashed).await;
+        let mut imports = Vec::new();
         for (item, file) in files.into_iter().zip(&local) {
             let path = Path::new(&item.path);
             if bedrock::is_pack_file(path) {
-                match self.add_bedrock_packs(ctx, path, &file_name(path)) {
-                    Ok(mut packs) => items.append(&mut packs),
-                    Err(e) => failures.push(failure(&item.path, "", crate::error_info(e))),
-                }
+                imports.push(Import::Packs(item));
                 continue;
             }
             let matches = file
@@ -167,18 +189,79 @@ impl Engine {
                 failures.push(failure(&item.path, "", crate::error_info(refused)));
                 continue;
             }
-            let filename = local_filename(item, known);
-            match add_file_content(ctx, spec.kind, item, &filename, &worlds, known, matches) {
-                Ok(installed) => items.push(installed),
-                Err(e) => failures.push(failure(&item.path, "", crate::error_info(e))),
+            imports.push(Import::File {
+                item,
+                filename: local_filename(item, known),
+                known,
+                matches,
+            });
+        }
+        let (planned, mut unresolved) = self
+            .plan_platform_content(ctx, spec.kind, roots, on_progress)
+            .await;
+        failures.append(&mut unresolved);
+
+        let candidates = direct
+            .iter()
+            .map(|(url, filename)| Candidate {
+                url: (*url).to_owned(),
+                filename: filename.clone(),
+                ..Candidate::default()
+            })
+            .chain(imports.iter().map(|import| Candidate {
+                filename: match import {
+                    Import::Packs(item) => file_name(Path::new(&item.path)),
+                    Import::File { filename, .. } => filename.clone(),
+                },
+                ..Candidate::default()
+            }))
+            .chain(
+                planned
+                    .iter()
+                    .map(|(node, version)| new_candidate(&node.project.id, version)),
+            )
+            .collect();
+        let warnings = gate::permit(on_progress, ctx.entry(), spec.kind, candidates).await?;
+
+        let policy = on_progress.gate().and_then(|gate| gate.direct_policy());
+        let mut items = Vec::new();
+        for (url, filename) in direct {
+            match self
+                .add_downloaded_packs(ctx, url, &filename, policy.clone(), on_progress)
+                .await
+            {
+                Ok(mut packs) => items.append(&mut packs),
+                Err(e) => failures.push(failure(url, "", crate::error_info(e))),
+            }
+        }
+        for import in imports {
+            match import {
+                Import::Packs(item) => {
+                    let path = Path::new(&item.path);
+                    match self.add_bedrock_packs(ctx, path, &file_name(path)) {
+                        Ok(mut packs) => items.append(&mut packs),
+                        Err(e) => failures.push(failure(&item.path, "", crate::error_info(e))),
+                    }
+                }
+                Import::File {
+                    item,
+                    filename,
+                    known,
+                    matches,
+                } => {
+                    match add_file_content(ctx, spec.kind, item, &filename, &worlds, known, matches)
+                    {
+                        Ok(installed) => items.push(installed),
+                        Err(e) => failures.push(failure(&item.path, "", crate::error_info(e))),
+                    }
+                }
             }
         }
         let mut platform = self
-            .add_platform_content(ctx, spec.kind, roots, &worlds, on_progress)
+            .fetch_platform_content(ctx, spec.kind, planned, &worlds, on_progress)
             .await;
         items.append(&mut platform.items);
         failures.append(&mut platform.failures);
-        warnings.append(&mut platform.warnings);
 
         let mut pool = Pool::open(&ctx.entry_dir, &ctx.data_dir, ctx.worlds());
         let mut recorded = Vec::new();
@@ -258,6 +341,7 @@ impl Engine {
         ctx: &EntryContent,
         url: &str,
         filename: &str,
+        policy: Option<Arc<Policy>>,
         on_progress: OnProgress<'_>,
     ) -> Result<Vec<InstalledContent>> {
         let staged = self
@@ -272,7 +356,7 @@ impl Engine {
             target: staged.clone(),
             label: filename.to_string(),
             source: String::new(),
-            policy: crate::net::hosts::typed(),
+            policy: policy.unwrap_or_else(crate::net::hosts::typed),
         };
         let packs = match self
             .download(&download, ProvisionPhase::Content, on_progress)
@@ -287,23 +371,19 @@ impl Engine {
         packs
     }
 
-    /// Resolve every platform root (and, for mods, required dependencies —
-    /// breadth-first under one visited set, so a dependency shared across the
-    /// batch installs once) and download each pick into the managed directory.
-    /// A node that fails records a per-item failure and the batch continues.
-    async fn add_platform_content(
+    /// Resolves every root and its required dependencies breadth-first under one visited set, so
+    /// a dependency shared across the batch installs once. It writes nothing: the install gate
+    /// is asked about this result before any file is.
+    async fn plan_platform_content(
         &self,
         ctx: &EntryContent,
         kind: ContentKind,
         roots: Vec<PlatformRoot>,
-        worlds: &[String],
         on_progress: OnProgress<'_>,
-    ) -> ContentDone {
-        let mut items = Vec::new();
+    ) -> (Vec<(Node, ContentVersion)>, Vec<ContentFailure>) {
         let mut failures = Vec::new();
-        let warnings = Vec::new();
         if roots.is_empty() {
-            return ContentDone::default();
+            return (Vec::new(), failures);
         }
         on_progress.report(&phase_progress(ProvisionPhase::Resolving));
 
@@ -431,7 +511,19 @@ impl Engine {
 
             planned.push((node, version));
         }
+        (planned, failures)
+    }
 
+    async fn fetch_platform_content(
+        &self,
+        ctx: &EntryContent,
+        kind: ContentKind,
+        planned: Vec<(Node, ContentVersion)>,
+        worlds: &[String],
+        on_progress: OnProgress<'_>,
+    ) -> ContentDone {
+        let mut items = Vec::new();
+        let mut failures = Vec::new();
         let mut downloads = Vec::new();
         for (node, version) in planned {
             match self.plan_release(ctx, kind, &node.project.title, &version) {
@@ -469,7 +561,7 @@ impl Engine {
         ContentDone {
             items,
             failures,
-            warnings,
+            warnings: Vec::new(),
         }
     }
 

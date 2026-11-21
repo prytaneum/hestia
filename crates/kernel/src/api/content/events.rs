@@ -11,7 +11,7 @@ use crate::runtime::extension::{Budget, Extension, Outcome};
 use crate::runtime::State;
 use crate::Plugins;
 
-pub const ON_CONTENT_CHANGED: &str = "hestia:content/on-content-changed@0.1.0";
+pub(crate) const ON_CONTENT_CHANGED: &str = "hestia:content/on-content-changed@0.1.0";
 
 struct ContentChanged {
     kind: EntryKind,

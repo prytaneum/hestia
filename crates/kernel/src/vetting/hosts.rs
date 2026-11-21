@@ -55,6 +55,15 @@ impl Hosts {
         })
     }
 
+    /// Reaches nothing.
+    pub fn none() -> Self {
+        Hosts {
+            connect: Allowed::Only(Vec::new()),
+            unhashed: Allowed::Only(Vec::new()),
+            loopback: None,
+        }
+    }
+
     /// A body must still carry a checksum.
     pub fn open() -> Self {
         Hosts {

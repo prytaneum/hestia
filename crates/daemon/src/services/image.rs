@@ -12,7 +12,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         }
         ctx.runtime
             .engine()
-            .fetch_image(&p.url)
+            .fetch_image(&p.url, &p.source)
             .await
             .map_err(crate::runtime::engine_error)
     });

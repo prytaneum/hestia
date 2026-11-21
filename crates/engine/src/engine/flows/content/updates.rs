@@ -18,6 +18,7 @@ use proto::warning::WarningInfo;
 use super::super::batch::gather_ordered;
 use super::add::failure;
 use super::entry::{EntryContent, EntryRef};
+use super::manage::permit_moves;
 use super::phase_progress;
 use crate::content::provider::{InstalledFile, LatestQuery};
 use crate::content::updates::{Latest, UpdateKey};
@@ -187,9 +188,13 @@ impl Engine {
         if planned.is_empty() && failures.is_empty() {
             return Ok(ContentDone::default());
         }
+        let warnings = permit_moves(&ctx, &planned, on_progress).await?;
         tracing::info!(entry = %ctx.name, updates = planned.len(), "auto-updating content");
-        self.install_updates(&ctx, planned, failures, false, on_progress)
-            .await
+        let mut done = self
+            .install_updates(&ctx, planned, failures, false, on_progress)
+            .await?;
+        done.warnings.extend(warnings);
+        Ok(done)
     }
 
     /// Auto-update an instance as it launches. Items that could not move ride

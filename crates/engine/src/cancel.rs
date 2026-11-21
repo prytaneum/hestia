@@ -17,6 +17,8 @@ use std::sync::Arc;
 
 use proto::minecraft::ProvisionProgress;
 
+use crate::gate::InstallGate;
+
 /// The error a cancelled operation returns. Distinguished from a failure by
 /// [`is_cancelled`], so a caller can publish "cancelled" rather than "error".
 #[derive(Debug, thiserror::Error)]
@@ -62,15 +64,33 @@ impl Cancel {
 
 /// What a long-running engine operation reports through and is cancelled by.
 /// One parameter, because a step that reports progress is exactly a step that
-/// can be stopped between.
+/// can be stopped between. A content job also carries the [`InstallGate`] its
+/// install must pass, for the same reason: it travels to the same steps.
 pub struct Job<'a> {
     report: &'a (dyn Fn(&ProvisionProgress) + Send + Sync),
     cancel: &'a Cancel,
+    gate: Option<&'a dyn InstallGate>,
 }
 
 impl<'a> Job<'a> {
     pub fn new(report: &'a (dyn Fn(&ProvisionProgress) + Send + Sync), cancel: &'a Cancel) -> Self {
-        Job { report, cancel }
+        Job {
+            report,
+            cancel,
+            gate: None,
+        }
+    }
+
+    /// The job's installs must pass `gate`, whoever asked for them.
+    pub fn with_gate(self, gate: &'a dyn InstallGate) -> Self {
+        Job {
+            gate: Some(gate),
+            ..self
+        }
+    }
+
+    pub(crate) fn gate(&self) -> Option<&'a dyn InstallGate> {
+        self.gate
     }
 
     pub fn report(&self, progress: &ProvisionProgress) {

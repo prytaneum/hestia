@@ -174,6 +174,177 @@ async fn a_batch_installs_its_roots_and_their_required_dependencies_once() {
     assert_eq!(installed.len(), 3, "two roots plus the shared dependency");
 }
 
+struct Gate {
+    asked: std::sync::Mutex<Vec<(ContentKind, Vec<kernel::content::Candidate>)>>,
+    veto: &'static str,
+    direct: Option<std::sync::Arc<kernel::vetting::Policy>>,
+}
+
+impl Gate {
+    fn new(veto: &'static str) -> Self {
+        Gate {
+            asked: Default::default(),
+            veto,
+            direct: None,
+        }
+    }
+
+    fn asked(&self) -> Vec<(ContentKind, Vec<kernel::content::Candidate>)> {
+        self.asked.lock().unwrap().clone()
+    }
+}
+
+#[async_trait::async_trait]
+impl engine::InstallGate for Gate {
+    async fn permit(
+        &self,
+        check: kernel::content::InstallCheck,
+    ) -> Result<Vec<proto::warning::WarningInfo>, ErrorInfo> {
+        self.asked
+            .lock()
+            .unwrap()
+            .push((check.kind, check.items.clone()));
+        match check.items.iter().find(|item| {
+            !self.veto.is_empty() && (item.project == self.veto || item.filename == self.veto)
+        }) {
+            Some(_) => Err(ErrorInfo::HookVetoed {
+                plugin: "guard".into(),
+                hook: "before-content-install".into(),
+                reason: "no".into(),
+            }),
+            None => Ok(vec![proto::warning::WarningInfo::ContentInstallWarned {
+                plugin: "guard".into(),
+                detail: "careful".into(),
+            }]),
+        }
+    }
+
+    fn direct_policy(&self) -> Option<std::sync::Arc<kernel::vetting::Policy>> {
+        self.direct.clone()
+    }
+}
+
+#[tokio::test]
+async fn a_gate_is_asked_about_the_resolved_set_before_anything_is_written() {
+    let home = tempfile::tempdir().expect("temp home");
+    let files = fixture::Files::serve().await;
+    let source = fixture::Source {
+        projects: vec![
+            fixture::project("sodium", ContentKind::Mod),
+            fixture::project("evil-lib", ContentKind::Mod),
+        ],
+        versions: vec![
+            fixture::version("sodium", &files, "1.21", &["evil-lib"]),
+            fixture::version("evil-lib", &files, "1.21", &[]),
+        ],
+        ..Default::default()
+    };
+    let (engine, id) = instance(home.path(), source).await;
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    let installed = || {
+        engine
+            .entry_content(EntryRef::Instance(&id), ContentKind::Mod)
+            .expect("list")
+            .0
+    };
+
+    let gate = Gate::new("evil-lib");
+    let vetoed = engine
+        .add_entry_content(
+            EntryRef::Instance(&id),
+            &add(&["sodium"]),
+            &job(&cancel, &report).with_gate(&gate),
+        )
+        .await
+        .expect_err("the dependency is guarded");
+    assert!(matches!(
+        engine::error_info(vetoed),
+        ErrorInfo::HookVetoed { plugin, .. } if plugin == "guard"
+    ));
+    let asked = gate.asked();
+    let mut projects: Vec<_> = asked[0].1.iter().map(|c| c.project.as_str()).collect();
+    projects.sort();
+    assert_eq!(
+        projects,
+        ["evil-lib", "sodium"],
+        "the dependency is shown too"
+    );
+    assert!(asked[0].1.iter().all(|c| !c.installed));
+    assert!(installed().is_empty(), "a veto writes nothing");
+
+    let gate = Gate::new("");
+    let done = engine
+        .add_entry_content(
+            EntryRef::Instance(&id),
+            &add(&["sodium"]),
+            &job(&cancel, &report).with_gate(&gate),
+        )
+        .await
+        .expect("the install goes ahead");
+    assert_eq!(done.items.len(), 2);
+    assert!(matches!(
+        done.warnings.as_slice(),
+        [proto::warning::WarningInfo::ContentInstallWarned { detail, .. }] if detail == "careful"
+    ));
+
+    let gate = Gate::new("sodium");
+    let refused = engine
+        .set_entry_content_version(
+            EntryRef::Instance(&id),
+            ContentKind::Mod,
+            engine::Repin {
+                item: "sodium",
+                version: "sodium-1",
+                source: "",
+            },
+            &job(&cancel, &report).with_gate(&gate),
+        )
+        .await;
+    assert!(
+        refused.is_ok(),
+        "an item already at the version has nothing to move, so nothing to ask"
+    );
+    assert!(gate.asked().is_empty());
+}
+
+#[tokio::test]
+async fn a_direct_download_for_a_plugin_stays_inside_the_hosts_it_was_granted() {
+    let home = tempfile::tempdir().expect("temp home");
+    let (engine, id) = instance(home.path(), fixture::Source::default()).await;
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    let mut gate = Gate::new("");
+    gate.direct = Some(std::sync::Arc::new(kernel::vetting::Policy::new(
+        kernel::vetting::Hosts::new(&["granted.example.test"], &["granted.example.test"]).unwrap(),
+    )));
+    let spec = ContentAddSpec {
+        kind: ContentKind::ResourcePack,
+        items: vec![ContentAddItem {
+            url: "https://elsewhere.example.test/pack.mcpack".into(),
+            ..ContentAddItem::default()
+        }],
+        ..ContentAddSpec::default()
+    };
+
+    let done = engine
+        .add_entry_content(
+            EntryRef::Instance(&id),
+            &spec,
+            &job(&cancel, &report).with_gate(&gate),
+        )
+        .await
+        .expect("the batch runs");
+
+    assert!(done.items.is_empty());
+    let [failure] = done.failures.as_slice() else {
+        panic!("the one download fails: {:?}", done.failures);
+    };
+    assert!(
+        failure.error.to_string().contains("elsewhere.example.test"),
+        "{}",
+        failure.error
+    );
+}
+
 #[tokio::test]
 async fn content_from_a_source_that_is_gone_still_lists_with_its_source_missing() {
     let home = tempfile::tempdir().expect("temp home");

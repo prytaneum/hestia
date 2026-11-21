@@ -16,6 +16,7 @@ import { m } from '@/paraglide/messages.js';
 export function ListingCard({
   icon,
   image,
+  source,
   title,
   author,
   badges,
@@ -26,6 +27,8 @@ export function ListingCard({
 }: {
   icon: Icon;
   image?: string;
+  /** The content source that listed `image`. */
+  source?: string;
   title: string;
   author?: string;
   badges?: ReactNode;
@@ -39,6 +42,7 @@ export function ListingCard({
       <div className="flex min-h-0 flex-1 gap-3 px-3">
         <Thumbnail
           src={image}
+          source={source}
           icon={icon}
           size="2xl"
           className="aspect-square size-auto self-stretch"

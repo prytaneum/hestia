@@ -43,6 +43,7 @@ fn register_install(on: &mut Channels<'_>) {
             },
             p.id,
             claim,
+            ctx.caller.chain(),
         );
         Ok(JobStarted { id })
     });
@@ -70,6 +71,7 @@ fn register_install(on: &mut Channels<'_>) {
             },
             p.id,
             claim,
+            ctx.caller.chain(),
         );
         Ok(JobStarted { id })
     });
@@ -113,10 +115,13 @@ fn register_entry(on: &mut Channels<'_>) {
 
     on.twins::<ServerModpackRemove, InstanceModpackRemove, _, _>(|p, ctx| async move {
         let (entry, _claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Modpack))?;
-        ctx.runtime
+        let removed = ctx
+            .runtime
             .engine()
             .remove_entry_modpack(entry.entry_ref(), p.keep_content)
-            .map_err(crate::runtime::engine_error)
+            .map_err(crate::runtime::engine_error)?;
+        ctx.runtime.plugins().content_changed(entry.kind, &entry.id);
+        Ok(removed)
     });
 }
 
@@ -125,9 +130,12 @@ where
     C: Job<Progress = ProvisionProgress, Done = ModpackDone>,
 {
     let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Modpack))?;
-    let id =
-        ctx.jobs()
-            .start_modpack::<C>(ModpackJob::Update { entry, to: p.to }, p.id, Some(claim));
+    let id = ctx.jobs().start_modpack::<C>(
+        ModpackJob::Update { entry, to: p.to },
+        p.id,
+        Some(claim),
+        ctx.caller.chain(),
+    );
     Ok(JobStarted { id })
 }
 

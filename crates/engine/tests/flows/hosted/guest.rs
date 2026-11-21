@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 use kernel::{Limits, Plugins, Sandbox, Services};
 use proto::plugin::{Choice, PluginState};
 
-const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n";
+const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\", \"img.example.test\"]\nunhashed = [\"img.example.test\"]\n";
 
 fn scratch() -> PathBuf {
     PathBuf::from(env!("CARGO_TARGET_TMPDIR"))

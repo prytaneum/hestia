@@ -11,7 +11,8 @@
 use crate::exports::hestia::content::content_provider::{Guest, UrlRef};
 use crate::hestia::content::types::{
     AddItem, Artifact, ContentFile, ContentKind, ContentProject, ContentVersion, Edition, Entry,
-    EntryKind, ReleaseChannel, SearchQuery, SearchResult, SideSupport, SourceDecl, VersionQuery,
+    EntryKind, GalleryImage, ReleaseChannel, SearchQuery, SearchResult, SideSupport, SourceDecl,
+    VersionQuery,
 };
 use crate::hestia::content::{content_install, content_read};
 use crate::hestia::kernel::download;
@@ -52,7 +53,7 @@ impl Guest for Acme {
         SourceDecl {
             id: "acme".into(),
             name: "Acme".into(),
-            kinds: vec![ContentKind::Mod],
+            kinds: vec![ContentKind::Mod, ContentKind::DataPack],
             editions: vec![Edition::Java],
         }
     }
@@ -66,7 +67,7 @@ impl Guest for Acme {
         })
     }
 
-    fn project(id: String, _: Option<ContentKind>) -> Result<ContentProject, PluginError> {
+    fn project(id: String, kind: Option<ContentKind>) -> Result<ContentProject, PluginError> {
         match id.split_once(':') {
             Some(("read", entry_id)) => {
                 let kind = ContentKind::Mod;
@@ -98,18 +99,37 @@ impl Guest for Acme {
                 )?;
                 Ok(project(&done.items.len().to_string()))
             }
-            _ if id == "online" => {
-                download::fetch("https://cdn.example.test/online.json", "online.json", None)?;
+            Some(("fetch", url)) => {
+                download::fetch(url, "fetched.json", None)?;
                 Ok(project(&id))
             }
+            _ if id == "icon" => Ok(ContentProject {
+                icon_url: "https://img.example.test/icon.png".into(),
+                gallery: ["img", "evil"]
+                    .map(|host| GalleryImage {
+                        url: format!("https://{host}.example.test/shot.png"),
+                        featured: false,
+                        title: String::new(),
+                        description: String::new(),
+                    })
+                    .into(),
+                ..project(&id)
+            }),
             _ if id == "missing" => Err(PluginError::NotFound(id)),
-            _ => Ok(project(&id)),
+            _ => {
+                let kind = kind.unwrap_or(ContentKind::Mod);
+                Ok(ContentProject {
+                    kind,
+                    kinds: vec![kind],
+                    ..project(&id)
+                })
+            }
         }
     }
 
     fn versions(query: VersionQuery) -> Result<Vec<ContentVersion>, PluginError> {
         let filename = match query.project.as_str() {
-            "evil" => "../evil.jar",
+            "escape" => "../evil.jar",
             _ => "acme.jar",
         };
         Ok(vec![ContentVersion {
@@ -120,7 +140,7 @@ impl Guest for Acme {
             version_number: "1.0.0".into(),
             channel: ReleaseChannel::Release,
             game_versions: vec!["1.21".into()],
-            loaders: Vec::new(),
+            loaders: query.loaders.clone(),
             featured: true,
             date_published: String::new(),
             downloads: 1,

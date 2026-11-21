@@ -432,6 +432,12 @@ impl Content {
         Ok(self.provider(id)?.download_policy())
     }
 
+    /// The policy an image listed by `source` is fetched under, `None` for a built-in source. A
+    /// source that is not registered, such as a withdrawn plugin's, is an error.
+    pub(crate) fn image_policy(&self, source: &str) -> Result<Option<Arc<Policy>>> {
+        Ok(self.resolve(source)?.1.image_policy())
+    }
+
     pub(crate) fn datapacks_as_mods(&self, id: &str) -> bool {
         self.provider(id).is_ok_and(|p| p.datapacks_as_mods())
     }

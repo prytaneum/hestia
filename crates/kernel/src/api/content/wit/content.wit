@@ -152,7 +152,9 @@ interface types {
     }
 
     /// One thing to install: a `project` (optionally pinned by `version`) or a
-    /// page `url` on a source. A plugin cannot name a file of the host.
+    /// page `url` on a source. A plugin cannot name a file of the host. A `url`
+    /// no source recognises is downloaded only from a host the calling plugin
+    /// was granted as unhashed.
     record add-item {
         project: string,
         version: string,
@@ -287,7 +289,7 @@ interface pack-provider {
     /// A manifest only a content source understands, which resolves it.
     record delegate {
         source: string,
-        /// JSON text.
+        /// JSON text; text that is not JSON fails the read.
         manifest: string,
     }
 
@@ -300,7 +302,11 @@ interface pack-provider {
         files: list<pack-file>,
         resolve: option<delegate>,
         overrides: override-trees,
+        /// The heap the pack asks for, such as `4G`. The host drops it, with a
+        /// warning, when it falls outside the bounds a plugin hook's heap has.
         memory: option<string>,
+        /// Space-separated flags. The host keeps only those on the allowlist a
+        /// plugin hook's JVM settings obey, and drops the rest with a warning.
         jvm-args: option<string>,
         icon: option<string>,
     }
@@ -343,18 +349,35 @@ interface pack-provider {
     write: func(query: write-query) -> result<pack-written, plugin-error>;
 }
 
-/// Permission `content:guard`: a hook run before content is installed. It may
-/// only warn or veto, so it is sandboxed. Delivered only for entries in the
-/// plugin's scope.
+/// Permission `content:guard`: a hook run once per install, update, version
+/// change or pack install, after the host resolved what it will write and before
+/// it writes any of it. It may only warn or veto, so it is sandboxed. Delivered
+/// only for entries in the plugin's scope.
 interface before-content-install {
     use hestia:kernel/types@0.1.0.{plugin-error};
-    use types.{entry, content-kind, add-item};
+    use types.{entry, content-kind};
+
+    /// One thing about to be written. `installed` is false for a project or URL
+    /// the entry does not hold yet, and true for an item it already holds that
+    /// an update or version change replaces; then `project` and `filename` name
+    /// the held item and `version` the one it moves to. `source` and `version`
+    /// are empty for a local file, and `url` is set only for a direct download.
+    record candidate {
+        source: string,
+        project: string,
+        version: string,
+        url: string,
+        filename: string,
+        installed: bool,
+    }
 
     record request {
         entry: entry,
+        /// `modpack` for a pack install or update: the first item is the pack
+        /// itself and the rest are the files it installs.
         kind: content-kind,
-        /// Empty when an update or version change names no new item.
-        items: list<add-item>,
+        /// Every item the host will write, required dependencies included.
+        items: list<candidate>,
     }
 
     variant verdict {
@@ -387,11 +410,10 @@ world pack-plugin {
     export pack-provider;
 }
 
-world guard-plugin {
+/// The hook and topic a plugin fills, apart from `host` so a guest that only
+/// uses the package need not implement them.
+world listener {
     export before-content-install;
-}
-
-world listener-plugin {
     export on-content-changed;
 }
 
@@ -400,6 +422,5 @@ world full {
     include host;
     include source-plugin;
     include pack-plugin;
-    include guard-plugin;
-    include listener-plugin;
+    include listener;
 }

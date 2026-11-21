@@ -2,7 +2,7 @@
 
 ::hestia::wit_bindgen::generate!({
     path: ["../../../sdk/wit/kernel", "../../src/api/content/wit"],
-    inline: "package test:guard; world guest { include hestia:content/guard-plugin@0.1.0; include hestia:content/listener-plugin@0.1.0; }",
+    inline: "package test:guard; world guest { include hestia:content/listener@0.1.0; }",
     world: "guest",
     runtime_path: "::hestia::wit_bindgen::rt",
     generate_all,

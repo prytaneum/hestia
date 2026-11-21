@@ -185,7 +185,7 @@ function ContentRow({
   ).length;
   const body = (
     <>
-      <Thumbnail src={item.iconUrl} icon={Icon} />
+      <Thumbnail src={item.iconUrl} source={item.source} icon={Icon} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm group-hover/item:underline group-hover/item:underline-offset-2">

@@ -1,4 +1,10 @@
+use std::future::Future;
+
 const MAX_DEPTH: usize = 8;
+
+tokio::task_local! {
+    static CALLING: Chain;
+}
 
 /// A plugin cannot appear twice and the chain is at most [`MAX_DEPTH`] long, so extension
 /// points cannot loop.
@@ -24,6 +30,17 @@ impl Chain {
         let mut next = self.0.clone();
         next.push(plugin.to_owned());
         Ok(Chain(next))
+    }
+
+    /// Runs `work` with `self` as the chain a provider call made inside it continues. The host's
+    /// own code reaches providers through the engine, which knows no chain; a task that spawns
+    /// its own work must scope that work again.
+    pub async fn scope<F: Future>(self, work: F) -> F::Output {
+        CALLING.scope(self, work).await
+    }
+
+    pub(crate) fn calling() -> Chain {
+        CALLING.try_with(Chain::clone).unwrap_or_default()
     }
 
     pub fn plugins(&self) -> &[String] {

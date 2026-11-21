@@ -5,6 +5,7 @@ pub(crate) mod game;
 pub mod jvm;
 mod kernel;
 pub(crate) mod paths;
+pub use paths::is_plain_name;
 #[cfg(feature = "sandbox")]
 mod pin;
 #[cfg(feature = "sandbox")]

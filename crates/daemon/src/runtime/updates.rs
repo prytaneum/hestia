@@ -111,7 +111,7 @@ impl Runtime {
             ContentJob::AutoUpdate { entry },
             String::new(),
             claim,
-            Vec::new(),
+            kernel::Chain::default(),
         );
     }
 }

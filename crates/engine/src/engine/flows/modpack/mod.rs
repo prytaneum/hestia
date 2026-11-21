@@ -26,6 +26,7 @@ mod resolve;
 use std::path::Path;
 
 use anyhow::Result;
+use kernel::content::Candidate;
 use proto::content::{
     ContentFailure, ContentKind, ContentProject, InstalledContent, ModpackFile, ResolvedModpack,
 };
@@ -41,6 +42,7 @@ use super::content::entry::{EntryContent, EntryRef};
 use crate::cancel::Job;
 use crate::content::{install, modpack, pack};
 use crate::engine::{Engine, InstanceUpdateSpec, ServerCreateSpec, ServerUpdateSpec};
+use crate::gate;
 use crate::instances::InstanceRecord;
 use crate::minecraft::Side;
 use crate::registry;
@@ -132,21 +134,26 @@ impl Engine {
         target: &ModpackTarget,
         job: &Job<'_>,
     ) -> Result<ModpackOutcome> {
-        let entry = match target {
+        let (entry, warnings) = match target {
             ModpackTarget::Create { name } => {
                 let flavor = self.pack_flavor(&resolved, Side::Client)?;
                 job.check()?;
-                self.create_instance(
-                    &pack_entry_name(name, &resolved, |n| self.instance_name_taken(n)),
-                    &flavor,
-                    &resolved.game_version,
-                    resolved.loader_version.clone(),
-                    archive.config(),
-                )
-                .await?
-                .id
+                let created = self
+                    .create_instance(
+                        &pack_entry_name(name, &resolved, |n| self.instance_name_taken(n)),
+                        &flavor,
+                        &resolved.game_version,
+                        resolved.loader_version.clone(),
+                        archive.config(),
+                    )
+                    .await?;
+                (created.id, Vec::new())
             }
-            ModpackTarget::Existing { entry } => entry.clone(),
+            ModpackTarget::Existing { entry } => {
+                let ctx = self.content_ctx(EntryRef::Instance(entry))?;
+                let warnings = self.permit_pack(&ctx, &resolved, false, job).await?;
+                (entry.clone(), warnings)
+            }
         };
 
         let mut outcome = self
@@ -158,6 +165,9 @@ impl Engine {
                 job,
             )
             .await;
+        if let Ok(done) = &mut outcome {
+            done.warnings.extend(warnings);
+        }
         if let ModpackTarget::Create { .. } = target {
             match &mut outcome {
                 Ok(done) => {
@@ -211,34 +221,38 @@ impl Engine {
         job: &Job<'_>,
     ) -> Result<ModpackOutcome> {
         let (resolved, project, mut archive) = self.fetch_pack(reference, "", job).await?;
-        let entry = match target {
+        let (entry, warnings) = match target {
             ModpackTarget::Create { name } => {
                 let flavor = self.pack_flavor(&resolved, Side::Server)?;
                 job.check()?;
                 let servers = self.servers.list();
                 let taken =
                     |n: &str| registry::name_taken(n, servers.iter().map(|r| r.name.as_str()));
-                self.provision_server(
-                    ServerCreateSpec {
-                        name: pack_entry_name(name, &resolved, taken),
-                        edition: Edition::Java,
-                        flavor,
-                        version: resolved.game_version.clone(),
-                        loader_version: resolved.loader_version.clone(),
-                        port,
-                        config: Vec::new(),
-                        eula,
-                    },
-                    job,
-                )
-                .await?
-                .0
-                .id
+                let created = self
+                    .provision_server(
+                        ServerCreateSpec {
+                            name: pack_entry_name(name, &resolved, taken),
+                            edition: Edition::Java,
+                            flavor,
+                            version: resolved.game_version.clone(),
+                            loader_version: resolved.loader_version.clone(),
+                            port,
+                            config: Vec::new(),
+                            eula,
+                        },
+                        job,
+                    )
+                    .await?;
+                (created.0.id, Vec::new())
             }
-            ModpackTarget::Existing { entry } => entry.clone(),
+            ModpackTarget::Existing { entry } => {
+                let ctx = self.content_ctx(EntryRef::Server(entry))?;
+                let warnings = self.permit_pack(&ctx, &resolved, false, job).await?;
+                (entry.clone(), warnings)
+            }
         };
 
-        let outcome = self
+        let mut outcome = self
             .apply_to(
                 EntryRef::Server(&entry),
                 &resolved,
@@ -247,6 +261,9 @@ impl Engine {
                 job,
             )
             .await;
+        if let Ok(done) = &mut outcome {
+            done.warnings.extend(warnings);
+        }
         if let ModpackTarget::Create { .. } = target {
             match &outcome {
                 Ok(done) => {
@@ -274,6 +291,7 @@ impl Engine {
         let ctx = self.content_ctx(target)?;
         let current = require_pack(&ctx, entry_kind(target), &ctx.name)?;
         let (resolved, project, mut archive) = self.fetch_update(&current, to, job).await?;
+        let warnings = self.permit_pack(&ctx, &resolved, true, job).await?;
         let allow_downgrade = to.allow_downgrade;
 
         // A pack that moved game version carries its entry with it, through the
@@ -303,14 +321,50 @@ impl Engine {
                 }
             }
         }
-        self.apply_to(
-            same_entry(target, &ctx.id),
-            &resolved,
-            project.as_ref(),
-            &mut archive,
-            job,
-        )
-        .await
+        let mut outcome = self
+            .apply_to(
+                same_entry(target, &ctx.id),
+                &resolved,
+                project.as_ref(),
+                &mut archive,
+                job,
+            )
+            .await?;
+        outcome.warnings.extend(warnings);
+        Ok(outcome)
+    }
+
+    /// Asked before the pack writes anything: the pack comes first among the items, then every
+    /// file it installs. A pack installing into a new entry is not asked, as nothing yet holds a
+    /// scope over it.
+    async fn permit_pack(
+        &self,
+        ctx: &EntryContent,
+        resolved: &ResolvedModpack,
+        replacing: bool,
+        job: &Job<'_>,
+    ) -> Result<Vec<WarningInfo>> {
+        let pack = Candidate {
+            source: resolved.source.clone(),
+            project: resolved.project_id.clone(),
+            version: resolved.version_id.clone(),
+            filename: resolved.name.clone(),
+            installed: replacing,
+            ..Candidate::default()
+        };
+        let files = resolved.files.iter().map(|file| Candidate {
+            source: file.source.clone(),
+            project: file.project_id.clone(),
+            version: file.version_id.clone(),
+            url: match file.source.is_empty() {
+                true => file.artifact.url.clone(),
+                false => String::new(),
+            },
+            filename: file.artifact.filename.clone(),
+            installed: replacing,
+        });
+        let items = std::iter::once(pack).chain(files).collect();
+        gate::permit(job, ctx.entry(), ContentKind::Modpack, items).await
     }
 
     /// Move a server to another game version, taking its modpack to the build

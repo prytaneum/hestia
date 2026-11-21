@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 export function PickRow({
   icon: RowIcon,
   imageUrl,
+  imageSource,
   title,
   subtitle,
   badge,
@@ -26,6 +27,8 @@ export function PickRow({
   icon: Icon;
   /** The content's artwork; falls back to `icon` when absent or on load error. */
   imageUrl?: string;
+  /** The content source that listed `imageUrl`. */
+  imageSource?: string;
   title: string;
   subtitle: string;
   badge?: string;
@@ -46,7 +49,7 @@ export function PickRow({
           : 'border-border hover:border-foreground/20 hover:bg-muted/60',
       )}
     >
-      <Thumbnail src={imageUrl} icon={RowIcon} size="md" />
+      <Thumbnail src={imageUrl} source={imageSource} icon={RowIcon} size="md" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium">{title}</span>

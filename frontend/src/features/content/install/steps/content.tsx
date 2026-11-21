@@ -153,6 +153,7 @@ export function ContentStep({
                 key={selectionKey(p)}
                 icon={contentIcon(p.kind)}
                 imageUrl={p.iconUrl}
+                imageSource={p.source}
                 title={p.title}
                 subtitle={`${contentKindLabel[p.kind]()} · ${m['content.browse.by_author']({ name: p.author })}`}
                 badge={installed ? m['content.installed']() : undefined}
@@ -204,6 +205,7 @@ function LinkResult({
       <PickRow
         icon={contentIcon(project.kind)}
         imageUrl={project.iconUrl}
+        imageSource={project.source}
         title={project.title}
         subtitle={`${contentKindLabel[project.kind]()} · ${m['content.browse.by_author']({ name: project.author })}`}
         badge={

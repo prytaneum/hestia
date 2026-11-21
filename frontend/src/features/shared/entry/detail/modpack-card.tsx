@@ -140,7 +140,12 @@ export function ModpackCard({
     <SideCard title={m['content.modpack.title']()}>
       <div className="space-y-3">
         <div className="flex items-center gap-2.5">
-          <Thumbnail src={installed.iconUrl} icon={PackageIcon} size="lg" />
+          <Thumbnail
+            src={installed.iconUrl}
+            source={installed.source}
+            icon={PackageIcon}
+            size="lg"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{installed.name}</p>
             <p className="truncate text-xs text-muted-foreground">

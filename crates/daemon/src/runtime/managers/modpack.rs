@@ -1,10 +1,12 @@
 use engine::Engine;
+use kernel::Chain;
 use proto::error::EntryKind;
 use proto::job::{Job, JobSubject};
 use proto::minecraft::ProvisionProgress;
 use proto::modpack::{ModpackDone, ModpackMove, ModpackRef, ModpackTarget};
 
 use super::content::Entry;
+use super::gate::Gate;
 use super::job::{Admitted, Spec};
 use crate::runtime::Claim;
 
@@ -94,7 +96,13 @@ impl ModpackJob {
 impl Admitted<'_> {
     /// Start a pack job off-thread. An install that creates its entry has no
     /// claim to hold: the entry does not exist yet to conflict with.
-    pub fn start_modpack<C>(&self, job: ModpackJob, id: String, claim: Option<Claim>) -> String
+    pub fn start_modpack<C>(
+        &self,
+        job: ModpackJob,
+        id: String,
+        claim: Option<Claim>,
+        chain: Chain,
+    ) -> String
     where
         C: Job<Progress = ProvisionProgress, Done = ModpackDone>,
     {
@@ -109,8 +117,9 @@ impl Admitted<'_> {
         let plugins = self.plugins.clone();
         let kind = job.kind();
         self.run::<C, _>(spec, move |engine, reporter| {
-            Box::pin(async move {
-                let outcome = job.run(engine, &reporter.job()).await?;
+            let gate = Gate::new(plugins.clone(), chain.clone());
+            Box::pin(chain.scope(async move {
+                let outcome = job.run(engine, &reporter.job().with_gate(&gate)).await?;
                 plugins.content_changed(kind, &outcome.entry);
                 Ok(ModpackDone {
                     entry: outcome.entry,
@@ -119,7 +128,7 @@ impl Admitted<'_> {
                     failures: outcome.failures,
                     warnings: outcome.warnings,
                 })
-            })
+            }))
         })
     }
 }

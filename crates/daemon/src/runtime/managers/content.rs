@@ -1,12 +1,13 @@
 use std::path::Path;
 
 use engine::{Engine, Repin};
+use kernel::Chain;
 use proto::content::{ContentAddSpec, ContentDone, ContentKind};
-use proto::error::EntryKind;
+use proto::error::{EntryKind, ErrorInfo};
 use proto::job::{Job, JobSubject};
 use proto::minecraft::ProvisionProgress;
-use proto::warning::WarningInfo;
 
+use super::gate::Gate;
 use super::job::{Admitted, Spec};
 use crate::runtime::Claim;
 
@@ -171,15 +172,22 @@ impl ContentJob {
     }
 }
 
+fn vetoed(error: &anyhow::Error) -> bool {
+    matches!(
+        error.downcast_ref::<ErrorInfo>(),
+        Some(ErrorInfo::HookVetoed { .. })
+    )
+}
+
 impl Admitted<'_> {
     /// Start an install/update job off-thread, holding the entry's claim until
-    /// it settles.
+    /// it settles. `chain` is the caller's: a person's is empty.
     pub fn start_content<C>(
         &self,
         job: ContentJob,
         id: String,
         claim: Claim,
-        warnings: Vec<WarningInfo>,
+        chain: Chain,
     ) -> String
     where
         C: Job<Progress = ProvisionProgress, Done = ContentDone>,
@@ -194,13 +202,19 @@ impl Admitted<'_> {
 
         let plugins = self.plugins.clone();
         let changed = (job.entry().kind, job.entry().id.clone());
+        let automatic = matches!(job, ContentJob::AutoUpdate { .. });
         self.run::<C, _>(spec, move |engine, reporter| {
-            Box::pin(async move {
-                let mut done = job.run(engine, &reporter.job()).await?;
-                done.warnings.extend(warnings);
-                plugins.content_changed(changed.0, &changed.1);
+            let gate = Gate::new(plugins.clone(), chain.clone());
+            Box::pin(chain.scope(async move {
+                let done = match job.run(engine, &reporter.job().with_gate(&gate)).await {
+                    Err(e) if automatic && vetoed(&e) => ContentDone::default(),
+                    outcome => outcome?,
+                };
+                if !done.items.is_empty() {
+                    plugins.content_changed(changed.0, &changed.1);
+                }
                 Ok(done)
-            })
+            }))
         })
     }
 }

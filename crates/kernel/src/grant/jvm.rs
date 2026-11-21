@@ -106,6 +106,28 @@ pub fn check(granted: &[String], name: &str, value: Option<&str>) -> Result<Stri
     })
 }
 
+/// Checks one rendered command-line token (`-Xmx4G`, `-XX:+Flag`, `-Dkey=value`) against the
+/// allowlist alone, for a setting nobody was asked to grant, such as a modpack's own.
+pub fn vet(token: &str) -> Result<String, JvmError> {
+    let (name, value) = ALLOWED
+        .iter()
+        .find_map(|(name, rule)| {
+            let value = match rule {
+                Rule::Flag => (token == *name).then_some(None),
+                _ if name.starts_with("-X") && !name.starts_with("-XX:") => {
+                    token.strip_prefix(name).map(Some)
+                }
+                _ => token
+                    .strip_prefix(name)
+                    .and_then(|rest| rest.strip_prefix('='))
+                    .map(Some),
+            };
+            value.map(|value| (*name, value))
+        })
+        .ok_or_else(|| JvmError::NotAllowed(shown(token)))?;
+    check(&[name.to_owned()], name, value)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,5 +199,30 @@ mod tests {
             panic!("a long value is refused");
         };
         assert_eq!(shown.len(), SHOWN_MAX);
+    }
+
+    #[test]
+    fn a_rendered_token_is_vetted_without_a_grant() {
+        for token in [
+            "-Xmx4G",
+            "-Xss1M",
+            "-XX:+ParallelRefProcEnabled",
+            "-XX:MaxGCPauseMillis=200",
+            "-Dfile.encoding=UTF-8",
+        ] {
+            assert_eq!(vet(token).as_deref(), Ok(token));
+        }
+        for token in [
+            "-javaagent:evil.jar",
+            "-XX:OnOutOfMemoryError=rm",
+            "-Xmx65G",
+            "-XX:MaxGCPauseMillis=0",
+            "-Dfile.encoding=latin1",
+            "-XX:-ParallelRefProcEnabled",
+            "-Xmx",
+            "",
+        ] {
+            assert!(vet(token).is_err(), "{token}");
+        }
     }
 }

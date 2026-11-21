@@ -98,6 +98,72 @@ async fn an_update_check_asks_upstream_only_while_content_is_on() {
 }
 
 #[tokio::test]
+async fn a_plugin_that_reads_updates_never_starts_one_but_a_person_checking_does() {
+    let s = setup(true).await;
+    let engine = s.runtime.engine();
+    let profile = proto::profile::ServerProfile {
+        flavor: "fabric".into(),
+        game_version: "1.21".into(),
+        ..Default::default()
+    };
+    let server = engine
+        .servers()
+        .create("smp", Default::default(), profile, None)
+        .unwrap();
+    engine.servers().mark_ready(&server.id).unwrap();
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    engine
+        .add_entry_content(
+            EntryRef::Server(&server.id),
+            &ContentAddSpec {
+                kind: ContentKind::Mod,
+                items: vec![ContentAddItem {
+                    project: "sodium".into(),
+                    version: "sodium-1".into(),
+                    ..ContentAddItem::default()
+                }],
+                ..ContentAddSpec::default()
+            },
+            &Job::new(&report, &cancel),
+        )
+        .await
+        .unwrap();
+
+    let reader = kernel::Chain::default().enter("reader").unwrap();
+    for (caller, started) in [(Caller::Plugin(reader), 0), (Caller::Client, 1)] {
+        let (out, _) = unbounded_channel();
+        let call = CallContext {
+            runtime: s.runtime.clone(),
+            conn_id: 0,
+            out,
+            caller,
+            changed: Changed::default(),
+            pinned: Default::default(),
+        };
+        let checked = crate::services::make_router()
+            .route(
+                Request::new(
+                    "server.content.check_updates",
+                    json!({
+                        "target": { "kind": "server", "entry": server.id },
+                        "kind": "mod",
+                        "refresh": true,
+                    }),
+                    None,
+                ),
+                call,
+            )
+            .await;
+        assert!(checked.error.is_none(), "{:?}", checked.error);
+        assert_eq!(
+            s.runtime.jobs().list().len(),
+            started,
+            "a read never writes; only a person's check applies an automatic update"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_launch_updates_content_only_while_content_is_on_and_always_deploys_what_is_installed() {
     for (content_on, jar) in [(false, "sodium.jar"), (true, "sodium-2.jar")] {
         let s = setup(true).await;

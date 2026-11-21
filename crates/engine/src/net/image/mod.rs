@@ -58,11 +58,14 @@ impl ImageProxy {
     }
 
     /// The image at `url`: from the cache when it was fetched before, otherwise
-    /// from the network. A cached copy is served even when offline.
-    pub async fn fetch(&self, url: &str) -> Result<Image> {
+    /// from the network. A cached copy is served even when offline. `hosted` is
+    /// the policy of the plugin that listed the image, which then holds for the
+    /// request and every redirect, and is checked before the cache is.
+    pub async fn fetch(&self, url: &str, hosted: Option<&Policy>) -> Result<Image> {
         let mut target = Url::parse(url).map_err(|_| refused("not a valid URL"))?;
         target.set_fragment(None);
-        self.policy.vet(&target, true).map_err(refused)?;
+        let policy = hosted.unwrap_or(&self.policy);
+        policy.vet(&target, true).map_err(refused)?;
 
         if let Some(hit) = self.cached(target.as_str()) {
             tracing::debug!(host = target.host_str(), "image served from cache");
@@ -73,7 +76,7 @@ impl ImageProxy {
         }
 
         let host = target.host_str().unwrap_or_default().to_string();
-        let image = tokio::time::timeout(TOTAL_TIMEOUT, self.download(target.as_str()))
+        let image = tokio::time::timeout(TOTAL_TIMEOUT, self.download(policy, target.as_str()))
             .await
             .map_err(|_| refused("the host took too long to answer"))?
             .map_err(as_refused)?;
@@ -108,8 +111,8 @@ impl ImageProxy {
         }
     }
 
-    async fn download(&self, url: &str) -> Result<Image> {
-        let response = fetch(&self.policy, None, url, true, self.limits).await?;
+    async fn download(&self, policy: &Policy, url: &str) -> Result<Image> {
+        let response = fetch(policy, None, url, true, self.limits).await?;
         let status = response.status();
         if !status.is_success() {
             return Err(refused(format!(
@@ -232,12 +235,40 @@ mod tests {
             "https://user:secret@example.test/logo.png",
             "https://localhost/logo.png",
         ] {
-            let error = proxy.fetch(url).await.expect_err(url);
+            let error = proxy.fetch(url, None).await.expect_err(url);
             assert!(
                 detail(&error).starts_with("image refused"),
                 "{url}: {error}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn an_image_a_plugin_named_is_fetched_only_under_the_hosts_it_was_granted() {
+        let origin = Origin::start().await;
+        let dir = tempfile::tempdir().expect("temp dir");
+        let proxy = Origin::proxy(dir.path().to_path_buf());
+        let url = origin.url("/logo.png");
+        let granted =
+            Policy::new(Hosts::new(&["cdn.example.test"], &["cdn.example.test"]).expect("hosts"));
+
+        let error = proxy
+            .fetch(&url, Some(&granted))
+            .await
+            .expect_err("outside the grant");
+        assert!(detail(&error).starts_with("image refused"), "{error}");
+        assert_eq!(origin.hits.load(Ordering::SeqCst), 0);
+
+        proxy
+            .fetch(&url, None)
+            .await
+            .expect("an image no plugin named keeps the open policy");
+        let cached = proxy
+            .fetch(&url, Some(&granted))
+            .await
+            .expect_err("a copy the open policy cached is not served under the grant");
+        assert!(detail(&cached).starts_with("image refused"), "{cached}");
+        assert_eq!(origin.hits.load(Ordering::SeqCst), 1);
     }
 
     #[tokio::test]
@@ -247,7 +278,7 @@ mod tests {
         let proxy = Origin::proxy(dir.path().to_path_buf());
 
         let error = proxy
-            .fetch(&origin.url("/moved"))
+            .fetch(&origin.url("/moved"), None)
             .await
             .expect_err("refused");
 
@@ -262,7 +293,7 @@ mod tests {
         let proxy = Origin::proxy(dir.path().to_path_buf());
 
         let error = proxy
-            .fetch(&origin.url("/page"))
+            .fetch(&origin.url("/page"), None)
             .await
             .expect_err("refused");
 
@@ -278,8 +309,8 @@ mod tests {
         let cache = Cache::new(dir.path().to_path_buf());
         let url = origin.url("/logo.png");
 
-        let first = proxy.fetch(&url).await.expect("fetched");
-        let second = proxy.fetch(&url).await.expect("cached");
+        let first = proxy.fetch(&url, None).await.expect("fetched");
+        let second = proxy.fetch(&url, None).await.expect("cached");
         assert_eq!(
             (first.bytes.as_slice(), second.mime.as_str()),
             (PNG, "image/png")
@@ -293,12 +324,15 @@ mod tests {
 
         let blob = cache.entries().remove(0).checksum;
         std::fs::write(cache.lookup(&blob).expect("blob"), b"damaged").expect("damage");
-        proxy.fetch(&url).await.expect("refetched");
+        proxy.fetch(&url, None).await.expect("refetched");
         assert_eq!(origin.hits.load(Ordering::SeqCst), 2);
 
         cache.clear();
         assert_eq!(cache.usage().bytes, 0);
-        proxy.fetch(&url).await.expect("refetched after clear");
+        proxy
+            .fetch(&url, None)
+            .await
+            .expect("refetched after clear");
         assert_eq!(origin.hits.load(Ordering::SeqCst), 3);
     }
 }

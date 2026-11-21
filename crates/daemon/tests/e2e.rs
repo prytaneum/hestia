@@ -1144,8 +1144,10 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
 }
 
 #[tokio::test]
-async fn a_plugin_guarding_content_installs_vetoes_one_before_any_job_starts() {
+async fn a_plugin_guarding_content_installs_vetoes_or_warns_once_the_install_is_resolved() {
+    use client::proto::minecraft::ProvisionPhase;
     use client::proto::plugin::{Choice, EntryScope};
+    use client::proto::warning::WarningInfo;
 
     let (daemon, client) = spawn_daemon().await;
     set_developer(&client, true).await;
@@ -1153,53 +1155,92 @@ async fn a_plugin_guarding_content_installs_vetoes_one_before_any_job_starts() {
     std::fs::create_dir_all(&server_dir).unwrap();
     std::fs::write(
         server_dir.join("server.json"),
-        r#"{"schemaVersion":1,"id":"smp","name":"smp","createdUnix":0,"gamePort":25565,"phase":"ready","profile":{}}"#,
+        r#"{"schemaVersion":1,"id":"smp","name":"smp","createdUnix":0,"gamePort":25565,"phase":"ready","profile":{"flavor":"vanilla","gameVersion":"1.21"}}"#,
     )
     .unwrap();
 
-    let package = daemon.home.join("pkg-guard");
-    std::fs::create_dir_all(&package).unwrap();
-    std::fs::write(
-        package.join("plugin.toml"),
-        "id = \"guard\"\nname = \"guard\"\nversion = \"0.1.0\"\n",
-    )
-    .unwrap();
-    std::fs::copy(fixture::service_guest("guard"), package.join("plugin.wasm")).unwrap();
-    let path = package.to_string_lossy().into_owned();
-    let inspection = client.plugin().inspect(&path).await.expect("inspect");
-    let everywhere = Choice {
-        entries: EntryScope {
-            all: true,
+    for (id, manifest) in [
+        ("guard", ""),
+        (
+            "acme",
+            "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n",
+        ),
+    ] {
+        let package = daemon.home.join(format!("pkg-{id}"));
+        std::fs::create_dir_all(&package).unwrap();
+        std::fs::write(
+            package.join("plugin.toml"),
+            format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\n{manifest}"),
+        )
+        .unwrap();
+        let guest = if id == "acme" { "source" } else { id };
+        std::fs::copy(fixture::service_guest(guest), package.join("plugin.wasm")).unwrap();
+        let path = package.to_string_lossy().into_owned();
+        let inspection = client.plugin().inspect(&path).await.expect("inspect");
+        let everywhere = Choice {
+            entries: EntryScope {
+                all: true,
+                ..Default::default()
+            },
             ..Default::default()
-        },
-        ..Default::default()
-    };
-    client
-        .plugin()
-        .install(&path, &inspection.approval_digest, everywhere)
-        .await
-        .expect("install");
+        };
+        client
+            .plugin()
+            .install(&path, &inspection.approval_digest, everywhere)
+            .await
+            .expect("install");
+    }
 
-    let spec = ContentAddSpec {
-        kind: ContentKind::Mod,
-        items: vec![ContentAddItem {
-            project: "evil".into(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
     let target = EntryTarget::new(EntryKind::Server, "smp");
-    let refused = client
-        .content()
-        .add(&target, spec, |_| {})
-        .await
-        .expect_err("the guard vetoes the install");
+    let install = |project: &'static str| {
+        let phases = Arc::new(Mutex::new(Vec::new()));
+        let seen = phases.clone();
+        let spec = ContentAddSpec {
+            kind: ContentKind::DataPack,
+            source: "acme.acme".into(),
+            items: vec![ContentAddItem {
+                project: project.into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let (client, target) = (&client, &target);
+        async move {
+            let outcome = client
+                .content()
+                .add(target, spec, move |p| seen.lock().unwrap().push(p.phase))
+                .await;
+            (outcome, phases)
+        }
+    };
+
+    let (refused, phases) = install("evil").await;
     assert_eq!(
-        client::error_info(&refused),
+        client::error_info(&refused.expect_err("the guard vetoes the install")),
         ErrorInfo::HookVetoed {
             plugin: "guard".into(),
             hook: "before-content-install".into(),
             reason: "no evil".into()
         }
+    );
+    assert!(
+        !phases.lock().unwrap().contains(&ProvisionPhase::Content),
+        "nothing was fetched"
+    );
+    let listed = client
+        .content()
+        .list(&target, ContentKind::DataPack)
+        .await
+        .expect("list");
+    assert!(listed.items.is_empty(), "a veto changes nothing");
+
+    let (warned, _) = install("risky").await;
+    let done = warned.expect("a warning lets the install go ahead");
+    assert_eq!(
+        done.warnings,
+        [WarningInfo::ContentInstallWarned {
+            plugin: "guard".into(),
+            detail: "risky".into()
+        }]
     );
 }

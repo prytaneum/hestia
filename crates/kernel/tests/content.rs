@@ -1,14 +1,12 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use kernel::content::{InstallCheck, PackDecl, SourceDecl};
+use kernel::content::{Candidate, InstallCheck, PackDecl, SourceDecl};
 use kernel::{
     Chain, GuestError, HostCalls, Limits, PluginError, Plugins, Provider, Providers, Reply,
     Sandbox, SandboxError, Settled,
 };
-use proto::content::{
-    ContentAddItem, ContentDone, ContentKind, ContentListResult, InstalledContent, SearchResult,
-};
+use proto::content::{ContentDone, ContentKind, ContentListResult, InstalledContent, SearchResult};
 use proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use proto::plugin::{Choice, EntryScope, PluginState};
 use proto::provider::pack::{PackMember, PoolItem, WriteQuery};
@@ -259,13 +257,75 @@ async fn a_pack_provider_reaches_the_roster_and_reads_the_members_it_declared() 
     assert_eq!(written.copies[0].archive_path, "overrides/config/a.toml");
 }
 
+#[tokio::test]
+async fn a_providers_own_downloads_follow_its_hosts_and_a_malformed_manifest_fails_its_read() {
+    let home = tempfile::tempdir().unwrap();
+    let (plugins, seen) = plugins(home.path(), None);
+    install(&plugins, home.path(), "acme", "source", HOSTS, scope(&[])).await;
+    install(&plugins, home.path(), "replay", "pack", HOSTS, scope(&[])).await;
+    let source = seen.sources.lock().unwrap()[0].0.clone();
+    let pack = seen.packs.lock().unwrap()[0].0.clone();
+    let member = |text: &str| PackMember {
+        path: "pack.json".into(),
+        text: text.into(),
+    };
+
+    for url in [
+        "https://cdn.example.test/page.json",
+        "https://evil.example.test/page.json",
+    ] {
+        assert!(
+            source.project(&format!("fetch:{url}"), None).await.is_err(),
+            "{url}: the granted host takes no unhashed file, the other is not granted at all"
+        );
+        assert!(
+            pack.pack_read(&[member(&format!("name=a\nfetch={url}"))])
+                .await
+                .is_err(),
+            "{url}"
+        );
+    }
+
+    let delegated = |manifest: &str| format!("name=a\ndelegate\nmanifest={manifest}");
+    assert!(pack
+        .pack_read(&[member(&delegated(r#"{"files":[]}"#))])
+        .await
+        .unwrap()
+        .resolve
+        .is_some());
+    assert!(matches!(
+        pack.pack_read(&[member(&delegated("not json"))]).await,
+        Err(PluginError::Call {
+            source: SandboxError::Guest(GuestError::Invalid(_)),
+            ..
+        })
+    ));
+}
+
+#[tokio::test]
+async fn a_provider_call_continues_the_chain_of_the_call_that_asked_for_it() {
+    let home = tempfile::tempdir().unwrap();
+    let (plugins, seen) = plugins(home.path(), None);
+    install(&plugins, home.path(), "acme", "source", HOSTS, scope(&[])).await;
+    let provider = seen.sources.lock().unwrap()[0].0.clone();
+    let query = proto::content::SearchQuery::default();
+
+    let from_elsewhere = Chain::default().enter("other").unwrap();
+    assert!(from_elsewhere.scope(provider.search(&query)).await.is_ok());
+    let from_itself = Chain::default().enter("acme").unwrap();
+    assert!(
+        from_itself.scope(provider.search(&query)).await.is_err(),
+        "a plugin already waiting on this call is not asked again"
+    );
+}
+
 fn check(entry: &str, project: &str) -> InstallCheck {
     InstallCheck {
         entry: server(entry),
         kind: ContentKind::Mod,
-        items: vec![ContentAddItem {
+        items: vec![Candidate {
             project: project.into(),
-            ..ContentAddItem::default()
+            ..Candidate::default()
         }],
     }
 }
@@ -290,14 +350,14 @@ async fn the_install_hook_and_the_changed_event_reach_only_what_a_plugin_holds_i
         .await;
     let vetoed = evil.vetoed.expect("the veto stops the install");
     assert_eq!(
-        (vetoed.plugin.as_str(), vetoed.text.as_str()),
+        (vetoed.plugin.as_str(), vetoed.reason.as_str()),
         ("ann", "no evil")
     );
     let risky = plugins
         .before_content_install(check("x", "risky"), &chain)
         .await;
     assert!(risky.vetoed.is_none());
-    assert_eq!(risky.warnings[0].text, "risky");
+    assert_eq!(risky.warnings[0].detail, "risky");
     let failing = plugins
         .before_content_install(check("x", "fail"), &chain)
         .await;
@@ -313,6 +373,15 @@ async fn the_install_hook_and_the_changed_event_reach_only_what_a_plugin_holds_i
         outside,
         Default::default(),
         "an entry outside its scope is never shown to it"
+    );
+
+    let skipped = plugins
+        .before_content_install(check("x", "evil"), &chain.enter("ann").unwrap())
+        .await;
+    assert_eq!(
+        skipped,
+        Default::default(),
+        "a plugin already in the call chain is not asked about its own install"
     );
 
     plugins.content_changed(EntryKind::Server, "x");

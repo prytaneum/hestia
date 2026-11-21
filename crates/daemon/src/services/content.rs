@@ -2,10 +2,9 @@
 //! the per-entry install surface, one channel per verb for servers and
 //! instances alike.
 
-use kernel::content::InstallCheck;
 use proto::content::{
-    ContentAddItem, ContentDone, ContentInspect, ContentKind, ContentListResult, ContentProjectGet,
-    ContentResolveUrl, ContentSearch, ContentSources, ContentVersions, EntryContentAddParams,
+    ContentDone, ContentInspect, ContentListResult, ContentProjectGet, ContentResolveUrl,
+    ContentSearch, ContentSources, ContentVersions, EntryContentAddParams,
     EntryContentSetVersionParams, EntryContentUpdateParams, EntryUpdates, InstanceContentAdd,
     InstanceContentAvailableUpdates, InstanceContentCheckUpdates, InstanceContentEnable,
     InstanceContentHold, InstanceContentList, InstanceContentMatches, InstanceContentRemove,
@@ -14,17 +13,16 @@ use proto::content::{
     ServerContentHold, ServerContentList, ServerContentMatches, ServerContentRemove,
     ServerContentSetVersion, ServerContentUpdate,
 };
-use proto::error::{EntryKind, EntryTarget, ErrorInfo, Field};
+use proto::error::{EntryKind, ErrorInfo, Field};
 use proto::job::{Job, JobStarted};
 use proto::minecraft::ProvisionProgress;
-use proto::warning::WarningInfo;
 use proto::Empty;
 
 use super::guards::{
     entry_for, entry_held, require_content_items, require_item_names, require_one_for_file, Hold,
     Intent,
 };
-use crate::runtime::{Channels, ContentJob, HandlerContext, JobKind, ServiceResult};
+use crate::runtime::{Caller, Channels, ContentJob, HandlerContext, JobKind, ServiceResult};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     register_sources(on);
@@ -162,7 +160,9 @@ fn register_entry(on: &mut Channels<'_>) {
             .await
             .map_err(crate::runtime::engine_error)?;
         ctx.runtime.announce_updates(checked.fresh);
-        ctx.runtime.auto_update_server(entry);
+        if matches!(ctx.caller, Caller::Client) {
+            ctx.runtime.auto_update_server(entry);
+        }
         Ok(checked.updates)
     });
 
@@ -207,7 +207,6 @@ where
 {
     require_content_items(&p.spec)?;
     let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-    let warnings = guard_install(&ctx, &entry, p.spec.kind, p.spec.items.clone()).await?;
     let id = ctx.jobs().start_content::<C>(
         ContentJob::Add {
             entry,
@@ -215,7 +214,7 @@ where
         },
         p.id,
         claim,
-        warnings,
+        ctx.caller.chain(),
     );
     Ok(JobStarted { id })
 }
@@ -227,8 +226,6 @@ where
     require_item_names(&p.items)?;
     require_one_for_file(&p.items, &p.path)?;
     let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-    let named = p.items.iter().map(|item| named(item, "")).collect();
-    let warnings = guard_install(&ctx, &entry, p.kind, named).await?;
     let id = ctx.jobs().start_content::<C>(
         ContentJob::Update {
             entry,
@@ -238,7 +235,7 @@ where
         },
         p.id,
         claim,
-        warnings,
+        ctx.caller.chain(),
     );
     Ok(JobStarted { id })
 }
@@ -256,7 +253,6 @@ where
         });
     }
     let (entry, claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
-    let warnings = guard_install(&ctx, &entry, p.kind, vec![named(&p.item, &p.version)]).await?;
     let id = ctx.jobs().start_content::<C>(
         ContentJob::SetVersion {
             entry,
@@ -267,51 +263,9 @@ where
         },
         p.id,
         claim,
-        warnings,
+        ctx.caller.chain(),
     );
     Ok(JobStarted { id })
-}
-
-fn named(project: &str, version: &str) -> ContentAddItem {
-    ContentAddItem {
-        project: project.to_owned(),
-        version: version.to_owned(),
-        ..ContentAddItem::default()
-    }
-}
-
-async fn guard_install(
-    ctx: &HandlerContext,
-    entry: &crate::runtime::JobEntry,
-    kind: ContentKind,
-    items: Vec<ContentAddItem>,
-) -> Result<Vec<WarningInfo>, ErrorInfo> {
-    let check = InstallCheck {
-        entry: EntryTarget::new(entry.kind, entry.id.clone()),
-        kind,
-        items,
-    };
-    let guarded = ctx
-        .runtime
-        .plugins()
-        .before_content_install(check, &ctx.caller.chain())
-        .await;
-    if let Some(said) = guarded.vetoed {
-        tracing::info!(entry = %entry.id, plugin = %said.plugin, "install vetoed by a plugin");
-        return Err(ErrorInfo::HookVetoed {
-            plugin: said.plugin,
-            hook: "before-content-install".into(),
-            reason: said.text,
-        });
-    }
-    Ok(guarded
-        .warnings
-        .into_iter()
-        .map(|said| WarningInfo::ContentInstallWarned {
-            plugin: said.plugin,
-            detail: said.text,
-        })
-        .collect())
 }
 
 fn known_updates(ctx: &HandlerContext, kind: EntryKind) -> Vec<EntryUpdates> {

@@ -7,15 +7,19 @@ use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 use wasmtime::component::{Component, Instance, InstancePre};
 use wasmtime::Store;
 
-use super::bindings::exports::hestia::content::{content_provider, pack_provider};
+use super::bindings::exports::hestia::content::{
+    before_content_install, content_provider, on_content_changed, pack_provider,
+};
 use super::bindings::hestia::content::types as wit;
+use super::events::ON_CONTENT_CHANGED;
+use super::hook::BEFORE_CONTENT_INSTALL;
 use super::records::{PackDecl, SourceDecl, UrlRef};
 use crate::api::Chain;
 use crate::runtime::extension::{Budget, Extension, Outcome};
 use crate::runtime::{Loaded, Sandbox, SandboxError, State};
 
-pub const CONTENT_PROVIDER: &str = "hestia:content/content-provider@0.1.0";
-pub const PACK_PROVIDER: &str = "hestia:content/pack-provider@0.1.0";
+pub(crate) const CONTENT_PROVIDER: &str = "hestia:content/content-provider@0.1.0";
+pub(crate) const PACK_PROVIDER: &str = "hestia:content/pack-provider@0.1.0";
 
 pub enum ContentOp<'a> {
     Info,
@@ -125,7 +129,9 @@ impl Extension for PackCall<'_> {
                 PackOp::Read(found) => provider
                     .call_read(&mut *store, &members(found))
                     .await?
-                    .map(|read| Packed::Read(Box::new(read.into()))),
+                    .and_then(|read| {
+                        PackRead::try_from(read).map(|read| Packed::Read(Box::new(read)))
+                    }),
                 PackOp::Write(query) => provider
                     .call_write(&mut *store, &pack_provider::WriteQuery::from(*query))
                     .await?
@@ -142,11 +148,18 @@ pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,
 ) -> Result<(), SandboxError> {
-    if component.get_export_index(None, CONTENT_PROVIDER).is_some() {
+    let exported = |interface: &str| component.get_export_index(None, interface).is_some();
+    if exported(CONTENT_PROVIDER) {
         content_provider::GuestIndices::new(pre).map_err(SandboxError::Load)?;
     }
-    if component.get_export_index(None, PACK_PROVIDER).is_some() {
+    if exported(PACK_PROVIDER) {
         pack_provider::GuestIndices::new(pre).map_err(SandboxError::Load)?;
+    }
+    if exported(BEFORE_CONTENT_INSTALL) {
+        before_content_install::GuestIndices::new(pre).map_err(SandboxError::Load)?;
+    }
+    if exported(ON_CONTENT_CHANGED) {
+        on_content_changed::GuestIndices::new(pre).map_err(SandboxError::Load)?;
     }
     Ok(())
 }
@@ -159,13 +172,14 @@ impl Sandbox {
     pub(crate) async fn content(
         &self,
         loaded: &Loaded,
+        chain: Chain,
         op: ContentOp<'_>,
     ) -> Result<Contented, SandboxError> {
         let call = ContentCall {
             op,
             answer: Mutex::new(None),
         };
-        self.extend(loaded, Chain::default(), &call).await?;
+        self.extend(loaded, chain, &call).await?;
         call.answer
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner)
@@ -175,13 +189,14 @@ impl Sandbox {
     pub(crate) async fn pack(
         &self,
         loaded: &Loaded,
+        chain: Chain,
         op: PackOp<'_>,
     ) -> Result<Packed, SandboxError> {
         let call = PackCall {
             op,
             answer: Mutex::new(None),
         };
-        self.extend(loaded, Chain::default(), &call).await?;
+        self.extend(loaded, chain, &call).await?;
         call.answer
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner)

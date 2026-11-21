@@ -29,7 +29,7 @@ const CONCURRENT_FETCHES: usize = 16;
 pub type OnProgress<'a> = &'a crate::cancel::Job<'a>;
 
 pub fn validate_filename(name: &str) -> Result<()> {
-    if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', '"']) {
+    if !kernel::is_plain_name(name) {
         bail!("artifact has an unsafe filename: '{name}'");
     }
     Ok(())

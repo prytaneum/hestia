@@ -14,6 +14,7 @@ use proto::provider::pack::{
 use super::bindings::exports::hestia::content::pack_provider as pack;
 use super::bindings::hestia::content::types as wit;
 use super::records::{PackDecl, SourceDecl, UrlRef};
+use crate::runtime::bindings::hestia::kernel::types::PluginError;
 
 macro_rules! mirror {
     ($proto:ty, $wit:ty { $($variant:ident),+ $(,)? }) => {
@@ -479,9 +480,23 @@ impl From<pack::PackDecl> for PackDecl {
     }
 }
 
-impl From<pack::PackRead> for PackRead {
-    fn from(read: pack::PackRead) -> Self {
-        PackRead {
+impl TryFrom<pack::PackRead> for PackRead {
+    type Error = PluginError;
+
+    fn try_from(read: pack::PackRead) -> Result<Self, PluginError> {
+        let resolve = read
+            .resolve
+            .map(|delegate| {
+                let manifest = serde_json::from_str(&delegate.manifest).map_err(|error| {
+                    PluginError::Invalid(format!("the delegated manifest is not JSON: {error}"))
+                })?;
+                Ok::<_, PluginError>(ManifestDelegate {
+                    source: delegate.source,
+                    manifest,
+                })
+            })
+            .transpose()?;
+        Ok(PackRead {
             pack: proto::content::ResolvedModpack {
                 name: read.name,
                 version_number: read.version_number,
@@ -501,10 +516,7 @@ impl From<pack::PackRead> for PackRead {
                     .collect(),
                 ..Default::default()
             },
-            resolve: read.resolve.map(|delegate| ManifestDelegate {
-                source: delegate.source,
-                manifest: serde_json::from_str(&delegate.manifest).unwrap_or_default(),
-            }),
+            resolve,
             overrides: OverrideTrees {
                 shared: read.overrides.shared,
                 client: read.overrides.client,
@@ -513,7 +525,7 @@ impl From<pack::PackRead> for PackRead {
             memory: read.memory,
             jvm_args: read.jvm_args,
             icon: read.icon,
-        }
+        })
     }
 }
 

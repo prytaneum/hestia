@@ -5,6 +5,7 @@
 
 mod backup;
 mod content;
+mod gate;
 mod instance;
 mod java;
 mod job;

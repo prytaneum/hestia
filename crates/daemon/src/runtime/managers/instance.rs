@@ -11,6 +11,7 @@ use proto::instance::{
 };
 use proto::process::{LogSource, ProcessSpec};
 
+use super::gate::Gate;
 use super::job::{Admitted, Spec};
 use crate::runtime::{
     instance_info, instance_session_id, instance_session_prefix, start_error, Claim,
@@ -89,6 +90,7 @@ impl Admitted<'_> {
         self.run::<InstanceLaunch, _>(spec, move |engine, reporter| {
             Box::pin(async move {
                 let _content = &auto_update;
+                let gate = Gate::new(plugins.clone(), chain.clone());
                 let outcome: anyhow::Result<InstanceLaunchDone> = async {
                     let hooked = before_launch(&plugins, &instance_id, &chain).await?;
                     if !replace.is_empty() && !processes.stop_and_wait(&replace).await {
@@ -112,7 +114,7 @@ impl Admitted<'_> {
                             quick_play,
                             offline,
                         },
-                        &reporter.job(),
+                        &reporter.job().with_gate(&gate),
                     )
                     .await
                 }
@@ -183,6 +185,7 @@ async fn launch(
     let mut prepared = engine.prepare_instance(request, on_progress).await?;
     if prepared.content_changed {
         plugins.instance_changed(&prepared.record.id);
+        plugins.content_changed(EntryKind::Instance, &prepared.record.id);
     }
 
     // Security: every wrapper runs from its held copy, never by path, so a file swapped after hashing never runs.

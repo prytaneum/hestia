@@ -9,7 +9,8 @@
 });
 
 use crate::exports::hestia::content::pack_provider::{
-    Guest, Member, OverrideTrees, PackCopy, PackDecl, PackFile, PackRead, PackWritten, WriteQuery,
+    Delegate, Guest, Member, OverrideTrees, PackCopy, PackDecl, PackFile, PackRead, PackWritten,
+    WriteQuery,
 };
 use crate::hestia::content::types::{Artifact, SideSupport};
 use crate::hestia::kernel::download;
@@ -47,9 +48,13 @@ impl Guest for Replay {
 
     fn read(members: Vec<Member>) -> Result<PackRead, PluginError> {
         let member = manifest(&members)?;
-        if member.text.contains("online") {
-            download::fetch("https://cdn.example.test/online.json", "online.json", None)?;
+        if let Some(url) = values(member, "fetch").next() {
+            download::fetch(url, "fetched.json", None)?;
         }
+        let resolve = member.text.contains("delegate").then(|| Delegate {
+            source: "acme".into(),
+            manifest: values(member, "manifest").next().unwrap_or_default().into(),
+        });
         Ok(PackRead {
             name: values(member, "name").next().unwrap_or_default().into(),
             version_number: "1".into(),
@@ -61,7 +66,7 @@ impl Guest for Replay {
                     path: path.into(),
                     artifact: Artifact {
                         url: format!("https://cdn.example.test/{path}"),
-                        filename: "../not-trusted.jar".into(),
+                        filename: "ignored.jar".into(),
                         size: 0,
                         checksum: None,
                         unhashed: false,
@@ -70,20 +75,19 @@ impl Guest for Replay {
                     server: SideSupport::Unknown,
                 })
                 .collect(),
-            resolve: None,
+            resolve,
             overrides: OverrideTrees {
                 shared: values(member, "tree").map(str::to_owned).collect(),
                 client: Vec::new(),
                 server: Vec::new(),
             },
-            memory: None,
-            jvm_args: None,
+            memory: values(member, "memory").next().map(str::to_owned),
+            jvm_args: values(member, "jvm").next().map(str::to_owned),
             icon: values(member, "icon").next().map(str::to_owned),
         })
     }
 
     fn write(query: WriteQuery) -> Result<PackWritten, PluginError> {
-        let escaping = query.instance.name == "escape";
         Ok(PackWritten {
             members: vec![Member {
                 path: "pack.json".into(),
@@ -94,10 +98,7 @@ impl Guest for Replay {
                 .iter()
                 .map(|path| PackCopy {
                     entry_path: path.clone(),
-                    archive_path: match escaping {
-                        true => format!("../{path}"),
-                        false => format!("overrides/{path}"),
-                    },
+                    archive_path: format!("overrides/{path}"),
                 })
                 .collect(),
             warnings: Vec::new(),

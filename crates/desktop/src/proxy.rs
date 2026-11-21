@@ -1,10 +1,11 @@
-//! The `hestia-image` scheme: `hestia-image://localhost/fetch?u=<encoded url>`
+//! The `hestia-image` scheme: `hestia-image://localhost/fetch?u=<encoded url>[&s=<source>]`
 //! (`http://hestia-image.localhost/…` on WebView2) answers with a remote image
-//! the daemon fetched through `image.fetch`.
+//! the daemon fetched through `image.fetch`. `s` names the content source that
+//! listed the image and is passed on as is; without it the image is no source's.
 //!
-//! Shell plumbing like the bridge: all policy (https only, public hosts, size,
-//! sniffing, caching) is the daemon's, so the webview never contacts an image
-//! host itself.
+//! Shell plumbing like the bridge: all policy (https only, public hosts, a
+//! plugin source's granted hosts, size, sniffing, caching) is the daemon's, so
+//! the webview never contacts an image host itself.
 
 use base64::Engine as _;
 use client::proto::image::{ImageFetch, ImageFetchParams};
@@ -33,10 +34,10 @@ pub fn serve(
 }
 
 async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
-    let Some(url) = remote_url(uri) else {
+    let Some((url, source)) = remote_image(uri) else {
         return status(StatusCode::BAD_REQUEST);
     };
-    match fetch(app, url).await {
+    match fetch(app, url, source).await {
         Ok((mime, bytes)) => image(&mime, bytes),
         Err(error) => {
             tracing::debug!(?error, "remote image not served");
@@ -45,19 +46,26 @@ async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
     }
 }
 
-fn remote_url(uri: &str) -> Option<String> {
-    reqwest::Url::parse(uri)
-        .ok()?
-        .query_pairs()
-        .find_map(|(key, value)| (key == "u").then(|| value.into_owned()))
+fn remote_image(uri: &str) -> Option<(String, String)> {
+    let parsed = reqwest::Url::parse(uri).ok()?;
+    let pair = |name: &str| {
+        parsed
+            .query_pairs()
+            .find_map(|(key, value)| (key == name).then(|| value.into_owned()))
+    };
+    Some((pair("u")?, pair("s").unwrap_or_default()))
 }
 
-async fn fetch(app: &AppHandle, url: String) -> Result<(String, Vec<u8>), CallError> {
+async fn fetch(
+    app: &AppHandle,
+    url: String,
+    source: String,
+) -> Result<(String, Vec<u8>), CallError> {
     let bridge = app.state::<Bridge>();
     let client = bridge::acquire(app, &bridge).await?;
     let fetched = client
         .session()
-        .call::<ImageFetch>(&ImageFetchParams { url })
+        .call::<ImageFetch>(&ImageFetchParams { url, source })
         .await?;
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(fetched.bytes)

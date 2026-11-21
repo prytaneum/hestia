@@ -82,6 +82,11 @@ pub trait ContentProvider: Send + Sync {
         None
     }
     fn download_policy(&self) -> Arc<Policy>;
+    /// What a plugin's grant lets the images this source lists be fetched from; a built-in
+    /// source, which names its own hosts, has none.
+    fn image_policy(&self) -> Option<Arc<Policy>> {
+        None
+    }
     /// Whether a datapack is catalogued as a `Mod` project here.
     fn datapacks_as_mods(&self) -> bool {
         false

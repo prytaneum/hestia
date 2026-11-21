@@ -211,10 +211,19 @@ impl Engine {
         &self.cache
     }
 
-    /// A remote image for the webview, base64-encoded; see [`ImageProxy`].
-    pub async fn fetch_image(&self, url: &str) -> anyhow::Result<proto::image::ImageFetchResult> {
+    /// A remote image for the webview, base64-encoded; see [`ImageProxy`]. A non-empty `source`
+    /// must name a registered content source, whose plugin's hosts then bound the fetch.
+    pub async fn fetch_image(
+        &self,
+        url: &str,
+        source: &str,
+    ) -> anyhow::Result<proto::image::ImageFetchResult> {
         use base64::Engine as _;
-        let image = self.images.fetch(url).await?;
+        let hosted = match source.is_empty() {
+            true => None,
+            false => self.content.image_policy(source)?,
+        };
+        let image = self.images.fetch(url, hosted.as_deref()).await?;
         Ok(proto::image::ImageFetchResult {
             mime: image.mime,
             bytes: base64::engine::general_purpose::STANDARD.encode(image.bytes),

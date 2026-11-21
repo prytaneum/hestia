@@ -55,6 +55,16 @@ fn device(segment: &str) -> bool {
     numbered && matches!(chars.next(), Some('1'..='9' | '¹' | '²' | '³')) && chars.next().is_none()
 }
 
+/// One file name that is safe to create on every OS: no separator, colon, quote or NUL, no
+/// leading dot, no trailing dot or space (NTFS drops them), and not a name Windows reserves.
+pub fn is_plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('.')
+        && !name.ends_with(['.', ' '])
+        && !name.contains(['/', '\\', ':', '"', '\0'])
+        && !device(name)
+}
+
 /// NTFS ignores case and trailing dots and spaces in a name.
 fn is_secret(segment: &str) -> bool {
     segment
@@ -149,6 +159,21 @@ mod tests {
         ];
         for asked in kept {
             assert!(confine(&scope, asked).is_ok(), "{asked}");
+        }
+        for name in [
+            "sodium-1.0.jar",
+            "COM10",
+            "console.jar",
+            "a b.zip",
+            "x (1).jar",
+        ] {
+            assert!(is_plain_name(name), "{name}");
+        }
+        for name in [
+            "", ".hidden", "a/b", r"a\b", "a:stream", "a\"b", "NUL.jar", "con", "Lpt1.txt",
+            "mod.jar.", "mod.jar ",
+        ] {
+            assert!(!is_plain_name(name), "{name:?}");
         }
         let listed = vec!["mods".to_owned(), "config".to_owned()];
         let secret = [

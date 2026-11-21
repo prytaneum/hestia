@@ -13,6 +13,7 @@ export function DetailHero({
   parentSearch,
   icon: Icon,
   iconUrl,
+  iconSource,
   iconAction,
   name,
   badges,
@@ -26,6 +27,8 @@ export function DetailHero({
   icon: Icon;
   /** A remote icon (a content project's) shown in place of the glyph. */
   iconUrl?: string;
+  /** The content source that listed `iconUrl`. */
+  iconSource?: string;
   /** An overlay control on the icon tile, revealed on hover. */
   iconAction?: ReactNode;
   name: string;
@@ -51,7 +54,13 @@ export function DetailHero({
 
       <div className="bg-muted/25">
         <div className="flex items-end gap-4 px-5 pt-8 pb-5">
-          <Thumbnail src={iconUrl} icon={Icon} size="2xl" className="group">
+          <Thumbnail
+            src={iconUrl}
+            source={iconSource}
+            icon={Icon}
+            size="2xl"
+            className="group"
+          >
             {iconAction && (
               <span className="absolute right-1 bottom-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100">
                 {iconAction}

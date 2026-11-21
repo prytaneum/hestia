@@ -26,6 +26,7 @@ const PIXEL_ART_WIDTH = 32;
  */
 export function Thumbnail({
   src,
+  source,
   fallback,
   icon: Glyph,
   size = 'sm',
@@ -34,6 +35,8 @@ export function Thumbnail({
 }: {
   /** A URL or data URI; the glyph stands in when it is absent or fails. */
   src?: string;
+  /** The content source that listed `src`, when it is a content project's or item's image. */
+  source?: string;
   /** Tried when `src` is absent or fails, before the glyph. */
   fallback?: string;
   icon: Icon;
@@ -63,7 +66,7 @@ export function Thumbnail({
         <Glyph className={glyph} />
       ) : (
         <img
-          src={remoteImage(shown)}
+          src={remoteImage(shown, shown === src ? source : undefined)}
           alt=""
           onError={() => setBroken((failed) => [...failed, shown])}
           onLoad={(e) =>

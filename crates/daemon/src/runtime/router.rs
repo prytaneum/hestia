@@ -121,7 +121,7 @@ impl Router {
                         }
                     }
                     let started = std::time::Instant::now();
-                    let response = handler(request, ctx).await;
+                    let response = ctx.caller.chain().scope(handler(request, ctx)).await;
                     let elapsed_ms = started.elapsed().as_millis() as u64;
                     match (&response.error, polled) {
                         (Some(err), _) => {

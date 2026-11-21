@@ -1,7 +1,6 @@
-use std::path::{Component, Path};
 use std::sync::Arc;
 
-use anyhow::{bail, Result};
+use anyhow::{Context, Result};
 use async_trait::async_trait;
 use kernel::content::SourceDecl;
 use kernel::vetting::Policy;
@@ -11,8 +10,10 @@ use proto::content::{
 };
 use proto::error::ErrorInfo;
 use proto::minecraft::Edition;
+use reqwest::Url;
 
 use crate::content::provider::{ContentProvider, UrlRef};
+use crate::minecraft::materialize;
 
 pub(super) struct Hosted {
     provider: Provider,
@@ -35,31 +36,35 @@ impl Hosted {
 
     fn project_of(&self, mut project: ContentProject) -> ContentProject {
         project.source = self.id.clone();
+        if !self.may_show(&project.icon_url) {
+            project.icon_url.clear();
+        }
+        project.gallery.retain(|image| self.may_show(&image.url));
         project
+    }
+
+    /// Nothing recorded from this source names an image outside the plugin's hosts.
+    fn may_show(&self, url: &str) -> bool {
+        if url.is_empty() {
+            return true;
+        }
+        let shown = Url::parse(url)
+            .ok()
+            .is_some_and(|url| self.provider.policy().vet(&url, true).is_ok());
+        if !shown {
+            tracing::warn!(source = %self.id, "an image outside the plugin's granted hosts was dropped");
+        }
+        shown
     }
 
     fn version_of(&self, mut version: ContentVersion) -> Result<ContentVersion> {
         version.source = self.id.clone();
         for file in &version.files {
-            if !is_file_name(&file.artifact.filename) {
-                bail!(
-                    "{} names the file '{}', which is not a plain file name",
-                    self.id,
-                    file.artifact.filename
-                );
-            }
+            materialize::validate_filename(&file.artifact.filename)
+                .with_context(|| format!("{} names a file it may not", self.id))?;
         }
         Ok(version)
     }
-}
-
-// A plugin names the file, so it must be one normal path component or it could step out of the entry.
-pub(super) fn is_file_name(name: &str) -> bool {
-    let mut parts = Path::new(name).components();
-    matches!(
-        (parts.next(), parts.next()),
-        (Some(Component::Normal(part)), None) if part == name && !name.contains(['/', '\\'])
-    )
 }
 
 #[async_trait]
@@ -82,6 +87,10 @@ impl ContentProvider for Hosted {
 
     fn download_policy(&self) -> Arc<Policy> {
         self.provider.policy()
+    }
+
+    fn image_policy(&self) -> Option<Arc<Policy>> {
+        Some(self.provider.policy())
     }
 
     async fn parse_url(&self, url: &str) -> Option<UrlRef> {

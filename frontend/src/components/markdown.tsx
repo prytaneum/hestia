@@ -42,10 +42,13 @@ const proseClass = cn(
 export function Markdown({
   children,
   className,
+  source,
   raw = true,
 }: {
   children: string;
   className?: string;
+  /** The content source the text came from; the images it embeds are fetched under that source's rules. */
+  source?: string;
   /** Parse embedded HTML into elements. Off, markup is shown as text — for sources that are not content descriptions. */
   raw?: boolean;
 }) {
@@ -69,7 +72,9 @@ export function Markdown({
             return (
               <img
                 {...rest}
-                src={typeof src === 'string' ? remoteImage(src) : undefined}
+                src={
+                  typeof src === 'string' ? remoteImage(src, source) : undefined
+                }
                 alt={alt}
               />
             );

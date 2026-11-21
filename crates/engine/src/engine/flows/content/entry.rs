@@ -54,6 +54,10 @@ impl From<Side> for pack::Side {
 }
 
 impl EntryContent {
+    pub(in crate::engine::flows) fn entry(&self) -> (EntryKind, &str) {
+        (self.side.into(), &self.id)
+    }
+
     /// The entry's worlds, data-relative: a server's single `level-name`, an
     /// instance's save folders.
     pub(in crate::engine::flows) fn worlds(&self) -> Vec<String> {

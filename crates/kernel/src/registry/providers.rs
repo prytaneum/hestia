@@ -14,13 +14,14 @@ use super::guests::Guest;
 use super::running::Entry;
 use super::{Kind, Plugins};
 use crate::api::content::{
-    ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDER, PACK,
-    PACK_PROVIDER, PROVIDE,
+    ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDE,
+    CONTENT_PROVIDER, PACK_PROVIDE, PACK_PROVIDER,
 };
 use crate::api::game::{
     Arch, FlavorDecl, FlavorOp, Flavored, JavaOp, JavaPackage, Javaed, Os, PlannedFile, Side,
     FLAVOR_PROVIDE, JAVA_PROVIDE,
 };
+use crate::api::Chain;
 use crate::error::PluginError;
 use crate::runtime::{Loaded, Sandbox, SandboxError};
 use crate::vetting::Policy;
@@ -363,8 +364,11 @@ impl Plugins {
                 Err(error) => tracing::warn!(plugin = guest.id, %error, "Java provider not named"),
             }
         }
-        if loaded.exports(CONTENT_PROVIDER) && loaded.holds(PROVIDE) {
-            match sandbox.content(loaded, ContentOp::Info).await {
+        if loaded.exports(CONTENT_PROVIDER) && loaded.holds(CONTENT_PROVIDE) {
+            match sandbox
+                .content(loaded, Chain::default(), ContentOp::Info)
+                .await
+            {
                 Ok(Contented::Info(decl)) => offers.source = Some(decl),
                 Ok(_) => {}
                 Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
@@ -373,8 +377,8 @@ impl Plugins {
                 }
             }
         }
-        if loaded.exports(PACK_PROVIDER) && loaded.holds(PACK) {
-            match sandbox.pack(loaded, PackOp::Info).await {
+        if loaded.exports(PACK_PROVIDER) && loaded.holds(PACK_PROVIDE) {
+            match sandbox.pack(loaded, Chain::default(), PackOp::Info).await {
                 Ok(Packed::Info(decl)) => offers.pack = Some(decl),
                 Ok(_) => {}
                 Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
@@ -397,6 +401,12 @@ impl Plugins {
                 self.failed(&guest.id, error);
             }
         }
+    }
+
+    /// The hosts an enabled plugin was granted, for a download made on its behalf.
+    pub fn policy_of(&self, plugin: &str) -> Option<Arc<Policy>> {
+        self.running(plugin)
+            .map(|(_, loaded)| Arc::new(loaded.policy()))
     }
 
     // Counts as running, so the plugin cannot be disabled under the call.
@@ -432,7 +442,7 @@ impl Plugins {
         let (loaded, mut entry) = self.begin(id)?;
         let sandbox = self.sandbox()?;
         let outcome = tokio::select! {
-            outcome = sandbox.content(&loaded, op) => outcome,
+            outcome = sandbox.content(&loaded, Chain::calling(), op) => outcome,
             () = entry.halted() => Err(SandboxError::Stopped),
         };
         outcome.map_err(|source| self.failed(id, source))
@@ -442,7 +452,7 @@ impl Plugins {
         let (loaded, mut entry) = self.begin(id)?;
         let sandbox = self.sandbox()?;
         let outcome = tokio::select! {
-            outcome = sandbox.pack(&loaded, op) => outcome,
+            outcome = sandbox.pack(&loaded, Chain::calling(), op) => outcome,
             () = entry.halted() => Err(SandboxError::Stopped),
         };
         outcome.map_err(|source| self.failed(id, source))

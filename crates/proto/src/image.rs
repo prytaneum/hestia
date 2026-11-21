@@ -12,6 +12,9 @@ use crate::contract::Contract;
 #[serde(default, rename_all = "camelCase")]
 pub struct ImageFetchParams {
     pub url: String,
+    /// The content source the image was listed by, such as `modrinth` or `acme.shop`. Empty for an
+    /// image no content source named (a skin, an avatar, the launcher's own).
+    pub source: String,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -27,6 +30,10 @@ pub struct ImageFetchResult {
 /// An `https` image from a public host, at most 10 MiB, served from the
 /// daemon's cache when it was fetched before or the network is down. Anything
 /// that is not a png, jpeg, gif, webp, avif or svg is refused.
+///
+/// With an empty `source` any public host will do. A non-empty `source` must name a registered
+/// content source; one a plugin hosts is fetched, redirects included, only from the hosts that
+/// plugin was granted. An unknown source, or a plugin that is disabled or removed, gets no image.
 pub struct ImageFetch;
 impl Contract for ImageFetch {
     const CHANNEL: &'static str = "image.fetch";
