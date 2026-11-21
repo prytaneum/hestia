@@ -277,6 +277,16 @@ fn unpack_native(jar: &Path, dest: &Path, exclude: &[String]) -> Result<()> {
     Ok(())
 }
 
+fn asset_index_path(root: &Path, index: &AssetIndex) -> PathBuf {
+    root.join("indexes").join(format!("{}.json", index.id))
+}
+
+/// Whether [`read_assets`] reads `index` without downloading it.
+pub(crate) fn asset_index_cached(root: &Path, index: &AssetIndex) -> bool {
+    validate_filename(&index.id).is_ok()
+        && present(&asset_index_path(root, index), index.artifact.size)
+}
+
 /// An asset index read from disk: every object it names, and the directory the
 /// game must be pointed at (`${game_assets}`) when the index declares a legacy
 /// layout — a client too old to read the hashed store wants a tree named the
@@ -297,7 +307,7 @@ pub async fn read_assets(
     on_progress: OnProgress<'_>,
 ) -> Result<AssetStore> {
     validate_filename(&index.id)?;
-    let index_path = root.join("indexes").join(format!("{}.json", index.id));
+    let index_path = asset_index_path(root, index);
     if !present(&index_path, index.artifact.size) {
         on_progress.report(&ProvisionProgress {
             phase: ProvisionPhase::Resolving,

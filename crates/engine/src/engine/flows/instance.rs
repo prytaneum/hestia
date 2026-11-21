@@ -230,6 +230,11 @@ impl Engine {
             Some(flavor) => flavor.download_policy(url),
             None => Arc::new(Policy::new(Hosts::none())),
         };
+        if flavor.is_none()
+            && !materialize::asset_index_cached(&assets_root, &record.profile.asset_index)
+        {
+            return Err(self.minecraft.withdrawn(&record.profile.flavor));
+        }
         let store = materialize::read_assets(
             Some(&self.cache),
             download_policy(&record.profile.asset_index.artifact.url),

@@ -1275,14 +1275,21 @@ async fn an_instance_whose_flavor_plugin_left_launches_from_what_it_has_and_cann
             ErrorInfo::PluginDisabled { plugin } if plugin == "acme"
         ));
     };
-    std::fs::remove_file(home.path().join("meta/versions/1.21/1.21.jar")).expect("lose the jar");
-    plugin_disabled(
-        engine
-            .prepare_instance(launch(&id, None), &job(&cancel, &report))
-            .await
-            .map(|_| ())
-            .expect_err("a missing download needs the flavor's policy"),
-    );
+    for lost in [
+        "meta/versions/1.21/1.21.jar",
+        "meta/assets/indexes/1.21.json",
+    ] {
+        let (path, aside) = (home.path().join(lost), home.path().join("aside"));
+        std::fs::rename(&path, &aside).expect("lose the file");
+        plugin_disabled(
+            engine
+                .prepare_instance(launch(&id, None), &job(&cancel, &report))
+                .await
+                .map(|_| ())
+                .expect_err("a missing download needs the flavor's policy"),
+        );
+        std::fs::rename(&aside, &path).expect("restore the file");
+    }
     plugin_disabled(
         engine
             .update_instance(&id, "1.20.1", None, true)
