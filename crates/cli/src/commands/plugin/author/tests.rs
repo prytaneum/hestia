@@ -60,7 +60,7 @@ fn key_file(dir: &Path, name: &str, pair: &minisign::KeyPair) -> std::path::Path
 #[test]
 fn check_holds_the_build_to_the_lockfile_and_shows_what_differs() {
     let home = tempfile::tempdir().expect("a directory");
-    let table = kernel::table();
+    let table = kernel::author_table();
     let bare = source(home.path(), "1.0.0", &[]);
 
     let missing = review(&table, &bare, false, false);
@@ -87,10 +87,10 @@ fn a_package_is_signed_for_the_kernel_and_refuses_unstable_imports() {
     let home = tempfile::tempdir().expect("a directory");
     let author = keys();
     let project = source(home.path(), "1.0.0", &[]);
-    review(&kernel::table(), &project, false, true);
+    review(&kernel::author_table(), &project, false, true);
     let secret = super::key::load(&key_file(home.path(), "author.key", &author)).expect("key");
 
-    let packed = package(&kernel::table(), &project, &secret).expect("a package");
+    let packed = package(&kernel::author_table(), &project, &secret).expect("a package");
     let archive = Hplugin::read(&packed.archive).expect("three entries");
     let signer = kernel::Signer::parse(&author.pk.to_base64()).expect("a key");
     archive.verify(&signer, "plug", "1.0.0").expect("signed");
@@ -136,8 +136,8 @@ impl Hub {
         let secret =
             super::key::load(&key_file(self.home.path(), "author.key", &self.author)).expect("key");
         let project = source(self.home.path(), version, imports);
-        review(&kernel::table(), &project, false, true);
-        let packed = package(&kernel::table(), &project, &secret).expect("a package");
+        review(&kernel::author_table(), &project, false, true);
+        let packed = package(&kernel::author_table(), &project, &secret).expect("a package");
         let file = self.home.path().join(&packed.file_name);
         std::fs::write(&file, packed.archive).expect("write");
         file
@@ -354,7 +354,7 @@ base = "^0.1"
             "hestia:kernel/programs@0.1.0",
             "hestia:kernel/ipc@0.1.0",
             "hestia:kernel/secrets@0.1.0",
-            "hestia:servers/files@0.1.0",
+            "hestia:servers/types@0.1.0",
         ]
         .map(String::from)
         .to_vec(),
@@ -364,7 +364,7 @@ base = "^0.1"
     };
     assert_eq!(quote("a\u{7f}\"\\"), r#""a\u007F\"\\""#);
     let mut grant =
-        kernel::derive_everywhere(&kernel::table(), &manifest, &shape).expect("a grant");
+        kernel::derive_everywhere(&kernel::author_table(), &manifest, &shape).expect("a grant");
     grant
         .permissions
         .iter_mut()
@@ -375,7 +375,7 @@ base = "^0.1"
     let expected = r##"# plugin.grant - written by `hestia plugin check --update-grant`, committed, never edited by hand
 api = "0.1.0"
 requires = ["hestia:servers"]
-imports = ["hestia:servers/files@0.1.0"]
+imports = ["hestia:servers/types@0.1.0"]
 
 [permissions]
 "ipc:connect" = { entries = true, endpoints = ["/run/a.sock", "\\\\.\\pipe\\a"] }
@@ -395,4 +395,73 @@ exports = ["hestia:kernel/lifecycle@0.1.0", "hestia:kernel/on-schedule@0.1.0"]
     assert_eq!(rendered, expected);
     let parsed: Lock = toml::from_str(&rendered).expect("the file is TOML");
     assert_eq!(parsed, Lock::of(&manifest, &grant, &shape));
+}
+
+#[test]
+fn the_check_derives_against_the_tables_of_the_built_in_packages() {
+    let table = kernel::author_table();
+    let cases = [
+        (
+            "hestia:servers",
+            "hestia:servers/before-server-start@0.1.0",
+            true,
+            "servers:patch",
+            "jvm",
+            "-Xmx",
+            Some("-javaagent"),
+        ),
+        (
+            "hestia:instances",
+            "hestia:instances/before-launch@0.1.0",
+            true,
+            "instances:patch",
+            "jvm",
+            "-Xmx",
+            Some("-javaagent"),
+        ),
+        (
+            "hestia:servers",
+            "hestia:servers/server-files-read@0.1.0",
+            false,
+            "servers:files-read",
+            "paths",
+            "mods",
+            None,
+        ),
+    ];
+    for (package, interface, exported, permission, scope, value, refused) in cases {
+        let manifest = |value: &str| {
+            Manifest::parse(&format!(
+                "id = \"plug\"\nname = \"Plug\"\nversion = \"1.0.0\"\n[permissions.\"{permission}\"]\n{scope} = [\"{value}\"]\n"
+            ))
+            .expect("a manifest")
+        };
+        let named = vec![interface.to_owned()];
+        let shape = match exported {
+            true => Shape {
+                imports: Vec::new(),
+                exports: named,
+            },
+            false => Shape {
+                imports: named,
+                exports: Vec::new(),
+            },
+        };
+        let grant = kernel::derive_everywhere(&table, &manifest(value), &shape).expect("a grant");
+        assert_eq!(grant.requires, [package], "{permission}");
+        let granted = &grant.permissions[0];
+        assert_eq!(granted.permission, permission);
+        assert_eq!(granted.scope.as_ref().unwrap().values, [value]);
+        if let Some(refused) = refused {
+            assert!(
+                kernel::derive_everywhere(&table, &manifest(refused), &shape).is_err(),
+                "{permission} takes only what Hestia allows"
+            );
+        }
+        assert_eq!(
+            granted.entries,
+            permission == "servers:files-read",
+            "{permission}"
+        );
+    }
 }

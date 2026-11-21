@@ -1,4 +1,3 @@
-#[cfg(feature = "sandbox")]
 mod api;
 #[cfg(feature = "sandbox")]
 mod builtin;
@@ -22,11 +21,9 @@ pub mod vetting;
 
 #[cfg(feature = "sandbox")]
 pub use api::game;
-#[cfg(feature = "sandbox")]
 pub use api::instances;
 #[cfg(feature = "probe")]
 pub use api::probe;
-#[cfg(feature = "sandbox")]
 pub use api::servers;
 #[cfg(feature = "sandbox")]
 pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
@@ -56,4 +53,16 @@ pub use trust::{
 /// The kernel and platform packages; the registry extends it with the built-ins'.
 pub fn table() -> Table {
     grant::kernel_table()
+}
+
+/// [`table`] with every built-in package's, which `hestia plugin check` derives a grant against
+/// without a registry.
+pub fn author_table() -> Table {
+    let mut table = grant::kernel_table();
+    for (package, built_in) in api::tables() {
+        table
+            .merge(package, built_in)
+            .expect("the built-in tables do not overlap the kernel's");
+    }
+    table
 }

@@ -14,7 +14,12 @@ pub struct WorldArgs {
 
 pub fn run(args: WorldArgs) -> Result<()> {
     let source = args.source.load()?;
-    let analysis = analyze(&kernel::table(), &source.manifest, &source.wasm, true);
+    let analysis = analyze(
+        &kernel::author_table(),
+        &source.manifest,
+        &source.wasm,
+        true,
+    );
     if let Some(shape) = &analysis.shape {
         let rows = [("import", &shape.imports), ("export", &shape.exports)]
             .into_iter()

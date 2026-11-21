@@ -1,22 +1,43 @@
+#[cfg(feature = "sandbox")]
 mod calls;
+#[cfg(feature = "sandbox")]
 mod chain;
+#[cfg(feature = "sandbox")]
 mod error;
+#[cfg(feature = "sandbox")]
 pub mod game;
 pub mod instances;
+#[cfg(feature = "sandbox")]
 mod link;
 #[cfg(feature = "probe")]
 pub mod probe;
+#[cfg(feature = "sandbox")]
 mod reason;
 pub mod servers;
 
+#[cfg(feature = "sandbox")]
 use wasmtime::component::{Component, InstancePre, Linker};
 
+#[cfg(feature = "sandbox")]
 pub use calls::{HostCalls, Reply, Settled};
+#[cfg(feature = "sandbox")]
 pub use chain::{Chain, ChainError};
+#[cfg(feature = "sandbox")]
 pub(crate) use link::Link;
 
+#[cfg(feature = "sandbox")]
 use crate::runtime::{SandboxError, State};
+use crate::Table;
 
+/// Every built-in package, by name. A new built-in is one line here.
+pub(crate) fn tables() -> Vec<(&'static str, Table)> {
+    vec![
+        (instances::PACKAGE, instances::table()),
+        (servers::PACKAGE, servers::table()),
+    ]
+}
+
+#[cfg(feature = "sandbox")]
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
     game::link(linker)?;
     instances::link(linker)?;
@@ -26,6 +47,7 @@ pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
     Ok(())
 }
 
+#[cfg(feature = "sandbox")]
 pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,

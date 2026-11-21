@@ -205,6 +205,10 @@ call enters its plugin into the `Chain` before it runs, so a plugin already in t
 refused before anything runs. The `probe` feature compiles the test built-in `hestia:probe`, which the kernel tests
 drive with `tests/guest-services/src/bin/consumer.rs`.
 
+A package's `table.rs` and its `PACKAGE` compile without the `sandbox` feature, and `api::tables()` lists every built-in
+package (one line each). `kernel::author_table()` is `kernel::table()` plus those, so `hestia plugin check` derives a
+grant against the same tables the registry builds.
+
 A **platform package** is a table with no built-in: the host provides it, so an import of it is always satisfied, it
 never blocks or cascades a disable, and `Plugins::new` refuses a built-in that provides the same package. Its table is
 part of `kernel::table()` (`grant/game.rs`), so the CLI's author tooling derives the same grant as the daemon.

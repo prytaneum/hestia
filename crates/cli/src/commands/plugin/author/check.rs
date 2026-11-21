@@ -30,7 +30,7 @@ pub fn report(analysis: &Analysis) -> Result<()> {
 
 pub fn run(args: CheckArgs) -> Result<()> {
     let source = args.source.load()?;
-    let analysis = review(&kernel::table(), &source, false, args.update_grant);
+    let analysis = review(&kernel::author_table(), &source, false, args.update_grant);
     report(&analysis)?;
     ui::show(View::line(match args.update_grant {
         true => format!("wrote {LOCK}"),
