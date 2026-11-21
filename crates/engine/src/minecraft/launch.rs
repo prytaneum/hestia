@@ -22,7 +22,6 @@ pub struct LaunchPlan {
     pub args: Vec<String>,
     pub cwd: PathBuf,
     pub env: Vec<(String, String)>,
-    /// Where the JVM options in `args` end; `None` for a plan with no JVM.
     jvm_end: Option<usize>,
 }
 

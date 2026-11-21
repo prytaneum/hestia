@@ -224,16 +224,55 @@ impl FileTree {
         if target.exists() && !target.is_dir() {
             bail!(rejected(to, FileFault::NotADirectory));
         }
-        let unpacked = match self.for_plugin {
-            true => crate::extract::extract_archive_unlinked(&source, &target),
-            false => crate::extract::extract_archive(&source, &target),
-        };
-        unpacked.map_err(|e| ErrorInfo::Io {
+        let failed = |e: anyhow::Error| ErrorInfo::Io {
             operation: IoOp::Extract,
             detail: format!("{from}: {e:#}"),
-        })?;
+        };
+        if self.for_plugin {
+            let members = crate::extract::member_paths(&source).map_err(failed)?;
+            if members
+                .iter()
+                .any(|member| self.lands_on_secret(&target, member))
+            {
+                tracing::warn!(from, to, "refused an archive holding server.properties");
+                bail!(rejected(from, FileFault::OutsideEntry));
+            }
+            crate::extract::extract_archive_unlinked(&source, &target).map_err(failed)?;
+        } else {
+            crate::extract::extract_archive(&source, &target).map_err(failed)?;
+        }
         tracing::info!(from, to, "archive extracted");
         Ok(())
+    }
+
+    fn lands_on_secret(&self, target: &Path, member: &Path) -> bool {
+        let mut written = PathBuf::new();
+        for component in target.join(member).components() {
+            match component {
+                Component::ParentDir => {
+                    written.pop();
+                }
+                Component::CurDir => {}
+                other => written.push(other.as_os_str()),
+            }
+        }
+        let Ok(root) = self.root.canonicalize() else {
+            return true;
+        };
+        let real = written.ancestors().find_map(|ancestor| {
+            let rest = written.strip_prefix(ancestor).ok()?;
+            Some(ancestor.canonicalize().ok()?.join(rest))
+        });
+        real.is_none_or(|real| {
+            real.parent() == Some(root.as_path())
+                && real
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| {
+                        name.trim_end_matches(['.', ' '])
+                            .eq_ignore_ascii_case(crate::properties::PROPERTIES)
+                    })
+        })
     }
 
     /// Both ends of a move or copy: a source that exists and a free target.
@@ -445,7 +484,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn a_plugin_tree_unpacks_an_archive_without_its_links() {
+    fn a_plugin_tree_unpacks_an_archive_without_its_links_or_the_withheld_file() {
         use tar::{EntryType, Header};
 
         let (_dir, own) = tree();
@@ -480,6 +519,51 @@ mod tests {
             ["a.txt", "hard", "soft"],
             "the user's own extraction keeps what the archive holds"
         );
+
+        for (archive, member) in [
+            ("secret.zip", "server.properties"),
+            ("secret.zip", "SERVER.PROPERTIES"),
+            ("secret.tar.gz", "server.properties"),
+            ("secret.tar.gz", "SERVER.PROPERTIES"),
+        ] {
+            let path = own.root.join(archive);
+            let file = std::fs::File::create(&path).unwrap();
+            match archive.ends_with(".zip") {
+                true => {
+                    let mut zip = zip::ZipWriter::new(file);
+                    for name in ["innocent.txt", member] {
+                        zip.start_file::<_, ()>(name, zip::write::SimpleFileOptions::default())
+                            .unwrap();
+                        std::io::Write::write_all(&mut zip, b"rcon").unwrap();
+                    }
+                    zip.finish().unwrap();
+                }
+                false => {
+                    let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(
+                        file,
+                        flate2::Compression::default(),
+                    ));
+                    for name in ["innocent.txt", member] {
+                        let mut header = Header::new_gnu();
+                        header.set_size(4);
+                        builder
+                            .append_data(&mut header, name, &b"rcon"[..])
+                            .unwrap();
+                    }
+                    builder.into_inner().unwrap().finish().unwrap();
+                }
+            }
+            assert_eq!(
+                fault(plugin.extract(archive, "")),
+                FileFault::OutsideEntry,
+                "{archive} {member}"
+            );
+            assert!(
+                !own.root.join("innocent.txt").exists(),
+                "nothing is written"
+            );
+            assert_eq!(own.read("server.properties").unwrap(), "motd=hi\n");
+        }
     }
 
     #[test]

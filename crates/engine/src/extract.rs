@@ -4,7 +4,7 @@
 
 use std::fs::File;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 
@@ -17,6 +17,32 @@ pub fn extract_archive(archive: &Path, dest: &Path) -> Result<()> {
 /// skipped, as one could point a later write anywhere under `dest`.
 pub fn extract_archive_unlinked(archive: &Path, dest: &Path) -> Result<()> {
     unpack(archive, dest, false)
+}
+
+pub fn member_paths(archive: &Path) -> Result<Vec<PathBuf>> {
+    let name = archive
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default();
+    let file = File::open(archive).with_context(|| format!("cannot open {}", archive.display()))?;
+    if name.ends_with(".zip") {
+        let mut zip = zip::ZipArchive::new(file).context("opening zip archive")?;
+        (0..zip.len())
+            .map(|i| {
+                zip.by_index_raw(i)?
+                    .enclosed_name()
+                    .context("zip archive contains an unsafe path")
+            })
+            .collect()
+    } else if name.ends_with(".tar.gz") || name.ends_with(".tgz") {
+        let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
+        tar.entries()
+            .context("reading tar entries")?
+            .map(|entry| Ok(entry?.path()?.into_owned()))
+            .collect()
+    } else {
+        bail!("unsupported archive format: {name}");
+    }
 }
 
 fn unpack(archive: &Path, dest: &Path, links: bool) -> Result<()> {
