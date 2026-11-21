@@ -28,8 +28,8 @@ registered through the same model) and **WASM** plugins (sandboxed, signed, appr
   naming the first that is off. Each owner of an admitted call or job counts as running until it settles.
 - **The API** is typed WIT, one package per providing plugin, all at one version, with one import interface per
   permission. A component's permissions, dependencies and contributions are read from its imports and exports, never
-  declared, so a manifest cannot ask for less or more than the code uses. Only `hestia:kernel` exists today; built-ins
-  add their own packages.
+  declared, so a manifest cannot ask for less or more than the code uses. `hestia:kernel` is the base; the host adds
+  the platform package `hestia:game`, and each built-in adds its own ([below](#built-in-packages)).
 - **Extension points** are export interfaces defined in the package of the plugin that consumes them. A plugin fills one
   by exporting it; exports are found per interface, so one added later reads as not provided. The kernel's own:
   `lifecycle`, `commands`, `settings-changed`, `on-schedule`, `on-job-done`.
@@ -193,6 +193,13 @@ the policy is in `crates/sdk/wit/README.md`).
 
 ## Built-in packages
 
+| Package            | Provided by         | Defines                                                         | Author page                          |
+|--------------------|---------------------|-----------------------------------------------------------------|--------------------------------------|
+| `hestia:game`      | the host (platform) | flavors, Java, accounts, processes; the flavor and Java providers | [game](../plugins/game.md)         |
+| `hestia:servers`   | `servers`           | servers, files, backups, tasks; a start hook; server events     | [servers](../plugins/servers.md)     |
+| `hestia:instances` | `instances`         | instances, launching; a launch hook; instance events            | [instances](../plugins/instances.md) |
+| `hestia:content`   | `content`           | installs; source and pack providers; an install hook; an event  | [content](../plugins/content.md)     |
+
 A built-in exposes a WIT package of its own through `crates/kernel/src/api/<package>/`: its table (listed in
 `api::tables()`; `Plugins::new` looks up the package a built-in `provides` there and merges it into the kernel's,
 refusing a row outside the package, an interface or permission already in another table, and a provided package with no
@@ -225,7 +232,8 @@ was granted.
 ### Topics and hooks
 
 A package also defines **topics** and **hooks**, export interfaces the emitting plugin calls (`hestia:instances` has
-`before-launch` and the `on-instance-*` events, `hestia:servers` `before-server-start` and the `on-server-*` events).
+`before-launch` and the `on-instance-*` events, `hestia:servers` `before-server-start` and the `on-server-*` events,
+`hestia:content` `before-content-install` and `on-content-changed`).
 The table maps an exported interface to a permission like an imported one, so exporting a topic needs its read
 permission (and appears in the grant); a topic whose permission depends on its payload is split into one interface per
 permission. An exported `hestia:` package other than the kernel's is a requirement on its built-in exactly like an
@@ -239,15 +247,33 @@ the permission and has the entries in scope. A relink (a permission change, an u
 narrowed scope drops only the events it no longer covers. A hook (2 s) runs over the plugins that export it, hold its
 permission and have the entry it is about in their `entries` scope, in id order, for a call made through the caller's
 `Chain`, each seeing the result of the one before; a plugin that fails, traps, is already in the chain or times out is
-skipped, and only an explicit veto stops the rest. `instances:patch` and `servers:patch` take the entries scope for that
-reason. The test built-in defines the topics `entry-opened` (`probe:entries`) and `echoed` (`probe:read`) and the hook
-`before-echo` (`tests/events.rs`).
+skipped, and only an explicit veto stops the rest. `instances:patch`, `servers:patch` and `content:guard` take the
+entries scope for that reason, and a hook that can veto has a permission of its own, never the package's read
+permission. The test built-in defines the topics `entry-opened` (`probe:entries`) and `echoed` (`probe:read`) and the
+hook `before-echo` (`tests/events.rs`).
 
 The servers hook runs before a Java server starts, restarts (before the stop, so a veto leaves it running) or comes back
 from a version change; the daemon's own starts (a scheduled restart, an update) pass an empty chain. Its topics are
 published in order: `started` as the process is spawned, `ready` when the server answers a ping, `stopped` when the
 process ends or, for one that ended while the daemon was down, once the plugins have started. A server that kept running
 across a daemon restart is not announced as started again.
+
+The instances hook runs first in a launch job, before any session is replaced. Its answer carries JVM settings and
+wrappers. Settings go through `kernel::jvm::check` (the plugin's granted names, the allowlist, the value rule); the
+engine puts them ahead of the entry's own options, so what the entry sets wins, and drops them all when the heap does
+not fit the host. A wrapper is a `process:spawn` program the manifest marks `wrapper = true`: the host hashes and holds
+it, every plugin's wrapper is chained in plugin-id order, and each starts from its held copy, never by path.
+
+The content hook is not a call the router makes but a gate the content jobs carry (`engine::InstallGate`, built by the
+daemon in `runtime/managers/gate.rs`). The engine asks it once per request (which names one content kind), after the
+job resolved what it will write and before it writes any of it; a plugin already in the call chain is skipped. A
+warning rides on the result as `ContentInstallWarned`. The gate also answers which hosts a direct URL that no source
+recognises may be fetched from: the calling plugin's granted ones, or any public host for a person. The operations that
+ask are listed on [the author page](../plugins/content.md#before-content-install).
+
+A veto from any of the three hooks is the one error `ErrorInfo::HookVetoed { plugin, hook, reason }` (`hook` names the
+hook, `reason` is the plugin's text, capped and stripped of control characters). It ends the start, launch or job. Only
+an automatic update recovers: a server's skips that update, and an instance's launches with what is installed.
 
 ## Optional permissions and the entries scope
 

@@ -26,6 +26,18 @@ only provider of that id; an unknown or ambiguous name is a typed error listing 
 built in; a WASM plugin that exports `flavor-provider` adds its own (`hosted/`).
 Tests register the native stand-in `fixture::Flavor` (`crates/engine/tests/fixture/`) through the same call.
 
+**Flavors from plugins.** `flavor-provider` belongs to `hestia:game`, the platform package ([the kernel](plugins.md)):
+the host provides it, no built-in owns it and it is never disabled, so a flavor plugin that serves both servers and
+instances depends on neither `servers` nor `instances`. The same package lets a plugin read the catalogue, the Java
+runtimes, the signed-in accounts (names and ids, never a token) and the processes of the entries in its scope, and add
+a Java distribution (`java-provider`). The registry asks a plugin for its offers when it starts and hands them to the
+engine through the `Providers` trait; `hosted::flavor::Hosted` wraps each as a `FlavorProvider`, and a flavor that
+does not run on this platform is not registered. The plugin only answers: every artifact a profile names is
+downloaded by the host under the hosts the plugin was granted, and every path a profile makes the engine run or read
+must stay inside the entry. The offers are withdrawn when the plugin is disabled, replaced, removed or trapped out,
+and a call that needs one then fails `provider_unknown`. [The author page](../plugins/game.md) lists the interfaces
+and permissions.
+
 A provider names itself in one `FlavorInfo`:
 
 | Field                | Meaning                                                                                           |

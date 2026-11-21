@@ -177,11 +177,13 @@ Flavors (`FlavorProvider`), content sources (`ContentProvider`), Java distributi
 (`PackProvider`) are traits held in a runtime-mutable `Roster` (`roster.rs`); only the built-ins are registered: vanilla
 Java and Bedrock, Adoptium, and Hestia's own archive. No content source is built in. Each flavor, content
 source and Java package names the `Policy` its downloads run under (`download_policy`, `JavaPackage::policy`, and a pack
-format's `policy`), so a built-in states its hosts in `net/hosts.rs` and a plugin will state its granted ones.
-Flavors, Java distributions, content sources and pack formats beyond the built-ins come from WASM plugins (`hosted/`).
+format's `policy`), so a built-in states its hosts in `net/hosts.rs` and a plugin's are the hosts it was granted.
+Flavors, Java distributions, content sources and pack formats beyond the built-ins come from WASM plugins (`hosted/`):
+the engine implements the kernel's `Providers` trait and registers each offer under its plugin id.
 
-The registry is not the engine's: it lives in the [kernel](plugins.md). The engine only lists the
-built-ins it compiles in (`engine::builtins()`, empty until servers, instances and content become plugins).
+The registry is not the engine's: it lives in the [kernel](plugins.md). The engine only lists the built-ins it
+compiles in (`engine::builtins()`: `servers`, `instances` and `content`, each a descriptor in `builtin/` over code
+that stays here and in the daemon's services).
 
 ## Accounts and skins
 

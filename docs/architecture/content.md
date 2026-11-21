@@ -14,6 +14,32 @@ flowchart TD
     PACK["modpacks (content/pack, modpack)<br/>the opened archive, which files a pack owns"] --> INST
 ```
 
+## The content plugin
+
+Content is the built-in plugin `content` ([the kernel](plugins.md#the-kernel-crate)); it requires neither `servers` nor
+`instances`, so a player who never hosts can turn `servers` off and still install mods. `content.*` is its alone, and
+a channel that acts on an entry is split by kind (`server.content.add`, `instance.modpack.status`) and names `content`
+plus the kind's plugin, so it is refused while either is off. Disabled means not managed: installed content stays, an
+instance launch still deploys it, adding, removing, updating and modpack calls answer `plugin_disabled`, and update
+checks and auto-update skip. The package `hestia:content` ([the author page](../plugins/content.md)) lets a WASM plugin
+read and install content, guard an install and add a source or a pack format.
+
+- **The guard.** A content job carries an `InstallGate` (`gate.rs`) the daemon builds from the plugin registry. The
+  flows ask it through `gate::permit` once they hold the full list of what they will write (after dependency
+  resolution, before any download or file write): an add with its required dependencies, an update, a set-version, a
+  server's auto-update, an instance's launch-time update, a modpack install into an existing entry and a modpack
+  update. A pack that creates its entry is not asked, and remove, enable and hold are not guarded. The plugins'
+  answer is warnings, which ride on the result, or a veto, which fails the job (`HookVetoed`). A veto of an automatic
+  update is absorbed: a server's update is skipped, and an instance's launch goes ahead on what is installed.
+- **A direct URL.** The gate also names the policy for a URL that no source recognises. A plugin's install is fetched
+  under the calling plugin's own network grant; a person's is unchanged.
+- **Providers.** `content-provider` and `pack-provider` exports register into the engine's rosters (`hosted/`) as
+  `<plugin>.<id>`, next to the built-ins. The host does every download under the provider's granted hosts, validates
+  each file name, path and URL a provider returns and clears the identity a pack format puts on its files. A hosted
+  pack's `memory` and `jvm-args` go through the allowlist a launch hook's JVM settings obey, and what fails it is
+  dropped with a `PackSettingDropped` warning. A source's project icon and gallery images are fetched only under that
+  provider's grant (see [remote images](engine.md#remote-images)).
+
 ## Sources
 
 `ContentProvider` is the trait: paginated search, project detail, version resolution filtered by loader and game
