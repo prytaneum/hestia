@@ -118,7 +118,6 @@ impl Plugins {
         })
     }
 
-    /// A plugin that is not enabled holds nothing.
     pub(crate) fn holds_for(&self, plugin: &str, permissions: &[&str], entry: &str) -> bool {
         self.running(plugin).is_some_and(|(guest, loaded)| {
             permissions.iter().all(|held| loaded.holds(held))

@@ -16,7 +16,6 @@ pub enum JobKind {
     Install,
     Update,
     Backup,
-    /// Replacing a server's world from a backup.
     Restore,
     /// Rewriting the content pool or game directory, as a job or inline
     /// (content, rename, remove, sync).

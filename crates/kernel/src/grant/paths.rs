@@ -62,7 +62,6 @@ fn is_secret(segment: &str) -> bool {
         .eq_ignore_ascii_case(SECRET)
 }
 
-/// Why a path a manifest lists is refused, in the words after "the path `x`".
 pub(crate) fn listed(path: &str) -> Result<(), &'static str> {
     match segments(path) {
         None => {

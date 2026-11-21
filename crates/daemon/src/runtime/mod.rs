@@ -67,8 +67,6 @@ pub use proto::naming::{
     server_process_id,
 };
 
-/// Run the start hook, then spawn the server. `chain` is the plugins already in the call that
-/// asked for the start.
 pub async fn start_server(
     engine: &Engine,
     processes: &ProcessSupervisor,
@@ -80,8 +78,6 @@ pub async fn start_server(
     launch_server(engine, processes, id, &hooked).await
 }
 
-/// Spawn a server's process from its launch plan — the one way a server is
-/// started.
 pub async fn launch_server(
     engine: &Engine,
     processes: &ProcessSupervisor,
@@ -360,9 +356,7 @@ impl Runtime {
         server_info(&self.engine, record, process)
     }
 
-    /// Run the start hook, stop a running server, wait for its process to exit, and start it
-    /// again — shared by the `server.restart` channel and a scheduled restart. A veto leaves the
-    /// server running.
+    /// A veto leaves the server running.
     pub async fn restart_server(
         &self,
         record: &ServerRecord,

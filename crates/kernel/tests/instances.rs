@@ -361,7 +361,6 @@ async fn a_plugin_scoped_to_one_instance_reaches_only_that_one_through_every_cal
         ("create:zed", "ok:z"),
         ("info:z", "ok:z"),
     ];
-    // The command stands in for the instance id, and the hook is asked only for ids in scope.
     let driven: Vec<&str> = ["x"]
         .into_iter()
         .chain(table.iter().map(|(command, _)| *command))
