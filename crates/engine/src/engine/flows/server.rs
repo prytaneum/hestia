@@ -264,9 +264,7 @@ impl Engine {
             .or_defaults(&self.config.settings().java_defaults())
             .or_defaults(&flavor_defaults(&record.profile));
         let mut plan = self.servers.launch_plan(&record, java.as_deref(), &jvm)?;
-        if let Some(after_jvm) = plan.args.get(jvm.flags().len()).cloned() {
-            plan.adjust(&after_jvm, hooked.to_vec(), Vec::new());
-        }
+        plan.adjust(hooked.to_vec(), Vec::new());
         Ok((record, plan))
     }
 

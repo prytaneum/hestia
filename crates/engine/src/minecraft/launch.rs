@@ -22,12 +22,15 @@ pub struct LaunchPlan {
     pub args: Vec<String>,
     pub cwd: PathBuf,
     pub env: Vec<(String, String)>,
+    /// Where the JVM options in `args` end; `None` for a plan with no JVM.
+    jvm_end: Option<usize>,
 }
 
 impl LaunchPlan {
     /// Runs the command through `wrappers`, the first outermost.
     pub fn wrap(&mut self, wrappers: Vec<Wrapper>) {
         for wrapper in wrappers.into_iter().rev() {
+            self.jvm_end = None;
             let inner = std::mem::replace(&mut self.program, wrapper.program);
             let mut args = wrapper.args;
             args.push(inner.to_string_lossy().into_owned());
@@ -39,14 +42,16 @@ impl LaunchPlan {
     /// Applies a launch hook's JVM arguments and wrappers. The heap is checked
     /// here, where the machine's memory is known; the hooks' arguments are one
     /// list, so one that breaks it drops them all.
-    pub fn adjust(&mut self, after_jvm: &str, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
+    pub fn adjust(&mut self, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
         if !jvm.is_empty() {
-            let kept = self.args.clone();
-            self.extend(after_jvm, jvm, Vec::new());
-            let section = self.args.iter().position(|arg| arg == after_jvm);
-            if section.is_some_and(|end| !heap_fits(&self.args[..end])) {
+            let (kept, kept_end) = (self.args.clone(), self.jvm_end);
+            self.extend(jvm, Vec::new());
+            if self
+                .jvm_end
+                .is_some_and(|end| !heap_fits(&self.args[..end]))
+            {
                 tracing::warn!("a launch hook's JVM arguments leave an impossible heap; dropped");
-                self.args = kept;
+                (self.args, self.jvm_end) = (kept, kept_end);
             }
         }
         self.wrap(wrappers);
@@ -54,14 +59,18 @@ impl LaunchPlan {
 
     /// Adds `jvm` ahead of every other JVM option, and `game` at the end. The
     /// JVM honours the last occurrence of an option, so the user's flags and
-    /// the launcher's own always win over these. `after_jvm` is the first
-    /// argument past the JVM options (a client's main class, a server's `-jar`
-    /// or `@file`); does nothing to the JVM section when it is not in the plan.
-    pub fn extend(&mut self, after_jvm: &str, jvm: Vec<String>, game: Vec<String>) {
-        if self.args.iter().any(|arg| arg == after_jvm) {
-            self.args.splice(0..0, jvm);
-        } else if !jvm.is_empty() {
-            tracing::warn!("the end of the JVM options is not in the plan; JVM options not added");
+    /// the launcher's own always win over these. Does nothing to the JVM
+    /// section of a plan that has none.
+    pub fn extend(&mut self, jvm: Vec<String>, game: Vec<String>) {
+        match self.jvm_end.as_mut() {
+            Some(end) => {
+                *end += jvm.len();
+                self.args.splice(0..0, jvm);
+            }
+            None if !jvm.is_empty() => {
+                tracing::warn!("the plan has no JVM options section; JVM options not added")
+            }
+            None => {}
         }
         self.args.extend(game);
     }
@@ -124,6 +133,7 @@ pub fn native_plan(executable: &str, env: &[(String, String)], dir: &Path) -> La
         args: Vec::new(),
         cwd: dir.to_path_buf(),
         env: env.to_vec(),
+        jvm_end: None,
     }
 }
 
@@ -155,6 +165,7 @@ fn server_invocation(
     settings: &JavaSettings,
 ) -> LaunchPlan {
     let mut args = settings.flags();
+    let jvm_end = args.len();
     match launch {
         ServerLaunch::ArgsFile(file) => {
             // The file names its libraries relative to the launch directory, so it
@@ -172,6 +183,7 @@ fn server_invocation(
         args,
         cwd: cwd.to_path_buf(),
         env: Vec::new(),
+        jvm_end: Some(jvm_end),
     }
 }
 
@@ -228,6 +240,7 @@ pub fn instance_plan(
     }
     // User flags come last in the JVM section so they win over the manifest.
     args.extend(settings.flags());
+    let jvm_end = args.len();
     args.push(profile.main_class.clone());
     args.extend(profile.game_args.iter().map(|a| substitute(a, &vars)));
     // The manifest declares these behind feature rules, which resolve to
@@ -251,6 +264,7 @@ pub fn instance_plan(
         args,
         cwd: paths.game_dir.to_path_buf(),
         env: Vec::new(),
+        jvm_end: Some(jvm_end),
     }
 }
 
@@ -372,6 +386,7 @@ mod tests {
             args: vec!["-jar".into()],
             cwd: PathBuf::new(),
             env: Vec::new(),
+            jvm_end: None,
         };
         plan.wrap(vec![
             Wrapper {
@@ -394,6 +409,7 @@ mod tests {
             args: vec!["-Xmx2G".into(), "Main".into(), "--demo".into()],
             cwd: PathBuf::new(),
             env: Vec::new(),
+            jvm_end: Some(1),
         };
         let wrapper = || {
             vec![Wrapper {
@@ -403,7 +419,7 @@ mod tests {
         };
 
         let mut accepted = plan();
-        accepted.adjust("Main", vec!["-XX:MaxGCPauseMillis=50".into()], wrapper());
+        accepted.adjust(vec!["-XX:MaxGCPauseMillis=50".into()], wrapper());
         assert_eq!(
             accepted.args,
             [
@@ -417,7 +433,7 @@ mod tests {
         assert_eq!(accepted.program, PathBuf::from("wrap"));
 
         let mut refused = plan();
-        refused.adjust("Main", vec!["-Xms8G".into()], wrapper());
+        refused.adjust(vec!["-Xms8G".into()], wrapper());
         assert_eq!(refused.args, ["java", "-Xmx2G", "Main", "--demo"]);
         assert_eq!(refused.program, PathBuf::from("wrap"));
     }
@@ -736,6 +752,38 @@ mod tests {
                 "nogui"
             ]
         );
+    }
+
+    #[test]
+    fn a_hook_adds_its_flags_ahead_of_the_users_in_either_launch_form() {
+        let args_file = ServerLaunch::ArgsFile(ArgsFile {
+            path: "libraries/unix_args.txt".into(),
+            alternatives: Vec::new(),
+        });
+        for (launch, entry) in [
+            (ServerLaunch::Jar, ["-jar", "server.jar"].as_slice()),
+            (args_file, ["@libraries/unix_args.txt"].as_slice()),
+        ] {
+            let mut plan = server_plan(
+                &server_jar("server.jar"),
+                &launch,
+                Path::new("java"),
+                Path::new("/srv"),
+                &settings(Some("1G"), &["-XX:+UseG1GC"]),
+            );
+            plan.adjust(vec!["-XX:MaxGCPauseMillis=50".into()], Vec::new());
+            let expected: Vec<&str> = [
+                "-XX:MaxGCPauseMillis=50",
+                "-Xms1G",
+                "-Xmx1G",
+                "-XX:+UseG1GC",
+            ]
+            .into_iter()
+            .chain(entry.iter().copied())
+            .chain(["nogui"])
+            .collect();
+            assert_eq!(plan.args, expected);
+        }
     }
 
     #[test]

@@ -199,9 +199,7 @@ async fn launch(
         });
         held.push(wrapper.program);
     }
-    prepared
-        .plan
-        .adjust(&prepared.record.profile.main_class, hooked.jvm, wrappers);
+    prepared.plan.adjust(hooked.jvm, wrappers);
 
     let spec = ProcessSpec {
         id: session_id.to_string(),
