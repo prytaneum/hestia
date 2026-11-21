@@ -220,7 +220,8 @@ was granted.
 ### Topics and hooks
 
 A package also defines **topics** and **hooks**, export interfaces the emitting plugin calls (`hestia:instances` has
-`before-launch` and the `on-instance-*` events). The table maps an exported interface to a permission like an imported
+`before-launch` and the `on-instance-*` events, `hestia:servers` `before-server-start` and the `on-server-*` events).
+The table maps an exported interface to a permission like an imported
 one, so exporting a topic needs its read permission (and appears in the grant); a topic whose permission depends on its
 payload is split into one interface per permission. An exported `hestia:` package other than the kernel's is a
 requirement on its built-in exactly like an import: an install is refused without it, and disabling the built-in is
@@ -314,10 +315,17 @@ grant). A plugin that is offline reaches nothing: `download` answers `offline` a
 
 A permission whose table row has `ScopeKind::Jvm` takes a `jvm` list: the JVM flags and `-D` properties a launch hook
 may adjust. `derive` refuses a name off the allowlist in `grant/jvm.rs` (`GrantError::Jvm`), and `kernel::jvm::check` is
-the check the launch hooks will make at call time: the name must be granted, on the allowlist, and its value inside the
-entry's rule; it returns the argument for the command line. No permission takes the scope until the servers and
-instances packages publish their launch hooks. The allowlist is in
-[permissions](../plugins/permissions.md#jvm-settings-the-jvm-scope).
+the check the launch hooks make at call time: the name must be granted, on the allowlist, and its value inside the
+entry's rule; it returns the argument for the command line. `instances:patch` and `servers:patch` take it. The
+allowlist is in [permissions](../plugins/permissions.md#jvm-settings-the-jvm-scope).
+
+## The paths scope
+
+`servers:files-read` and `servers:files` take a `paths` list (`ScopeKind::Paths`) beside the user's entries scope
+(`Table::entries_too`). `api/servers/paths.rs` judges each path lexically before the call is made: `/`-separated and
+relative to the server's data directory, no `..`, backslash, colon or Windows 8.3 alias, and `server.properties` (the RCON
+password) refused in any spelling NTFS reads as it. A link inside the tree that points out of it is the files layer's to
+refuse.
 
 ## Services
 

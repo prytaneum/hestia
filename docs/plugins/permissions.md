@@ -77,8 +77,8 @@ that imports `ipc` without the permission fails to load, and `ipc:connect` canno
 
 ## JVM settings: the `jvm` scope
 
-The `jvm` scope is for the launch-hook permissions of `hestia:servers` and `hestia:instances` (`instances:patch`; the
-servers one is not published yet). It lists the JVM flags and `-D<key>` system properties a hook may adjust, written by
+The `jvm` scope is for the launch-hook permissions of `hestia:servers` and `hestia:instances` (`servers:patch`,
+`instances:patch`). It lists the JVM flags and `-D<key>` system properties a hook may adjust, written by
 name. A name must be on Hestia's allowlist, matched exactly, and a hook may set it only to a value its rule allows. A
 hook never chooses the garbage collector, loads code, runs a command or writes a file. Anything else is refused at
 install. The prompt lists the settings and an update that adds one asks again. Server settings are changed through
@@ -115,8 +115,13 @@ does not ask again; one that makes an optional permission required does.
 Permissions that act on servers or instances take an **entries scope** the user picks (all, or chosen entries,
 changeable with `hestia plugin entries`), never the manifest. No `hestia:kernel` permission takes it; `process:read` of
 `hestia:game` does, and lists only the processes of the entries in scope, and so do `instances:read`,
-`instances:manage` and `instances:launch` of `hestia:instances`. `hestia::permissions::entries()` reports what the
-user approved.
+`instances:manage` and `instances:launch` of `hestia:instances`, and the `servers:*` permissions of `hestia:servers`
+other than `servers:patch`. `hestia::permissions::entries()` reports what the user approved.
+
+`servers:files-read` and `servers:files` take both: the user's entries scope and a `paths` scope in the manifest, the
+directories and files under a server's data directory the plugin may list, read or (with `servers:files`) change. A path
+that is not under one, that leaves the list with `..`, or that names `server.properties` (which holds the RCON password)
+is refused as `denied` before the call is made.
 
 ## Approval and updates
 
