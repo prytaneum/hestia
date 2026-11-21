@@ -17,7 +17,6 @@ use super::project::LOCK;
 pub struct Lock {
     api: Option<String>,
     requires: Vec<String>,
-    // The CLI cannot see the permissions of a built-in's package, so its imports stand in for them.
     imports: Vec<String>,
     permissions: BTreeMap<String, Permit>,
     dependencies: BTreeMap<String, String>,
