@@ -39,7 +39,7 @@ pub mod provider;
 pub mod rules;
 pub mod screenshot;
 pub mod server;
-pub mod serving;
+mod serving;
 pub mod skins;
 pub mod sync;
 pub mod tasks;

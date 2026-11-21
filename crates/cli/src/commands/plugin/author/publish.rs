@@ -88,12 +88,7 @@ fn author_key(text: &str) -> Result<Signer> {
 }
 
 fn described(archive: &Hplugin) -> Result<Analysis> {
-    let analysis = analyze(
-        &kernel::author_table(),
-        &archive.manifest,
-        &archive.wasm,
-        false,
-    );
+    let analysis = analyze(&kernel::table(), &archive.manifest, &archive.wasm, false);
     if !analysis.errors.is_empty() {
         bail!("the package is not valid: {}", analysis.errors.join("; "));
     }

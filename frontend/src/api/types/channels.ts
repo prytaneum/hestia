@@ -473,6 +473,7 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "server.modpack.check_update": 120000,
   "server.modpack.preview_update": 120000,
   "server.restart": 150000,
+  "server.start": 60000,
   "skin.add": 30000,
   "skin.equip": 30000,
   "skin.list": 30000,

@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use proto::plugin::{Dependency, Grant, GrantedPermission, PermissionScope, Program, ScopeKind};
 
 use super::{
-    deniable, endpoint, jvm, package_of, program, unversioned, Gate, GrantError, Permission, Table,
-    KERNEL_PACKAGE,
+    deniable, endpoint, jvm, package_of, paths, program, unversioned, Gate, GrantError, Permission,
+    Table, KERNEL_PACKAGE,
 };
 use crate::commands::ScheduleDecl;
 use crate::manifest::{Manifest, Scopes};
@@ -240,7 +240,16 @@ fn scope_of(
                 });
             }
         }
-        ScopeKind::Paths | ScopeKind::Entries => {}
+        ScopeKind::Paths => {
+            for entry in &scope.values {
+                paths::listed(entry).map_err(|reason| GrantError::Path {
+                    permission: name.to_owned(),
+                    entry: entry.clone(),
+                    reason,
+                })?;
+            }
+        }
+        ScopeKind::Entries => {}
     }
     Ok(scope)
 }
@@ -359,6 +368,38 @@ pub(super) mod tests {
             assert!(
                 matches!(&refused, GrantError::Jvm { entry: e, .. } if e == entry),
                 "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_listed_path_must_be_one_a_plugin_could_reach_and_the_servers_are_the_users_pick() {
+        let table = crate::table();
+        let shape = Shape {
+            imports: vec!["hestia:servers/server-files-read@0.1.0".into()],
+            exports: Vec::new(),
+        };
+        let grant = |list: &str| {
+            let manifest = Manifest::parse(&format!(
+                "id = \"t\"\nname = \"t\"\nversion = \"1\"\n[permissions.\"servers:files-read\"]\npaths = [{list}]\n"
+            ))
+            .unwrap();
+            derive(&table, &manifest, &shape)
+        };
+        let derived = grant("'mods', 'config/app.toml'").unwrap();
+        assert!(derived.permissions[0].entries);
+        for entry in [
+            "../x",
+            ".",
+            "server.properties",
+            "mods/Server.Properties",
+            r"C:\x",
+            "mods/NUL.txt",
+        ] {
+            let refused = grant(&format!("'{entry}'")).unwrap_err();
+            assert!(
+                matches!(&refused, GrantError::Path { entry: e, .. } if e == entry),
+                "{entry}: {refused}"
             );
         }
     }

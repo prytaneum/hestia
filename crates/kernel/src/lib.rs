@@ -50,14 +50,8 @@ pub use trust::{
     statement, Hplugin, Index, Listing, Release, Revocation, Signer, TrustError, LIFETIME_DAYS,
 };
 
-/// The kernel and platform packages; the registry extends it with the built-ins'.
+/// Every package a plugin can import: the kernel's, the platform's and each built-in's.
 pub fn table() -> Table {
-    grant::kernel_table()
-}
-
-/// [`table`] with every built-in package's, which `hestia plugin check` derives a grant against
-/// without a registry.
-pub fn author_table() -> Table {
     let mut table = grant::kernel_table();
     for (package, built_in) in api::tables() {
         table

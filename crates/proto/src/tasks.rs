@@ -41,6 +41,10 @@ pub struct ServerTask {
     /// When it last ran — or, before its first run, when it was saved, which
     /// is what an interval counts from.
     pub last_run_unix: i64,
+    /// The plugin that saved it, set by the daemon and never by the caller. Each run is checked
+    /// against what that plugin may still do; empty for a task a person saved.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_by: Option<String>,
 }
 
 pub struct ServerTaskList;

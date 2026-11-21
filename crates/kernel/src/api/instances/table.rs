@@ -47,9 +47,10 @@ pub fn table() -> Table {
                 name: PATCH,
                 tier: Tier::Sandboxed,
                 scope: Some(ScopeKind::Jvm),
-                prompt: "Adjust the JVM settings listed for each launch of any instance, run the game through a program marked as a wrapper (which sees your session, including the account token), or stop a launch",
+                prompt: "Adjust the JVM settings listed for each launch of the instances you choose, run the game through a program marked as a wrapper (which sees your session, including the account token), or stop a launch",
             },
         ],
     )
     .versioned(PACKAGE, VERSION)
+    .entries_too(&[PATCH])
 }

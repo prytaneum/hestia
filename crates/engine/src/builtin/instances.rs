@@ -1,4 +1,4 @@
-use kernel::{instances, Builtin, Descriptor, Table};
+use kernel::{instances, Builtin, Descriptor};
 use proto::naming::INSTANCES_PLUGIN;
 
 pub struct Instances;
@@ -11,10 +11,6 @@ impl Builtin for Instances {
             provides: Some(instances::PACKAGE),
             requires: &[],
         }
-    }
-
-    fn table(&self) -> Option<Table> {
-        Some(instances::table())
     }
 
     fn enable(&self) -> anyhow::Result<()> {

@@ -50,7 +50,7 @@ struct Folding {
 }
 
 struct BeforeLaunch {
-    instance: String,
+    instance: [String; 1],
     folding: Mutex<Folding>,
 }
 
@@ -124,7 +124,7 @@ impl Extension for BeforeLaunch {
     ) -> Outcome<'a> {
         Box::pin(async move {
             let hook = before_launch::GuestIndices::new(pre)?.load(&mut *store, loaded)?;
-            let verdict = match hook.call_check(&mut *store, &self.instance).await? {
+            let verdict = match hook.call_check(&mut *store, &self.instance[0]).await? {
                 Ok(verdict) => verdict,
                 Err(error) => return Ok(Err(error)),
             };
@@ -160,6 +160,10 @@ impl Point for BeforeLaunch {
     fn interface(&self) -> &'static str {
         BEFORE_LAUNCH
     }
+
+    fn entries(&self) -> &[String] {
+        &self.instance
+    }
 }
 
 impl Hook for BeforeLaunch {
@@ -169,11 +173,12 @@ impl Hook for BeforeLaunch {
 }
 
 impl Plugins {
-    /// `instance` is a stable id. A plugin already in `chain` is skipped at
-    /// once rather than left waiting on its own busy store.
+    /// `instance` is a stable id; only a plugin with that instance in its entries scope is asked.
+    /// A plugin already in `chain` is skipped at once rather than left waiting on its own busy
+    /// store.
     pub async fn before_launch(&self, instance: &str, chain: &Chain) -> Hooked {
         let hook = BeforeLaunch {
-            instance: instance.to_owned(),
+            instance: [instance.to_owned()],
             folding: Mutex::default(),
         };
         let plugin = self.fold(&hook, chain).await;

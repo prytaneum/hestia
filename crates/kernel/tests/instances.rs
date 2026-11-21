@@ -83,6 +83,13 @@ fn only(ids: &[&str]) -> EntryScope {
     }
 }
 
+fn everything() -> EntryScope {
+    EntryScope {
+        all: true,
+        ids: Vec::new(),
+    }
+}
+
 fn noted(home: &Path, id: &str, file: &str) -> Vec<String> {
     std::fs::read_to_string(data(home, id).join(file))
         .unwrap_or_default()
@@ -97,7 +104,7 @@ const PATCH: &str = "[permissions.\"instances:patch\"]\njvm = [\"-Xmx\"]\n";
 async fn a_launch_hook_changes_only_what_its_jvm_grant_lists_and_the_allowlist_accepts() {
     let home = tempfile::tempdir().unwrap();
     let plugins = plugins(home.path());
-    install(&plugins, home.path(), "ann", PATCH, EntryScope::default()).await;
+    install(&plugins, home.path(), "ann", PATCH, everything()).await;
 
     let adjusted = plugins.before_launch("ok", &Chain::default()).await;
     assert_eq!(adjusted.jvm, ["-Xmx4G"]);
@@ -116,13 +123,23 @@ async fn a_launch_hook_changes_only_what_its_jvm_grant_lists_and_the_allowlist_a
         }),
         "a reason loses its control characters and is cut at 200"
     );
+
+    plugins.set_entries("ann", only(&["ok"])).await.unwrap();
+    assert_eq!(
+        plugins.before_launch("ok", &Chain::default()).await.jvm,
+        ["-Xmx4G"]
+    );
+    assert!(
+        unchanged(&plugins.before_launch("veto", &Chain::default()).await),
+        "an instance outside the plugin's entries scope does not ask its hook"
+    );
 }
 
 #[tokio::test]
 async fn a_plugin_already_in_the_chain_of_a_launch_is_not_asked_again() {
     let home = tempfile::tempdir().unwrap();
     let plugins = plugins(home.path());
-    install(&plugins, home.path(), "ann", PATCH, EntryScope::default()).await;
+    install(&plugins, home.path(), "ann", PATCH, everything()).await;
 
     let asked_by_ann = Chain::default().enter("ann").unwrap();
     assert!(unchanged(&plugins.before_launch("ok", &asked_by_ann).await));
@@ -150,13 +167,13 @@ async fn a_wrapper_needs_process_spawn_its_wrapper_mark_and_the_program_that_was
         )
         .unwrap();
     }
-    install(&plugins, home.path(), "ann", PATCH, EntryScope::default()).await;
+    install(&plugins, home.path(), "ann", PATCH, everything()).await;
     install_guest(
         &plugins,
         home.path(),
         ("cyd", "wrapper"),
         &spawn(""),
-        EntryScope::default(),
+        everything(),
     )
     .await;
     let chain = Chain::default();
@@ -170,7 +187,7 @@ async fn a_wrapper_needs_process_spawn_its_wrapper_mark_and_the_program_that_was
         home.path(),
         ("bob", "wrapper"),
         &spawn(", wrapper = true"),
-        EntryScope::default(),
+        everything(),
     )
     .await;
     let wrapped = |hooked: Hooked| {
@@ -210,7 +227,7 @@ async fn a_wrapper_needs_process_spawn_its_wrapper_mark_and_the_program_that_was
         home.path(),
         ("dee", "wrapper"),
         &dees,
-        EntryScope::default(),
+        everything(),
     )
     .await;
     let dees = (second.to_str().unwrap().to_owned(), Vec::<String>::new());
@@ -237,11 +254,7 @@ async fn an_instance_event_reaches_only_the_plugins_that_have_it_in_scope() {
     let home = tempfile::tempdir().unwrap();
     let plugins = plugins(home.path());
     install(&plugins, home.path(), "ann", PATCH, only(&["x"])).await;
-    let everything = EntryScope {
-        all: true,
-        ids: Vec::new(),
-    };
-    install(&plugins, home.path(), "bob", PATCH, everything).await;
+    install(&plugins, home.path(), "bob", PATCH, everything()).await;
     install(&plugins, home.path(), "cyd", PATCH, only(&["y"])).await;
 
     plugins.instance_launched("x", "x-1");
@@ -330,26 +343,6 @@ async fn a_plugin_scoped_to_one_instance_reaches_only_that_one_through_every_cal
     let access = format!(
         "{PATCH}[permissions.\"instances:read\"]\n[permissions.\"instances:manage\"]\n[permissions.\"instances:launch\"]\n"
     );
-    install_guest(
-        &plugins,
-        home.path(),
-        ("ann", "reader"),
-        &access,
-        only(&["x"]),
-    )
-    .await;
-    let ask = |command: &str| {
-        let plugins = plugins.clone();
-        let command = command.to_owned();
-        async move {
-            plugins
-                .before_launch(&command, &Chain::default())
-                .await
-                .vetoed
-                .map(|vetoed| vetoed.reason)
-        }
-    };
-
     let table = [
         ("list", "ok:x"),
         ("info:ex", "ok:x"),
@@ -368,6 +361,30 @@ async fn a_plugin_scoped_to_one_instance_reaches_only_that_one_through_every_cal
         ("create:zed", "ok:z"),
         ("info:z", "ok:z"),
     ];
+    // The command stands in for the instance id, and the hook is asked only for ids in scope.
+    let driven: Vec<&str> = ["x"]
+        .into_iter()
+        .chain(table.iter().map(|(command, _)| *command))
+        .collect();
+    install_guest(
+        &plugins,
+        home.path(),
+        ("ann", "reader"),
+        &access,
+        only(&driven),
+    )
+    .await;
+    let ask = |command: &str| {
+        let plugins = plugins.clone();
+        let command = command.to_owned();
+        async move {
+            plugins
+                .before_launch(&command, &Chain::default())
+                .await
+                .vetoed
+                .map(|vetoed| vetoed.reason)
+        }
+    };
     for (command, answer) in table {
         assert_eq!(ask(command).await.as_deref(), Some(answer), "{command}");
     }

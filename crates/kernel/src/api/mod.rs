@@ -12,7 +12,7 @@ mod link;
 #[cfg(feature = "probe")]
 pub mod probe;
 #[cfg(feature = "sandbox")]
-mod reason;
+pub(crate) mod reason;
 pub mod servers;
 
 #[cfg(feature = "sandbox")]
@@ -29,12 +29,15 @@ pub(crate) use link::Link;
 use crate::runtime::{SandboxError, State};
 use crate::Table;
 
-/// Every built-in package, by name. A new built-in is one line here.
 pub(crate) fn tables() -> Vec<(&'static str, Table)> {
-    vec![
+    #[allow(unused_mut)]
+    let mut tables = vec![
         (instances::PACKAGE, instances::table()),
         (servers::PACKAGE, servers::table()),
-    ]
+    ];
+    #[cfg(feature = "probe")]
+    tables.push((probe::PACKAGE, probe::table()));
+    tables
 }
 
 #[cfg(feature = "sandbox")]

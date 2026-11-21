@@ -1,29 +1,32 @@
 //! The check is lexical: `server.properties` holds the RCON password and is refused wherever it
-//! appears. A link inside the tree that points out of it is the files layer's to refuse.
+//! appears, and the rules are the same on every OS. A path that resolves to it through a link is
+//! the file tree's to refuse.
 
 const SECRET: &str = "server.properties";
+const DEVICES: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
 
+#[cfg(feature = "sandbox")]
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Refused {
+pub(crate) enum Refused {
     Malformed,
     Secret,
     Outside,
 }
 
-fn segments(path: &str) -> Result<Vec<&str>, Refused> {
+fn segments(path: &str) -> Option<Vec<&str>> {
     if path.contains(['\\', ':', '\0']) {
-        return Err(Refused::Malformed);
+        return None;
     }
     let mut kept = Vec::new();
     for segment in path.split('/') {
         match segment {
             "" | "." => {}
-            ".." => return Err(Refused::Malformed),
-            _ if short_name(segment) => return Err(Refused::Malformed),
+            ".." => return None,
+            _ if short_name(segment) || device(segment) => return None,
             _ => kept.push(segment),
         }
     }
-    Ok(kept)
+    Some(kept)
 }
 
 /// A Windows 8.3 alias (`SERVER~1.PRO`) names a file under another spelling.
@@ -33,6 +36,25 @@ fn short_name(segment: &str) -> bool {
         .is_some_and(|(_, after)| after.starts_with(|c: char| c.is_ascii_digit()))
 }
 
+/// Windows opens `CON`, `COM1` and the like for any extension, in any case.
+fn device(segment: &str) -> bool {
+    let stem = segment
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches(' ');
+    if DEVICES
+        .iter()
+        .any(|device| stem.eq_ignore_ascii_case(device))
+    {
+        return true;
+    }
+    let mut chars = stem.chars();
+    let prefix: String = chars.by_ref().take(3).collect();
+    let numbered = prefix.eq_ignore_ascii_case("COM") || prefix.eq_ignore_ascii_case("LPT");
+    numbered && matches!(chars.next(), Some('1'..='9' | '¹' | '²' | '³')) && chars.next().is_none()
+}
+
 /// NTFS ignores case and trailing dots and spaces in a name.
 fn is_secret(segment: &str) -> bool {
     segment
@@ -40,14 +62,29 @@ fn is_secret(segment: &str) -> bool {
         .eq_ignore_ascii_case(SECRET)
 }
 
-pub(super) fn confine(scope: &[String], path: &str) -> Result<String, Refused> {
-    let wanted = segments(path)?;
+/// Why a path a manifest lists is refused, in the words after "the path `x`".
+pub(crate) fn listed(path: &str) -> Result<(), &'static str> {
+    match segments(path) {
+        None => {
+            Err("is not a plain relative path: no `..`, backslash, colon, device name or 8.3 alias")
+        }
+        Some(kept) if kept.is_empty() => Err("names the server's whole directory"),
+        Some(kept) if kept.iter().any(|segment| is_secret(segment)) => {
+            Err("names server.properties, which no plugin may reach")
+        }
+        Some(_) => Ok(()),
+    }
+}
+
+#[cfg(feature = "sandbox")]
+pub(crate) fn confine(scope: &[String], path: &str) -> Result<String, Refused> {
+    let wanted = segments(path).ok_or(Refused::Malformed)?;
     if wanted.iter().any(|segment| is_secret(segment)) {
         return Err(Refused::Secret);
     }
     let under = scope
         .iter()
-        .filter_map(|listed| segments(listed).ok())
+        .filter_map(|listed| segments(listed))
         .any(|listed| !listed.is_empty() && wanted.starts_with(&listed));
     match under {
         true => Ok(wanted.join("/")),
@@ -55,7 +92,7 @@ pub(super) fn confine(scope: &[String], path: &str) -> Result<String, Refused> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "sandbox"))]
 mod tests {
     use super::*;
 
@@ -96,9 +133,23 @@ mod tests {
             "mods/a:b",
             "mods/SERVER~1.PRO",
             "mods/\0",
+            "mods/CON",
+            "mods/nul.txt",
+            "mods/Com1.tar.gz",
+            "mods/LPT9. ",
+            "mods/COM\u{b9}",
         ];
         for asked in malformed {
             assert_eq!(confine(&scope, asked), Err(Refused::Malformed), "{asked:?}");
+        }
+        let kept = [
+            "mods/COM",
+            "mods/COM10",
+            "mods/console.jar",
+            "mods/auxiliary",
+        ];
+        for asked in kept {
+            assert!(confine(&scope, asked).is_ok(), "{asked}");
         }
         let listed = vec!["mods".to_owned(), "config".to_owned()];
         let secret = [

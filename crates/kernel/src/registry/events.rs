@@ -7,6 +7,7 @@ use tokio::sync::Notify;
 
 use super::guests::Guest;
 use super::{Kind, Plugins};
+use crate::api::reason::shown;
 use crate::api::Chain;
 use crate::grant::{unversioned, Gate};
 use crate::runtime::Extension;
@@ -110,7 +111,11 @@ impl Plugins {
             };
             let outcome = sandbox.extend(&loaded, chain.clone(), hook).await;
             if let Err(error) = self.settled(&guest.id, outcome) {
-                tracing::warn!(plugin = guest.id, %error, "hook skipped");
+                tracing::warn!(
+                    plugin = guest.id,
+                    error = shown(&error.to_string()),
+                    "hook skipped"
+                );
                 continue;
             }
             if hook.vetoed() {
@@ -164,7 +169,11 @@ impl Plugins {
             }
             let told = sandbox.extend(&loaded, Chain::default(), &*event).await;
             if let Err(error) = self.settled(&guest.id, told) {
-                tracing::warn!(plugin = guest.id, %error, "plugin failed an event");
+                tracing::warn!(
+                    plugin = guest.id,
+                    error = shown(&error.to_string()),
+                    "plugin failed an event"
+                );
             }
         }
     }

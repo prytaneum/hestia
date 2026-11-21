@@ -63,6 +63,7 @@ impl Table {
         self
     }
 
+    /// Whether the user picks the entries `permission` reaches.
     pub fn takes_entries(&self, permission: &Permission) -> bool {
         permission.scope == Some(ScopeKind::Entries) || self.entry_scoped.contains(&permission.name)
     }

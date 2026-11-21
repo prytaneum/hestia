@@ -1,29 +1,11 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-use kernel::probe::Probe;
-use kernel::{Gate, Plugins, Stability, Table};
+use kernel::{table, Gate, Stability};
 use sha2::{Digest, Sha256};
 use wit_parser::Resolve;
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{Instances, Servers};
-
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
-fn table() -> Table {
-    let home = tempfile::tempdir().unwrap();
-    Plugins::new(
-        home.path(),
-        vec![Arc::new(Probe), Arc::new(Instances), Arc::new(Servers)],
-        None,
-    )
-    .unwrap()
-    .table()
-    .clone()
 }
 
 fn packages() -> [(&'static str, PathBuf); 5] {

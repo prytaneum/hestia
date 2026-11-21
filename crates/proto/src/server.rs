@@ -238,6 +238,7 @@ pub struct ServerStart;
 impl Contract for ServerStart {
     const CHANNEL: &'static str = "server.start";
     const OWNERS: &'static [&'static str] = &[crate::naming::SERVERS_PLUGIN];
+    const TIMEOUT: Duration = Duration::from_secs(60);
     type Params = ServerRef;
     type Result = ServerStartResult;
 }

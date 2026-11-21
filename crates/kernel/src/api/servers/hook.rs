@@ -30,7 +30,7 @@ struct Asked {
 }
 
 struct BeforeServerStart {
-    server: String,
+    server: [String; 1],
     folding: Mutex<Folding>,
 }
 
@@ -69,7 +69,10 @@ impl Extension for BeforeServerStart {
                     value: asked.value.clone(),
                 })
                 .collect();
-            let verdict = match hook.call_check(&mut *store, &self.server, &so_far).await? {
+            let verdict = match hook
+                .call_check(&mut *store, &self.server[0], &so_far)
+                .await?
+            {
                 Ok(verdict) => verdict,
                 Err(error) => return Ok(Err(error)),
             };
@@ -104,6 +107,10 @@ impl Point for BeforeServerStart {
     fn interface(&self) -> &'static str {
         BEFORE_SERVER_START
     }
+
+    fn entries(&self) -> &[String] {
+        &self.server
+    }
 }
 
 impl Hook for BeforeServerStart {
@@ -128,11 +135,11 @@ pub struct Hooked {
 }
 
 impl Plugins {
-    /// `server` is a stable id. A plugin already in `chain` is skipped at once rather than left
-    /// waiting on its own busy store.
+    /// `server` is a stable id; only a plugin with that server in its entries scope is asked. A
+    /// plugin already in `chain` is skipped at once rather than left waiting on its own busy store.
     pub async fn before_server_start(&self, server: &str, chain: &Chain) -> Hooked {
         let hook = BeforeServerStart {
-            server: server.to_owned(),
+            server: [server.to_owned()],
             folding: Mutex::default(),
         };
         let plugin = self.fold(&hook, chain).await;

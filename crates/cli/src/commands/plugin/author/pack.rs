@@ -81,7 +81,7 @@ pub fn package(table: &Table, source: &Source, author: &SecretKey) -> Result<Pac
 pub fn run(args: PackArgs) -> Result<()> {
     let source = args.source.load()?;
     let author = key::load(&args.key)?;
-    let packed = package(&kernel::author_table(), &source, &author)?;
+    let packed = package(&kernel::table(), &source, &author)?;
     if packed.manifest != source.manifest {
         common::atomic::write(&source.dir.join(MANIFEST), &packed.manifest)
             .context("cannot write plugin.toml")?;

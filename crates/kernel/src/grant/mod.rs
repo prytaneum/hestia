@@ -4,6 +4,7 @@ mod endpoint;
 pub(crate) mod game;
 pub mod jvm;
 mod kernel;
+pub(crate) mod paths;
 #[cfg(feature = "sandbox")]
 mod pin;
 #[cfg(feature = "sandbox")]
@@ -78,6 +79,12 @@ pub enum GrantError {
     },
     #[error("plugin.toml grants '{permission}' the JVM setting `{entry}`, which is not on Hestia's allowlist")]
     Jvm { permission: String, entry: String },
+    #[error("plugin.toml grants '{permission}' the path `{entry}`, which {reason}")]
+    Path {
+        permission: String,
+        entry: String,
+        reason: &'static str,
+    },
     #[error("plugin.toml declares {0}, but the component does not export them")]
     NotExported(&'static str),
     #[error("{what} is at API {asked}, but this Hestia provides {host}")]

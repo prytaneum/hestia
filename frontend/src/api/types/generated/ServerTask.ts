@@ -24,4 +24,9 @@ retention?: number,
  * When it last ran — or, before its first run, when it was saved, which
  * is what an interval counts from.
  */
-lastRunUnix: number, };
+lastRunUnix: number, 
+/**
+ * The plugin that saved it, set by the daemon and never by the caller. Each run is checked
+ * against what that plugin may still do; empty for a task a person saved.
+ */
+savedBy?: string, };

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-use kernel::{instances, servers, Builtin, Descriptor, Services, Table};
+use kernel::{instances, servers, Builtin, Descriptor, Services};
 
 #[allow(dead_code)]
 pub struct Instances;
@@ -15,10 +15,6 @@ impl Builtin for Instances {
             provides: Some(instances::PACKAGE),
             requires: &[],
         }
-    }
-
-    fn table(&self) -> Option<Table> {
-        Some(instances::table())
     }
 
     fn enable(&self) -> anyhow::Result<()> {
@@ -39,10 +35,6 @@ impl Builtin for Servers {
             provides: Some(servers::PACKAGE),
             requires: &[],
         }
-    }
-
-    fn table(&self) -> Option<Table> {
-        Some(servers::table())
     }
 
     fn enable(&self) -> anyhow::Result<()> {
@@ -129,6 +121,7 @@ jvm = ["-Xmx", "-XX:MaxGCPauseMillis"]
 
 pub const SERVERS_COMMANDS: &[&str] = &[
     "status",
+    "save-restart-task",
     "save-command-task",
     "save-backup-task",
     "backup",

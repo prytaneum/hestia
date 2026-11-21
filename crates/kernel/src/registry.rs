@@ -138,6 +138,7 @@ impl Plugins {
         let path = data_home.join(FILE);
         let ordered = order(builtins)?;
         let mut table = crate::grant::kernel_table();
+        let packages = crate::api::tables();
         for plugin in &ordered {
             let descriptor = plugin.descriptor();
             let invalid =
@@ -145,17 +146,12 @@ impl Plugins {
             if descriptor.provides.is_some_and(is_platform) {
                 return Err(invalid("provides a package the host provides".into()));
             }
-            match (descriptor.provides, plugin.table()) {
-                (Some(package), Some(provided)) => {
-                    table.merge(package, provided).map_err(invalid)?;
-                }
-                (None, None) => {}
-                (Some(package), None) => {
-                    return Err(invalid(format!("provides {package} without its table")))
-                }
-                (None, Some(_)) => {
-                    return Err(invalid("has a table but provides no package".into()))
-                }
+            if let Some(package) = descriptor.provides {
+                let (_, provided) = packages
+                    .iter()
+                    .find(|(name, _)| *name == package)
+                    .ok_or_else(|| invalid(format!("provides {package} without its table")))?;
+                table.merge(package, provided.clone()).map_err(invalid)?;
             }
         }
         let official = OFFICIAL_KEYS

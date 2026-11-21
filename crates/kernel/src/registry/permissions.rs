@@ -118,6 +118,14 @@ impl Plugins {
         })
     }
 
+    /// A plugin that is not enabled holds nothing.
+    pub(crate) fn holds_for(&self, plugin: &str, permissions: &[&str], entry: &str) -> bool {
+        self.running(plugin).is_some_and(|(guest, loaded)| {
+            permissions.iter().all(|held| loaded.holds(held))
+                && guest.entries.refused(&[entry.to_owned()]).is_none()
+        })
+    }
+
     /// A plugin the registry does not list reaches no entry.
     pub fn refused_entry(&self, plugin: &str, touched: &[String]) -> Option<String> {
         match self.guest(plugin) {

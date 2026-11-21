@@ -56,9 +56,7 @@ fn sdk_dependency(args: &NewArgs, tag: &str) -> Result<String> {
 
 fn files(args: &NewArgs, tag: &str) -> Result<Vec<(&'static str, String)>> {
     let id = &args.id;
-    let api = kernel::author_table()
-        .version("hestia:kernel")
-        .unwrap_or_default();
+    let api = kernel::table().version("hestia:kernel").unwrap_or_default();
     let manifest = format!(
         "id = {}\nname = {}\nversion = \"0.1.0\"\n",
         quote(id),
@@ -69,7 +67,7 @@ fn files(args: &NewArgs, tag: &str) -> Result<Vec<(&'static str, String)>> {
         imports: Vec::new(),
         exports: vec![format!("hestia:kernel/lifecycle@{api}")],
     };
-    let grant = kernel::derive_everywhere(&kernel::author_table(), &parsed, &shape)?;
+    let grant = kernel::derive_everywhere(&kernel::table(), &parsed, &shape)?;
     let lock = Lock::of(&parsed, &grant, &shape).render();
     Ok(vec![
         (

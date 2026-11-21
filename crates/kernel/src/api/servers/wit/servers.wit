@@ -30,8 +30,6 @@ interface types {
         java-major: option<s32>,
         game-port: u16,
         disk-bytes: u64,
-        /// The JVM flags the server starts with.
-        jvm-args: list<string>,
     }
 
     record ping-reply {
@@ -134,6 +132,7 @@ interface server-control {
 
     start: func(server: string) -> result<_, plugin-error>;
     stop: func(server: string) -> result<_, plugin-error>;
+    /// Runs the start hook before stopping, so a veto leaves the server running.
     restart: func(server: string) -> result<_, plugin-error>;
 }
 
@@ -201,9 +200,10 @@ interface server-tasks {
     remove: func(server: string, id: string) -> result<_, plugin-error>;
 }
 
-/// Permission `servers:patch`, scope `jvm`. A hook: runs before a Java server
-/// starts, in plugin id order, each seeing the settings the plugins before it
-/// asked for. Only `veto` stops the others.
+/// Permission `servers:patch`, scope `jvm`, narrowed to the servers in the
+/// plugin's entries scope. A hook: runs before a Java server starts, restarts or
+/// comes back from a version change, in plugin id order, each seeing the
+/// settings the plugins before it asked for. Only `veto` stops the others.
 interface before-server-start {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{jvm-setting};
@@ -219,7 +219,9 @@ interface before-server-start {
 }
 
 /// Permission `servers:read`. A topic: delivered only for servers in the
-/// plugin's entries scope.
+/// plugin's entries scope. A server still running when the daemon restarts is
+/// not announced again, so `on-server-ready` and `on-server-stopped` can arrive
+/// for one with no `started`; `status` tells what runs.
 interface on-server-started {
     use hestia:kernel/types@0.1.0.{plugin-error};
 
@@ -235,7 +237,8 @@ interface on-server-ready {
     handle: func(event: ready) -> result<_, plugin-error>;
 }
 
-/// Permission `servers:read`.
+/// Permission `servers:read`. A server that ended while the daemon was down is
+/// announced once the plugins have started, with no exit code.
 interface on-server-stopped {
     use hestia:kernel/types@0.1.0.{plugin-error};
 
@@ -248,8 +251,8 @@ interface on-server-stopped {
     handle: func(event: stopped) -> result<_, plugin-error>;
 }
 
-/// Permission `servers:read`. The server's record, settings, content, backups
-/// or tasks changed.
+/// Permission `servers:read`. The server's record, settings, content, world,
+/// backups or tasks changed. A removed server is not announced.
 interface on-server-changed {
     use hestia:kernel/types@0.1.0.{plugin-error};
 

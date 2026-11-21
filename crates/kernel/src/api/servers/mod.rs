@@ -10,9 +10,9 @@ mod exports;
 mod hook;
 #[cfg(feature = "sandbox")]
 mod host;
-#[cfg(feature = "sandbox")]
-mod paths;
 mod table;
+#[cfg(feature = "sandbox")]
+mod tasks;
 
 #[cfg(feature = "sandbox")]
 pub(crate) use exports::check_exports;

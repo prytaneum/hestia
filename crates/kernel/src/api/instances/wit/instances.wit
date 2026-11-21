@@ -109,7 +109,7 @@ interface instance-launch {
 /// lists, each on Hestia's allowlist and inside its value rule, at most one
 /// setting per name. A wrapper program also needs `process:spawn` and its
 /// `wrapper` mark. A hook that asks for more is skipped,
-/// whole. Runs for every launch.
+/// whole. Runs for each launch of an instance in the plugin's entries scope.
 interface before-launch {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{verdict};

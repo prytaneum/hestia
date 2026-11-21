@@ -19,7 +19,7 @@ pub(super) const PATCH: &str = "servers:patch";
 /// `hestia:servers`. Managing servers (which deletes them), a console command, a
 /// file write and a restore reach native code or delete the user's data, so
 /// those four are unrestricted. Reading files is its own permission, so a plugin
-/// that only reads a log or a config never holds the right to write.
+/// that only reads a mod's config never holds the right to write.
 pub fn table() -> Table {
     Table::new(
         vec![
@@ -98,10 +98,10 @@ pub fn table() -> Table {
                 name: PATCH,
                 tier: Tier::Sandboxed,
                 scope: Some(ScopeKind::Jvm),
-                prompt: "Adjust the listed JVM settings when a Java server starts, or stop it from starting",
+                prompt: "Adjust the listed JVM settings when a Java server you choose starts, or stop it from starting",
             },
         ],
     )
     .versioned(PACKAGE, VERSION)
-    .entries_too(&[FILES_READ, FILES])
+    .entries_too(&[FILES_READ, FILES, PATCH])
 }

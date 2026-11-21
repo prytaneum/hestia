@@ -8,7 +8,6 @@ mod host;
 mod table;
 
 use crate::builtin::{Builtin, Descriptor};
-use crate::grant::Table;
 
 pub use calls::{ProbeCalls, Recorded};
 pub use contract::{Build, Create, Echo, EchoParams, Echoed, EntryRef, Open, Shout};
@@ -16,6 +15,7 @@ pub use events::{Hooked, Vetoed};
 pub(crate) use exports::check_exports;
 pub use exports::FILLER;
 pub(crate) use host::link;
+pub(crate) use table::table;
 
 pub const ID: &str = "probe";
 pub const PACKAGE: &str = "hestia:probe";
@@ -30,10 +30,6 @@ impl Builtin for Probe {
             provides: Some(PACKAGE),
             requires: &[],
         }
-    }
-
-    fn table(&self) -> Option<Table> {
-        Some(table::table())
     }
 
     fn enable(&self) -> anyhow::Result<()> {

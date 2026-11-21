@@ -60,7 +60,7 @@ fn key_file(dir: &Path, name: &str, pair: &minisign::KeyPair) -> std::path::Path
 #[test]
 fn check_holds_the_build_to_the_lockfile_and_shows_what_differs() {
     let home = tempfile::tempdir().expect("a directory");
-    let table = kernel::author_table();
+    let table = kernel::table();
     let bare = source(home.path(), "1.0.0", &[]);
 
     let missing = review(&table, &bare, false, false);
@@ -87,10 +87,10 @@ fn a_package_is_signed_for_the_kernel_and_refuses_unstable_imports() {
     let home = tempfile::tempdir().expect("a directory");
     let author = keys();
     let project = source(home.path(), "1.0.0", &[]);
-    review(&kernel::author_table(), &project, false, true);
+    review(&kernel::table(), &project, false, true);
     let secret = super::key::load(&key_file(home.path(), "author.key", &author)).expect("key");
 
-    let packed = package(&kernel::author_table(), &project, &secret).expect("a package");
+    let packed = package(&kernel::table(), &project, &secret).expect("a package");
     let archive = Hplugin::read(&packed.archive).expect("three entries");
     let signer = kernel::Signer::parse(&author.pk.to_base64()).expect("a key");
     archive.verify(&signer, "plug", "1.0.0").expect("signed");
@@ -136,8 +136,8 @@ impl Hub {
         let secret =
             super::key::load(&key_file(self.home.path(), "author.key", &self.author)).expect("key");
         let project = source(self.home.path(), version, imports);
-        review(&kernel::author_table(), &project, false, true);
-        let packed = package(&kernel::author_table(), &project, &secret).expect("a package");
+        review(&kernel::table(), &project, false, true);
+        let packed = package(&kernel::table(), &project, &secret).expect("a package");
         let file = self.home.path().join(&packed.file_name);
         std::fs::write(&file, packed.archive).expect("write");
         file
@@ -364,7 +364,7 @@ base = "^0.1"
     };
     assert_eq!(quote("a\u{7f}\"\\"), r#""a\u007F\"\\""#);
     let mut grant =
-        kernel::derive_everywhere(&kernel::author_table(), &manifest, &shape).expect("a grant");
+        kernel::derive_everywhere(&kernel::table(), &manifest, &shape).expect("a grant");
     grant
         .permissions
         .iter_mut()
@@ -399,7 +399,7 @@ exports = ["hestia:kernel/lifecycle@0.1.0", "hestia:kernel/on-schedule@0.1.0"]
 
 #[test]
 fn the_check_derives_against_the_tables_of_the_built_in_packages() {
-    let table = kernel::author_table();
+    let table = kernel::table();
     let cases = [
         (
             "hestia:servers",
@@ -458,10 +458,6 @@ fn the_check_derives_against_the_tables_of_the_built_in_packages() {
                 "{permission} takes only what Hestia allows"
             );
         }
-        assert_eq!(
-            granted.entries,
-            permission == "servers:files-read",
-            "{permission}"
-        );
+        assert!(granted.entries, "{permission} takes the user's entries");
     }
 }

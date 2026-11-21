@@ -3,15 +3,16 @@ use std::sync::{Arc, Mutex};
 
 use kernel::{
     Chain, HostCalls, Invocation, Limits, PackageError, PluginError, Plugins, Reply, Sandbox,
-    Settled, Shape,
+    Settled,
 };
 use proto::error::{EntryTarget, ErrorInfo};
-use proto::plugin::{Choice, PluginState};
+use proto::plugin::{Choice, EntryScope, PluginState};
+use proto::tasks::TaskAction;
 use serde_json::{json, Value};
 
 #[allow(dead_code)]
 mod fixture;
-use fixture::{scratch, service_guest, wasm, Files, Servers, SERVERS_COMMANDS, SERVERS_MANIFEST};
+use fixture::{scratch, service_guest, Files, Servers, SERVERS_COMMANDS, SERVERS_MANIFEST};
 
 #[derive(Default)]
 struct Router(Mutex<Vec<(&'static str, Value)>>);
@@ -114,7 +115,10 @@ async fn install(plugins: &Plugins, home: &Path, id: &str, optional: &[&str]) {
     let inspection = plugins.inspect(&dir).await.unwrap();
     let choice = Choice {
         optional: optional.iter().map(|p| p.to_string()).collect(),
-        ..Choice::default()
+        entries: EntryScope {
+            all: true,
+            ids: Vec::new(),
+        },
     };
     let info = plugins
         .install(&dir, &inspection.approval_digest, choice)
@@ -156,6 +160,10 @@ async fn a_plugin_uses_the_servers_package_only_as_far_as_it_was_granted() {
     assert_eq!(
         run(plugins, home, "lean", "say").await,
         "denied servers:console"
+    );
+    assert_eq!(
+        run(plugins, home, "lean", "save-restart-task").await,
+        "denied servers:control"
     );
     assert_eq!(
         run(plugins, home, "lean", "save-command-task").await,
@@ -203,11 +211,22 @@ async fn a_plugin_uses_the_servers_package_only_as_far_as_it_was_granted() {
         (vetoed.plugin.as_str(), vetoed.reason.as_str()),
         ("lean", "no")
     );
+
+    let ids = |ids: &[&str]| EntryScope {
+        all: false,
+        ids: ids.iter().map(|id| id.to_string()).collect(),
+    };
+    plugins.set_entries("lean", ids(&["ok"])).await.unwrap();
+    assert_eq!(hooked("ok").await.jvm, ["-Xmx4G"]);
+    assert!(hooked("pause").await.jvm.is_empty());
+    assert!(
+        hooked("veto").await.vetoed.is_none(),
+        "a server outside the plugin's entries scope does not ask its hook"
+    );
 }
 
 #[tokio::test]
-async fn a_task_needs_the_permission_its_action_uses_and_an_update_that_widens_the_jvm_scope_asks_again(
-) {
+async fn a_saved_task_runs_only_while_its_plugin_still_holds_what_the_action_uses() {
     let home = tempfile::tempdir().unwrap();
     let (plugins, router) = plugins(home.path());
     install(
@@ -223,22 +242,39 @@ async fn a_task_needs_the_permission_its_action_uses_and_an_update_that_widens_t
     }
     assert_eq!(router.channels(), ["server.task.save", "server.task.save"]);
 
-    let shape = Shape::read(&wasm(service_guest("servers"))).unwrap();
-    let manifest = |jvm: &str| {
-        kernel::Manifest::parse(&format!(
-            "id = \"w\"\nname = \"w\"\nversion = \"1\"\n{}",
-            SERVERS_MANIFEST.replace("[\"-Xmx\", \"-XX:MaxGCPauseMillis\"]", jvm)
-        ))
-        .unwrap()
+    let may = |plugin: &str, action| plugins.may_run_task(plugin, "smp", action);
+    assert!(may("loud", TaskAction::Command) && may("loud", TaskAction::Backup));
+    assert!(
+        !may("loud", TaskAction::Restart),
+        "servers:control was never granted"
+    );
+    assert!(!may("ghost", TaskAction::Command), "not installed");
+
+    plugins
+        .set_permission("loud", "servers:console", false)
+        .await
+        .unwrap();
+    assert!(!may("loud", TaskAction::Command), "revoked");
+    assert!(may("loud", TaskAction::Backup));
+
+    let elsewhere = EntryScope {
+        all: false,
+        ids: vec!["other".into()],
     };
-    let table = plugins.table().clone();
-    let derive = |jvm: &str| kernel::derive(&table, &manifest(jvm), &shape).unwrap();
-    let before = derive("[\"-Xmx\"]");
-    assert!(!kernel::widens(&before, &derive("[\"-Xmx\"]")));
-    assert!(kernel::widens(&before, &derive("[\"-Xmx\", \"-Xms\"]")));
-    assert!(!kernel::widens(&derive("[\"-Xmx\", \"-Xms\"]"), &before));
-    assert!(matches!(
-        kernel::derive(&table, &manifest("[\"-javaagent\"]"), &shape),
-        Err(kernel::GrantError::Jvm { .. })
-    ));
+    plugins.set_entries("loud", elsewhere).await.unwrap();
+    assert!(!may("loud", TaskAction::Backup), "smp left its scope");
+
+    plugins
+        .set_entries(
+            "loud",
+            EntryScope {
+                all: true,
+                ids: Vec::new(),
+            },
+        )
+        .await
+        .unwrap();
+    assert!(may("loud", TaskAction::Backup));
+    plugins.disable("loud", false).await.unwrap();
+    assert!(!may("loud", TaskAction::Backup), "disabled");
 }

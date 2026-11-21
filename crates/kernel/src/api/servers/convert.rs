@@ -54,7 +54,6 @@ impl From<ServerDetails> for wit::ServerDetails {
             java_major: details.java_major,
             game_port: details.game_port,
             disk_bytes: details.disk_bytes,
-            jvm_args: details.jvm_args,
         }
     }
 }
@@ -135,6 +134,7 @@ impl From<wit::Task> for ServerTask {
             enabled: task.enabled,
             retention: task.retention,
             last_run_unix: task.last_run_unix,
+            saved_by: None,
         }
     }
 }

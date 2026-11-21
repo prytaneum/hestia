@@ -11,10 +11,6 @@ pub struct Descriptor {
 /// unregister, never wait on work) and must not reach the registry.
 pub trait Builtin: Send + Sync {
     fn descriptor(&self) -> Descriptor;
-
-    fn table(&self) -> Option<crate::grant::Table> {
-        None
-    }
     fn enable(&self) -> anyhow::Result<()>;
     fn disable(&self);
 }
