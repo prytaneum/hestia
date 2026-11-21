@@ -146,8 +146,13 @@ pub use task::{Outcome, Task};
 /// Notified once when a supervised process terminally exits, with its final info.
 pub type ExitObserver = Arc<dyn Fn(&ProcessInfo) + Send + Sync>;
 
+/// Notified once when a process is spawned, before its exit can be observed. A process a later
+/// daemon re-adopts is not announced again.
+pub type StartObserver = Arc<dyn Fn(&ProcessInfo) + Send + Sync>;
+
 pub struct ProcessSupervisor {
     events: OnceLock<Arc<dyn ProcessEvents>>,
+    on_start: OnceLock<StartObserver>,
     on_exit: OnceLock<ExitObserver>,
     relay_program: OnceLock<PathBuf>,
     dir: PathBuf,
@@ -158,6 +163,7 @@ impl ProcessSupervisor {
     pub fn new(dir: PathBuf) -> Self {
         ProcessSupervisor {
             events: OnceLock::new(),
+            on_start: OnceLock::new(),
             on_exit: OnceLock::new(),
             relay_program: OnceLock::new(),
             dir,
@@ -167,8 +173,16 @@ impl ProcessSupervisor {
 
     /// Called once at boot. Before it, a process still runs and is still
     /// recorded; it simply publishes nowhere.
-    pub fn attach(&self, events: Arc<dyn ProcessEvents>, on_exit: Option<ExitObserver>) {
+    pub fn attach(
+        &self,
+        events: Arc<dyn ProcessEvents>,
+        on_start: Option<StartObserver>,
+        on_exit: Option<ExitObserver>,
+    ) {
         let _ = self.events.set(events);
+        if let Some(on_start) = on_start {
+            let _ = self.on_start.set(on_start);
+        }
         if let Some(on_exit) = on_exit {
             let _ = self.on_exit.set(on_exit);
         }
@@ -289,6 +303,9 @@ impl ProcessSupervisor {
                 pid,
             },
         );
+        if let Some(observe) = self.on_start.get() {
+            observe(&snapshot);
+        }
 
         tokio::spawn(supervise(
             entry,
@@ -306,9 +323,11 @@ impl ProcessSupervisor {
         Ok(snapshot)
     }
 
-    /// Called once at daemon start, before the endpoint accepts requests.
-    pub fn recover(&self) {
+    /// Called once at daemon start, before the endpoint accepts requests. Answers the processes
+    /// that ended while no daemon watched them.
+    pub fn recover(&self) -> Vec<ProcessInfo> {
         let mut known = HashSet::new();
+        let mut unsupervised = Vec::new();
         for record in records::scan(self.dir()) {
             known.insert(record.id.clone());
             if record.ended.is_some() {
@@ -319,16 +338,13 @@ impl ProcessSupervisor {
             if !identity::is_same(record.pid, record.pid_started) {
                 tracing::info!(id = %record.id, pid = record.pid, "process exited while unsupervised");
                 remove_endpoint(&record);
-                records::save(
-                    &proc_dir,
-                    &record
-                        .clone()
-                        .end(ProcessState::Exited, None, common::now_unix()),
-                );
+                let ended = record.end(ProcessState::Exited, None, common::now_unix());
+                records::save(&proc_dir, &ended);
+                unsupervised.push(ended.info());
                 emit(
                     self.events(),
                     &ProcessExitEvent {
-                        id: record.id,
+                        id: ended.id,
                         state: ProcessState::Exited,
                         exit_code: None,
                         success: false,
@@ -373,6 +389,7 @@ impl ProcessSupervisor {
         }
         self.sweep(&known);
         self.prune_finished();
+        unsupervised
     }
 
     /// Delete only true strays — a directory with no readable record. A finished

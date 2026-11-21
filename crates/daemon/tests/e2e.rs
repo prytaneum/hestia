@@ -913,7 +913,7 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
     assert_eq!(noted.lines().collect::<Vec<_>>(), expected);
 }
 
-fn write_server(home: &Path, id: &str) {
+fn write_server(home: &Path, id: &str, port: u16) {
     let dir = home.join("servers").join(id);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
@@ -922,24 +922,53 @@ fn write_server(home: &Path, id: &str) {
             "id": id,
             "name": id,
             "createdUnix": 1,
-            "gamePort": 25565,
+            "gamePort": port,
             "phase": "ready",
-            "profile": { "flavor": "vanilla", "gameVersion": "1.21" },
+            "profile": {
+                "flavor": "vanilla",
+                "gameVersion": "1.21",
+                "runtime": {
+                    "type": "java",
+                    "jar": { "built": { "filename": "server.jar" } },
+                    "launch": "jar",
+                    "javaMajor": 21,
+                    "jvmArgs": [],
+                },
+            },
         })
         .to_string(),
     )
     .unwrap();
 }
 
-#[tokio::test]
-async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
-    use client::proto::plugin::{Choice, EntryScope};
+#[cfg(unix)]
+fn write_fake_java(home: &Path) {
+    use std::os::unix::fs::PermissionsExt;
 
-    let home = temp_home();
-    write_server(home.path(), "alpha");
-    write_server(home.path(), "beta");
-    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
-    set_developer(&client, true).await;
+    let bin = home.join("java/fixture-21/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let java = bin.join("java");
+    std::fs::write(
+        &java,
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > argv.txt\nexec sleep 300\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&java, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::write(
+        bin.parent().unwrap().join("runtime.json"),
+        serde_json::json!({
+            "vendor": "fixture",
+            "major": 21,
+            "release_name": "jdk-21",
+            "executable": "bin/java",
+        })
+        .to_string(),
+    )
+    .unwrap();
+}
+
+async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> PathBuf {
+    use client::proto::plugin::{Choice, EntryScope};
 
     let package = daemon.home.join("pkg-watcher");
     std::fs::create_dir_all(&package).unwrap();
@@ -962,20 +991,29 @@ async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
     .unwrap();
     let path = package.to_string_lossy().into_owned();
     let inspection = client.plugin().inspect(&path).await.expect("inspect");
-    let alpha_only = Choice {
+    let scoped = Choice {
         entries: EntryScope {
             all: false,
-            ids: vec!["alpha".into()],
+            ids: servers.iter().map(|id| id.to_string()).collect(),
         },
         ..Choice::default()
     };
     client
         .plugin()
-        .install(&path, &inspection.approval_digest, alpha_only)
+        .install(&path, &inspection.approval_digest, scoped)
         .await
         .expect("install");
+    kernel::sandbox_root(&daemon.home).join("watcher")
+}
 
-    let data = kernel::sandbox_root(&daemon.home).join("watcher");
+#[tokio::test]
+async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
+    let home = temp_home();
+    write_server(home.path(), "alpha", 41001);
+    write_server(home.path(), "beta", 41002);
+    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    set_developer(&client, true).await;
+    let data = install_watcher(&daemon, &client, &["alpha"]).await;
     std::fs::create_dir_all(&data).unwrap();
     for (server, answer) in [("beta", "denied servers:read"), ("alpha", "ok")] {
         std::fs::write(data.join("target"), server).unwrap();
@@ -1011,5 +1049,96 @@ async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
     assert_eq!(
         heard, "noted:changed alpha",
         "an event about a server outside the scope is not delivered, one inside it is"
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugins_scope() {
+    use client::proto::plugin::EntryScope;
+
+    let home = temp_home();
+    write_fake_java(home.path());
+    for (id, port) in [("ok", 41011), ("beta", 41012), ("veto", 41013)] {
+        write_server(home.path(), id, port);
+    }
+    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    set_developer(&client, true).await;
+    install_watcher(&daemon, &client, &["ok"]).await;
+    let server = |id: &str| EntryTarget::new(EntryKind::Server, id);
+    let argv = |id: &str| {
+        std::fs::read_to_string(daemon.home.join("servers").join(id).join("data/argv.txt"))
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let mut notices = client.session().listen_drawing_plugins().await.unwrap();
+
+    for id in ["ok", "beta", "veto"] {
+        client.server().start(id).await.expect("start");
+    }
+    assert_eq!(&argv("ok")[..3], ["-Xmx4G", "-jar", "server.jar"]);
+    assert_eq!(
+        &argv("beta")[..2],
+        ["-jar", "server.jar"],
+        "the hook is asked for a server in the plugin's scope only"
+    );
+
+    client
+        .plugin()
+        .set_entries(
+            "watcher",
+            EntryScope {
+                all: false,
+                ids: vec!["ok".into(), "veto".into()],
+            },
+        )
+        .await
+        .expect("widen the scope");
+    let refused = client.server().restart("veto").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&refused),
+            ErrorInfo::HookVetoed { plugin, reason, .. } if plugin == "watcher" && reason == "no"
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(
+        client
+            .server()
+            .status("veto")
+            .await
+            .unwrap()
+            .process
+            .map(|p| p.state),
+        Some(ProcessState::Running),
+        "a vetoed restart leaves the server running"
+    );
+
+    for id in ["beta", "veto", "ok"] {
+        client.entry().stop(&server(id), None).await.expect("stop");
+    }
+    let mut heard = Vec::new();
+    while heard.last().map(String::as_str) != Some("noted:stopped ok false None") {
+        let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
+            .await
+            .expect("the plugin heard the stop in time")
+            .expect("daemon events");
+        let message = event.payload["message"].as_str().unwrap_or_default();
+        if event.topic == "plugin.notice"
+            && (message.starts_with("noted:started") || message.starts_with("noted:stopped"))
+        {
+            heard.push(message.to_owned());
+        }
+    }
+    assert_eq!(
+        heard,
+        [
+            "noted:started ok",
+            "noted:stopped veto false None",
+            "noted:stopped ok false None"
+        ],
+        "beta was never in scope, and veto only after the scope was widened"
     );
 }

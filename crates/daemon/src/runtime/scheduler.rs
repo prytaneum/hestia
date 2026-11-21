@@ -55,6 +55,15 @@ async fn run_due_tasks(runtime: &Runtime) {
             if !due || !runtime.process_running(&process_id) {
                 continue;
             }
+            if let Some(plugin) = &task.saved_by {
+                if !runtime
+                    .plugins()
+                    .may_run_task(plugin, &record.id, task.action)
+                {
+                    tracing::info!(server = %record.id, task = %task.id, %plugin, "scheduled task skipped: its plugin may no longer run it");
+                    continue;
+                }
+            }
             let admission = match runtime.plugins().admit(owners(task.action)) {
                 Ok(admission) => admission,
                 Err(refusal) => {
@@ -83,7 +92,7 @@ async fn run_due_tasks(runtime: &Runtime) {
                     .map(|_| ())
                     .map_err(|e| format!("{e:#}")),
                 TaskAction::Restart => runtime
-                    .restart_server(&record)
+                    .restart_server(&record, &kernel::Chain::default())
                     .await
                     .map(|_| ())
                     .map_err(|e| e.to_string()),
@@ -120,7 +129,11 @@ mod tests {
 
     use super::*;
 
-    async fn run_with_servers(enabled: bool, action: TaskAction) -> (i64, bool) {
+    async fn run_with_servers(
+        enabled: bool,
+        action: TaskAction,
+        saved_by: Option<&str>,
+    ) -> (i64, bool) {
         let home = tempfile::tempdir().unwrap();
         let engine = engine::Engine::new(Some(home.path()));
         let record = engine
@@ -137,6 +150,7 @@ mod tests {
                     command: "list".into(),
                     schedule: "5m".into(),
                     enabled: true,
+                    saved_by: saved_by.map(str::to_owned),
                     ..ServerTask::default()
                 },
                 1,
@@ -177,11 +191,18 @@ mod tests {
 
     #[tokio::test]
     async fn a_due_task_of_a_server_is_skipped_while_servers_is_off() {
-        let (stamped, claimable) = run_with_servers(false, TaskAction::Restart).await;
+        let (stamped, claimable) = run_with_servers(false, TaskAction::Restart, None).await;
         assert_eq!(stamped, 1, "a skipped task is not stamped");
         assert!(claimable, "a skipped task takes no claim");
 
-        let (stamped, _) = run_with_servers(true, TaskAction::Command).await;
+        let (stamped, _) = run_with_servers(true, TaskAction::Command, None).await;
         assert!(stamped > 1, "the same task runs once servers is on");
+    }
+
+    #[tokio::test]
+    async fn a_due_task_runs_only_while_the_plugin_that_saved_it_may_still_run_it() {
+        let (stamped, claimable) = run_with_servers(true, TaskAction::Command, Some("ghost")).await;
+        assert_eq!(stamped, 1, "a plugin that is gone leaves its task unrun");
+        assert!(claimable, "a skipped task takes no claim");
     }
 }

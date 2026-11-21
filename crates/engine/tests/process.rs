@@ -219,6 +219,7 @@ async fn an_entry_process_counts_as_running_until_its_exit_observer_has_run() {
     let probe = supervisor.clone();
     supervisor.attach(
         Arc::new(Mute),
+        None,
         Some(Arc::new(move |_| {
             let _ = seen.send(probe.running_of(EntryKind::Server));
         })),

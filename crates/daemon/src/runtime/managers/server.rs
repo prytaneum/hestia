@@ -9,7 +9,8 @@ use proto::warning::WarningInfo;
 
 use super::job::{Admitted, Spec};
 use crate::runtime::{
-    create_key, server_info, server_process_id, start_server, stop_server, Claim, JobKind,
+    create_key, jvm_hooked, launch_server, server_info, server_process_id, stop_server, Claim,
+    JobKind,
 };
 
 /// What both server jobs settle with: the wire's view of the server, plus
@@ -88,9 +89,16 @@ impl Admitted<'_> {
                     && processes
                         .status(&process_id)
                         .is_some_and(|p| p.state == ProcessState::Running);
-                if stopped {
-                    stop_server(&processes, &record).await?;
-                }
+                let hooked = match stopped {
+                    true => {
+                        let hooked =
+                            jvm_hooked(engine, &plugins, &record.id, &kernel::Chain::default())
+                                .await?;
+                        stop_server(&processes, &record).await?;
+                        Some(hooked)
+                    }
+                    false => None,
+                };
                 let update = ServerUpdateSpec {
                     server: record.id.clone(),
                     version: params.version,
@@ -100,9 +108,11 @@ impl Admitted<'_> {
                 let outcome = engine
                     .update_server_with_pack(update, params.pack, &reporter.job())
                     .await;
-                let restarted = match stopped {
-                    true => Some(start_server(engine, &processes, &plugins, &record.id).await),
-                    false => None,
+                let restarted = match &hooked {
+                    Some(hooked) => {
+                        Some(launch_server(engine, &processes, &record.id, hooked).await)
+                    }
+                    None => None,
                 };
                 if let Some(Err(error)) = &restarted {
                     tracing::warn!(server = %record.id, error = %error, "server not restarted after its update");

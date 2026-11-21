@@ -104,6 +104,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             ctx.runtime.processes(),
             ctx.runtime.plugins(),
             &record.id,
+            &ctx.caller.chain(),
         )
         .await?;
         Ok(ServerStartResult {
@@ -117,7 +118,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
         let (record, _claim) = server_held(&ctx, &p.server, Hold::live(JobKind::Launch))?;
         require_running(&ctx, &record)?;
         tracing::info!(server = %record.id, name = %record.name, "restarting server");
-        let info = ctx.runtime.restart_server(&record).await?;
+        let info = ctx
+            .runtime
+            .restart_server(&record, &ctx.caller.chain())
+            .await?;
         Ok(ServerStartResult {
             process_id: info.id,
             pid: info.pid,

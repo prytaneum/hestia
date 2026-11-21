@@ -42,7 +42,7 @@ pub use cancellations::Cancellations;
 pub use changed::Changed;
 pub use claims::{create_key, Claim, Claims, JobKind};
 pub use engine::error_info as engine_error;
-pub use engine::{ExitObserver, ProcessSupervisor, StartError};
+pub use engine::{ExitObserver, ProcessSupervisor, StartError, StartObserver};
 pub use event_hub::EventHub;
 pub use managers::{
     Admitted, BackupJob, ContentJob, ExportOrder, JobEntry, Jobs, LaunchOrder, ModpackJob,
@@ -67,17 +67,29 @@ pub use proto::naming::{
     server_process_id,
 };
 
-/// Spawn a server's process from its launch plan — the one way a server is
-/// started.
+/// Run the start hook, then spawn the server. `chain` is the plugins already in the call that
+/// asked for the start.
 pub async fn start_server(
     engine: &Engine,
     processes: &ProcessSupervisor,
-    plugins: &Arc<Plugins>,
+    plugins: &Plugins,
     id: &str,
+    chain: &kernel::Chain,
 ) -> Result<ProcessInfo, ErrorInfo> {
-    let hooked = jvm_hooked(engine, plugins, id).await?;
+    let hooked = jvm_hooked(engine, plugins, id, chain).await?;
+    launch_server(engine, processes, id, &hooked).await
+}
+
+/// Spawn a server's process from its launch plan — the one way a server is
+/// started.
+pub async fn launch_server(
+    engine: &Engine,
+    processes: &ProcessSupervisor,
+    id: &str,
+    hooked: &[String],
+) -> Result<ProcessInfo, ErrorInfo> {
     let (record, plan) = engine
-        .server_launch_plan(id, &hooked)
+        .server_launch_plan(id, hooked)
         .await
         .map_err(engine_error)?;
     let ProcessIo { log, stdin, stop } = engine::process_io(record.edition, &plan.cwd);
@@ -92,20 +104,17 @@ pub async fn start_server(
         stop,
         ..ProcessSpec::default()
     };
-    match processes.start_entry(EntryKind::Server, spec).await {
-        Ok(info) => {
-            plugins.server_started(&record.id);
-            Ok(info)
-        }
-        Err(e) => Err(start_error("server", e)),
-    }
+    processes
+        .start_entry(EntryKind::Server, spec)
+        .await
+        .map_err(|e| start_error("server", e))
 }
 
-// A native server has no JVM, so the hook does not run for it.
-async fn jvm_hooked(
+pub async fn jvm_hooked(
     engine: &Engine,
     plugins: &Plugins,
     id: &str,
+    chain: &kernel::Chain,
 ) -> Result<Vec<String>, ErrorInfo> {
     let Some(record) = engine.servers().get(id) else {
         return Ok(Vec::new());
@@ -113,9 +122,7 @@ async fn jvm_hooked(
     if record.profile.runtime.java_major().is_none() {
         return Ok(Vec::new());
     }
-    let hook = plugins
-        .before_server_start(&record.id, &kernel::Chain::default())
-        .await;
+    let hook = plugins.before_server_start(&record.id, chain).await;
     match hook.vetoed {
         Some(veto) => {
             tracing::info!(server = %record.id, plugin = %veto.plugin, "start vetoed by a plugin");
@@ -309,8 +316,14 @@ impl Runtime {
             session_engine.finish_instance_sync(&info.id);
             session_plugins.instance_exited(&instance_id, &info.id, elapsed);
         });
+        let start_plugins = plugins.clone();
+        let on_start: StartObserver = Arc::new(move |info: &proto::process::ProcessInfo| {
+            if let Some(server) = info.id.strip_prefix(SERVER_PROCESS_PREFIX) {
+                start_plugins.server_started(server);
+            }
+        });
         let processes = engine.processes().clone();
-        processes.attach(hub.clone(), Some(on_exit));
+        processes.attach(hub.clone(), Some(on_start), Some(on_exit));
         match std::env::current_exe() {
             Ok(exe) => processes.set_relay_program(exe),
             Err(e) => tracing::warn!("cannot locate the daemon binary for the stdin relay: {e}"),
@@ -347,14 +360,20 @@ impl Runtime {
         server_info(&self.engine, record, process)
     }
 
-    /// Stop a running server, wait for its process to exit, and start it
-    /// again — shared by the `server.restart` channel and a scheduled restart.
-    pub async fn restart_server(&self, record: &ServerRecord) -> Result<ProcessInfo, ErrorInfo> {
+    /// Run the start hook, stop a running server, wait for its process to exit, and start it
+    /// again — shared by the `server.restart` channel and a scheduled restart. A veto leaves the
+    /// server running.
+    pub async fn restart_server(
+        &self,
+        record: &ServerRecord,
+        chain: &kernel::Chain,
+    ) -> Result<ProcessInfo, ErrorInfo> {
         let _admission = self
             .plugins
             .admit(<proto::server::ServerRestart as proto::Contract>::OWNERS)?;
+        let hooked = jvm_hooked(&self.engine, &self.plugins, &record.id, chain).await?;
         stop_server(&self.processes, record).await?;
-        start_server(&self.engine, &self.processes, &self.plugins, &record.id).await
+        launch_server(&self.engine, &self.processes, &record.id, &hooked).await
     }
 
     pub fn instance_view(&self, record: InstanceRecord) -> InstanceInfo {
@@ -514,6 +533,15 @@ impl Runtime {
 pub enum Caller {
     Client,
     Plugin(kernel::Chain),
+}
+
+impl Caller {
+    pub fn chain(&self) -> kernel::Chain {
+        match self {
+            Caller::Client => kernel::Chain::default(),
+            Caller::Plugin(chain) => chain.clone(),
+        }
+    }
 }
 
 impl fmt::Display for Caller {

@@ -30,7 +30,7 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
         "hestiad starting"
     );
     runtime.surface().bind(&runtime);
-    runtime.processes().recover();
+    let unsupervised = runtime.processes().recover();
     // Recovery's other half: a process can be re-adopted, but a job cannot —
     // so its leftovers (temp artifacts, a record still mid-create) are settled
     // before anything else writes.
@@ -51,6 +51,14 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     let restoring = runtime.clone();
     tokio::spawn(async move {
         restoring.plugins().restore().await;
+        for process in unsupervised {
+            if let Some(server) = process
+                .id
+                .strip_prefix(proto::naming::SERVER_PROCESS_PREFIX)
+            {
+                restoring.plugins().server_stopped(server, false, None);
+            }
+        }
         crate::runtime::watch_plugin_repositories(restoring).await;
     });
     crate::runtime::spawn_ready_watcher(&runtime);
