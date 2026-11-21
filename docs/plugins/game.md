@@ -13,16 +13,16 @@ any other. [Bindings and worlds](README.md#using-a-built-in-package) are the sam
 
 ## Interfaces
 
-| Interface                | Permission       | Functions                                                                |
-|--------------------------|------------------|--------------------------------------------------------------------------|
-| `flavors`                | `game:read`      | `offered`, `versions`, `loaders` for a side and an edition               |
-| `java-read`              | `java:read`      | `installed`, `releases`                                                  |
-| `java-install`           | `java:install`   | `install`: waits for the job, from a vetted release                      |
-| `java-uninstall`         | `java:uninstall` | `uninstall`: an entry pinned to that runtime no longer starts            |
-| `accounts`               | `account:read`   | `signed-in`: names and ids, never a token                                |
-| `processes`              | `process:read`   | `tracked`: only the processes of entries in the plugin's scope           |
+| Interface                | Permission       | Functions                                                                                    |
+|--------------------------|------------------|----------------------------------------------------------------------------------------------|
+| `flavors`                | `game:read`      | `offered`, `versions`, `loaders` for a side and an edition                                   |
+| `java-read`              | `java:read`      | `installed`, `releases`                                                                      |
+| `java-install`           | `java:install`   | `install`: waits for the job, from a vetted release                                          |
+| `java-uninstall`         | `java:uninstall` | `uninstall`: an entry pinned to that runtime no longer starts                                |
+| `accounts`               | `account:read`   | `signed-in`: names and ids, never a token                                                    |
+| `processes`              | `process:read`   | `tracked`: only the processes of entries in the plugin's scope                               |
 | export `flavor-provider` | `flavor:provide` | `flavors`, `versions`, `loader-versions`, `resolve-server`, `resolve-client`, `install-plan` |
-| export `java-provider`   | `java:provide`   | `id`, `releases`, `resolve`                                              |
+| export `java-provider`   | `java:provide`   | `id`, `releases`, `resolve`                                                                  |
 
 ## Permissions
 
@@ -49,8 +49,9 @@ it as `<plugin>.<id>`, next to the built-in `vanilla`, and resolves a bare name 
 [Minecraft providers](../architecture/minecraft.md#editions-and-flavors) describes.
 
 - `resolve-server` and `resolve-client` answer a profile: the jar or client, libraries, natives, arguments, and for a
-  server either a Java runtime or a native executable (`server-runtime`). The host accepts no path that leaves the
-  entry.
+  server either a Java runtime or a native executable (`server-runtime`). A server profile may name no path that leaves
+  the server's directory; a client profile's library and native paths are held to the shared libraries folder under
+  `meta/`.
 - `install-plan` names the files a server needs that a profile cannot, for the flavors that build a jar.
 - **The plugin never downloads.** Every `artifact` it names is fetched by the host under the plugin's own
   `network:connect` grant (its `hosts`), and one with no checksum only from a host the manifest lists in `unhashed`.
@@ -64,5 +65,14 @@ hosts, and it must carry a checksum: `unhashed` does not apply.
 ## What happens to a provider
 
 While the plugin is enabled the host lists what it offered. Disabling, replacing, removing or trapping it out withdraws
-the offers; nothing on disk is touched, and a call that needs the withdrawn provider fails `provider_unknown` until it is
-back. Each provider call has the event budget (5 s) and counts as work, so the plugin cannot be disabled under it.
+the offers; nothing on disk is touched. An entry created from a withdrawn flavor keeps its record and runs from what it
+has:
+
+- A server start never asks the provider, and an instance launch asks only for what the disk lacks: a download, which
+  the flavor's policy vets, or a build. A launch with everything in place goes ahead.
+- A version change, and a launch that needs a missing download or build, answer `plugin_disabled` naming the plugin
+  (the flavor's id is `<plugin>.<id>`) until it is back.
+- Creating an entry with the flavor, or asking the catalogue about it, fails `provider_unknown`, as does any other call
+  that needs a withdrawn provider.
+
+Each provider call has the event budget (5 s) and counts as work, so the plugin cannot be disabled under it.

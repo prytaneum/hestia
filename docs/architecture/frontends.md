@@ -203,9 +203,9 @@ route whose plugin is off back to the library with a notice, and the library sho
 turn-on action in place of its entries, which are kept, only hidden. A `plugin_disabled` failure of a background read
 never toasts.
 
-A start, launch or content install that a plugin's hook stopped fails with one error, `hook_vetoed`, carrying the
-plugin, the hook and the plugin's own reason. Both front-ends word it from those fields, and the CLI's hint says which
-plugin to disable to stop it (`ErrorInfo::hint`).
+A hook's veto reaches both front-ends as the one error `hook_vetoed`
+([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
+says which plugin to disable to stop it (`ErrorInfo::hint`).
 
 ## Notifications and saves
 

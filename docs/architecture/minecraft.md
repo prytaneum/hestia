@@ -34,9 +34,11 @@ a Java distribution (`java-provider`). The registry asks a plugin for its offers
 engine through the `Providers` trait; `hosted::flavor::Hosted` wraps each as a `FlavorProvider`, and a flavor that
 does not run on this platform is not registered. The plugin only answers: every artifact a profile names is
 downloaded by the host under the hosts the plugin was granted, and every path a profile makes the engine run or read
-must stay inside the entry. The offers are withdrawn when the plugin is disabled, replaced, removed or trapped out,
-and a call that needs one then fails `provider_unknown`. [The author page](../plugins/game.md) lists the interfaces
-and permissions.
+must stay inside the entry (for a client profile, inside the shared libraries folder under `meta/`). The offers are
+withdrawn when the plugin is disabled, replaced, removed or trapped out; [what happens to a
+provider](../plugins/game.md#what-happens-to-a-provider) says which calls then still work, which answer
+`plugin_disabled` and which `provider_unknown`. [The author page](../plugins/game.md) lists the interfaces and
+permissions.
 
 A provider names itself in one `FlavorInfo`:
 

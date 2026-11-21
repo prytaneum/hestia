@@ -13,23 +13,27 @@ the plugin creates joins its scope.
 
 ## Interfaces
 
-| Interface                    | Permission           | Functions                                                     |
-|------------------------------|----------------------|---------------------------------------------------------------|
+| Interface                    | Permission           | Functions                                                         |
+|------------------------------|----------------------|-------------------------------------------------------------------|
 | `server-read`                | `servers:read`       | `list`, `details`, `status`, `ping`, `worlds`, `backups`, `tasks` |
-| `server-manage`              | `servers:manage`     | `create`, `change-version`, `rename`, `remove`, `set-config`  |
-| `server-control`             | `servers:control`    | `start`, `stop`, `restart`                                    |
-| `server-console`             | `servers:console`    | `command`: runs a console command, answers its output         |
-| `server-files-read`          | `servers:files-read` | `list`, `read` under the listed paths                         |
-| `server-files`               | `servers:files`      | `write`, `make-directory`, `move`, `copy`, `remove`, `extract` |
-| `server-backup`              | `servers:backup`     | `create`: waits for the backup job, answers its record        |
-| `server-restore`             | `servers:restore`    | `restore`, `remove` a backup                                  |
-| `server-tasks`               | `servers:tasks`      | `save`, `remove` a scheduled task                             |
-| export `before-server-start` | `servers:patch`      | `check`: a [hook](#before-server-start)                       |
-| exports `on-server-started`, `on-server-ready`, `on-server-stopped`, `on-server-changed` | `servers:read` | `handle`: [events](#events) |
+| `server-manage`              | `servers:manage`     | `create`, `change-version`, `rename`, `remove`, `set-config`      |
+| `server-control`             | `servers:control`    | `start`, `stop`, `restart`                                        |
+| `server-console`             | `servers:console`    | `command`: runs a console command, answers its output             |
+| `server-files-read`          | `servers:files-read` | `list`, `read` under the listed paths                             |
+| `server-files`               | `servers:files`      | `write`, `make-directory`, `move`, `copy`, `remove`, `extract`    |
+| `server-backup`              | `servers:backup`     | `create`: waits for the backup job, answers its record            |
+| `server-restore`             | `servers:restore`    | `restore`, `remove` a backup                                      |
+| `server-tasks`               | `servers:tasks`      | `save`, `remove` a scheduled task                                 |
+| export `before-server-start` | `servers:patch`      | `check`: a [hook](#before-server-start)                           |
+| export `on-server-started`   | `servers:read`       | `handle`: an [event](#events)                                     |
+| export `on-server-ready`     | `servers:read`       | `handle`: an [event](#events)                                     |
+| export `on-server-stopped`   | `servers:read`       | `handle`: an [event](#events)                                     |
+| export `on-server-changed`   | `servers:read`       | `handle`: an [event](#events)                                     |
 
-`create`, `change-version` and `backup` wait for their job. There is no function that reads a server's logs,
-`server.properties` (it holds the RCON password) or tokens. `set-config` writes a memory or `jvm-args` setting or a
-`server.properties` key through the channel a person's `config set` uses.
+`create`, `change-version`, `server-backup.create` and `server-restore.restore` wait for their job. There is no function
+that reads a server's logs, `server.properties` (it holds the RCON password) or tokens. `set-config` writes a memory or
+`jvm-args` setting or a `server.properties` key through the channel a person's `config set` uses. A modpack that moves
+with a `change-version` is first put to the [content guard](content.md#before-content-install).
 
 ## Permissions
 
@@ -72,33 +76,31 @@ enabled, still holds that permission and still has the server in its scope.
 A hook: `check(server, so-far)` answers `proceed(settings)` or `veto(reason)`. It needs `servers:patch`, and the server
 being started must be in the plugin's entries scope. It runs before a Java server starts, before it restarts (ahead of
 the stop, so a veto leaves it running) and before it comes back from a version change; a start the daemon makes on its
-own, a scheduled restart included, runs it too. A Bedrock server has no JVM and is not asked.
+own, a scheduled restart included, runs it too. A version change that restarts a running server asks it ahead of the
+stop as well, so a veto fails the whole update and the version does not change. A Bedrock server has no JVM and is not
+asked.
 
 - Hooks run in plugin-id order, 2 s each. `so-far` is what the plugins before this one asked for, and a name set again
-  by a later plugin takes its value. A plugin that fails, traps, times out or is already in the call chain is skipped.
+  by a later plugin takes its value. A plugin that fails, traps, times out or is already in the call chain is skipped,
+  so a plugin that asked for the update or restart is not asked about the start it caused.
 - A setting is `{ name, value }`: a flag (`-XX:+ParallelRefProcEnabled`, no value), `-XX:Name=value` or a `-D`
-  property. `name` must be in the plugin's `jvm` list and on Hestia's
-  [allowlist](permissions.md#jvm-settings-the-jvm-scope), and `value` must fit its rule. A setting that does not
-  fails the whole answer, which is then skipped as if the plugin had failed. A heap the host cannot hold
-  (`-Xmx` over installed memory, `-Xms` over `-Xmx`) drops every hook's flags for that start.
-- The flags go ahead of the server's own JVM options. The JVM honours the last occurrence of a flag, so what the
-  server sets itself (its `memory`, `jvm-args`, the defaults) wins; a hook supplies what the server leaves open.
+  property. [The JVM settings rule](permissions.md#jvm-settings-the-jvm-scope) says which names and values pass, and
+  how the flags combine with the server's own options.
 - `veto` is the only answer that stops the start, and it stops the plugins after it too. The start fails with
-  `hook_vetoed` naming the plugin, the hook (`before-server-start`) and the reason, which is the plugin's own text,
-  capped and stripped of control characters. The same error ends a [launch](instances.md#before-launch) or a
-  [content install](content.md#before-content-install).
+  `hook_vetoed` ([its shape](README.md#using-a-built-in-package)).
 
 ## Events
 
 Each topic needs `servers:read` and is delivered only for servers in the plugin's scope, through the plugin's inbox and
-event budget (see [the kernel](../architecture/plugins.md#topics-and-hooks)). `handle` answers `result<_, plugin-error>`.
+event budget (see [the kernel](../architecture/plugins.md#topics-and-hooks)). `handle` answers
+`result<_, plugin-error>`.
 
-| Export              | Payload                         | When                                                              |
-|---------------------|---------------------------------|-------------------------------------------------------------------|
-| `on-server-started` | `server`                        | the process was spawned                                           |
-| `on-server-ready`   | `server`                        | the server answered a ping, so it accepts players                 |
-| `on-server-stopped` | `server`, `success`, `exit-code`| the process ended; one that ended while the daemon was down is announced once the plugins have started, with no exit code |
-| `on-server-changed` | `server`                        | its record, settings, content, world, backups or tasks changed; a removed server is not announced |
+| Export              | Payload                          | When                                                                                                                      |
+|---------------------|----------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `on-server-started` | `server`                         | the process was spawned                                                                                                   |
+| `on-server-ready`   | `server`                         | the server answered a ping, so it accepts players                                                                         |
+| `on-server-stopped` | `server`, `success`, `exit-code` | the process ended; one that ended while the daemon was down is announced once the plugins have started, with no exit code |
+| `on-server-changed` | `server`                         | its record, settings, content, world, backups or tasks changed; a removed server is not announced                         |
 
 A server still running when the daemon restarts is not announced as started again, so `ready` and `stopped` can arrive
 for one with no `started`; `status` tells what runs.

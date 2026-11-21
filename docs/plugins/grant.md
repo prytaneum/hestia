@@ -22,9 +22,9 @@ api = "0.1.0"
 exports = ["hestia:kernel/commands@0.1.0", "hestia:kernel/lifecycle@0.1.0", "hestia:kernel/on-schedule@0.1.0"]
 ```
 
-It also lists `requires` (the packages and plugins it needs), `imports` (interfaces from packages other than the
-kernel's, because the CLI cannot see those permissions) and `[dependencies]` when the manifest has any. It holds the
-programs (with the `os` each is written for) and the endpoints of every platform, so it is identical on every machine.
+It also lists `requires` (the packages and plugins it needs), `imports` (the interfaces it takes from packages other
+than the kernel's, so a diff shows a new one) and `[dependencies]` when the manifest has any. It holds the programs
+(with the `os` each is written for) and the endpoints of every platform, so it is identical on every machine.
 
 ## `hestia plugin check`
 

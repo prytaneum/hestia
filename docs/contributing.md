@@ -377,14 +377,15 @@ plugin. To carve another out of the core:
 2. **Own every contract.** Each contract of the feature sets `OWNERS`. A channel both kinds of entry share is split by
    kind into `server.<verb>` and `instance.<verb>` over one handler (`on.twins`), each owned by the feature plus the
    kind's plugin (`&[CONTENT_PLUGIN, SERVERS_PLUGIN]`), so the router's gate refuses it while either is off with no
-   per-entry check in the handler. A channel that names no entry stays unsplit and unowned (the catalogue calls,
-   `process.*`). Add the prefix to `OWNERSHIP` in `every_channel_is_owned_by_the_plugins_that_serve_it`
+   per-entry check in the handler. A channel that names no entry stays unsplit; it is owned by the feature, or by no one
+   when it is core (`content.*` catalogue calls are `content`'s, `entry.flavors|versions|loaders` and `process.*` are
+   no one's). Add the prefix to `OWNERSHIP` in `every_channel_is_owned_by_the_plugins_that_serve_it`
    (`crates/daemon/src/runtime/router.rs`), which fails any route with other owners.
 3. **Admit work of the daemon's own.** A scheduled task, an update check, an auto-update or a launch-time step never
    passes the router, so it takes `Runtime::admitted::<C>()` or `Plugins::admit(C::OWNERS)` of the contract it matches
    and skips when refused. A job started through `ctx.jobs()` already holds the handler's admission.
-4. **Disabled means not managed.** Never delete or hide data to disable; what is already installed keeps working (a
-   launch deploys the installed content), and only the feature's own calls answer `plugin_disabled`.
+4. **Disabled means not managed.** Never delete or hide data to disable; only the feature's own calls answer
+   `plugin_disabled` ([the rule](architecture/plugins.md#the-built-in-plugins)).
 5. **Front-ends.** The CLI needs nothing for a command of an owned domain (`ErrorInfo::hint` words the enable step);
    verb-first shortcuts search only enabled kinds. The desktop lists what each navigation item, route and slot needs in
    `frontend/src/features/plugins/owners.ts`, and the library shows a disabled kind as one row with an enable action.

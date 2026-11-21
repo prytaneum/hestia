@@ -97,10 +97,16 @@ install. The prompt lists the settings and an update that adds one asks again. S
 | `-Dfile.encoding`             | `UTF-8`                                                            |
 | `-Dsun.stdout.encoding`       | `UTF-8`                                                            |
 
-The 64G cap is fixed because the kernel cannot read the host's memory; where the engine composes the command it checks
-the heap against installed memory (and `-Xms` against `-Xmx`) and drops every hook's flags for that launch when it does
-not fit. A modpack's own `memory` and `jvm-args` go through the same allowlist. `kernel::jvm::check` takes the granted names, a name and its value and returns the argument to pass (`-Xmx4G`,
-`-XX:MaxGCPauseMillis=200`, `-Dfile.encoding=UTF-8`, `-XX:+ParallelRefProcEnabled`).
+A hook's answer is refused whole, and the plugin skipped as if it had failed, when a setting's name is not in the
+plugin's `jvm` list or on the allowlist or its value does not fit the rule. The accepted flags go ahead of the entry's
+own JVM options, and the JVM honours the last occurrence of a flag, so what the entry sets itself (its `memory`,
+`jvm-args`, the defaults) wins: a hook supplies what the entry leaves open. The 64G cap is fixed because the kernel
+cannot read the host's memory; where the engine composes the command it checks the heap against installed memory (and
+`-Xms` against `-Xmx`) and drops every hook's flags for that start or launch when it does not fit.
+
+A modpack's `memory` and `jvm-args` go through the same allowlist, but only when a plugin's pack format read the pack;
+Hestia's own archive is not vetted. `kernel::jvm::check` takes the granted names, a name and its value and returns the
+argument to pass (`-Xmx4G`, `-XX:MaxGCPauseMillis=200`, `-Dfile.encoding=UTF-8`, `-XX:+ParallelRefProcEnabled`).
 
 ## Optional permissions
 

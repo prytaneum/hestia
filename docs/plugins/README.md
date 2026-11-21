@@ -9,10 +9,11 @@ today; [the plugin kernel](../architecture/plugins.md) explains how the host wor
 What exists today:
 
 - The API package `hestia:kernel` (version `0.1.0`): logging, settings, secrets, notices and confirmations, background
-  jobs, downloads, programs and local sockets, plus `wasi:http`. Hestia's own plugins add packages (all `0.1.0`) for
-  what a plugin can do to the game: [`hestia:game`](game.md) (flavors, Java, accounts, processes), and
-  [`hestia:servers`](servers.md), [`hestia:instances`](instances.md) and [`hestia:content`](content.md), with the hooks
-  and events each defines and the flavor, Java, content source and pack format a plugin can add.
+  jobs, downloads, programs and local sockets, plus `wasi:http`. Hestia adds packages (all `0.1.0`) for what a plugin
+  can do to the game: the host itself provides [`hestia:game`](game.md) (flavors, Java, accounts, processes), and
+  Hestia's own plugins provide [`hestia:servers`](servers.md), [`hestia:instances`](instances.md) and
+  [`hestia:content`](content.md), with the hooks and events each defines and the flavor, Java, content source and pack
+  format a plugin can add.
 - Rust through the `hestia-sdk` crate, which the CLI scaffolds. A TypeScript example that exports only `lifecycle`
   builds with `jco` (`examples/typescript/`); other languages can build against the WIT in `crates/sdk/wit/kernel/` with
   their own world, untested.
@@ -73,9 +74,12 @@ hestia plugin dev             # needs the daemon; rebuilds and reloads on every 
 
 A package other than `hestia:kernel` has no wrapper in the SDK and no mock host. Generate bindings from its WIT (the
 files in `crates/kernel/src/api/<package>/wit/`, beside the kernel's in `crates/sdk/wit/kernel/`) with the SDK's
-re-exported `wit_bindgen`. Each package defines a `host` world (what a plugin imports), a `listener` world (its hook and
-events) and, where it has providers, one world each (`flavor-plugin`, `java-plugin`, `source-plugin`, `pack-plugin`).
-The kernel's own test guests (`crates/kernel/tests/guest-services/src/bin/`) are working examples:
+re-exported `wit_bindgen`. Each package defines a `host` world (what a plugin imports) and, where it has providers, one
+world each (`flavor-plugin`, `java-plugin`, `source-plugin`, `pack-plugin`); `hestia:servers`, `hestia:instances` and
+`hestia:content` also define a `listener` world (their hook and events). The kernel's own test guests
+(`crates/kernel/tests/guest-services/src/bin/`) are working examples, and they export everything, the kernel's
+`lifecycle` and `commands` included, through the generated bindings; combining those with the SDK's `hestia::export!`
+is untested:
 
 ```rust
 hestia::wit_bindgen::generate!({
@@ -92,20 +96,25 @@ interface's permission, and exporting a hook, an event or a provider interface a
 maps to. Importing or exporting `hestia:servers`, `hestia:instances` or `hestia:content` is a requirement on the
 built-in that provides it: the install is refused without it and it cannot be disabled while the plugin needs it.
 `hestia:game` is provided by the host itself and is always there. A plugin sees and changes only the servers and
-instances in the [entries scope](permissions.md#entries) the user chose. A hook that vetoes ends the action with one
-shared error, `hook_vetoed`, naming the plugin, the hook and the reason.
+instances in the [entries scope](permissions.md#entries) the user chose.
+
+A hook that vetoes ends a [server start](servers.md#before-server-start), an
+[instance launch](instances.md#before-launch) or a [content install](content.md#before-content-install) with one shared
+error, `hook_vetoed`. It names the plugin, the hook (`before-server-start`, `before-launch` or
+`before-content-install`) and the reason, which is the plugin's own text, capped and stripped of control characters.
+The plugins after a veto are not asked.
 
 ## The guide
 
-| Page                                    | Covers                                                              |
-|-----------------------------------------|---------------------------------------------------------------------|
-| [The manifest](manifest.md)             | identity, scopes, commands, schedules, dependencies, limits         |
-| [Permissions](permissions.md)           | what each import asks for, scopes, optional permissions, denials    |
-| [Running work](commands.md)             | exports, commands, schedules, jobs, settings, notices, time budgets |
-| [`hestia:game`](game.md)                | flavors, Java, accounts, processes; the flavor and Java providers   |
-| [`hestia:servers`](servers.md)          | servers, files, backups, tasks; `before-server-start`, server events |
-| [`hestia:instances`](instances.md)      | instances, launching; `before-launch`, wrappers, instance events    |
+| Page                                    | Covers                                                                |
+|-----------------------------------------|-----------------------------------------------------------------------|
+| [The manifest](manifest.md)             | identity, scopes, commands, schedules, dependencies, limits           |
+| [Permissions](permissions.md)           | what each import asks for, scopes, optional permissions, denials      |
+| [Running work](commands.md)             | exports, commands, schedules, jobs, settings, notices, time budgets   |
+| [`hestia:game`](game.md)                | flavors, Java, accounts, processes; the flavor and Java providers     |
+| [`hestia:servers`](servers.md)          | servers, files, backups, tasks; `before-server-start`, server events  |
+| [`hestia:instances`](instances.md)      | instances, launching; `before-launch`, wrappers, instance events      |
 | [`hestia:content`](content.md)          | installs and updates, `before-content-install`, sources, pack formats |
-| [Testing and `dev`](testing.md)         | the mock host, `plugin test`, `world`, `dev`, developer diagnostics |
-| [The grant lockfile](grant.md)          | `plugin.grant`, `plugin check`, why a widening fails the build      |
-| [Packing and publishing](publishing.md) | `pack`, `publish`, repositories, versioning, updates, revocation    |
+| [Testing and `dev`](testing.md)         | the mock host, `plugin test`, `world`, `dev`, developer diagnostics   |
+| [The grant lockfile](grant.md)          | `plugin.grant`, `plugin check`, why a widening fails the build        |
+| [Packing and publishing](publishing.md) | `pack`, `publish`, repositories, versioning, updates, revocation      |

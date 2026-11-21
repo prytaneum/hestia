@@ -21,22 +21,13 @@ executable with no Java and no JVM settings.
 
 ## The entry plugins
 
-Servers and instances are the built-in plugins `servers` and `instances` ([the kernel](plugins.md#the-kernel-crate)).
-Their code stays in the engine and the daemon's services; the descriptor (`engine/src/builtin/`) is what makes each
-one a plugin that can be turned off. A channel that serves one kind carries that kind's plugin as its owner:
-`server.*` is `servers`, and `instance.*`, `sync.*` and `screenshot.*` are `instances`. A verb both kinds share is one
-channel per kind (`server.stop`, `instance.stop`; `server.content.add`, `instance.content.add`, which also name
-`content`), so the gate covers it without a per-entry check in the handler. The catalogue calls (`entry.flavors|versions|loaders`) and
-`process.*` belong to neither.
+Servers and instances are the built-in plugins `servers` and `instances`; [the built-in
+plugins](plugins.md#the-built-in-plugins) says which channels each owns and what disabling one means. A disable is
+refused while a call or job is admitted or a process of the kind is live, by the kind each supervisor record carries.
 
-- **Disabled means not managed.** Entries, backups and settings stay on disk and a disable never touches them. Calls on
-  the kind answer `plugin_disabled`, and the daemon's own work for it (a scheduled task, an update check, an
-  auto-update) skips. A disable is refused while a call or job is admitted or a process of the kind is live, by the
-  kind each supervisor record carries.
-- **Hooks.** `servers` defines `before-server-start` (JVM settings, or a veto) and `instances` defines `before-launch`
-  (JVM settings, wrappers or a veto), each asked only for entries in a plugin's scope; their packages and events are in
-  [the author guide](../plugins/servers.md). The server hook runs for every Java start, including a scheduled restart
-  or a version change that restarts; a veto leaves a running server running.
+- **Hooks.** `servers` defines `before-server-start` and `instances` defines `before-launch`, each asked only for
+  entries in a plugin's scope; see [`hestia:servers`](../plugins/servers.md) and
+  [`hestia:instances`](../plugins/instances.md).
 - **The packages.** `hestia:servers` and `hestia:instances` give a WASM plugin the operations a front-end has, split by
   capability (read, manage, control, and for servers the console, files, backups and tasks), each acting only on the
   entries in the plugin's scope. Logs, `server.properties` and tokens have no function.

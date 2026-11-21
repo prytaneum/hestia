@@ -13,27 +13,27 @@ and `versions` name no entry.
 
 ## Interfaces
 
-| Interface                      | Permission        | Functions                                                                         |
-|--------------------------------|-------------------|-----------------------------------------------------------------------------------|
-| `content-read`                 | `content:read`    | `sources`, `search`, `project`, `versions`, `installed`, `check-updates`          |
-| `content-install`              | `content:install` | `add`, `remove`, `enable`, `hold`, `set-version`, `update`, `install-pack`, `update-pack` |
-| export `content-provider`      | `content:provide` | `info`, `search`, `project`, `versions`, `resolve-url`                            |
-| export `pack-provider`         | `pack:provide`    | `info`, `claims`, `read`, `write`                                                 |
-| export `before-content-install`| `content:guard`   | `check`: a [hook](#before-content-install)                                        |
-| export `on-content-changed`    | `content:read`    | `handle`: the entry's content changed (add, remove, enable, hold, update, a pack) |
+| Interface                       | Permission        | Functions                                                                                 |
+|---------------------------------|-------------------|-------------------------------------------------------------------------------------------|
+| `content-read`                  | `content:read`    | `sources`, `search`, `project`, `versions`, `installed`, `check-updates`                  |
+| `content-install`               | `content:install` | `add`, `remove`, `enable`, `hold`, `set-version`, `update`, `install-pack`, `update-pack` |
+| export `content-provider`       | `content:provide` | `info`, `search`, `project`, `versions`, `resolve-url`                                    |
+| export `pack-provider`          | `pack:provide`    | `info`, `claims`, `read`, `write`                                                         |
+| export `before-content-install` | `content:guard`   | `check`: a [hook](#before-content-install)                                                |
+| export `on-content-changed`     | `content:read`    | `handle`: the entry's content changed (add, remove, enable, hold, update, a pack)         |
 
 Each function of `content-install` that downloads waits for its job. `check-updates` answers from the daemon's cache
 within its TTL unless `refresh`, and when a plugin calls it, it never starts an auto-update (a person's call may).
 
 ## Permissions
 
-| Permission        | Tier         | Scope     | The prompt says                                                                                    |
-|-------------------|--------------|-----------|----------------------------------------------------------------------------------------------------|
-| `content:read`    | sandboxed    | `entries` | Search content sources and see what the servers and instances you choose have installed            |
-| `content:install` | unrestricted | `entries` | Install, remove, update and hold content of the servers and instances you choose, which runs inside the game |
-| `content:provide` | unrestricted |           | Offer a content source, choosing the files the game runs                                           |
+| Permission        | Tier         | Scope     | The prompt says                                                                                                                           |
+|-------------------|--------------|-----------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `content:read`    | sandboxed    | `entries` | Search content sources and see what the servers and instances you choose have installed                                                   |
+| `content:install` | unrestricted | `entries` | Install, remove, update and hold content of the servers and instances you choose, which runs inside the game                              |
+| `content:provide` | unrestricted |           | Offer a content source, choosing the files the game runs                                                                                  |
 | `pack:provide`    | unrestricted |           | Offer a modpack format, choosing the files an imported pack installs, the memory and JVM settings it asks for, and what an export carries |
-| `content:guard`   | sandboxed    | `entries` | Warn or stop content being installed into the servers and instances you choose                     |
+| `content:guard`   | sandboxed    | `entries` | Warn or stop content being installed into the servers and instances you choose                                                            |
 
 Installing and removing add and delete code the game runs, and a provider picks the files it runs, so those are
 unrestricted. The guard has a permission of its own, so holding `content:read` never lets a plugin block an install.
@@ -61,21 +61,20 @@ and `installed`: `installed` is `false` for something the entry does not hold ye
 version change replaces, where `project` and `filename` name the held item and `version` the one it moves to. `source`
 and `version` are empty for a local file, and `url` is set only for a direct download. A request names one `kind`.
 
-| Operation                                                                | Asked | Notes                                                               |
-|--------------------------------------------------------------------------|:-----:|---------------------------------------------------------------------|
-| add a project, a URL or a file, with its required dependencies           | yes   | `installed: false`                                                  |
-| update and set-version                                                   | yes   | `installed: true`; once per content kind                            |
-| a server's auto-update                                                   | yes   | a veto skips that update and nothing else                           |
-| an instance's auto-update at launch                                      | yes   | a veto leaves the content as installed and the launch goes ahead    |
-| a modpack installed into an existing entry                               | yes   | `kind` is `modpack`: the first item is the pack, the rest its files |
-| a modpack update, including one that moves with a version change         | yes   | the same, with `installed: true`                                    |
-| a modpack that creates a new entry                                       | no    | no plugin's scope covers an entry that does not exist yet           |
-| remove, enable, hold                                                     | no    |                                                                     |
+| Operation                                                      | Asked | Notes                                                                              |
+|----------------------------------------------------------------|:-----:|------------------------------------------------------------------------------------|
+| add a project, a URL or a file, with its required dependencies | yes   | `installed: false`                                                                 |
+| update and set-version                                         | yes   | `installed: true`; once per content kind                                           |
+| update a local item from a file                                | yes   | `installed: true`; the one replacing file, with no `source` or `version`           |
+| a server's auto-update                                         | yes   | a veto skips that update and nothing else                                          |
+| an instance's auto-update at launch                            | yes   | a veto leaves the content as installed and the launch goes ahead                   |
+| a modpack installed into an existing entry                     | yes   | `kind` is `modpack`: the first item is the pack, the rest its files                |
+| a modpack update, including the one a version change moves     | yes   | the same, with `installed: true`; a veto fails the update before the version moves |
+| a modpack that creates a new entry                             | no    | no plugin's scope covers an entry that does not exist yet                          |
+| remove, enable, hold                                           | no    |                                                                                    |
 
 `warn` lets the install go ahead and the person sees the plugin's text as a warning. `veto` stops it and the plugins
-after it are not asked: the job fails with `hook_vetoed` naming the plugin, the hook (`before-content-install`) and the
-reason, which is the plugin's own text, capped and stripped of control characters. The same error ends a
-[server start](servers.md#before-server-start) or an [instance launch](instances.md#before-launch).
+after it are not asked: the job fails with `hook_vetoed` ([its shape](README.md#using-a-built-in-package)).
 
 ## Providing a source
 
@@ -101,6 +100,7 @@ source, and its settings) and `write` for an export.
 
 - Every path, URL and override tree the plugin answers is vetted before a byte is copied or fetched. A file's source and
   ids are cleared: identity comes from the content sources, never from the format.
-- A pack's `memory` and `jvm-args` go through the allowlist that a launch hook's JVM settings obey. What fails it is
-  dropped, and the install reports a `PackSettingDropped` warning for each.
+- The `memory` and `jvm-args` the plugin's `read` answers go through the [JVM settings
+  allowlist](permissions.md#jvm-settings-the-jvm-scope). What fails it is dropped, and the install reports a
+  `PackSettingDropped` warning for each.
 - The pack's files are fetched under the plugin's grant.

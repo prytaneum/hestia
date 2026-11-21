@@ -61,15 +61,15 @@ does not use, or a missing scope for one it does, is an error, and so is `option
 declined (`ipc:connect`, and `network:connect` for a plugin that imports `wasi:http`). See [Permissions](permissions.md)
 for what each means.
 
-| Key         | For                                                                                                |
-|-------------|----------------------------------------------------------------------------------------------------|
-| `optional`  | a permission the component needs and whose interfaces can answer `denied`; the user may decline it |
-| `hosts`     | `network:connect`: exact names or `*.domain` (one label)                                           |
-| `unhashed`  | `network:connect`: the `hosts` allowed to serve a download with no checksum                        |
-| `endpoints` | `ipc:connect`: exact unix socket paths or Windows pipe names                                       |
+| Key         | For                                                                                                                     |
+|-------------|-------------------------------------------------------------------------------------------------------------------------|
+| `optional`  | a permission the component needs and whose interfaces can answer `denied`; the user may decline it                      |
+| `hosts`     | `network:connect`: exact names or `*.domain` (one label)                                                                |
+| `unhashed`  | `network:connect`: the `hosts` allowed to serve a download with no checksum                                             |
+| `endpoints` | `ipc:connect`: exact unix socket paths or Windows pipe names                                                            |
 | `programs`  | `process:spawn`: `{ path, args, os, wrapper }` invocations; `wrapper = true` lets a launch hook run the game through it |
-| `paths`     | `servers:files-read`, `servers:files`: what to list, read or change under a [server's files](servers.md) |
-| `jvm`       | a launch hook's JVM settings, from the [allowlist](permissions.md#jvm-settings-the-jvm-scope)      |
+| `paths`     | `servers:files-read`, `servers:files`: what to list, read or change under a [server's files](servers.md)                |
+| `jvm`       | a launch hook's JVM settings, from the [allowlist](permissions.md#jvm-settings-the-jvm-scope)                           |
 
 Each list holds at most 64 values of at most 255 characters, a program at most 32 arguments. Everything shown in the
 prompt must be plain text: control, zero-width and direction characters are refused.
