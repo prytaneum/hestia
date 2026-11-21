@@ -95,7 +95,7 @@ impl Admitted<'_> {
                         .is_some_and(|p| p.state == ProcessState::Running);
                 let hooked = match stopped {
                     true => {
-                        let hooked = jvm_hooked(engine, &plugins, &record.id, &Chain::default()).await?;
+                        let hooked = jvm_hooked(engine, &plugins, &record.id, &chain).await?;
                         stop_server(&processes, &record).await?;
                         Some(hooked)
                     }

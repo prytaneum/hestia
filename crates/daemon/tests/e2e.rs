@@ -914,6 +914,10 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
 }
 
 fn write_server(home: &Path, id: &str, port: u16) {
+    write_server_of(home, id, port, "vanilla");
+}
+
+fn write_server_of(home: &Path, id: &str, port: u16, flavor: &str) {
     let dir = home.join("servers").join(id);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
@@ -925,7 +929,7 @@ fn write_server(home: &Path, id: &str, port: u16) {
             "gamePort": port,
             "phase": "ready",
             "profile": {
-                "flavor": "vanilla",
+                "flavor": flavor,
                 "gameVersion": "1.21",
                 "runtime": {
                     "type": "java",
@@ -974,12 +978,13 @@ async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> 
     std::fs::create_dir_all(&package).unwrap();
     let commands: String = fixture::SERVERS_COMMANDS
         .iter()
+        .chain(&["update"])
         .map(|name| format!("[[commands]]\nname = \"{name}\"\n"))
         .collect();
     std::fs::write(
         package.join("plugin.toml"),
         format!(
-            "id = \"watcher\"\nname = \"watcher\"\nversion = \"0.1.0\"\n{}{commands}",
+            "id = \"watcher\"\nname = \"watcher\"\nversion = \"0.1.0\"\n{}[permissions.\"servers:manage\"]\n{commands}",
             fixture::SERVERS_MANIFEST
         ),
     )
@@ -1140,6 +1145,58 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
             "noted:stopped ok false None"
         ],
         "beta was never in scope, and veto only after the scope was widened"
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_update_a_plugin_asked_for_does_not_ask_that_plugin_to_flag_the_restart() {
+    let home = temp_home();
+    write_fake_java(home.path());
+    write_server_of(home.path(), "ok", 41021, "gone.loom");
+    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    set_developer(&client, true).await;
+    let data = install_watcher(&daemon, &client, &["ok"]).await;
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("target"), "ok").unwrap();
+    let argv_file = daemon.home.join("servers/ok/data/argv.txt");
+    let argv = || async {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                match std::fs::read_to_string(&argv_file) {
+                    Ok(text) if text.ends_with('\n') => {
+                        break text.lines().map(str::to_owned).collect::<Vec<_>>()
+                    }
+                    _ => tokio::task::yield_now().await,
+                }
+            }
+        })
+        .await
+        .expect("the server's java wrote its arguments")
+    };
+
+    client.server().start("ok").await.expect("start");
+    assert_eq!(
+        &argv().await[..3],
+        ["-Xmx4G", "-jar", "server.jar"],
+        "a start nobody in the hook's chain asked for is flagged"
+    );
+
+    std::fs::remove_file(&argv_file).unwrap();
+    client
+        .plugin()
+        .run("e2e-update", "watcher", "update", "{}", |_| {}, |_| {})
+        .await
+        .expect("update");
+    assert_ne!(
+        std::fs::read_to_string(data.join("update")).unwrap(),
+        "ok",
+        "the flavor's plugin is gone, so the version does not change"
+    );
+    assert_eq!(
+        &argv().await[..2],
+        ["-jar", "server.jar"],
+        "the restart the plugin asked for is not put to that plugin"
     );
 }
 

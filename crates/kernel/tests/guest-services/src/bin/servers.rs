@@ -18,8 +18,8 @@ use crate::exports::hestia::servers::{
 use crate::hestia::kernel::types::PluginError;
 use crate::hestia::servers::types::{JvmSetting, Task, TaskAction};
 use crate::hestia::servers::{
-    server_backup, server_console, server_files, server_files_read, server_read, server_restore,
-    server_tasks,
+    server_backup, server_console, server_files, server_files_read, server_manage, server_read,
+    server_restore, server_tasks,
 };
 
 struct Servers;
@@ -75,6 +75,13 @@ impl commands::Guest for Servers {
             "backup" => answered(server_backup::create("smp")),
             "restore" => answered(server_restore::restore("smp", "b1")),
             "say" => answered(server_console::command("smp", "list")),
+            "update" => answered(server_manage::change_version(
+                &target(),
+                "1.21",
+                None,
+                false,
+                true,
+            )),
             "files-ok" => touch_files("/mods//x.cfg"),
             "files-outside" => touch_files("world/level.dat"),
             "files-escape" => touch_files("mods/../world/level.dat"),
