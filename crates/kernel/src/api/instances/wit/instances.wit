@@ -120,20 +120,26 @@ interface before-launch {
 
 /// Needs `instances:read`. Delivered only for instances in the plugin's scope.
 interface on-instance-launched {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
     record launched { instance: string, session: string }
-    handle: func(event: launched);
+    handle: func(event: launched) -> result<_, plugin-error>;
 }
 
 /// Needs `instances:read`. Delivered only for instances in the plugin's scope.
 interface on-instance-exited {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
     record exited { instance: string, session: string, played-seconds: s64 }
-    handle: func(event: exited);
+    handle: func(event: exited) -> result<_, plugin-error>;
 }
 
 /// Needs `instances:read`. Delivered only for instances in the plugin's scope.
 interface on-instance-changed {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
     record changed { instance: string }
-    handle: func(event: changed);
+    handle: func(event: changed) -> result<_, plugin-error>;
 }
 
 world host {

@@ -51,7 +51,7 @@ impl Extension for Event {
                         instance,
                         session: session.clone(),
                     };
-                    topic.call_handle(&mut *store, &event).await?;
+                    topic.call_handle(&mut *store, &event).await
                 }
                 Occurred::Exited {
                     session,
@@ -63,16 +63,15 @@ impl Extension for Event {
                         session: session.clone(),
                         played_seconds: *played_seconds,
                     };
-                    topic.call_handle(&mut *store, &event).await?;
+                    topic.call_handle(&mut *store, &event).await
                 }
                 Occurred::Changed => {
                     let topic = changed::GuestIndices::new(pre)?.load(&mut *store, loaded)?;
                     topic
                         .call_handle(&mut *store, &changed::Changed { instance })
-                        .await?;
+                        .await
                 }
             }
-            Ok(Ok(()))
         })
     }
 }

@@ -70,20 +70,23 @@ impl before_launch::Guest for Launch {
 }
 
 impl on_instance_launched::Guest for Launch {
-    fn handle(event: on_instance_launched::Launched) {
+    fn handle(event: on_instance_launched::Launched) -> Result<(), PluginError> {
         note("launched", &format!("{}:{}", event.instance, event.session));
+        Ok(())
     }
 }
 
 impl on_instance_exited::Guest for Launch {
-    fn handle(event: on_instance_exited::Exited) {
+    fn handle(event: on_instance_exited::Exited) -> Result<(), PluginError> {
         note("exited", &format!("{}:{}", event.instance, event.played_seconds));
+        Ok(())
     }
 }
 
 impl on_instance_changed::Guest for Launch {
-    fn handle(event: on_instance_changed::Changed) {
+    fn handle(event: on_instance_changed::Changed) -> Result<(), PluginError> {
         note("changed", &event.instance);
+        Ok(())
     }
 }
 
