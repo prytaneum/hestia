@@ -210,7 +210,7 @@ fn busy(holder: JobKind, side: EntryKind, name: &str) -> ErrorInfo {
         JobKind::Launch => ErrorInfo::EntryRunning { entry: side, name },
         JobKind::Install => ErrorInfo::Provisioning { name },
         JobKind::Update => ErrorInfo::UpdateInProgress { name },
-        JobKind::Backup => ErrorInfo::BackupInProgress { name },
+        JobKind::Backup | JobKind::Restore => ErrorInfo::BackupInProgress { name },
         JobKind::Content | JobKind::Modpack => ErrorInfo::ContentInProgress { name },
         JobKind::Export => ErrorInfo::ExportInProgress { name },
     }

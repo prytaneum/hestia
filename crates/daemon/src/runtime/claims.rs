@@ -16,6 +16,8 @@ pub enum JobKind {
     Install,
     Update,
     Backup,
+    /// Replacing a server's world from a backup.
+    Restore,
     /// Rewriting the content pool or game directory, as a job or inline
     /// (content, rename, remove, sync).
     Content,
@@ -65,7 +67,7 @@ impl Claim {
     pub fn rewrites(&self) -> bool {
         matches!(
             self.kind,
-            JobKind::Update | JobKind::Content | JobKind::Modpack
+            JobKind::Update | JobKind::Restore | JobKind::Content | JobKind::Modpack
         )
     }
 }

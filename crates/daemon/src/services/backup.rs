@@ -47,7 +47,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 field: proto::error::Field::Backup,
             });
         }
-        let (record, claim) = server_held(&ctx, &p.server, Hold::stopped(JobKind::Backup))?;
+        let (record, claim) = server_held(&ctx, &p.server, Hold::stopped(JobKind::Restore))?;
         require_backup(ctx.runtime.engine().server_backups(&record.id), &p.backup)?;
         let id = ctx.jobs().start_backup::<ServerBackupRestore>(
             BackupJob::ServerRestore {
