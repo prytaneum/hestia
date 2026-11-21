@@ -184,25 +184,31 @@ impl Sandbox {
     pub(crate) async fn flavor(
         &self,
         loaded: &Loaded,
+        chain: Chain,
         op: FlavorOp<'_>,
     ) -> Result<Flavored, SandboxError> {
         let call = FlavorCall {
             op,
             answer: Mutex::new(None),
         };
-        self.extend(loaded, Chain::default(), &call).await?;
+        self.extend(loaded, chain, &call).await?;
         call.answer
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner)
             .ok_or_else(unanswered)
     }
 
-    pub(crate) async fn java(&self, loaded: &Loaded, op: JavaOp) -> Result<Javaed, SandboxError> {
+    pub(crate) async fn java(
+        &self,
+        loaded: &Loaded,
+        chain: Chain,
+        op: JavaOp,
+    ) -> Result<Javaed, SandboxError> {
         let call = JavaCall {
             op,
             answer: Mutex::new(None),
         };
-        self.extend(loaded, Chain::default(), &call).await?;
+        self.extend(loaded, chain, &call).await?;
         call.answer
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner)

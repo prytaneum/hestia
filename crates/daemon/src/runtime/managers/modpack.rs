@@ -117,8 +117,8 @@ impl Admitted<'_> {
         let plugins = self.plugins.clone();
         let kind = job.kind();
         self.run::<C, _>(spec, move |engine, reporter| {
-            let gate = Gate::new(plugins.clone(), chain.clone());
-            Box::pin(chain.scope(async move {
+            let gate = Gate::new(plugins.clone(), chain);
+            Box::pin(async move {
                 let outcome = job.run(engine, &reporter.job().with_gate(&gate)).await?;
                 plugins.content_changed(kind, &outcome.entry);
                 Ok(ModpackDone {
@@ -128,7 +128,7 @@ impl Admitted<'_> {
                     failures: outcome.failures,
                     warnings: outcome.warnings,
                 })
-            }))
+            })
         })
     }
 }

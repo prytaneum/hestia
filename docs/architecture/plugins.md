@@ -223,7 +223,9 @@ built-in: an install is refused without it, a restart leaves the plugin `failed`
 while an enabled plugin needs it. `HostCalls` is the router as the plugin: the daemon's `RouterCalls` routes as
 `Caller::Plugin(chain)`, and `run_job` waits for the job's `done` and cancels the job if the plugin stops waiting. Every
 call enters its plugin into the `Chain` before it runs, so a plugin already in the chain, or a chain deeper than 8, is
-refused before anything runs. The `probe` feature compiles the test built-in `hestia:probe`, which the kernel tests
+refused before anything runs. A provider the host asks (a flavor, Java, content source or pack format) continues the
+chain of the call that led there, and a job continues the chain of the handler that started it, so a plugin whose call
+reaches its own provider is refused rather than left waiting on itself. The `probe` feature compiles the test built-in `hestia:probe`, which the kernel tests
 drive with `tests/guest-services/src/bin/consumer.rs`.
 
 A package's `table.rs` and its `PACKAGE` compile without the `sandbox` feature, and `api::tables()` lists every built-in

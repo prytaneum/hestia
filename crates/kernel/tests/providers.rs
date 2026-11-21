@@ -121,6 +121,11 @@ async fn a_flavor_provider_reaches_the_roster_while_enabled() {
 
     let versions = provider.versions("loom").await.unwrap();
     assert_eq!(versions[0].id, "1.21");
+    let from_itself = Chain::default().enter("flavor").unwrap();
+    assert!(
+        from_itself.scope(provider.versions("loom")).await.is_err(),
+        "a plugin already waiting on this call is not asked again"
+    );
     assert!(matches!(
         provider.versions("nope").await,
         Err(PluginError::Call {
@@ -162,6 +167,11 @@ async fn a_java_provider_reaches_the_roster_and_resolves_for_the_host_platform()
     };
     assert_eq!(id, "acme");
     assert_eq!(provider.java_releases().await.unwrap()[0].major, 21);
+    let from_itself = Chain::default().enter("acme").unwrap();
+    assert!(
+        from_itself.scope(provider.java_releases()).await.is_err(),
+        "a plugin already waiting on this call is not asked again"
+    );
     let package = provider
         .java_resolve(21, Os::Linux, Arch::X64)
         .await

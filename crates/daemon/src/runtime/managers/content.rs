@@ -205,8 +205,8 @@ impl Admitted<'_> {
         let changed = (job.entry().kind, job.entry().id.clone());
         let automatic = matches!(job, ContentJob::AutoUpdate { .. });
         self.run::<C, _>(spec, move |engine, reporter| {
-            let gate = Gate::new(plugins.clone(), chain.clone());
-            Box::pin(chain.scope(async move {
+            let gate = Gate::new(plugins.clone(), chain);
+            Box::pin(async move {
                 let done = match job.run(engine, &reporter.job().with_gate(&gate)).await {
                     Err(e) if automatic && vetoed(&e) => ContentDone::default(),
                     outcome => outcome?,
@@ -215,7 +215,7 @@ impl Admitted<'_> {
                     plugins.content_changed(changed.0, &changed.1);
                 }
                 Ok(done)
-            }))
+            })
         })
     }
 }

@@ -347,7 +347,10 @@ impl Plugins {
     ) -> Result<(), SandboxError> {
         let mut offers = Offers::default();
         if loaded.exports(crate::api::game::FLAVOR_PROVIDER) && loaded.holds(FLAVOR_PROVIDE) {
-            match sandbox.flavor(loaded, FlavorOp::Declare).await {
+            match sandbox
+                .flavor(loaded, Chain::default(), FlavorOp::Declare)
+                .await
+            {
                 Ok(Flavored::Declared(flavors)) => offers.flavors = flavors,
                 Ok(_) => {}
                 Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
@@ -357,7 +360,7 @@ impl Plugins {
             }
         }
         if loaded.exports(crate::api::game::JAVA_PROVIDER) && loaded.holds(JAVA_PROVIDE) {
-            match sandbox.java(loaded, JavaOp::Id).await {
+            match sandbox.java(loaded, Chain::default(), JavaOp::Id).await {
                 Ok(Javaed::Id(id)) => offers.java = Some(id),
                 Ok(_) => {}
                 Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
@@ -422,7 +425,7 @@ impl Plugins {
         let (loaded, mut entry) = self.begin(id)?;
         let sandbox = self.sandbox()?;
         let outcome = tokio::select! {
-            outcome = sandbox.flavor(&loaded, op) => outcome,
+            outcome = sandbox.flavor(&loaded, Chain::calling(), op) => outcome,
             () = entry.halted() => Err(SandboxError::Stopped),
         };
         outcome.map_err(|source| self.failed(id, source))
@@ -432,7 +435,7 @@ impl Plugins {
         let (loaded, mut entry) = self.begin(id)?;
         let sandbox = self.sandbox()?;
         let outcome = tokio::select! {
-            outcome = sandbox.java(&loaded, op) => outcome,
+            outcome = sandbox.java(&loaded, Chain::calling(), op) => outcome,
             () = entry.halted() => Err(SandboxError::Stopped),
         };
         outcome.map_err(|source| self.failed(id, source))

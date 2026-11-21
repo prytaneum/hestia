@@ -269,7 +269,9 @@ impl Jobs {
         );
 
         let (cancel, registered) = cancellations.register(&job_id);
-        tokio::spawn(async move {
+        // A spawned task loses the handler's chain; a provider the job reaches must continue it.
+        let chain = kernel::Chain::calling();
+        tokio::spawn(chain.scope(async move {
             let _claim = claim;
             let _admission = admission;
             let _registered = registered;
@@ -328,7 +330,7 @@ impl Jobs {
             };
             running.lock().unwrap().remove(&job_id);
             hub.publish(&event);
-        });
+        }));
         id
     }
 }
@@ -454,6 +456,26 @@ mod tests {
         release.send(()).unwrap();
         topics(&mut harness.events).await;
         plugins.disable("owner", false).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_job_continues_the_chain_of_the_call_that_started_it() {
+        let mut harness = harness();
+        let caller = kernel::Chain::default().enter("acme").unwrap();
+        let (seen, seen_rx) = tokio::sync::oneshot::channel();
+        caller
+            .clone()
+            .scope(async {
+                start(&harness, move |_, _| {
+                    Box::pin(async move {
+                        let _ = seen.send(kernel::Chain::calling());
+                        Ok(stand_in::Done {})
+                    })
+                })
+            })
+            .await;
+        assert_eq!(seen_rx.await.unwrap(), caller);
+        topics(&mut harness.events).await;
     }
 
     #[tokio::test]

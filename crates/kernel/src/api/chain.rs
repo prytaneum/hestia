@@ -39,7 +39,8 @@ impl Chain {
         CALLING.scope(self, work).await
     }
 
-    pub(crate) fn calling() -> Chain {
+    /// The chain [`Chain::scope`] set for the running task, or a person's (empty) outside one.
+    pub fn calling() -> Chain {
         CALLING.try_with(Chain::clone).unwrap_or_default()
     }
 
