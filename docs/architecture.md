@@ -185,8 +185,8 @@ mechanism are on [the plugin kernel page](architecture/plugins.md); writing a pl
 and servers (Java and Bedrock) with an RCON or stdin console, backups, in-place version changes, local content and
 modpack files, import and export, shared instance settings, Microsoft sign-in, skins and offline operation.
 Core carries vanilla, Adoptium and Hestia's own archive. The provider seams (flavors, content sources, pack formats,
-Java distributions) are in place and empty; other loaders, content sources and pack formats return with the new plugin
-system. There is no known gap down to the oldest launchable versions.
+Java distributions) are open to WASM plugins, and empty until one is installed: other loaders, content sources and pack
+formats come from plugins. There is no known gap down to the oldest launchable versions.
 
 ## Conventions that hold everywhere
 

@@ -104,8 +104,8 @@ pub fn instances(&self) -> &Instances { &self.instances }
 - The flavor, content, Java and pack seams are open to providers registered at runtime under an owner (see
   [Minecraft providers](architecture/minecraft.md), [content](architecture/content.md) and
   [transfer](architecture/transfer.md)). Tests drive them with the native stand-ins in `crates/engine/tests/fixture/`,
-  so a flow runs without the network. Flavors and Java distributions beyond the built-ins come from WASM plugins;
-  content sources and pack formats return with the new plugin system.
+  so a flow runs without the network. Flavors, Java distributions, content sources and pack formats beyond the
+  built-ins come from WASM plugins (`crates/engine/src/hosted/`).
 
 ## Persist something, or change its shape
 
