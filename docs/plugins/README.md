@@ -9,8 +9,8 @@ today; [the plugin kernel](../architecture/plugins.md) explains how the host wor
 What exists today:
 
 - The API package `hestia:kernel` (version `0.1.0`): logging, settings, secrets, notices and confirmations, background
-  jobs, downloads, programs and local sockets, plus `wasi:http`. Built-in plugins will add packages for servers,
-  instances and content; none ships yet, so a plugin cannot extend or read them.
+  jobs, downloads, programs and local sockets, plus `wasi:http`. The built-in plugins add the packages
+  `hestia:instances` and `hestia:servers`; the content package is not published yet, so a plugin cannot read content.
 - Rust through the `hestia-sdk` crate, which the CLI scaffolds. A TypeScript example that exports only `lifecycle`
   builds with `jco` (`examples/typescript/`); other languages can build against the WIT in `crates/sdk/wit/kernel/` with
   their own world, untested.

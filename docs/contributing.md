@@ -341,15 +341,14 @@ impl Builtin for Example {
     fn descriptor(&self) -> Descriptor {
         Descriptor { id: "example", name: "Example", provides: Some("hestia:example"), requires: &[] }
     }
-    fn table(&self) -> Option<Table> { Some(table()) }
     fn enable(&self) -> anyhow::Result<()> { Ok(()) }
     fn disable(&self) {}
 }
 ```
 
-- `provides` names the WIT package it owns and needs a `table()`; a built-in that owns no package returns `None` from
-  both. `requires` lists built-ins that must be enabled first. The registry refuses duplicate ids, a missing or cyclic
-  requirement and a table that does not match `provides`.
+- `provides` names the WIT package it owns, whose table the registry finds in `api::tables()` (below); a built-in that
+  owns no package says `None`. `requires` lists built-ins that must be enabled first. The registry refuses duplicate
+  ids, a missing or cyclic requirement, and a `provides` with no table or a table that does not fit it.
 - `enable` and `disable` run under the registry's lock and the router reads that lock on every owned call, so they
   only register, unregister or look and return at once, and never reach the registry. A built-in does not report its
   own work: the registry counts it (below).
@@ -378,9 +377,12 @@ A package is what lets a WASM plugin call a built-in. It lives in the kernel cra
    new interface marked `@since`; see the [version policy](../crates/sdk/wit/README.md).
 2. **The table**, `table.rs`: a `Table::new(interfaces, permissions)` mapping each interface to `Some(permission)` or
    `None`, with each `Permission`'s tier (`Sandboxed`, or `Unrestricted` for what reaches native code or deletes data),
-   its scope kind (`ScopeKind::Entries` takes the user's entries scope) and prompt text, closed by
-   `.versioned("hestia:<name>", "<version>")`. Mark `@unstable`/`@deprecated` interfaces with `.stability(...)`.
-   `Builtin::table` returns it and `Plugins::new` merges it into the kernel's.
+   its scope kind (`ScopeKind::Entries` takes the user's entries scope; `.entries_too(&[...])` gives the same to a
+   permission whose scope is another kind, or to a hook) and prompt text, closed by
+   `.versioned("hestia:<name>", "<version>")`. Mark `@unstable`/`@deprecated` interfaces with `.stability(...)`. A hook
+   (`registry::Hook`) is asked only for the entry its `Point::entries()` names, so its permission takes the entries
+   scope. List the table in `api::tables()`: `Plugins::new` merges it for the built-in that `provides` the package, and
+   `kernel::table()`, which the CLI's author tooling derives against, holds every package in that list.
 3. **The adapter**, `host.rs` and `convert.rs`: implement the generated `Host` trait of each interface on `State`. Each
    function takes a link (`self.link(Some(PERMISSION), (interface, function))`), converts the arguments to the
    contract's `Params`, calls `link.call::<C>(...)` (or `link.run_job::<C>(...)` for a job, which waits for `done`) and
@@ -390,11 +392,12 @@ A package is what lets a WASM plugin call a built-in. It lives in the kernel cra
    or made; return an empty list on purpose when it does neither) and, for a job, `JobAccess`. The daemon needs no
    plugin-specific handler: `RouterCalls` routes the channel like any client call, after checking the owner is enabled
    and every touched entry is inside the plugin's scope.
-5. **Wire it in** `api/mod.rs`: `mod <package>;`, and a line each in `link()` (the package's `link`) and
+5. **Wire it in** `api/mod.rs`: `mod <package>;`, and a line each in `tables()`, `link()` (the package's `link`) and
    `check_exports()` (its extension points, so a malformed export fails the load).
 6. **Snapshot.** `crates/kernel/tests/wit.rs` lists the packages it checks (add the new one to `packages()`) and fails a
-   changed WIT under an unchanged version. Append the printed `<package> <version> <hash>` line to
-   `crates/sdk/wit/snapshot.txt`, and keep the package's `Table` version equal to the WIT's.
+   changed WIT under an unchanged version. Record the printed `<package> <version> <hash>` line in
+   `crates/sdk/wit/snapshot.txt` (appended; replacing the package's line while it is still unreleased), and keep the
+   package's `Table` version equal to the WIT's.
 
 Importing the package, or exporting one of its interfaces, is then a requirement on the built-in: an install is refused
 without it and it cannot be disabled while an enabled plugin needs it.

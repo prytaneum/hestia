@@ -114,14 +114,20 @@ does not ask again; one that makes an optional permission required does.
 
 Permissions that act on servers or instances take an **entries scope** the user picks (all, or chosen entries,
 changeable with `hestia plugin entries`), never the manifest. No `hestia:kernel` permission takes it; `process:read` of
-`hestia:game` does, and lists only the processes of the entries in scope, and so do `instances:read`,
-`instances:manage` and `instances:launch` of `hestia:instances`, and the `servers:*` permissions of `hestia:servers`
-other than `servers:patch`. `hestia::permissions::entries()` reports what the user approved.
+`hestia:game` does, and lists only the processes of the entries in scope, and so do the `instances:*` permissions of
+`hestia:instances` and the `servers:*` permissions of `hestia:servers`. A launch hook (`instances:patch`,
+`servers:patch`) is asked only for the entries in scope. `hestia::permissions::entries()` reports what the user
+approved.
 
 `servers:files-read` and `servers:files` take both: the user's entries scope and a `paths` scope in the manifest, the
 directories and files under a server's data directory the plugin may list, read or (with `servers:files`) change. A path
-that is not under one, that leaves the list with `..`, or that names `server.properties` (which holds the RCON password)
-is refused as `denied` before the call is made.
+that is not under one, that leaves the list with `..`, that names a Windows device (`CON`, `NUL.txt`) or that names
+`server.properties` (which holds the RCON password) is refused as `denied` before the call is made, and a manifest that
+lists one is refused at install. A link that leads to `server.properties` is refused too, and an archive a plugin
+unpacks loses its links.
+
+A task a plugin saves keeps running only while the plugin is enabled, still holds the permission its action uses and
+still has the server in its entries scope.
 
 ## Approval and updates
 

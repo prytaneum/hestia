@@ -193,10 +193,11 @@ the policy is in `crates/sdk/wit/README.md`).
 
 ## Built-in packages
 
-A built-in exposes a WIT package of its own through `crates/kernel/src/api/<package>/`: its table (`Builtin::table`,
-merged into the kernel's by `Plugins::new`, which refuses a row outside the package the built-in `provides`, an
-interface or permission already in another table, and a provided package without a table), the adapter (the generated
-`Host` traits, converting to its contracts and calling `HostCalls`) and the calls into the extension points it defines
+A built-in exposes a WIT package of its own through `crates/kernel/src/api/<package>/`: its table (listed in
+`api::tables()`; `Plugins::new` looks up the package a built-in `provides` there and merges it into the kernel's,
+refusing a row outside the package, an interface or permission already in another table, and a provided package with no
+table), the adapter (the generated `Host` traits, converting to its contracts and calling `HostCalls`) and the calls
+into the extension points it defines
 (`Sandbox::extend`; a malformed extension export fails the load). Importing the package is a requirement on that
 built-in: an install is refused without it, a restart leaves the plugin `failed`, and the built-in cannot be disabled
 while an enabled plugin needs it. `HostCalls` is the router as the plugin: the daemon's `RouterCalls` routes as
@@ -206,8 +207,8 @@ refused before anything runs. The `probe` feature compiles the test built-in `he
 drive with `tests/guest-services/src/bin/consumer.rs`.
 
 A package's `table.rs` and its `PACKAGE` compile without the `sandbox` feature, and `api::tables()` lists every built-in
-package (one line each). `kernel::author_table()` is `kernel::table()` plus those, so `hestia plugin check` derives a
-grant against the same tables the registry builds.
+package (one line each). `kernel::table()` is the kernel's and platform's tables plus all of those, so `hestia plugin
+check` derives a grant against the same tables the registry builds.
 
 A **platform package** is a table with no built-in: the host provides it, so an import of it is always satisfied, it
 never blocks or cascades a disable, and `Plugins::new` refuses a built-in that provides the same package. Its table is
@@ -225,21 +226,28 @@ was granted.
 
 A package also defines **topics** and **hooks**, export interfaces the emitting plugin calls (`hestia:instances` has
 `before-launch` and the `on-instance-*` events, `hestia:servers` `before-server-start` and the `on-server-*` events).
-The table maps an exported interface to a permission like an imported
-one, so exporting a topic needs its read permission (and appears in the grant); a topic whose permission depends on its
-payload is split into one interface per permission. An exported `hestia:` package other than the kernel's is a
-requirement on its built-in exactly like an import: an install is refused without it, and disabling the built-in is
-refused or cascades. A topic is delivered to each enabled plugin that exports it, holds that
-permission and has every entry the event names in its `entries` scope (the emitter passes stable ids), through a
-per-plugin inbox of 256 with one delivering task. Events wait there for the plugin's event budget (30 in a burst, one
-more each second, apart from its wake-ups, so a flood never starves its schedules or `jobs.start`); only a full inbox
-drops, the oldest first. Each event is checked again just before it is delivered: it goes only to the guest that was
-queued for, and only while that guest still exports the interface, holds the permission and has the entries in scope. A
-relink (a permission change, an update, a reinstall) drops the queue; a narrowed scope drops only the events it no
-longer covers. A hook (2 s) runs over the plugins that export it in id order, for a call made through the caller's
+The table maps an exported interface to a permission like an imported one, so exporting a topic needs its read
+permission (and appears in the grant); a topic whose permission depends on its payload is split into one interface per
+permission. An exported `hestia:` package other than the kernel's is a requirement on its built-in exactly like an
+import: an install is refused without it, and disabling the built-in is refused or cascades. A topic is delivered to
+each enabled plugin that exports it, holds that permission and has every entry the event names in its `entries` scope
+(the emitter passes stable ids), through a per-plugin inbox of 256 with one delivering task. Events wait there for the
+plugin's event budget (30 in a burst, one more each second, apart from its wake-ups, so a flood never starves its
+schedules or `jobs.start`); only a full inbox drops, the oldest first. Each event is checked again just before it is
+delivered: it goes only to the guest that was queued for, and only while that guest still exports the interface, holds
+the permission and has the entries in scope. A relink (a permission change, an update, a reinstall) drops the queue; a
+narrowed scope drops only the events it no longer covers. A hook (2 s) runs over the plugins that export it, hold its
+permission and have the entry it is about in their `entries` scope, in id order, for a call made through the caller's
 `Chain`, each seeing the result of the one before; a plugin that fails, traps, is already in the chain or times out is
-skipped, and only an explicit veto stops the rest. The test built-in defines the topics `entry-opened` (`probe:entries`)
-and `echoed` (`probe:read`) and the hook `before-echo` (`tests/events.rs`).
+skipped, and only an explicit veto stops the rest. `instances:patch` and `servers:patch` take the entries scope for that
+reason. The test built-in defines the topics `entry-opened` (`probe:entries`) and `echoed` (`probe:read`) and the hook
+`before-echo` (`tests/events.rs`).
+
+The servers hook runs before a Java server starts, restarts (before the stop, so a veto leaves it running) or comes back
+from a version change; the daemon's own starts (a scheduled restart, an update) pass an empty chain. Its topics are
+published in order: `started` as the process is spawned, `ready` when the server answers a ping, `stopped` when the
+process ends or, for one that ended while the daemon was down, once the plugins have started. A server that kept running
+across a daemon restart is not announced as started again.
 
 ## Optional permissions and the entries scope
 
@@ -326,10 +334,17 @@ allowlist is in [permissions](../plugins/permissions.md#jvm-settings-the-jvm-sco
 ## The paths scope
 
 `servers:files-read` and `servers:files` take a `paths` list (`ScopeKind::Paths`) beside the user's entries scope
-(`Table::entries_too`). `api/servers/paths.rs` judges each path lexically before the call is made: `/`-separated and
-relative to the server's data directory, no `..`, backslash, colon or Windows 8.3 alias, and `server.properties` (the RCON
-password) refused in any spelling NTFS reads as it. A link inside the tree that points out of it is the files layer's to
-refuse.
+(`Table::entries_too`). `grant/paths.rs` judges each path lexically, the same on every OS, both when `derive` reads the
+manifest (`GrantError::Path`) and before each call is made: `/`-separated and relative to the server's data directory,
+no `..`, backslash, colon, Windows 8.3 alias or device name (`CON`, `NUL.txt`, `COM1`), and `server.properties` (the
+RCON password) refused in any spelling NTFS reads as it. The lexical check is the first line. A plugin's calls reach the
+files through `FileTree::for_plugin`, which also refuses whatever resolves to `server.properties` (compared as
+canonical paths, so a link, an 8.3 alias or another case cannot get past it) and unpacks a tar without its links.
+
+A task a plugin saves (`server-tasks::save`) records the plugin (`ServerTask::saved_by`, set by the daemon from the
+call's chain). Each scheduled run checks that the plugin is still installed and enabled, still holds the permission the
+action uses and still has the server in its entries scope (`Plugins::may_run_task`); otherwise the run is skipped and
+logged at info.
 
 ## Services
 
