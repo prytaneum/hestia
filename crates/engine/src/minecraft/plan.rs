@@ -45,6 +45,12 @@ pub struct DownloadPlan {
     pub bytes: u64,
 }
 
+impl DownloadPlan {
+    pub fn needs_downloads(&self) -> bool {
+        self.client || !self.libraries.is_empty() || !self.assets.is_empty()
+    }
+}
+
 /// Libraries not yet on disk, each path once: a modloader profile layered over
 /// the base game names some twice.
 pub fn missing_libraries(

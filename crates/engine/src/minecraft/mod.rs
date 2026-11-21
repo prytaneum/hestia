@@ -24,6 +24,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Result;
+use proto::error::ErrorInfo;
 use proto::minecraft::{Edition, Flavor, GameVersion};
 
 use crate::cache::Cache;
@@ -250,6 +251,32 @@ impl Minecraft {
         self.provider(side, edition, flavor)?
             .install(side, request, on_progress)
             .await
+    }
+
+    /// [`Self::provider`] for work on an entry that already exists: a flavor
+    /// whose plugin is disabled or gone answers `plugin_disabled` naming it.
+    pub(crate) fn offered(
+        &self,
+        side: Side,
+        edition: Edition,
+        flavor: &str,
+    ) -> Result<Arc<dyn FlavorProvider>> {
+        self.provider(side, edition, flavor)
+            .map_err(|_| self.withdrawn(flavor))
+    }
+
+    pub(crate) fn withdrawn(&self, flavor: &str) -> anyhow::Error {
+        match flavor.split_once('.') {
+            Some((plugin, _)) => ErrorInfo::PluginDisabled {
+                plugin: plugin.to_string(),
+            }
+            .into(),
+            None => ErrorInfo::ProviderUnknown {
+                name: flavor.to_string(),
+                available: Vec::new(),
+            }
+            .into(),
+        }
     }
 
     pub(crate) fn provider(

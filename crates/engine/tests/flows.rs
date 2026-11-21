@@ -1238,6 +1238,60 @@ async fn a_launch_materializes_the_client_jar_under_mojangs_own_name() {
 }
 
 #[tokio::test]
+async fn an_instance_whose_flavor_plugin_left_launches_from_what_it_has_and_cannot_change_version()
+{
+    let home = tempfile::tempdir().expect("temp home");
+    let files = fixture::Files::serve().await;
+    let engine = fixture::engine(home.path(), vec![], vec![]);
+    engine
+        .minecraft()
+        .register(
+            "acme",
+            std::sync::Arc::new(fixture::Flavor::serving("acme.loom", &files)),
+        )
+        .expect("registers");
+    fixture::java_runtime(home.path(), 21);
+    fixture::account(home.path(), "player");
+    let id = engine
+        .create_instance("modded", "acme.loom", "1.21", None, &[])
+        .await
+        .expect("create the instance")
+        .id;
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    engine
+        .prepare_instance(launch(&id, None), &job(&cancel, &report))
+        .await
+        .expect("the first launch downloads what it needs");
+
+    engine.minecraft().unregister("acme");
+    engine
+        .prepare_instance(launch(&id, None), &job(&cancel, &report))
+        .await
+        .expect("everything is on disk, so nothing needs the flavor");
+
+    let plugin_disabled = |error| {
+        assert!(matches!(
+            engine::error_info(error),
+            ErrorInfo::PluginDisabled { plugin } if plugin == "acme"
+        ));
+    };
+    std::fs::remove_file(home.path().join("meta/versions/1.21/1.21.jar")).expect("lose the jar");
+    plugin_disabled(
+        engine
+            .prepare_instance(launch(&id, None), &job(&cancel, &report))
+            .await
+            .map(|_| ())
+            .expect_err("a missing download needs the flavor's policy"),
+    );
+    plugin_disabled(
+        engine
+            .update_instance(&id, "1.20.1", None, true)
+            .await
+            .expect_err("a version change needs the flavor"),
+    );
+}
+
+#[tokio::test]
 async fn a_session_gets_its_own_log_file_outside_the_backed_up_tree() {
     let home = tempfile::tempdir().expect("temp home");
     let (engine, id) = launchable(home.path()).await;

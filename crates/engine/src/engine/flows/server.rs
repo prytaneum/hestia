@@ -101,6 +101,8 @@ impl Engine {
         on_progress: OnProgress<'_>,
     ) -> Result<(ServerRecord, Vec<WarningInfo>)> {
         let record = self.servers.require(&spec.server)?;
+        self.minecraft
+            .offered(Side::Server, record.edition, &record.profile.flavor)?;
         let versions = self
             .minecraft
             .versions(Side::Server, record.edition, &record.profile.flavor)

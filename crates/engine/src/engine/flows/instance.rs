@@ -2,8 +2,10 @@
 //! materialises the client jar, libraries, and assets.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
+use kernel::vetting::{Hosts, Policy};
 use proto::error::{ErrorInfo, Field, Reason};
 use proto::instance::{InstanceDetails, QuickPlay, WorldInfo};
 use proto::minecraft::{ConfigEntry, Edition, ProvisionPhase, ProvisionProgress};
@@ -94,6 +96,8 @@ impl Engine {
         allow_downgrade: bool,
     ) -> Result<InstanceRecord> {
         let record = self.instances.require(reference)?;
+        self.minecraft
+            .offered(Side::Client, Edition::Java, &record.profile.flavor)?;
         let versions = self
             .minecraft
             .versions(Side::Client, Edition::Java, &record.profile.flavor)
@@ -218,12 +222,17 @@ impl Engine {
         let assets_root = meta.join("assets");
         let game_dir = self.instances.data_dir(&record);
 
-        let flavor =
-            self.minecraft
-                .provider(Side::Client, Edition::Java, &record.profile.flavor)?;
+        let flavor = self
+            .minecraft
+            .provider(Side::Client, Edition::Java, &record.profile.flavor)
+            .ok();
+        let download_policy = |url: &str| match &flavor {
+            Some(flavor) => flavor.download_policy(url),
+            None => Arc::new(Policy::new(Hosts::none())),
+        };
         let store = materialize::read_assets(
             Some(&self.cache),
-            flavor.download_policy(&record.profile.asset_index.artifact.url),
+            download_policy(&record.profile.asset_index.artifact.url),
             &record.profile.asset_index,
             &assets_root,
             &game_dir,
@@ -248,6 +257,18 @@ impl Engine {
             },
             materialize::present,
         )?;
+        let built_libraries: Vec<String> = record
+            .profile
+            .built()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        let unbuilt = built_libraries
+            .iter()
+            .any(|path| !libraries_root.join(path).is_file());
+        if flavor.is_none() && (plan.needs_downloads() || unbuilt) {
+            return Err(self.minecraft.withdrawn(&record.profile.flavor));
+        }
         let java_bytes = self
             .java
             .download_size(
@@ -275,7 +296,7 @@ impl Engine {
         if plan.client {
             materialize::ensure_artifact(
                 None,
-                flavor.download_policy(&record.profile.client.url),
+                download_policy(&record.profile.client.url),
                 &record.profile.client,
                 &client_jar,
                 ProvisionPhase::Client,
@@ -287,7 +308,7 @@ impl Engine {
 
         materialize::ensure_libraries(
             None,
-            &|url| flavor.download_policy(url),
+            &download_policy,
             &plan.libraries,
             &libraries_root,
             tally,
@@ -298,35 +319,29 @@ impl Engine {
         let natives_dir = meta.join("natives").join(&record.profile.game_version);
         materialize::ensure_natives(&record.profile.natives, &libraries_root, &natives_dir, &job)?;
 
-        let built: Vec<String> = record
-            .profile
-            .built()
-            .into_iter()
-            .map(str::to_string)
-            .collect();
-        self.minecraft
-            .install(
-                Side::Client,
-                Edition::Java,
-                &record.profile.flavor,
-                &crate::minecraft::InstallRequest {
-                    game_version: &record.profile.game_version,
-                    loader_version: record.profile.loader_version.as_deref(),
-                    root: &meta,
-                    meta: &meta,
-                    built: &built,
-                    java: Some(crate::minecraft::JavaInstall {
-                        minecraft_jar: Some(&client_jar),
-                        java_major: record.profile.java_major,
-                        java: &java,
-                    }),
-                    cache: None,
-                    processes: self.processes(),
-                    schema: None,
-                },
-                &job,
-            )
-            .await?;
+        if let Some(flavor) = &flavor {
+            flavor
+                .install(
+                    Side::Client,
+                    &crate::minecraft::InstallRequest {
+                        game_version: &record.profile.game_version,
+                        loader_version: record.profile.loader_version.as_deref(),
+                        root: &meta,
+                        meta: &meta,
+                        built: &built_libraries,
+                        java: Some(crate::minecraft::JavaInstall {
+                            minecraft_jar: Some(&client_jar),
+                            java_major: record.profile.java_major,
+                            java: &java,
+                        }),
+                        cache: None,
+                        processes: self.processes(),
+                        schema: None,
+                    },
+                    &job,
+                )
+                .await?;
+        }
 
         std::fs::create_dir_all(&game_dir)
             .with_context(|| format!("cannot create {}", game_dir.display()))?;
@@ -341,7 +356,7 @@ impl Engine {
         // After the sync pass: a legacy index mirrors into the game directory,
         // which that pass reconciles.
         materialize::ensure_assets(
-            &flavor.download_policy(&record.profile.asset_index.artifact.url),
+            &download_policy(&record.profile.asset_index.artifact.url),
             &store,
             &plan.assets,
             &assets_root,
