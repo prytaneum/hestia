@@ -340,15 +340,22 @@ impl Files {
     pub const ASSET_INDEX: &'static [u8] = br#"{"objects":{}}"#;
 
     pub async fn serve() -> Files {
+        Files::serve_pack(Vec::new()).await
+    }
+
+    /// Serves `pack` for every `.zip` path, and the opaque body for the rest.
+    pub async fn serve_pack(pack: Vec<u8>) -> Files {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind");
         let port = listener.local_addr().expect("addr").port();
+        let pack = Arc::new(pack);
         tokio::spawn(async move {
             loop {
                 let Ok((mut socket, _)) = listener.accept().await else {
                     return;
                 };
+                let pack = pack.clone();
                 tokio::spawn(async move {
                     use tokio::io::{AsyncReadExt, AsyncWriteExt};
                     let mut scratch = [0u8; 1024];
@@ -364,6 +371,7 @@ impl Files {
                         }
                         path if path.ends_with(".sha1") => ("200 OK", sidecar.as_bytes()),
                         path if path.contains(".json") => ("200 OK", Files::ASSET_INDEX),
+                        path if path.ends_with(".zip") && !pack.is_empty() => ("200 OK", &pack[..]),
                         _ => ("200 OK", Files::BODY),
                     };
                     let head = format!(

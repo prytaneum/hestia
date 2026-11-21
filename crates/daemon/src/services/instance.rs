@@ -56,7 +56,9 @@ pub(super) fn register(on: &mut Channels<'_>) {
             });
         }
         let (record, claim) = instance_held(&ctx, &p.instance, Hold::stopped(JobKind::Update))?;
-        let id = ctx.jobs().start_instance_update(record.id, p, claim);
+        let id = ctx
+            .jobs()
+            .start_instance_update(record.id, p, claim, ctx.caller.chain());
         Ok(JobStarted { id })
     });
 

@@ -1,4 +1,5 @@
 use engine::{Engine, ServerCreateSpec, ServerRecord, ServerUpdateSpec};
+use kernel::Chain;
 use proto::error::EntryKind;
 use proto::process::ProcessState;
 use proto::server::{
@@ -7,6 +8,7 @@ use proto::server::{
 };
 use proto::warning::WarningInfo;
 
+use super::gate::Gate;
 use super::job::{Admitted, Spec};
 use crate::runtime::{
     create_key, jvm_hooked, launch_server, server_info, server_process_id, stop_server, Claim,
@@ -65,12 +67,13 @@ impl Admitted<'_> {
     /// Start an update job off-thread; `claim` is the server's, taken by the
     /// guard that admitted it. With `restart`, a running server is stopped
     /// first and started again once the update settles, whichever way it
-    /// settles.
+    /// settles. `chain` is the caller's: a person's is empty.
     pub fn start_server_update(
         &self,
         record: ServerRecord,
         params: ServerUpdateParams,
         claim: Claim,
+        chain: Chain,
     ) -> String {
         let spec = Spec {
             id: params.id.clone(),
@@ -83,6 +86,7 @@ impl Admitted<'_> {
         let plugins = self.plugins.clone();
 
         self.run::<ServerUpdate, _>(spec, move |engine, reporter| {
+            let gate = Gate::new(plugins.clone(), chain.clone());
             Box::pin(async move {
                 let process_id = server_process_id(&record.id);
                 let stopped = params.restart
@@ -91,9 +95,7 @@ impl Admitted<'_> {
                         .is_some_and(|p| p.state == ProcessState::Running);
                 let hooked = match stopped {
                     true => {
-                        let hooked =
-                            jvm_hooked(engine, &plugins, &record.id, &kernel::Chain::default())
-                                .await?;
+                        let hooked = jvm_hooked(engine, &plugins, &record.id, &Chain::default()).await?;
                         stop_server(&processes, &record).await?;
                         Some(hooked)
                     }
@@ -106,7 +108,7 @@ impl Admitted<'_> {
                     allow_downgrade: params.allow_downgrade,
                 };
                 let outcome = engine
-                    .update_server_with_pack(update, params.pack, &reporter.job())
+                    .update_server_with_pack(update, params.pack, &reporter.job().with_gate(&gate))
                     .await;
                 let restarted = match &hooked {
                     Some(hooked) => {

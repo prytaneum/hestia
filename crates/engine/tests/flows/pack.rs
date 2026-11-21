@@ -676,6 +676,83 @@ async fn a_pack_update_is_put_to_the_gate_with_its_files_before_the_entry_change
 }
 
 #[tokio::test]
+async fn a_version_change_that_moves_the_pack_asks_the_gate_before_the_entry_moves() {
+    let (home, drops, built) = (
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    );
+    let mut manifest = replay(json!([]));
+    manifest["name"] = json!("Cozy");
+    manifest["versionId"] = json!("2.0.0");
+    manifest["gameVersion"] = json!("1.20.1");
+    let zip = std::fs::read(archive(built.path(), manifest, &[])).unwrap();
+    let files = fixture::Files::serve_pack(zip.clone()).await;
+    let mut older = fixture::version("cozy", &files, "1.21", &[]);
+    older.files[0].artifact.filename = "cozy.zip".into();
+    let mut newer = fixture::version("cozy", &files, "1.20.1", &[]);
+    newer.id = "cozy-2".into();
+    newer.version_number = "2.0.0".into();
+    newer.files[0].artifact.filename = "cozy-2.zip".into();
+    newer.files[0].artifact.url = files.url("cozy-2.zip");
+    newer.files[0].artifact.size = zip.len() as u64;
+    let source = fixture::Source {
+        projects: vec![fixture::project("cozy", ContentKind::Modpack)],
+        versions: vec![newer, older],
+        ..Default::default()
+    };
+    let engine = engine_with(home.path(), source).await;
+    let pack = pack_file(
+        drops.path(),
+        "cozy.zip",
+        ("Cozy", "1.0.0"),
+        &files,
+        &[],
+        &[],
+    );
+    let outcome = install(&engine, pack).await.expect("the pack installs");
+
+    let gate = Gate::new("cozy");
+    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    let Err(refused) = engine
+        .update_instance_with_pack(
+            engine::InstanceUpdateSpec {
+                instance: outcome.entry.clone(),
+                version: "1.20.1".into(),
+                loader_version: None,
+                allow_downgrade: true,
+            },
+            proto::modpack::PackPolicy::Move,
+            &job(&cancel, &report).with_gate(&gate),
+        )
+        .await
+    else {
+        panic!("the pack the version change moves is guarded");
+    };
+
+    assert!(matches!(
+        engine::error_info(refused),
+        ErrorInfo::HookVetoed { .. }
+    ));
+    let asked = gate.asked();
+    assert_eq!(asked[0].0, ContentKind::Modpack);
+    assert!(
+        asked[0].1[0].installed,
+        "the pack replaces the one it holds"
+    );
+    assert_eq!(
+        engine
+            .instances()
+            .get(&outcome.entry)
+            .unwrap()
+            .profile
+            .game_version,
+        "1.21",
+        "a veto leaves the version where it was"
+    );
+}
+
+#[tokio::test]
 async fn a_disabled_file_in_an_override_tree_is_a_disabled_pool_item_that_can_be_enabled() {
     let (home, drops) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let engine = rig(home.path(), &fixture::Files::serve().await).await;

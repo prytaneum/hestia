@@ -20,12 +20,13 @@ use crate::runtime::{
 
 impl Admitted<'_> {
     /// Start a version change off-thread; `claim` is the instance's, taken by
-    /// the guard that admitted it.
+    /// the guard that admitted it. `chain` is the caller's: a person's is empty.
     pub fn start_instance_update(
         &self,
         instance_id: String,
         params: InstanceUpdateParams,
         claim: Claim,
+        chain: kernel::Chain,
     ) -> String {
         let spec = Spec {
             id: params.id.clone(),
@@ -35,7 +36,9 @@ impl Admitted<'_> {
             admission: self.admission.clone(),
         };
 
+        let plugins = self.plugins.clone();
         self.run::<InstanceUpdate, _>(spec, move |engine, reporter| {
+            let gate = Gate::new(plugins, chain);
             Box::pin(async move {
                 let changed = engine
                     .update_instance_with_pack(
@@ -46,7 +49,7 @@ impl Admitted<'_> {
                             allow_downgrade: params.allow_downgrade,
                         },
                         params.pack,
-                        &reporter.job(),
+                        &reporter.job().with_gate(&gate),
                     )
                     .await?;
                 Ok(InstanceUpdateDone {

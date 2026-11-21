@@ -41,7 +41,9 @@ pub(super) fn register(on: &mut Channels<'_>) {
             false => Hold::stopped(JobKind::Update),
         };
         let (record, claim) = server_held(&ctx, &p.server, hold)?;
-        let id = ctx.jobs().start_server_update(record, p, claim);
+        let id = ctx
+            .jobs()
+            .start_server_update(record, p, claim, ctx.caller.chain());
         Ok(JobStarted { id })
     });
 
