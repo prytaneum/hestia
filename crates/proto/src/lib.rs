@@ -35,7 +35,6 @@ pub mod plugin;
 pub mod process;
 pub mod profile;
 pub mod provider;
-pub mod reach;
 
 pub mod rules;
 pub mod screenshot;

@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::access::{makes_nothing, touches_nothing, touches_target};
 use crate::change::Scope;
 use crate::contract::{Contract, Empty, Topic};
 use crate::error::{EntryTarget, ErrorInfo};
@@ -920,3 +921,38 @@ impl Contract for ContentInspect {
     type Params = ContentInspectParams;
     type Result = ContentInspectResult;
 }
+
+touches_nothing!(
+    ContentSources,
+    ContentSearch,
+    ContentProjectGet,
+    ContentVersions
+);
+
+touches_target!(
+    ServerContentAdd,
+    InstanceContentAdd,
+    ServerContentList,
+    InstanceContentList,
+    ServerContentRemove,
+    InstanceContentRemove,
+    ServerContentUpdate,
+    InstanceContentUpdate,
+    ServerContentEnable,
+    InstanceContentEnable,
+    ServerContentHold,
+    InstanceContentHold,
+    ServerContentCheckUpdates,
+    InstanceContentCheckUpdates,
+    ServerContentSetVersion,
+    InstanceContentSetVersion
+);
+
+makes_nothing!(
+    ServerContentAdd,
+    InstanceContentAdd,
+    ServerContentUpdate,
+    InstanceContentUpdate,
+    ServerContentSetVersion,
+    InstanceContentSetVersion
+);

@@ -14,10 +14,11 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::access::{makes_nothing, touches_target, EntryAccess, JobAccess};
 use crate::change::Scope;
 use crate::content::{ContentFailure, ReleaseChannel};
 use crate::contract::Contract;
-use crate::error::EntryTarget;
+use crate::error::{EntryKind, EntryTarget};
 use crate::job::{Job, JobStarted};
 use crate::minecraft::ProvisionProgress;
 use crate::warning::WarningInfo;
@@ -443,3 +444,34 @@ pub struct ModpackDone {
     #[serde(default)]
     pub warnings: Vec<WarningInfo>,
 }
+
+touches_target!(ServerModpackUpdate, InstanceModpackUpdate);
+makes_nothing!(ServerModpackUpdate, InstanceModpackUpdate);
+
+macro_rules! modpack_install {
+    ($contract:ty, $kind:expr) => {
+        impl EntryAccess for $contract {
+            fn touches(params: &<$contract as Contract>::Params) -> Vec<EntryTarget> {
+                match &params.target {
+                    ModpackTarget::Existing { entry } => {
+                        vec![EntryTarget::new($kind, entry.clone())]
+                    }
+                    ModpackTarget::Create { .. } => Vec::new(),
+                }
+            }
+
+            fn creates(_: &<$contract as Contract>::Result) -> Vec<EntryTarget> {
+                Vec::new()
+            }
+        }
+
+        impl JobAccess for $contract {
+            fn creates_done(done: &<$contract as Job>::Done) -> Vec<EntryTarget> {
+                vec![EntryTarget::new($kind, done.entry.clone())]
+            }
+        }
+    };
+}
+
+modpack_install!(ServerModpackInstall, EntryKind::Server);
+modpack_install!(InstanceModpackInstall, EntryKind::Instance);

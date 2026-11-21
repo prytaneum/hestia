@@ -1,4 +1,4 @@
-use crate::access::{EntryAccess, JobAccess};
+use crate::access::{makes_nothing, EntryAccess, JobAccess};
 use crate::backup::{
     ServerBackupCreate, ServerBackupList, ServerBackupRemove, ServerBackupRestore,
 };
@@ -70,16 +70,6 @@ impl JobAccess for ServerCreate {
     fn creates_done(done: &<ServerCreate as Job>::Done) -> Vec<EntryTarget> {
         server(&done.server.id)
     }
-}
-
-macro_rules! makes_nothing {
-    ($($contract:ty),+) => {$(
-        impl JobAccess for $contract {
-            fn creates_done(_: &<$contract as Job>::Done) -> Vec<EntryTarget> {
-                Vec::new()
-            }
-        }
-    )+};
 }
 
 makes_nothing!(ServerUpdate, ServerBackupCreate, ServerBackupRestore);
