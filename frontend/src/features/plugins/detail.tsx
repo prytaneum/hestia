@@ -9,10 +9,13 @@ import { Bone } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { m } from '@/paraglide/messages.js';
-import { pluginMutations, pluginQueries } from '@/queries/plugin';
-import { PluginBadges } from './badges';
-import { PluginFault } from './fault';
-import { PluginSwitch, usePluginSwitch } from './switch';
+import {
+  pluginMutations,
+  pluginQueries,
+  usePluginNamer,
+} from '@/queries/plugin';
+import { PluginBadges, PluginFault, PluginSwitch } from './components';
+import { usePluginSwitch } from './hooks';
 
 export function PluginDetailPage({ id }: { id: string }) {
   const { data, isPending } = useQuery(pluginQueries.list());
@@ -40,6 +43,7 @@ export function PluginDetailPage({ id }: { id: string }) {
 
 function PluginDetail({ plugin }: { plugin: PluginInfo }) {
   const navigate = useNavigate();
+  const nameOf = usePluginNamer();
   const state = usePluginSwitch(plugin);
   const remove = useMutation({
     ...pluginMutations.remove(plugin.id),
@@ -62,10 +66,7 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
               <ConfirmDialog
                 destructive
                 trigger={
-                  <Button
-                    variant="outline"
-                    disabled={remove.isPending || state.pending}
-                  >
+                  <Button variant="outline" disabled={state.pending}>
                     {m['plugin.manager.remove.action']()}
                   </Button>
                 }
@@ -79,13 +80,12 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
                 }
               />
             )}
-            <PluginSwitch plugin={plugin} state={state} />
+            <PluginSwitch plugin={plugin} state={state} labelled />
           </>
         }
       />
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
         <PluginFault error={state.error} id={state.errorId} />
-        <PluginFault error={remove.error} />
         <div className="max-w-xl divide-y divide-border border border-border px-4">
           <Stat label={m['plugin.manager.detail.id']()} value={plugin.id} />
           <Stat
@@ -94,7 +94,7 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
           />
           <Stat
             label={m['plugin.manager.detail.requires']()}
-            value={plugin.requires.join(', ') || none}
+            value={plugin.requires.map(nameOf).join(', ') || none}
           />
         </div>
       </div>

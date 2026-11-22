@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type SaveState = 'idle' | 'saving' | 'saved';
 
-const SPINNER_DELAY_MS = 300;
-const SPINNER_MIN_MS = 400;
+export const SPINNER_DELAY_MS = 300;
+export const SPINNER_MIN_MS = 400;
 const SAVED_MS = 2000;
 
 /**

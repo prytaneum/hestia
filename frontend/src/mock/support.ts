@@ -5,6 +5,7 @@
  */
 
 import type { Channels } from '@/api';
+import type { ErrorInfo } from '@/api/types';
 import type { Empty } from '@/api/types/generated/Empty';
 
 /** Answers one daemon channel or one shell command. */
@@ -77,11 +78,11 @@ export function strings<P extends object>(
 
 /**
  * Reject the way the bridge does. The daemon answers a failure as
- * `{ code, message }`, which `api/core/ipc` turns into a `HestiaError` — so a
- * `not_found` from here reaches `tryCall` as the `null` it expects.
+ * `{ code, message, info }`, which `api/core/ipc` turns into a `HestiaError` —
+ * so a `not_found` from here reaches `tryCall` as the `null` it expects.
  */
-export function fail(code: string, message: string): never {
-  throw { code, message };
+export function fail(code: string, message: string, info?: ErrorInfo): never {
+  throw { code, message, info };
 }
 
 /** The id a display name is stored under, mirroring `proto::naming::slugify`. */

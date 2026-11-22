@@ -205,8 +205,10 @@ never toasts.
 
 The Plugins page (`/plugins`, one sidebar item that `owners.ts` never hides, so a disabled built-in can always be turned
 back on) lists every plugin, built-ins first, and `/plugins/$id` is its detail page. The on/off switch is pending, not
-optimistic: it stays at the daemon's state, disabled with a spinner, until the daemon answers, and a refusal shows
-inline beside it. A disable is sent with `cascade: false`; the `plugin_required` refusal names the dependents, which a
+optimistic: it stays at the daemon's state, disabled, until the daemon answers and the list refetches, and a refusal
+shows inline on the row or page. The switch reads on for every state but `disabled`, so a failed plugin can be turned
+off, and its state badge shows the fault. Pending and the last refusal come from the mutation cache, so a row and the
+detail page agree (`features/plugins/hooks/use-plugin-switch.ts`). A disable is sent with `cascade: false`; the `plugin_required` refusal names the dependents, which a
 confirm lists before it resends with `cascade: true`. Remove (WASM plugins only) confirms first.
 
 A hook's veto reaches both front-ends as the one error `hook_vetoed`

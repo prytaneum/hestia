@@ -7,10 +7,13 @@ import { Bone } from '@/components/skeleton';
 import { Thumbnail } from '@/components/ui/thumbnail';
 import { m } from '@/paraglide/messages.js';
 import { pluginQueries } from '@/queries/plugin';
-import { PluginBadges } from './badges';
-import { PluginFault } from './fault';
-import { PluginSwitch, usePluginSwitch } from './switch';
-import { PluginTabs } from './tabs';
+import {
+  PluginBadges,
+  PluginFault,
+  PluginSwitch,
+  PluginViews,
+} from './components';
+import { usePluginSwitch } from './hooks';
 
 function builtinsFirst(plugins: readonly PluginInfo[]): PluginInfo[] {
   return [...plugins].sort(
@@ -27,7 +30,7 @@ export function PluginsPage() {
     <Page
       title={m['plugin.manager.title']()}
       subtitle={m['plugin.manager.subtitle']()}
-      tabs={<PluginTabs />}
+      tabs={<PluginViews />}
       loading={isPending}
       skeleton={<Bone className="h-48" />}
     >

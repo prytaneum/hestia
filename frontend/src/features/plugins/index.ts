@@ -1,3 +1,5 @@
+export { PluginDetailPage } from './detail';
 export { DisabledKind } from './disabled-kind';
 export { OwnerGuard } from './guard';
+export { PluginsPage } from './page';
 export { PluginSurface } from './surface';

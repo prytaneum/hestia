@@ -4,7 +4,7 @@
  */
 import type { PluginInfo } from '@/api/types';
 
-import { type ChannelHandlers, ok, str } from '../support';
+import { bool, type ChannelHandlers, fail, ok, str } from '../support';
 
 const builtin = (id: string, name: string): PluginInfo => ({
   id,
@@ -13,6 +13,7 @@ const builtin = (id: string, name: string): PluginInfo => ({
   source: 'builtin',
   version: '1.0.0-beta.3',
   state: 'enabled',
+  provides: `hestia:${id}`,
   requires: [],
   commands: [],
   optional: [],
@@ -35,17 +36,12 @@ let plugins: PluginInfo[] = [
   },
 ];
 
-const find = (id: string): PluginInfo => {
-  const plugin = plugins.find((candidate) => candidate.id === id);
-  if (!plugin) {
-    throw {
-      code: 'not_found',
-      message: `no plugin ${id}`,
-      info: { kind: 'plugin_not_found', plugin: id },
-    };
-  }
-  return plugin;
-};
+const find = (id: string): PluginInfo =>
+  plugins.find((candidate) => candidate.id === id) ??
+  fail('not_found', `no plugin '${id}'`, {
+    kind: 'plugin_not_found',
+    plugin: id,
+  });
 
 const set = (id: string, state: PluginInfo['state']): PluginInfo => {
   const next = { ...find(id), state };
@@ -58,33 +54,46 @@ const dependentsOf = (id: string): string[] =>
     .filter(
       (plugin) => plugin.state === 'enabled' && plugin.requires.includes(id),
     )
-    .map((plugin) => plugin.id);
+    .flatMap((plugin) => [plugin.id, ...dependentsOf(plugin.id)]);
+
+const required = (id: string, dependents: string[]): never =>
+  fail(
+    'bad_request',
+    `plugin '${id}' is required by ${dependents.join(', ')}`,
+    {
+      kind: 'plugin_required',
+      plugin: id,
+      dependents,
+    },
+  );
+
+const enable = (id: string): PluginInfo => {
+  for (const requirement of find(id).requires) {
+    if (find(requirement).state !== 'enabled') enable(requirement);
+  }
+  return set(id, 'enabled');
+};
 
 export const channels: ChannelHandlers = {
   'plugin.list': () => plugins,
-  'plugin.enable': (p) => set(str(p, 'id'), 'enabled'),
+  'plugin.enable': (p) => enable(str(p, 'id')),
   'plugin.disable': (p) => {
     const id = str(p, 'id');
     const dependents = dependentsOf(id);
-    if (dependents.length > 0 && !p.cascade) {
-      throw {
-        code: 'conflict',
-        message: `plugin '${id}' is required by ${dependents.join(', ')}`,
-        info: { kind: 'plugin_required', plugin: id, dependents },
-      };
-    }
+    if (dependents.length > 0 && !bool(p, 'cascade')) required(id, dependents);
     for (const dependent of dependents) set(dependent, 'disabled');
     return set(id, 'disabled');
   },
   'plugin.remove': (p) => {
     const id = str(p, 'id');
     if (find(id).kind === 'builtin') {
-      throw {
-        code: 'conflict',
-        message: `plugin '${id}' is built in`,
-        info: { kind: 'plugin_builtin', plugin: id },
-      };
+      fail('bad_request', `plugin '${id}' is built in and cannot be removed`, {
+        kind: 'plugin_builtin',
+        plugin: id,
+      });
     }
+    const dependents = dependentsOf(id);
+    if (dependents.length > 0) required(id, dependents);
     plugins = plugins.filter((plugin) => plugin.id !== id);
     return ok();
   },

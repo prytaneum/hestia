@@ -22,7 +22,7 @@
     "manager": {
       "cascade": {
         "confirm": "Desativar todos",
-        "description": "{dependents} precisam de {name}, então serão desativados junto.",
+        "description": "Estes também serão desativados com {name}: {dependents}",
         "title": "Desativar {name} e o que depende dele?"
       },
       "detail": {
@@ -39,7 +39,7 @@
       "pending": "Aguardando o daemon",
       "remove": {
         "action": "Remover",
-        "description": "O plugin é excluído deste computador. Instale-o novamente para usá-lo depois.",
+        "description": "O plugin é excluído deste computador, com suas configurações, segredos e permissões aprovadas. Ao instalá-lo novamente, as permissões serão pedidas de novo.",
         "title": "Remover {name}?"
       },
       "source": {
@@ -49,17 +49,16 @@
       "state": {
         "disabled": "Desativado",
         "enabled": "Ativado",
-        "failed": "Falhou",
+        "failed": "Com falha",
         "missing_dependency": "Dependência ausente"
       },
       "subtitle": "Ative ou desative plugins e remova os que você instalou.",
       "switch": {
-        "turn_off": "Desativar {name}",
-        "turn_on": "Ativar {name}"
+        "label": "Ativado"
       },
       "tabs": {
         "installed": "Instalados",
-        "label": "Visões dos plugins"
+        "label": "Abas de plugins"
       },
       "title": "Plugins"
     },

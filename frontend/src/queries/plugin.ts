@@ -21,27 +21,22 @@ export function usePluginNamer(): (id: string) => string {
   return (id) => data?.find((plugin) => plugin.id === id)?.name || id;
 }
 
-// The answer replaces the row before the mutation settles, so a switch never shows the old state between the answer and the refetch.
-function seedPlugin(info: PluginInfo) {
-  queryClient.setQueryData<PluginInfo[]>(keys.plugins.list(), (list) =>
-    list?.map((plugin) => (plugin.id === info.id ? info : plugin)),
-  );
-}
+// Returned to `onSuccess`, which the mutation awaits: it stays pending until the list shows every row it changed.
+const refetchPlugins = () =>
+  queryClient.invalidateQueries({ queryKey: keys.plugins.all });
 
 export const pluginMutations = {
   enable: (id: string) =>
     mutation<PluginInfo, void>({
       mutationKey: [...keys.plugins.all, id, 'enable'],
       mutationFn: () => api.enable(id),
-      onSuccess: seedPlugin,
-      invalidates: () => [keys.plugins.all],
+      onSuccess: refetchPlugins,
     }),
   disable: (id: string) =>
     mutation<PluginInfo, { cascade: boolean }>({
       mutationKey: [...keys.plugins.all, id, 'disable'],
       mutationFn: ({ cascade }) => api.disable(id, cascade),
-      onSuccess: seedPlugin,
-      invalidates: () => [keys.plugins.all],
+      onSuccess: refetchPlugins,
     }),
   remove: (id: string) =>
     mutation<void, void>({

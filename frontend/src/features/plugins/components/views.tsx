@@ -1,0 +1,18 @@
+import { Link } from '@tanstack/react-router';
+import { m } from '@/paraglide/messages.js';
+
+export function PluginViews() {
+  return (
+    <nav
+      aria-label={m['plugin.manager.tabs.label']()}
+      className="-my-3 ml-4 flex items-stretch gap-6 self-stretch"
+    >
+      <Link
+        to="/plugins"
+        className="relative flex items-center px-1.5 text-xs font-medium text-foreground/60 hover:text-foreground aria-[current=page]:text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-ember after:opacity-0 aria-[current=page]:after:opacity-100"
+      >
+        {m['plugin.manager.tabs.installed']()}
+      </Link>
+    </nav>
+  );
+}

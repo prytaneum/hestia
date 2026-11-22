@@ -22,7 +22,7 @@
     "manager": {
       "cascade": {
         "confirm": "Turn all off",
-        "description": "{dependents} need {name}, so they turn off with it.",
+        "description": "These turn off with {name}: {dependents}",
         "title": "Turn off {name} and what needs it?"
       },
       "detail": {
@@ -39,7 +39,7 @@
       "pending": "Waiting for the daemon",
       "remove": {
         "action": "Remove",
-        "description": "The plugin is deleted from this computer. Install it again to use it later.",
+        "description": "The plugin is deleted from this computer, with its settings, secrets and approved permissions. Installing it again asks for its permissions again.",
         "title": "Remove {name}?"
       },
       "source": {
@@ -54,8 +54,7 @@
       },
       "subtitle": "Turn plugins on or off, and remove the ones you installed.",
       "switch": {
-        "turn_off": "Turn off {name}",
-        "turn_on": "Turn on {name}"
+        "label": "Enabled"
       },
       "tabs": {
         "installed": "Installed",
