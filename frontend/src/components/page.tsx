@@ -25,7 +25,6 @@ export function Page({
   ref?: Ref<HTMLDivElement>;
   title: ReactNode;
   subtitle?: ReactNode;
-  /** Route-backed views of the page, beside the title. */
   tabs?: ReactNode;
   search?: boolean;
   searchPlaceholder?: string;

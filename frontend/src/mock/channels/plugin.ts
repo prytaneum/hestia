@@ -1,8 +1,3 @@
-/**
- * `plugin.*` — the three built-ins and two installed plugins in a chain
- * (`backup-plus` needs `restart-guard` needs `servers`), so turning `servers`
- * off exercises the cascade confirm and removing `restart-guard` is refused.
- */
 import type { PluginInfo } from '@/api/types';
 
 import { bool, type ChannelHandlers, fail, ok, str } from '../support';

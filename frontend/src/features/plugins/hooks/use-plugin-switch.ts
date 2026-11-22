@@ -10,14 +10,6 @@ import { keys } from '@/queries/keys';
 import { pluginMutations } from '@/queries/plugin';
 import { requiredDependents } from '../lib';
 
-/**
- * The on/off state of one plugin. It is pending, not optimistic: the switch
- * stays at the daemon's state, disabled, until the daemon answers and the list
- * refetches. Pending and the last refusal come from the mutation cache, so a
- * row and the detail page agree and a refusal outlives the row that sent it.
- * A disable that would also turn off other plugins asks first (`dependents`)
- * and resends with `cascade`.
- */
 export function usePluginSwitch(plugin: PluginInfo) {
   const enable = useMutation({
     ...pluginMutations.enable(plugin.id),

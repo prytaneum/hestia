@@ -21,8 +21,7 @@ export function usePluginNamer(): (id: string) => string {
   return (id) => data?.find((plugin) => plugin.id === id)?.name || id;
 }
 
-// Returned to `onSuccess`, which the mutation awaits: it stays pending until the list shows every row it changed.
-const refetchPlugins = () =>
+const awaitPluginsRefetch = () =>
   queryClient.invalidateQueries({ queryKey: keys.plugins.all });
 
 export const pluginMutations = {
@@ -30,13 +29,13 @@ export const pluginMutations = {
     mutation<PluginInfo, void>({
       mutationKey: [...keys.plugins.all, id, 'enable'],
       mutationFn: () => api.enable(id),
-      onSuccess: refetchPlugins,
+      onSuccess: awaitPluginsRefetch,
     }),
   disable: (id: string) =>
     mutation<PluginInfo, { cascade: boolean }>({
       mutationKey: [...keys.plugins.all, id, 'disable'],
       mutationFn: ({ cascade }) => api.disable(id, cascade),
-      onSuccess: refetchPlugins,
+      onSuccess: awaitPluginsRefetch,
     }),
   remove: (id: string) =>
     mutation<void, void>({
