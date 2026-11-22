@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { SPINNER_DELAY_MS, SPINNER_MIN_MS } from '@/hooks/use-save-state';
+
+export const SPINNER_DELAY_MS = 300;
+export const SPINNER_MIN_MS = 400;
 
 /** True once `active` has held for the spinner delay, and for the minimum time after it shows. */
 export function useDelayedSpinner(active: boolean): boolean {

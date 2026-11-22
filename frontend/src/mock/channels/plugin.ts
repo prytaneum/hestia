@@ -1,6 +1,7 @@
 /**
- * `plugin.*` — the three built-ins and one installed plugin that needs
- * `servers`, so turning `servers` off exercises the cascade confirm.
+ * `plugin.*` — the three built-ins and two installed plugins in a chain
+ * (`backup-plus` needs `restart-guard` needs `servers`), so turning `servers`
+ * off exercises the cascade confirm and removing `restart-guard` is refused.
  */
 import type { PluginInfo } from '@/api/types';
 
@@ -31,6 +32,17 @@ let plugins: PluginInfo[] = [
     version: '0.3.1',
     state: 'enabled',
     requires: ['servers'],
+    commands: [],
+    optional: [],
+  },
+  {
+    id: 'backup-plus',
+    name: 'Backup Plus',
+    kind: 'wasm',
+    source: 'repository',
+    version: '1.2.0',
+    state: 'enabled',
+    requires: ['restart-guard'],
     commands: [],
     optional: [],
   },
@@ -92,7 +104,9 @@ export const channels: ChannelHandlers = {
         plugin: id,
       });
     }
-    const dependents = dependentsOf(id);
+    const dependents = plugins
+      .filter((plugin) => plugin.requires.includes(id))
+      .map((plugin) => plugin.id);
     if (dependents.length > 0) required(id, dependents);
     plugins = plugins.filter((plugin) => plugin.id !== id);
     return ok();

@@ -208,8 +208,10 @@ back on) lists every plugin, built-ins first, and `/plugins/$id` is its detail p
 optimistic: it stays at the daemon's state, disabled, until the daemon answers and the list refetches, and a refusal
 shows inline on the row or page. The switch reads on for every state but `disabled`, so a failed plugin can be turned
 off, and its state badge shows the fault. Pending and the last refusal come from the mutation cache, so a row and the
-detail page agree (`features/plugins/hooks/use-plugin-switch.ts`). A disable is sent with `cascade: false`; the `plugin_required` refusal names the dependents, which a
-confirm lists before it resends with `cascade: true`. Remove (WASM plugins only) confirms first.
+detail page agree (`features/plugins/hooks/use-plugin-switch.ts`). A disable is sent with `cascade: false`; its
+`plugin_required` refusal names the dependents, which a confirm lists before it resends with `cascade: true`. Remove
+(WASM plugins only) confirms first, and its `plugin_required` refusal, a plugin that an installed one depends on, shows
+inline.
 
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
