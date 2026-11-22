@@ -13,7 +13,7 @@ use proto::plugin::Dependency;
 use super::providers::Offers;
 use crate::commands::{CommandDecl, ScheduleDecl};
 use crate::entries::Entries;
-use crate::error::PluginError;
+use crate::error::{PackageError, PluginError};
 use crate::install::{Approval, Package, Source};
 use crate::runtime::Loaded;
 use crate::trust::TrustError;
@@ -84,9 +84,12 @@ impl Guest {
     }
 }
 
-async fn read(dir: &Path) -> Result<Package, PluginError> {
+async fn read(
+    dir: &Path,
+    reader: fn(&Path) -> Result<Package, PackageError>,
+) -> Result<Package, PluginError> {
     let dir = dir.to_owned();
-    tokio::task::spawn_blocking(move || Package::read(&dir))
+    tokio::task::spawn_blocking(move || reader(&dir))
         .await
         .map_err(|error| PluginError::io(IoOp::Read, error))?
         .map_err(PluginError::from)

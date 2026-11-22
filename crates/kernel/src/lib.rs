@@ -7,6 +7,7 @@ pub mod entries;
 #[cfg(feature = "sandbox")]
 mod error;
 mod grant;
+mod icon;
 pub mod id;
 #[cfg(feature = "sandbox")]
 mod install;
@@ -36,6 +37,7 @@ pub use grant::{
     check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, widens, Denials, Gate,
     GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
 };
+pub use icon::{Icon, IconError};
 #[cfg(feature = "sandbox")]
 pub use install::sandbox_root;
 pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};

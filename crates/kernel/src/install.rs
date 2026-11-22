@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -9,6 +8,7 @@ use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{PackageError, PluginError};
+use crate::icon::{self, Icon, IconError, FILE_NAMES};
 use crate::manifest::{Manifest, COMPONENT_MAX, MANIFEST_MAX};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
@@ -22,25 +22,57 @@ pub(crate) struct Package {
     pub manifest: Manifest,
     pub manifest_bytes: Vec<u8>,
     pub wasm: Vec<u8>,
+    pub icon: Option<Icon>,
     pub shape: Shape,
+}
+
+fn parse(manifest_bytes: &[u8]) -> Result<Manifest, PackageError> {
+    let text = std::str::from_utf8(manifest_bytes).map_err(|_| PackageError::NotUtf8)?;
+    Ok(Manifest::parse(text)?)
 }
 
 impl Package {
     pub fn read(dir: &Path) -> Result<Self, PackageError> {
+        let manifest_bytes = read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?;
+        let icon = Icon::project(dir, &parse(&manifest_bytes)?)?;
         Package::new(
-            read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?,
+            manifest_bytes,
             read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
+            icon,
         )
     }
 
-    pub fn new(manifest_bytes: Vec<u8>, wasm: Vec<u8>) -> Result<Self, PackageError> {
-        let text = std::str::from_utf8(&manifest_bytes).map_err(|_| PackageError::NotUtf8)?;
-        let manifest = Manifest::parse(text)?;
+    pub fn installed(dir: &Path) -> Result<Self, PackageError> {
+        let present: Vec<PathBuf> = FILE_NAMES
+            .iter()
+            .map(|name| dir.join(name))
+            .filter(|path| path.symlink_metadata().is_ok())
+            .collect();
+        let icon = match present.as_slice() {
+            [] => None,
+            [path] => Some(Icon::read(path)?),
+            _ => return Err(IconError::Both.into()),
+        };
+        Package::new(
+            read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?,
+            read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
+            icon,
+        )
+    }
+
+    pub fn new(
+        manifest_bytes: Vec<u8>,
+        wasm: Vec<u8>,
+        icon: Option<Icon>,
+    ) -> Result<Self, PackageError> {
+        let manifest = parse(&manifest_bytes)?;
+        icon::agree(&manifest, icon.as_ref())?;
         let shape = Shape::read(&wasm)?;
         Ok(Package {
             manifest,
             manifest_bytes,
             wasm,
+            icon,
             shape,
         })
     }
@@ -54,14 +86,9 @@ fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>, PackageError> {
         file: file.clone(),
         detail: error.to_string(),
     };
-    let Some(opened) = common::fsys::open_regular(path).map_err(unreadable)? else {
+    let Some(bytes) = common::fsys::read_regular(path, max).map_err(unreadable)? else {
         return Err(PackageError::NotAFile(file));
     };
-    let mut bytes = Vec::new();
-    opened
-        .take(max + 1)
-        .read_to_end(&mut bytes)
-        .map_err(unreadable)?;
     if bytes.len() as u64 > max {
         return Err(PackageError::TooLarge { file, max });
     }
@@ -330,6 +357,9 @@ impl Store {
         };
         write(MANIFEST, &package.manifest_bytes)?;
         write(COMPONENT, &package.wasm)?;
+        if let Some(icon) = &package.icon {
+            write(icon.file_name(), icon.bytes())?;
+        }
         schema::save(&staging.join(Approval::NAME), record).map_err(PluginError::Save)?;
         self.carry_state(id, &staging)?;
         Ok(staging)
@@ -343,6 +373,7 @@ impl Store {
             let name = entry.file_name();
             if [MANIFEST, COMPONENT, Approval::NAME]
                 .iter()
+                .chain(&FILE_NAMES)
                 .any(|own| name == *own)
                 || !entry.file_type().is_ok_and(|kind| kind.is_file())
             {

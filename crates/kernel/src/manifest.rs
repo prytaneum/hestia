@@ -4,6 +4,7 @@ use proto::plugin::ScopeKind;
 use serde::Deserialize;
 
 use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
+use crate::grant::is_plain_name;
 
 pub(crate) const MANIFEST_MAX: u64 = 64 << 10;
 pub(crate) const COMPONENT_MAX: u64 = 64 << 20;
@@ -13,6 +14,7 @@ const SCOPE_VALUES_MAX: usize = 64;
 const SCOPE_VALUE_MAX: usize = 255;
 const PROGRAM_ARGS_MAX: usize = 32;
 const DEPENDENCIES_MAX: usize = 16;
+const ICON_KEY_MAX: usize = 255;
 
 /// Permissions and contributions are read from the component, never declared here.
 #[derive(Deserialize, Debug, Clone)]
@@ -33,6 +35,9 @@ pub struct Manifest {
     /// Each value is a caret range of versions.
     #[serde(default)]
     pub dependencies: BTreeMap<String, String>,
+    /// A PNG or WebP of the project, as a relative path; the package stores it as `icon.<ext>`.
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 #[derive(Deserialize, Default, Debug, Clone)]
@@ -157,6 +162,16 @@ pub enum ManifestError {
     Version(String),
     #[error("plugin.toml api '{0}' must be a version such as 0.1.0")]
     Api(String),
+    #[error("plugin.toml icon '{0}' must be a relative path of plain names, at most {ICON_KEY_MAX} bytes, ending in .png or .webp")]
+    Icon(String),
+}
+
+pub(crate) fn is_icon_key(key: &str) -> bool {
+    key.len() <= ICON_KEY_MAX
+        && (key.ends_with(".png") || key.ends_with(".webp"))
+        && key
+            .split('/')
+            .all(|name| is_plain_name(name) && is_plain(name, ICON_KEY_MAX))
 }
 
 impl Manifest {
@@ -219,6 +234,9 @@ impl Manifest {
             .filter(|api| semver::Version::parse(api).is_err())
         {
             return Err(ManifestError::Api(api.clone()));
+        }
+        if let Some(key) = manifest.icon.as_ref().filter(|key| !is_icon_key(key)) {
+            return Err(ManifestError::Icon(key.clone()));
         }
         Ok(manifest)
     }

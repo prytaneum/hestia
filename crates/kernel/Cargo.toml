@@ -12,7 +12,6 @@ default = ["sandbox"]
 # tooling that only reads packages (the CLI) builds without it, which keeps
 # wasmtime out of `hestia`.
 sandbox = [
-    "dep:common",
     "dep:wasmtime",
     "dep:wasmtime-wasi",
     "dep:wasmtime-wasi-http",
@@ -40,7 +39,7 @@ probe = ["sandbox"]
 base64 = { workspace = true }
 hex = { workspace = true }
 proto = { workspace = true }
-common = { workspace = true, optional = true }
+common = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }

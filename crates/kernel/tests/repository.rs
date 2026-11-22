@@ -14,7 +14,7 @@ use zip::write::SimpleFileOptions;
 
 #[allow(dead_code)]
 mod fixture;
-use fixture::{guest, scratch, wasm, Files};
+use fixture::{guest, png, scratch, wasm, Files};
 
 fn plugins(home: &Path) -> Plugins {
     let sandbox = Sandbox::new(
@@ -122,11 +122,12 @@ fn sign(keys: &minisign::KeyPair, body: &[u8], comment: &str) -> String {
 
 // Written out here, not shared with the kernel, so a change of the statement fails this test
 // as a change of the wire format.
-fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8]) -> String {
+fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8], icon: Option<&[u8]>) -> String {
     format!(
-        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n",
+        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n",
         hex::encode(Sha256::digest(manifest)),
-        hex::encode(Sha256::digest(wasm))
+        hex::encode(Sha256::digest(wasm)),
+        icon.map_or("-".to_owned(), |icon| hex::encode(Sha256::digest(icon)))
     )
 }
 
@@ -144,11 +145,29 @@ fn entry(zip: &mut Zip, name: &str, bytes: &[u8]) {
 }
 
 fn hplugin(author: &Author, id: &str, version: &str, manifest: &str, wasm: &[u8]) -> Vec<u8> {
-    let signature = author.sign(&statement(id, version, manifest.as_bytes(), wasm));
+    let signature = author.sign(&statement(id, version, manifest.as_bytes(), wasm, None));
     zip_of(|zip| {
         entry(zip, "plugin.toml", manifest.as_bytes());
         entry(zip, "plugin.wasm", wasm);
         entry(zip, "plugin.minisig", signature.as_bytes());
+    })
+}
+
+fn hplugin_with_icon(
+    author: &Author,
+    (id, manifest): (&str, &str),
+    signed: Option<&[u8]>,
+    carried: &[(&str, &[u8])],
+) -> Vec<u8> {
+    let wasm = wasm(guest("net"));
+    let signature = author.sign(&statement(id, "1.0.0", manifest.as_bytes(), &wasm, signed));
+    zip_of(|zip| {
+        entry(zip, "plugin.toml", manifest.as_bytes());
+        entry(zip, "plugin.wasm", &wasm);
+        entry(zip, "plugin.minisig", signature.as_bytes());
+        for (name, bytes) in carried {
+            entry(zip, name, bytes);
+        }
     })
 }
 
@@ -806,7 +825,7 @@ async fn a_package_is_trusted_only_as_its_author_signed_it_and_the_index_listed_
     );
     let tampered = {
         let toml = manifest("tampered", "1.0.0", &[]);
-        let signature = author.sign(&statement("tampered", "1.0.0", toml.as_bytes(), &net));
+        let signature = author.sign(&statement("tampered", "1.0.0", toml.as_bytes(), &net, None));
         zip_of(|zip| {
             entry(zip, "plugin.toml", toml.as_bytes());
             entry(zip, "plugin.wasm", &wasm(guest("chatty")));
@@ -816,7 +835,7 @@ async fn a_package_is_trusted_only_as_its_author_signed_it_and_the_index_listed_
     repo.list("tampered", &author.key(), "1.0.0", tampered, None);
 
     let toml = manifest("shape", "1.0.0", &[]);
-    let signature = author.sign(&statement("shape", "1.0.0", toml.as_bytes(), &net));
+    let signature = author.sign(&statement("shape", "1.0.0", toml.as_bytes(), &net, None));
     let well_formed = |zip: &mut Zip| {
         entry(zip, "plugin.toml", toml.as_bytes());
         entry(zip, "plugin.wasm", &net);
@@ -945,6 +964,196 @@ async fn a_package_is_trusted_only_as_its_author_signed_it_and_the_index_listed_
             "{case}: {refusal}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_package_icon_is_signed_stored_under_a_fixed_name_and_refused_when_it_does_not_fit() {
+    let home = tempfile::tempdir().unwrap();
+    let (mut repo, author) = (Publisher::new("acme").await, Author::new());
+    let named = |id: &str, key: &str| {
+        format!(
+            "icon = \"{key}\"\n{}",
+            manifest(id, "1.0.0", &["a.example"])
+        )
+    };
+    let plain = |id: &str| manifest(id, "1.0.0", &["a.example"]);
+    let (logo, wider, oversize) = (
+        png(64, 64),
+        png(128, 128),
+        [png(64, 64), vec![0; 256 << 10]].concat(),
+    );
+    let list = |repo: &mut Publisher, id: &str, archive: Vec<u8>| {
+        repo.list(id, &author.key(), "1.0.0", archive, None)
+    };
+
+    list(
+        &mut repo,
+        "icon-ok",
+        hplugin_with_icon(
+            &author,
+            ("icon-ok", &named("icon-ok", "art/logo.png")),
+            Some(&logo),
+            &[("icon.png", &logo)],
+        ),
+    );
+    type Check = fn(&PluginError) -> bool;
+    let signature: Check = |e| matches!(e, PluginError::Trust(TrustError::PackageSignature));
+    let archive: Check = |e| matches!(e, PluginError::Trust(TrustError::Archive(_)));
+    let icon: Check = |e| matches!(e, PluginError::Package(PackageError::Icon(_)));
+    let refusals: Vec<(&str, Vec<u8>, Check)> = vec![
+        (
+            "a swapped icon",
+            hplugin_with_icon(
+                &author,
+                ("icon-1", &named("icon-1", "logo.png")),
+                Some(&logo),
+                &[("icon.png", &wider)],
+            ),
+            signature,
+        ),
+        (
+            "an icon added after signing",
+            hplugin_with_icon(
+                &author,
+                ("icon-2", &named("icon-2", "logo.png")),
+                None,
+                &[("icon.png", &logo)],
+            ),
+            signature,
+        ),
+        (
+            "an icon stripped after signing",
+            hplugin_with_icon(
+                &author,
+                ("icon-3", &named("icon-3", "logo.png")),
+                Some(&logo),
+                &[],
+            ),
+            signature,
+        ),
+        (
+            "two icons",
+            hplugin_with_icon(
+                &author,
+                ("icon-4", &named("icon-4", "logo.png")),
+                Some(&logo),
+                &[("icon.png", &logo), ("icon.webp", &logo)],
+            ),
+            archive,
+        ),
+        (
+            "a name that is not the format",
+            hplugin_with_icon(
+                &author,
+                ("icon-5", &named("icon-5", "logo.webp")),
+                Some(&logo),
+                &[("icon.webp", &logo)],
+            ),
+            archive,
+        ),
+        (
+            "an oversize icon",
+            hplugin_with_icon(
+                &author,
+                ("icon-6", &named("icon-6", "logo.png")),
+                Some(&oversize),
+                &[("icon.png", &oversize)],
+            ),
+            archive,
+        ),
+        (
+            "an icon under another name",
+            hplugin_with_icon(
+                &author,
+                ("icon-7", &named("icon-7", "logo.png")),
+                Some(&logo),
+                &[("logo.png", &logo)],
+            ),
+            archive,
+        ),
+        (
+            "a key with no icon",
+            hplugin_with_icon(&author, ("icon-8", &named("icon-8", "logo.png")), None, &[]),
+            icon,
+        ),
+        (
+            "an icon with no key",
+            hplugin_with_icon(
+                &author,
+                ("icon-9", &plain("icon-9")),
+                Some(&logo),
+                &[("icon.png", &logo)],
+            ),
+            icon,
+        ),
+        (
+            "a key whose extension disagrees",
+            hplugin_with_icon(
+                &author,
+                ("icon-10", &named("icon-10", "logo.webp")),
+                Some(&logo),
+                &[("icon.png", &logo)],
+            ),
+            icon,
+        ),
+    ];
+    for (n, (_, bytes, _)) in refusals.iter().enumerate() {
+        list(&mut repo, &format!("icon-{}", n + 1), bytes.clone());
+    }
+    repo.publish(1, now() + 3600);
+
+    let registry = plugins(home.path());
+    registry
+        .add_repository("acme", &repo.url(), &repo.key())
+        .await
+        .unwrap();
+    for (n, (case, _, check)) in refusals.iter().enumerate() {
+        let error = registry
+            .inspect_release("acme", &format!("icon-{}", n + 1), None)
+            .await
+            .expect_err(case);
+        assert!(check(&error), "{case}: {error:?}");
+    }
+
+    let inspection = registry
+        .inspect_release("acme", "icon-ok", None)
+        .await
+        .unwrap();
+    registry
+        .install_release(
+            "acme",
+            "icon-ok",
+            None,
+            &inspection.approval_digest,
+            Default::default(),
+        )
+        .await
+        .unwrap();
+    let installed = home.path().join("plugins/icon-ok");
+    assert_eq!(std::fs::read(installed.join("icon.png")).unwrap(), logo);
+    assert!(
+        !installed.join("art").exists(),
+        "the manifest's path is never used"
+    );
+
+    repo.release(
+        "icon-ok",
+        &author,
+        "1.1.0",
+        &manifest("icon-ok", "1.1.0", &["a.example"]),
+        "net",
+    );
+    repo.publish(2, now() + 3600);
+    registry.check_updates().await;
+    let update = registry.inspect_update("icon-ok").await.unwrap();
+    registry
+        .update("icon-ok", &update.inspection.approval_digest, None)
+        .await
+        .unwrap();
+    assert!(
+        !installed.join("icon.png").exists(),
+        "an update without an icon drops it"
+    );
 }
 
 #[tokio::test]

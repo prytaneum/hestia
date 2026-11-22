@@ -2,15 +2,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kernel::{
-    denials, Builtin, Descriptor, GrantError, GuestError, Limits, ManifestError, PackageError,
-    PluginError, Plugins, Sandbox, SandboxError, Shape, ShapeError,
+    denials, Builtin, Descriptor, GrantError, GuestError, IconError, Limits, ManifestError,
+    PackageError, PluginError, Plugins, Sandbox, SandboxError, Shape, ShapeError,
 };
 use proto::plugin::{PluginKind, PluginState, ScopeKind, Tier};
 use sha2::{Digest, Sha256};
 
 #[allow(dead_code)]
 mod fixture;
-use fixture::{guest, scratch, service_guest, wasm, Files};
+use fixture::{guest, png, scratch, service_guest, wasm, Files};
 
 fn sandbox(home: &Path) -> Arc<Sandbox> {
     let sandbox = Sandbox::new(
@@ -287,6 +287,94 @@ impl Builtin for Core {
     }
 
     fn disable(&self) {}
+}
+
+#[tokio::test]
+async fn a_developer_directory_reads_only_the_icon_its_key_names_and_stores_it_under_a_fixed_name()
+{
+    let home = tempfile::tempdir().unwrap();
+    let pkg = home.path().join("pkg");
+    let build = || plugins(home.path(), Vec::new());
+    let plugins = build();
+    package(&pkg, "grant-icon", guest("hello"), "");
+    std::fs::create_dir_all(pkg.join("art")).unwrap();
+    let logo = png(64, 64);
+    std::fs::write(pkg.join("art/logo.png"), &logo).unwrap();
+
+    type Check = fn(&PackageError) -> bool;
+    let key: Check = |e| matches!(e, PackageError::Manifest(ManifestError::Icon(_)));
+    let long = format!("{}.png", "a/".repeat(128));
+    let keys: [(&str, &str, Check); 9] = [
+        ("is a Windows device", "art/COM1.png", key),
+        ("climbs out", "../logo.png", key),
+        ("is absolute", "/art/logo.png", key),
+        ("has a drive", "C:/art/logo.png", key),
+        ("uses a backslash", "art\\logo.png", key),
+        ("has an empty name", "art//logo.png", key),
+        ("is not an image name", "art/logo.gif", key),
+        ("is too long", &long, key),
+        ("names a missing file", "art/none.png", |e| {
+            matches!(e, PackageError::Icon(IconError::Unreadable { .. }))
+        }),
+    ];
+    for (case, name, expected) in keys {
+        manifest(&pkg, "grant-icon", &format!("icon = '{name}'\n"));
+        let reason = refusal(plugins.inspect(&pkg).await);
+        assert!(expected(&reason), "a key that {case}: {reason}");
+    }
+
+    std::fs::write(pkg.join("art/logo.webp"), &logo).unwrap();
+    manifest(&pkg, "grant-icon", "icon = \"art/logo.webp\"\n");
+    assert!(matches!(
+        refusal(plugins.inspect(&pkg).await),
+        PackageError::Icon(IconError::Format(_))
+    ));
+
+    #[cfg(unix)]
+    {
+        let outside = home.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("logo.png"), &logo).unwrap();
+        std::os::unix::fs::symlink(pkg.join("art/logo.png"), pkg.join("art/link.png")).unwrap();
+        std::os::unix::fs::symlink(&outside, pkg.join("linked")).unwrap();
+        for key in ["art/link.png", "linked/logo.png"] {
+            manifest(&pkg, "grant-icon", &format!("icon = \"{key}\"\n"));
+            assert!(
+                matches!(
+                    refusal(plugins.inspect(&pkg).await),
+                    PackageError::Icon(IconError::NotAFile(_))
+                ),
+                "{key}"
+            );
+        }
+    }
+
+    manifest(&pkg, "grant-icon", "icon = \"art/logo.png\"\n");
+    let approved = plugins.inspect(&pkg).await.unwrap().approval_digest;
+    plugins
+        .install(&pkg, &approved, Default::default())
+        .await
+        .unwrap();
+    let stored = home.path().join("plugins/grant-icon");
+    assert_eq!(std::fs::read(stored.join("icon.png")).unwrap(), logo);
+    assert!(!stored.join("art").exists());
+
+    let restarted = build();
+    restarted.restore().await;
+    assert_eq!(
+        state(&restarted, "grant-icon"),
+        Some(PluginState::Enabled),
+        "the installed icon is read under its fixed name"
+    );
+
+    std::fs::write(stored.join("icon.webp"), &logo).unwrap();
+    let both = build();
+    both.restore().await;
+    assert_eq!(
+        state(&both, "grant-icon"),
+        Some(PluginState::Failed),
+        "two stored icons fail the load"
+    );
 }
 
 #[tokio::test]

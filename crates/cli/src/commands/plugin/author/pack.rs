@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
-use kernel::{Hplugin, Table};
+use kernel::{Hplugin, Icon, Table};
 use minisign::SecretKey;
 
 use super::check::report;
@@ -64,10 +64,16 @@ pub fn package(table: &Table, source: &Source, author: &SecretKey) -> Result<Pac
     };
     let signature = key::sign(
         author,
-        &kernel::statement(&manifest.id, &manifest.version, &bytes, &source.wasm),
+        &kernel::statement(
+            &manifest.id,
+            &manifest.version,
+            &bytes,
+            &source.wasm,
+            source.icon.as_ref().map(Icon::bytes),
+        ),
         "hestia-hplugin",
     )?;
-    let archive = Hplugin::pack(&bytes, &source.wasm, &signature)?;
+    let archive = Hplugin::pack(&bytes, &source.wasm, source.icon.as_ref(), &signature)?;
     Hplugin::read(&archive)?
         .verify(&key::signer(author)?, &manifest.id, &manifest.version)
         .context("the package does not verify under the key it was signed with")?;

@@ -1,6 +1,7 @@
 use proto::error::{ErrorInfo, IoOp};
 
 use crate::grant::GrantError;
+use crate::icon::IconError;
 use crate::manifest::ManifestError;
 use crate::runtime::SandboxError;
 use crate::shape::ShapeError;
@@ -110,6 +111,8 @@ pub enum PackageError {
     Unprovided(String),
     #[error(transparent)]
     Load(#[from] SandboxError),
+    #[error(transparent)]
+    Icon(#[from] IconError),
 }
 
 impl PluginError {

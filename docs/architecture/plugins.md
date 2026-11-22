@@ -127,14 +127,23 @@ repository or a longer life; an index below the highest sequence seen is a repla
 that expires more than 30 days out is refused. Index and package fetches go through `vetting` on the repository's host
 and the hosts its signed index names.
 
-A release is a `.hplugin`: a zip of exactly `plugin.toml`, `plugin.wasm` and `plugin.minisig`. The author signs, with
-their own key, `hestia-hplugin-v1\n<id>\n<version>\n<sha256 plugin.toml>\n<sha256 plugin.wasm>\n` (the manifest's id and
-version), never the archive bytes. It is accepted only when the index verified under the repository key, the file
+A release is a `.hplugin`: a zip of `plugin.toml`, `plugin.wasm` and `plugin.minisig`, and optionally an `icon.png` or
+`icon.webp`. The author signs, with their own key,
+`hestia-hplugin-v1\n<id>\n<version>\n<sha256 plugin.toml>\n<sha256 plugin.wasm>\n<sha256 icon, or ->\n` (the manifest's
+id and version), never the archive bytes. It is accepted only when the index verified under the repository key, the file
 matches the index's digest and size, and the signature verifies under the author key the index lists for that id. An
-entry beyond the three, a directory, a path with `/`, `\` or `..`, a symlink or a duplicate is refused, and each entry
-is read under the caps of a loose package, counted as it decompresses. Keys are compared by their ed25519 bytes, never
-by minisign's key id. `trust::OFFICIAL_KEYS` (none yet) are Hestia's: a repository cannot pin one, and only a package
-signed by one is shown as official, so no index can make another key official.
+entry beyond those, a second icon, a directory, a path with `/`, `\` or `..`, a symlink or a duplicate is refused, and
+each entry is read under the caps of a loose package, counted as it decompresses. The icon is at most 256 KiB and
+checked by its header only (`common::raster`: a PNG or non-animated WebP, square, 32 to 512 pixels a side); it must be
+the format its entry name says (APNG and animated WebP are refused), and the manifest names an `icon` exactly when the
+package carries one, with a matching extension. A package is installed with the icon under `plugins/<id>/icon.png` or
+`icon.webp`, never at the manifest's path, and an update replaces or drops it. The icon grants nothing, so the approval
+digest does not cover it; the author's signature does. A developer directory reads the file the key names through the
+same no-link read as the manifest, and a link on any folder of its path is refused too. Start-up reads an installed icon
+as it reads the manifest and the component: one deleted, corrupted or accompanied by the other format fails the plugin's
+load. Keys are compared by their ed25519 bytes, never by minisign's key id. `trust::OFFICIAL_KEYS` (none yet) are
+Hestia's: a repository cannot pin one, and only a package signed by one is shown as official, so no index can make
+another key official.
 
 The approval record (`approval.json`) keeps the approved grant, the choice made within it (the optional permissions
 granted and the entries scope), the source (dev, or the repository with its key and the author's key) and any

@@ -44,7 +44,18 @@ fn source(dir: &Path, version: &str, imports: &[&str]) -> Source {
         dir: dir.to_owned(),
         manifest: manifest(version),
         wasm: component(imports, &[LIFECYCLE]),
+        icon: None,
     }
+}
+
+fn png(width: u32, height: u32) -> Vec<u8> {
+    [
+        &b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"[..],
+        &width.to_be_bytes(),
+        &height.to_be_bytes(),
+        &[8, 6, 0, 0, 0],
+    ]
+    .concat()
 }
 
 fn keys() -> minisign::KeyPair {
@@ -113,6 +124,54 @@ fn a_package_is_signed_for_the_kernel_and_refuses_unstable_imports() {
     let strict = review(&preview, &unstable, false, false);
     assert!(strict.errors[0].contains("unstable"), "{:?}", strict.errors);
     package(&preview, &unstable, &secret).expect_err("packing refuses it");
+}
+
+#[test]
+fn pack_signs_the_icon_the_manifest_names_and_check_refuses_one_that_does_not_fit() {
+    let home = tempfile::tempdir().expect("a directory");
+    let dir = home.path();
+    std::fs::create_dir_all(dir.join("art")).expect("a directory");
+    std::fs::write(dir.join("built.wasm"), component(&[], &[LIFECYCLE])).expect("write");
+    let write_manifest = |key: &str| {
+        let text = format!("id = \"plug\"\nname = \"Plug\"\nversion = \"1.0.0\"\nicon = '{key}'\n");
+        std::fs::write(dir.join("plugin.toml"), text).expect("write");
+    };
+    let load = || {
+        super::project::Where {
+            dir: dir.to_owned(),
+            wasm: Some(dir.join("built.wasm")),
+        }
+        .load()
+    };
+
+    let logo = png(64, 64);
+    std::fs::write(dir.join("art/logo.png"), &logo).expect("write");
+    write_manifest("art/logo.png");
+    let project = load().expect("a project with an icon");
+    review(&kernel::table(), &project, false, true);
+    let author = keys();
+    let secret = super::key::load(&key_file(dir, "author.key", &author)).expect("key");
+    let packed = package(&kernel::table(), &project, &secret).expect("a package");
+    let archive = Hplugin::read(&packed.archive).expect("four entries");
+    let signer = kernel::Signer::parse(&author.pk.to_base64()).expect("a key");
+    archive.verify(&signer, "plug", "1.0.0").expect("signed");
+    assert_eq!(archive.icon.expect("the icon").bytes(), logo);
+
+    std::fs::write(dir.join("art/logo.webp"), &logo).expect("write");
+    std::fs::write(dir.join("art/wide.png"), png(64, 32)).expect("write");
+    std::fs::write(dir.join("art/big.png"), vec![0; (256 << 10) + 1]).expect("write");
+    std::fs::write(dir.join("art/note.png"), b"not an image").expect("write");
+    for (key, expected) in [
+        ("art/none.png", "cannot read the icon"),
+        ("art/logo.webp", "not that kind of image"),
+        ("art/wide.png", "must be square"),
+        ("art/big.png", "larger than"),
+        ("art/note.png", "neither a PNG nor a WebP"),
+    ] {
+        write_manifest(key);
+        let error = format!("{:#}", load().err().expect(key));
+        assert!(error.contains(expected), "{key}: {error}");
+    }
 }
 
 struct Hub {

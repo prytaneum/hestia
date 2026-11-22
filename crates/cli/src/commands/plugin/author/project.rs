@@ -4,6 +4,7 @@ use std::process::{Command, Stdio};
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
+use kernel::{Icon, Manifest};
 
 pub const MANIFEST: &str = "plugin.toml";
 pub const COMPONENT: &str = "plugin.wasm";
@@ -24,6 +25,7 @@ pub struct Source {
     pub dir: PathBuf,
     pub manifest: Vec<u8>,
     pub wasm: Vec<u8>,
+    pub icon: Option<Icon>,
 }
 
 impl Where {
@@ -31,6 +33,13 @@ impl Where {
         let dir = std::fs::canonicalize(&self.dir)
             .with_context(|| format!("cannot read {}", self.dir.display()))?;
         let manifest = read(&dir.join(MANIFEST))?;
+        let icon = match std::str::from_utf8(&manifest)
+            .ok()
+            .and_then(|text| Manifest::parse(text).ok())
+        {
+            Some(parsed) => Icon::project(&dir, &parsed)?,
+            None => None,
+        };
         let wasm = match &self.wasm {
             Some(file) => read(file)?,
             None => read(&build(&dir, Profile::Release)?)?,
@@ -39,6 +48,7 @@ impl Where {
             dir,
             manifest,
             wasm,
+            icon,
         })
     }
 }

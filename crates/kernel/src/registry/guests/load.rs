@@ -55,7 +55,7 @@ impl Plugins {
         live: Option<Entries>,
     ) -> Result<Guest, PluginError> {
         let sandbox = self.sandbox()?.clone();
-        let package = read(&self.store.dir(id)).await?;
+        let package = read(&self.store.dir(id), Package::installed).await?;
         if package.manifest.id != id {
             return Err(PackageError::Renamed(package.manifest.id).into());
         }

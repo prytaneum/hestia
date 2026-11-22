@@ -49,10 +49,20 @@ other-plugin = "^1.2"
 | `name`    | 1-64 characters, no control or direction characters                                             |
 | `version` | 1-32 letters, digits or `.+-`; the update check compares it                                     |
 | `api`     | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
+| `icon`    | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),
 so `hestia <id> <command>` is never ambiguous. If `api` is set it must be the version the component imports; without it
 only the imports are checked.
+
+## The icon
+
+`icon` is a path inside the project: plain names joined by `/`, at most 255 bytes, ending `.png` or `.webp`, with no
+`..`, no root, no drive and no `\`. The file is read as a regular file (a link anywhere on the path is refused) and
+checked by its header, never decoded: a PNG or a WebP (not animated), square, 32 to 512 pixels a side, at most 256 KiB.
+Its extension must match what the file is. `pack` stores it in the package as `icon.png` or `icon.webp` whatever the
+manifest calls it, and the author's signature covers it. It grants nothing, so it is not part of what the user
+approves.
 
 ## Permission scopes
 

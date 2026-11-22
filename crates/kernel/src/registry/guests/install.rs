@@ -16,7 +16,8 @@ use crate::trust::Signer;
 impl Plugins {
     /// Compiles and runs nothing of the package.
     pub async fn inspect(&self, dir: &Path) -> Result<Inspection, PluginError> {
-        Ok(self.plan(&read(dir).await?, &Source::Dev).await?.inspection)
+        let package = read(dir, Package::read).await?;
+        Ok(self.plan(&package, &Source::Dev).await?.inspection)
     }
 
     /// Only developer mode installs from a directory, which no signature vouches for. A plugin
@@ -31,7 +32,7 @@ impl Plugins {
         if !self.developer() {
             return Err(PluginError::DeveloperMode);
         }
-        let package = read(dir).await?;
+        let package = read(dir, Package::read).await?;
         if self.is_dev(&package.manifest.id) {
             return self.reload(package, approved).await;
         }

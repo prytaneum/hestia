@@ -18,9 +18,10 @@ hestia plugin pack [dir] --key <author.key> [--out <file>] [--wasm <file>]
 
 Builds the component, runs the same checks as [`check`](grant.md) (it fails on a lockfile mismatch or an `@unstable`
 import), writes `api = "<version>"` into `plugin.toml` when it has none (the version the component imports) and writes
-`<id>-<version>.hplugin`. The package is a zip of exactly `plugin.toml`, `plugin.wasm` and `plugin.minisig`. The
-signature covers `hestia-hplugin-v1`, the id, the version and the SHA-256 of the manifest and the component, never the
-archive bytes.
+`<id>-<version>.hplugin`. The package is a zip of exactly `plugin.toml`, `plugin.wasm` and `plugin.minisig`, and an
+`icon.png` or `icon.webp` when the manifest names an [icon](manifest.md#the-icon). The signature covers
+`hestia-hplugin-v1`, the id, the version and the SHA-256 of the manifest, the component and the icon (`-` when there is
+none), never the archive bytes.
 
 ## `hestia plugin publish`
 
