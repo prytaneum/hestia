@@ -1,7 +1,6 @@
 //! Java servers: a jar on a Java runtime, a console over RCON, a status from the
 //! Server List Ping, saves paused with `save-off`.
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -19,7 +18,7 @@ use crate::engine::Engine;
 use crate::hold::Truncation;
 use crate::minecraft::{ping, world, Side};
 use crate::properties;
-use crate::servers::{allocate_port, unavailable, RconConfig, ServerRecord, Transport};
+use crate::servers::{Ports, RconConfig, ServerRecord, Transport};
 
 pub(super) const GAME_PORT_BASE: u16 = 25565;
 const RCON_PORT_BASE: u16 = 25575;
@@ -134,19 +133,15 @@ pub(super) fn provision(data_dir: &Path) -> Result<()> {
 
 /// The rcon port is internal and reallocates freely; a first start gains its
 /// rcon here.
-pub(super) fn configure_start(
-    record: &mut ServerRecord,
-    file: &Path,
-    claimed: HashSet<u16>,
-) -> Result<()> {
+pub(super) fn configure_start(record: &mut ServerRecord, file: &Path, ports: Ports) -> Result<()> {
     let game_port = record.game_port;
-    if unavailable(&claimed, game_port, Transport::Tcp) {
+    if ports.unavailable(game_port, Transport::Tcp) {
         bail!(ErrorInfo::PortUnavailable { port: game_port });
     }
     let rcon = match record.rcon.take() {
-        Some(cfg) if !unavailable(&claimed, cfg.port, Transport::Tcp) => cfg,
+        Some(cfg) if !ports.unavailable(cfg.port, Transport::Tcp) => cfg,
         prior => RconConfig {
-            port: allocate_port(RCON_PORT_BASE, &claimed, Transport::Tcp)?,
+            port: ports.allocate(RCON_PORT_BASE, Transport::Tcp)?,
             password: prior.map(|c| c.password).unwrap_or_else(generate_password),
         },
     };

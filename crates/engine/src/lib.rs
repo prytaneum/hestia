@@ -81,7 +81,7 @@ pub use process::{
     ExitObserver, ProcessEvents, ProcessSupervisor, StartError, StartObserver, StdinError,
 };
 pub use roster::RegisterError;
-pub use servers::{RconConfig, ServerPhase, ServerRecord, Servers};
+pub use servers::{PortProbe, RconConfig, ServerPhase, ServerRecord, Servers, Transport};
 pub use skins::Skins;
 pub use sync::Sync;
 pub use tasks::Schedule;

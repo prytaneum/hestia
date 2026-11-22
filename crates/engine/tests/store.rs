@@ -71,7 +71,7 @@ fn native_profile() -> ServerProfile {
 #[test]
 fn bedrock_servers_claim_two_distinct_udp_ports_each() {
     let dir = temp_dir("bedrock-ports");
-    let servers = Servers::new(dir.path().join("servers"));
+    let servers = Servers::with_probe(dir.path().join("servers"), |_, _| true);
     let mut seen = std::collections::HashSet::new();
     for name in ["one", "two"] {
         let record = servers

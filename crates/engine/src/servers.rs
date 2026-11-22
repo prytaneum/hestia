@@ -124,12 +124,19 @@ impl Entry for ServerRecord {
 
 pub struct Servers {
     store: Store<ServerRecord>,
+    probe: PortProbe,
 }
 
 impl Servers {
     pub fn new(dir: PathBuf) -> Self {
+        Servers::with_probe(dir, can_bind)
+    }
+
+    /// A store that asks `probe`, not the host, whether a port can be bound.
+    pub fn with_probe(dir: PathBuf, probe: PortProbe) -> Self {
         Servers {
             store: Store::new(dir),
+            probe,
         }
     }
 
@@ -209,21 +216,22 @@ impl Servers {
     }
 
     fn claim_game_port(&self, requested: Option<u16>, edition: Edition) -> Result<u16> {
-        let claimed = self.claimed_ports(None);
+        let ports = self.claimed_ports(None);
         let (base, transport) = edition::game_port_base(edition);
         match requested {
-            Some(port) if unavailable(&claimed, port, transport) => {
+            Some(port) if ports.unavailable(port, transport) => {
                 bail!(proto::error::ErrorInfo::PortUnavailable { port })
             }
             Some(port) => Ok(port),
-            None => allocate_port(base, &claimed, transport),
+            None => ports.allocate(base, transport),
         }
     }
 
     /// Every port any server's record claims (game, IPv6 and rcon), except
     /// `exclude`'s own.
-    fn claimed_ports(&self, exclude: Option<&str>) -> HashSet<u16> {
-        self.list()
+    fn claimed_ports(&self, exclude: Option<&str>) -> Ports {
+        let claimed = self
+            .list()
             .iter()
             .filter(|r| Some(r.id.as_str()) != exclude)
             .flat_map(|r| {
@@ -234,16 +242,20 @@ impl Servers {
                 ]
             })
             .flatten()
-            .collect()
+            .collect();
+        Ports {
+            claimed,
+            probe: self.probe,
+        }
     }
 
     /// Reconcile `server.properties` with the record's claimed ports before a
     /// spawn.
     pub fn ensure_start_config(&self, id: &str) -> Result<ServerRecord> {
         self.store.mutate(id, |record| {
-            let claimed = self.claimed_ports(Some(&record.id));
+            let ports = self.claimed_ports(Some(&record.id));
             let file = self.data_dir(record).join(properties::PROPERTIES);
-            edition::configure_start(record, &file, claimed)?;
+            edition::configure_start(record, &file, ports)?;
             Ok(record.clone())
         })
     }
@@ -635,12 +647,15 @@ impl Servers {
 }
 
 /// What must be free on a port: TCP, UDP, or both.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Transport {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Transport {
     Tcp,
     Udp,
     TcpAndUdp,
 }
+
+/// Whether the host would let `port` be bound for `transport` right now.
+pub type PortProbe = fn(u16, Transport) -> bool;
 
 // Listeners bind all interfaces, so probe the same way.
 fn can_bind(port: u16, transport: Transport) -> bool {
@@ -651,18 +666,25 @@ fn can_bind(port: u16, transport: Transport) -> bool {
     }
 }
 
-pub(crate) fn unavailable(claimed: &HashSet<u16>, port: u16, transport: Transport) -> bool {
-    claimed.contains(&port) || !can_bind(port, transport)
+pub(crate) struct Ports {
+    claimed: HashSet<u16>,
+    probe: PortProbe,
 }
 
-pub(crate) fn allocate_port(
-    base: u16,
-    claimed: &HashSet<u16>,
-    transport: Transport,
-) -> Result<u16> {
-    (base..base.saturating_add(PORT_SPAN))
-        .find(|port| !unavailable(claimed, *port, transport))
-        .with_context(|| format!("no free port in {base}..{}", base.saturating_add(PORT_SPAN)))
+impl Ports {
+    pub(crate) fn unavailable(&self, port: u16, transport: Transport) -> bool {
+        self.claimed.contains(&port) || !(self.probe)(port, transport)
+    }
+
+    pub(crate) fn allocate(&self, base: u16, transport: Transport) -> Result<u16> {
+        (base..base.saturating_add(PORT_SPAN))
+            .find(|port| !self.unavailable(*port, transport))
+            .with_context(|| format!("no free port in {base}..{}", base.saturating_add(PORT_SPAN)))
+    }
+
+    pub(crate) fn claim(&mut self, port: u16) {
+        self.claimed.insert(port);
+    }
 }
 
 #[cfg(test)]
@@ -673,8 +695,12 @@ mod transport_tests {
     fn a_bedrock_game_port_needs_tcp_and_udp_free() {
         let tcp = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
         let port = tcp.local_addr().unwrap().port();
-        assert!(unavailable(&HashSet::new(), port, Transport::TcpAndUdp));
-        let claimed = HashSet::from([port.wrapping_add(1)]);
-        assert!(unavailable(&claimed, port.wrapping_add(1), Transport::Udp));
+        let mut ports = Ports {
+            claimed: HashSet::new(),
+            probe: can_bind,
+        };
+        assert!(ports.unavailable(port, Transport::TcpAndUdp));
+        ports.claim(port.wrapping_add(1));
+        assert!(ports.unavailable(port.wrapping_add(1), Transport::Udp));
     }
 }

@@ -3,7 +3,6 @@
 //! protocol. The game speaks NetherNet only — BDS 1.26 refuses RakNet clients —
 //! so `transport` is pinned at every start and the ports follow from it.
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
@@ -22,7 +21,7 @@ use crate::engine::Engine;
 use crate::hold::{self, HoldError, Truncation};
 use crate::minecraft::bedrock::world;
 use crate::properties;
-use crate::servers::{allocate_port, unavailable, ServerRecord, Transport};
+use crate::servers::{Ports, ServerRecord, Transport};
 
 pub(super) const GAME_PORT_BASE: u16 = 19132;
 const SECOND_PORT_BASE: u16 = 19133;
@@ -128,17 +127,16 @@ pub(super) fn ports(record: &ServerRecord) -> Vec<ServerPort> {
 pub(super) fn configure_start(
     record: &mut ServerRecord,
     file: &Path,
-    claimed: HashSet<u16>,
+    mut ports: Ports,
 ) -> Result<()> {
     let game = record.game_port;
-    if unavailable(&claimed, game, Transport::TcpAndUdp) {
+    if ports.unavailable(game, Transport::TcpAndUdp) {
         bail!(ErrorInfo::PortUnavailable { port: game });
     }
-    let mut taken = claimed;
-    taken.insert(game);
+    ports.claim(game);
     let second = match record.second_port {
-        Some(port) if !unavailable(&taken, port, Transport::Udp) => port,
-        _ => allocate_port(SECOND_PORT_BASE, &taken, Transport::Udp)?,
+        Some(port) if !ports.unavailable(port, Transport::Udp) => port,
+        _ => ports.allocate(SECOND_PORT_BASE, Transport::Udp)?,
     };
     properties::merge_properties(file, &start_entries(game, second))?;
     record.second_port = Some(second);

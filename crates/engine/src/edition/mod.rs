@@ -7,7 +7,6 @@
 mod bedrock;
 mod java;
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -28,7 +27,7 @@ use crate::jvm::JavaSettings;
 use crate::keys::{self, invalid, rule};
 use crate::minecraft::{Loads, Side};
 use crate::process::ProcessSupervisor;
-use crate::servers::{ServerRecord, Transport};
+use crate::servers::{Ports, ServerRecord, Transport};
 
 const INT_MAX: i64 = i32::MAX as i64;
 
@@ -152,14 +151,10 @@ pub(crate) fn provision(edition: Edition, data_dir: &Path) -> Result<()> {
 
 /// Reconcile `server.properties` and the record with the claimed ports before a
 /// spawn. The game port never moves — an outside squatter is an error.
-pub(crate) fn configure_start(
-    record: &mut ServerRecord,
-    file: &Path,
-    claimed: HashSet<u16>,
-) -> Result<()> {
+pub(crate) fn configure_start(record: &mut ServerRecord, file: &Path, ports: Ports) -> Result<()> {
     match record.edition {
-        Edition::Java => java::configure_start(record, file, claimed),
-        Edition::Bedrock => bedrock::configure_start(record, file, claimed),
+        Edition::Java => java::configure_start(record, file, ports),
+        Edition::Bedrock => bedrock::configure_start(record, file, ports),
     }
 }
 
