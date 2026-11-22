@@ -135,6 +135,7 @@ The socket lives elsewhere: the runtime directory is ephemeral and per session, 
 | `time`     | local-time stamps for logs and reports; backup archives are named in UTC                                    |
 | `appimage` | `image()`, `host_env()`, `sidecar_env()`: the AppImage launcher's environment, undone where it matters      |
 | `atomic`   | write-through-a-temp-and-rename                                                                             |
+| `raster`   | `icon()`: a PNG or WebP's format from its header alone (square, 32 to 512 px, 256 KiB), never decoded      |
 | `schema`   | `Document`, `load`/`save` with the `schemaVersion` stamp, quarantine of unreadable files and its notices    |
 
 `install_scope` names the anchor of a portable or debug build. `ipc` scopes the daemon endpoint with it. A build using

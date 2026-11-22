@@ -9,6 +9,7 @@ pub mod fsys;
 pub mod logging;
 pub mod paths;
 pub mod process;
+pub mod raster;
 pub mod schema;
 mod time;
 

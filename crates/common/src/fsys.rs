@@ -1,6 +1,6 @@
 use std::fs::{DirBuilder, File};
-use std::io;
-use std::path::Path;
+use std::io::{self, Read};
+use std::path::{Component, Path};
 use std::time::Duration;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -39,6 +39,47 @@ pub fn open_regular(path: &Path) -> io::Result<Option<File>> {
     };
     let metadata = file.metadata()?;
     Ok((metadata.is_file() && !platform::is_reparse_point(&metadata)).then_some(file))
+}
+
+/// The file `relative` names under `root`, refused when `root` is not where it lies: a link or
+/// reparse point on any folder of the path, or a part that is not a plain name.
+fn open_regular_beneath(root: &Path, relative: &Path) -> io::Result<Option<File>> {
+    if !relative
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)))
+    {
+        return Ok(None);
+    }
+    let mut folder = root.to_path_buf();
+    for part in relative.parent().into_iter().flat_map(Path::components) {
+        folder.push(part);
+        let metadata = folder.symlink_metadata()?;
+        if !metadata.is_dir() || platform::is_reparse_point(&metadata) {
+            return Ok(None);
+        }
+    }
+    open_regular(&root.join(relative))
+}
+
+/// At most `max + 1` bytes of a regular file, so a longer one shows; `None` as for
+/// [`open_regular`].
+pub fn read_regular(path: &Path, max: u64) -> io::Result<Option<Vec<u8>>> {
+    open_regular(path)?
+        .map(|file| read_limited(file, max))
+        .transpose()
+}
+
+/// [`read_regular`] of `relative` under `root`, which no link may leave.
+pub fn read_regular_beneath(root: &Path, relative: &Path, max: u64) -> io::Result<Option<Vec<u8>>> {
+    open_regular_beneath(root, relative)?
+        .map(|file| read_limited(file, max))
+        .transpose()
+}
+
+fn read_limited(file: File, max: u64) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    file.take(max + 1).read_to_end(&mut bytes)?;
+    Ok(bytes)
 }
 
 /// Windows refuses an operation while an antivirus scanner or an indexer holds
