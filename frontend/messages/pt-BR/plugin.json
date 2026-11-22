@@ -19,6 +19,50 @@
       "open": "Abrir",
       "title": "{plugin} oferece um link"
     },
+    "manager": {
+      "cascade": {
+        "confirm": "Desativar todos",
+        "description": "{dependents} precisam de {name}, então serão desativados junto.",
+        "title": "Desativar {name} e o que depende dele?"
+      },
+      "detail": {
+        "id": "Id",
+        "none": "Nenhum",
+        "provides": "Fornece",
+        "requires": "Requer"
+      },
+      "kind": {
+        "builtin": "Integrado",
+        "wasm": "WASM"
+      },
+      "missing": "Este plugin não está instalado.",
+      "pending": "Aguardando o daemon",
+      "remove": {
+        "action": "Remover",
+        "description": "O plugin é excluído deste computador. Instale-o novamente para usá-lo depois.",
+        "title": "Remover {name}?"
+      },
+      "source": {
+        "dev": "Pasta de desenvolvedor",
+        "repository": "Repositório"
+      },
+      "state": {
+        "disabled": "Desativado",
+        "enabled": "Ativado",
+        "failed": "Falhou",
+        "missing_dependency": "Dependência ausente"
+      },
+      "subtitle": "Ative ou desative plugins e remova os que você instalou.",
+      "switch": {
+        "turn_off": "Desativar {name}",
+        "turn_on": "Ativar {name}"
+      },
+      "tabs": {
+        "installed": "Instalados",
+        "label": "Visões dos plugins"
+      },
+      "title": "Plugins"
+    },
     "question": {
       "accept": "Sim",
       "decline": "Não",

@@ -19,6 +19,50 @@
       "open": "Open",
       "title": "{plugin} offers a link"
     },
+    "manager": {
+      "cascade": {
+        "confirm": "Turn all off",
+        "description": "{dependents} need {name}, so they turn off with it.",
+        "title": "Turn off {name} and what needs it?"
+      },
+      "detail": {
+        "id": "Id",
+        "none": "None",
+        "provides": "Provides",
+        "requires": "Requires"
+      },
+      "kind": {
+        "builtin": "Built in",
+        "wasm": "WASM"
+      },
+      "missing": "This plugin is not installed.",
+      "pending": "Waiting for the daemon",
+      "remove": {
+        "action": "Remove",
+        "description": "The plugin is deleted from this computer. Install it again to use it later.",
+        "title": "Remove {name}?"
+      },
+      "source": {
+        "dev": "Developer directory",
+        "repository": "Repository"
+      },
+      "state": {
+        "disabled": "Off",
+        "enabled": "On",
+        "failed": "Failed",
+        "missing_dependency": "Missing dependency"
+      },
+      "subtitle": "Turn plugins on or off, and remove the ones you installed.",
+      "switch": {
+        "turn_off": "Turn off {name}",
+        "turn_on": "Turn on {name}"
+      },
+      "tabs": {
+        "installed": "Installed",
+        "label": "Plugin views"
+      },
+      "title": "Plugins"
+    },
     "question": {
       "accept": "Yes",
       "decline": "No",

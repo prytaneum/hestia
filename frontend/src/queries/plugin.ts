@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { isShown } from '@/features/plugins/owners';
 import type { PluginInfo } from '../api';
 import * as api from '../api/plugin';
+import { queryClient } from './client';
 import { mutation } from './core';
 import { keys } from './keys';
 
@@ -20,11 +21,32 @@ export function usePluginNamer(): (id: string) => string {
   return (id) => data?.find((plugin) => plugin.id === id)?.name || id;
 }
 
+// The answer replaces the row before the mutation settles, so a switch never shows the old state between the answer and the refetch.
+function seedPlugin(info: PluginInfo) {
+  queryClient.setQueryData<PluginInfo[]>(keys.plugins.list(), (list) =>
+    list?.map((plugin) => (plugin.id === info.id ? info : plugin)),
+  );
+}
+
 export const pluginMutations = {
   enable: (id: string) =>
     mutation<PluginInfo, void>({
       mutationKey: [...keys.plugins.all, id, 'enable'],
       mutationFn: () => api.enable(id),
+      onSuccess: seedPlugin,
+      invalidates: () => [keys.plugins.all],
+    }),
+  disable: (id: string) =>
+    mutation<PluginInfo, { cascade: boolean }>({
+      mutationKey: [...keys.plugins.all, id, 'disable'],
+      mutationFn: ({ cascade }) => api.disable(id, cascade),
+      onSuccess: seedPlugin,
+      invalidates: () => [keys.plugins.all],
+    }),
+  remove: (id: string) =>
+    mutation<void, void>({
+      mutationKey: [...keys.plugins.all, id, 'remove'],
+      mutationFn: () => api.remove(id),
       invalidates: () => [keys.plugins.all],
     }),
 };

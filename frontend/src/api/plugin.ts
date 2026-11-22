@@ -10,6 +10,14 @@ export function enable(id: string): Promise<PluginInfo> {
   return call('plugin.enable', { id });
 }
 
+export function disable(id: string, cascade: boolean): Promise<PluginInfo> {
+  return call('plugin.disable', { id, cascade });
+}
+
+export async function remove(id: string): Promise<void> {
+  await call('plugin.remove', { id });
+}
+
 export async function answer(
   request: string,
   plugin: string,

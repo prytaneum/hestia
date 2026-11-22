@@ -15,6 +15,8 @@ import { Route as AppBrowseIndexRouteImport } from './routes/_app/browse/index'
 import { Route as AppInstancesIndexRouteImport } from './routes/_app/instances/index'
 import { Route as AppInstancesIdRouteImport } from './routes/_app/instances/$id'
 import { Route as AppOfflineIndexRouteImport } from './routes/_app/offline/index'
+import { Route as AppPluginsIndexRouteImport } from './routes/_app/plugins/index'
+import { Route as AppPluginsIdRouteImport } from './routes/_app/plugins/$id'
 import { Route as AppScreenshotsIndexRouteImport } from './routes/_app/screenshots/index'
 import { Route as AppServersIndexRouteImport } from './routes/_app/servers/index'
 import { Route as AppServersIdRouteImport } from './routes/_app/servers/$id'
@@ -50,6 +52,16 @@ const AppInstancesIdRoute = AppInstancesIdRouteImport.update({
 const AppOfflineIndexRoute = AppOfflineIndexRouteImport.update({
   id: '/offline/',
   path: '/offline/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPluginsIndexRoute = AppPluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPluginsIdRoute = AppPluginsIdRouteImport.update({
+  id: '/plugins/$id',
+  path: '/plugins/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppScreenshotsIndexRoute = AppScreenshotsIndexRouteImport.update({
@@ -91,10 +103,12 @@ const AppBrowseKindIdRoute = AppBrowseKindIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
+  '/plugins/$id': typeof AppPluginsIdRoute
   '/servers/$id': typeof AppServersIdRoute
   '/browse/': typeof AppBrowseIndexRoute
   '/instances/': typeof AppInstancesIndexRoute
   '/offline/': typeof AppOfflineIndexRoute
+  '/plugins/': typeof AppPluginsIndexRoute
   '/screenshots/': typeof AppScreenshotsIndexRoute
   '/servers/': typeof AppServersIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
@@ -105,10 +119,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
+  '/plugins/$id': typeof AppPluginsIdRoute
   '/servers/$id': typeof AppServersIdRoute
   '/browse': typeof AppBrowseIndexRoute
   '/instances': typeof AppInstancesIndexRoute
   '/offline': typeof AppOfflineIndexRoute
+  '/plugins': typeof AppPluginsIndexRoute
   '/screenshots': typeof AppScreenshotsIndexRoute
   '/servers': typeof AppServersIndexRoute
   '/settings': typeof AppSettingsIndexRoute
@@ -121,10 +137,12 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/instances/$id': typeof AppInstancesIdRoute
+  '/_app/plugins/$id': typeof AppPluginsIdRoute
   '/_app/servers/$id': typeof AppServersIdRoute
   '/_app/browse/': typeof AppBrowseIndexRoute
   '/_app/instances/': typeof AppInstancesIndexRoute
   '/_app/offline/': typeof AppOfflineIndexRoute
+  '/_app/plugins/': typeof AppPluginsIndexRoute
   '/_app/screenshots/': typeof AppScreenshotsIndexRoute
   '/_app/servers/': typeof AppServersIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
@@ -137,10 +155,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/instances/$id'
+    | '/plugins/$id'
     | '/servers/$id'
     | '/browse/'
     | '/instances/'
     | '/offline/'
+    | '/plugins/'
     | '/screenshots/'
     | '/servers/'
     | '/settings/'
@@ -151,10 +171,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/instances/$id'
+    | '/plugins/$id'
     | '/servers/$id'
     | '/browse'
     | '/instances'
     | '/offline'
+    | '/plugins'
     | '/screenshots'
     | '/servers'
     | '/settings'
@@ -166,10 +188,12 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_app/'
     | '/_app/instances/$id'
+    | '/_app/plugins/$id'
     | '/_app/servers/$id'
     | '/_app/browse/'
     | '/_app/instances/'
     | '/_app/offline/'
+    | '/_app/plugins/'
     | '/_app/screenshots/'
     | '/_app/servers/'
     | '/_app/settings/'
@@ -224,6 +248,20 @@ declare module '@tanstack/react-router' {
       path: '/offline'
       fullPath: '/offline/'
       preLoaderRoute: typeof AppOfflineIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/plugins/': {
+      id: '/_app/plugins/'
+      path: '/plugins'
+      fullPath: '/plugins/'
+      preLoaderRoute: typeof AppPluginsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/plugins/$id': {
+      id: '/_app/plugins/$id'
+      path: '/plugins/$id'
+      fullPath: '/plugins/$id'
+      preLoaderRoute: typeof AppPluginsIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/screenshots/': {
@@ -281,10 +319,12 @@ declare module '@tanstack/react-router' {
 interface AppRouteRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppInstancesIdRoute: typeof AppInstancesIdRoute
+  AppPluginsIdRoute: typeof AppPluginsIdRoute
   AppServersIdRoute: typeof AppServersIdRoute
   AppBrowseIndexRoute: typeof AppBrowseIndexRoute
   AppInstancesIndexRoute: typeof AppInstancesIndexRoute
   AppOfflineIndexRoute: typeof AppOfflineIndexRoute
+  AppPluginsIndexRoute: typeof AppPluginsIndexRoute
   AppScreenshotsIndexRoute: typeof AppScreenshotsIndexRoute
   AppServersIndexRoute: typeof AppServersIndexRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
@@ -296,10 +336,12 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppInstancesIdRoute: AppInstancesIdRoute,
+  AppPluginsIdRoute: AppPluginsIdRoute,
   AppServersIdRoute: AppServersIdRoute,
   AppBrowseIndexRoute: AppBrowseIndexRoute,
   AppInstancesIndexRoute: AppInstancesIndexRoute,
   AppOfflineIndexRoute: AppOfflineIndexRoute,
+  AppPluginsIndexRoute: AppPluginsIndexRoute,
   AppScreenshotsIndexRoute: AppScreenshotsIndexRoute,
   AppServersIndexRoute: AppServersIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,

@@ -203,6 +203,12 @@ route whose plugin is off back to the library with a notice, and the library sho
 turn-on action in place of its entries, which are kept, only hidden. A `plugin_disabled` failure of a background read
 never toasts.
 
+The Plugins page (`/plugins`, one sidebar item that `owners.ts` never hides, so a disabled built-in can always be turned
+back on) lists every plugin, built-ins first, and `/plugins/$id` is its detail page. The on/off switch is pending, not
+optimistic: it stays at the daemon's state, disabled with a spinner, until the daemon answers, and a refusal shows
+inline beside it. A disable is sent with `cascade: false`; the `plugin_required` refusal names the dependents, which a
+confirm lists before it resends with `cascade: true`. Remove (WASM plugins only) confirms first.
+
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
 says which plugin to disable to stop it (`ErrorInfo::hint`).

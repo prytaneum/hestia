@@ -15,6 +15,7 @@ export function Page({
   subtitle,
   search,
   searchPlaceholder,
+  tabs,
   actions,
   skeleton,
   loading = false,
@@ -24,6 +25,8 @@ export function Page({
   ref?: Ref<HTMLDivElement>;
   title: ReactNode;
   subtitle?: ReactNode;
+  /** Route-backed views of the page, beside the title. */
+  tabs?: ReactNode;
   search?: boolean;
   searchPlaceholder?: string;
   actions?: ReactNode;
@@ -42,6 +45,7 @@ export function Page({
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
+        {tabs}
         <div className="ml-auto flex items-center gap-2">
           {search && (
             <span {...anchor('page-search')}>
