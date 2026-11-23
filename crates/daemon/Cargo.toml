@@ -13,9 +13,6 @@ path = "src/main.rs"
 [features]
 # Build the portable archive's binaries: data lives inside the install.
 portable = ["common/portable"]
-# Plugin repositories over plain-http loopback. Integration tests are a separate crate, so
-# cfg(test) cannot reach it; the self dev-dependency below turns it on for them only.
-loopback = ["kernel/loopback"]
 
 [dependencies]
 engine = { workspace = true }
@@ -41,7 +38,6 @@ libc = { workspace = true }
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Threading"] }
 
 [dev-dependencies]
-daemon = { path = ".", features = ["loopback"] }
 engine = { workspace = true, features = ["loopback"] }
 hex = { workspace = true }
 minisign = { workspace = true }

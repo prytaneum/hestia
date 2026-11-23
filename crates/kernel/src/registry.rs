@@ -227,10 +227,16 @@ impl Plugins {
         Ok(self)
     }
 
-    /// Reaches repositories over plain-http loopback; for tests only.
+    /// Reaches repositories over plain-http loopback. A no-op unless the `loopback` feature is
+    /// on, so a normal build never reaches plain http.
     #[cfg(feature = "loopback")]
     pub fn with_loopback(mut self) -> Self {
         self.policy_for = crate::trust::loopback;
+        self
+    }
+
+    #[cfg(not(feature = "loopback"))]
+    pub fn with_loopback(self) -> Self {
         self
     }
 

@@ -16,6 +16,8 @@ pub enum TrustError {
     Expired,
     #[error("the index is older than one already seen (sequence {got}, seen {seen})")]
     Replay { got: u64, seen: u64 },
+    #[error("the stored index is sequence {got}, not the {seen} last seen")]
+    Sequence { got: u64, seen: u64 },
     #[error("{0} does not match the digest the signed index lists")]
     Digest(String),
     #[error("the index lifetime is longer than {0} days")]
@@ -38,4 +40,6 @@ pub enum TrustError {
     Hosts(#[from] HostError),
     #[error("{0}")]
     Fetch(String),
+    #[error("the stored index cannot be read: {0}")]
+    Stored(String),
 }

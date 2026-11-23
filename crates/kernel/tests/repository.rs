@@ -1,20 +1,21 @@
-use std::collections::HashMap;
 use std::io::{Cursor, Write};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use kernel::{Limits, PackageError, PluginError, Plugins, Sandbox, TrustError};
 use proto::plugin::{Choice, PluginSource, PluginState};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
 use zip::write::SimpleFileOptions;
 
 #[allow(dead_code)]
 mod fixture;
 use fixture::{guest, png, scratch, wasm, Files};
+
+#[path = "fixture/repository.rs"]
+mod publisher;
+use publisher::{sign, Publisher};
 
 fn plugins(home: &Path) -> Plugins {
     let sandbox = Sandbox::new(
@@ -27,42 +28,6 @@ fn plugins(home: &Path) -> Plugins {
     Plugins::new(home, Vec::new(), Some(Arc::new(sandbox)))
         .unwrap()
         .with_loopback()
-}
-
-type Site = Arc<Mutex<HashMap<String, Vec<u8>>>>;
-
-async fn serve() -> (String, Site) {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
-    let site = Site::default();
-    let files = site.clone();
-    tokio::spawn(async move {
-        loop {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let files = files.clone();
-            tokio::spawn(async move {
-                let mut request = vec![0u8; 4096];
-                let read = stream.read(&mut request).await.unwrap_or(0);
-                let request = String::from_utf8_lossy(&request[..read]).into_owned();
-                let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
-                let body = files.lock().unwrap().get(&path).cloned();
-                let head = match &body {
-                    Some(body) => format!(
-                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                        body.len()
-                    ),
-                    None => {
-                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                            .to_owned()
-                    }
-                };
-                let _ = stream.write_all(head.as_bytes()).await;
-                let _ = stream.write_all(&body.unwrap_or_default()).await;
-                let _ = stream.shutdown().await;
-            });
-        }
-    });
-    (base, site)
 }
 
 fn now() -> u64 {
@@ -106,18 +71,6 @@ impl Author {
     fn sign(&self, statement: &str) -> String {
         sign(&self.0, statement.as_bytes(), "hestia-hplugin")
     }
-}
-
-fn sign(keys: &minisign::KeyPair, body: &[u8], comment: &str) -> String {
-    minisign::sign(
-        Some(&keys.pk),
-        &keys.sk,
-        Cursor::new(body),
-        Some(comment),
-        None,
-    )
-    .unwrap()
-    .to_string()
 }
 
 // Written out here, not shared with the kernel, so a change of the statement fails this test
@@ -171,38 +124,24 @@ fn hplugin_with_icon(
     })
 }
 
-struct Publisher {
-    name: String,
-    keys: minisign::KeyPair,
-    base: String,
-    site: Site,
-    plugins: Vec<Value>,
-    revoked: Vec<Value>,
+trait Release {
+    fn release(
+        &mut self,
+        id: &str,
+        author: &Author,
+        version: &str,
+        manifest: &str,
+        component: &str,
+    );
+    fn drop_release(&mut self, id: &str, version: &str);
 }
 
-impl Publisher {
-    async fn new(name: &str) -> Self {
-        let (base, site) = serve().await;
-        Publisher {
-            name: name.to_owned(),
-            keys: minisign::KeyPair::generate_unencrypted_keypair().unwrap(),
-            base,
-            site,
-            plugins: Vec::new(),
-            revoked: Vec::new(),
+impl Release for Publisher {
+    fn drop_release(&mut self, id: &str, version: &str) {
+        for listing in self.plugins.iter_mut().filter(|l| l["id"] == json!(id)) {
+            let releases = listing["releases"].as_array_mut().unwrap();
+            releases.retain(|r| r["version"] != json!(version));
         }
-    }
-
-    fn key(&self) -> String {
-        self.keys.pk.to_base64()
-    }
-
-    fn url(&self) -> String {
-        format!("{}/index.json", self.base)
-    }
-
-    fn put(&self, path: &str, body: Vec<u8>) {
-        self.site.lock().unwrap().insert(path.to_owned(), body);
     }
 
     fn release(
@@ -215,76 +154,6 @@ impl Publisher {
     ) {
         let archive = hplugin(author, id, version, manifest, &wasm(guest(component)));
         self.list(id, &author.key(), version, archive, None);
-    }
-
-    fn list(
-        &mut self,
-        id: &str,
-        author_key: &str,
-        version: &str,
-        archive: Vec<u8>,
-        claimed: Option<String>,
-    ) {
-        self.put(&format!("/{id}-{version}.hplugin"), archive.clone());
-        let release = json!({
-            "version": version,
-            "url": format!("{}/{id}-{version}.hplugin", self.base),
-            "sha256": claimed.unwrap_or_else(|| hex::encode(Sha256::digest(&archive))),
-            "size": archive.len(),
-        });
-        let at = self.plugins.iter().position(|l| l["id"] == json!(id));
-        let listing = match at {
-            Some(at) => &mut self.plugins[at],
-            None => {
-                self.plugins
-                    .push(json!({ "id": id, "author": author_key, "releases": [] }));
-                self.plugins.last_mut().unwrap()
-            }
-        };
-        listing["author"] = json!(author_key);
-        let releases = listing["releases"].as_array_mut().unwrap();
-        releases.retain(|r| r["version"] != json!(version));
-        releases.push(release);
-    }
-
-    fn drop_release(&mut self, id: &str, version: &str) {
-        for listing in self.plugins.iter_mut().filter(|l| l["id"] == json!(id)) {
-            let releases = listing["releases"].as_array_mut().unwrap();
-            releases.retain(|r| r["version"] != json!(version));
-        }
-    }
-
-    fn publish(&self, sequence: u64, expires: u64) {
-        self.publish_as(&self.name, sequence, expires, &self.keys);
-    }
-
-    fn publish_as(&self, repository: &str, sequence: u64, expires: u64, keys: &minisign::KeyPair) {
-        let comment = format!("hestia-index {repository} {sequence} {expires}");
-        self.publish_with(repository, sequence, expires, keys, &comment);
-    }
-
-    fn publish_with(
-        &self,
-        repository: &str,
-        sequence: u64,
-        expires: u64,
-        keys: &minisign::KeyPair,
-        comment: &str,
-    ) {
-        let body = json!({
-            "repository": repository,
-            "sequence": sequence,
-            "expires": expires,
-            "plugins": self.plugins,
-            "revoked": self.revoked,
-        })
-        .to_string()
-        .into_bytes();
-        self.put(
-            "/index.json.minisig",
-            sign(keys, &body, comment).into_bytes(),
-        );
-        self.put("/index.json", body);
     }
 }
 

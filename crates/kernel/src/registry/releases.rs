@@ -98,7 +98,7 @@ impl Plugins {
         );
         let removed = blocking(IoOp::Write, move || {
             let removed = repositories.remove(&owned);
-            if removed.is_ok() {
+            if matches!(removed, Ok(true)) {
                 if let Err(error) = indexes.remove(&owned) {
                     tracing::error!(repository = owned, %error, "stored index not deleted");
                 }
@@ -295,7 +295,7 @@ impl Plugins {
         })
     }
 
-    fn repository(&self, id: &str) -> Result<Repository, PluginError> {
+    pub(super) fn repository(&self, id: &str) -> Result<Repository, PluginError> {
         self.repositories
             .get(id)
             .map_err(PluginError::Load)?

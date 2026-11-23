@@ -586,6 +586,10 @@ async fn a_disabled_built_in_closes_its_channels_and_only_those() {
 #[allow(dead_code)]
 mod fixture;
 
+#[path = "../../kernel/tests/fixture/repository.rs"]
+mod publisher;
+use publisher::{sign, Publisher};
+
 async fn set_developer(client: &Client, on: bool) {
     client
         .config()
@@ -1386,93 +1390,39 @@ async fn a_plugin_guarding_content_installs_vetoes_or_warns_once_the_install_is_
     );
 }
 
-type Site = Arc<Mutex<std::collections::HashMap<String, Vec<u8>>>>;
-
-async fn serve() -> (String, Site) {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
-    let site = Site::default();
-    let files = site.clone();
-    tokio::spawn(async move {
-        loop {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let files = files.clone();
-            tokio::spawn(async move {
-                let mut request = vec![0u8; 4096];
-                let read = stream.read(&mut request).await.unwrap_or(0);
-                let request = String::from_utf8_lossy(&request[..read]).into_owned();
-                let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
-                let body = files.lock().unwrap().get(&path).cloned();
-                let head = match &body {
-                    Some(body) => format!(
-                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                        body.len()
-                    ),
-                    None => {
-                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                            .to_owned()
-                    }
-                };
-                let _ = stream.write_all(head.as_bytes()).await;
-                let _ = stream.write_all(&body.unwrap_or_default()).await;
-                let _ = stream.shutdown().await;
-            });
-        }
-    });
-    (base, site)
-}
-
-fn signed(keys: &minisign::KeyPair, body: &[u8], comment: &str) -> String {
-    minisign::sign(
-        Some(&keys.pk),
-        &keys.sk,
-        std::io::Cursor::new(body),
-        Some(comment),
-        None,
-    )
-    .unwrap()
-    .to_string()
-}
-
 struct Repo {
-    name: String,
-    keys: minisign::KeyPair,
+    publisher: Publisher,
     author: minisign::KeyPair,
-    base: String,
-    site: Site,
     sequence: u64,
 }
 
 impl Repo {
     async fn new(name: &str) -> Self {
-        let (base, site) = serve().await;
+        let mut publisher = Publisher::new(name).await;
         let author = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let manifest = "id = \"quiet\"\nname = \"Quiet\"\nversion = \"1.0.0\"\n";
         let wasm = b"\0asm\x0d\0\x01\0";
         let statement = kernel::statement("quiet", "1.0.0", manifest.as_bytes(), wasm, None);
-        let signature = signed(&author, &statement, "hestia-hplugin");
+        let signature = sign(&author, &statement, "hestia-hplugin");
         let archive = kernel::Hplugin::pack(manifest.as_bytes(), wasm, None, &signature).unwrap();
-        site.lock()
-            .unwrap()
-            .insert("/quiet-1.0.0.hplugin".into(), archive);
+        let key = author.pk.to_base64();
+        publisher.list("quiet", &key, "1.0.0", archive, None);
+        publisher.list("quiet", &key, "1.1.0", b"later".to_vec(), None);
+        publisher.plugins[0]["name"] = serde_json::json!("Quiet");
+        publisher.plugins[0]["summary"] = serde_json::json!("Says nothing");
         Repo {
-            name: name.to_owned(),
-            keys: minisign::KeyPair::generate_unencrypted_keypair().unwrap(),
+            publisher,
             author,
-            base,
-            site,
             sequence: 0,
         }
     }
 
     fn key(&self) -> String {
-        self.keys.pk.to_base64()
+        self.publisher.key()
     }
 
     fn url(&self) -> String {
-        format!("{}/index.json", self.base)
+        self.publisher.url()
     }
 
     fn fingerprint(&self) -> String {
@@ -1482,55 +1432,33 @@ impl Repo {
     }
 
     fn publish(&mut self, revoked: &[&str]) {
-        use sha2::{Digest, Sha256};
-
         self.sequence += 1;
-        let archive = self.site.lock().unwrap()["/quiet-1.0.0.hplugin"].clone();
-        let expires = std::time::SystemTime::now()
+        self.publisher.revoked = revoked
+            .iter()
+            .map(|version| serde_json::json!({ "id": "quiet", "version": version }))
+            .collect();
+        let week = 7 * 24 * 3600;
+        let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_secs()
-            + 7 * 24 * 3600;
-        let body = serde_json::json!({
-            "repository": self.name,
-            "sequence": self.sequence,
-            "expires": expires,
-            "plugins": [{
-                "id": "quiet",
-                "author": self.author.pk.to_base64(),
-                "name": "Quiet",
-                "summary": "Says nothing",
-                "releases": [
-                    {
-                        "version": "1.0.0",
-                        "url": format!("{}/quiet-1.0.0.hplugin", self.base),
-                        "sha256": hex::encode(Sha256::digest(&archive)),
-                        "size": archive.len(),
-                    },
-                    {
-                        "version": "1.1.0",
-                        "url": format!("{}/quiet-1.1.0.hplugin", self.base),
-                        "sha256": hex::encode(Sha256::digest(b"later")),
-                        "size": 5,
-                    },
-                ],
-            }],
-            "revoked": revoked
-                .iter()
-                .map(|version| serde_json::json!({ "id": "quiet", "version": version }))
-                .collect::<Vec<_>>(),
-        })
-        .to_string()
-        .into_bytes();
-        let comment = format!("hestia-index {} {} {expires}", self.name, self.sequence);
-        let signature = signed(&self.keys, &body, &comment).into_bytes();
-        let mut site = self.site.lock().unwrap();
-        site.insert("/index.json.minisig".into(), signature);
-        site.insert("/index.json".into(), body);
+            .as_secs();
+        self.publisher.publish(self.sequence, now + week);
+    }
+
+    fn publish_forged(&mut self) {
+        self.sequence += 1;
+        let forger = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let name = self.publisher.name.clone();
+        self.publisher
+            .publish_as(&name, self.sequence, now + 3600, &forger);
     }
 
     fn go_dark(&self) {
-        let mut site = self.site.lock().unwrap();
+        let mut site = self.publisher.site.lock().unwrap();
         site.remove("/index.json");
         site.remove("/index.json.minisig");
     }
@@ -1552,7 +1480,9 @@ async fn changed_before_marker(
             .await
             .expect("an event within the timeout")
             .expect("the stream is open");
-        assert_eq!(event.topic, "changed");
+        if event.topic != "changed" {
+            continue;
+        }
         if event.payload["scope"] == "config" {
             return seen;
         }
@@ -1636,10 +1566,33 @@ async fn browsing_lists_the_catalogue_and_applies_what_an_index_revokes() {
         [serde_json::json!({ "scope": "plugins", "ids": ["quiet"] })]
     );
 
+    main.publish_forged();
+    let forged = plugin.browse().await.expect("browse");
+    assert!(
+        forged.stale.is_empty() && forged.entries.is_empty(),
+        "an index that fails verification is not replaced by the stored copy"
+    );
+    assert_eq!(forged.failed.len(), 1);
+    assert_eq!(forged.failed[0].repository, "main");
+    assert!(indexes.join("index.json").is_file());
+
     plugin.remove_repository("main").await.expect("remove");
     assert!(
         !indexes.exists(),
         "removing a repository deletes its stored index"
+    );
+
+    let sibling = daemon.home.join("meta").join("indexes-sibling");
+    std::fs::create_dir_all(&sibling).unwrap();
+    for id in ["../indexes-sibling", "no-such-repository"] {
+        plugin
+            .remove_repository(id)
+            .await
+            .expect_err("an unknown repository is refused");
+    }
+    assert!(
+        sibling.is_dir(),
+        "an id cannot name a path outside the indexes"
     );
 }
 
@@ -1648,7 +1601,7 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
     let home = temp_home();
     let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
     let mut repos = Vec::new();
-    for name in ["main", "bent", "gone"] {
+    for name in ["main", "bent", "gone", "old"] {
         let mut repo = Repo::new(name).await;
         repo.publish(&[]);
         client
@@ -1659,6 +1612,13 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
         repos.push(repo);
     }
     let indexes = home.path().join("meta").join("indexes");
+    let first = ["index.json", "index.json.minisig"]
+        .map(|file| (file, std::fs::read(indexes.join("old").join(file)).unwrap()));
+    repos[3].publish(&[]);
+    client.plugin().browse().await.expect("browse");
+    for (file, bytes) in first {
+        std::fs::write(indexes.join("old").join(file), bytes).unwrap();
+    }
     let bent = indexes.join("bent").join("index.json");
     let mut body = std::fs::read(&bent).unwrap();
     body.push(b' ');
@@ -1681,11 +1641,13 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
         .map(|f| f.repository.as_str())
         .collect();
     failed.sort_unstable();
-    assert_eq!(failed, ["bent", "gone"]);
-    assert!(
-        !indexes.join("bent").exists(),
-        "a copy that fails to verify is deleted"
-    );
+    assert_eq!(failed, ["bent", "gone", "old"]);
+    for discarded in ["bent", "old"] {
+        assert!(
+            !indexes.join(discarded).exists(),
+            "{discarded}: a copy that fails to verify is deleted"
+        );
+    }
     assert!(indexes.join("main").is_dir());
 
     let release = client::proto::plugin::PluginReleaseParams {

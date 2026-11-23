@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use proto::change::{ChangedEvent, Scope};
+use proto::plugin::PluginRevoked;
 
 use super::Runtime;
 
@@ -25,10 +26,16 @@ pub async fn watch_plugin_repositories(runtime: Arc<Runtime>) {
                 "an installed plugin version was revoked"
             );
         }
-        if !found.revoked.is_empty() {
-            runtime.hub().publish_topic(&ChangedEvent {
+        runtime.publish_revoked(&found.revoked);
+    }
+}
+
+impl Runtime {
+    pub fn publish_revoked(&self, revoked: &[PluginRevoked]) {
+        if !revoked.is_empty() {
+            self.hub().publish_topic(&ChangedEvent {
                 scope: Scope::Plugins,
-                ids: found.revoked.iter().map(|r| r.id.clone()).collect(),
+                ids: revoked.iter().map(|r| r.id.clone()).collect(),
             });
         }
     }

@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use proto::change::{ChangedEvent, Scope};
 use proto::error::ErrorInfo;
 use proto::job::JobStarted;
 use proto::plugin::{
@@ -110,13 +109,13 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<PluginRepoBrowse, _, _>(|_: Empty, ctx| async move {
-        let catalogue = ctx.runtime.plugins().browse().await;
-        if !catalogue.revoked.is_empty() {
-            ctx.runtime.hub().publish_topic(&ChangedEvent {
-                scope: Scope::Plugins,
-                ids: catalogue.revoked.iter().map(|r| r.id.clone()).collect(),
-            });
-        }
+        let catalogue = ctx
+            .runtime
+            .plugins()
+            .browse()
+            .await
+            .map_err(ErrorInfo::from)?;
+        ctx.runtime.publish_revoked(&catalogue.revoked);
         Ok(catalogue)
     });
 

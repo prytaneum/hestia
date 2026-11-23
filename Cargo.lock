@@ -1307,7 +1307,6 @@ dependencies = [
  "clap",
  "client",
  "common",
- "daemon",
  "engine",
  "hex",
  "ipc",

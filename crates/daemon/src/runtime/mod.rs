@@ -275,16 +275,16 @@ impl Runtime {
         let own_endpoints = vec![ipc::endpoint::default_endpoint()
             .to_string_lossy()
             .into_owned()];
-        let plugins = Plugins::new(home, builtins, sandbox.clone())
-            .expect(
-                "engine::builtins() must list unique ids whose requirements exist and do not cycle",
-            )
-            .reserving(own_programs, own_endpoints)
-            .with_host_work(workload::processes(engine.processes().clone()))
-            .with_developer(engine.config().settings().plugins.developer);
-        #[cfg(feature = "loopback")]
-        let plugins = plugins.with_loopback();
-        let plugins = Arc::new(plugins);
+        let plugins = Arc::new(
+            Plugins::new(home, builtins, sandbox.clone())
+                .expect(
+                    "engine::builtins() must list unique ids whose requirements exist and do not cycle",
+                )
+                .reserving(own_programs, own_endpoints)
+                .with_host_work(workload::processes(engine.processes().clone()))
+                .with_developer(engine.config().settings().plugins.developer)
+                .with_loopback(),
+        );
         let engine = Arc::new(engine);
         plugins.provide(engine.clone());
         // One registry for every cancellable job, keyed by job id — what

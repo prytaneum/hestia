@@ -164,7 +164,10 @@ impl Index {
     ) -> Result<Index, TrustError> {
         let index = Self::signed(body, signature, signer, repository, floor)?;
         if index.sequence != floor {
-            return Err(TrustError::Subject);
+            return Err(TrustError::Sequence {
+                got: index.sequence,
+                seen: floor,
+            });
         }
         well_formed(&index).map_err(TrustError::Malformed)?;
         Ok(index)

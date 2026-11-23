@@ -24,15 +24,25 @@ impl Indexes {
         }
     }
 
+    // An id comes from a client: only a valid one may name a directory under the root.
+    fn dir(&self, repository: &str) -> Option<PathBuf> {
+        crate::id::is_valid(repository).then(|| self.root.join(repository))
+    }
+
     pub fn put(&self, repository: &str, body: &[u8], signature: &str) -> io::Result<()> {
-        let dir = self.root.join(repository);
+        let dir = self.dir(repository).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "not a valid repository id")
+        })?;
         std::fs::create_dir_all(&dir)?;
         atomic::write(&dir.join(BODY), body)?;
         atomic::write(&dir.join(SIGNATURE), signature.as_bytes())
     }
 
     pub fn remove(&self, repository: &str) -> io::Result<()> {
-        match fsys::remove_dir_all(self.root.join(repository)) {
+        let Some(dir) = self.dir(repository) else {
+            return Ok(());
+        };
+        match fsys::remove_dir_all(dir) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
             _ => Ok(()),
         }
@@ -43,8 +53,10 @@ impl Indexes {
         repository: &Repository,
         signer: &Signer,
     ) -> Result<Option<Index>, TrustError> {
-        let dir = self.root.join(&repository.id);
-        let unreadable = |error: io::Error| TrustError::Fetch(error.to_string());
+        let Some(dir) = self.dir(&repository.id) else {
+            return Ok(None);
+        };
+        let unreadable = |error: io::Error| TrustError::Stored(error.to_string());
         let body = fsys::read_regular(&dir.join(BODY), INDEX_MAX).map_err(unreadable)?;
         let signature =
             fsys::read_regular(&dir.join(SIGNATURE), SIGNATURE_MAX).map_err(unreadable)?;
@@ -65,7 +77,6 @@ impl Indexes {
         match verified {
             Ok(index) => Ok(Some(index)),
             Err(error) => {
-                tracing::warn!(repository = repository.id, %error, "stored index discarded");
                 if let Err(error) = self.remove(&repository.id) {
                     tracing::error!(repository = repository.id, %error, "stored index not deleted");
                 }
