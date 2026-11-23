@@ -20,6 +20,7 @@ import type { CacheInfoResult } from "./generated/CacheInfoResult";
 import type { CacheUsage } from "./generated/CacheUsage";
 import type { CapeClearParams } from "./generated/CapeClearParams";
 import type { CapeEquipParams } from "./generated/CapeEquipParams";
+import type { Catalogue } from "./generated/Catalogue";
 import type { ChangedEvent } from "./generated/ChangedEvent";
 import type { Choice } from "./generated/Choice";
 import type { ConfigEntry } from "./generated/ConfigEntry";
@@ -310,6 +311,7 @@ export interface Channels {
   "plugin.release.install": { params: Omit<Partial<PluginInstallReleaseParams>, "release" | "choice"> & { "release"?: Partial<PluginReleaseParams>; "choice"?: Omit<Partial<Choice>, "entries"> & { "entries"?: Partial<EntryScope> } }; result: PluginInfo };
   "plugin.remove": { params: Partial<PluginTarget>; result: Empty };
   "plugin.repo.add": { params: Partial<PluginRepoAddParams>; result: RepositoryInfo };
+  "plugin.repo.browse": { params: Empty; result: Catalogue };
   "plugin.repo.list": { params: Empty; result: Array<RepositoryInfo> };
   "plugin.repo.remove": { params: Partial<PluginTarget>; result: Empty };
   "plugin.run": { params: Partial<PluginRunParams>; result: JobStarted };
@@ -461,6 +463,7 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "plugin.release.inspect": 300000,
   "plugin.release.install": 300000,
   "plugin.repo.add": 60000,
+  "plugin.repo.browse": 300000,
   "plugin.update": 300000,
   "plugin.update.inspect": 300000,
   "plugin.updates": 300000,

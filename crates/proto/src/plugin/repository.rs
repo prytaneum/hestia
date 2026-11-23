@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::choice::Choice;
 use super::grant::Inspection;
 use super::registry::{PluginInfo, PluginTarget};
+use super::update::{PluginRevoked, RepositoryFailure};
 use crate::change::Scope;
 use crate::contract::{Contract, Empty};
 
@@ -44,6 +45,42 @@ impl Contract for PluginRepoAdd {
     const CHANGES: Option<Scope> = Some(Scope::Plugins);
     type Params = PluginRepoAddParams;
     type Result = RepositoryInfo;
+}
+
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(default, rename_all = "camelCase")]
+pub struct CatalogueEntry {
+    pub repository: String,
+    pub id: String,
+    pub name: String,
+    pub summary: String,
+    /// SHA-256 of the author's key, in hex.
+    pub author: String,
+    /// The newest release that is not revoked.
+    pub version: String,
+    pub icon: bool,
+}
+
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(default, rename_all = "camelCase")]
+pub struct Catalogue {
+    pub entries: Vec<CatalogueEntry>,
+    pub revoked: Vec<PluginRevoked>,
+    pub failed: Vec<RepositoryFailure>,
+    /// Repositories answered from the stored index because they could not be fetched.
+    pub stale: Vec<String>,
+}
+
+/// An installed version a fetched index revokes is disabled on the way, as in
+/// `plugin.updates`; the handler publishes `changed` only then.
+pub struct PluginRepoBrowse;
+impl Contract for PluginRepoBrowse {
+    const CHANNEL: &'static str = "plugin.repo.browse";
+    const TIMEOUT: Duration = Duration::from_secs(5 * 60);
+    type Params = Empty;
+    type Result = Catalogue;
 }
 
 /// What it installed stays, but no longer updates.

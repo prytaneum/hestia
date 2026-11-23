@@ -21,7 +21,7 @@ fn repository_info(repository: &Repository, signer: &str) -> RepositoryInfo {
     }
 }
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     operation: IoOp,
     work: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, PluginError> {
@@ -80,6 +80,7 @@ impl Plugins {
         blocking(IoOp::Write, move || repositories.put(added))
             .await?
             .map_err(PluginError::Save)?;
+        self.keep(id, &fetched).await;
         tracing::info!(
             repository = id,
             signer = signer.fingerprint(),
@@ -90,13 +91,35 @@ impl Plugins {
 
     pub async fn remove_repository(&self, id: &str) -> Result<(), PluginError> {
         let _changing = self.changing().await;
-        let (repositories, owned) = (self.repositories.clone(), id.to_owned());
-        match blocking(IoOp::Write, move || repositories.remove(&owned))
-            .await?
-            .map_err(PluginError::Save)?
-        {
+        let (repositories, indexes, owned) = (
+            self.repositories.clone(),
+            self.indexes.clone(),
+            id.to_owned(),
+        );
+        let removed = blocking(IoOp::Write, move || {
+            let removed = repositories.remove(&owned);
+            if removed.is_ok() {
+                if let Err(error) = indexes.remove(&owned) {
+                    tracing::error!(repository = owned, %error, "stored index not deleted");
+                }
+            }
+            removed
+        })
+        .await?
+        .map_err(PluginError::Save)?;
+        match removed {
             true => Ok(()),
             false => Err(PluginError::UnknownRepository(id.to_owned())),
+        }
+    }
+
+    async fn keep(&self, repository: &str, fetched: &Fetched) {
+        let (indexes, owned) = (self.indexes.clone(), repository.to_owned());
+        let (body, signature) = fetched.signed_copy();
+        let (body, signature) = (body.to_vec(), signature.to_owned());
+        let kept = blocking(IoOp::Write, move || indexes.put(&owned, &body, &signature)).await;
+        if let Err(error) = kept.and_then(|put| put.map_err(|e| PluginError::io(IoOp::Write, e))) {
+            tracing::warn!(repository, %error, "index not kept");
         }
     }
 
@@ -125,7 +148,6 @@ impl Plugins {
 
     /// Disables an installed version a fetched index revokes.
     pub async fn check_updates(&self) -> PluginUpdatesResult {
-        let mut fetches = Vec::new();
         let listed = match self.repositories.list() {
             Ok(listed) => listed,
             Err(error) => {
@@ -133,19 +155,8 @@ impl Plugins {
                 return PluginUpdatesResult::default();
             }
         };
-        for repository in listed {
-            let (asked, policy_for) = (repository.clone(), self.policy_for);
-            let signer = repository.signer(&self.official);
-            let fetch =
-                tokio::spawn(async move { Fetched::index(&asked, &signer?, policy_for).await });
-            fetches.push((repository, fetch));
-        }
         let mut result = PluginUpdatesResult::default();
-        for (repository, fetch) in fetches {
-            let fetched = match fetch.await {
-                Ok(fetched) => fetched.map_err(PluginError::from),
-                Err(error) => Err(PluginError::io(IoOp::Read, error)),
-            };
+        for (repository, fetched) in self.fetch_all(listed).await {
             let fetched = match fetched {
                 Ok(fetched) => self.accept(&repository, fetched).await,
                 Err(error) => Err(error),
@@ -179,6 +190,29 @@ impl Plugins {
             }
         }
         result
+    }
+
+    pub(super) async fn fetch_all(
+        &self,
+        listed: Vec<Repository>,
+    ) -> Vec<(Repository, Result<Fetched, PluginError>)> {
+        let mut fetches = Vec::new();
+        for repository in listed {
+            let (asked, policy_for) = (repository.clone(), self.policy_for);
+            let signer = repository.signer(&self.official);
+            let fetch =
+                tokio::spawn(async move { Fetched::index(&asked, &signer?, policy_for).await });
+            fetches.push((repository, fetch));
+        }
+        let mut fetched = Vec::new();
+        for (repository, fetch) in fetches {
+            let result = match fetch.await {
+                Ok(result) => result.map_err(PluginError::from),
+                Err(error) => Err(PluginError::io(IoOp::Read, error)),
+            };
+            fetched.push((repository, result));
+        }
+        fetched
     }
 
     pub async fn inspect_update(&self, id: &str) -> Result<UpdateInspection, PluginError> {
@@ -304,7 +338,7 @@ impl Plugins {
     }
 
     // Refused if the repository was removed or re-pinned to another key while it was fetched.
-    async fn accept(
+    pub(super) async fn accept(
         &self,
         repository: &Repository,
         fetched: Fetched,
@@ -314,6 +348,7 @@ impl Plugins {
         if !same_key(&known.key, &repository.key) {
             return Err(TrustError::RepositoryKey(repository.id.clone()).into());
         }
+        let newest = fetched.index.sequence >= known.sequence;
         if fetched.index.sequence > known.sequence {
             let repositories = self.repositories.clone();
             let seen = Repository {
@@ -323,6 +358,9 @@ impl Plugins {
             blocking(IoOp::Write, move || repositories.put(seen))
                 .await?
                 .map_err(PluginError::Save)?;
+        }
+        if newest {
+            self.keep(&repository.id, &fetched).await;
         }
         let revoked = self.revoke_listed(repository, &fetched).await?;
         Ok((fetched, revoked))

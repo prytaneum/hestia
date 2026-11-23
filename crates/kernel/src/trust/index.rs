@@ -142,6 +142,41 @@ impl Index {
         floor: u64,
         now: u64,
     ) -> Result<Index, TrustError> {
+        let index = Self::signed(body, signature, signer, repository, floor)?;
+        if index.expires <= now {
+            return Err(TrustError::Expired);
+        }
+        if index.expires - now > LIFETIME_DAYS * 24 * 3600 {
+            return Err(TrustError::Lifetime(LIFETIME_DAYS));
+        }
+        well_formed(&index).map_err(TrustError::Malformed)?;
+        Ok(index)
+    }
+
+    /// A copy kept from an earlier fetch: expiry is not checked and the sequence must be
+    /// exactly `floor`. For display only, never to authorise anything.
+    pub fn verify_stored(
+        body: &[u8],
+        signature: &str,
+        signer: &Signer,
+        repository: &str,
+        floor: u64,
+    ) -> Result<Index, TrustError> {
+        let index = Self::signed(body, signature, signer, repository, floor)?;
+        if index.sequence != floor {
+            return Err(TrustError::Subject);
+        }
+        well_formed(&index).map_err(TrustError::Malformed)?;
+        Ok(index)
+    }
+
+    fn signed(
+        body: &[u8],
+        signature: &str,
+        signer: &Signer,
+        repository: &str,
+        floor: u64,
+    ) -> Result<Index, TrustError> {
         let comment = signer.verify(body, signature)?;
         let index: Index = serde_json::from_slice(body)
             .map_err(|error| TrustError::Malformed(error.to_string()))?;
@@ -158,13 +193,6 @@ impl Index {
                 seen: floor,
             });
         }
-        if index.expires <= now {
-            return Err(TrustError::Expired);
-        }
-        if index.expires - now > LIFETIME_DAYS * 24 * 3600 {
-            return Err(TrustError::Lifetime(LIFETIME_DAYS));
-        }
-        well_formed(&index).map_err(TrustError::Malformed)?;
         Ok(index)
     }
 

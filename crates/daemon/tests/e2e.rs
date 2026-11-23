@@ -1385,3 +1385,320 @@ async fn a_plugin_guarding_content_installs_vetoes_or_warns_once_the_install_is_
         }]
     );
 }
+
+type Site = Arc<Mutex<std::collections::HashMap<String, Vec<u8>>>>;
+
+async fn serve() -> (String, Site) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let site = Site::default();
+    let files = site.clone();
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let files = files.clone();
+            tokio::spawn(async move {
+                let mut request = vec![0u8; 4096];
+                let read = stream.read(&mut request).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                let body = files.lock().unwrap().get(&path).cloned();
+                let head = match &body {
+                    Some(body) => format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    ),
+                    None => {
+                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_owned()
+                    }
+                };
+                let _ = stream.write_all(head.as_bytes()).await;
+                let _ = stream.write_all(&body.unwrap_or_default()).await;
+                let _ = stream.shutdown().await;
+            });
+        }
+    });
+    (base, site)
+}
+
+fn signed(keys: &minisign::KeyPair, body: &[u8], comment: &str) -> String {
+    minisign::sign(
+        Some(&keys.pk),
+        &keys.sk,
+        std::io::Cursor::new(body),
+        Some(comment),
+        None,
+    )
+    .unwrap()
+    .to_string()
+}
+
+struct Repo {
+    name: String,
+    keys: minisign::KeyPair,
+    author: minisign::KeyPair,
+    base: String,
+    site: Site,
+    sequence: u64,
+}
+
+impl Repo {
+    async fn new(name: &str) -> Self {
+        let (base, site) = serve().await;
+        let author = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let manifest = "id = \"quiet\"\nname = \"Quiet\"\nversion = \"1.0.0\"\n";
+        let wasm = b"\0asm\x0d\0\x01\0";
+        let statement = kernel::statement("quiet", "1.0.0", manifest.as_bytes(), wasm, None);
+        let signature = signed(&author, &statement, "hestia-hplugin");
+        let archive = kernel::Hplugin::pack(manifest.as_bytes(), wasm, None, &signature).unwrap();
+        site.lock()
+            .unwrap()
+            .insert("/quiet-1.0.0.hplugin".into(), archive);
+        Repo {
+            name: name.to_owned(),
+            keys: minisign::KeyPair::generate_unencrypted_keypair().unwrap(),
+            author,
+            base,
+            site,
+            sequence: 0,
+        }
+    }
+
+    fn key(&self) -> String {
+        self.keys.pk.to_base64()
+    }
+
+    fn url(&self) -> String {
+        format!("{}/index.json", self.base)
+    }
+
+    fn fingerprint(&self) -> String {
+        kernel::Signer::parse(&self.author.pk.to_base64())
+            .unwrap()
+            .fingerprint()
+    }
+
+    fn publish(&mut self, revoked: &[&str]) {
+        use sha2::{Digest, Sha256};
+
+        self.sequence += 1;
+        let archive = self.site.lock().unwrap()["/quiet-1.0.0.hplugin"].clone();
+        let expires = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 7 * 24 * 3600;
+        let body = serde_json::json!({
+            "repository": self.name,
+            "sequence": self.sequence,
+            "expires": expires,
+            "plugins": [{
+                "id": "quiet",
+                "author": self.author.pk.to_base64(),
+                "name": "Quiet",
+                "summary": "Says nothing",
+                "releases": [
+                    {
+                        "version": "1.0.0",
+                        "url": format!("{}/quiet-1.0.0.hplugin", self.base),
+                        "sha256": hex::encode(Sha256::digest(&archive)),
+                        "size": archive.len(),
+                    },
+                    {
+                        "version": "1.1.0",
+                        "url": format!("{}/quiet-1.1.0.hplugin", self.base),
+                        "sha256": hex::encode(Sha256::digest(b"later")),
+                        "size": 5,
+                    },
+                ],
+            }],
+            "revoked": revoked
+                .iter()
+                .map(|version| serde_json::json!({ "id": "quiet", "version": version }))
+                .collect::<Vec<_>>(),
+        })
+        .to_string()
+        .into_bytes();
+        let comment = format!("hestia-index {} {} {expires}", self.name, self.sequence);
+        let signature = signed(&self.keys, &body, &comment).into_bytes();
+        let mut site = self.site.lock().unwrap();
+        site.insert("/index.json.minisig".into(), signature);
+        site.insert("/index.json".into(), body);
+    }
+
+    fn go_dark(&self) {
+        let mut site = self.site.lock().unwrap();
+        site.remove("/index.json");
+        site.remove("/index.json.minisig");
+    }
+}
+
+async fn changed_before_marker(
+    client: &Client,
+    events: &mut client::Listener,
+    marker: &str,
+) -> Vec<serde_json::Value> {
+    client
+        .config()
+        .set("defaults.jvm-args", serde_json::json!(marker))
+        .await
+        .expect("config.set");
+    let mut seen = Vec::new();
+    loop {
+        let event = tokio::time::timeout(Duration::from_secs(10), events.recv())
+            .await
+            .expect("an event within the timeout")
+            .expect("the stream is open");
+        assert_eq!(event.topic, "changed");
+        if event.payload["scope"] == "config" {
+            return seen;
+        }
+        seen.push(event.payload);
+    }
+}
+
+#[tokio::test]
+async fn browsing_lists_the_catalogue_and_applies_what_an_index_revokes() {
+    use client::proto::plugin::{PluginReleaseParams, PluginState};
+
+    let (daemon, client) = spawn_daemon().await;
+    let mut main = Repo::new("main").await;
+    main.publish(&["1.1.0"]);
+    let plugin = client.plugin();
+    plugin
+        .add_repository("main", &main.url(), &main.key())
+        .await
+        .expect("add");
+    let release = PluginReleaseParams {
+        repository: "main".into(),
+        id: "quiet".into(),
+        version: Some("1.0.0".into()),
+    };
+    let inspection = plugin.inspect_release(&release).await.expect("inspect");
+    let mut events = client.session().listen(None);
+    client
+        .session()
+        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .await
+        .expect("events.subscribe");
+    plugin
+        .install_release(release, &inspection.approval_digest, Default::default())
+        .await
+        .expect("install");
+    changed_before_marker(&client, &mut events, "-Xmx1G").await;
+
+    let indexes = daemon.home.join("meta").join("indexes").join("main");
+    assert!(indexes.join("index.json").is_file() && indexes.join("index.json.minisig").is_file());
+
+    let listed = plugin.browse().await.expect("browse");
+    assert_eq!(listed.entries.len(), 1);
+    let entry = &listed.entries[0];
+    assert_eq!(
+        (
+            entry.repository.as_str(),
+            entry.id.as_str(),
+            entry.name.as_str(),
+            entry.summary.as_str(),
+            entry.version.as_str(),
+            entry.icon
+        ),
+        ("main", "quiet", "Quiet", "Says nothing", "1.0.0", false),
+        "the revoked 1.1.0 is not offered"
+    );
+    assert_eq!(entry.author, main.fingerprint());
+    assert!(listed.revoked.is_empty() && listed.failed.is_empty() && listed.stale.is_empty());
+    let plugins_changed =
+        |seen: &[serde_json::Value]| seen.iter().filter(|p| p["scope"] == "plugins").count();
+    assert_eq!(
+        plugins_changed(&changed_before_marker(&client, &mut events, "-Xmx2G").await),
+        0,
+        "a browse that revokes nothing publishes nothing"
+    );
+
+    main.publish(&["1.0.0", "1.1.0"]);
+    let revoking = plugin.browse().await.expect("browse");
+    let revoked: Vec<_> = revoking
+        .revoked
+        .iter()
+        .map(|r| (r.id.as_str(), r.version.as_str(), r.repository.as_str()))
+        .collect();
+    assert_eq!(revoked, [("quiet", "1.0.0", "main")]);
+    assert!(revoking.entries.is_empty(), "no release is left to offer");
+    let listed = plugin.list().await.expect("plugin.list");
+    let quiet = listed.iter().find(|p| p.id == "quiet").unwrap();
+    assert_eq!(quiet.state, PluginState::Failed);
+    let seen = changed_before_marker(&client, &mut events, "-Xmx3G").await;
+    assert_eq!(
+        seen,
+        [serde_json::json!({ "scope": "plugins", "ids": ["quiet"] })]
+    );
+
+    plugin.remove_repository("main").await.expect("remove");
+    assert!(
+        !indexes.exists(),
+        "removing a repository deletes its stored index"
+    );
+}
+
+#[tokio::test]
+async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_verifies() {
+    let home = temp_home();
+    let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    let mut repos = Vec::new();
+    for name in ["main", "bent", "gone"] {
+        let mut repo = Repo::new(name).await;
+        repo.publish(&[]);
+        client
+            .plugin()
+            .add_repository(name, &repo.url(), &repo.key())
+            .await
+            .expect("add");
+        repos.push(repo);
+    }
+    let indexes = home.path().join("meta").join("indexes");
+    let bent = indexes.join("bent").join("index.json");
+    let mut body = std::fs::read(&bent).unwrap();
+    body.push(b' ');
+    std::fs::write(&bent, body).unwrap();
+    std::fs::remove_dir_all(indexes.join("gone")).unwrap();
+
+    client.daemon().stop(false).await.expect("daemon.stop");
+    daemon.wait_exit();
+    repos.iter().for_each(Repo::go_dark);
+    let (_restarted, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+
+    let listed = client.plugin().browse().await.expect("browse");
+    assert_eq!(listed.stale, ["main"]);
+    assert_eq!(listed.entries.len(), 1);
+    assert_eq!(listed.entries[0].repository, "main");
+    assert_eq!(listed.entries[0].author, repos[0].fingerprint());
+    let mut failed: Vec<_> = listed
+        .failed
+        .iter()
+        .map(|f| f.repository.as_str())
+        .collect();
+    failed.sort_unstable();
+    assert_eq!(failed, ["bent", "gone"]);
+    assert!(
+        !indexes.join("bent").exists(),
+        "a copy that fails to verify is deleted"
+    );
+    assert!(indexes.join("main").is_dir());
+
+    let release = client::proto::plugin::PluginReleaseParams {
+        repository: "main".into(),
+        id: "quiet".into(),
+        version: None,
+    };
+    let refused = client.plugin().inspect_release(&release).await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&refused),
+            ErrorInfo::DownloadFailed { .. }
+        ),
+        "the stored index never authorises an inspection: {refused}"
+    );
+}

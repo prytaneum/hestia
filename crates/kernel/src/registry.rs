@@ -12,7 +12,7 @@ use crate::error::PluginError;
 use crate::grant::{Reserved, Table};
 use crate::install::{sandbox_root, Store};
 use crate::runtime::Sandbox;
-use crate::trust::{policy, PolicyFor, Repositories, Signer, OFFICIAL_KEYS};
+use crate::trust::{policy, Indexes, PolicyFor, Repositories, Signer, OFFICIAL_KEYS};
 use common::schema::{self, Document};
 use guests::Guest;
 pub use providers::{Provider, Providers};
@@ -20,6 +20,7 @@ pub use running::Admission;
 use running::Running;
 
 mod calls;
+mod catalogue;
 mod dependencies;
 mod events;
 pub(crate) use events::{Hook, Point};
@@ -116,6 +117,7 @@ pub struct Plugins {
     store: Store,
     reserved: Arc<Reserved>,
     repositories: Repositories,
+    indexes: Indexes,
     official: Vec<Signer>,
     policy_for: PolicyFor,
     // Changed only by `set_developer`, under `changes`.
@@ -183,6 +185,7 @@ impl Plugins {
                 ..Reserved::default()
             }),
             repositories: Repositories::new(data_home),
+            indexes: Indexes::new(data_home),
             official,
             policy_for: policy,
             developer,

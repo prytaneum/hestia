@@ -108,8 +108,8 @@ What is yours sits at the top level. What the launcher can regenerate sits under
 ├── skins/               the skin library
 ├── shared/              the shared settings store (sync)
 ├── java/                installed Java runtimes
-├── meta/                regenerable game files and compiled plugins
-│   └── versions/ libraries/ assets/ natives/ plugins/
+├── meta/                regenerable game files, compiled plugins and stored repository indexes
+│   └── versions/ libraries/ assets/ natives/ plugins/ indexes/
 ├── cache/               content-addressed download cache
 ├── processes/           supervisor records and captured logs
 ├── tmp/                 downloads in flight; emptied at start

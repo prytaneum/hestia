@@ -24,8 +24,9 @@ pub use registry::{
     PluginState, PluginTarget,
 };
 pub use repository::{
-    PluginInspectRelease, PluginInstallRelease, PluginInstallReleaseParams, PluginReleaseParams,
-    PluginRepoAdd, PluginRepoAddParams, PluginRepoList, PluginRepoRemove, RepositoryInfo,
+    Catalogue, CatalogueEntry, PluginInspectRelease, PluginInstallRelease,
+    PluginInstallReleaseParams, PluginReleaseParams, PluginRepoAdd, PluginRepoAddParams,
+    PluginRepoBrowse, PluginRepoList, PluginRepoRemove, RepositoryInfo,
 };
 pub use surface::{
     NoticeLevel, PluginAnswer, PluginAnswerParams, PluginLink, PluginNotice, PluginQuestion,

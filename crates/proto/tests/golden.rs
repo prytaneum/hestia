@@ -22,7 +22,7 @@ use proto::instance::{InstanceInfo, InstanceLaunchParams, RecentPlay, ServerEntr
 use proto::java::{JavaInstallProgress, JavaRuntime};
 use proto::job::{JobEvent, JobInfo};
 use proto::minecraft::ProvisionProgress;
-use proto::plugin::InstalledGrant;
+use proto::plugin::{Catalogue, InstalledGrant};
 use proto::process::{
     ProcessExitEvent, ProcessInfo, ProcessMetricsEvent, ProcessOutputEvent, ProcessSpec,
 };
@@ -153,6 +153,7 @@ golden!(
     "server_ping_result.json"
 );
 golden!(installed_grant, InstalledGrant, "installed_grant.json");
+golden!(catalogue, Catalogue, "catalogue.json");
 golden!(
     process_metrics_event,
     ProcessMetricsEvent,

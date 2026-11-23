@@ -9,8 +9,8 @@ use super::repositories::Repository;
 use super::signature::Signer;
 use crate::vetting::{self, Failure, Hosts, Limits, Policy};
 
-const INDEX_MAX: u64 = 4 << 20;
-const SIGNATURE_MAX: u64 = 4 << 10;
+pub(super) const INDEX_MAX: u64 = 4 << 20;
+pub(super) const SIGNATURE_MAX: u64 = 4 << 10;
 const SIGNATURE_SUFFIX: &str = ".minisig";
 // Per request; an index and its signature make adding or checking a repository take 40 s at most.
 const INDEX_TIME: Duration = Duration::from_secs(20);
@@ -72,6 +72,8 @@ fn now() -> u64 {
 pub struct Fetched {
     pub index: Index,
     packages: Policy,
+    body: Vec<u8>,
+    signature: String,
 }
 
 impl Fetched {
@@ -102,7 +104,16 @@ impl Fetched {
             now(),
         )?;
         let packages = policy_for(&url, &index.hosts, false)?;
-        Ok(Fetched { index, packages })
+        Ok(Fetched {
+            index,
+            packages,
+            body,
+            signature,
+        })
+    }
+
+    pub(crate) fn signed_copy(&self) -> (&[u8], &str) {
+        (&self.body, &self.signature)
     }
 
     /// Held to the size and digest the signed index lists.

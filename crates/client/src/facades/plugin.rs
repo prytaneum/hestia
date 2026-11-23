@@ -115,6 +115,12 @@ impl Plugin<'_> {
             .await
     }
 
+    pub async fn browse(&self) -> Result<proto::plugin::Catalogue, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginRepoBrowse>(&proto::Empty {})
+            .await
+    }
+
     pub async fn remove_repository(&self, id: &str) -> Result<(), IpcError> {
         self.session
             .call::<proto::plugin::PluginRepoRemove>(&proto::plugin::PluginTarget { id: id.into() })

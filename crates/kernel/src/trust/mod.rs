@@ -6,6 +6,8 @@ mod index;
 #[cfg(feature = "sandbox")]
 mod repositories;
 mod signature;
+#[cfg(feature = "sandbox")]
+mod stored;
 
 pub use error::TrustError;
 #[cfg(feature = "loopback")]
@@ -21,6 +23,8 @@ pub(crate) use repositories::{pinned, Repositories, Repository};
 #[cfg(feature = "sandbox")]
 pub(crate) use signature::same_key;
 pub use signature::Signer;
+#[cfg(feature = "sandbox")]
+pub(crate) use stored::Indexes;
 
 #[cfg(feature = "sandbox")]
 // An author key is official only by being listed here: an index never makes a key official,

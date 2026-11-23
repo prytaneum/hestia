@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "repository": "main",
+      "id": "notes",
+      "name": "Notes",
+      "summary": "Keeps notes beside a server",
+      "author": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "version": "1.2.0",
+      "icon": true
+    }
+  ],
+  "revoked": [
+    {
+      "id": "old",
+      "version": "0.9.0",
+      "repository": "main",
+      "reason": "leaks tokens"
+    }
+  ],
+  "failed": [
+    {
+      "repository": "mirror",
+      "detail": "the index expired"
+    }
+  ],
+  "stale": ["archive"]
+}

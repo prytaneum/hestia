@@ -1,12 +1,13 @@
 use std::path::Path;
 
+use proto::change::{ChangedEvent, Scope};
 use proto::error::ErrorInfo;
 use proto::job::JobStarted;
 use proto::plugin::{
     Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginInspect,
     PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList, PluginPermission,
-    PluginRemove, PluginRepoAdd, PluginRepoList, PluginRepoRemove, PluginRun, PluginSecretSet,
-    PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
+    PluginRemove, PluginRepoAdd, PluginRepoBrowse, PluginRepoList, PluginRepoRemove, PluginRun,
+    PluginSecretSet, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
 };
 use proto::Empty;
 
@@ -106,6 +107,17 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .add_repository(&p.id, &p.url, &p.key)
             .await
             .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginRepoBrowse, _, _>(|_: Empty, ctx| async move {
+        let catalogue = ctx.runtime.plugins().browse().await;
+        if !catalogue.revoked.is_empty() {
+            ctx.runtime.hub().publish_topic(&ChangedEvent {
+                scope: Scope::Plugins,
+                ids: catalogue.revoked.iter().map(|r| r.id.clone()).collect(),
+            });
+        }
+        Ok(catalogue)
     });
 
     on.handle::<PluginRepoRemove, _, _>(|p, ctx| async move {
