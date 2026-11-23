@@ -11,12 +11,14 @@ use tokio::process::Command;
 
 use crate::grant::{hash, open};
 
-pub(super) struct Held(#[allow(dead_code)] File);
+pub(super) struct Held {
+    _file: File,
+}
 
 pub(super) fn hold(path: &Path) -> io::Result<(Held, String)> {
     let file = open(path)?;
     let digest = hash(&file, None)?;
-    Ok((Held(file), digest))
+    Ok((Held { _file: file }, digest))
 }
 
 const SYSTEM: [&str; 5] = ["SystemRoot", "SystemDrive", "windir", "ComSpec", "PATHEXT"];

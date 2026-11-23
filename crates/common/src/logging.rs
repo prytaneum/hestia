@@ -138,7 +138,9 @@ impl FileLog {
 }
 
 #[must_use = "dropping the guard stops file logging"]
-pub struct LogGuard(#[allow(dead_code)] Vec<FileLogWriterHandle>);
+pub struct LogGuard {
+    _handles: Vec<FileLogWriterHandle>,
+}
 
 pub fn init_logging(console_level: LogLevel, file: Option<FileLog>) -> LogGuard {
     let mut layers = Vec::new();
@@ -220,7 +222,7 @@ pub fn init_logging(console_level: LogLevel, file: Option<FileLog>) -> LogGuard 
         "process starting"
     );
 
-    LogGuard(handles)
+    LogGuard { _handles: handles }
 }
 
 fn file_layer<S, W>(

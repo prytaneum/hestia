@@ -1,8 +1,6 @@
-//! Only the sandbox's `Policy` reads what `Hosts` matches; without it `derive` just validates.
-#![cfg_attr(not(feature = "sandbox"), allow(dead_code))]
-
 use std::net::IpAddr;
 
+#[cfg(feature = "sandbox")]
 use super::Refusal;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -35,8 +33,10 @@ impl Allowed {
 #[derive(Debug, Clone)]
 pub struct Hosts {
     connect: Allowed,
+    #[cfg(feature = "sandbox")]
     unhashed: Allowed,
     // Granted only by a test policy; `Some(true)` also lets its files carry no checksum.
+    #[cfg(feature = "sandbox")]
     loopback: Option<bool>,
 }
 
@@ -48,9 +48,13 @@ impl Hosts {
                 .map(|e| entry(e.as_ref()))
                 .collect::<Result<Vec<_>, _>>()
         };
+        #[cfg(not(feature = "sandbox"))]
+        entries(unhashed)?;
         Ok(Hosts {
             connect: Allowed::Only(entries(connect)?),
+            #[cfg(feature = "sandbox")]
             unhashed: Allowed::Only(entries(unhashed)?),
+            #[cfg(feature = "sandbox")]
             loopback: None,
         })
     }
@@ -59,7 +63,9 @@ impl Hosts {
     pub fn none() -> Self {
         Hosts {
             connect: Allowed::Only(Vec::new()),
+            #[cfg(feature = "sandbox")]
             unhashed: Allowed::Only(Vec::new()),
+            #[cfg(feature = "sandbox")]
             loopback: None,
         }
     }
@@ -68,7 +74,9 @@ impl Hosts {
     pub fn open() -> Self {
         Hosts {
             connect: Allowed::Any,
+            #[cfg(feature = "sandbox")]
             unhashed: Allowed::Only(Vec::new()),
+            #[cfg(feature = "sandbox")]
             loopback: None,
         }
     }
@@ -76,13 +84,15 @@ impl Hosts {
     pub fn open_unhashed() -> Self {
         Hosts {
             connect: Allowed::Any,
+            #[cfg(feature = "sandbox")]
             unhashed: Allowed::Any,
+            #[cfg(feature = "sandbox")]
             loopback: None,
         }
     }
 
     /// Nothing else reaches loopback, and only a test build has this.
-    #[cfg(any(test, feature = "loopback"))]
+    #[cfg(all(feature = "sandbox", any(test, feature = "loopback")))]
     pub fn with_loopback(self, unhashed: bool) -> Self {
         Hosts {
             loopback: Some(unhashed),
@@ -90,6 +100,7 @@ impl Hosts {
         }
     }
 
+    #[cfg(feature = "sandbox")]
     pub(super) fn lists_hosts(&self) -> bool {
         matches!(self.connect, Allowed::Only(_))
     }
@@ -99,10 +110,12 @@ impl Hosts {
         self.connect.matches(host)
     }
 
+    #[cfg(feature = "sandbox")]
     pub(super) fn serves_unhashed(&self, host: &str) -> bool {
         self.unhashed.matches(host)
     }
 
+    #[cfg(feature = "sandbox")]
     pub(super) fn vet_loopback(&self, host: String, unhashed: bool) -> Result<(), Refusal> {
         match self.loopback {
             None => Err(Refusal::NotHttps),

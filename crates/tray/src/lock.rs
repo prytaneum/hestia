@@ -10,12 +10,14 @@
 use std::fs::File;
 use std::path::Path;
 
-pub struct Lock(#[allow(dead_code)] File);
+pub struct Lock {
+    _file: File,
+}
 
 pub fn acquire() -> Option<Lock> {
     let dir = ipc::endpoint::runtime_dir();
     std::fs::create_dir_all(&dir).ok()?;
-    open_exclusive(&dir.join(lock_name())).map(Lock)
+    open_exclusive(&dir.join(lock_name())).map(|_file| Lock { _file })
 }
 
 fn lock_name() -> String {

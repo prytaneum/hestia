@@ -55,6 +55,7 @@ impl Icon {
         }
     }
 
+    #[cfg(feature = "sandbox")]
     pub(crate) fn read(path: &Path) -> Result<Self, IconError> {
         Icon::checked(path, common::fsys::read_regular(path, raster::MAX_BYTES))
     }
