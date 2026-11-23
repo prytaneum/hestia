@@ -9,6 +9,7 @@ export type { Grant } from "./generated/Grant";
 export type { GrantedPermission } from "./generated/GrantedPermission";
 export type { GrantedSchedule } from "./generated/GrantedSchedule";
 export type { Inspection } from "./generated/Inspection";
+export type { InstalledGrant } from "./generated/InstalledGrant";
 export type { NoticeLevel } from "./generated/NoticeLevel";
 export type { PermissionScope } from "./generated/PermissionScope";
 export type { PluginAnswerParams } from "./generated/PluginAnswerParams";

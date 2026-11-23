@@ -85,6 +85,7 @@ import type { ImageFetchParams } from "./generated/ImageFetchParams";
 import type { ImageFetchResult } from "./generated/ImageFetchResult";
 import type { ImportDone } from "./generated/ImportDone";
 import type { Inspection } from "./generated/Inspection";
+import type { InstalledGrant } from "./generated/InstalledGrant";
 import type { InstanceCreateParams } from "./generated/InstanceCreateParams";
 import type { InstanceDetails } from "./generated/InstanceDetails";
 import type { InstanceExportParams } from "./generated/InstanceExportParams";
@@ -300,6 +301,7 @@ export interface Channels {
   "plugin.disable": { params: Partial<PluginDisableParams>; result: PluginInfo };
   "plugin.enable": { params: Partial<PluginTarget>; result: PluginInfo };
   "plugin.entries": { params: Omit<Partial<PluginEntriesParams>, "entries"> & { "entries"?: Partial<EntryScope> }; result: PluginInfo };
+  "plugin.grant": { params: Partial<PluginTarget>; result: InstalledGrant };
   "plugin.inspect": { params: Partial<PluginPackage>; result: Inspection };
   "plugin.install": { params: Omit<Partial<PluginInstallParams>, "choice"> & { "choice"?: Omit<Partial<Choice>, "entries"> & { "entries"?: Partial<EntryScope> } }; result: PluginInfo };
   "plugin.list": { params: Empty; result: Array<PluginInfo> };

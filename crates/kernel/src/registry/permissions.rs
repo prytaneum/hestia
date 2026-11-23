@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use proto::error::IoOp;
-use proto::plugin::{EntryScope, PluginInfo};
+use proto::plugin::{EntryScope, InstalledGrant, PluginInfo};
 
 use super::guests::Guest;
 use super::{find, info, Kind, Plugins};
 use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
-use crate::grant::GrantError;
+use crate::grant::{self, GrantError};
 
 impl Plugins {
     /// Relinks at once: a revoked interface answers `denied` from the next call. A revoke halts
@@ -67,6 +67,31 @@ impl Plugins {
         }
         let slots = self.slots();
         Ok(info(&slots[find(&slots, id)?]))
+    }
+
+    pub async fn installed_grant(&self, id: &str) -> Result<InstalledGrant, PluginError> {
+        let guest = self.listed(id)?;
+        if guest.loaded.is_some() {
+            return Ok(InstalledGrant {
+                grant: guest.grant.clone(),
+                granted: guest.granted.clone(),
+                signer: guest.signer.clone(),
+            });
+        }
+        let (store, plugin) = (self.store.clone(), id.to_owned());
+        let record = tokio::task::spawn_blocking(move || store.read_record(&plugin))
+            .await
+            .map_err(|error| PluginError::io(IoOp::Read, error))??;
+        let granted = grant::effective(&record.grant, &record.choice)
+            .permissions
+            .into_iter()
+            .map(|held| held.permission)
+            .collect();
+        Ok(InstalledGrant {
+            signer: self.signer_info(&record.source),
+            grant: record.grant,
+            granted,
+        })
     }
 
     /// The plugin keeps its link: the scope is read at each call.

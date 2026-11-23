@@ -13,6 +13,12 @@ impl Plugin<'_> {
             .await
     }
 
+    pub async fn grant(&self, id: &str) -> Result<proto::plugin::InstalledGrant, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginGrant>(&proto::plugin::PluginTarget { id: id.into() })
+            .await
+    }
+
     pub async fn enable(&self, id: &str) -> Result<proto::plugin::PluginInfo, IpcError> {
         self.session
             .call::<proto::plugin::PluginEnable>(&proto::plugin::PluginTarget { id: id.into() })

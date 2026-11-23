@@ -1071,6 +1071,95 @@ async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
     );
 }
 
+fn amend_approval(daemon: &Daemon, edit: impl FnOnce(&mut serde_json::Value)) {
+    let path = daemon.home.join("plugins/watcher/approval.json");
+    let mut approval = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    edit(&mut approval);
+    std::fs::write(&path, serde_json::to_vec(&approval).unwrap()).unwrap();
+}
+
+#[tokio::test]
+async fn the_grant_read_serves_the_live_link_and_falls_back_to_the_record() {
+    let home = temp_home();
+    let path = home.path().to_path_buf();
+    write_server(&path, "alpha", 41001);
+    let (mut daemon, client) = spawn_daemon_at(path.clone(), None).await;
+    set_developer(&client, true).await;
+    install_watcher(&daemon, &client, &["alpha"]).await;
+
+    let approved = client
+        .plugin()
+        .grant("watcher")
+        .await
+        .expect("plugin.grant");
+    let optional: Vec<_> = approved
+        .grant
+        .permissions
+        .iter()
+        .filter(|held| held.optional)
+        .map(|held| held.permission.as_str())
+        .collect();
+    assert_eq!(optional, ["servers:console", "servers:restore"]);
+    assert!(approved.signer.is_none(), "a directory install is unsigned");
+    assert!(approved.granted.iter().any(|name| name == "servers:files"));
+    assert!(!approved
+        .granted
+        .iter()
+        .any(|name| name == "servers:console"));
+
+    client
+        .plugin()
+        .set_permission("watcher", "servers:console", true)
+        .await
+        .expect("grant the optional permission");
+    let after = client
+        .plugin()
+        .grant("watcher")
+        .await
+        .expect("plugin.grant");
+    assert_eq!(after.grant, approved.grant, "the approval itself is fixed");
+    assert!(after.granted.iter().any(|name| name == "servers:console"));
+
+    amend_approval(&daemon, |approval| {
+        for held in approval["grant"]["permissions"].as_array_mut().unwrap() {
+            held["prompt"] = "recorded".into();
+        }
+    });
+    let live = client.plugin().grant("watcher").await.unwrap();
+    assert_eq!(
+        live.grant, after.grant,
+        "a loaded plugin answers from its link, not the record"
+    );
+
+    client.daemon().stop(false).await.expect("daemon.stop");
+    drop(client);
+    daemon.wait_exit();
+    amend_approval(&daemon, |approval| approval["digest"] = "changed".into());
+    let (_restarted, client) = spawn_daemon_at(path, None).await;
+    let recorded = client.plugin().grant("watcher").await.unwrap();
+    assert!(recorded
+        .grant
+        .permissions
+        .iter()
+        .all(|held| held.prompt == "recorded"));
+    assert!(
+        recorded
+            .granted
+            .iter()
+            .any(|name| name == "servers:console"),
+        "the fallback honours the saved choice"
+    );
+
+    let builtin = client.plugin().grant("servers").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&builtin),
+            ErrorInfo::PluginBuiltin { .. }
+        ),
+        "a built-in holds no grant: {builtin}"
+    );
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugins_scope() {

@@ -275,7 +275,7 @@ impl Plugins {
         })
     }
 
-    fn signer_info(&self, source: &Source) -> Option<SignerInfo> {
+    pub(in crate::registry) fn signer_info(&self, source: &Source) -> Option<SignerInfo> {
         let (repository, author) = source.signer()?;
         let author = Signer::parse(author).ok()?;
         Some(SignerInfo {

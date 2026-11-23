@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use proto::error::IoOp;
-use proto::plugin::Dependency;
+use proto::plugin::{Dependency, Grant, SignerInfo};
 
 use super::providers::Offers;
 use crate::commands::{CommandDecl, ScheduleDecl};
@@ -26,7 +26,9 @@ pub(crate) struct Guest {
     pub name: String,
     pub version: String,
     pub source: Source,
-    granted: Vec<String>,
+    pub(in crate::registry) granted: Vec<String>,
+    pub(in crate::registry) grant: Grant,
+    pub(in crate::registry) signer: Option<SignerInfo>,
     pub requires: Vec<String>,
     providers: Vec<String>,
     pub dependencies: Vec<Dependency>,
@@ -69,6 +71,8 @@ impl Guest {
             version: String::new(),
             source: record.source,
             granted: Vec::new(),
+            grant: Grant::default(),
+            signer: None,
             requires: Vec::new(),
             providers: Vec::new(),
             dependencies: record.grant.dependencies,

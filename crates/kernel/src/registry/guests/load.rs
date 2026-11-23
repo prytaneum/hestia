@@ -95,6 +95,7 @@ impl Plugins {
             .collect();
         let names: Vec<&str> = granted.iter().map(String::as_str).collect();
         let denials = grant::denials(&self.table, &package.shape, &names);
+        let signer = self.signer_info(&source);
         let Package { manifest, wasm, .. } = package;
         let opened = sandbox
             .open(&manifest.id, wasm)
@@ -109,6 +110,8 @@ impl Plugins {
             version: manifest.version,
             source,
             granted,
+            grant: grant.clone(),
+            signer,
             requires: grant.requires.clone(),
             providers: self.providers(&grant.requires),
             dependencies: grant.dependencies.clone(),

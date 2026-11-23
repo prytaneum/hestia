@@ -61,6 +61,26 @@ pub struct PluginTarget {
     pub id: String,
 }
 
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct InstalledGrant {
+    pub grant: super::Grant,
+    /// The permissions the plugin holds: every required one and each optional one that is on.
+    pub granted: Vec<String>,
+    /// Absent for a plugin installed from a directory.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signer: Option<super::SignerInfo>,
+}
+
+/// Refused for a built-in, which holds no grant.
+pub struct PluginGrant;
+impl Contract for PluginGrant {
+    const CHANNEL: &'static str = "plugin.grant";
+    type Params = PluginTarget;
+    type Result = InstalledGrant;
+}
+
 pub struct PluginList;
 impl Contract for PluginList {
     const CHANNEL: &'static str = "plugin.list";

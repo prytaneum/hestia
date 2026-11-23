@@ -19,8 +19,9 @@ pub use grant::{
     SignerInfo, Tier,
 };
 pub use registry::{
-    PluginDisable, PluginDisableParams, PluginEnable, PluginInfo, PluginKind, PluginList,
-    PluginRemove, PluginSecretParams, PluginSecretSet, PluginSource, PluginState, PluginTarget,
+    InstalledGrant, PluginDisable, PluginDisableParams, PluginEnable, PluginGrant, PluginInfo,
+    PluginKind, PluginList, PluginRemove, PluginSecretParams, PluginSecretSet, PluginSource,
+    PluginState, PluginTarget,
 };
 pub use repository::{
     PluginInspectRelease, PluginInstallRelease, PluginInstallReleaseParams, PluginReleaseParams,

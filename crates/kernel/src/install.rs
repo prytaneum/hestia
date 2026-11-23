@@ -287,6 +287,15 @@ impl Store {
         schema::load::<Approval>(&self.dir(id).join(Approval::NAME))
     }
 
+    // Unlike `record`, never sets a file aside: a read-only caller must not move what it cannot parse.
+    pub fn read_record(&self, id: &str) -> Result<Approval, PluginError> {
+        let read = |error: &dyn std::fmt::Display| PluginError::io(IoOp::Read, error);
+        let text = std::fs::read_to_string(self.dir(id).join(Approval::NAME))
+            .map_err(|error| read(&error))?;
+        let value = serde_json::from_str(&text).map_err(|error| read(&error))?;
+        schema::decode(value).map_err(|error| read(&error))
+    }
+
     // The caller serialises installs.
     pub fn save(&self, package: &Package, record: &Approval) -> Result<(), PluginError> {
         let staging = self.stage(package, record)?;

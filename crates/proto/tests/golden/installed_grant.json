@@ -1,0 +1,56 @@
+{
+  "grant": {
+    "permissions": [
+      {
+        "permission": "network:connect",
+        "tier": "sandboxed",
+        "prompt": "Reach other computers on the internet",
+        "scope": {
+          "kind": "hosts",
+          "values": ["example.org"],
+          "unhashed": [],
+          "programs": []
+        },
+        "optional": false,
+        "entries": false
+      },
+      {
+        "permission": "process:spawn",
+        "tier": "unrestricted",
+        "prompt": "Run programs on this computer",
+        "scope": {
+          "kind": "programs",
+          "values": [],
+          "unhashed": [],
+          "programs": [
+            {
+              "path": "/usr/bin/wrap",
+              "args": ["--game"],
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "wrapper": true
+            }
+          ]
+        },
+        "optional": true,
+        "entries": false
+      },
+      {
+        "permission": "servers:console",
+        "tier": "sandboxed",
+        "prompt": "Send commands to your servers",
+        "optional": true,
+        "entries": true
+      }
+    ],
+    "contributes": [],
+    "requires": ["hestia:servers"],
+    "dependencies": [],
+    "schedules": []
+  },
+  "granted": ["network:connect"],
+  "signer": {
+    "repository": "main",
+    "fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "official": false
+  }
+}

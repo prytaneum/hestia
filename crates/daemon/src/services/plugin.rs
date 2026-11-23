@@ -3,7 +3,7 @@ use std::path::Path;
 use proto::error::ErrorInfo;
 use proto::job::JobStarted;
 use proto::plugin::{
-    Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginInspect,
+    Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginInspect,
     PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList, PluginPermission,
     PluginRemove, PluginRepoAdd, PluginRepoList, PluginRepoRemove, PluginRun, PluginSecretSet,
     PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
@@ -51,6 +51,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
             p.id,
         )?;
         Ok(JobStarted { id })
+    });
+
+    on.handle::<PluginGrant, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .installed_grant(&p.id)
+            .await
+            .map_err(ErrorInfo::from)
     });
 
     on.handle::<PluginEnable, _, _>(|p, ctx| async move {
