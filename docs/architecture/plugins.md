@@ -121,14 +121,13 @@ secrets and schedule runs stay, `grant::carry` keeps the optional permissions gr
 ignored.
 
 A repository is added with a pinned minisign key (`repositories.json`). Its `index.json`, signed under that key, lists
-per plugin id the author's key and the releases: the URL, SHA-256 and size of each `.hplugin`, and optionally what a
-catalogue shows: a `name` (64 characters), a `summary` (200) and an `icon` (`url`, `sha256`, `size` up to 256 KiB). The
-text is held to the manifest's plain-text rule and the icon URL must be https on a host the index's `hosts` names; an
-index without them is as valid as before. The signature's trusted
-comment, `hestia-index <repository> <sequence> <expires>`, must match the body, so it cannot be lifted onto another
-repository or a longer life; an index below the highest sequence seen is a replay, one past `expires` is dead, and one
-that expires more than 30 days out is refused. Index and package fetches go through `vetting` on the repository's host
-and the hosts its signed index names.
+per plugin id the author's key and the releases: the URL, SHA-256 and size of each `.hplugin`, and optionally the
+`name` (64 characters), `summary` (200) and `icon` (`url`, `sha256`, `size` up to 256 KiB) of its newest release, for
+front-ends to show. The text is held to the manifest's plain-text rule and the icon URL must be https without a login;
+an index without them is as valid as before. The signature's trusted comment, `hestia-index <repository> <sequence>
+<expires>`, must match the body, so it cannot be lifted onto another repository or a longer life; an index below the
+highest sequence seen is a replay, one past `expires` is dead, and one that expires more than 30 days out is refused.
+Index and package fetches go through `vetting` on the repository's host and the hosts its signed index names.
 
 A release is a `.hplugin`: a zip of `plugin.toml`, `plugin.wasm` and `plugin.minisig`, and optionally an `icon.png` or
 `icon.webp`. The author signs, with their own key,

@@ -72,8 +72,24 @@ impl Icon {
             &dir.join(relative),
             common::fsys::read_regular_beneath(dir, relative, raster::MAX_BYTES),
         )?;
-        check_icon(manifest, Some(&icon))?;
+        Icon::agree(manifest, Some(&icon))?;
         Ok(Some(icon))
+    }
+
+    /// Whether the manifest names an icon exactly when the package carries one, in that format's
+    /// extension.
+    pub fn agree(manifest: &Manifest, icon: Option<&Icon>) -> Result<(), IconError> {
+        match (&manifest.icon, icon) {
+            (None, None) => Ok(()),
+            (Some(key), None) => Err(IconError::Missing(key.clone())),
+            (None, Some(_)) => Err(IconError::Unnamed),
+            (Some(key), Some(icon)) => {
+                match key.ends_with(&format!(".{}", icon.format.extension())) {
+                    true => Ok(()),
+                    false => Err(IconError::Format(key.clone())),
+                }
+            }
+        }
     }
 
     fn checked(path: &Path, read: std::io::Result<Option<Vec<u8>>>) -> Result<Self, IconError> {
@@ -86,18 +102,5 @@ impl Icon {
                 detail: error.to_string(),
             }),
         }
-    }
-}
-
-/// The manifest names an icon exactly when the package carries one, with the extension of its format.
-pub fn check_icon(manifest: &Manifest, icon: Option<&Icon>) -> Result<(), IconError> {
-    match (&manifest.icon, icon) {
-        (None, None) => Ok(()),
-        (Some(key), None) => Err(IconError::Missing(key.clone())),
-        (None, Some(_)) => Err(IconError::Unnamed),
-        (Some(key), Some(icon)) => match key.ends_with(&format!(".{}", icon.format.extension())) {
-            true => Ok(()),
-            false => Err(IconError::Format(key.clone())),
-        },
     }
 }

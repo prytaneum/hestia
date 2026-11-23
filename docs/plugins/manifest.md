@@ -49,7 +49,7 @@ other-plugin = "^1.2"
 | `name`    | 1-64 characters, no control or direction characters                                             |
 | `version` | 1-32 letters, digits or `.+-`; the update check compares it                                     |
 | `api`     | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
-| `summary` | optional: 1-200 characters on one line, no control or direction characters; the catalogue shows it |
+| `summary` | optional: 1-200 characters on one line, no control or direction characters                      |
 | `icon`    | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),

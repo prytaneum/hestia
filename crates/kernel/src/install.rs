@@ -8,7 +8,7 @@ use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{PackageError, PluginError};
-use crate::icon::{self, Icon, IconError, FILE_NAMES};
+use crate::icon::{Icon, IconError, FILE_NAMES};
 use crate::manifest::{Manifest, COMPONENT_MAX, MANIFEST_MAX};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
@@ -66,7 +66,7 @@ impl Package {
         icon: Option<Icon>,
     ) -> Result<Self, PackageError> {
         let manifest = parse(&manifest_bytes)?;
-        icon::check_icon(&manifest, icon.as_ref())?;
+        Icon::agree(&manifest, icon.as_ref())?;
         let shape = Shape::read(&wasm)?;
         Ok(Package {
             manifest,

@@ -246,7 +246,7 @@ impl Manifest {
         if manifest
             .summary
             .as_ref()
-            .is_some_and(|summary| !is_plain(summary, SUMMARY_MAX))
+            .is_some_and(|summary| !is_plain(summary.trim(), SUMMARY_MAX))
         {
             return Err(ManifestError::Summary);
         }

@@ -782,7 +782,7 @@ async fn an_index_that_does_not_verify_is_refused() {
 }
 
 #[test]
-fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names() {
+fn a_listing_shows_a_plain_name_summary_and_an_icon_served_over_https() {
     let repo = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
     let signer = kernel::Signer::parse(&repo.pk.to_base64()).unwrap();
     let author = Author::new().key();
@@ -790,7 +790,7 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
     let icon =
         |url: &str, sha256: &str, size: u64| json!({ "url": url, "sha256": sha256, "size": size });
     let served = "https://cdn.example/icon.png";
-    let verify = |hosts: &[&str], fields: Value| {
+    let verify = |fields: Value| {
         let mut listing = json!({ "id": "tidy", "author": author, "releases": [] });
         listing
             .as_object_mut()
@@ -798,7 +798,7 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
             .extend(fields.as_object().unwrap().clone());
         let body = json!({
             "repository": "acme", "sequence": 1, "expires": now() + 3600,
-            "hosts": hosts, "plugins": [listing],
+            "hosts": [], "plugins": [listing],
         })
         .to_string()
         .into_bytes();
@@ -811,7 +811,6 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
     };
 
     let shown = verify(
-        &["cdn.example"],
         json!({ "name": "Tidy", "summary": "Delete old files", "icon": icon(served, &sha, 4096) }),
     )
     .unwrap();
@@ -821,10 +820,7 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
         ("Tidy", "Delete old files")
     );
     assert_eq!(listing.icon.as_ref().unwrap().size, 4096);
-    assert!(
-        verify(&[], json!({})).is_ok(),
-        "a listing without the fields"
-    );
+    assert!(verify(json!({})).is_ok(), "a listing without the fields");
 
     let long = |n: usize| "x".repeat(n);
     let refused = [
@@ -836,10 +832,6 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
         ),
         ("a summary on two lines", json!({ "summary": "one\ntwo" })),
         (
-            "an icon on another host",
-            json!({ "icon": icon("https://evil.example/i.png", &sha, 4096) }),
-        ),
-        (
             "an icon over http",
             json!({ "icon": icon("http://cdn.example/i.png", &sha, 4096) }),
         ),
@@ -848,8 +840,12 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
             json!({ "icon": icon("https://cdn.example@evil.example/i.png", &sha, 4096) }),
         ),
         (
+            "an icon with no host",
+            json!({ "icon": icon("https:///i.png", &sha, 4096) }),
+        ),
+        (
             "an icon digest that is not hex",
-            json!({ "icon": icon(served, "xyz", 4096) }),
+            json!({ "icon": icon(served, &"g".repeat(64), 4096) }),
         ),
         ("an empty icon", json!({ "icon": icon(served, &sha, 0) })),
         (
@@ -858,13 +854,9 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names(
         ),
     ];
     for (case, fields) in refused {
-        let error = verify(&["cdn.example"], fields).expect_err(case);
+        let error = verify(fields).expect_err(case);
         assert!(matches!(error, TrustError::Malformed(_)), "{case}: {error}");
     }
-    assert!(
-        verify(&[], json!({ "icon": icon(served, &sha, 4096) })).is_err(),
-        "an index that names no host serves no icon"
-    );
 }
 
 #[tokio::test]

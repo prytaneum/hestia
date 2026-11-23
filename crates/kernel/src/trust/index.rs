@@ -8,7 +8,6 @@ use super::error::TrustError;
 use super::hplugin::ARCHIVE_MAX;
 use super::signature::Signer;
 use crate::manifest::{is_plain, NAME_MAX, SUMMARY_MAX};
-use crate::vetting::Hosts;
 
 /// Longest an index may live from when it is fetched, so a stolen repository key cannot
 /// publish one that outlasts the key's rotation.
@@ -83,16 +82,12 @@ fn is_sha256(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn url_host(url: &str) -> Option<String> {
-    let authority = url
-        .strip_prefix("https://")?
-        .split(['/', '?', '#'])
-        .next()?;
-    if authority.contains('@') {
-        return None;
-    }
-    let host = authority.split(':').next()?.trim_end_matches('.');
-    (!host.is_empty()).then(|| host.to_ascii_lowercase())
+fn is_plain_https(url: &str) -> bool {
+    url.strip_prefix("https://")
+        .and_then(|rest| rest.split(['/', '?', '#']).next())
+        .is_some_and(|authority| {
+            !authority.contains('@') && !authority.split(':').next().unwrap_or_default().is_empty()
+        })
 }
 
 fn well_formed(index: &Index) -> Result<(), String> {
@@ -112,11 +107,10 @@ fn well_formed(index: &Index) -> Result<(), String> {
             ));
         }
         if let Some(icon) = &listing.icon {
-            let served = Hosts::new(&index.hosts, &[])
-                .ok()
-                .zip(url_host(&icon.url))
-                .is_some_and(|(hosts, host)| hosts.reaches(&host));
-            if !(served && is_sha256(&icon.sha256) && (1..=ICON_MAX).contains(&icon.size)) {
+            if !(is_plain_https(&icon.url)
+                && is_sha256(&icon.sha256)
+                && (1..=ICON_MAX).contains(&icon.size))
+            {
                 return Err(format!("the icon of '{}' is not valid", listing.id));
             }
         }
