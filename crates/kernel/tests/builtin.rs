@@ -8,9 +8,17 @@ use kernel::{
 };
 use proto::plugin::PluginState;
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{guest, scratch, service_guest, wasm};
+mod fixture {
+    #[path = "guest.rs"]
+    pub mod guest;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "wasm.rs"]
+    pub mod wasm;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{guest::guest, service::service_guest, wasm::wasm, workspace::scratch};
 
 fn sandbox(calls: &Arc<ProbeCalls>) -> Arc<Sandbox> {
     let sandbox = Sandbox::new(

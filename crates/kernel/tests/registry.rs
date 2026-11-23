@@ -4,8 +4,15 @@ use std::sync::{Arc, Mutex};
 use kernel::{Builtin, Descriptor, Limits, PluginError, Plugins, Sandbox};
 use proto::plugin::PluginState;
 
-#[allow(dead_code)]
-mod fixture;
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{files::Files, service::service_guest, workspace::scratch};
 
 type Log = Arc<Mutex<Vec<&'static str>>>;
 
@@ -230,12 +237,12 @@ async fn a_platform_package_is_satisfied_by_the_host_alone_and_no_built_in_may_p
     let home = tempfile::tempdir().unwrap();
     let log = Log::default();
     let sandbox = Sandbox::new(
-        fixture::scratch().join("plugin-cache"),
-        &fixture::scratch().join("plugin-cache.key"),
+        scratch().join("plugin-cache"),
+        &scratch().join("plugin-cache.key"),
         Limits::default(),
     )
     .unwrap()
-    .with_services(Arc::new(fixture::Files(home.path().to_owned())));
+    .with_services(Arc::new(Files(home.path().to_owned())));
     let plugins = Plugins::new(home.path(), Vec::new(), Some(Arc::new(sandbox)))
         .unwrap()
         .with_developer(true);
@@ -247,7 +254,7 @@ async fn a_platform_package_is_satisfied_by_the_host_alone_and_no_built_in_may_p
         "id = \"loom\"\nname = \"loom\"\nversion = \"0.1.0\"\n[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n",
     )
     .unwrap();
-    std::fs::copy(fixture::service_guest("flavor"), dir.join("plugin.wasm")).unwrap();
+    std::fs::copy(service_guest("flavor"), dir.join("plugin.wasm")).unwrap();
     let inspection = plugins.inspect(&dir).await.unwrap();
     assert_eq!(inspection.grant.requires, ["hestia:game"]);
     let installed = plugins

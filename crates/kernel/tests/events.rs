@@ -5,9 +5,15 @@ use kernel::probe::{Hooked, Probe, ProbeCalls, Vetoed};
 use kernel::{Chain, Limits, Plugins, Sandbox};
 use proto::plugin::{Choice, EntryScope, PluginState};
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{scratch, service_guest, Files};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{files::Files, service::service_guest, workspace::scratch};
 
 const OPTIONAL_READ: &str = "[permissions.\"probe:read\"]\noptional = true\n";
 const OPTIONAL_BOTH: &str =

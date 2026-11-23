@@ -9,9 +9,15 @@ use kernel::{
 };
 use proto::plugin::ArgKind;
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{guest, scratch, service_guest};
+mod fixture {
+    #[path = "guest.rs"]
+    pub mod guest;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{guest::guest, service::service_guest, workspace::scratch};
 
 struct NoProviders;
 

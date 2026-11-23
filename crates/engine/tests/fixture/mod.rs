@@ -2,8 +2,6 @@
 //! real seams; these are the second adapter behind them, so a flow can be
 //! driven without reaching Mojang, Modrinth or a JDK mirror.
 
-pub mod pack;
-
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -36,7 +34,7 @@ pub struct Flavor {
     pub artifact: Option<Artifact>,
 }
 
-fn info(id: &'static str) -> FlavorInfo {
+pub fn info(id: &'static str) -> FlavorInfo {
     FlavorInfo {
         id: id.into(),
         name: "Fixture".into(),
@@ -59,20 +57,6 @@ fn info(id: &'static str) -> FlavorInfo {
 }
 
 impl Flavor {
-    pub fn resolving(id: &'static str) -> Flavor {
-        Flavor {
-            info: info(id),
-            versions: vec!["1.21", "1.20.1"],
-            artifact: Some(Artifact {
-                url: "http://127.0.0.1:1/server.jar".into(),
-                filename: "server.jar".into(),
-                size: 0,
-                checksum: None,
-                unhashed: false,
-            }),
-        }
-    }
-
     /// A flavor whose artifact is actually downloadable, for a flow that
     /// materializes it.
     pub fn serving(id: &'static str, files: &Files) -> Flavor {
@@ -86,14 +70,6 @@ impl Flavor {
                 checksum: None,
                 unhashed: false,
             }),
-        }
-    }
-
-    pub fn failing(id: &'static str) -> Flavor {
-        Flavor {
-            info: info(id),
-            versions: vec!["1.21"],
-            artifact: None,
         }
     }
 

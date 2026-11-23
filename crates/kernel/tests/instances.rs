@@ -12,9 +12,23 @@ use proto::error::{EntryTarget, ErrorInfo};
 use proto::plugin::{Choice, EntryScope, PluginState};
 use serde_json::{json, Value};
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{scratch, service_guest, Files, Instances};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "package.rs"]
+    pub mod package;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{files::Files, package::Package, service::service_guest, workspace::scratch};
+
+const INSTANCES: Package = Package {
+    id: "instances",
+    name: "Instances",
+    provides: kernel::instances::PACKAGE,
+};
 
 fn plugins(home: &Path) -> Arc<Plugins> {
     plugins_over(home, None)
@@ -32,7 +46,7 @@ fn plugins_over(home: &Path, calls: Option<Arc<dyn HostCalls>>) -> Arc<Plugins> 
         sandbox.set_calls(calls);
     }
     Arc::new(
-        Plugins::new(home, vec![Arc::new(Instances)], Some(Arc::new(sandbox)))
+        Plugins::new(home, vec![Arc::new(INSTANCES)], Some(Arc::new(sandbox)))
             .unwrap()
             .with_developer(true),
     )

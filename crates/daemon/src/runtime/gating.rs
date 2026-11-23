@@ -1,4 +1,3 @@
-#[allow(dead_code)]
 #[path = "../../../engine/tests/fixture/mod.rs"]
 mod fixture;
 

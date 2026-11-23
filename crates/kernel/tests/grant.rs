@@ -8,9 +8,23 @@ use kernel::{
 use proto::plugin::{PluginKind, PluginState, ScopeKind, Tier};
 use sha2::{Digest, Sha256};
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{guest, png, scratch, service_guest, wasm, Files};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "guest.rs"]
+    pub mod guest;
+    #[path = "png.rs"]
+    pub mod png;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "wasm.rs"]
+    pub mod wasm;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{
+    files::Files, guest::guest, png::png, service::service_guest, wasm::wasm, workspace::scratch,
+};
 
 fn sandbox(home: &Path) -> Arc<Sandbox> {
     let sandbox = Sandbox::new(

@@ -12,9 +12,23 @@ use proto::plugin::{Choice, EntryScope, PluginState};
 use proto::provider::pack::{PackMember, PoolItem, WriteQuery};
 use serde_json::{json, Value};
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{scratch, service_guest, Content, Files};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "package.rs"]
+    pub mod package;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{files::Files, package::Package, service::service_guest, workspace::scratch};
+
+const CONTENT: Package = Package {
+    id: "content",
+    name: "Content",
+    provides: kernel::content::PACKAGE,
+};
 
 const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n";
 
@@ -97,7 +111,7 @@ fn plugins(home: &Path, calls: Option<Arc<dyn HostCalls>>) -> (Arc<Plugins>, Arc
         sandbox.set_calls(calls);
     }
     let plugins = Arc::new(
-        Plugins::new(home, vec![Arc::new(Content)], Some(Arc::new(sandbox)))
+        Plugins::new(home, vec![Arc::new(CONTENT)], Some(Arc::new(sandbox)))
             .unwrap()
             .with_developer(true),
     );

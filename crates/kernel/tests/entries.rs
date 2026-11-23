@@ -8,9 +8,13 @@ use kernel::{
 use proto::error::{EntryKind, EntryTarget};
 use proto::plugin::{Choice, EntryScope};
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{scratch, service_guest};
+mod fixture {
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{service::service_guest, workspace::scratch};
 
 const OPTIONAL_READ: &str = "[permissions.\"probe:read\"]\noptional = true\n";
 

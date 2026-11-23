@@ -9,9 +9,19 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{guest, png, scratch, wasm, Files};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "guest.rs"]
+    pub mod guest;
+    #[path = "png.rs"]
+    pub mod png;
+    #[path = "wasm.rs"]
+    pub mod wasm;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{files::Files, guest::guest, png::png, wasm::wasm, workspace::scratch};
 
 #[path = "fixture/repository.rs"]
 mod publisher;

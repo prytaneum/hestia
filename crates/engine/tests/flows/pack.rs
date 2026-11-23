@@ -11,12 +11,14 @@ use serde_json::{json, Value};
 
 use super::*;
 
+mod replay;
+
 const SHA1: &str = fixture::Files::BODY_SHA1;
-const PACK: &str = fixture::pack::ID;
+const PACK: &str = replay::ID;
 
 fn register(engine: &engine::Engine) {
     engine
-        .register_pack(fixture::pack::OWNER, Arc::new(fixture::pack::Replay::new()))
+        .register_pack(replay::OWNER, Arc::new(replay::Replay::new()))
         .expect("the pack format registers");
 }
 

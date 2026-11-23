@@ -10,9 +10,31 @@ use proto::plugin::{Choice, EntryScope, PluginState};
 use proto::tasks::TaskAction;
 use serde_json::{json, Value};
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{scratch, service_guest, Files, Servers, SERVERS_COMMANDS, SERVERS_MANIFEST};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "package.rs"]
+    pub mod package;
+    #[path = "servers.rs"]
+    pub mod servers;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{
+    files::Files,
+    package::Package,
+    servers::{SERVERS_COMMANDS, SERVERS_MANIFEST},
+    service::service_guest,
+    workspace::scratch,
+};
+
+const SERVERS: Package = Package {
+    id: "servers",
+    name: "Servers",
+    provides: kernel::servers::PACKAGE,
+};
 
 #[derive(Default)]
 struct Router(Mutex<Vec<(&'static str, Value)>>);
@@ -85,7 +107,7 @@ fn plugins(home: &Path) -> (Plugins, Arc<Router>) {
     .expect("sandbox")
     .with_services(Arc::new(Files(home.to_owned())));
     sandbox.set_calls(router.clone());
-    let plugins = Plugins::new(home, vec![Arc::new(Servers)], Some(Arc::new(sandbox)))
+    let plugins = Plugins::new(home, vec![Arc::new(SERVERS)], Some(Arc::new(sandbox)))
         .unwrap()
         .with_developer(true);
     (plugins, router)

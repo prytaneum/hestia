@@ -8,9 +8,17 @@ use kernel::{Answer, Limits, NoticeLevel, Sandbox, SandboxError, Services};
 use sha2::{Digest, Sha256};
 use tokio::sync::Notify;
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{guest, scratch, service_guest, wasm};
+mod fixture {
+    #[path = "guest.rs"]
+    pub mod guest;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "wasm.rs"]
+    pub mod wasm;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{guest::guest, service::service_guest, wasm::wasm, workspace::scratch};
 
 static LOG: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 

@@ -15,9 +15,15 @@ use proto::process::ProcessInfo;
 use reqwest::Url;
 use serde_json::Value;
 
-#[allow(dead_code)]
-mod fixture;
-use fixture::{scratch, service_guest, Files};
+mod fixture {
+    #[path = "files.rs"]
+    pub mod files;
+    #[path = "service.rs"]
+    pub mod service;
+    #[path = "workspace.rs"]
+    pub mod workspace;
+}
+use fixture::{files::Files, service::service_guest, workspace::scratch};
 
 const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n";
 

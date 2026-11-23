@@ -13,9 +13,33 @@ use engine::{Cancel, EntryRef, Job, LaunchRequest, ServerCreateSpec};
 use proto::content::{ContentAddItem, ContentAddSpec, ContentDone, ContentKind};
 use proto::error::ErrorInfo;
 use proto::instance::QuickPlay;
-use proto::minecraft::{Edition, ProvisionProgress};
+use proto::minecraft::{Artifact, Edition, ProvisionProgress};
 use proto::modpack::{ModpackMove, ModpackRef, ModpackTarget};
 use proto::sync::SyncUnit;
+
+impl fixture::Flavor {
+    fn resolving(id: &'static str) -> Self {
+        fixture::Flavor {
+            info: fixture::info(id),
+            versions: vec!["1.21", "1.20.1"],
+            artifact: Some(Artifact {
+                url: "http://127.0.0.1:1/server.jar".into(),
+                filename: "server.jar".into(),
+                size: 0,
+                checksum: None,
+                unhashed: false,
+            }),
+        }
+    }
+
+    fn failing(id: &'static str) -> Self {
+        fixture::Flavor {
+            info: fixture::info(id),
+            versions: vec!["1.21"],
+            artifact: None,
+        }
+    }
+}
 
 fn job<'a>(cancel: &'a Cancel, report: &'a (dyn Fn(&ProvisionProgress) + Send + Sync)) -> Job<'a> {
     Job::new(report, cancel)

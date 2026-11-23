@@ -582,9 +582,14 @@ async fn a_disabled_built_in_closes_its_channels_and_only_those() {
     }
 }
 
-#[path = "../../kernel/tests/fixture/mod.rs"]
-#[allow(dead_code)]
-mod fixture;
+#[path = "../../kernel/tests/fixture/servers.rs"]
+mod servers;
+#[path = "../../kernel/tests/fixture/service.rs"]
+mod service;
+#[path = "../../kernel/tests/fixture/workspace.rs"]
+mod workspace;
+use servers::{SERVERS_COMMANDS, SERVERS_MANIFEST};
+use service::service_guest;
 
 #[path = "../../kernel/tests/fixture/repository.rs"]
 mod publisher;
@@ -663,7 +668,7 @@ async fn install_tour(daemon: &Daemon, client: &Client, id: &str, commands: &[&s
         format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\n{declared}"),
     )
     .unwrap();
-    std::fs::copy(fixture::service_guest("tour"), package.join("plugin.wasm")).unwrap();
+    std::fs::copy(service_guest("tour"), package.join("plugin.wasm")).unwrap();
     let data = kernel::sandbox_root(&daemon.home).join(id);
     std::fs::create_dir_all(&data).unwrap();
     std::fs::write(data.join("mode"), "free").unwrap();
@@ -840,11 +845,7 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
         "id = \"ann\"\nname = \"ann\"\nversion = \"0.1.0\"\n[permissions.\"instances:patch\"]\njvm = [\"-Xmx\"]\n",
     )
     .unwrap();
-    std::fs::copy(
-        fixture::service_guest("launch"),
-        package.join("plugin.wasm"),
-    )
-    .unwrap();
+    std::fs::copy(service_guest("launch"), package.join("plugin.wasm")).unwrap();
     let path = package.to_string_lossy().into_owned();
     let inspection = client.plugin().inspect(&path).await.expect("inspect");
     let everything = Choice {
@@ -994,7 +995,7 @@ async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> 
 
     let package = daemon.home.join("pkg-watcher");
     std::fs::create_dir_all(&package).unwrap();
-    let commands: String = fixture::SERVERS_COMMANDS
+    let commands: String = SERVERS_COMMANDS
         .iter()
         .chain(&["update"])
         .map(|name| format!("[[commands]]\nname = \"{name}\"\n"))
@@ -1003,15 +1004,11 @@ async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> 
         package.join("plugin.toml"),
         format!(
             "id = \"watcher\"\nname = \"watcher\"\nversion = \"0.1.0\"\n{}[permissions.\"servers:manage\"]\n{commands}",
-            fixture::SERVERS_MANIFEST
+            SERVERS_MANIFEST
         ),
     )
     .unwrap();
-    std::fs::copy(
-        fixture::service_guest("servers"),
-        package.join("plugin.wasm"),
-    )
-    .unwrap();
+    std::fs::copy(service_guest("servers"), package.join("plugin.wasm")).unwrap();
     let path = package.to_string_lossy().into_owned();
     let inspection = client.plugin().inspect(&path).await.expect("inspect");
     let scoped = Choice {
@@ -1319,7 +1316,7 @@ async fn a_plugin_guarding_content_installs_vetoes_or_warns_once_the_install_is_
         )
         .unwrap();
         let guest = if id == "acme" { "source" } else { id };
-        std::fs::copy(fixture::service_guest(guest), package.join("plugin.wasm")).unwrap();
+        std::fs::copy(service_guest(guest), package.join("plugin.wasm")).unwrap();
         let path = package.to_string_lossy().into_owned();
         let inspection = client.plugin().inspect(&path).await.expect("inspect");
         let everywhere = Choice {
