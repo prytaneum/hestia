@@ -50,13 +50,13 @@ export const pluginMutations = {
     }),
   addRepository: () =>
     mutation<RepositoryInfo, { id: string; url: string; key: string }>({
-      mutationKey: [...keys.plugins.all, 'repository', 'add'],
+      mutationKey: [...keys.plugins.repositoryMutations, 'add'],
       mutationFn: ({ id, url, key }) => api.addRepository(id, url, key),
       invalidates: () => [keys.plugins.all],
     }),
   removeRepository: (id: string) =>
     mutation<void, void>({
-      mutationKey: [...keys.plugins.all, 'repository', id, 'remove'],
+      mutationKey: [...keys.plugins.repositoryMutations, id, 'remove'],
       mutationFn: () => api.removeRepository(id),
       invalidates: () => [keys.plugins.all],
     }),

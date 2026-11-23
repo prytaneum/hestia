@@ -51,7 +51,7 @@ function PluginRow({ plugin }: { plugin: PluginInfo }) {
       <Thumbnail icon={PlugsIcon} size="lg" />
       <div className="min-w-0 flex-1 space-y-0.5">
         <Link
-          to="/plugins/$id"
+          to="/plugins/installed/$id"
           params={{ id: plugin.id }}
           className="block truncate text-sm font-medium hover:underline"
         >

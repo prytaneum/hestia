@@ -81,20 +81,16 @@ const enable = (id: string): PluginInfo => {
   return set(id, 'enabled');
 };
 
+const FINGERPRINT =
+  'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+
 let repositories: RepositoryInfo[] = [
   {
-    id: 'hestia-official',
+    id: 'community',
     url: 'https://plugins.hestia.example/index.json',
-    signer: 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+    signer: FINGERPRINT,
   },
 ];
-
-const fingerprintOf = (key: string): string =>
-  Array.from(key.padEnd(64, '0'), (char) =>
-    (char.charCodeAt(0) % 16).toString(16),
-  )
-    .join('')
-    .slice(0, 64);
 
 const repositoryMissing = (id: string): never =>
   fail('not_found', `no repository '${id}'`, {
@@ -113,14 +109,15 @@ export const channels: ChannelHandlers = {
         repository: id,
       });
     }
-    const key = str(p, 'key');
+    const key = str(p, 'key').trim().split('\n').at(-1)?.trim() ?? '';
     if (!key.startsWith('RW')) {
-      fail('bad_request', 'plugin not trusted: the index does not verify', {
+      const detail = 'the repository key is not a minisign public key';
+      fail('bad_request', `plugin not trusted: ${detail}`, {
         kind: 'plugin_untrusted',
-        detail: 'the index does not verify under the key',
+        detail,
       });
     }
-    const added = { id, url: str(p, 'url'), signer: fingerprintOf(key) };
+    const added = { id, url: str(p, 'url'), signer: FINGERPRINT };
     repositories = [...repositories, added];
     return added;
   },

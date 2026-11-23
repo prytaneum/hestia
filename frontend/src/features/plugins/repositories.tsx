@@ -1,8 +1,14 @@
-import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import {
+  PackageIcon,
+  PlusIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { RepositoryInfo } from '@/api';
+import { errorHint, errorMessage, type RepositoryInfo } from '@/api';
 import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
+import { Empty } from '@/components/empty';
 import { Page } from '@/components/page';
 import { Bone } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
@@ -10,12 +16,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
 import { Fingerprint, PluginFault, PluginViews } from './components';
 
 export function RepositoriesPage() {
-  const { data, isPending } = useQuery(pluginQueries.repositories());
+  const { data, error, isPending } = useQuery(pluginQueries.repositories());
   const [adding, setAdding] = useState(false);
 
   return (
@@ -32,16 +39,24 @@ export function RepositoriesPage() {
       loading={isPending}
       skeleton={<Bone className="h-24" />}
     >
-      {data?.length ? (
+      {error ? (
+        <Empty
+          icon={WarningCircleIcon}
+          tone="destructive"
+          description={errorHint(error) || undefined}
+        >
+          {errorMessage(error)}
+        </Empty>
+      ) : data?.length ? (
         <ul className="divide-y divide-border border border-border">
           {data.map((repository) => (
             <RepositoryRow key={repository.id} repository={repository} />
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <Empty icon={PackageIcon}>
           {m['plugin.manager.repositories.empty']()}
-        </p>
+        </Empty>
       )}
       {adding && <AddRepositoryDialog onClose={() => setAdding(false)} />}
     </Page>
@@ -65,7 +80,7 @@ function RepositoryRow({ repository }: { repository: RepositoryInfo }) {
         </p>
         <PluginFault error={remove.error} />
       </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-1.5 text-muted-foreground">
+      <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <span className="text-xs">
           {m['plugin.manager.repositories.signer']()}
         </span>
@@ -109,65 +124,75 @@ function AddRepositoryDialog({ onClose }: { onClose: () => void }) {
   return (
     <AppDialog
       open
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && !add.isPending && onClose()}
       title={m['plugin.manager.repositories.add.title']()}
       description={m['plugin.manager.repositories.add.description']()}
     >
-      <DialogBody className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="repository-id">
-            {m['plugin.manager.repositories.add.id']()}
-          </Label>
-          <Input
-            id="repository-id"
-            value={id}
-            onChange={(e) => setId(e.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="repository-url">
-            {m['plugin.manager.repositories.add.url']()}
-          </Label>
-          <Input
-            id="repository-url"
-            value={url}
-            placeholder="https://example.com/index.json"
-            onChange={(e) => setUrl(e.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="repository-key">
-            {m['plugin.manager.repositories.add.key']()}
-          </Label>
-          <Input
-            id="repository-key"
-            value={key}
-            className="font-mono"
-            onChange={(e) => setKey(e.target.value)}
-          />
-        </div>
-        <PluginFault error={add.error} />
-      </DialogBody>
-      <DialogFooter>
-        <Button variant="ghost" onClick={onClose}>
-          {m['app.action.cancel']()}
-        </Button>
-        <Button
-          disabled={!ready}
-          onClick={() =>
-            add.mutate(
-              { id: id.trim(), url: url.trim(), key: key.trim() },
-              { onSuccess: onClose },
-            )
-          }
-        >
-          {add.isPending ? (
-            <Spinner />
-          ) : (
-            m['plugin.manager.repositories.add.submit']()
-          )}
-        </Button>
-      </DialogFooter>
+      <form
+        className="flex min-h-0 flex-1 flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          add.mutate(
+            { id: id.trim(), url: url.trim(), key: key.trim() },
+            { onSuccess: onClose },
+          );
+        }}
+      >
+        <DialogBody className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="repository-id">
+              {m['plugin.manager.repositories.add.id']()}
+            </Label>
+            <Input
+              id="repository-id"
+              value={id}
+              onChange={(e) => setId(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="repository-url">
+              {m['plugin.manager.repositories.add.url']()}
+            </Label>
+            <Input
+              id="repository-url"
+              value={url}
+              placeholder="https://example.com/index.json"
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="repository-key">
+              {m['plugin.manager.repositories.add.key']()}
+            </Label>
+            <Textarea
+              id="repository-key"
+              rows={2}
+              value={key}
+              className="font-mono"
+              onChange={(e) => setKey(e.target.value)}
+            />
+          </div>
+          <PluginFault error={add.error} />
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={add.isPending}
+            onClick={onClose}
+          >
+            {m['app.action.cancel']()}
+          </Button>
+          <Button type="submit" disabled={!ready}>
+            {add.isPending ? (
+              <Spinner />
+            ) : (
+              m['plugin.manager.repositories.add.submit']()
+            )}
+          </Button>
+        </DialogFooter>
+      </form>
     </AppDialog>
   );
 }

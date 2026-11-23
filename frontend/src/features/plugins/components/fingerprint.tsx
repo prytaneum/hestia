@@ -10,11 +10,15 @@ export function Fingerprint({ value }: { value: string }) {
   const copy = useSaveState();
   const copied = copy.state === 'saved';
 
+  if (!value) {
+    return <span className="text-xs">{m['plugin.manager.detail.none']()}</span>;
+  }
+
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
       <button
         type="button"
-        aria-expanded={full}
+        aria-pressed={full}
         title={m['plugin.manager.fingerprint.toggle']()}
         onClick={() => setFull((shown) => !shown)}
         className={`min-w-0 text-left font-mono text-xs hover:underline ${full ? 'break-all' : 'truncate'}`}

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PluginDetailPage } from '@/features/plugins';
 
-export const Route = createFileRoute('/_app/plugins/$id')({
+export const Route = createFileRoute('/_app/plugins/installed/$id')({
   component: RouteComponent,
 });
 

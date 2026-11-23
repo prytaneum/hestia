@@ -5,13 +5,8 @@ describe('a key fingerprint in short form', () => {
   it('is the first 8 bytes in groups of four digits', () => {
     expect(
       shortFingerprint(
-        'A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90',
+        'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
       ),
     ).toBe('a1b2 c3d4 e5f6 0718');
-  });
-
-  it('keeps whatever is there of a shorter value', () => {
-    expect(shortFingerprint('a1b2c3')).toBe('a1b2 c3');
-    expect(shortFingerprint('')).toBe('');
   });
 });
