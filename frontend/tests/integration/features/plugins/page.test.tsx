@@ -32,6 +32,17 @@ describe('the plugins page', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('draws the icon of a plugin that has one and keeps the glyph for the rest', async () => {
+    const { container } = renderWithProviders(<PluginsPage />, { route: true });
+    await screen.findByRole('switch', { name: 'Restart Guard' });
+
+    await waitFor(() => {
+      const icons = container.querySelectorAll('img');
+      expect(icons).toHaveLength(1);
+      expect(icons[0]?.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    });
+  });
+
   it('lists dangerous permissions first and turns an optional one off only after a warning', async () => {
     renderWithProviders(<PluginDetailPage id="restart-guard" />, {
       route: true,

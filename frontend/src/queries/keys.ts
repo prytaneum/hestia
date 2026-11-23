@@ -67,6 +67,7 @@ export const keys = {
     list: () => [...keys.plugins.all, 'list'] as const,
     detail: (id: string) => [...keys.plugins.all, 'detail', id] as const,
     grant: (id: string) => [...keys.plugins.detail(id), 'grant'] as const,
+    icon: (id: string) => [...keys.plugins.detail(id), 'icon'] as const,
     repositories: () => [...keys.plugins.all, 'repositories'] as const,
     repositoryMutations: ['plugin-repository'] as const,
     installMutations: ['plugin-install'] as const,
@@ -202,5 +203,8 @@ export function entryTarget(kind: EntryKind, id: string): EntryTarget {
 export function scopedToEntry(key: QueryKey): boolean {
   const [root, second] = key;
   if (root === FOOTPRINT) return true;
-  return (root === 'servers' || root === 'instances') && second === 'detail';
+  return (
+    (root === 'servers' || root === 'instances' || root === 'plugins') &&
+    second === 'detail'
+  );
 }

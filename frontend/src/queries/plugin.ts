@@ -26,6 +26,13 @@ export const pluginQueries = {
       queryKey: keys.plugins.grant(id),
       queryFn: () => api.grant(id),
     }),
+  icon: (id: string) =>
+    queryOptions({
+      queryKey: keys.plugins.icon(id),
+      queryFn: () => api.icon(id),
+      staleTime: Number.POSITIVE_INFINITY,
+      meta: { silent: true },
+    }),
   repositories: () =>
     queryOptions({
       queryKey: keys.plugins.repositories(),

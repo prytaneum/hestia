@@ -5,6 +5,7 @@ import type {
   EntryScope,
   Inspection,
   InstalledGrant,
+  PluginIcon,
   PluginInfo,
   PluginReleaseParams,
   RepositoryInfo,
@@ -16,6 +17,10 @@ export function list(): Promise<PluginInfo[]> {
 
 export function grant(id: string): Promise<InstalledGrant> {
   return call('plugin.grant', { id });
+}
+
+export function icon(id: string): Promise<PluginIcon> {
+  return call('plugin.icon', { id });
 }
 
 export function setPermission(

@@ -21,7 +21,7 @@ import {
   PluginPermissions,
   PluginSwitch,
 } from './components';
-import { usePluginSwitch } from './hooks';
+import { usePluginIcon, usePluginSwitch } from './hooks';
 
 export function PluginDetailPage({ id }: { id: string }) {
   const { data, isPending } = useQuery(pluginQueries.list());
@@ -51,6 +51,7 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
   const navigate = useNavigate();
   const nameOf = usePluginNamer();
   const state = usePluginSwitch(plugin);
+  const icon = usePluginIcon(plugin);
   const remove = useMutation({
     ...pluginMutations.remove(plugin.id),
     meta: { notify: false },
@@ -64,6 +65,7 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
         parentLabel={m['plugin.manager.title']()}
         parentTo="/plugins"
         icon={PlugsIcon}
+        iconUrl={icon}
         name={name}
         badges={<PluginBadges plugin={plugin} />}
         actions={

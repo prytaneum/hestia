@@ -126,6 +126,7 @@ import type { PingResult } from "./generated/PingResult";
 import type { PluginAnswerParams } from "./generated/PluginAnswerParams";
 import type { PluginDisableParams } from "./generated/PluginDisableParams";
 import type { PluginEntriesParams } from "./generated/PluginEntriesParams";
+import type { PluginIcon } from "./generated/PluginIcon";
 import type { PluginInfo } from "./generated/PluginInfo";
 import type { PluginInstallParams } from "./generated/PluginInstallParams";
 import type { PluginInstallReleaseParams } from "./generated/PluginInstallReleaseParams";
@@ -303,6 +304,7 @@ export interface Channels {
   "plugin.enable": { params: Partial<PluginTarget>; result: PluginInfo };
   "plugin.entries": { params: Omit<Partial<PluginEntriesParams>, "entries"> & { "entries"?: Partial<EntryScope> }; result: PluginInfo };
   "plugin.grant": { params: Partial<PluginTarget>; result: InstalledGrant };
+  "plugin.icon": { params: Partial<PluginTarget>; result: PluginIcon };
   "plugin.inspect": { params: Partial<PluginPackage>; result: Inspection };
   "plugin.install": { params: Omit<Partial<PluginInstallParams>, "choice"> & { "choice"?: Omit<Partial<Choice>, "entries"> & { "entries"?: Partial<EntryScope> } }; result: PluginInfo };
   "plugin.list": { params: Empty; result: Array<PluginInfo> };

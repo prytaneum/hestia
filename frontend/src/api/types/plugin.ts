@@ -17,6 +17,7 @@ export type { PermissionScope } from "./generated/PermissionScope";
 export type { PluginAnswerParams } from "./generated/PluginAnswerParams";
 export type { PluginDisableParams } from "./generated/PluginDisableParams";
 export type { PluginEntriesParams } from "./generated/PluginEntriesParams";
+export type { PluginIcon } from "./generated/PluginIcon";
 export type { PluginInfo } from "./generated/PluginInfo";
 export type { PluginInstallParams } from "./generated/PluginInstallParams";
 export type { PluginInstallReleaseParams } from "./generated/PluginInstallReleaseParams";

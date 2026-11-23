@@ -4,12 +4,16 @@ import type {
   GrantedPermission,
   Inspection,
   InstalledGrant,
+  PluginIcon,
   PluginInfo,
   RepositoryInfo,
   SignerInfo,
 } from '@/api/types';
 import * as settings from '../state/settings';
 import { bool, type ChannelHandlers, fail, ok, str, strings } from '../support';
+
+const PIXEL =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 const permission = (
   name: string,
@@ -81,6 +85,7 @@ const builtin = (id: string, name: string): PluginInfo => ({
   requires: [],
   commands: [],
   optional: [],
+  hasIcon: false,
 });
 
 let plugins: PluginInfo[] = [
@@ -98,6 +103,7 @@ let plugins: PluginInfo[] = [
     commands: [],
     optional: ['servers:console'],
     entries: { all: false, ids: ['smp'] },
+    hasIcon: true,
   },
   {
     id: 'backup-plus',
@@ -109,6 +115,7 @@ let plugins: PluginInfo[] = [
     requires: ['restart-guard'],
     commands: [],
     optional: [],
+    hasIcon: false,
   },
 ];
 
@@ -118,6 +125,17 @@ const find = (id: string): PluginInfo =>
     kind: 'plugin_not_found',
     plugin: id,
   });
+
+const guestOf = (id: string): PluginInfo => {
+  const plugin = find(id);
+  if (plugin.kind === 'builtin') {
+    fail('bad_request', `plugin '${id}' is built in`, {
+      kind: 'plugin_builtin',
+      plugin: id,
+    });
+  }
+  return plugin;
+};
 
 const amend = (id: string, change: Partial<PluginInfo>): PluginInfo => {
   const next = { ...find(id), ...change };
@@ -282,6 +300,7 @@ const adopt = (
       ...inspection.plan.map((member) => member.id),
     ],
     commands: [],
+    hasIcon: false,
     optional: choice.optional,
     entries: inspection.grant.permissions.some((held) => held.entries)
       ? choice.entries
@@ -394,14 +413,12 @@ export const channels: ChannelHandlers = {
       choiceOf(p.choice),
     );
   },
+  'plugin.icon': (p): PluginIcon => {
+    const plugin = guestOf(str(p, 'id'));
+    return plugin.hasIcon ? { image: { mime: 'image/png', bytes: PIXEL } } : {};
+  },
   'plugin.grant': (p): InstalledGrant => {
-    const plugin = find(str(p, 'id'));
-    if (plugin.kind === 'builtin') {
-      fail('bad_request', `plugin '${plugin.id}' is built in`, {
-        kind: 'plugin_builtin',
-        plugin: plugin.id,
-      });
-    }
+    const plugin = guestOf(str(p, 'id'));
     const permissions = grants[plugin.id] ?? [];
     return {
       grant: {
@@ -446,13 +463,7 @@ export const channels: ChannelHandlers = {
     return set(id, 'disabled');
   },
   'plugin.remove': (p) => {
-    const id = str(p, 'id');
-    if (find(id).kind === 'builtin') {
-      fail('bad_request', `plugin '${id}' is built in and cannot be removed`, {
-        kind: 'plugin_builtin',
-        plugin: id,
-      });
-    }
+    const id = guestOf(str(p, 'id')).id;
     const dependents = plugins
       .filter((plugin) => plugin.requires.includes(id))
       .map((plugin) => plugin.id);

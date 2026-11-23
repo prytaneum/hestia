@@ -17,7 +17,7 @@ import {
   PluginSwitch,
   PluginViews,
 } from './components';
-import { useDeveloperMode, usePluginSwitch } from './hooks';
+import { useDeveloperMode, usePluginIcon, usePluginSwitch } from './hooks';
 import { InstallById, InstallFromDirectory } from './review';
 
 function builtinsFirst(plugins: readonly PluginInfo[]): PluginInfo[] {
@@ -68,10 +68,11 @@ export function PluginsPage() {
 
 function PluginRow({ plugin }: { plugin: PluginInfo }) {
   const state = usePluginSwitch(plugin);
+  const icon = usePluginIcon(plugin);
 
   return (
     <li className="flex items-center gap-4 px-4 py-3">
-      <Thumbnail icon={PlugsIcon} size="lg" />
+      <Thumbnail src={icon} icon={PlugsIcon} size="lg" />
       <div className="min-w-0 flex-1 space-y-0.5">
         <Link
           to="/plugins/installed/$id"

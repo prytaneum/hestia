@@ -13,4 +13,4 @@ requires: Array<string>, commands: Array<CommandSpec>, optional: Array<string>,
 /**
  * Absent unless it holds a permission that takes entries.
  */
-entries?: EntryScope, };
+entries?: EntryScope, hasIcon: boolean, };

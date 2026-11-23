@@ -56,6 +56,8 @@ describe('the reads that own a vanishing id', () => {
       keys.instances.worlds('modded'),
       keys.instances.logs('modded', 'instance-modded_1'),
       keys.instances.info('modded'),
+      keys.plugins.grant('watcher'),
+      keys.plugins.icon('watcher'),
     ]) {
       expect(scopedToEntry(key)).toBe(true);
     }
@@ -66,6 +68,7 @@ describe('the reads that own a vanishing id', () => {
       keys.servers.list(),
       keys.instances.list(),
       keys.instances.flavors(),
+      keys.plugins.list(),
       keys.instances.serverStatus('a:25565'),
       keys.content.project('modrinth', 'sodium'),
       keys.content.url('https://modrinth.com/mod/sodium'),
