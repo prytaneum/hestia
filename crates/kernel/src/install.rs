@@ -66,7 +66,7 @@ impl Package {
         icon: Option<Icon>,
     ) -> Result<Self, PackageError> {
         let manifest = parse(&manifest_bytes)?;
-        icon::agree(&manifest, icon.as_ref())?;
+        icon::check_icon(&manifest, icon.as_ref())?;
         let shape = Shape::read(&wasm)?;
         Ok(Package {
             manifest,

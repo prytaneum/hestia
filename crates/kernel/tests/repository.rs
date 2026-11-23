@@ -781,6 +781,92 @@ async fn an_index_that_does_not_verify_is_refused() {
     ));
 }
 
+#[test]
+fn a_listing_shows_a_plain_name_summary_and_an_icon_from_a_host_the_index_names() {
+    let repo = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+    let signer = kernel::Signer::parse(&repo.pk.to_base64()).unwrap();
+    let author = Author::new().key();
+    let sha = "a".repeat(64);
+    let icon =
+        |url: &str, sha256: &str, size: u64| json!({ "url": url, "sha256": sha256, "size": size });
+    let served = "https://cdn.example/icon.png";
+    let verify = |hosts: &[&str], fields: Value| {
+        let mut listing = json!({ "id": "tidy", "author": author, "releases": [] });
+        listing
+            .as_object_mut()
+            .unwrap()
+            .extend(fields.as_object().unwrap().clone());
+        let body = json!({
+            "repository": "acme", "sequence": 1, "expires": now() + 3600,
+            "hosts": hosts, "plugins": [listing],
+        })
+        .to_string()
+        .into_bytes();
+        let signature = sign(
+            &repo,
+            &body,
+            &format!("hestia-index acme 1 {}", now() + 3600),
+        );
+        kernel::Index::verify(&body, &signature, &signer, "acme", 0, now())
+    };
+
+    let shown = verify(
+        &["cdn.example"],
+        json!({ "name": "Tidy", "summary": "Delete old files", "icon": icon(served, &sha, 4096) }),
+    )
+    .unwrap();
+    let listing = shown.listing("tidy").unwrap();
+    assert_eq!(
+        (listing.name.as_str(), listing.summary.as_str()),
+        ("Tidy", "Delete old files")
+    );
+    assert_eq!(listing.icon.as_ref().unwrap().size, 4096);
+    assert!(
+        verify(&[], json!({})).is_ok(),
+        "a listing without the fields"
+    );
+
+    let long = |n: usize| "x".repeat(n);
+    let refused = [
+        ("a name of 65 characters", json!({ "name": long(65) })),
+        ("a hidden direction mark", json!({ "name": "Ti\u{202e}dy" })),
+        (
+            "a summary of 201 characters",
+            json!({ "summary": long(201) }),
+        ),
+        ("a summary on two lines", json!({ "summary": "one\ntwo" })),
+        (
+            "an icon on another host",
+            json!({ "icon": icon("https://evil.example/i.png", &sha, 4096) }),
+        ),
+        (
+            "an icon over http",
+            json!({ "icon": icon("http://cdn.example/i.png", &sha, 4096) }),
+        ),
+        (
+            "an icon behind a login",
+            json!({ "icon": icon("https://cdn.example@evil.example/i.png", &sha, 4096) }),
+        ),
+        (
+            "an icon digest that is not hex",
+            json!({ "icon": icon(served, "xyz", 4096) }),
+        ),
+        ("an empty icon", json!({ "icon": icon(served, &sha, 0) })),
+        (
+            "an icon over 256 KiB",
+            json!({ "icon": icon(served, &sha, (256 << 10) + 1) }),
+        ),
+    ];
+    for (case, fields) in refused {
+        let error = verify(&["cdn.example"], fields).expect_err(case);
+        assert!(matches!(error, TrustError::Malformed(_)), "{case}: {error}");
+    }
+    assert!(
+        verify(&[], json!({ "icon": icon(served, &sha, 4096) })).is_err(),
+        "an index that names no host serves no icon"
+    );
+}
+
 #[tokio::test]
 async fn a_package_is_trusted_only_as_its_author_signed_it_and_the_index_listed_it() {
     let home = tempfile::tempdir().unwrap();

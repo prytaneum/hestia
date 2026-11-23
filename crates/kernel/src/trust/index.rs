@@ -1,11 +1,14 @@
 use std::collections::HashSet;
 
+use common::raster::MAX_BYTES as ICON_MAX;
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 
 use super::error::TrustError;
 use super::hplugin::ARCHIVE_MAX;
 use super::signature::Signer;
+use crate::manifest::{is_plain, NAME_MAX, SUMMARY_MAX};
+use crate::vetting::Hosts;
 
 /// Longest an index may live from when it is fetched, so a stolen repository key cannot
 /// publish one that outlasts the key's rotation.
@@ -37,7 +40,21 @@ pub struct Index {
 pub struct Listing {
     pub id: String,
     pub author: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub icon: Option<ListingIcon>,
     pub releases: Vec<Release>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct ListingIcon {
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -62,6 +79,22 @@ fn semver(version: &str) -> Option<Version> {
     Version::parse(version).ok()
 }
 
+fn is_sha256(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+fn url_host(url: &str) -> Option<String> {
+    let authority = url
+        .strip_prefix("https://")?
+        .split(['/', '?', '#'])
+        .next()?;
+    if authority.contains('@') {
+        return None;
+    }
+    let host = authority.split(':').next()?.trim_end_matches('.');
+    (!host.is_empty()).then(|| host.to_ascii_lowercase())
+}
+
 fn well_formed(index: &Index) -> Result<(), String> {
     let mut ids = HashSet::new();
     for listing in &index.plugins {
@@ -71,13 +104,27 @@ fn well_formed(index: &Index) -> Result<(), String> {
         if Signer::parse(&listing.author).is_err() {
             return Err(format!("the author key of '{}' is not valid", listing.id));
         }
+        let plain = |text: &str, max| text.is_empty() || is_plain(text, max);
+        if !plain(&listing.name, NAME_MAX) || !plain(&listing.summary, SUMMARY_MAX) {
+            return Err(format!(
+                "the name or summary of '{}' is not valid",
+                listing.id
+            ));
+        }
+        if let Some(icon) = &listing.icon {
+            let served = Hosts::new(&index.hosts, &[])
+                .ok()
+                .zip(url_host(&icon.url))
+                .is_some_and(|(hosts, host)| hosts.reaches(&host));
+            if !(served && is_sha256(&icon.sha256) && (1..=ICON_MAX).contains(&icon.size)) {
+                return Err(format!("the icon of '{}' is not valid", listing.id));
+            }
+        }
         let mut versions = HashSet::new();
         for release in &listing.releases {
-            let hex = release.sha256.len() == 64
-                && release.sha256.bytes().all(|byte| byte.is_ascii_hexdigit());
             let fine = semver(&release.version).is_some()
                 && versions.insert(&release.version)
-                && hex
+                && is_sha256(&release.sha256)
                 && (1..=ARCHIVE_MAX).contains(&release.size);
             if !fine {
                 return Err(format!(

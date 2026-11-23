@@ -15,7 +15,7 @@ pub(crate) use fetch::{policy, Fetched, PolicyFor};
 pub use hplugin::{statement, Hplugin};
 #[cfg(feature = "sandbox")]
 pub(crate) use index::{accepts, is_newer};
-pub use index::{Index, Listing, Release, Revocation, LIFETIME_DAYS};
+pub use index::{Index, Listing, ListingIcon, Release, Revocation, LIFETIME_DAYS};
 #[cfg(feature = "sandbox")]
 pub(crate) use repositories::{pinned, Repositories, Repository};
 #[cfg(feature = "sandbox")]

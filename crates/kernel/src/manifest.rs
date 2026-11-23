@@ -8,7 +8,8 @@ use crate::grant::is_plain_name;
 
 pub(crate) const MANIFEST_MAX: u64 = 64 << 10;
 pub(crate) const COMPONENT_MAX: u64 = 64 << 20;
-const NAME_MAX: usize = 64;
+pub(crate) const NAME_MAX: usize = 64;
+pub(crate) const SUMMARY_MAX: usize = 200;
 const VERSION_MAX: usize = 32;
 const SCOPE_VALUES_MAX: usize = 64;
 const SCOPE_VALUE_MAX: usize = 255;
@@ -38,6 +39,8 @@ pub struct Manifest {
     /// A PNG or WebP of the project, as a relative path; the package stores it as `icon.<ext>`.
     #[serde(default)]
     pub icon: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
 }
 
 #[derive(Deserialize, Default, Debug, Clone)]
@@ -164,6 +167,8 @@ pub enum ManifestError {
     Api(String),
     #[error("plugin.toml icon '{0}' must be a relative path of plain names, at most {ICON_KEY_MAX} bytes, ending in .png or .webp")]
     Icon(String),
+    #[error("plugin summary must be 1-{SUMMARY_MAX} characters on one line with no control or direction characters")]
+    Summary,
 }
 
 pub(crate) fn is_icon_key(key: &str) -> bool {
@@ -237,6 +242,13 @@ impl Manifest {
         }
         if let Some(key) = manifest.icon.as_ref().filter(|key| !is_icon_key(key)) {
             return Err(ManifestError::Icon(key.clone()));
+        }
+        if manifest
+            .summary
+            .as_ref()
+            .is_some_and(|summary| !is_plain(summary, SUMMARY_MAX))
+        {
+            return Err(ManifestError::Summary);
         }
         Ok(manifest)
     }

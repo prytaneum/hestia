@@ -48,7 +48,7 @@ impl Icon {
     }
 
     /// The name it has in a package and under `plugins/<id>/`, whatever the manifest calls it.
-    pub(crate) fn file_name(&self) -> &'static str {
+    pub fn file_name(&self) -> &'static str {
         match self.format {
             Format::Png => PNG,
             Format::Webp => WEBP,
@@ -72,7 +72,7 @@ impl Icon {
             &dir.join(relative),
             common::fsys::read_regular_beneath(dir, relative, raster::MAX_BYTES),
         )?;
-        agree(manifest, Some(&icon))?;
+        check_icon(manifest, Some(&icon))?;
         Ok(Some(icon))
     }
 
@@ -89,7 +89,8 @@ impl Icon {
     }
 }
 
-pub(crate) fn agree(manifest: &Manifest, icon: Option<&Icon>) -> Result<(), IconError> {
+/// The manifest names an icon exactly when the package carries one, with the extension of its format.
+pub fn check_icon(manifest: &Manifest, icon: Option<&Icon>) -> Result<(), IconError> {
     match (&manifest.icon, icon) {
         (None, None) => Ok(()),
         (Some(key), None) => Err(IconError::Missing(key.clone())),
