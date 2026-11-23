@@ -31,6 +31,9 @@
         "provides": "Provides",
         "requires": "Requires"
       },
+      "developer": {
+        "label": "Developer mode"
+      },
       "fingerprint": {
         "copy": "Copy the full fingerprint",
         "toggle": "Show or hide the full fingerprint"
@@ -69,6 +72,23 @@
         "unrestricted": "Unrestricted",
         "wrapper": "Wrapper: sees your account token"
       },
+      "install": {
+        "byId": {
+          "action": "Install by id",
+          "description": "Looks the plugin up in a repository's signed index. You review what it asks for before anything installs.",
+          "id": "Plugin id",
+          "newest": "Newest",
+          "noRepositories": "No repositories added. Add one on the Repositories tab to install from it.",
+          "repository": "Repository",
+          "submit": "Review",
+          "title": "Install by id",
+          "version": "Version (optional)"
+        },
+        "directory": {
+          "action": "Install from directory",
+          "notice": "Developer mode is on. Plugins installed from a directory are not signed, so nothing vouches for who wrote them."
+        }
+      },
       "kind": {
         "builtin": "Built in",
         "wasm": "WASM"
@@ -97,6 +117,39 @@
           "title": "Remove repository {id}?"
         },
         "signer": "Key"
+      },
+      "review": {
+        "allow": "Allow \"{permission}\"",
+        "description": "{id} asks for the access below. Nothing installs until you approve.",
+        "entries": "Choose which servers and instances it can reach. You can change this later.",
+        "every": "every {every}",
+        "firstAuthor": {
+          "hint": "Check that the key below is the author you expect.",
+          "message": "This is the first plugin you install from this author key."
+        },
+        "install": "Install",
+        "members": {
+          "note": "These install because {name} needs them, with optional permissions declined and no entries. You can change both from each plugin's page.",
+          "title": "Also installs"
+        },
+        "nameDiffers": {
+          "hint": "The repository wrote the listing name and the author wrote the package name. Make sure this is the plugin you meant.",
+          "message": "The catalogue lists this as \"{listing}\", but the package is named \"{name}\"."
+        },
+        "needs": "Needs",
+        "optionalNote": "Optional permissions start off. The plugin still installs without them, but features that need them will not work. You can turn them on later from its Permissions section.",
+        "schedules": "Runs on its own",
+        "signer": {
+          "author": "Author, not Hestia",
+          "key": "Author key",
+          "official": "Official",
+          "repository": "Repository"
+        },
+        "title": "Install {name} {version}",
+        "unsigned": {
+          "hint": "It comes from a directory, so nothing vouches for who wrote it or that it is unchanged. Install it only if you wrote it or trust it.",
+          "message": "This package is not signed."
+        }
       },
       "source": {
         "dev": "Developer directory",

@@ -1,9 +1,12 @@
 /** The `plugin.*` channels. */
 import { call } from './core/ipc';
 import type {
+  Choice,
   EntryScope,
+  Inspection,
   InstalledGrant,
   PluginInfo,
+  PluginReleaseParams,
   RepositoryInfo,
 } from './types';
 
@@ -64,4 +67,30 @@ export async function answer(
   accepted: boolean,
 ): Promise<void> {
   await call('plugin.answer', { request, plugin, accepted });
+}
+
+export function inspectRelease(
+  release: PluginReleaseParams,
+): Promise<Inspection> {
+  return call('plugin.release.inspect', release);
+}
+
+export function installRelease(
+  release: PluginReleaseParams,
+  approvalDigest: string,
+  choice: Choice,
+): Promise<PluginInfo> {
+  return call('plugin.release.install', { release, approvalDigest, choice });
+}
+
+export function inspectDirectory(path: string): Promise<Inspection> {
+  return call('plugin.inspect', { path });
+}
+
+export function installDirectory(
+  path: string,
+  approvalDigest: string,
+  choice: Choice,
+): Promise<PluginInfo> {
+  return call('plugin.install', { path, approvalDigest, choice });
 }

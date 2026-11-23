@@ -31,6 +31,9 @@
         "provides": "Fornece",
         "requires": "Requer"
       },
+      "developer": {
+        "label": "Modo desenvolvedor"
+      },
       "fingerprint": {
         "copy": "Copiar a impressão digital completa",
         "toggle": "Mostrar ou ocultar a impressão digital completa"
@@ -69,6 +72,23 @@
         "unrestricted": "Sem restrições",
         "wrapper": "Wrapper: vê o token da sua conta"
       },
+      "install": {
+        "byId": {
+          "action": "Instalar por id",
+          "description": "Procura o plugin no índice assinado de um repositório. Você revisa o que ele pede antes de instalar qualquer coisa.",
+          "id": "Id do plugin",
+          "newest": "Mais recente",
+          "noRepositories": "Nenhum repositório adicionado. Adicione um na aba Repositórios para instalar dele.",
+          "repository": "Repositório",
+          "submit": "Revisar",
+          "title": "Instalar por id",
+          "version": "Versão (opcional)"
+        },
+        "directory": {
+          "action": "Instalar de uma pasta",
+          "notice": "O modo desenvolvedor está ativado. Plugins instalados de uma pasta não são assinados, então nada garante quem os escreveu."
+        }
+      },
       "kind": {
         "builtin": "Integrado",
         "wasm": "WASM"
@@ -97,6 +117,39 @@
           "title": "Remover o repositório {id}?"
         },
         "signer": "Chave"
+      },
+      "review": {
+        "allow": "Permitir \"{permission}\"",
+        "description": "{id} pede o acesso abaixo. Nada é instalado até você aprovar.",
+        "entries": "Escolha quais servidores e instâncias ele pode acessar. Você pode mudar isso depois.",
+        "every": "a cada {every}",
+        "firstAuthor": {
+          "hint": "Confira se a chave abaixo é do autor que você espera.",
+          "message": "Este é o primeiro plugin que você instala com a chave deste autor."
+        },
+        "install": "Instalar",
+        "members": {
+          "note": "Estes são instalados porque {name} precisa deles, com as permissões opcionais recusadas e sem entradas. Você pode mudar os dois na página de cada plugin.",
+          "title": "Também instala"
+        },
+        "nameDiffers": {
+          "hint": "O repositório escreveu o nome da listagem e o autor escreveu o nome do pacote. Confirme que este é o plugin que você queria.",
+          "message": "O catálogo lista este plugin como \"{listing}\", mas o pacote se chama \"{name}\"."
+        },
+        "needs": "Precisa de",
+        "optionalNote": "As permissões opcionais começam desativadas. O plugin é instalado sem elas, mas os recursos que dependem delas não funcionam. Você pode ativá-las depois na seção Permissões dele.",
+        "schedules": "Executa por conta própria",
+        "signer": {
+          "author": "Autor, não a Hestia",
+          "key": "Chave do autor",
+          "official": "Oficial",
+          "repository": "Repositório"
+        },
+        "title": "Instalar {name} {version}",
+        "unsigned": {
+          "hint": "Vem de uma pasta, então nada garante quem o escreveu nem que está intacto. Instale só se você o escreveu ou confia nele.",
+          "message": "Este pacote não é assinado."
+        }
       },
       "source": {
         "dev": "Pasta de desenvolvedor",

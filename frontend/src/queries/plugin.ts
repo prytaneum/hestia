@@ -2,7 +2,14 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { isShown } from '@/features/plugins/owners';
-import type { EntryScope, PluginInfo, RepositoryInfo } from '../api';
+import type {
+  Choice,
+  EntryScope,
+  Inspection,
+  PluginInfo,
+  PluginReleaseParams,
+  RepositoryInfo,
+} from '../api';
 import * as api from '../api/plugin';
 import { queryClient } from './client';
 import { mutation } from './core';
@@ -30,6 +37,14 @@ export function usePluginNamer(): (id: string) => string {
   const { data } = useQuery(pluginQueries.list());
   return (id) => data?.find((plugin) => plugin.id === id)?.name || id;
 }
+
+interface Approval {
+  approvalDigest: string;
+  choice: Choice;
+}
+
+type InstallRelease = Approval & { release: PluginReleaseParams };
+type InstallDirectory = Approval & { path: string };
 
 const awaitPluginsRefetch = () =>
   queryClient.invalidateQueries({ queryKey: keys.plugins.all });
@@ -70,6 +85,30 @@ export const pluginMutations = {
     mutation<RepositoryInfo, { id: string; url: string; key: string }>({
       mutationKey: [...keys.plugins.repositoryMutations, 'add'],
       mutationFn: ({ id, url, key }) => api.addRepository(id, url, key),
+      invalidates: () => [keys.plugins.all],
+    }),
+  inspectRelease: () =>
+    mutation<Inspection, PluginReleaseParams>({
+      mutationKey: [...keys.plugins.installMutations, 'inspect-release'],
+      mutationFn: (release) => api.inspectRelease(release),
+    }),
+  installRelease: () =>
+    mutation<PluginInfo, InstallRelease>({
+      mutationKey: [...keys.plugins.installMutations, 'release'],
+      mutationFn: ({ release, approvalDigest, choice }) =>
+        api.installRelease(release, approvalDigest, choice),
+      invalidates: () => [keys.plugins.all],
+    }),
+  inspectDirectory: () =>
+    mutation<Inspection, string>({
+      mutationKey: [...keys.plugins.installMutations, 'inspect-directory'],
+      mutationFn: (path) => api.inspectDirectory(path),
+    }),
+  installDirectory: () =>
+    mutation<PluginInfo, InstallDirectory>({
+      mutationKey: [...keys.plugins.installMutations, 'directory'],
+      mutationFn: ({ path, approvalDigest, choice }) =>
+        api.installDirectory(path, approvalDigest, choice),
       invalidates: () => [keys.plugins.all],
     }),
   removeRepository: (id: string) =>

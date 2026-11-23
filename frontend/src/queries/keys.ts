@@ -69,6 +69,7 @@ export const keys = {
     grant: (id: string) => [...keys.plugins.detail(id), 'grant'] as const,
     repositories: () => [...keys.plugins.all, 'repositories'] as const,
     repositoryMutations: ['plugin-repository'] as const,
+    installMutations: ['plugin-install'] as const,
   },
   host: {
     all: ['host'] as const,

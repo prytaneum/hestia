@@ -1,10 +1,13 @@
 import type {
+  Choice,
+  EntryScope,
   GrantedPermission,
+  Inspection,
   InstalledGrant,
   PluginInfo,
   RepositoryInfo,
 } from '@/api/types';
-
+import * as settings from '../state/settings';
 import { bool, type ChannelHandlers, fail, ok, str, strings } from '../support';
 
 const permission = (
@@ -164,6 +167,161 @@ let repositories: RepositoryInfo[] = [
   },
 ];
 
+const grantOf = (
+  permissions: GrantedPermission[],
+  rest: Partial<Inspection['grant']> = {},
+): Inspection['grant'] => ({
+  permissions,
+  contributes: [],
+  requires: ['hestia:servers'],
+  dependencies: [],
+  schedules: [],
+  ...rest,
+});
+
+const signedBy = {
+  repository: 'community',
+  fingerprint:
+    'c0ffee00112233445566778899aabbccddeeff00112233445566778899aabbcc',
+  official: false,
+};
+
+const logKit: Inspection = {
+  id: 'log-kit',
+  name: 'Log Kit',
+  version: '0.4.0',
+  grant: grantOf([
+    permission('servers:files-read', 'Read files in your servers', {
+      scope: { kind: 'paths', values: ['logs'], unhashed: [], programs: [] },
+      entries: true,
+    }),
+  ]),
+  warnings: [],
+  plan: [],
+  signer: signedBy,
+  approvalDigest: 'digest-log-kit',
+};
+
+const tidyLogs: Inspection = {
+  id: 'tidy-logs',
+  name: 'Tidy Logs',
+  version: '1.1.0',
+  grant: grantOf(restartGuardPermissions, {
+    dependencies: [{ id: 'log-kit', range: '^0.4' }],
+    schedules: [{ id: 'rotate', every: '6h' }],
+  }),
+  warnings: [],
+  plan: [logKit],
+  signer: signedBy,
+  approvalDigest: 'digest-tidy-logs',
+};
+
+const releases: Record<string, Inspection> = {
+  'tidy-logs': tidyLogs,
+  'log-kit': logKit,
+};
+
+const directoryPlugin: Inspection = {
+  id: 'my-plugin',
+  name: 'My Plugin',
+  version: '0.1.0',
+  grant: grantOf([
+    permission('servers:console', 'Send commands to your servers', {
+      optional: true,
+      entries: true,
+    }),
+  ]),
+  warnings: [
+    {
+      kind: 'plugin_import_deprecated',
+      interface: 'hestia:servers/files',
+      deprecated_in: '1.0.0',
+    },
+  ],
+  plan: [],
+  approvalDigest: 'digest-my-plugin',
+};
+
+const adopt = (
+  inspection: Inspection,
+  source: PluginInfo['source'],
+  choice: Choice,
+): PluginInfo => {
+  if (plugins.some((plugin) => plugin.id === inspection.id)) {
+    fail('bad_request', `plugin '${inspection.id}' is already installed`, {
+      kind: 'plugin_exists',
+      plugin: inspection.id,
+    });
+  }
+  for (const member of inspection.plan) {
+    if (!plugins.some((plugin) => plugin.id === member.id)) {
+      adopt(member, source, { optional: [], entries: { all: false, ids: [] } });
+    }
+  }
+  const info: PluginInfo = {
+    id: inspection.id,
+    name: inspection.name,
+    kind: 'wasm',
+    source,
+    version: inspection.version,
+    state: 'enabled',
+    requires: [
+      ...inspection.grant.requires.map((name) => name.replace('hestia:', '')),
+      ...inspection.plan.map((member) => member.id),
+    ],
+    commands: [],
+    optional: choice.optional,
+    entries: inspection.grant.permissions.some((held) => held.entries)
+      ? choice.entries
+      : undefined,
+  };
+  grants[info.id] = inspection.grant.permissions;
+  plugins = [...plugins, info];
+  return info;
+};
+
+const choiceOf = (
+  choice:
+    | (Omit<Partial<Choice>, 'entries'> & { entries?: Partial<EntryScope> })
+    | undefined,
+): Choice => ({
+  optional: choice?.optional ?? [],
+  entries: {
+    all: choice?.entries?.all ?? false,
+    ids: choice?.entries?.ids ?? [],
+  },
+});
+
+const approved = (inspection: Inspection, digest: string): Inspection =>
+  inspection.approvalDigest === digest
+    ? inspection
+    : fail('bad_request', `plugin '${inspection.id}' changed`, {
+        kind: 'plugin_changed',
+        plugin: inspection.id,
+      });
+
+const release = (repository: string, id: string): Inspection => {
+  if (!repositories.some((held) => held.id === repository)) {
+    repositoryMissing(repository);
+  }
+  return (
+    releases[id] ??
+    fail('not_found', `no release of '${id}'`, {
+      kind: 'plugin_release_not_found',
+      repository,
+      plugin: id,
+    })
+  );
+};
+
+const developerOnly = (): void => {
+  if (!settings.enabled('plugins.developer')) {
+    fail('bad_request', 'developer mode is off', {
+      kind: 'plugin_developer_mode',
+    });
+  }
+};
+
 const repositoryMissing = (id: string): never =>
   fail('not_found', `no repository '${id}'`, {
     kind: 'plugin_repository_not_found',
@@ -200,6 +358,28 @@ export const channels: ChannelHandlers = {
     }
     repositories = repositories.filter((repository) => repository.id !== id);
     return ok();
+  },
+  'plugin.release.inspect': (p) => release(str(p, 'repository'), str(p, 'id')),
+  'plugin.release.install': (p) =>
+    adopt(
+      approved(
+        release(str(p.release ?? {}, 'repository'), str(p.release ?? {}, 'id')),
+        str(p, 'approvalDigest'),
+      ),
+      'repository',
+      choiceOf(p.choice),
+    ),
+  'plugin.inspect': () => {
+    developerOnly();
+    return directoryPlugin;
+  },
+  'plugin.install': (p) => {
+    developerOnly();
+    return adopt(
+      approved(directoryPlugin, str(p, 'approvalDigest')),
+      'dev',
+      choiceOf(p.choice),
+    );
   },
   'plugin.grant': (p): InstalledGrant => {
     const plugin = find(str(p, 'id'));
