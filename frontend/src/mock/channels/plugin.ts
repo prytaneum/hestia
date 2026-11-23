@@ -1,4 +1,4 @@
-import type { PluginInfo } from '@/api/types';
+import type { PluginInfo, RepositoryInfo } from '@/api/types';
 
 import { bool, type ChannelHandlers, fail, ok, str } from '../support';
 
@@ -81,8 +81,57 @@ const enable = (id: string): PluginInfo => {
   return set(id, 'enabled');
 };
 
+let repositories: RepositoryInfo[] = [
+  {
+    id: 'hestia-official',
+    url: 'https://plugins.hestia.example/index.json',
+    signer: 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+  },
+];
+
+const fingerprintOf = (key: string): string =>
+  Array.from(key.padEnd(64, '0'), (char) =>
+    (char.charCodeAt(0) % 16).toString(16),
+  )
+    .join('')
+    .slice(0, 64);
+
+const repositoryMissing = (id: string): never =>
+  fail('not_found', `no repository '${id}'`, {
+    kind: 'plugin_repository_not_found',
+    repository: id,
+  });
+
 export const channels: ChannelHandlers = {
   'plugin.list': () => plugins,
+  'plugin.repo.list': () => repositories,
+  'plugin.repo.add': (p) => {
+    const id = str(p, 'id');
+    if (repositories.some((repository) => repository.id === id)) {
+      fail('bad_request', `repository '${id}' is already added`, {
+        kind: 'plugin_repository_exists',
+        repository: id,
+      });
+    }
+    const key = str(p, 'key');
+    if (!key.startsWith('RW')) {
+      fail('bad_request', 'plugin not trusted: the index does not verify', {
+        kind: 'plugin_untrusted',
+        detail: 'the index does not verify under the key',
+      });
+    }
+    const added = { id, url: str(p, 'url'), signer: fingerprintOf(key) };
+    repositories = [...repositories, added];
+    return added;
+  },
+  'plugin.repo.remove': (p) => {
+    const id = str(p, 'id');
+    if (!repositories.some((repository) => repository.id === id)) {
+      repositoryMissing(id);
+    }
+    repositories = repositories.filter((repository) => repository.id !== id);
+    return ok();
+  },
   'plugin.enable': (p) => enable(str(p, 'id')),
   'plugin.disable': (p) => {
     const id = str(p, 'id');

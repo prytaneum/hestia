@@ -31,6 +31,10 @@
         "provides": "Provides",
         "requires": "Requires"
       },
+      "fingerprint": {
+        "copy": "Copy the full fingerprint",
+        "toggle": "Show or hide the full fingerprint"
+      },
       "kind": {
         "builtin": "Built in",
         "wasm": "WASM"
@@ -41,6 +45,24 @@
         "action": "Remove",
         "description": "The plugin is deleted from this computer, with its settings, secrets and approved permissions. Installing it again asks for its permissions again.",
         "title": "Remove {name}?"
+      },
+      "repositories": {
+        "add": {
+          "action": "Add repository",
+          "description": "The repository's index is fetched once and must verify under this key, so a wrong key is refused here.",
+          "id": "Id",
+          "key": "Minisign public key",
+          "submit": "Add",
+          "title": "Add a repository",
+          "url": "Index URL"
+        },
+        "empty": "No repositories added. Add one to install plugins from it.",
+        "remove": {
+          "action": "Remove {id}",
+          "description": "Plugins it installed stay installed but stop receiving updates.",
+          "title": "Remove repository {id}?"
+        },
+        "signer": "Key"
       },
       "source": {
         "dev": "Developer directory",
@@ -58,7 +80,8 @@
       },
       "tabs": {
         "installed": "Installed",
-        "label": "Plugin views"
+        "label": "Plugin views",
+        "repositories": "Repositories"
       },
       "title": "Plugins"
     },

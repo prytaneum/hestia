@@ -31,6 +31,10 @@
         "provides": "Fornece",
         "requires": "Requer"
       },
+      "fingerprint": {
+        "copy": "Copiar a impressão digital completa",
+        "toggle": "Mostrar ou ocultar a impressão digital completa"
+      },
       "kind": {
         "builtin": "Integrado",
         "wasm": "WASM"
@@ -41,6 +45,24 @@
         "action": "Remover",
         "description": "O plugin é excluído deste computador, com suas configurações, segredos e permissões aprovadas. Ao instalá-lo novamente, as permissões serão pedidas de novo.",
         "title": "Remover {name}?"
+      },
+      "repositories": {
+        "add": {
+          "action": "Adicionar repositório",
+          "description": "O índice do repositório é baixado uma vez e precisa ser verificado por esta chave; uma chave errada é recusada aqui.",
+          "id": "Id",
+          "key": "Chave pública minisign",
+          "submit": "Adicionar",
+          "title": "Adicionar um repositório",
+          "url": "URL do índice"
+        },
+        "empty": "Nenhum repositório adicionado. Adicione um para instalar plugins dele.",
+        "remove": {
+          "action": "Remover {id}",
+          "description": "Os plugins que ele instalou continuam instalados, mas deixam de receber atualizações.",
+          "title": "Remover o repositório {id}?"
+        },
+        "signer": "Chave"
       },
       "source": {
         "dev": "Pasta de desenvolvedor",
@@ -58,7 +80,8 @@
       },
       "tabs": {
         "installed": "Instalados",
-        "label": "Abas de plugins"
+        "label": "Abas de plugins",
+        "repositories": "Repositórios"
       },
       "title": "Plugins"
     },

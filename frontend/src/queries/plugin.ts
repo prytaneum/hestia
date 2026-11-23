@@ -2,7 +2,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { isShown } from '@/features/plugins/owners';
-import type { PluginInfo } from '../api';
+import type { PluginInfo, RepositoryInfo } from '../api';
 import * as api from '../api/plugin';
 import { queryClient } from './client';
 import { mutation } from './core';
@@ -13,6 +13,11 @@ export const pluginQueries = {
     queryOptions({
       queryKey: keys.plugins.list(),
       queryFn: () => api.list(),
+    }),
+  repositories: () =>
+    queryOptions({
+      queryKey: keys.plugins.repositories(),
+      queryFn: () => api.repositories(),
     }),
 };
 
@@ -41,6 +46,18 @@ export const pluginMutations = {
     mutation<void, void>({
       mutationKey: [...keys.plugins.all, id, 'remove'],
       mutationFn: () => api.remove(id),
+      invalidates: () => [keys.plugins.all],
+    }),
+  addRepository: () =>
+    mutation<RepositoryInfo, { id: string; url: string; key: string }>({
+      mutationKey: [...keys.plugins.all, 'repository', 'add'],
+      mutationFn: ({ id, url, key }) => api.addRepository(id, url, key),
+      invalidates: () => [keys.plugins.all],
+    }),
+  removeRepository: (id: string) =>
+    mutation<void, void>({
+      mutationKey: [...keys.plugins.all, 'repository', id, 'remove'],
+      mutationFn: () => api.removeRepository(id),
       invalidates: () => [keys.plugins.all],
     }),
 };
