@@ -10,6 +10,8 @@ import { keys } from '@/queries/keys';
 import { pluginMutations } from '@/queries/plugin';
 import { requiredDependents } from '../lib';
 
+const SWITCH_VERBS = new Set(['enable', 'disable', 'remove']);
+
 export function usePluginSwitch(plugin: PluginInfo) {
   const enable = useMutation({
     ...pluginMutations.enable(plugin.id),
@@ -26,7 +28,11 @@ export function usePluginSwitch(plugin: PluginInfo) {
   }
   const errorId = useId();
 
-  const filters = { mutationKey: [...keys.plugins.all, plugin.id] };
+  const filters = {
+    mutationKey: keys.plugins.detail(plugin.id),
+    predicate: (call: { options: { mutationKey?: readonly unknown[] } }) =>
+      SWITCH_VERBS.has(String(call.options.mutationKey?.at(-1))),
+  };
   const pending = useIsMutating(filters) > 0;
   const last = useMutationState({
     filters,

@@ -65,6 +65,8 @@ export const keys = {
   plugins: {
     all: ['plugins'] as const,
     list: () => [...keys.plugins.all, 'list'] as const,
+    detail: (id: string) => [...keys.plugins.all, 'detail', id] as const,
+    grant: (id: string) => [...keys.plugins.detail(id), 'grant'] as const,
     repositories: () => [...keys.plugins.all, 'repositories'] as const,
     repositoryMutations: ['plugin-repository'] as const,
   },

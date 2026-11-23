@@ -35,6 +35,40 @@
         "copy": "Copiar a impressão digital completa",
         "toggle": "Mostrar ou ocultar a impressão digital completa"
       },
+      "grant": {
+        "entries": {
+          "all": "Todos",
+          "description": "Os servidores e instâncias que este plugin pode acessar.",
+          "empty": "Ainda não há servidores nem instâncias.",
+          "instances": "Instâncias",
+          "list": "Escolhidos",
+          "none": "Nenhum",
+          "servers": "Servidores",
+          "title": "Entradas"
+        },
+        "optional": "Opcional",
+        "permissions": {
+          "none": "Este plugin não pede permissões.",
+          "title": "Permissões"
+        },
+        "revoke": {
+          "confirm": "Desativar",
+          "description": "Os comandos de {name} em execução param agora.",
+          "title": "Desativar \"{permission}\"?"
+        },
+        "scope": {
+          "endpoints": "Endpoints",
+          "entries": "Entradas",
+          "hosts": "Hosts",
+          "jvm": "Java",
+          "paths": "Caminhos",
+          "programs": "Programas"
+        },
+        "takesEntries": "Usa entradas",
+        "unhashed": "Pode servir downloads que nada verifica: {hosts}",
+        "unrestricted": "Sem restrições",
+        "wrapper": "Wrapper: vê o token da sua conta"
+      },
       "kind": {
         "builtin": "Integrado",
         "wasm": "WASM"

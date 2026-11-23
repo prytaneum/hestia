@@ -1,9 +1,33 @@
 /** The `plugin.*` channels. */
 import { call } from './core/ipc';
-import type { PluginInfo, RepositoryInfo } from './types';
+import type {
+  EntryScope,
+  InstalledGrant,
+  PluginInfo,
+  RepositoryInfo,
+} from './types';
 
 export function list(): Promise<PluginInfo[]> {
   return call('plugin.list');
+}
+
+export function grant(id: string): Promise<InstalledGrant> {
+  return call('plugin.grant', { id });
+}
+
+export function setPermission(
+  id: string,
+  permission: string,
+  granted: boolean,
+): Promise<PluginInfo> {
+  return call('plugin.permission', { id, permission, granted });
+}
+
+export function setEntries(
+  id: string,
+  entries: EntryScope,
+): Promise<PluginInfo> {
+  return call('plugin.entries', { id, entries });
 }
 
 export function enable(id: string): Promise<PluginInfo> {

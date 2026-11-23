@@ -1,6 +1,70 @@
-import type { PluginInfo, RepositoryInfo } from '@/api/types';
+import type {
+  GrantedPermission,
+  InstalledGrant,
+  PluginInfo,
+  RepositoryInfo,
+} from '@/api/types';
 
-import { bool, type ChannelHandlers, fail, ok, str } from '../support';
+import { bool, type ChannelHandlers, fail, ok, str, strings } from '../support';
+
+const permission = (
+  name: string,
+  prompt: string,
+  rest: Partial<GrantedPermission> = {},
+): GrantedPermission => ({
+  permission: name,
+  tier: 'sandboxed',
+  prompt,
+  optional: false,
+  entries: false,
+  ...rest,
+});
+
+const restartGuardPermissions: GrantedPermission[] = [
+  permission('servers:files-read', 'Read files in your servers', {
+    scope: {
+      kind: 'paths',
+      values: ['mods', 'config/app.toml'],
+      unhashed: [],
+      programs: [],
+    },
+    entries: true,
+  }),
+  permission('network:connect', 'Reach other computers on the internet', {
+    scope: {
+      kind: 'hosts',
+      values: ['status.example.org'],
+      unhashed: ['status.example.org'],
+      programs: [],
+    },
+  }),
+  permission('servers:console', 'Send commands to your servers', {
+    optional: true,
+    entries: true,
+  }),
+  permission('servers:restore', 'Restore backups over your servers', {
+    tier: 'unrestricted',
+    optional: true,
+    entries: true,
+  }),
+  permission('process:spawn', 'Run programs on this computer', {
+    tier: 'unrestricted',
+    scope: {
+      kind: 'programs',
+      values: [],
+      unhashed: [],
+      programs: [
+        {
+          path: '/usr/bin/gamemoderun',
+          args: [],
+          sha256:
+            '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+          wrapper: true,
+        },
+      ],
+    },
+  }),
+];
 
 const builtin = (id: string, name: string): PluginInfo => ({
   id,
@@ -28,7 +92,8 @@ let plugins: PluginInfo[] = [
     state: 'enabled',
     requires: ['servers'],
     commands: [],
-    optional: [],
+    optional: ['servers:console'],
+    entries: { all: false, ids: ['smp'] },
   },
   {
     id: 'backup-plus',
@@ -50,11 +115,14 @@ const find = (id: string): PluginInfo =>
     plugin: id,
   });
 
-const set = (id: string, state: PluginInfo['state']): PluginInfo => {
-  const next = { ...find(id), state };
+const amend = (id: string, change: Partial<PluginInfo>): PluginInfo => {
+  const next = { ...find(id), ...change };
   plugins = plugins.map((plugin) => (plugin.id === id ? next : plugin));
   return next;
 };
+
+const set = (id: string, state: PluginInfo['state']): PluginInfo =>
+  amend(id, { state });
 
 const dependentsOf = (id: string): string[] =>
   plugins
@@ -79,6 +147,10 @@ const enable = (id: string): PluginInfo => {
     if (find(requirement).state !== 'enabled') enable(requirement);
   }
   return set(id, 'enabled');
+};
+
+const grants: Record<string, GrantedPermission[]> = {
+  'restart-guard': restartGuardPermissions,
 };
 
 const FINGERPRINT =
@@ -128,6 +200,54 @@ export const channels: ChannelHandlers = {
     }
     repositories = repositories.filter((repository) => repository.id !== id);
     return ok();
+  },
+  'plugin.grant': (p): InstalledGrant => {
+    const plugin = find(str(p, 'id'));
+    if (plugin.kind === 'builtin') {
+      fail('bad_request', `plugin '${plugin.id}' is built in`, {
+        kind: 'plugin_builtin',
+        plugin: plugin.id,
+      });
+    }
+    const permissions = grants[plugin.id] ?? [];
+    return {
+      grant: {
+        permissions,
+        contributes: [],
+        requires: plugin.requires
+          .filter((id) => find(id).kind === 'builtin')
+          .map((id) => `hestia:${id}`),
+        dependencies: [],
+        schedules: [],
+      },
+      granted: permissions
+        .filter(
+          (held) => !held.optional || plugin.optional.includes(held.permission),
+        )
+        .map((held) => held.permission),
+      signer: {
+        repository: 'community',
+        fingerprint:
+          'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+        official: false,
+      },
+    };
+  },
+  'plugin.permission': (p) => {
+    const plugin = find(str(p, 'id'));
+    const name = str(p, 'permission');
+    const rest = plugin.optional.filter((held) => held !== name);
+    return amend(plugin.id, {
+      optional: bool(p, 'granted') ? [...rest, name] : rest,
+    });
+  },
+  'plugin.entries': (p) => {
+    const entries = p.entries;
+    return amend(str(p, 'id'), {
+      entries: entries?.all
+        ? { all: true, ids: [] }
+        : { all: false, ids: strings(entries ?? {}, 'ids') },
+    });
   },
   'plugin.enable': (p) => enable(str(p, 'id')),
   'plugin.disable': (p) => {

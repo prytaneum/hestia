@@ -14,7 +14,13 @@ import {
   pluginQueries,
   usePluginNamer,
 } from '@/queries/plugin';
-import { PluginBadges, PluginFault, PluginSwitch } from './components';
+import {
+  PluginBadges,
+  PluginEntries,
+  PluginFault,
+  PluginPermissions,
+  PluginSwitch,
+} from './components';
 import { usePluginSwitch } from './hooks';
 
 export function PluginDetailPage({ id }: { id: string }) {
@@ -97,6 +103,10 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
             value={plugin.requires.map(nameOf).join(', ') || none}
           />
         </div>
+        {plugin.kind === 'wasm' && <PluginPermissions plugin={plugin} />}
+        {plugin.entries && (
+          <PluginEntries plugin={plugin} scope={plugin.entries} />
+        )}
       </div>
     </div>
   );

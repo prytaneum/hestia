@@ -35,6 +35,40 @@
         "copy": "Copy the full fingerprint",
         "toggle": "Show or hide the full fingerprint"
       },
+      "grant": {
+        "entries": {
+          "all": "All",
+          "description": "The servers and instances this plugin can reach.",
+          "empty": "There are no servers or instances yet.",
+          "instances": "Instances",
+          "list": "Chosen",
+          "none": "None",
+          "servers": "Servers",
+          "title": "Entries"
+        },
+        "optional": "Optional",
+        "permissions": {
+          "none": "This plugin asks for no permissions.",
+          "title": "Permissions"
+        },
+        "revoke": {
+          "confirm": "Turn off",
+          "description": "Commands of {name} that are running stop now.",
+          "title": "Turn off \"{permission}\"?"
+        },
+        "scope": {
+          "endpoints": "Endpoints",
+          "entries": "Entries",
+          "hosts": "Hosts",
+          "jvm": "Java",
+          "paths": "Paths",
+          "programs": "Programs"
+        },
+        "takesEntries": "Takes entries",
+        "unhashed": "May serve downloads nothing verifies: {hosts}",
+        "unrestricted": "Unrestricted",
+        "wrapper": "Wrapper: sees your account token"
+      },
       "kind": {
         "builtin": "Built in",
         "wasm": "WASM"

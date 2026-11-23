@@ -32,6 +32,58 @@ describe('the plugins page', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('lists dangerous permissions first and turns an optional one off only after a warning', async () => {
+    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
+      route: true,
+    });
+    const console = await screen.findByRole('switch', {
+      name: 'Send commands to your servers',
+    });
+    const first = screen.getByText('Run programs on this computer');
+    const safe = screen.getByText('Read files in your servers');
+    expect(
+      first.compareDocumentPosition(safe) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText(m['plugin.manager.grant.wrapper']())).toBeDefined();
+
+    await userEvent.click(console);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(console.getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(
+      within(dialog).getByRole('button', {
+        name: m['plugin.manager.grant.revoke.confirm'](),
+      }),
+    );
+    await waitFor(() => expect(console.getAttribute('aria-checked')).toBe('false'));
+  });
+
+  it('picks the entries a plugin reaches, from the library lists', async () => {
+    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
+      route: true,
+    });
+    const smp = await screen.findByRole('checkbox', { name: 'SMP' });
+    const creative = await screen.findByRole('checkbox', { name: 'Creative' });
+    expect(smp.getAttribute('aria-checked')).toBe('true');
+
+    await userEvent.click(creative);
+    await waitFor(() => expect(creative.getAttribute('aria-checked')).toBe('true'));
+
+    await userEvent.click(
+      screen.getByRole('button', { name: m['plugin.manager.grant.entries.all']() }),
+    );
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'SMP' })).toBeNull());
+
+    await userEvent.click(
+      screen.getByRole('button', { name: m['plugin.manager.grant.entries.list']() }),
+    );
+    const again = await screen.findByRole('checkbox', { name: 'SMP' });
+    await userEvent.click(again);
+    await waitFor(() => expect(again.getAttribute('aria-checked')).toBe('true'));
+    await userEvent.click(again);
+    await waitFor(() => expect(again.getAttribute('aria-checked')).toBe('false'));
+    expect(screen.getByRole('checkbox', { name: 'Creative' })).toBeDefined();
+  });
+
   it('shows the refusal inline when a plugin another one depends on is removed', async () => {
     renderWithProviders(<PluginDetailPage id="restart-guard" />, {
       route: true,
