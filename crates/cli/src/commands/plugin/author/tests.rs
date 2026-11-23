@@ -37,10 +37,10 @@ fn manifest(version: &str) -> Vec<u8> {
     format!("id = \"plug\"\nname = \"Plug\"\nversion = \"{version}\"\n").into_bytes()
 }
 
-fn described(version: &str, icon: Option<&str>) -> String {
+fn labelled(version: &str, icon: Option<&str>) -> String {
     let icon = icon.map_or_else(String::new, |key| format!("icon = '{key}'\n"));
     format!(
-        "id = \"plug\"\nname = \"Plug\"\nversion = \"{version}\"\nsummary = \"Keeps things tidy\"\n{icon}"
+        "id = \"plug\"\nname = \"Plug\"\nversion = \"{version}\"\nsummary = \"  Tidy {version}  \"\n{icon}"
     )
 }
 
@@ -231,7 +231,7 @@ impl Hub {
         std::fs::create_dir_all(dir.join("art")).expect("a directory");
         let bytes = png(64, 64);
         std::fs::write(dir.join("art/logo.png"), &bytes).expect("write");
-        let manifest = Manifest::parse(&described("1.0.0", Some("art/logo.png"))).expect("valid");
+        let manifest = Manifest::parse(&labelled("1.0.0", Some("art/logo.png"))).expect("valid");
         let icon = Icon::project(dir, &manifest)
             .expect("an icon")
             .expect("named");
@@ -240,7 +240,7 @@ impl Hub {
 
     fn project(&self, version: &str, key: Option<&str>, icon: Option<Icon>) -> Source {
         Source {
-            manifest: described(version, key).into_bytes(),
+            manifest: labelled(version, key).into_bytes(),
             icon,
             ..source(self.home.path(), version, &[])
         }
@@ -310,7 +310,7 @@ fn publish_lists_the_name_summary_and_icon_of_the_newest_release() {
     let listed = listing.icon.expect("an icon");
     assert_eq!(
         (listing.name.as_str(), listing.summary.as_str()),
-        ("Plug", "Keeps things tidy")
+        ("Plug", "Tidy 1.0.0")
     );
     assert_eq!(
         listed.url,
@@ -323,10 +323,56 @@ fn publish_lists_the_name_summary_and_icon_of_the_newest_release() {
 
     let bare = hub.pack_source(&hub.project("1.1.0", None, None));
     publish(&hub.args(Some(bare), "1.1.0"), NOW).expect("a release without an icon");
-    assert!(
-        hub.accepted(2).plugins[0].icon.is_none(),
-        "the newest release speaks"
+    let listing = hub.accepted(2).plugins.remove(0);
+    assert_eq!(listing.summary, "Tidy 1.1.0");
+    assert!(listing.icon.is_none(), "the newest release speaks");
+
+    let (_, again) = hub.logo();
+    let older = hub.pack_source(&hub.project("1.0.5", Some("art/logo.png"), Some(again)));
+    publish(&hub.args(Some(older), "1.0.5"), NOW).expect("an older release");
+    let listing = hub.accepted(3).plugins.remove(0);
+    assert_eq!(listing.summary, "Tidy 1.1.0", "an older release is silent");
+    assert!(listing.icon.is_none());
+    assert!(!hub
+        .repository
+        .path()
+        .join("plug-1.0.5.hplugin.icon.png")
+        .exists());
+
+    let revoke = PublishArgs {
+        revoke: Some("plug@1.1.0".to_owned()),
+        ..hub.args(None, "")
+    };
+    publish(&revoke, NOW).expect("a revocation");
+    let fix = hub.pack_source(&hub.project("1.0.9", None, None));
+    publish(&hub.args(Some(fix), "1.0.9"), NOW).expect("a fix below the revoked version");
+    assert_eq!(
+        hub.accepted(5).plugins[0].summary,
+        "Tidy 1.0.9",
+        "a revoked release speaks for no one"
     );
+}
+
+#[test]
+fn publish_refuses_a_file_name_another_release_or_icon_already_has() {
+    let hub = Hub::new();
+    let (_, icon) = hub.logo();
+    let first = hub.pack_source(&hub.project("1.0.0", Some("art/logo.png"), Some(icon)));
+    publish(&hub.args(Some(first), "1.0.0"), NOW).expect("the first release");
+
+    for taken in ["plug-1.0.0.hplugin", "plug-1.0.0.hplugin.icon.png"] {
+        let next = hub.pack("1.1.0", &[]);
+        let clash = PublishArgs {
+            url: Some(format!("https://example.com/plugins/{taken}")),
+            ..hub.args(Some(next), "1.1.0")
+        };
+        let error = publish(&clash, NOW).expect_err(taken);
+        assert!(
+            format!("{error:#}").contains("already the file"),
+            "{taken}: {error:#}"
+        );
+        assert_eq!(hub.accepted(1).sequence, 1, "{taken}");
+    }
 }
 
 #[test]

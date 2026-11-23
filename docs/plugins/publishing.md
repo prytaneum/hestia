@@ -54,9 +54,10 @@ published version's (whose package must still be in the directory) and refuses o
 `--allow-widen`, and refuses a package whose manifest and icon disagree (an `icon` key with no icon in the package, an
 icon without a key, or an extension that is not the icon's format).
 
-The listing in the index carries the newest release's `name`, `summary` and `icon` (`url`, `sha256`, `size`), taken from
-its manifest and package. `publish` copies the icon beside the package as `<package file name>.icon.png` (or `.webp`),
-so its host is the package's, which the index must list.
+The listing in the index carries the `name`, `summary` and `icon` (`url`, `sha256`, `size`) of the newest release that is
+not revoked, taken from its manifest and package; an older release published later leaves them as they are. `publish`
+copies the icon beside the package as `<package file name>.icon.png` (or `.webp`), so its host is the package's, which
+the index must list, and refuses a file name that a listed release or icon already uses.
 
 Users add the repository with `hestia plugin repo add <id> <url> --key <repository public key>` and install with `hestia
 plugin get <repo> <id>` ([the CLI reference](../cli.md#plugins)).

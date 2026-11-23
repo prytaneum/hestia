@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use clap::Args;
 use kernel::vetting::Hosts;
-use kernel::{Hplugin, Listing, ListingIcon, Release, Revocation, Signer};
+use kernel::{Hplugin, Icon, Index, Listing, ListingIcon, Release, Revocation, Signer};
 use sha2::{Digest, Sha256};
 
 use super::inspect::{analyze, lock_of, Analysis};
@@ -93,9 +93,32 @@ fn described(archive: &Hplugin) -> Result<Analysis> {
         bail!("the package is not valid: {}", analysis.errors.join("; "));
     }
     if let Some(manifest) = &analysis.manifest {
-        kernel::check_icon(manifest, archive.icon.as_ref())?;
+        Icon::agree(manifest, archive.icon.as_ref())?;
     }
     Ok(analysis)
+}
+
+fn free(index: &Index, file: &str) -> Result<()> {
+    let taken = index
+        .plugins
+        .iter()
+        .flat_map(|listing| {
+            let icon = listing.icon.iter().map(|icon| icon.url.as_str());
+            listing
+                .releases
+                .iter()
+                .map(|release| release.url.as_str())
+                .chain(icon)
+        })
+        .any(|url| {
+            url.rsplit('/')
+                .next()
+                .is_some_and(|name| name.eq_ignore_ascii_case(file))
+        });
+    if taken {
+        bail!("'{file}' is already the file of a release or an icon listed here");
+    }
+    Ok(())
 }
 
 fn newest(listing: &Listing) -> Option<&Release> {
@@ -205,12 +228,9 @@ fn add(args: &PublishArgs, package: &Path, url: &str, now: u64) -> Result<String
         sha256: hex::encode(Sha256::digest(&bytes)),
         size: bytes.len() as u64,
     };
-    let icon_file = archive
-        .icon
-        .as_ref()
-        .map(|icon| (format!("{name}.{}", icon.file_name()), icon.bytes()));
     let at = held.unwrap_or(repository.index.plugins.len());
     let index = &mut repository.index;
+    free(index, name)?;
     if held.is_none() {
         index.plugins.push(Listing {
             id: manifest.id.clone(),
@@ -221,11 +241,22 @@ fn add(args: &PublishArgs, package: &Path, url: &str, now: u64) -> Result<String
             releases: Vec::new(),
         });
     }
-    let listing = &mut index.plugins[at];
-    listing.releases.push(release);
-    if newest(listing).is_some_and(|newest| newest.version == manifest.version) {
+    index.plugins[at].releases.push(release);
+    let supplies = index
+        .latest(&manifest.id)
+        .is_some_and(|(_, latest)| latest.version == manifest.version);
+    let icon_file = archive
+        .icon
+        .as_ref()
+        .filter(|_| supplies)
+        .map(|icon| (format!("{name}.{}", icon.file_name()), icon.bytes()));
+    if let Some((file, _)) = &icon_file {
+        free(index, file)?;
+    }
+    if supplies {
+        let listing = &mut index.plugins[at];
         listing.name = manifest.name.trim().to_owned();
-        listing.summary = manifest.summary.clone().unwrap_or_default();
+        listing.summary = manifest.summary.as_deref().map_or("", str::trim).to_owned();
         listing.icon = icon_file.as_ref().map(|(file, bytes)| ListingIcon {
             url: format!("{}{file}", &url[..url.len() - name.len()]),
             sha256: hex::encode(Sha256::digest(bytes)),
