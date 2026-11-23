@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use clap::Args;
 use kernel::vetting::Hosts;
-use kernel::{Hplugin, Listing, Release, Revocation, Signer};
+use kernel::{Hplugin, Listing, ListingIcon, Release, Revocation, Signer};
 use sha2::{Digest, Sha256};
 
 use super::inspect::{analyze, lock_of, Analysis};
@@ -91,6 +91,9 @@ fn described(archive: &Hplugin) -> Result<Analysis> {
     let analysis = analyze(&kernel::table(), &archive.manifest, &archive.wasm, false);
     if !analysis.errors.is_empty() {
         bail!("the package is not valid: {}", analysis.errors.join("; "));
+    }
+    if let Some(manifest) = &analysis.manifest {
+        kernel::check_icon(manifest, archive.icon.as_ref())?;
     }
     Ok(analysis)
 }
@@ -202,16 +205,40 @@ fn add(args: &PublishArgs, package: &Path, url: &str, now: u64) -> Result<String
         sha256: hex::encode(Sha256::digest(&bytes)),
         size: bytes.len() as u64,
     };
+    let icon_file = archive
+        .icon
+        .as_ref()
+        .map(|icon| (format!("{name}.{}", icon.file_name()), icon.bytes()));
+    let at = held.unwrap_or(repository.index.plugins.len());
     let index = &mut repository.index;
-    match held {
-        Some(at) => index.plugins[at].releases.push(release),
-        None => index.plugins.push(Listing {
+    if held.is_none() {
+        index.plugins.push(Listing {
             id: manifest.id.clone(),
             author: author.key().to_owned(),
-            releases: vec![release],
-        }),
+            name: String::new(),
+            summary: String::new(),
+            icon: None,
+            releases: Vec::new(),
+        });
     }
-    let sequence = repository.commit(now, &[(name, &bytes)])?;
+    let listing = &mut index.plugins[at];
+    listing.releases.push(release);
+    if newest(listing).is_some_and(|newest| newest.version == manifest.version) {
+        listing.name = manifest.name.trim().to_owned();
+        listing.summary = manifest.summary.clone().unwrap_or_default();
+        listing.icon = icon_file.as_ref().map(|(file, bytes)| ListingIcon {
+            url: format!("{}{file}", &url[..url.len() - name.len()]),
+            sha256: hex::encode(Sha256::digest(bytes)),
+            size: bytes.len() as u64,
+        });
+    }
+    let mut files: Vec<(&str, &[u8])> = vec![(name, &bytes)];
+    files.extend(
+        icon_file
+            .as_ref()
+            .map(|(file, bytes)| (file.as_str(), *bytes)),
+    );
+    let sequence = repository.commit(now, &files)?;
     tracing::info!(plugin = %manifest.id, version = %manifest.version, sequence, "published");
     Ok(format!(
         "published {} {} as index sequence {sequence}",

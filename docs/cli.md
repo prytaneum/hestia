@@ -659,7 +659,9 @@ planted there is signed again, and signs a new one under the next sequence that 
 verifies it against the author key (`--author` the first time; the index remembers it), refuses a version already
 published and a URL whose host the index does not list as serving packages (`--host` lists it), and adds the release
 (URL, SHA-256, size). It compares the grant with that of the newest published version, whose package must still be in
-the directory and match the index's digest, and refuses one that asks for more unless `--allow-widen` says so.
+the directory and match the index's digest, and refuses one that asks for more unless `--allow-widen` says so. It also
+refuses a package whose manifest `icon` key and icon entry disagree, and lists the newest release's name, summary and
+icon in the index, copying the icon beside the package.
 `--refresh` signs the index again for a new life without a release, and `--revoke` lists a published version as revoked,
 so clients disable it and never run it again.
 

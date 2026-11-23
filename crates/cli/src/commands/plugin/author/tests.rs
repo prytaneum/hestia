@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use kernel::{Hplugin, Index, Manifest, Shape, Stability, Table};
+use kernel::{Hplugin, Icon, Index, Manifest, Shape, Stability, Table};
+use sha2::{Digest, Sha256};
 
 use super::inspect::review;
 use super::lock::{quote, Lock};
@@ -34,6 +35,13 @@ fn component(imports: &[&str], exports: &[&str]) -> Vec<u8> {
 
 fn manifest(version: &str) -> Vec<u8> {
     format!("id = \"plug\"\nname = \"Plug\"\nversion = \"{version}\"\n").into_bytes()
+}
+
+fn described(version: &str, icon: Option<&str>) -> String {
+    let icon = icon.map_or_else(String::new, |key| format!("icon = '{key}'\n"));
+    format!(
+        "id = \"plug\"\nname = \"Plug\"\nversion = \"{version}\"\nsummary = \"Keeps things tidy\"\n{icon}"
+    )
 }
 
 const LIFECYCLE: &str = "hestia:kernel/lifecycle@0.1.0";
@@ -91,6 +99,19 @@ fn check_holds_the_build_to_the_lockfile_and_shows_what_differs() {
         ..source(home.path(), "1.0.0", &[])
     };
     assert_eq!(review(&table, &broken, false, false).errors.len(), 2);
+
+    for summary in ["", "two\nlines", &"x".repeat(201)] {
+        let unreadable = Source {
+            manifest: format!(
+                "{}summary = {summary:?}\n",
+                String::from_utf8_lossy(&bare.manifest)
+            )
+            .into_bytes(),
+            ..source(home.path(), "1.0.0", &[])
+        };
+        let errors = review(&table, &unreadable, false, false).errors;
+        assert!(errors[0].contains("summary"), "{summary:?}: {errors:?}");
+    }
 }
 
 #[test]
@@ -192,14 +213,37 @@ impl Hub {
     }
 
     fn pack(&self, version: &str, imports: &[&str]) -> std::path::PathBuf {
+        self.pack_source(&source(self.home.path(), version, imports))
+    }
+
+    fn pack_source(&self, project: &Source) -> std::path::PathBuf {
         let secret =
             super::key::load(&key_file(self.home.path(), "author.key", &self.author)).expect("key");
-        let project = source(self.home.path(), version, imports);
-        review(&kernel::table(), &project, false, true);
-        let packed = package(&kernel::table(), &project, &secret).expect("a package");
+        review(&kernel::table(), project, false, true);
+        let packed = package(&kernel::table(), project, &secret).expect("a package");
         let file = self.home.path().join(&packed.file_name);
         std::fs::write(&file, packed.archive).expect("write");
         file
+    }
+
+    fn logo(&self) -> (Vec<u8>, Icon) {
+        let dir = self.home.path();
+        std::fs::create_dir_all(dir.join("art")).expect("a directory");
+        let bytes = png(64, 64);
+        std::fs::write(dir.join("art/logo.png"), &bytes).expect("write");
+        let manifest = Manifest::parse(&described("1.0.0", Some("art/logo.png"))).expect("valid");
+        let icon = Icon::project(dir, &manifest)
+            .expect("an icon")
+            .expect("named");
+        (bytes, icon)
+    }
+
+    fn project(&self, version: &str, key: Option<&str>, icon: Option<Icon>) -> Source {
+        Source {
+            manifest: described(version, key).into_bytes(),
+            icon,
+            ..source(self.home.path(), version, &[])
+        }
     }
 
     fn args(&self, package: Option<std::path::PathBuf>, version: &str) -> PublishArgs {
@@ -253,6 +297,63 @@ fn publish_writes_an_index_the_kernel_accepts_and_stops_a_widening() {
     let index = hub.accepted(2);
     assert_eq!(index.plugins[0].releases.len(), 2);
     assert!(hub.repository.path().join("plug-1.1.0.hplugin").is_file());
+}
+
+#[test]
+fn publish_lists_the_name_summary_and_icon_of_the_newest_release() {
+    let hub = Hub::new();
+    let (logo, icon) = hub.logo();
+    let first = hub.pack_source(&hub.project("1.0.0", Some("art/logo.png"), Some(icon)));
+    publish(&hub.args(Some(first), "1.0.0"), NOW).expect("the first release");
+
+    let listing = hub.accepted(1).plugins.remove(0);
+    let listed = listing.icon.expect("an icon");
+    assert_eq!(
+        (listing.name.as_str(), listing.summary.as_str()),
+        ("Plug", "Keeps things tidy")
+    );
+    assert_eq!(
+        listed.url,
+        "https://example.com/plugins/plug-1.0.0.hplugin.icon.png"
+    );
+    assert_eq!(listed.sha256, hex::encode(Sha256::digest(&logo)));
+    assert_eq!(listed.size, logo.len() as u64);
+    let copied = std::fs::read(hub.repository.path().join("plug-1.0.0.hplugin.icon.png"));
+    assert_eq!(copied.expect("the icon beside the release"), logo);
+
+    let bare = hub.pack_source(&hub.project("1.1.0", None, None));
+    publish(&hub.args(Some(bare), "1.1.0"), NOW).expect("a release without an icon");
+    assert!(
+        hub.accepted(2).plugins[0].icon.is_none(),
+        "the newest release speaks"
+    );
+}
+
+#[test]
+fn publish_refuses_a_package_whose_icon_and_manifest_disagree() {
+    let cases = [
+        (
+            "a key without an icon",
+            Some("art/logo.png"),
+            false,
+            "does not carry",
+        ),
+        ("an icon without a key", None, true, "does not name"),
+        (
+            "an extension that is not the format",
+            Some("art/logo.webp"),
+            true,
+            "not that kind",
+        ),
+    ];
+    for (case, key, carries, expected) in cases {
+        let hub = Hub::new();
+        let (_, icon) = hub.logo();
+        let packed = hub.pack_source(&hub.project("1.0.0", key, carries.then_some(icon)));
+        let error = publish(&hub.args(Some(packed), "1.0.0"), NOW).expect_err(case);
+        assert!(format!("{error:#}").contains(expected), "{case}: {error:#}");
+        assert!(!hub.repository.path().join("index.json").exists(), "{case}");
+    }
 }
 
 #[test]

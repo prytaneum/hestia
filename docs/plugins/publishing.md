@@ -51,7 +51,12 @@ its expiry, lives more than 30 days, is older than one they have seen or is sign
 before it expires. Publishing a package verifies it against the author key, refuses a version already published and a
 URL whose host the index does not list, and adds the release (URL, SHA-256, size). It compares the grant with the newest
 published version's (whose package must still be in the directory) and refuses one that asks for more unless
-`--allow-widen`.
+`--allow-widen`, and refuses a package whose manifest and icon disagree (an `icon` key with no icon in the package, an
+icon without a key, or an extension that is not the icon's format).
+
+The listing in the index carries the newest release's `name`, `summary` and `icon` (`url`, `sha256`, `size`), taken from
+its manifest and package. `publish` copies the icon beside the package as `<package file name>.icon.png` (or `.webp`),
+so its host is the package's, which the index must list.
 
 Users add the repository with `hestia plugin repo add <id> <url> --key <repository public key>` and install with `hestia
 plugin get <repo> <id>` ([the CLI reference](../cli.md#plugins)).
