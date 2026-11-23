@@ -421,6 +421,7 @@ fn info(slot: &Slot) -> PluginInfo {
                 commands: Vec::new(),
                 optional: Vec::new(),
                 entries: None,
+                has_icon: false,
             }
         }
         Kind::Guest(guest) => PluginInfo {
@@ -435,6 +436,7 @@ fn info(slot: &Slot) -> PluginInfo {
             commands: guest.commands.iter().map(CommandDecl::spec).collect(),
             optional: guest.optional.clone(),
             entries: guest.scoped.then(|| guest.entries.get()),
+            has_icon: guest.has_icon,
         },
     }
 }

@@ -96,6 +96,7 @@ impl Plugins {
         let names: Vec<&str> = granted.iter().map(String::as_str).collect();
         let denials = grant::denials(&self.table, &package.shape, &names);
         let signer = self.signer_info(&source);
+        let has_icon = package.icon.is_some();
         let Package { manifest, wasm, .. } = package;
         let opened = sandbox
             .open(&manifest.id, wasm)
@@ -124,6 +125,7 @@ impl Plugins {
                 .map(|granted| granted.permission.clone())
                 .collect(),
             scoped: effective.permissions.iter().any(|granted| granted.entries),
+            has_icon,
             entries,
             loaded: Some(loaded),
             inbox: Default::default(),

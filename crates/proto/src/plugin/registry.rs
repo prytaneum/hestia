@@ -52,6 +52,7 @@ pub struct PluginInfo {
     /// Absent unless it holds a permission that takes entries.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entries: Option<super::EntryScope>,
+    pub has_icon: bool,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -79,6 +80,23 @@ impl Contract for PluginGrant {
     const CHANNEL: &'static str = "plugin.grant";
     type Params = PluginTarget;
     type Result = InstalledGrant;
+}
+
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PluginIcon {
+    /// Absent when the package carries none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<crate::image::ImageFetchResult>,
+}
+
+/// Read from the installed package, never the network. Refused for a built-in.
+pub struct PluginIconRead;
+impl Contract for PluginIconRead {
+    const CHANNEL: &'static str = "plugin.icon";
+    type Params = PluginTarget;
+    type Result = PluginIcon;
 }
 
 pub struct PluginList;

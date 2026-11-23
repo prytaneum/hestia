@@ -8,7 +8,7 @@ use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{PackageError, PluginError};
-use crate::icon::{Icon, IconError, FILE_NAMES};
+use crate::icon::{Icon, FILE_NAMES};
 use crate::manifest::{Manifest, COMPONENT_MAX, MANIFEST_MAX};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
@@ -43,20 +43,10 @@ impl Package {
     }
 
     pub fn installed(dir: &Path) -> Result<Self, PackageError> {
-        let present: Vec<PathBuf> = FILE_NAMES
-            .iter()
-            .map(|name| dir.join(name))
-            .filter(|path| path.symlink_metadata().is_ok())
-            .collect();
-        let icon = match present.as_slice() {
-            [] => None,
-            [path] => Some(Icon::read(path)?),
-            _ => return Err(IconError::Both.into()),
-        };
         Package::new(
             read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?,
             read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
-            icon,
+            Icon::installed(dir)?,
         )
     }
 

@@ -3,9 +3,10 @@ use std::path::Path;
 use proto::error::ErrorInfo;
 use proto::job::JobStarted;
 use proto::plugin::{
-    Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginInspect,
-    PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList, PluginPermission,
-    PluginRemove, PluginRepoAdd, PluginRepoBrowse, PluginRepoList, PluginRepoRemove, PluginRun,
+    Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginIconRead,
+    PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList,
+    PluginPermission, PluginRemove, PluginRepoAdd, PluginRepoBrowse, PluginRepoList,
+    PluginRepoRemove, PluginRun,
     PluginSecretSet, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
 };
 use proto::Empty;
@@ -57,6 +58,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .plugins()
             .installed_grant(&p.id)
+            .await
+            .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginIconRead, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .installed_icon(&p.id)
             .await
             .map_err(ErrorInfo::from)
     });

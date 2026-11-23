@@ -55,6 +55,27 @@ impl Icon {
         }
     }
 
+    pub fn mime(&self) -> &'static str {
+        match self.format {
+            Format::Png => "image/png",
+            Format::Webp => "image/webp",
+        }
+    }
+
+    #[cfg(feature = "sandbox")]
+    pub(crate) fn installed(dir: &Path) -> Result<Option<Self>, IconError> {
+        let present: Vec<_> = FILE_NAMES
+            .iter()
+            .map(|name| dir.join(name))
+            .filter(|path| path.symlink_metadata().is_ok())
+            .collect();
+        match present.as_slice() {
+            [] => Ok(None),
+            [path] => Icon::read(path).map(Some),
+            _ => Err(IconError::Both),
+        }
+    }
+
     #[cfg(feature = "sandbox")]
     pub(crate) fn read(path: &Path) -> Result<Self, IconError> {
         Icon::checked(path, common::fsys::read_regular(path, raster::MAX_BYTES))

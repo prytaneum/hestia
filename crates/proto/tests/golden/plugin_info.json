@@ -1,0 +1,12 @@
+{
+  "id": "watcher",
+  "name": "Watcher",
+  "kind": "wasm",
+  "source": "repository",
+  "version": "0.1.0",
+  "state": "enabled",
+  "requires": ["hestia:servers"],
+  "commands": [],
+  "optional": [],
+  "hasIcon": true
+}

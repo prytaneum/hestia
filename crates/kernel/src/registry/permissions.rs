@@ -1,13 +1,17 @@
 use std::sync::Arc;
 
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
 use proto::error::IoOp;
-use proto::plugin::{EntryScope, InstalledGrant, PluginInfo};
+use proto::image::ImageFetchResult;
+use proto::plugin::{EntryScope, InstalledGrant, PluginIcon, PluginInfo};
 
 use super::guests::Guest;
 use super::{find, info, Kind, Plugins};
 use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
 use crate::grant::{self, GrantError};
+use crate::icon::Icon;
 
 impl Plugins {
     /// Relinks at once: a revoked interface answers `denied` from the next call. A revoke halts
@@ -91,6 +95,21 @@ impl Plugins {
             signer: self.signer_info(&record.source),
             grant: record.grant,
             granted,
+        })
+    }
+
+    pub async fn installed_icon(&self, id: &str) -> Result<PluginIcon, PluginError> {
+        self.listed(id)?;
+        let dir = self.store.dir(id);
+        let icon = tokio::task::spawn_blocking(move || Icon::installed(&dir))
+            .await
+            .map_err(|error| PluginError::io(IoOp::Read, error))?
+            .map_err(PackageError::from)?;
+        Ok(PluginIcon {
+            image: icon.map(|icon| ImageFetchResult {
+                mime: icon.mime().to_owned(),
+                bytes: STANDARD.encode(icon.bytes()),
+            }),
         })
     }
 

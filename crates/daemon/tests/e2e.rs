@@ -588,12 +588,16 @@ mod servers;
 mod service;
 #[path = "../../kernel/tests/fixture/workspace.rs"]
 mod workspace;
+#[path = "../../kernel/tests/fixture/png.rs"]
+mod png;
 use servers::{SERVERS_COMMANDS, SERVERS_MANIFEST};
 use service::service_guest;
 
 #[path = "../../kernel/tests/fixture/repository.rs"]
 mod publisher;
 use publisher::{sign, Publisher};
+
+use base64::Engine as _;
 
 async fn set_developer(client: &Client, on: bool) {
     client
@@ -991,6 +995,15 @@ async fn argv_of(file: PathBuf) -> Vec<String> {
 }
 
 async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> PathBuf {
+    install_watcher_with_icon(daemon, client, servers, None).await
+}
+
+async fn install_watcher_with_icon(
+    daemon: &Daemon,
+    client: &Client,
+    servers: &[&str],
+    icon: Option<&[u8]>,
+) -> PathBuf {
     use client::proto::plugin::{Choice, EntryScope};
 
     let package = daemon.home.join("pkg-watcher");
@@ -1000,10 +1013,17 @@ async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> 
         .chain(&["update"])
         .map(|name| format!("[[commands]]\nname = \"{name}\"\n"))
         .collect();
+    let icon_key = match icon {
+        Some(bytes) => {
+            std::fs::write(package.join("icon.png"), bytes).unwrap();
+            "icon = \"icon.png\"\n"
+        }
+        None => "",
+    };
     std::fs::write(
         package.join("plugin.toml"),
         format!(
-            "id = \"watcher\"\nname = \"watcher\"\nversion = \"0.1.0\"\n{}[permissions.\"servers:manage\"]\n{commands}",
+            "id = \"watcher\"\nname = \"watcher\"\nversion = \"0.1.0\"\n{icon_key}{}[permissions.\"servers:manage\"]\n{commands}",
             SERVERS_MANIFEST
         ),
     )
@@ -1159,6 +1179,58 @@ async fn the_grant_read_serves_the_live_link_and_falls_back_to_the_record() {
         ),
         "a built-in holds no grant: {builtin}"
     );
+}
+
+#[tokio::test]
+async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_off() {
+    let home = temp_home();
+    let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
+    set_developer(&client, true).await;
+    client
+        .config()
+        .set("network.offline", serde_json::json!(true))
+        .await
+        .expect("config.set");
+
+    install_watcher(&daemon, &client, &[]).await;
+    let bare = client.plugin().list().await.unwrap();
+    assert!(
+        bare.iter().all(|plugin| !plugin.has_icon),
+        "no plugin carries an icon"
+    );
+    assert!(client
+        .plugin()
+        .icon("watcher")
+        .await
+        .unwrap()
+        .image
+        .is_none());
+    client.plugin().remove("watcher").await.expect("remove");
+
+    let icon = png::png(64, 64);
+    install_watcher_with_icon(&daemon, &client, &[], Some(&icon)).await;
+    let listed = client.plugin().list().await.unwrap();
+    let watcher = listed.iter().find(|plugin| plugin.id == "watcher").unwrap();
+    assert!(watcher.has_icon);
+    assert!(listed
+        .iter()
+        .filter(|plugin| plugin.id != "watcher")
+        .all(|plugin| !plugin.has_icon));
+    let image = client
+        .plugin()
+        .icon("watcher")
+        .await
+        .unwrap()
+        .image
+        .expect("the package's icon");
+    assert_eq!(image.mime, "image/png");
+    assert_eq!(image.bytes, base64::engine::general_purpose::STANDARD.encode(&icon));
+
+    let builtin = client.plugin().icon("servers").await.unwrap_err();
+    assert!(matches!(
+        client::error_info(&builtin),
+        ErrorInfo::PluginBuiltin { .. }
+    ));
 }
 
 #[cfg(unix)]
