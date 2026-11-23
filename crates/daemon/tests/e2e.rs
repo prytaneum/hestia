@@ -954,7 +954,7 @@ fn write_fake_java(home: &Path) {
     let java = bin.join("java");
     std::fs::write(
         &java,
-        "#!/bin/sh\nprintf '%s\\n' \"$@\" > argv.txt\nexec sleep 300\n",
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > argv.tmp && mv argv.tmp argv.txt\nexec sleep 300\n",
     )
     .unwrap();
     std::fs::set_permissions(&java, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -969,6 +969,20 @@ fn write_fake_java(home: &Path) {
         .to_string(),
     )
     .unwrap();
+}
+
+#[cfg(unix)]
+async fn argv_of(file: PathBuf) -> Vec<String> {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            match std::fs::read_to_string(&file) {
+                Ok(text) => break text.lines().map(str::to_owned).collect(),
+                Err(_) => tokio::task::yield_now().await,
+            }
+        }
+    })
+    .await
+    .expect("the server's java wrote its arguments")
 }
 
 async fn install_watcher(daemon: &Daemon, client: &Client, servers: &[&str]) -> PathBuf {
@@ -1071,21 +1085,15 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
     set_developer(&client, true).await;
     install_watcher(&daemon, &client, &["ok"]).await;
     let server = |id: &str| EntryTarget::new(EntryKind::Server, id);
-    let argv = |id: &str| {
-        std::fs::read_to_string(daemon.home.join("servers").join(id).join("data/argv.txt"))
-            .unwrap()
-            .lines()
-            .map(str::to_owned)
-            .collect::<Vec<_>>()
-    };
+    let argv = |id: &str| argv_of(daemon.home.join("servers").join(id).join("data/argv.txt"));
     let mut notices = client.session().listen_drawing_plugins().await.unwrap();
 
     for id in ["ok", "beta", "veto"] {
         client.server().start(id).await.expect("start");
     }
-    assert_eq!(&argv("ok")[..3], ["-Xmx4G", "-jar", "server.jar"]);
+    assert_eq!(&argv("ok").await[..3], ["-Xmx4G", "-jar", "server.jar"]);
     assert_eq!(
-        &argv("beta")[..2],
+        &argv("beta").await[..2],
         ["-jar", "server.jar"],
         "the hook is asked for a server in the plugin's scope only"
     );
@@ -1160,20 +1168,7 @@ async fn an_update_a_plugin_asked_for_does_not_ask_that_plugin_to_flag_the_resta
     std::fs::create_dir_all(&data).unwrap();
     std::fs::write(data.join("target"), "ok").unwrap();
     let argv_file = daemon.home.join("servers/ok/data/argv.txt");
-    let argv = || async {
-        tokio::time::timeout(Duration::from_secs(10), async {
-            loop {
-                match std::fs::read_to_string(&argv_file) {
-                    Ok(text) if text.ends_with('\n') => {
-                        break text.lines().map(str::to_owned).collect::<Vec<_>>()
-                    }
-                    _ => tokio::task::yield_now().await,
-                }
-            }
-        })
-        .await
-        .expect("the server's java wrote its arguments")
-    };
+    let argv = || argv_of(argv_file.clone());
 
     client.server().start("ok").await.expect("start");
     assert_eq!(
