@@ -143,13 +143,34 @@ impl Contract for PluginRemove {
 }
 
 /// Not `Debug`, so the value cannot reach a log line.
-#[derive(Serialize, Deserialize, Default, Clone)]
+#[derive(Serialize, Default, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginSecretParams {
     pub id: String,
     pub key: String,
     pub value: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct SecretFields {
+    id: String,
+    key: String,
+    value: String,
+}
+
+// serde's type errors quote the offending value, and the router returns them to the caller and logs them.
+impl<'de> Deserialize<'de> for PluginSecretParams {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        SecretFields::deserialize(deserializer)
+            .map(|fields| PluginSecretParams {
+                id: fields.id,
+                key: fields.key,
+                value: fields.value,
+            })
+            .map_err(|_| serde::de::Error::custom("expected an object of string id, key and value"))
+    }
 }
 
 pub struct PluginSecretSet;

@@ -1736,3 +1736,54 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
         "the stored index never authorises an inspection: {refused}"
     );
 }
+
+#[tokio::test]
+async fn a_refused_secret_never_echoes_its_value() {
+    const SECRET: &str = "hunter2-sentinel";
+
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    install_tour(&daemon, &client, "vault", &[]).await;
+
+    let huge = SECRET.repeat(5000);
+    let refusals = [
+        (
+            "nothing-here",
+            serde_json::json!({ "id": "nothing-here", "key": "token", "value": SECRET }),
+        ),
+        (
+            "servers",
+            serde_json::json!({ "id": "servers", "key": "token", "value": SECRET }),
+        ),
+        (
+            "empty key",
+            serde_json::json!({ "id": "vault", "key": "", "value": SECRET }),
+        ),
+        (
+            "huge value",
+            serde_json::json!({ "id": "vault", "key": "token", "value": huge }),
+        ),
+        (
+            "number value",
+            serde_json::json!({ "id": "vault", "key": "token", "value": 424242 }),
+        ),
+        ("bare string", serde_json::json!(SECRET)),
+    ];
+    for (case, payload) in refusals {
+        let response = client
+            .session()
+            .call_raw("plugin.secret.set", payload, Duration::from_secs(10))
+            .await
+            .expect("plugin.secret.set");
+        let text = response.error.expect("a refusal").to_string();
+        for leaked in [SECRET, "424242"] {
+            assert!(!text.contains(leaked), "{case} echoed the value: {text}");
+        }
+    }
+
+    client
+        .plugin()
+        .set_secret("vault", "token", SECRET)
+        .await
+        .expect("a plugin that asks for secrets stores one");
+}
