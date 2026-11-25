@@ -29,3 +29,11 @@ export function remoteImage(
   const origin = source ? `&s=${encodeURIComponent(source)}` : '';
   return `${convertFileSrc('fetch', SCHEME)}?u=${encodeURIComponent(src)}${origin}`;
 }
+
+/**
+ * The URL of a repository listing's icon. The daemon looks it up in the
+ * repository's verified index, so the webview never names its URL.
+ */
+export function listingIcon(repository: string, plugin: string): string {
+  return `${convertFileSrc('fetch', SCHEME)}?r=${encodeURIComponent(repository)}&p=${encodeURIComponent(plugin)}`;
+}

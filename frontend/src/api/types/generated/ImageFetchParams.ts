@@ -5,4 +5,8 @@ export type ImageFetchParams = { url: string,
  * The content source the image was listed by, such as `modrinth` or `acme.shop`. Empty for an
  * image no content source named (a skin, an avatar, the launcher's own).
  */
-source: string, };
+source: string, 
+/**
+ * A repository whose verified listing names the image; with `plugin`, and no `url` or `source`.
+ */
+repository: string, plugin: string, };

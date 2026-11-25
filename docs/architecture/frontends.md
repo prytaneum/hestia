@@ -124,7 +124,7 @@ Everything else in `commands/` is there because only the shell process can do it
 | `icons_allow`, `screenshots_allow`       | widen the asset protocol's scope to entry icons and an instance's screenshots folder          |
 | `crash_report`, `log_write`              | a webview error kills the UI without touching the Rust stack                                  |
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
-| `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch` bytes, `u=<url>` and an optional `s=<source>` |
+| `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch` bytes: `u=<url>` and `s=`, or `r=` and `p=`  |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
 | `ready` (`splash.rs`)                    | the webview reports it has painted, which reveals the window                                  |
 | `start_daemon`, `relaunch_daemon`        | the `Client::start()` spawn path behind the offline overlay and after a restart or home move  |
