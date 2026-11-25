@@ -1,4 +1,6 @@
 import type {
+  Catalogue,
+  CatalogueEntry,
   Choice,
   EntryScope,
   GrantedPermission,
@@ -221,6 +223,44 @@ let repositories: RepositoryInfo[] = [
   },
 ];
 
+const LISTING_AUTHOR =
+  'c0ffee00112233445566778899aabbccddeeff00112233445566778899aabbcc';
+
+const listings: Omit<CatalogueEntry, 'repository'>[] = [
+  {
+    id: 'tidy-logs',
+    name: 'Tidy Logs',
+    summary: 'Rotate and compress server logs on a schedule',
+    author: LISTING_AUTHOR,
+    version: '1.1.0',
+    icon: true,
+  },
+  {
+    id: 'log-kit',
+    name: 'Log Kit',
+    summary: 'Read and search the logs of your servers',
+    author: LISTING_AUTHOR,
+    version: '0.4.0',
+    icon: false,
+  },
+  {
+    id: 'restart-guard',
+    name: 'Restart Guard',
+    summary: 'Restart the servers that crashed',
+    author: FINGERPRINT,
+    version: '0.4.0',
+    icon: true,
+  },
+  {
+    id: 'backup-plus',
+    name: 'Backup Plus',
+    summary: 'Back up your servers before every change',
+    author: FINGERPRINT,
+    version: '1.3.0',
+    icon: false,
+  },
+];
+
 const grantOf = (
   permissions: GrantedPermission[],
   rest: Partial<Inspection['grant']> = {},
@@ -235,8 +275,7 @@ const grantOf = (
 
 const signedBy = {
   repository: 'community',
-  fingerprint:
-    'c0ffee00112233445566778899aabbccddeeff00112233445566778899aabbcc',
+  fingerprint: LISTING_AUTHOR,
   official: false,
 };
 
@@ -482,6 +521,14 @@ const repositoryMissing = (id: string): never =>
 export const channels: ChannelHandlers = {
   'plugin.list': () => plugins,
   'plugin.repo.list': () => repositories,
+  'plugin.repo.browse': (): Catalogue => ({
+    entries: repositories.some(({ id }) => id === 'community')
+      ? listings.map((listing) => ({ repository: 'community', ...listing }))
+      : [],
+    revoked: [],
+    failed: [],
+    stale: [],
+  }),
   'plugin.repo.add': (p) => {
     const id = str(p, 'id');
     if (repositories.some((repository) => repository.id === id)) {

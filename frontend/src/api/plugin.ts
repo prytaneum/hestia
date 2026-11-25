@@ -2,6 +2,7 @@
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type {
+  Catalogue,
   Choice,
   EntryScope,
   Inspection,
@@ -73,6 +74,10 @@ export function run(
 
 export function repositories(): Promise<RepositoryInfo[]> {
   return call('plugin.repo.list');
+}
+
+export function browse(): Promise<Catalogue> {
+  return call('plugin.repo.browse');
 }
 
 export function addRepository(

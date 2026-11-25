@@ -16,6 +16,7 @@ import { Route as AppInstancesIndexRouteImport } from './routes/_app/instances/i
 import { Route as AppInstancesIdRouteImport } from './routes/_app/instances/$id'
 import { Route as AppOfflineIndexRouteImport } from './routes/_app/offline/index'
 import { Route as AppPluginsIndexRouteImport } from './routes/_app/plugins/index'
+import { Route as AppPluginsCatalogueRouteImport } from './routes/_app/plugins/catalogue'
 import { Route as AppPluginsRepositoriesRouteImport } from './routes/_app/plugins/repositories'
 import { Route as AppPluginsUpdatesRouteImport } from './routes/_app/plugins/updates'
 import { Route as AppScreenshotsIndexRouteImport } from './routes/_app/screenshots/index'
@@ -59,6 +60,11 @@ const AppOfflineIndexRoute = AppOfflineIndexRouteImport.update({
 const AppPluginsIndexRoute = AppPluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPluginsCatalogueRoute = AppPluginsCatalogueRouteImport.update({
+  id: '/plugins/catalogue',
+  path: '/plugins/catalogue',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppPluginsRepositoriesRoute = AppPluginsRepositoriesRouteImport.update({
@@ -115,6 +121,7 @@ const AppPluginsInstalledIdRoute = AppPluginsInstalledIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
+  '/plugins/catalogue': typeof AppPluginsCatalogueRoute
   '/plugins/repositories': typeof AppPluginsRepositoriesRoute
   '/plugins/updates': typeof AppPluginsUpdatesRoute
   '/servers/$id': typeof AppServersIdRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
+  '/plugins/catalogue': typeof AppPluginsCatalogueRoute
   '/plugins/repositories': typeof AppPluginsRepositoriesRoute
   '/plugins/updates': typeof AppPluginsUpdatesRoute
   '/servers/$id': typeof AppServersIdRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/instances/$id': typeof AppInstancesIdRoute
+  '/_app/plugins/catalogue': typeof AppPluginsCatalogueRoute
   '/_app/plugins/repositories': typeof AppPluginsRepositoriesRoute
   '/_app/plugins/updates': typeof AppPluginsUpdatesRoute
   '/_app/servers/$id': typeof AppServersIdRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/instances/$id'
+    | '/plugins/catalogue'
     | '/plugins/repositories'
     | '/plugins/updates'
     | '/servers/$id'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/instances/$id'
+    | '/plugins/catalogue'
     | '/plugins/repositories'
     | '/plugins/updates'
     | '/servers/$id'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_app/'
     | '/_app/instances/$id'
+    | '/_app/plugins/catalogue'
     | '/_app/plugins/repositories'
     | '/_app/plugins/updates'
     | '/_app/servers/$id'
@@ -279,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/plugins'
       fullPath: '/plugins/'
       preLoaderRoute: typeof AppPluginsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/plugins/catalogue': {
+      id: '/_app/plugins/catalogue'
+      path: '/plugins/catalogue'
+      fullPath: '/plugins/catalogue'
+      preLoaderRoute: typeof AppPluginsCatalogueRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/plugins/repositories': {
@@ -357,6 +376,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppInstancesIdRoute: typeof AppInstancesIdRoute
+  AppPluginsCatalogueRoute: typeof AppPluginsCatalogueRoute
   AppPluginsRepositoriesRoute: typeof AppPluginsRepositoriesRoute
   AppPluginsUpdatesRoute: typeof AppPluginsUpdatesRoute
   AppServersIdRoute: typeof AppServersIdRoute
@@ -376,6 +396,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppInstancesIdRoute: AppInstancesIdRoute,
+  AppPluginsCatalogueRoute: AppPluginsCatalogueRoute,
   AppPluginsRepositoriesRoute: AppPluginsRepositoriesRoute,
   AppPluginsUpdatesRoute: AppPluginsUpdatesRoute,
   AppServersIdRoute: AppServersIdRoute,

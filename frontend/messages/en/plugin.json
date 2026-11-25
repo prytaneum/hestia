@@ -25,6 +25,20 @@
         "description": "These turn off with {name}: {dependents}",
         "title": "Turn off {name} and what needs it?"
       },
+      "catalogue": {
+        "failed": "Could not read the repository {repository}.",
+        "install": {
+          "action": "Install",
+          "label": "Install {name}"
+        },
+        "installed": "Installed",
+        "none": "The repositories you added list no plugins.",
+        "noneAnswered": "No plugins from the repositories that answered.",
+        "noMatches": "No plugin matches your search.",
+        "noRepositories": "No repositories added. Add one to browse its plugins.",
+        "refresh": "Refresh",
+        "stale": "Could not reach {repository}. Showing what it last listed; installing still needs a connection."
+      },
       "commands": {
         "done": "Finished",
         "optional": "(optional)",
@@ -161,6 +175,7 @@
           "message": "This package is not signed."
         }
       },
+      "revoked": "{name} {version} was revoked by {repository} and cannot be turned on. Update or remove it.",
       "secrets": {
         "description": "Kept for the plugin only. Once saved, a secret is never shown here again.",
         "key": "Name",
@@ -182,6 +197,7 @@
         "label": "Enabled"
       },
       "tabs": {
+        "catalogue": "Catalogue",
         "installed": "Installed",
         "label": "Plugin views",
         "repositories": "Repositories",
@@ -210,7 +226,6 @@
           "startsOff": "Starts off",
           "title": "Update {name} from {installed} to {version}"
         },
-        "revoked": "{name} {version} was revoked by {repository} and cannot be turned on. Update or remove it.",
         "unchecked": "Check for updates to see newer versions of the plugins you installed from a repository.",
         "versions": "{installed} → {available}"
       }

@@ -1,3 +1,4 @@
+export { CataloguePage } from './catalogue';
 export { PluginDetailPage } from './detail';
 export { DisabledKind } from './disabled-kind';
 export { OwnerGuard } from './guard';

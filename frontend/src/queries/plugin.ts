@@ -15,8 +15,8 @@ import type {
   UpdateInspection,
 } from '../api';
 import * as api from '../api/plugin';
-import { queryClient } from './client';
-import { mutation } from './core';
+import { invalidate, queryClient } from './client';
+import { CATALOG_STALE_MS, mutation } from './core';
 import { jobMutation } from './jobs';
 import { keys } from './keys';
 
@@ -56,6 +56,16 @@ export const pluginQueries = {
     }),
 };
 
+export const pluginCatalogueQueries = {
+  browse: () =>
+    queryOptions({
+      queryKey: keys.pluginCatalogue.browse(),
+      queryFn: () => api.browse(),
+      staleTime: CATALOG_STALE_MS,
+      meta: { silent: true },
+    }),
+};
+
 export function usePluginNamer(): (id: string) => string {
   const { data } = useQuery(pluginQueries.list());
   return (id) => data?.find((plugin) => plugin.id === id)?.name || id;
@@ -88,6 +98,8 @@ function dropUpdate(id: string): void {
 
 const awaitPluginsRefetch = () =>
   queryClient.invalidateQueries({ queryKey: keys.plugins.all });
+
+const staleCatalogue = () => invalidate(keys.pluginCatalogue.all);
 
 export const pluginMutations = {
   enable: (id: string) =>
@@ -143,6 +155,7 @@ export const pluginMutations = {
     mutation<RepositoryInfo, { id: string; url: string; key: string }>({
       mutationKey: [...keys.plugins.repositoryMutations, 'add'],
       mutationFn: ({ id, url, key }) => api.addRepository(id, url, key),
+      onSuccess: staleCatalogue,
       invalidates: () => [keys.plugins.all],
     }),
   inspectRelease: () =>
@@ -186,6 +199,7 @@ export const pluginMutations = {
     mutation<void, void>({
       mutationKey: [...keys.plugins.repositoryMutations, id, 'remove'],
       mutationFn: () => api.removeRepository(id),
+      onSuccess: staleCatalogue,
       invalidates: () => [keys.plugins.all],
     }),
 };

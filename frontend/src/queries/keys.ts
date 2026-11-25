@@ -23,6 +23,14 @@ import type {
  */
 export const FOOTPRINT = 'footprint';
 
+/**
+ * Root for the plugin catalogue. Browsing fetches every repository's index, and
+ * `changed{plugins}` and a reconnect sweep everything else, so it lives outside
+ * `plugins.all`; only the Refresh button, a stale mount or a repository change
+ * refetches it.
+ */
+export const PLUGIN_CATALOGUE = 'plugin-catalogue';
+
 /** The half of a server's and an instance's key tree that they share. */
 function entryKeys<R extends 'servers' | 'instances'>(
   root: R,
@@ -72,6 +80,10 @@ export const keys = {
     updates: () => [...keys.plugins.all, 'updates'] as const,
     repositoryMutations: ['plugin-repository'] as const,
     installMutations: ['plugin-install'] as const,
+  },
+  pluginCatalogue: {
+    all: [PLUGIN_CATALOGUE] as const,
+    browse: () => [...keys.pluginCatalogue.all, 'browse'] as const,
   },
   host: {
     all: ['host'] as const,

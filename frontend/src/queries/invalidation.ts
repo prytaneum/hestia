@@ -15,7 +15,7 @@ import {
 } from '../api';
 import { entryOfProcess } from '../lib/process-id';
 import { invalidate, queryClient } from './client';
-import { FOOTPRINT, keys } from './keys';
+import { FOOTPRINT, keys, PLUGIN_CATALOGUE } from './keys';
 
 // Running state shows in both the entry's list row and its detail status, so a
 // lifecycle event refreshes those two — never the whole `all` subtree (other
@@ -164,20 +164,21 @@ function isEntryUpdatesKey({ queryKey }: { queryKey: QueryKey }): boolean {
   );
 }
 
-/** Every query but the footprint walks, which don't drift on their own and are expensive. */
+/** Every query but the footprint walks, which are expensive, and the plugin catalogue (see `PLUGIN_CATALOGUE`). */
 function invalidateAll(): void {
   void queryClient.invalidateQueries({
-    predicate: (query) => query.queryKey[0] !== FOOTPRINT,
+    predicate: ({ queryKey: [root] }) =>
+      root !== FOOTPRINT && root !== PLUGIN_CATALOGUE,
   });
 }
 
 let started = false;
 
-/** Install the feed once, at app bootstrap. */
-export function startInvalidation(): void {
-  if (started) return;
+/** Install the feed once, at app bootstrap; settles when both subscriptions are in place. */
+export function startInvalidation(): Promise<unknown> {
+  if (started) return Promise.resolve();
   started = true;
-  onDaemonEvent((event) => {
+  const events = onDaemonEvent((event) => {
     for (const key of invalidationKeys(event)) invalidate(key);
     // An entry's own update list nests under its id, so a check that found
     // something reaches every open one by the key's shape instead.
@@ -191,10 +192,11 @@ export function startInvalidation(): void {
   }).catch(() => {
     // Outside the Tauri shell there are no daemon events to hear.
   });
-  onConnectionChange((state) => {
+  const connection = onConnectionChange((state) => {
     // The daemon may have changed while we were away.
     if (state === 'connected') invalidateAll();
   }).catch(() => {
     // Same: no bridge, nothing to watch.
   });
+  return Promise.all([events, connection]);
 }

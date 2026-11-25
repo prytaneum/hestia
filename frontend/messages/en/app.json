@@ -269,6 +269,7 @@
       "instances": "Search instances",
       "library": "Search library",
       "placeholder": "Search",
+      "plugins": "Search plugins",
       "servers": "Search servers",
       "targets": "Search servers and instances"
     },

@@ -63,7 +63,7 @@ export function UpdatesPage() {
         {result?.revoked.map((revoked) => (
           <Notice
             key={`${revoked.repository}:${revoked.id}:${revoked.version}`}
-            message={m['plugin.manager.updates.revoked']({
+            message={m['plugin.manager.revoked']({
               name: nameOf(revoked.id),
               version: revoked.version,
               repository: revoked.repository,

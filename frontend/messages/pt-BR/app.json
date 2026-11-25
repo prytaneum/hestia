@@ -269,6 +269,7 @@
       "instances": "Pesquisar instâncias",
       "library": "Pesquisar na biblioteca",
       "placeholder": "Pesquisar",
+      "plugins": "Pesquisar plugins",
       "servers": "Pesquisar servidores",
       "targets": "Pesquisar servidores e instâncias"
     },

@@ -13,6 +13,9 @@ export function PluginViews() {
       <Link to="/plugins" activeOptions={{ exact: true }} className={TAB}>
         {m['plugin.manager.tabs.installed']()}
       </Link>
+      <Link to="/plugins/catalogue" className={TAB}>
+        {m['plugin.manager.tabs.catalogue']()}
+      </Link>
       <Link to="/plugins/repositories" className={TAB}>
         {m['plugin.manager.tabs.repositories']()}
       </Link>

@@ -25,6 +25,20 @@
         "description": "Estes também serão desativados com {name}: {dependents}",
         "title": "Desativar {name} e o que depende dele?"
       },
+      "catalogue": {
+        "failed": "Não foi possível ler o repositório {repository}.",
+        "install": {
+          "action": "Instalar",
+          "label": "Instalar {name}"
+        },
+        "installed": "Instalado",
+        "none": "Os repositórios adicionados não listam nenhum plugin.",
+        "noneAnswered": "Nenhum plugin dos repositórios que responderam.",
+        "noMatches": "Nenhum plugin corresponde à sua busca.",
+        "noRepositories": "Nenhum repositório adicionado. Adicione um para explorar seus plugins.",
+        "refresh": "Atualizar",
+        "stale": "Não foi possível acessar {repository}. Mostrando o que ele listou por último; instalar ainda exige conexão."
+      },
       "commands": {
         "done": "Concluído",
         "optional": "(opcional)",
@@ -161,6 +175,7 @@
           "message": "Este pacote não é assinado."
         }
       },
+      "revoked": "{name} {version} foi revogado por {repository} e não pode ser ativado. Atualize ou remova o plugin.",
       "secrets": {
         "description": "Guardados só para o plugin. Depois de salvo, um segredo não aparece mais aqui.",
         "key": "Nome",
@@ -182,6 +197,7 @@
         "label": "Ativado"
       },
       "tabs": {
+        "catalogue": "Catálogo",
         "installed": "Instalados",
         "label": "Abas de plugins",
         "repositories": "Repositórios",
@@ -210,7 +226,6 @@
           "startsOff": "Começa desativada",
           "title": "Atualizar {name} de {installed} para {version}"
         },
-        "revoked": "{name} {version} foi revogado por {repository} e não pode ser ativado. Atualize ou remova o plugin.",
         "unchecked": "Procure atualizações para ver versões mais novas dos plugins que você instalou de um repositório.",
         "versions": "{installed} → {available}"
       }
