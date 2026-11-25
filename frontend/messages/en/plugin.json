@@ -129,7 +129,10 @@
         },
         "install": "Install",
         "members": {
+          "dangerous": "Includes dangerous permissions",
           "note": "These install because {name} needs them, with optional permissions declined and no entries. You can change both from each plugin's page.",
+          "summaryMany": "Also installs {count} plugins",
+          "summaryOne": "Also installs 1 plugin",
           "title": "Also installs"
         },
         "nameDiffers": {

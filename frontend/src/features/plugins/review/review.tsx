@@ -7,7 +7,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { WarningNotice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { EntryPicker, PermissionRow, PluginFault } from '../components';
-import { ReviewMembers } from './members';
+import { ReviewNeeds, ReviewSchedules } from './details';
+import { MembersSummary, ReviewMembers } from './members';
 import { reviewRows, takesEntries } from './rows';
 import { ReviewSigner } from './signer';
 
@@ -57,6 +58,7 @@ export function GrantReview({
       >
         <DialogBody className="space-y-4">
           <ReviewSigner inspection={inspection} listingName={listingName} />
+          <MembersSummary members={rows.plan} />
           <WarningNotice warnings={rows.warnings} />
           <section className="space-y-2">
             <h3 className="font-heading text-xs font-semibold">
@@ -122,16 +124,7 @@ export function GrantReview({
               <h3 className="font-heading text-xs font-semibold">
                 {m['plugin.manager.review.schedules']()}
               </h3>
-              <ul className="space-y-1 text-xs">
-                {rows.schedules.map((schedule) => (
-                  <li key={schedule.id}>
-                    <code className="break-all">{schedule.id}</code>{' '}
-                    {m['plugin.manager.review.every']({
-                      every: schedule.every,
-                    })}
-                  </li>
-                ))}
-              </ul>
+              <ReviewSchedules schedules={rows.schedules} />
             </section>
           )}
           {rows.needs.length > 0 && (
@@ -139,13 +132,7 @@ export function GrantReview({
               <h3 className="font-heading text-xs font-semibold">
                 {m['plugin.manager.review.needs']()}
               </h3>
-              <p className="flex flex-wrap gap-1.5 text-xs">
-                {rows.needs.map((need) => (
-                  <code key={need} className="break-all bg-muted px-1.5 py-0.5">
-                    {need}
-                  </code>
-                ))}
-              </p>
+              <ReviewNeeds needs={rows.needs} />
             </section>
           )}
           <ReviewMembers members={rows.plan} name={rows.name} />

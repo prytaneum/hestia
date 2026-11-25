@@ -19,7 +19,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
-import { Fingerprint, PluginFault, PluginViews } from './components';
+import {
+  DeveloperSwitch,
+  Fingerprint,
+  PluginFault,
+  PluginViews,
+} from './components';
 
 export function RepositoriesPage() {
   const { data, error, isPending } = useQuery(pluginQueries.repositories());
@@ -31,10 +36,13 @@ export function RepositoriesPage() {
       subtitle={m['plugin.manager.subtitle']()}
       tabs={<PluginViews />}
       actions={
-        <Button size="sm" onClick={() => setAdding(true)}>
-          <PlusIcon aria-hidden />
-          {m['plugin.manager.repositories.add.action']()}
-        </Button>
+        <>
+          <Button size="sm" onClick={() => setAdding(true)}>
+            <PlusIcon aria-hidden />
+            {m['plugin.manager.repositories.add.action']()}
+          </Button>
+          <DeveloperSwitch />
+        </>
       }
       loading={isPending}
       skeleton={<Bone className="h-24" />}

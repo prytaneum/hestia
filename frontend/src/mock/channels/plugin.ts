@@ -6,6 +6,7 @@ import type {
   InstalledGrant,
   PluginInfo,
   RepositoryInfo,
+  SignerInfo,
 } from '@/api/types';
 import * as settings from '../state/settings';
 import { bool, type ChannelHandlers, fail, ok, str, strings } from '../support';
@@ -159,6 +160,17 @@ const grants: Record<string, GrantedPermission[]> = {
 const FINGERPRINT =
   'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
 
+const seededSigner: SignerInfo = {
+  repository: 'community',
+  fingerprint: FINGERPRINT,
+  official: false,
+};
+
+const signers: Record<string, SignerInfo | undefined> = {
+  'restart-guard': seededSigner,
+  'backup-plus': seededSigner,
+};
+
 let repositories: RepositoryInfo[] = [
   {
     id: 'community',
@@ -276,6 +288,7 @@ const adopt = (
       : undefined,
   };
   grants[info.id] = inspection.grant.permissions;
+  signers[info.id] = inspection.signer;
   plugins = [...plugins, info];
   return info;
 };
@@ -405,12 +418,7 @@ export const channels: ChannelHandlers = {
           (held) => !held.optional || plugin.optional.includes(held.permission),
         )
         .map((held) => held.permission),
-      signer: {
-        repository: 'community',
-        fingerprint:
-          'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
-        official: false,
-      },
+      signer: signers[plugin.id],
     };
   },
   'plugin.permission': (p) => {

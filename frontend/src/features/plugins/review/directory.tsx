@@ -6,10 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations } from '@/queries/plugin';
+import { PluginFault } from '../components';
 import { GrantReview } from './review';
 
 export function InstallFromDirectory() {
-  const inspect = useMutation(pluginMutations.inspectDirectory());
+  const inspect = useMutation({
+    ...pluginMutations.inspectDirectory(),
+    meta: { notify: false },
+  });
   const install = useMutation({
     ...pluginMutations.installDirectory(),
     meta: { notify: false },
@@ -34,6 +38,7 @@ export function InstallFromDirectory() {
 
   return (
     <>
+      <PluginFault error={inspect.error} />
       <Button
         variant="outline"
         size="sm"

@@ -1,7 +1,31 @@
+import { Badge } from '@/components/ui/badge';
 import { WarningNotice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { PermissionRow } from '../components';
+import { isDangerous } from '../lib';
+import { ReviewNeeds, ReviewSchedules } from './details';
 import type { Rows } from './rows';
+
+export function MembersSummary({ members }: { members: Rows[] }) {
+  if (members.length === 0) return null;
+  const dangerous = members.some((member) =>
+    member.permissions.some(isDangerous),
+  );
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs font-medium">
+      {members.length === 1
+        ? m['plugin.manager.review.members.summaryOne']()
+        : m['plugin.manager.review.members.summaryMany']({
+            count: members.length,
+          })}
+      {dangerous && (
+        <Badge variant="destructive">
+          {m['plugin.manager.review.members.dangerous']()}
+        </Badge>
+      )}
+    </p>
+  );
+}
 
 export function ReviewMembers({
   members,
@@ -37,6 +61,22 @@ export function ReviewMembers({
               permission={permission}
             />
           ))}
+          {member.schedules.length > 0 && (
+            <div className="space-y-1 px-3 py-2.5">
+              <p className="text-xs text-muted-foreground">
+                {m['plugin.manager.review.schedules']()}
+              </p>
+              <ReviewSchedules schedules={member.schedules} />
+            </div>
+          )}
+          {member.needs.length > 0 && (
+            <div className="space-y-1 px-3 py-2.5">
+              <p className="text-xs text-muted-foreground">
+                {m['plugin.manager.review.needs']()}
+              </p>
+              <ReviewNeeds needs={member.needs} />
+            </div>
+          )}
         </div>
       ))}
     </section>

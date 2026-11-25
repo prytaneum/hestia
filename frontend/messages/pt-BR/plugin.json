@@ -129,7 +129,10 @@
         },
         "install": "Instalar",
         "members": {
+          "dangerous": "Inclui permissões perigosas",
           "note": "Estes são instalados porque {name} precisa deles, com as permissões opcionais recusadas e sem entradas. Você pode mudar os dois na página de cada plugin.",
+          "summaryMany": "Também instala {count} plugins",
+          "summaryOne": "Também instala 1 plugin",
           "title": "Também instala"
         },
         "nameDiffers": {

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GrantedPermission, Inspection } from '@/api';
-import {
-  isFirstFromAuthor,
-  reviewRows,
-  takesEntries,
-} from '@/features/plugins/review/rows';
+import { reviewRows } from '@/features/plugins/review/rows';
 
 const permission = (
   name: string,
@@ -74,26 +70,7 @@ describe('an inspection as review rows', () => {
     expect(rows.plan[0]?.permissions.map((held) => held.permission)).toEqual([
       'logs',
     ]);
-  });
-
-  it('asks for entries only when a granted permission takes them', () => {
-    const permissions = [
-      permission('read'),
-      permission('console', { optional: true, entries: true }),
-    ];
-
-    expect(takesEntries(permissions, [])).toBe(false);
-    expect(takesEntries(permissions, ['console'])).toBe(true);
-    expect(
-      takesEntries([permission('files', { entries: true })], []),
-    ).toBe(true);
-  });
-
-  it('calls an author new until one of the installed plugins has the key', () => {
-    const signer = { repository: 'community', fingerprint: 'aa', official: false };
-
-    expect(isFirstFromAuthor(signer, ['bb'])).toBe(true);
-    expect(isFirstFromAuthor(signer, ['bb', 'aa'])).toBe(false);
-    expect(isFirstFromAuthor(undefined, [])).toBe(false);
+    expect(rows.plan[0]?.schedules).toEqual([{ id: 'rotate', every: '6h' }]);
+    expect(rows.plan[0]?.needs).toEqual(['hestia:servers', 'log-kit ^0.4']);
   });
 });

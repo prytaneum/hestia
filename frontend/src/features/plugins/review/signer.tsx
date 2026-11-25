@@ -15,7 +15,8 @@ export function ReviewSigner({
 }) {
   const authors = useInstalledAuthors();
   const { signer } = inspection;
-  const differs = listingName !== undefined && listingName !== inspection.name;
+  const name = inspection.name || inspection.id;
+  const differs = !!listingName && listingName !== name;
 
   return (
     <div className="space-y-2">
@@ -55,7 +56,7 @@ export function ReviewSigner({
         <Notice
           message={m['plugin.manager.review.nameDiffers.message']({
             listing: listingName,
-            name: inspection.name,
+            name,
           })}
           hint={m['plugin.manager.review.nameDiffers.hint']()}
         />
