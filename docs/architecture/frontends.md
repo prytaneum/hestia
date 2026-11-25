@@ -203,19 +203,100 @@ route whose plugin is off back to the library with a notice, and the library sho
 turn-on action in place of its entries, which are kept, only hidden. A `plugin_disabled` failure of a background read
 never toasts.
 
-The Plugins page (`/plugins`, one sidebar item that `owners.ts` never hides, so a disabled built-in can always be turned
-back on) lists every plugin, built-ins first, and `/plugins/installed/$id` is its detail page. The on/off switch is
-pending, not optimistic: it stays at the daemon's state, disabled, until the daemon answers and the list refetches, and
-a refusal shows inline on the row or page. The switch reads on for every state but `disabled`, so a failed plugin can be
-turned off, and its state badge shows the fault. Pending and the last refusal come from the mutation cache, so a row and
-the detail page agree (`features/plugins/hooks/use-plugin-switch.ts`). A disable is sent with `cascade: false`; its
-`plugin_required` refusal names the dependents, which a confirm lists before it resends with `cascade: true`. Remove
-(WASM plugins only) confirms first, and its `plugin_required` refusal, a plugin that an installed one depends on, shows
-inline.
-
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
 says which plugin to disable to stop it (`ErrorInfo::hint`).
+
+## The Plugins page
+
+One sidebar item, `/plugins`, that `owners.ts` never hides, so a disabled built-in can always be turned back on. Its
+views are route-backed tabs in the page header, with the developer-mode switch at the right of it
+(`features/plugins/`, routes in `routes/_app/plugins/`):
+
+| Route                    | View         | Shows                                                                              |
+|--------------------------|--------------|------------------------------------------------------------------------------------|
+| `/plugins`               | Installed    | every plugin, built-ins first: icon, name, id, badges, a switch                    |
+| `/plugins/installed/$id` | detail       | one plugin, a full page; `installed/` keeps an id from colliding with a view       |
+| `/plugins/catalogue`     | Catalogue    | what the added repositories list                                                   |
+| `/plugins/repositories`  | Repositories | the added repositories, with Add and Remove                                        |
+| `/plugins/updates`       | Updates      | the result of a check, with an Update per row                                      |
+
+The view is Catalogue, not Browse: `/browse` is the content browser.
+
+**Installed and detail.** The on/off switch is pending, not optimistic: it stays at the daemon's state, disabled, until
+the daemon answers and the list refetches, and a refusal shows inline on the row or page. The switch reads on for every
+state but `disabled`, so a failed plugin can be turned off, and its state badge shows the fault. Pending and the last
+refusal come from the mutation cache, so a row and the detail page agree (`hooks/use-plugin-switch.ts`). A disable is
+sent with `cascade: false`; its `plugin_required` refusal names the dependents, which a confirm lists before it resends
+with `cascade: true`. Remove (WASM plugins only) confirms first, and its `plugin_required` refusal, a plugin that an
+installed one depends on, shows inline. A plugin with `hasIcon` draws its icon from `plugin.icon` as a `data:` URL, any
+other a placeholder glyph. Every plugin's detail page has its header with the switch and an id, provides and requires
+panel. A WASM plugin adds **Permissions** (from `plugin.grant`, an optional one with a switch over `plugin.permission`),
+**Secrets** only when it holds `secrets`, and **Commands** only when it declares any. **Entries** (all, none or a list,
+over `plugin.entries`) show whenever `plugin.entries` is set, which is when the plugin holds a permission that takes
+entries. Install from the page header opens a repository, id and optional version form that leads into GrantReview.
+
+**Secrets** are a key and a password field, and are write-only: there is no read channel. `pluginMutations.setSecret` is
+a `mutation()` with `gcTime: 0` whose variables hold the value only while the call is in flight; the call site resets it
+on settle and clears the field on success and on failure, so the value is in no query key, cache entry or notice. The
+daemon's refusal never echoes it, because the bridge logs a failed call's error. **Commands** render a form from each
+`CommandSpec`; Run is a job mutation over `plugin.run`, so its progress and cancel live in the job store.
+
+**Developer mode.** The switch sets `plugins.developer` over `config.set` and reads it through
+`configQueries.value('plugins.developer')`. While it is off, Install from directory is hidden; while it is on, a notice
+says a directory is unsigned. It gates nothing else.
+
+**Catalogue.** Searchable by name, summary and id. Each row shows the listing's icon, name and summary, repository,
+author fingerprint (the key's SHA-256, short form), the newest version and an Installed badge, joined from `plugin.list`
+by id rather than carried on the entry, since a field would be stale the moment an install settles. A listing icon is
+`hestia-image:`'s `?r=<repository>&p=<id>` form (`listingIcon` in `lib/remote-image.ts`): the webview never names the
+URL, and an installed plugin draws its own package's icon first. A `revoked` entry, a repository in `failed` and one
+answered from its stored index (`stale`, only while online) each render as a notice above the list. The listing name is
+repository-signed and the package's is author-signed, so GrantReview opened from here warns when they differ.
+
+**The catalogue's own key root.** Browsing fetches every repository's index, and `plugin.release.inspect`,
+`plugin.update.inspect` and `plugin.updates` declare `CHANGES: plugins`, so a catalogue under `keys.plugins.all` would
+refetch every index each time a review opened or a revocation arrived. It lives under `keys.pluginCatalogue` instead
+(`PLUGIN_CATALOGUE`, `queries/keys.ts`). `invalidateAll`, which answers `changed{plugins}` and every reconnect, skips
+that root beside the footprint walks, and the plugin mutations' `keys.plugins.all` sweep does not reach it. The query
+has a `staleTime` of `CATALOG_STALE_MS` (five minutes) and is refetched only by the Refresh button, by a mount of the
+view once stale, or by a successful `plugin.repo.add` or `plugin.repo.remove`, which marks it stale so the next mount
+refetches. A revocation browse applied reaches the page through the plugin list (the browse handler publishes `changed`)
+and the `revoked` notice.
+
+**Updates.** Check runs `plugin.updates`; the query is disabled and fetches only on Check, since the call reaches every
+repository and publishes `changed{plugins}` itself. Every update is inspected, then applied with the inspected digest
+(`plugin.update` requires it, so there is no apply-at-once path): an update with `widened` false confirms once
+(installed to available), and a widened one opens GrantReview in update mode. An applied update leaves the list it was
+found in without a new check.
+
+**Offline** (`network.offline`, or no connection): Catalogue and Updates keep what they last showed under an offline
+notice, and Refresh, Check, Install and Update are disabled until the network returns; with nothing to keep the view
+says it is offline. A repository that cannot be reached lands in `failed`, or in `stale` when a stored index answers. An
+installed plugin's icon still draws, since it comes from the package; a listing icon comes from the daemon's image
+cache when it was fetched before, else a placeholder.
+
+**GrantReview** (`review/`) is the one approval dialog for an install from a repository (the catalogue or the
+by-id form), an install from a directory and a widened update, so the signer line, tier warnings and dependency plan
+look the same in each. It takes an `Inspection` and returns a `Choice` (an entries scope in update mode); the caller
+(the catalogue row, the by-id and directory flows, an update row) sends the inspection's `approvalDigest` unchanged. It
+holds no editable copy of the grant. It shows:
+
+- the signer (repository, an official or author badge, the author's fingerprint in short form with the full value on
+  demand), or an Unsigned notice for a directory, and a notice when the signer's fingerprint matches no installed
+  repository plugin (derived from `plugin.grant` of each);
+- the inspection's `warnings`, then every permission with its prompt and scope values, `unrestricted` ones and `wrapper`
+  programs marked and listed first, each optional permission with a checkbox that starts unchecked;
+- the entries picker when a required permission, or an optional one that is ticked, takes entries, the schedules, and
+  what the plugin needs;
+- the dependency `plan`, read-only. `Choice` covers the root plugin only: a member installs with its optional
+  permissions declined and an empty entries scope, so it reaches no server or instance until the user changes it.
+
+In **update mode** it shows `UpdateInspection.added` first (what the update asks beyond the approved grant, each new
+optional permission marked as starting off) and the rest of the grant below, with no optional checkboxes:
+`PluginUpdateApplyParams` takes `entries` and no `Choice`, so a new optional permission arrives declined and is granted
+afterwards from Permissions. It returns an entries scope only when `added` has a permission that takes entries. The
+front-end never re-derives what widens; the daemon's `added` is the one source.
 
 ## Notifications and saves
 
@@ -255,6 +336,7 @@ nothing: instances launch, servers run, installed content is there. It gets its 
 | Skin library                                        | `OfflineState` when nothing is cached                         |
 | Version pickers in the create wizard                | `StaleNotice`: answered from the cached catalogue             |
 | Java runtimes, update checks, sign-in               | `OfflineNotice` and a disabled action                         |
+| Plugin Catalogue and Updates                        | `StaleNotice` on kept data, else `OfflineState`; buttons off  |
 | `/offline`                                          | the dedicated page: which state, what still works, a retry    |
 
 The `offline` code is silenced in the query toast path (the status bar already reports it) but not for mutations: a

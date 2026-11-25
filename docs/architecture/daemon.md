@@ -123,6 +123,7 @@ entry and refuse whatever holds it.
 | `content`, `modpack`, `sync` | `content.<source calls>`, `server.\|instance.` `content.*` and `modpack.*`, `sync.*`                |
 | `transfer`, `screenshot` | `instance.export*`, `instance.import*`, `screenshot.*`                                                      |
 | `net`, `host`, `image`   | `net.status`, `host.info`, `image.fetch`                                                          |
+| `plugin`                 | `plugin.*` ([the catalogue reads](plugins.md#the-catalogue-and-what-a-front-end-reads) included)  |
 
 - **A verb both sides share is one channel per kind over one handler.** Params carry `EntryTarget { kind, entry }`,
   resolved by `guards::entry_for`, so a handler holds no per-side branch; `Channels::twins` registers the pair and

@@ -164,6 +164,52 @@ the index revokes is marked in its record, disabled and listed in the `revoked` 
 again. A repository that was removed and added again starts from sequence 0, which is also how to recover one whose
 stored sequence a stolen key pushed out of reach.
 
+## The catalogue and what a front-end reads
+
+Three reads serve a front-end that lists plugins (the CLI needs none of them; the desktop's
+[Plugins page](frontends.md#the-plugins-page) uses all three). None is a job and none touches an entry.
+
+- **`plugin.grant`** answers an installed plugin's `InstalledGrant`: the approved `grant`, the permissions it `granted`
+  (every required one and each optional one that is on) and its `signer` (absent for a directory install). It is a read
+  of its own rather than a field of `PluginInfo`, because `plugin.list` is polled by every guard and only a detail view
+  needs the grant. Refused for a built-in, which holds none.
+- **`plugin.icon`** answers an installed plugin's icon as `{ image: { mime, bytes } }` (the `image.fetch` result shape),
+  read from its package and never the network; `image` is absent when the package carries none. `PluginInfo.hasIcon`
+  says whether to ask, so a list never calls it per row for a plugin without one. Refused for a built-in.
+- **`plugin.repo.browse`** answers the `Catalogue` of every added repository: `entries`, `revoked`, `failed` and
+  `stale`.
+
+**Browse.** A `CatalogueEntry` is one listing: its repository, id, `name`, `summary`, `author` (the SHA-256 fingerprint
+of the author's key, the value of `SignerInfo.fingerprint`, never the key), the newest version the index does not revoke
+and `icon` (whether the listing has one). Browse fetches each repository through the same `fetch` and `accept` as
+`plugin.updates`, so it has the same side effects: `accept` raises the repository's recorded sequence and disables an
+installed version the index revokes, and each is reported in `revoked`. The contract declares no `CHANGES` (a plain
+browse changes nothing a client renders); the handler publishes `changed { plugins, ids }` only when `revoked` is not
+empty, through the helper the 6-hourly watcher uses. A repository that answers but is refused (a bad signature, a
+replay, an expired or malformed index) lands in `failed` with the reason. Repositories are fetched together and the call
+may take five minutes (`TIMEOUT`).
+
+**The stored index.** Every index `accept` takes, and the one `repo add` fetches, is also written as
+`meta/indexes/<repository>/index.json` and `index.json.minisig` (through `common::atomic`); `repo remove` deletes the
+directory. It is regenerable, so it sits under `meta/`. When the fetch fails (the repository is unreachable, vetting or
+offline mode refuses the request, or it answers an HTTP error status: all `TrustError::Fetch`; or an I/O failure),
+browse loads the stored copy, re-verifies it under the pinned key (signature, repository, subject, and a sequence equal
+to the recorded one; expiry is not checked), answers its entries and names the repository in `stale`. A copy that no
+longer verifies is deleted and the repository lands in `failed`. So does a repository that answered with an index that
+failed verification, which is never replaced by an older copy of what it refused. The stored index serves display only:
+install, inspect, update and revocation always fetch fresh, so an expired copy authorises nothing. After a restart the
+stored copy also answers a listing icon, so an icon fetched once still shows offline
+([remote images](engine.md#remote-images)).
+
+**What an update adds.** `UpdateInspection.added` is `grant::additions(approved, new)`, computed beside `grant::widens`,
+which is `additions(..).widens()`, so a front-end never re-derives it. A `GrantAdditions` lists the `permissions`
+(a new required one; one that stopped being optional, with its whole scope; one whose scope gained values, with only
+the gained values), `requires`, `dependencies`, `contributes` and `schedules` (new, or ticking more often). A new
+optional permission arrives declined and does not widen, so it is reported apart in `newOptional`. `widened` is
+`added.widens()` or a plan that brings members (they are in `inspection.plan`, not in `added`). The icon and the
+listing's `summary` and `name` are not in the grant; the manifest's `summary` does change `approval_digest`, which
+hashes the exact manifest bytes.
+
 ## Network vetting
 
 `vetting` is the one network policy: every request and download, core or plugin, is held to https, a granted host (a

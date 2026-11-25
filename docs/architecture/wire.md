@@ -114,7 +114,9 @@ start channel answers `JobStarted { id }` and the work streams under that id on 
   so stopping leaves what a network failure at that point would leave, and the existing failure paths clean up. A
   cancelled job is not an error. Each start contract documents what a cancel leaves behind.
 - A plain call that sets `CHANGES` makes the registrar publish one `changed { scope }`. Scopes: `entries`, `accounts`,
-  `skins`, `config`, `java`, `sync`, `screenshots`, `cache`.
+  `skins`, `config`, `java`, `sync`, `screenshots`, `cache`, `plugins`. A call may also publish `changed` itself when
+  its effect is conditional: `plugin.repo.browse` declares no `CHANGES` and publishes `plugins` only when it revoked an
+  installed plugin.
 - `events.subscribe` filters by id and also covers session keys beneath an entry key, so one subscription follows an
   instance across launches.
 
