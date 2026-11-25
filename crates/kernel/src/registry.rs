@@ -25,6 +25,7 @@ mod dependencies;
 mod events;
 pub(crate) use events::{Hook, Point};
 mod guests;
+mod icon;
 mod permissions;
 mod providers;
 mod releases;

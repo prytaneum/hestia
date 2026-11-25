@@ -582,14 +582,14 @@ async fn a_disabled_built_in_closes_its_channels_and_only_those() {
     }
 }
 
+#[path = "../../kernel/tests/fixture/png.rs"]
+mod png;
 #[path = "../../kernel/tests/fixture/servers.rs"]
 mod servers;
 #[path = "../../kernel/tests/fixture/service.rs"]
 mod service;
 #[path = "../../kernel/tests/fixture/workspace.rs"]
 mod workspace;
-#[path = "../../kernel/tests/fixture/png.rs"]
-mod png;
 use servers::{SERVERS_COMMANDS, SERVERS_MANIFEST};
 use service::service_guest;
 
@@ -1224,7 +1224,10 @@ async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_o
         .image
         .expect("the package's icon");
     assert_eq!(image.mime, "image/png");
-    assert_eq!(image.bytes, base64::engine::general_purpose::STANDARD.encode(&icon));
+    assert_eq!(
+        image.bytes,
+        base64::engine::general_purpose::STANDARD.encode(&icon)
+    );
 
     let builtin = client.plugin().icon("servers").await.unwrap_err();
     assert!(matches!(

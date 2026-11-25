@@ -6,8 +6,8 @@ use proto::plugin::{
     Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginIconRead,
     PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList,
     PluginPermission, PluginRemove, PluginRepoAdd, PluginRepoBrowse, PluginRepoList,
-    PluginRepoRemove, PluginRun,
-    PluginSecretSet, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
+    PluginRepoRemove, PluginRun, PluginSecretSet, PluginUpdateApply, PluginUpdateInspect,
+    PluginUpdates,
 };
 use proto::Empty;
 
