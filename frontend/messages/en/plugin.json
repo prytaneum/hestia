@@ -25,6 +25,13 @@
         "description": "These turn off with {name}: {dependents}",
         "title": "Turn off {name} and what needs it?"
       },
+      "commands": {
+        "done": "Finished",
+        "optional": "(optional)",
+        "run": "Run",
+        "stopped": "Stopped",
+        "title": "Commands"
+      },
       "detail": {
         "id": "Id",
         "none": "None",
@@ -153,6 +160,12 @@
           "hint": "It comes from a directory, so nothing vouches for who wrote it or that it is unchanged. Install it only if you wrote it or trust it.",
           "message": "This package is not signed."
         }
+      },
+      "secrets": {
+        "description": "Kept for the plugin only. Once saved, a secret is never shown here again.",
+        "key": "Name",
+        "title": "Secrets",
+        "value": "Value"
       },
       "source": {
         "dev": "Developer directory",

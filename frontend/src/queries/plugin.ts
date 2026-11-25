@@ -8,11 +8,14 @@ import type {
   Inspection,
   PluginInfo,
   PluginReleaseParams,
+  PluginRunDone,
+  PluginRunProgress,
   RepositoryInfo,
 } from '../api';
 import * as api from '../api/plugin';
 import { queryClient } from './client';
 import { mutation } from './core';
+import { jobMutation } from './jobs';
 import { keys } from './keys';
 
 export const pluginQueries = {
@@ -81,6 +84,24 @@ export const pluginMutations = {
       mutationKey: [...keys.plugins.detail(id), 'entries'],
       mutationFn: (entries) => api.setEntries(id, entries),
       onSuccess: awaitPluginsRefetch,
+    }),
+  // The value is write-only: it lives in the cache only while the call is in flight, and the
+  // call site resets the mutation on settle.
+  setSecret: (id: string) =>
+    mutation<void, { key: string; value: string }>({
+      mutationKey: [...keys.plugins.detail(id), 'secret'],
+      mutationFn: ({ key, value }) => api.setSecret(id, key, value),
+      gcTime: 0,
+    }),
+  run: (id: string) =>
+    jobMutation<
+      PluginRunDone,
+      { command: string; args: string },
+      PluginRunProgress
+    >({
+      mutationKey: [...keys.plugins.detail(id), 'run'],
+      meta: () => ({ channel: 'plugin.run' }),
+      run: ({ command, args }, job) => api.run(id, command, args, job),
     }),
   remove: (id: string) =>
     mutation<void, void>({

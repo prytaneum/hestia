@@ -16,9 +16,11 @@ import {
 } from '@/queries/plugin';
 import {
   PluginBadges,
+  PluginCommands,
   PluginEntries,
   PluginFault,
   PluginPermissions,
+  PluginSecrets,
   PluginSwitch,
 } from './components';
 import { usePluginIcon, usePluginSwitch } from './hooks';
@@ -108,6 +110,10 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
         {plugin.kind === 'wasm' && <PluginPermissions plugin={plugin} />}
         {plugin.entries && (
           <PluginEntries plugin={plugin} scope={plugin.entries} />
+        )}
+        {plugin.kind === 'wasm' && <PluginSecrets plugin={plugin} />}
+        {plugin.kind === 'wasm' && plugin.commands.length > 0 && (
+          <PluginCommands plugin={plugin} />
         )}
       </div>
     </div>

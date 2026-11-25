@@ -9,6 +9,7 @@ import type {
   RepositoryInfo,
   SignerInfo,
 } from '@/api/types';
+import { jobIdOf, runPlan } from '../job';
 import * as settings from '../state/settings';
 import { bool, type ChannelHandlers, fail, ok, str, strings } from '../support';
 
@@ -46,6 +47,7 @@ const restartGuardPermissions: GrantedPermission[] = [
       programs: [],
     },
   }),
+  permission('secrets', 'Keep secrets for itself'),
   permission('servers:console', 'Send commands to your servers', {
     optional: true,
     entries: true,
@@ -100,7 +102,27 @@ let plugins: PluginInfo[] = [
     version: '0.3.1',
     state: 'enabled',
     requires: ['servers'],
-    commands: [],
+    commands: [
+      {
+        name: 'sweep',
+        summary: 'Restart the servers that crashed',
+        args: [
+          {
+            name: 'server',
+            kind: 'string',
+            required: true,
+            summary: 'The server to check',
+          },
+          {
+            name: 'attempts',
+            kind: 'integer',
+            required: false,
+            summary: 'How many restarts to try',
+          },
+          { name: 'dry', kind: 'boolean', required: false, summary: '' },
+        ],
+      },
+    ],
     optional: ['servers:console'],
     entries: { all: false, ids: ['smp'] },
     hasIcon: true,
@@ -437,6 +459,38 @@ export const channels: ChannelHandlers = {
         .map((held) => held.permission),
       signer: signers[plugin.id],
     };
+  },
+  'plugin.secret.set': (p) => {
+    const plugin = guestOf(str(p, 'id'));
+    if (
+      !(grants[plugin.id] ?? []).some((held) => held.permission === 'secrets')
+    ) {
+      const detail = `plugin '${plugin.id}' does not ask for the secrets permission`;
+      fail('bad_request', detail, { kind: 'malformed_request', detail });
+    }
+    if (str(p, 'key') === 'forbidden') {
+      const detail = 'the key is refused';
+      fail('bad_request', detail, { kind: 'malformed_request', detail });
+    }
+    return ok();
+  },
+  'plugin.run': (p) => {
+    const plugin = guestOf(str(p, 'plugin'));
+    const command = str(p, 'command');
+    if (!plugin.commands.some((declared) => declared.name === command)) {
+      const detail = `no command '${command}'`;
+      fail('bad_request', detail, { kind: 'plugin_invalid', detail });
+    }
+    return runPlan({
+      id: jobIdOf(p, 'plugin-run'),
+      channel: 'plugin.run',
+      ticks: ['Checking', 'Restarting', 'Verifying'].map((message, index) => ({
+        current: index + 1,
+        total: 3,
+        message,
+      })),
+      done: () => ({}),
+    });
   },
   'plugin.permission': (p) => {
     const plugin = find(str(p, 'id'));

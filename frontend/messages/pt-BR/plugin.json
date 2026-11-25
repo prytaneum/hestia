@@ -25,6 +25,13 @@
         "description": "Estes também serão desativados com {name}: {dependents}",
         "title": "Desativar {name} e o que depende dele?"
       },
+      "commands": {
+        "done": "Concluído",
+        "optional": "(opcional)",
+        "run": "Executar",
+        "stopped": "Interrompido",
+        "title": "Comandos"
+      },
       "detail": {
         "id": "Id",
         "none": "Nenhum",
@@ -153,6 +160,12 @@
           "hint": "Vem de uma pasta, então nada garante quem o escreveu nem que está intacto. Instale só se você o escreveu ou confia nele.",
           "message": "Este pacote não é assinado."
         }
+      },
+      "secrets": {
+        "description": "Guardados só para o plugin. Depois de salvo, um segredo não aparece mais aqui.",
+        "key": "Nome",
+        "title": "Segredos",
+        "value": "Valor"
       },
       "source": {
         "dev": "Pasta de desenvolvedor",

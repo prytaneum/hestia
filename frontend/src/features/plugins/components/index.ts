@@ -1,4 +1,5 @@
 export { PluginBadges } from './badges';
+export { PluginCommands } from './commands';
 export { DeveloperSwitch } from './developer-switch';
 export { PluginEntries } from './entries';
 export { EntryPicker } from './entry-picker';
@@ -6,5 +7,6 @@ export { PluginFault } from './fault';
 export { Fingerprint } from './fingerprint';
 export { PermissionRow } from './permission';
 export { PluginPermissions } from './permissions';
+export { PluginSecrets } from './secrets';
 export { PluginSwitch } from './switch';
 export { PluginViews } from './views';

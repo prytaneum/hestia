@@ -1,5 +1,6 @@
 /** The `plugin.*` channels. */
 import { call } from './core/ipc';
+import { type JobRun, runJob } from './core/jobs';
 import type {
   Choice,
   EntryScope,
@@ -8,6 +9,7 @@ import type {
   PluginIcon,
   PluginInfo,
   PluginReleaseParams,
+  PluginRunDone,
   RepositoryInfo,
 } from './types';
 
@@ -48,6 +50,23 @@ export function disable(id: string, cascade: boolean): Promise<PluginInfo> {
 
 export async function remove(id: string): Promise<void> {
   await call('plugin.remove', { id });
+}
+
+export async function setSecret(
+  id: string,
+  key: string,
+  value: string,
+): Promise<void> {
+  await call('plugin.secret.set', { id, key, value });
+}
+
+export function run(
+  plugin: string,
+  command: string,
+  args: string,
+  job: JobRun,
+): Promise<PluginRunDone> {
+  return runJob('plugin.run', { plugin, command, args }, job);
 }
 
 export function repositories(): Promise<RepositoryInfo[]> {

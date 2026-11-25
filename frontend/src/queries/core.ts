@@ -20,6 +20,8 @@ export interface MutationSpec<TData, TVariables> {
   onSuccess?: (data: TData, variables: TVariables) => void;
   /** Key prefixes swept when the mutation settles, success or error. */
   invalidates?: (variables: TVariables) => QueryKey[];
+  /** How long the MutationCache keeps the settled mutation, and its `variables`; 0 drops it once unobserved. */
+  gcTime?: number;
 }
 
 /** Writes `update(cached)` under `key` now; returns the undo, or nothing when the key is uncached. */
@@ -44,6 +46,7 @@ export function mutation<TData = void, TVariables = void>(
   return {
     mutationKey: spec.mutationKey,
     mutationFn: spec.mutationFn,
+    gcTime: spec.gcTime,
     onMutate: spec.optimistic
       ? (variables) => ({ undo: spec.optimistic?.(variables) })
       : undefined,
