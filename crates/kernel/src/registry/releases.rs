@@ -1,7 +1,7 @@
 use proto::error::IoOp;
 use proto::plugin::{
-    Choice, EntryScope, Inspection, PluginInfo, PluginRevoked, PluginState, PluginUpdate,
-    PluginUpdatesResult, RepositoryFailure, RepositoryInfo, UpdateInspection,
+    Choice, EntryScope, GrantAdditions, Inspection, PluginInfo, PluginRevoked, PluginState,
+    PluginUpdate, PluginUpdatesResult, RepositoryFailure, RepositoryInfo, UpdateInspection,
 };
 
 use super::dependencies::Plan;
@@ -220,7 +220,8 @@ impl Plugins {
         Ok(UpdateInspection {
             installed: update.installed,
             inspection: update.plan.inspection,
-            widened: update.widened,
+            widened: update.added.widens() || update.members,
+            added: update.added,
         })
     }
 
@@ -288,7 +289,8 @@ impl Plugins {
         let approved = self.store.record(id).unwrap_or_default().grant;
         Ok(Update {
             installed,
-            widened: grant::widens(&approved, &plan.inspection.grant) || !plan.members.is_empty(),
+            added: grant::additions(&approved, &plan.inspection.grant),
+            members: !plan.members.is_empty(),
             package,
             plan,
             source,
@@ -434,7 +436,8 @@ impl Plugins {
 
 struct Update {
     installed: String,
-    widened: bool,
+    added: GrantAdditions,
+    members: bool,
     package: Package,
     plan: Plan,
     source: Source,

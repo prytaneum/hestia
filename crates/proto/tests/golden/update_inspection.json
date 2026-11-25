@@ -1,0 +1,68 @@
+{
+  "installed": "1.0.0",
+  "inspection": {
+    "id": "restart-guard",
+    "name": "Restart Guard",
+    "version": "1.1.0",
+    "grant": {
+      "permissions": [
+        {
+          "permission": "network:connect",
+          "tier": "sandboxed",
+          "prompt": "Reach other computers on the internet",
+          "scope": {
+            "kind": "hosts",
+            "values": ["example.org", "status.example.org"],
+            "unhashed": [],
+            "programs": []
+          },
+          "optional": false,
+          "entries": false
+        }
+      ],
+      "contributes": [],
+      "requires": ["hestia:servers"],
+      "dependencies": [],
+      "schedules": []
+    },
+    "warnings": [],
+    "plan": [],
+    "signer": {
+      "repository": "main",
+      "fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "official": false
+    },
+    "approvalDigest": "d1"
+  },
+  "widened": true,
+  "added": {
+    "permissions": [
+      {
+        "permission": "network:connect",
+        "tier": "sandboxed",
+        "prompt": "Reach other computers on the internet",
+        "scope": {
+          "kind": "hosts",
+          "values": ["status.example.org"],
+          "unhashed": [],
+          "programs": []
+        },
+        "optional": false,
+        "entries": false
+      }
+    ],
+    "requires": [],
+    "dependencies": [{ "id": "log-kit", "range": "^0.4" }],
+    "contributes": [],
+    "schedules": [{ "id": "rotate", "every": "6h" }],
+    "newOptional": [
+      {
+        "permission": "servers:console",
+        "tier": "sandboxed",
+        "prompt": "Send commands to your servers",
+        "optional": true,
+        "entries": true
+      }
+    ]
+  }
+}

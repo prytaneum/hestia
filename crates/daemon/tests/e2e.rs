@@ -1472,14 +1472,20 @@ impl Repo {
     async fn new(name: &str) -> Self {
         let mut publisher = Publisher::new(name).await;
         let author = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
-        let manifest = "id = \"quiet\"\nname = \"Quiet\"\nversion = \"1.0.0\"\n";
-        let wasm = b"\0asm\x0d\0\x01\0";
-        let statement = kernel::statement("quiet", "1.0.0", manifest.as_bytes(), wasm, None);
-        let signature = sign(&author, &statement, "hestia-hplugin");
-        let archive = kernel::Hplugin::pack(manifest.as_bytes(), wasm, None, &signature).unwrap();
+        let wasm = std::fs::read(service_guest("tour")).unwrap();
         let key = author.pk.to_base64();
-        publisher.list("quiet", &key, "1.0.0", archive, None);
-        publisher.list("quiet", &key, "1.1.0", b"later".to_vec(), None);
+        for (version, schedule) in [
+            ("1.0.0", ""),
+            ("1.1.0", "[[schedules]]\nid = \"nightly\"\nevery = \"1h\"\n"),
+        ] {
+            let manifest =
+                format!("id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}");
+            let statement = kernel::statement("quiet", version, manifest.as_bytes(), &wasm, None);
+            let signature = sign(&author, &statement, "hestia-hplugin");
+            let archive =
+                kernel::Hplugin::pack(manifest.as_bytes(), &wasm, None, &signature).unwrap();
+            publisher.list("quiet", &key, version, archive, None);
+        }
         publisher.plugins[0]["name"] = serde_json::json!("Quiet");
         publisher.plugins[0]["summary"] = serde_json::json!("Says nothing");
         Repo {
@@ -1491,6 +1497,12 @@ impl Repo {
 
     fn key(&self) -> String {
         self.publisher.key()
+    }
+
+    fn prepare_install(daemon: &Daemon) {
+        let data = kernel::sandbox_root(&daemon.home).join("quiet");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("mode"), "free").unwrap();
     }
 
     fn url(&self) -> String {
@@ -1580,6 +1592,7 @@ async fn browsing_lists_the_catalogue_and_applies_what_an_index_revokes() {
         version: Some("1.0.0".into()),
     };
     let inspection = plugin.inspect_release(&release).await.expect("inspect");
+    Repo::prepare_install(&daemon);
     let mut events = client.session().listen(None);
     client
         .session()
@@ -1735,6 +1748,74 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
         ),
         "the stored index never authorises an inspection: {refused}"
     );
+}
+
+#[tokio::test]
+async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_shown() {
+    use client::proto::plugin::{GrantAdditions, GrantedSchedule, PluginReleaseParams};
+
+    let (daemon, client) = spawn_daemon().await;
+    let mut main = Repo::new("main").await;
+    main.publish(&[]);
+    let plugin = client.plugin();
+    plugin
+        .add_repository("main", &main.url(), &main.key())
+        .await
+        .expect("add");
+    Repo::prepare_install(&daemon);
+    let release = PluginReleaseParams {
+        repository: "main".into(),
+        id: "quiet".into(),
+        version: Some("1.0.0".into()),
+    };
+    let first = plugin.inspect_release(&release).await.expect("inspect");
+    plugin
+        .install_release(release, &first.approval_digest, Default::default())
+        .await
+        .expect("install");
+
+    let found = plugin.updates().await.expect("updates");
+    assert_eq!(
+        found
+            .updates
+            .iter()
+            .map(|u| (u.id.as_str(), u.installed.as_str(), u.available.as_str()))
+            .collect::<Vec<_>>(),
+        [("quiet", "1.0.0", "1.1.0")]
+    );
+
+    let inspected = plugin.inspect_update("quiet").await.expect("inspect");
+    assert!(inspected.widened);
+    assert_eq!(
+        inspected.added,
+        GrantAdditions {
+            schedules: vec![GrantedSchedule {
+                id: "nightly".into(),
+                every: "1h".into()
+            }],
+            ..GrantAdditions::default()
+        },
+        "only what the update gained"
+    );
+
+    let stale = plugin.update("quiet", "stale", None).await.unwrap_err();
+    assert_eq!(
+        client::error_info(&stale),
+        ErrorInfo::PluginChanged {
+            plugin: "quiet".into()
+        }
+    );
+    let still = plugin.list().await.expect("plugin.list");
+    assert_eq!(
+        still.iter().find(|p| p.id == "quiet").unwrap().version,
+        "1.0.0"
+    );
+
+    let applied = plugin
+        .update("quiet", &inspected.inspection.approval_digest, None)
+        .await
+        .expect("update");
+    assert_eq!(applied.version, "1.1.0");
 }
 
 #[tokio::test]

@@ -1,6 +1,6 @@
 #[cfg(feature = "sandbox")]
 use proto::plugin::Choice;
-use proto::plugin::{Grant, GrantedPermission, Program};
+use proto::plugin::{Grant, GrantAdditions, GrantedPermission, PermissionScope, Program};
 #[cfg(feature = "sandbox")]
 use sha2::{Digest, Sha256};
 
@@ -86,39 +86,92 @@ pub fn approval_digest(
 /// Dropping or narrowing never widens, and a new optional permission arrives declined, so it
 /// does not widen either.
 pub fn widens(old: &Grant, new: &Grant) -> bool {
-    let more_packages = new
-        .requires
-        .iter()
-        .any(|package| !old.requires.contains(package));
-    let more_dependencies = new
-        .dependencies
-        .iter()
-        .any(|dependency| !old.dependencies.contains(dependency));
-    let more_exports = new
-        .contributes
-        .iter()
-        .any(|export| !old.contributes.contains(export));
-    let more_schedules = new.schedules.iter().any(|schedule| {
-        let every = commands::interval(&schedule.every);
-        !old.schedules
+    additions(old, new).widens()
+}
+
+/// What `new` asks beyond `old`; `widens` is whether any of it needs approval again.
+pub fn additions(old: &Grant, new: &Grant) -> GrantAdditions {
+    let mut added = GrantAdditions {
+        requires: new
+            .requires
             .iter()
-            .any(|before| before.id == schedule.id && commands::interval(&before.every) <= every)
-    });
-    more_packages
-        || more_dependencies
-        || more_exports
-        || more_schedules
-        || new.permissions.iter().any(|granted| {
-            match old
-                .permissions
-                .iter()
-                .find(|before| before.permission == granted.permission)
-            {
-                None => !granted.optional,
-                Some(before) if before.optional && !granted.optional => true,
-                Some(before) => scope_widens(before, granted),
+            .filter(|package| !old.requires.contains(package))
+            .cloned()
+            .collect(),
+        dependencies: new
+            .dependencies
+            .iter()
+            .filter(|dependency| !old.dependencies.contains(dependency))
+            .cloned()
+            .collect(),
+        contributes: new
+            .contributes
+            .iter()
+            .filter(|export| !old.contributes.contains(export))
+            .cloned()
+            .collect(),
+        schedules: new
+            .schedules
+            .iter()
+            .filter(|schedule| {
+                let every = commands::interval(&schedule.every);
+                !old.schedules.iter().any(|before| {
+                    before.id == schedule.id && commands::interval(&before.every) <= every
+                })
+            })
+            .cloned()
+            .collect(),
+        ..GrantAdditions::default()
+    };
+    for granted in &new.permissions {
+        let before = old
+            .permissions
+            .iter()
+            .find(|before| before.permission == granted.permission);
+        match before {
+            None if granted.optional => added.new_optional.push(granted.clone()),
+            None => added.permissions.push(granted.clone()),
+            Some(before) => {
+                let wider = scope_widens(before, granted);
+                let now_required = before.optional && !granted.optional;
+                if wider || now_required {
+                    let mut gained = granted.clone();
+                    if wider && !now_required {
+                        gained.scope = gained.scope.map(|now| gained_scope(before, now));
+                    }
+                    added.permissions.push(gained);
+                }
             }
-        })
+        }
+    }
+    added
+}
+
+fn gained_scope(before: &GrantedPermission, now: PermissionScope) -> PermissionScope {
+    let Some(held) = &before.scope else {
+        return now;
+    };
+    if now.kind != held.kind {
+        return now;
+    }
+    PermissionScope {
+        kind: now.kind,
+        values: now
+            .values
+            .into_iter()
+            .filter(|value| !held.values.contains(value))
+            .collect(),
+        unhashed: now
+            .unhashed
+            .into_iter()
+            .filter(|host| !held.unhashed.contains(host))
+            .collect(),
+        programs: now
+            .programs
+            .into_iter()
+            .filter(|program| !held.programs.iter().any(|old| covers(old, program)))
+            .collect(),
+    }
 }
 
 fn covers(old: &Program, new: &Program) -> bool {
@@ -241,6 +294,10 @@ mod tests {
                     vec![program("/bin/t", &[], "aa")],
                 ),
                 permission("ipc", ScopeKind::Endpoints, &["/run/a.sock"], Vec::new()),
+                GrantedPermission {
+                    optional: true,
+                    ..permission("opt", ScopeKind::Hosts, &["a.example"], Vec::new())
+                },
             ],
             contributes: vec!["hestia:servers/flavor".into()],
             requires: vec!["hestia:servers".into()],
@@ -254,78 +311,296 @@ mod tests {
             }],
         };
         type Change = fn(&mut Grant);
-        let widened: [(&str, Change); 14] = [
-            ("a new schedule", |g| {
-                g.schedules.push(GrantedSchedule {
-                    id: "extra".into(),
-                    every: "1d".into(),
-                })
-            }),
-            ("a schedule that ticks more often", |g| {
-                g.schedules[0].every = "1h".into()
-            }),
-            ("a new permission", |g| {
-                g.permissions.push(permission_named("extra"))
-            }),
-            ("a new dependency", |g| {
-                g.dependencies.push(Dependency {
-                    id: "extra".into(),
-                    range: "^1.0".into(),
-                })
-            }),
-            ("a dependency on another range", |g| {
-                g.dependencies[0].range = "^2.0".into()
-            }),
-            ("a new required package", |g| {
-                g.requires.push("hestia:content".into())
-            }),
-            ("a new export", |g| {
-                g.contributes.push("hestia:servers/on-stopped".into())
-            }),
-            ("a new host", |g| {
-                g.permissions[0]
-                    .scope
-                    .as_mut()
-                    .unwrap()
-                    .values
-                    .push("b.example".into())
-            }),
-            ("a host that may now serve unchecked files", |g| {
-                g.permissions[0]
-                    .scope
-                    .as_mut()
-                    .unwrap()
-                    .unhashed
-                    .push("a.example".into())
-            }),
-            ("a new endpoint", |g| {
-                g.permissions[2]
-                    .scope
-                    .as_mut()
-                    .unwrap()
-                    .values
-                    .push("/run/b.sock".into())
-            }),
-            ("a program with another digest", |g| {
-                g.permissions[1].scope.as_mut().unwrap().programs[0].sha256 = "bb".into()
-            }),
-            ("a program with other arguments", |g| {
-                g.permissions[1].scope.as_mut().unwrap().programs[0]
-                    .args
-                    .push("-x".into())
-            }),
-            ("a program that may now wrap the game", |g| {
-                g.permissions[1].scope.as_mut().unwrap().programs[0].wrapper = true
-            }),
-            ("a program at another path", |g| {
-                g.permissions[1].scope.as_mut().unwrap().programs[0].path = "/bin/u".into()
-            }),
+        let schedule = |id: &str, every: &str| GrantedSchedule {
+            id: id.into(),
+            every: every.into(),
+        };
+        let dependency = |id: &str, range: &str| Dependency {
+            id: id.into(),
+            range: range.into(),
+        };
+        let as_optional = |permission: GrantedPermission| GrantedPermission {
+            optional: true,
+            ..permission
+        };
+        let widened: [(&str, Change, GrantAdditions); 17] = [
+            (
+                "a new schedule",
+                |g| {
+                    g.schedules.push(GrantedSchedule {
+                        id: "extra".into(),
+                        every: "1d".into(),
+                    })
+                },
+                GrantAdditions {
+                    schedules: vec![schedule("extra", "1d")],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a schedule that ticks more often",
+                |g| g.schedules[0].every = "1h".into(),
+                GrantAdditions {
+                    schedules: vec![schedule("nightly", "1h")],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a new permission",
+                |g| g.permissions.push(permission_named("extra")),
+                GrantAdditions {
+                    permissions: vec![permission_named("extra")],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a new dependency",
+                |g| {
+                    g.dependencies.push(Dependency {
+                        id: "extra".into(),
+                        range: "^1.0".into(),
+                    })
+                },
+                GrantAdditions {
+                    dependencies: vec![dependency("extra", "^1.0")],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a dependency on another range",
+                |g| g.dependencies[0].range = "^2.0".into(),
+                GrantAdditions {
+                    dependencies: vec![dependency("base", "^2.0")],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a new required package",
+                |g| g.requires.push("hestia:content".into()),
+                GrantAdditions {
+                    requires: vec!["hestia:content".into()],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a new export",
+                |g| g.contributes.push("hestia:servers/on-stopped".into()),
+                GrantAdditions {
+                    contributes: vec!["hestia:servers/on-stopped".into()],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a new host",
+                |g| {
+                    g.permissions[0]
+                        .scope
+                        .as_mut()
+                        .unwrap()
+                        .values
+                        .push("b.example".into())
+                },
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "net",
+                        ScopeKind::Hosts,
+                        &["b.example"],
+                        Vec::new(),
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a host that may now serve unchecked files",
+                |g| {
+                    g.permissions[0]
+                        .scope
+                        .as_mut()
+                        .unwrap()
+                        .unhashed
+                        .push("a.example".into())
+                },
+                GrantAdditions {
+                    permissions: vec![GrantedPermission {
+                        permission: "net".into(),
+                        scope: Some(PermissionScope {
+                            kind: ScopeKind::Hosts,
+                            unhashed: vec!["a.example".into()],
+                            ..PermissionScope::default()
+                        }),
+                        ..GrantedPermission::default()
+                    }],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a new endpoint",
+                |g| {
+                    g.permissions[2]
+                        .scope
+                        .as_mut()
+                        .unwrap()
+                        .values
+                        .push("/run/b.sock".into())
+                },
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "ipc",
+                        ScopeKind::Endpoints,
+                        &["/run/b.sock"],
+                        Vec::new(),
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a program with another digest",
+                |g| g.permissions[1].scope.as_mut().unwrap().programs[0].sha256 = "bb".into(),
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "run",
+                        ScopeKind::Programs,
+                        &[],
+                        vec![program("/bin/t", &[], "bb")],
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a program with other arguments",
+                |g| {
+                    g.permissions[1].scope.as_mut().unwrap().programs[0]
+                        .args
+                        .push("-x".into())
+                },
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "run",
+                        ScopeKind::Programs,
+                        &[],
+                        vec![program("/bin/t", &["-x"], "aa")],
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a program that may now wrap the game",
+                |g| g.permissions[1].scope.as_mut().unwrap().programs[0].wrapper = true,
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "run",
+                        ScopeKind::Programs,
+                        &[],
+                        vec![Program {
+                            wrapper: true,
+                            ..program("/bin/t", &[], "aa")
+                        }],
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a program at another path",
+                |g| g.permissions[1].scope.as_mut().unwrap().programs[0].path = "/bin/u".into(),
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "run",
+                        ScopeKind::Programs,
+                        &[],
+                        vec![program("/bin/u", &[], "aa")],
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "an optional permission that gains scope reports only the gained values",
+                |g| {
+                    g.permissions[3]
+                        .scope
+                        .as_mut()
+                        .unwrap()
+                        .values
+                        .push("b.example".into())
+                },
+                GrantAdditions {
+                    permissions: vec![as_optional(permission(
+                        "opt",
+                        ScopeKind::Hosts,
+                        &["b.example"],
+                        Vec::new(),
+                    ))],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "an optional permission turned required",
+                |g| g.permissions[3].optional = false,
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "opt",
+                        ScopeKind::Hosts,
+                        &["a.example"],
+                        Vec::new(),
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
+            (
+                "a declined optional permission turned required with a wider scope is reported in full",
+                |g| {
+                    let opt = &mut g.permissions[3];
+                    opt.optional = false;
+                    opt.scope.as_mut().unwrap().values.push("b.example".into());
+                },
+                GrantAdditions {
+                    permissions: vec![permission(
+                        "opt",
+                        ScopeKind::Hosts,
+                        &["a.example", "b.example"],
+                        Vec::new(),
+                    )],
+                    ..GrantAdditions::default()
+                },
+            ),
         ];
-        for (case, change) in widened {
+        for (case, change, expected) in widened {
             let mut new = before.clone();
             change(&mut new);
             assert!(widens(&before, &new), "{case}");
+            assert_eq!(additions(&before, &new), expected, "{case}");
         }
+        let mut wider = before.clone();
+        wider.permissions[0].scope.as_mut().unwrap().values =
+            vec!["a.example".into(), "b.example".into()];
+        wider.permissions[1]
+            .scope
+            .as_mut()
+            .unwrap()
+            .programs
+            .push(program("/bin/u", &[], "cc"));
+        wider.schedules[0].every = "1h".into();
+        wider.requires.push("hestia:content".into());
+        let added = additions(&before, &wider);
+        assert_eq!(
+            added.permissions.len(),
+            2,
+            "only the permissions that gained something"
+        );
+        assert_eq!(
+            added.permissions[0].scope.as_ref().unwrap().values,
+            ["b.example"],
+            "only the gained values"
+        );
+        assert_eq!(
+            added.permissions[1].scope.as_ref().unwrap().programs,
+            [program("/bin/u", &[], "cc")]
+        );
+        assert_eq!(added.schedules.len(), 1);
+        assert_eq!(added.requires, ["hestia:content"]);
+        assert_eq!(
+            additions(&before, &before.clone()),
+            GrantAdditions::default()
+        );
         assert!(!widens(&before, &before.clone()));
         let optional = |g: &mut Grant| {
             let mut extra = permission_named("extra");
@@ -338,11 +613,19 @@ mod tests {
             !widens(&before, &with_optional),
             "a new optional permission arrives declined and never widens"
         );
+        let reported = additions(&before, &with_optional);
+        assert!(!reported.widens());
+        assert_eq!(reported.new_optional[0].permission, "extra");
+        assert!(reported.permissions.is_empty());
         let mut required_now = with_optional.clone();
         required_now.permissions.last_mut().unwrap().optional = false;
         assert!(
             widens(&with_optional, &required_now),
             "an optional permission turned required may have been declined"
+        );
+        assert_eq!(
+            additions(&with_optional, &required_now).permissions[0].permission,
+            "extra"
         );
         assert!(!widens(&before, &Grant::default()), "dropping never widens");
         let mut wrapping = before.clone();

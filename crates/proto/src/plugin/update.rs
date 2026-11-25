@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use super::grant::Inspection;
+use super::grant::{Dependency, GrantedPermission, GrantedSchedule, Inspection};
 use super::registry::{PluginInfo, PluginTarget};
 use crate::change::Scope;
 use crate::contract::{Contract, Empty};
@@ -56,8 +56,35 @@ impl Contract for PluginUpdates {
     type Result = PluginUpdatesResult;
 }
 
-/// `widened`: it asks for more than the user approved (a new permission, scope
-/// entry or required package), so it is never applied without the shown digest.
+/// What an update asks beyond the approved grant. Everything but `new_optional` widens it.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(default, rename_all = "camelCase")]
+pub struct GrantAdditions {
+    /// A new required permission; one no longer optional, with its whole scope; or one
+    /// whose scope gained values, with only the gained values in `scope`.
+    pub permissions: Vec<GrantedPermission>,
+    pub requires: Vec<String>,
+    pub dependencies: Vec<Dependency>,
+    pub contributes: Vec<String>,
+    /// New, or running more often than approved.
+    pub schedules: Vec<GrantedSchedule>,
+    /// New optional permissions arrive declined and do not widen.
+    pub new_optional: Vec<GrantedPermission>,
+}
+
+impl GrantAdditions {
+    pub fn widens(&self) -> bool {
+        !(self.permissions.is_empty()
+            && self.requires.is_empty()
+            && self.dependencies.is_empty()
+            && self.contributes.is_empty()
+            && self.schedules.is_empty())
+    }
+}
+
+/// `widened`: it asks for more than the user approved (`added`, or members the plan
+/// brings), so it is never applied without the shown digest.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -65,6 +92,7 @@ pub struct UpdateInspection {
     pub installed: String,
     pub inspection: Inspection,
     pub widened: bool,
+    pub added: GrantAdditions,
 }
 
 pub struct PluginUpdateInspect;

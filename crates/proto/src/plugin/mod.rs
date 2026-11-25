@@ -33,6 +33,6 @@ pub use surface::{
     PluginQuestionClosed,
 };
 pub use update::{
-    PluginRevoked, PluginUpdate, PluginUpdateApply, PluginUpdateApplyParams, PluginUpdateInspect,
-    PluginUpdates, PluginUpdatesResult, RepositoryFailure, UpdateInspection,
+    GrantAdditions, PluginRevoked, PluginUpdate, PluginUpdateApply, PluginUpdateApplyParams,
+    PluginUpdateInspect, PluginUpdates, PluginUpdatesResult, RepositoryFailure, UpdateInspection,
 };

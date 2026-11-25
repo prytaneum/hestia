@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use kernel::{Limits, PackageError, PluginError, Plugins, Sandbox, TrustError};
-use proto::plugin::{Choice, PluginSource, PluginState};
+use proto::plugin::{Choice, PluginSource, PluginState, UpdateInspection};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
@@ -307,6 +307,13 @@ async fn a_plugin_installs_from_a_signed_index_and_updates_only_as_far_as_it_was
     repo.publish(3, now() + 3600);
     let wider = registry.inspect_update("rel").await.unwrap();
     assert!(wider.widened, "a new scope entry asks again");
+    assert_eq!(wider.added.permissions.len(), 1);
+    assert_eq!(
+        wider.added.permissions[0].scope.as_ref().unwrap().values,
+        ["b.example"],
+        "only the gained host is reported"
+    );
+    assert!(!same.added.widens() && same.added.new_optional.is_empty());
     assert!(matches!(
         registry.update("rel", "stale", None).await,
         Err(PluginError::Changed(_))
@@ -402,7 +409,7 @@ async fn a_plugin_installs_from_a_signed_index_and_updates_only_as_far_as_it_was
     );
 }
 
-async fn apply(registry: &Plugins, widened: bool) {
+async fn apply(registry: &Plugins, widened: bool) -> UpdateInspection {
     registry.check_updates().await;
     let found = registry.inspect_update("rel").await.unwrap();
     assert_eq!(found.widened, widened);
@@ -410,6 +417,7 @@ async fn apply(registry: &Plugins, widened: bool) {
         .update("rel", &found.inspection.approval_digest, None)
         .await
         .unwrap();
+    found
 }
 
 #[tokio::test]
@@ -475,7 +483,12 @@ async fn an_update_keeps_an_optional_grant_only_while_the_permission_stays_optio
         optional_manifest("rel", "3.0.0", &["evil.example"]),
         "net",
     );
-    apply(&registry, false).await;
+    let found = apply(&registry, false).await;
+    assert_eq!(
+        found.added.new_optional[0].permission, "network:connect",
+        "a new optional permission is reported apart and does not widen"
+    );
+    assert!(found.added.permissions.is_empty());
     assert!(
         granted().is_empty(),
         "a permission dropped and added back optional arrives declined, whatever its scope"

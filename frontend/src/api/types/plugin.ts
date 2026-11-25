@@ -8,6 +8,7 @@ export type { CommandSpec } from "./generated/CommandSpec";
 export type { Dependency } from "./generated/Dependency";
 export type { EntryScope } from "./generated/EntryScope";
 export type { Grant } from "./generated/Grant";
+export type { GrantAdditions } from "./generated/GrantAdditions";
 export type { GrantedPermission } from "./generated/GrantedPermission";
 export type { GrantedSchedule } from "./generated/GrantedSchedule";
 export type { Inspection } from "./generated/Inspection";

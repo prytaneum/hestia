@@ -16,6 +16,8 @@ mod versions;
 
 use crate::shape::Shape;
 #[cfg(feature = "sandbox")]
+pub(crate) use approval::additions;
+#[cfg(feature = "sandbox")]
 pub use approval::approval_digest;
 pub use approval::widens;
 #[cfg(feature = "sandbox")]
