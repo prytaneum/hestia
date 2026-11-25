@@ -103,6 +103,14 @@ svg. Results are stored in the cache by SHA-256, with `cache/images.json` mappin
 dropped). The URL is vetted under the request's policy before the cache is read, so a copy cached for one source is
 never served to a request its policy refuses. A repeat view, or any view while offline, makes no request.
 
+A request may instead name `{ repository, plugin }`: a plugin repository's listing icon. The daemon takes the URL, size
+and SHA-256 from the repository's last accepted index, kept in memory (after a restart, its stored copy re-verified
+under the pinned key, so it answers offline), reaches it only from the index's own host or its `hosts` (the policy
+packages use), caps the body at the listed size, and serves only a PNG or WebP whose SHA-256 matches (ignoring case) and
+whose header is square and 32 to 512 pixels. A cached copy is held to the same digest before it is served. The webview
+never names the URL, and `url` or `source` given with `repository` is `mutually_exclusive`. A listing the index does not
+list, or lists without an icon, answers `plugin_icon_not_found`.
+
 ## Downloads and the cache
 
 - **`Downloader`** streams a URL to a `.part` file under the `Policy` it is built with, hashes incrementally, aborts a

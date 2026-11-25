@@ -1868,3 +1868,175 @@ async fn a_refused_secret_never_echoes_its_value() {
         .await
         .expect("a plugin that asks for secrets stores one");
 }
+
+async fn listing_icon(
+    client: &Client,
+    plugin: &str,
+) -> Result<client::proto::image::ImageFetchResult, client::IpcError> {
+    client
+        .session()
+        .call::<client::proto::image::ImageFetch>(&client::proto::image::ImageFetchParams {
+            repository: "main".into(),
+            plugin: plugin.into(),
+            ..Default::default()
+        })
+        .await
+}
+
+#[tokio::test]
+async fn a_listing_icon_is_held_to_its_index_and_served_from_the_cache_offline_and_after_a_restart()
+{
+    use client::proto::image::{ImageFetch, ImageFetchParams};
+    use sha2::{Digest, Sha256};
+
+    let home = temp_home();
+    let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    let mut repo = Repo::new("main").await;
+    let author = repo.author.pk.to_base64();
+    let sha = |bytes: &[u8]| hex::encode(Sha256::digest(bytes));
+    let good = png::png(64, 64);
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>"#.to_vec();
+    let own = repo.publisher.base.replacen("http://", "https://", 1);
+    let elsewhere = "https://elsewhere.example".to_owned();
+    struct Listed {
+        id: &'static str,
+        body: Vec<u8>,
+        digest: String,
+        size: usize,
+        host: String,
+    }
+    let served = |id, body: Vec<u8>, host: &str| Listed {
+        id,
+        digest: sha(&body),
+        size: body.len(),
+        body,
+        host: host.to_owned(),
+    };
+    let listed = [
+        served("good", good.clone(), &own),
+        served("uncached", png::png(48, 48), &own),
+        served("late", png::png(40, 40), &own),
+        Listed {
+            digest: sha(b"other"),
+            ..served("mismatch", good.clone(), &own)
+        },
+        Listed {
+            size: 10,
+            ..served("oversize", good.clone(), &own)
+        },
+        served("skewed", png::png(64, 32), &own),
+        served("vector", svg, &own),
+        served("elsewhere", good.clone(), &elsewhere),
+    ];
+    for Listed {
+        id,
+        body,
+        digest,
+        size,
+        host,
+    } in listed
+    {
+        repo.publisher.put(&format!("/{id}.png"), body);
+        repo.publisher.plugins.push(serde_json::json!({
+            "id": id,
+            "author": author,
+            "releases": [],
+            "icon": { "url": format!("{host}/{id}.png"), "sha256": digest.to_uppercase(), "size": size },
+        }));
+    }
+    repo.publish(&[]);
+    client
+        .plugin()
+        .add_repository("main", &repo.url(), &repo.key())
+        .await
+        .expect("add");
+
+    for plugin in ["mismatch", "oversize", "skewed", "vector", "elsewhere"] {
+        let refused = listing_icon(&client, plugin).await.unwrap_err();
+        assert!(
+            matches!(
+                client::error_info(&refused),
+                ErrorInfo::DownloadFailed { .. }
+            ),
+            "{plugin}: {refused}"
+        );
+    }
+    for (url, source) in [("https://cdn.example/a.png", ""), ("", "modrinth")] {
+        let both = client
+            .session()
+            .call::<ImageFetch>(&ImageFetchParams {
+                url: url.into(),
+                source: source.into(),
+                repository: "main".into(),
+                plugin: "good".into(),
+            })
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(
+                client::error_info(&both),
+                ErrorInfo::MutuallyExclusive { .. }
+            ),
+            "{both}"
+        );
+    }
+    let unlisted = listing_icon(&client, "quiet").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&unlisted),
+            ErrorInfo::PluginIconNotFound { .. }
+        ),
+        "a listing without an icon has none to serve: {unlisted}"
+    );
+
+    let fetched = listing_icon(&client, "good").await.expect("fetched");
+    assert_eq!(fetched.mime, "image/png");
+    assert_eq!(
+        fetched.bytes,
+        base64::engine::general_purpose::STANDARD.encode(&good)
+    );
+
+    std::fs::remove_dir_all(home.path().join("meta").join("indexes").join("main"))
+        .expect("the stored index");
+    listing_icon(&client, "late")
+        .await
+        .expect("served from the accepted index while online, whatever is on disk");
+
+    repo.publisher.plugins[1]["icon"]["sha256"] = serde_json::json!(sha(b"changed"));
+    repo.publish(&[]);
+    client.plugin().browse().await.expect("browse");
+    listing_icon(&client, "good")
+        .await
+        .expect_err("a cached copy that no longer matches its listing is not served");
+    repo.publisher.plugins[1]["icon"]["sha256"] = serde_json::json!(sha(&good));
+    repo.publish(&[]);
+    client.plugin().browse().await.expect("browse");
+
+    client
+        .config()
+        .set("network.offline", serde_json::json!(true))
+        .await
+        .expect("config.set");
+    repo.publisher.site.lock().unwrap().remove("/good.png");
+    assert_eq!(
+        listing_icon(&client, "good").await.expect("cached").bytes,
+        fetched.bytes
+    );
+    let offline = listing_icon(&client, "uncached").await.unwrap_err();
+    assert!(
+        matches!(client::error_info(&offline), ErrorInfo::OfflineMode),
+        "{offline}"
+    );
+
+    client.daemon().stop(false).await.expect("daemon.stop");
+    daemon.wait_exit();
+    repo.go_dark();
+    let (_restarted, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    assert_eq!(
+        listing_icon(&client, "good")
+            .await
+            .expect("served from the stored index and the cache")
+            .bytes,
+        fetched.bytes
+    );
+}

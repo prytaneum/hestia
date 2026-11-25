@@ -14,7 +14,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Result;
+use common::raster::Format;
 use kernel::vetting::{Hosts, Limits, Policy};
+use kernel::ListedIcon;
 use proto::download::{Checksum, HashAlgorithm};
 use proto::error::ErrorInfo;
 use reqwest::Url;
@@ -76,11 +78,57 @@ impl ImageProxy {
         }
 
         let host = target.host_str().unwrap_or_default().to_string();
-        let image = tokio::time::timeout(TOTAL_TIMEOUT, self.download(policy, target.as_str()))
-            .await
-            .map_err(|_| refused("the host took too long to answer"))?
-            .map_err(as_refused)?;
+        let bytes = self
+            .download(policy, target.as_str(), true, self.limits)
+            .await?;
+        let mime = sniff::mime(&bytes).ok_or_else(|| refused("the response is not an image"))?;
+        let image = Image {
+            mime: mime.to_string(),
+            bytes,
+        };
         tracing::debug!(host, bytes = image.bytes.len(), mime = %image.mime, "image fetched");
+        self.remember(target.as_str(), &image);
+        Ok(image)
+    }
+
+    /// A listing's icon: reached only under the listing's own policy, capped at its size and
+    /// held to its digest, a PNG or WebP that is square and within bounds. A cached copy is
+    /// held to the same digest before it is served, and served offline.
+    pub async fn fetch_listed(&self, icon: &ListedIcon) -> Result<Image> {
+        let target = Url::parse(&icon.url).map_err(|_| refused("not a valid URL"))?;
+        icon.policy.vet(&target, false).map_err(refused)?;
+
+        if let Some(hit) = self
+            .cached(target.as_str())
+            .filter(|hit| listed_format(icon, &hit.bytes).is_ok())
+        {
+            tracing::debug!(host = target.host_str(), "listing icon served from cache");
+            return Ok(hit);
+        }
+        if network().pinned() {
+            return Err(ErrorInfo::OfflineMode.into());
+        }
+
+        let limits = Limits {
+            bytes: icon.size,
+            ..self.limits
+        };
+        let bytes = self
+            .download(&icon.policy, target.as_str(), false, limits)
+            .await?;
+        let mime = match listed_format(icon, &bytes)? {
+            Format::Png => "image/png",
+            Format::Webp => "image/webp",
+        };
+        let image = Image {
+            mime: mime.to_string(),
+            bytes,
+        };
+        tracing::debug!(
+            host = target.host_str(),
+            bytes = image.bytes.len(),
+            "listing icon fetched"
+        );
         self.remember(target.as_str(), &image);
         Ok(image)
     }
@@ -111,22 +159,37 @@ impl ImageProxy {
         }
     }
 
-    async fn download(&self, policy: &Policy, url: &str) -> Result<Image> {
-        let response = fetch(policy, None, url, true, self.limits).await?;
-        let status = response.status();
-        if !status.is_success() {
-            return Err(refused(format!(
-                "the host answered HTTP {}",
-                status.as_u16()
-            )));
-        }
-        let bytes = read(None, response, self.limits).await?;
-        let mime = sniff::mime(&bytes).ok_or_else(|| refused("the response is not an image"))?;
-        Ok(Image {
-            mime: mime.to_string(),
-            bytes,
-        })
+    async fn download(
+        &self,
+        policy: &Policy,
+        url: &str,
+        unhashed: bool,
+        limits: Limits,
+    ) -> Result<Vec<u8>> {
+        let get = async {
+            let response = fetch(policy, None, url, unhashed, limits).await?;
+            let status = response.status();
+            if !status.is_success() {
+                return Err(refused(format!(
+                    "the host answered HTTP {}",
+                    status.as_u16()
+                )));
+            }
+            read(None, response, limits).await
+        };
+        tokio::time::timeout(TOTAL_TIMEOUT, get)
+            .await
+            .map_err(|_| refused("the host took too long to answer"))?
+            .map_err(as_refused)
     }
+}
+
+fn listed_format(icon: &ListedIcon, bytes: &[u8]) -> Result<Format> {
+    let digest = hex::encode(Sha256::digest(bytes));
+    if !digest.eq_ignore_ascii_case(&icon.sha256) {
+        return Err(refused("it does not match the digest its listing gives"));
+    }
+    common::raster::icon(bytes).map_err(refused)
 }
 
 fn sha256_checksum(hex: String) -> Checksum {

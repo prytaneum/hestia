@@ -42,7 +42,7 @@ pub use icon::{Icon, IconError};
 pub use install::sandbox_root;
 pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};
 #[cfg(feature = "sandbox")]
-pub use registry::{Admission, HostWork, Plugins, Provider, Providers};
+pub use registry::{Admission, HostWork, ListedIcon, Plugins, Provider, Providers};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
     Answer, GuestError, HeldProgram, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened,

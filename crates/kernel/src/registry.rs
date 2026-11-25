@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -15,6 +15,8 @@ use crate::runtime::Sandbox;
 use crate::trust::{policy, Indexes, PolicyFor, Repositories, Signer, OFFICIAL_KEYS};
 use common::schema::{self, Document};
 use guests::Guest;
+use icon::Accepted;
+pub use icon::ListedIcon;
 pub use providers::{Provider, Providers};
 pub use running::Admission;
 use running::Running;
@@ -121,6 +123,9 @@ pub struct Plugins {
     indexes: Indexes,
     official: Vec<Signer>,
     policy_for: PolicyFor,
+    // Held only for a lookup or an insert, never across I/O or an await; written under `changes`.
+    accepted: Mutex<HashMap<String, Arc<Accepted>>>,
+    loopback: bool,
     // Changed only by `set_developer`, under `changes`.
     developer: Arc<AtomicBool>,
     running: Arc<Running>,
@@ -189,6 +194,8 @@ impl Plugins {
             indexes: Indexes::new(data_home),
             official,
             policy_for: policy,
+            accepted: Mutex::default(),
+            loopback: false,
             developer,
             running: Running::new(),
             host_work: Arc::new(|_| false),
@@ -233,6 +240,7 @@ impl Plugins {
     #[cfg(feature = "loopback")]
     pub fn with_loopback(mut self) -> Self {
         self.policy_for = crate::trust::loopback;
+        self.loopback = true;
         self
     }
 

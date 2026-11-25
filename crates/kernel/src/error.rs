@@ -52,6 +52,8 @@ pub enum PluginError {
     RepositoryExists(String),
     #[error("repository '{repository}' lists no release of '{id}'")]
     NoRelease { repository: String, id: String },
+    #[error("repository '{repository}' lists no icon for '{id}'")]
+    NoIcon { repository: String, id: String },
     #[error("plugin '{0}' was not installed from a repository")]
     NotFromRepository(String),
     #[error("plugin '{0}' is up to date")]
@@ -175,6 +177,10 @@ impl From<PluginError> for ErrorInfo {
                 ErrorInfo::PluginRepositoryExists { repository }
             }
             PluginError::NoRelease { repository, id } => ErrorInfo::PluginReleaseNotFound {
+                repository,
+                plugin: id,
+            },
+            PluginError::NoIcon { repository, id } => ErrorInfo::PluginIconNotFound {
                 repository,
                 plugin: id,
             },

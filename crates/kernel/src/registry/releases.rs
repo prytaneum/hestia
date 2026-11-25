@@ -80,7 +80,7 @@ impl Plugins {
         blocking(IoOp::Write, move || repositories.put(added))
             .await?
             .map_err(PluginError::Save)?;
-        self.keep(id, &fetched).await;
+        self.keep(&repository, &fetched).await;
         tracing::info!(
             repository = id,
             signer = signer.fingerprint(),
@@ -107,13 +107,16 @@ impl Plugins {
         })
         .await?
         .map_err(PluginError::Save)?;
+        self.forget(id);
         match removed {
             true => Ok(()),
             false => Err(PluginError::UnknownRepository(id.to_owned())),
         }
     }
 
-    async fn keep(&self, repository: &str, fetched: &Fetched) {
+    async fn keep(&self, repository: &Repository, fetched: &Fetched) {
+        self.remember(repository, &fetched.index);
+        let repository = repository.id.as_str();
         let (indexes, owned) = (self.indexes.clone(), repository.to_owned());
         let (body, signature) = fetched.signed_copy();
         let (body, signature) = (body.to_vec(), signature.to_owned());
@@ -362,7 +365,7 @@ impl Plugins {
                 .map_err(PluginError::Save)?;
         }
         if newest {
-            self.keep(&repository.id, &fetched).await;
+            self.keep(repository, &fetched).await;
         }
         let revoked = self.revoke_listed(repository, &fetched).await?;
         Ok((fetched, revoked))

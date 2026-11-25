@@ -83,6 +83,14 @@ fn catalogue_dir(home: &Path) -> PathBuf {
     flows::meta_dir(home).join("catalogue")
 }
 
+fn image_result(image: crate::net::image::Image) -> proto::image::ImageFetchResult {
+    use base64::Engine as _;
+    proto::image::ImageFetchResult {
+        mime: image.mime,
+        bytes: base64::engine::general_purpose::STANDARD.encode(image.bytes),
+    }
+}
+
 pub struct Engine {
     data_home: PathBuf,
     config: Config,
@@ -218,16 +226,20 @@ impl Engine {
         url: &str,
         source: &str,
     ) -> anyhow::Result<proto::image::ImageFetchResult> {
-        use base64::Engine as _;
         let hosted = match source.is_empty() {
             true => None,
             false => self.content.image_policy(source)?,
         };
         let image = self.images.fetch(url, hosted.as_deref()).await?;
-        Ok(proto::image::ImageFetchResult {
-            mime: image.mime,
-            bytes: base64::engine::general_purpose::STANDARD.encode(image.bytes),
-        })
+        Ok(image_result(image))
+    }
+
+    /// A repository listing's icon, as [`ImageProxy::fetch_listed`] serves it.
+    pub async fn fetch_listed_image(
+        &self,
+        icon: &kernel::ListedIcon,
+    ) -> anyhow::Result<proto::image::ImageFetchResult> {
+        Ok(image_result(self.images.fetch_listed(icon).await?))
     }
 
     pub fn java(&self) -> &Java {

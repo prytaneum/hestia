@@ -18,6 +18,7 @@ use proto::content::{
 };
 use proto::daemon::{DaemonStatusResult, DaemonStopParams};
 use proto::error::ErrorInfo;
+use proto::image::ImageFetchParams;
 use proto::instance::{InstanceInfo, InstanceLaunchParams, RecentPlay, ServerEntry};
 use proto::java::{JavaInstallProgress, JavaRuntime};
 use proto::job::{JobEvent, JobInfo};
@@ -135,6 +136,11 @@ golden!(job_progress, ContentJobEvent, "job_progress.json");
 golden!(job_done, ContentJobEvent, "job_done.json");
 golden!(job_failed, ContentJobEvent, "job_failed.json");
 golden!(error_hook_vetoed, ErrorInfo, "error_hook_vetoed.json");
+golden!(
+    error_plugin_icon_not_found,
+    ErrorInfo,
+    "error_plugin_icon_not_found.json"
+);
 golden!(job_cancelled, ContentJobEvent, "job_cancelled.json");
 golden!(
     job_event_subject,
@@ -160,6 +166,11 @@ golden!(
     "update_inspection.json"
 );
 golden!(plugin_icon, PluginIcon, "plugin_icon.json");
+golden!(
+    image_fetch_params,
+    ImageFetchParams,
+    "image_fetch_params.json"
+);
 golden!(plugin_info, PluginInfo, "plugin_info.json");
 golden!(
     process_metrics_event,

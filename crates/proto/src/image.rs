@@ -15,6 +15,9 @@ pub struct ImageFetchParams {
     /// The content source the image was listed by, such as `modrinth` or `acme.shop`. Empty for an
     /// image no content source named (a skin, an avatar, the launcher's own).
     pub source: String,
+    /// A repository whose verified listing names the image; with `plugin`, and no `url` or `source`.
+    pub repository: String,
+    pub plugin: String,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -34,6 +37,11 @@ pub struct ImageFetchResult {
 /// With an empty `source` any public host will do. A non-empty `source` must name a registered
 /// content source; one a plugin hosts is fetched, redirects included, only from the hosts that
 /// plugin was granted. An unknown source, or a plugin that is disabled or removed, gets no image.
+///
+/// With `repository` and `plugin` the image is that listing's icon: the daemon takes its URL, size
+/// and SHA-256 from the repository's verified index, fetches it only from the index's hosts and
+/// serves a PNG or WebP that is square and within 32 to 512 pixels (no SVG). `url` and `source`
+/// must then be empty.
 pub struct ImageFetch;
 impl Contract for ImageFetch {
     const CHANNEL: &'static str = "image.fetch";

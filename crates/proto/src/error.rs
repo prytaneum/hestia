@@ -79,6 +79,9 @@ pub enum Field {
     Order,
     Realm,
     ProcessId,
+    Repository,
+    Plugin,
+    Source,
 }
 
 impl Field {
@@ -109,6 +112,9 @@ impl fmt::Display for Field {
             Field::JavaVersion => "a java version",
             Field::Schedule => "a schedule",
             Field::ProcessId => "a process id",
+            Field::Repository => "a repository",
+            Field::Plugin => "a plugin",
+            Field::Source => "a content source",
         })
     }
 }
@@ -793,6 +799,10 @@ pub enum ErrorInfo {
         repository: String,
         plugin: String,
     },
+    PluginIconNotFound {
+        repository: String,
+        plugin: String,
+    },
     PluginNotFromRepository {
         plugin: String,
     },
@@ -889,6 +899,7 @@ impl ErrorInfo {
             | PluginNotFound { .. }
             | PluginRepositoryNotFound { .. }
             | PluginReleaseNotFound { .. }
+            | PluginIconNotFound { .. }
             | ConfigKeyUnknown { .. }
             | ConfigKeyUnset { .. } => code::NOT_FOUND,
             SignInRequired | SessionExpired { .. } | LoginDeclined | LoginTimedOut => {
@@ -1187,6 +1198,9 @@ impl fmt::Display for ErrorInfo {
             }
             PluginReleaseNotFound { repository, plugin } => {
                 write!(f, "repository '{repository}' lists no release of '{plugin}'")
+            }
+            PluginIconNotFound { repository, plugin } => {
+                write!(f, "repository '{repository}' lists no icon for '{plugin}'")
             }
             PluginNotFromRepository { plugin } => {
                 write!(f, "plugin '{plugin}' was not installed from a repository")
