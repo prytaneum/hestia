@@ -1,4 +1,5 @@
 import type {
+  Dependency,
   GrantedPermission,
   GrantedSchedule,
   Inspection,
@@ -21,6 +22,16 @@ export interface ReviewRows extends Rows {
   plan: Rows[];
 }
 
+export function needsOf(
+  requires: readonly string[],
+  dependencies: readonly Dependency[],
+): string[] {
+  return [
+    ...requires,
+    ...dependencies.map(({ id, range }) => `${id} ${range}`.trim()),
+  ];
+}
+
 function rowsOf(inspection: Inspection): Rows {
   const { grant } = inspection;
   return {
@@ -29,10 +40,7 @@ function rowsOf(inspection: Inspection): Rows {
     version: inspection.version,
     permissions: dangerousFirst(grant.permissions),
     schedules: grant.schedules,
-    needs: [
-      ...grant.requires,
-      ...grant.dependencies.map(({ id, range }) => `${id} ${range}`.trim()),
-    ],
+    needs: needsOf(grant.requires, grant.dependencies),
     warnings: inspection.warnings,
   };
 }

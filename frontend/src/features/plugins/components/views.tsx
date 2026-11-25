@@ -16,6 +16,9 @@ export function PluginViews() {
       <Link to="/plugins/repositories" className={TAB}>
         {m['plugin.manager.tabs.repositories']()}
       </Link>
+      <Link to="/plugins/updates" className={TAB}>
+        {m['plugin.manager.tabs.updates']()}
+      </Link>
     </nav>
   );
 }

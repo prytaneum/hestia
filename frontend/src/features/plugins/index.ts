@@ -4,3 +4,4 @@ export { OwnerGuard } from './guard';
 export { PluginsPage } from './page';
 export { RepositoriesPage } from './repositories';
 export { PluginSurface } from './surface';
+export { UpdatesPage } from './updates';

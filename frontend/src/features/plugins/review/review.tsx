@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Choice, EntryScope, Inspection } from '@/api';
+import type { Choice, EntryScope, GrantAdditions, Inspection } from '@/api';
 import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { WarningNotice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { EntryPicker, PermissionRow, PluginFault } from '../components';
+import { ReviewAdded, ReviewNewOptional } from './added';
 import { ReviewNeeds, ReviewSchedules } from './details';
 import { MembersSummary, ReviewMembers } from './members';
 import { reviewRows, takesEntries } from './rows';
@@ -14,42 +15,72 @@ import { ReviewSigner } from './signer';
 
 const NO_ENTRIES: EntryScope = { all: false, ids: [] };
 
-export function GrantReview({
-  inspection,
-  listingName,
-  pending,
-  error,
-  onInstall,
-  onClose,
-}: {
+export interface UpdateReview {
+  installed: string;
+  added: GrantAdditions;
+  entries: EntryScope | undefined;
+  onApply: (entries: EntryScope | undefined) => void;
+}
+
+type GrantReviewProps = {
   inspection: Inspection;
   listingName?: string;
   pending: boolean;
   error: unknown;
-  onInstall: (choice: Choice) => void;
   onClose: () => void;
-}) {
+} & (
+  | { update: UpdateReview; onInstall?: never }
+  | { update?: undefined; onInstall: (choice: Choice) => void }
+);
+
+export function GrantReview({
+  inspection,
+  listingName,
+  update,
+  pending,
+  error,
+  onInstall,
+  onClose,
+}: GrantReviewProps) {
   const rows = reviewRows(inspection);
   const [optional, setOptional] = useState<string[]>([]);
-  const [entries, setEntries] = useState(NO_ENTRIES);
-  const asksEntries = takesEntries(rows.permissions, optional);
+  const [entries, setEntries] = useState(update?.entries ?? NO_ENTRIES);
+  const asksEntries = update
+    ? takesEntries(update.added.permissions, [])
+    : takesEntries(rows.permissions, optional);
 
   return (
     <AppDialog
       open
       onOpenChange={(open) => !open && !pending && onClose()}
       size="xl"
-      title={m['plugin.manager.review.title']({
-        name: rows.name,
-        version: rows.version,
-      })}
-      description={m['plugin.manager.review.description']({ id: rows.id })}
+      title={
+        update
+          ? m['plugin.manager.updates.review.title']({
+              name: rows.name,
+              installed: update.installed,
+              version: rows.version,
+            })
+          : m['plugin.manager.review.title']({
+              name: rows.name,
+              version: rows.version,
+            })
+      }
+      description={
+        update
+          ? m['plugin.manager.updates.review.description']({ id: rows.id })
+          : m['plugin.manager.review.description']({ id: rows.id })
+      }
     >
       <form
         className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (pending) return;
+          if (update) {
+            update.onApply(asksEntries ? entries : undefined);
+            return;
+          }
           onInstall({
             optional,
             entries: asksEntries ? entries : NO_ENTRIES,
@@ -60,15 +91,18 @@ export function GrantReview({
           <ReviewSigner inspection={inspection} listingName={listingName} />
           <MembersSummary members={rows.plan} />
           <WarningNotice warnings={rows.warnings} />
+          {update && <ReviewAdded added={update.added} />}
+          {update && <ReviewNewOptional added={update.added} />}
           <section className="space-y-2">
             <h3 className="font-heading text-xs font-semibold">
               {m['plugin.manager.grant.permissions.title']()}
             </h3>
-            {rows.permissions.some((permission) => permission.optional) && (
-              <p className="text-xs text-muted-foreground">
-                {m['plugin.manager.review.optionalNote']()}
-              </p>
-            )}
+            {!update &&
+              rows.permissions.some((permission) => permission.optional) && (
+                <p className="text-xs text-muted-foreground">
+                  {m['plugin.manager.review.optionalNote']()}
+                </p>
+              )}
             {rows.permissions.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 {m['plugin.manager.grant.permissions.none']()}
@@ -80,6 +114,7 @@ export function GrantReview({
                     key={permission.permission}
                     permission={permission}
                     action={
+                      !update &&
                       permission.optional && (
                         <Checkbox
                           checked={optional.includes(permission.permission)}
@@ -103,6 +138,12 @@ export function GrantReview({
                 ))}
               </div>
             )}
+            {update &&
+              rows.permissions.some((permission) => permission.optional) && (
+                <p className="text-xs text-muted-foreground">
+                  {m['plugin.manager.updates.review.optionalKept']()}
+                </p>
+              )}
           </section>
           {asksEntries && (
             <section className="space-y-2">
@@ -148,7 +189,13 @@ export function GrantReview({
             {m['app.action.cancel']()}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? <Spinner /> : m['plugin.manager.review.install']()}
+            {pending ? (
+              <Spinner />
+            ) : update ? (
+              m['plugin.manager.updates.review.apply']()
+            ) : (
+              m['plugin.manager.review.install']()
+            )}
           </Button>
         </DialogFooter>
       </form>

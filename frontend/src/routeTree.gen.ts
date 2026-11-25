@@ -17,6 +17,7 @@ import { Route as AppInstancesIdRouteImport } from './routes/_app/instances/$id'
 import { Route as AppOfflineIndexRouteImport } from './routes/_app/offline/index'
 import { Route as AppPluginsIndexRouteImport } from './routes/_app/plugins/index'
 import { Route as AppPluginsRepositoriesRouteImport } from './routes/_app/plugins/repositories'
+import { Route as AppPluginsUpdatesRouteImport } from './routes/_app/plugins/updates'
 import { Route as AppScreenshotsIndexRouteImport } from './routes/_app/screenshots/index'
 import { Route as AppServersIndexRouteImport } from './routes/_app/servers/index'
 import { Route as AppServersIdRouteImport } from './routes/_app/servers/$id'
@@ -65,6 +66,11 @@ const AppPluginsRepositoriesRoute = AppPluginsRepositoriesRouteImport.update({
   path: '/plugins/repositories',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppPluginsUpdatesRoute = AppPluginsUpdatesRouteImport.update({
+  id: '/plugins/updates',
+  path: '/plugins/updates',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppScreenshotsIndexRoute = AppScreenshotsIndexRouteImport.update({
   id: '/screenshots/',
   path: '/screenshots/',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
   '/plugins/repositories': typeof AppPluginsRepositoriesRoute
+  '/plugins/updates': typeof AppPluginsUpdatesRoute
   '/servers/$id': typeof AppServersIdRoute
   '/browse/': typeof AppBrowseIndexRoute
   '/instances/': typeof AppInstancesIndexRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
   '/plugins/repositories': typeof AppPluginsRepositoriesRoute
+  '/plugins/updates': typeof AppPluginsUpdatesRoute
   '/servers/$id': typeof AppServersIdRoute
   '/browse': typeof AppBrowseIndexRoute
   '/instances': typeof AppInstancesIndexRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/instances/$id': typeof AppInstancesIdRoute
   '/_app/plugins/repositories': typeof AppPluginsRepositoriesRoute
+  '/_app/plugins/updates': typeof AppPluginsUpdatesRoute
   '/_app/servers/$id': typeof AppServersIdRoute
   '/_app/browse/': typeof AppBrowseIndexRoute
   '/_app/instances/': typeof AppInstancesIndexRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/'
     | '/instances/$id'
     | '/plugins/repositories'
+    | '/plugins/updates'
     | '/servers/$id'
     | '/browse/'
     | '/instances/'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/'
     | '/instances/$id'
     | '/plugins/repositories'
+    | '/plugins/updates'
     | '/servers/$id'
     | '/browse'
     | '/instances'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/instances/$id'
     | '/_app/plugins/repositories'
+    | '/_app/plugins/updates'
     | '/_app/servers/$id'
     | '/_app/browse/'
     | '/_app/instances/'
@@ -276,6 +288,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPluginsRepositoriesRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/plugins/updates': {
+      id: '/_app/plugins/updates'
+      path: '/plugins/updates'
+      fullPath: '/plugins/updates'
+      preLoaderRoute: typeof AppPluginsUpdatesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/screenshots/': {
       id: '/_app/screenshots/'
       path: '/screenshots'
@@ -339,6 +358,7 @@ interface AppRouteRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppInstancesIdRoute: typeof AppInstancesIdRoute
   AppPluginsRepositoriesRoute: typeof AppPluginsRepositoriesRoute
+  AppPluginsUpdatesRoute: typeof AppPluginsUpdatesRoute
   AppServersIdRoute: typeof AppServersIdRoute
   AppBrowseIndexRoute: typeof AppBrowseIndexRoute
   AppInstancesIndexRoute: typeof AppInstancesIndexRoute
@@ -357,6 +377,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppInstancesIdRoute: AppInstancesIdRoute,
   AppPluginsRepositoriesRoute: AppPluginsRepositoriesRoute,
+  AppPluginsUpdatesRoute: AppPluginsUpdatesRoute,
   AppServersIdRoute: AppServersIdRoute,
   AppBrowseIndexRoute: AppBrowseIndexRoute,
   AppInstancesIndexRoute: AppInstancesIndexRoute,

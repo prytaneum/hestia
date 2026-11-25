@@ -184,9 +184,36 @@
       "tabs": {
         "installed": "Instalados",
         "label": "Abas de plugins",
-        "repositories": "Repositórios"
+        "repositories": "Repositórios",
+        "updates": "Atualizações"
       },
-      "title": "Plugins"
+      "title": "Plugins",
+      "updates": {
+        "action": "Atualizar",
+        "check": "Procurar atualizações",
+        "confirm": {
+          "description": "De {installed} para {available}. A nova versão não pede nada além do que você aprovou.",
+          "title": "Atualizar {name}?"
+        },
+        "failed": "Não foi possível verificar o repositório {repository}.",
+        "none": "Todos os plugins de repositórios estão atualizados.",
+        "noneAnswered": "Nenhuma atualização dos repositórios que responderam.",
+        "noRepositories": "Nenhum repositório adicionado. Adicione um para encontrar atualizações dos plugins dele.",
+        "review": {
+          "added": "O que esta atualização acrescenta",
+          "addedNote": "Abaixo está tudo o que ele pode fazer depois da atualização.",
+          "apply": "Atualizar",
+          "contributes": "Conecta-se a",
+          "declined": "As permissões opcionais novas começam desativadas. Você pode ativá-las na seção Permissões dele depois da atualização.",
+          "description": "{id} pede mais do que você aprovou. Nada é atualizado até você aprovar.",
+          "optionalKept": "As permissões opcionais mantêm a escolha que você fez; mude-as na seção Permissões dele.",
+          "startsOff": "Começa desativada",
+          "title": "Atualizar {name} de {installed} para {version}"
+        },
+        "revoked": "{name} {version} foi revogado por {repository} e não pode ser ativado. Atualize ou remova o plugin.",
+        "unchecked": "Procure atualizações para ver versões mais novas dos plugins que você instalou de um repositório.",
+        "versions": "{installed} → {available}"
+      }
     },
     "question": {
       "accept": "Sim",

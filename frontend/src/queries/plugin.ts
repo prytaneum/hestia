@@ -10,7 +10,9 @@ import type {
   PluginReleaseParams,
   PluginRunDone,
   PluginRunProgress,
+  PluginUpdatesResult,
   RepositoryInfo,
+  UpdateInspection,
 } from '../api';
 import * as api from '../api/plugin';
 import { queryClient } from './client';
@@ -41,6 +43,17 @@ export const pluginQueries = {
       queryKey: keys.plugins.repositories(),
       queryFn: () => api.repositories(),
     }),
+  // Fetches only when the user checks: `plugin.updates` reaches every repository and
+  // publishes `changed{plugins}` itself, so nothing may refetch it on that event.
+  updates: () =>
+    queryOptions({
+      queryKey: keys.plugins.updates(),
+      queryFn: () => api.checkUpdates(),
+      enabled: false,
+      staleTime: Number.POSITIVE_INFINITY,
+      gcTime: Number.POSITIVE_INFINITY,
+      meta: { silent: true },
+    }),
 };
 
 export function usePluginNamer(): (id: string) => string {
@@ -55,6 +68,23 @@ interface Approval {
 
 type InstallRelease = Approval & { release: PluginReleaseParams };
 type InstallDirectory = Approval & { path: string };
+
+type ApplyUpdate = Pick<Approval, 'approvalDigest'> & {
+  id: string;
+  entries?: EntryScope;
+};
+
+// The check is not repeated: an applied update only leaves the list it was found in.
+function dropUpdate(id: string): void {
+  queryClient.setQueryData<PluginUpdatesResult>(
+    keys.plugins.updates(),
+    (found) =>
+      found && {
+        ...found,
+        updates: found.updates.filter((update) => update.id !== id),
+      },
+  );
+}
 
 const awaitPluginsRefetch = () =>
   queryClient.invalidateQueries({ queryKey: keys.plugins.all });
@@ -137,6 +167,19 @@ export const pluginMutations = {
       mutationKey: [...keys.plugins.installMutations, 'directory'],
       mutationFn: ({ path, approvalDigest, choice }) =>
         api.installDirectory(path, approvalDigest, choice),
+      invalidates: () => [keys.plugins.all],
+    }),
+  inspectUpdate: () =>
+    mutation<UpdateInspection, string>({
+      mutationKey: [...keys.plugins.installMutations, 'inspect-update'],
+      mutationFn: (id) => api.inspectUpdate(id),
+    }),
+  applyUpdate: () =>
+    mutation<PluginInfo, ApplyUpdate>({
+      mutationKey: [...keys.plugins.installMutations, 'update'],
+      mutationFn: ({ id, approvalDigest, entries }) =>
+        api.applyUpdate(id, approvalDigest, entries),
+      onSuccess: (_info, { id }) => dropUpdate(id),
       invalidates: () => [keys.plugins.all],
     }),
   removeRepository: (id: string) =>

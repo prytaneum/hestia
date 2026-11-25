@@ -6,8 +6,10 @@ import type {
   InstalledGrant,
   PluginIcon,
   PluginInfo,
+  PluginUpdatesResult,
   RepositoryInfo,
   SignerInfo,
+  UpdateInspection,
 } from '@/api/types';
 import { jobIdOf, runPlan } from '../job';
 import * as settings from '../state/settings';
@@ -294,6 +296,101 @@ const directoryPlugin: Inspection = {
   approvalDigest: 'digest-my-plugin',
 };
 
+const newerRestartGuard: Inspection = {
+  id: 'restart-guard',
+  name: 'Restart Guard',
+  version: '0.4.0',
+  grant: grantOf([
+    ...restartGuardPermissions.map((held) =>
+      held.permission === 'network:connect'
+        ? permission('network:connect', held.prompt, {
+            scope: {
+              kind: 'hosts',
+              values: ['status.example.org', 'alerts.example.org'],
+              unhashed: [],
+              programs: [],
+            },
+          })
+        : held,
+    ),
+    permission('servers:backup', 'Make backups of your servers', {
+      optional: true,
+      entries: true,
+    }),
+  ]),
+  warnings: [],
+  plan: [],
+  signer: seededSigner,
+  approvalDigest: 'digest-restart-guard-0.4.0',
+};
+
+const newerBackupPlus: Inspection = {
+  id: 'backup-plus',
+  name: 'Backup Plus',
+  version: '1.3.0',
+  grant: grantOf([]),
+  warnings: [],
+  plan: [],
+  signer: seededSigner,
+  approvalDigest: 'digest-backup-plus-1.3.0',
+};
+
+const newer: Record<string, UpdateInspection> = {
+  'restart-guard': {
+    installed: '0.3.1',
+    inspection: newerRestartGuard,
+    widened: true,
+    added: {
+      permissions: [
+        permission('network:connect', 'Reach other computers on the internet', {
+          scope: {
+            kind: 'hosts',
+            values: ['alerts.example.org'],
+            unhashed: [],
+            programs: [],
+          },
+        }),
+      ],
+      requires: [],
+      dependencies: [],
+      contributes: [],
+      schedules: [],
+      newOptional: [
+        permission('servers:backup', 'Make backups of your servers', {
+          optional: true,
+          entries: true,
+        }),
+      ],
+    },
+  },
+  'backup-plus': {
+    installed: '1.2.0',
+    inspection: newerBackupPlus,
+    widened: false,
+    added: {
+      permissions: [],
+      requires: [],
+      dependencies: [],
+      contributes: [],
+      schedules: [],
+      newOptional: [],
+    },
+  },
+};
+
+let outdated = Object.keys(newer);
+
+const upToDate = (id: string): UpdateInspection => {
+  const update = newer[id];
+  if (!update || !outdated.includes(id)) {
+    fail('bad_request', `plugin '${id}' is up to date`, {
+      kind: 'plugin_up_to_date',
+      plugin: id,
+    });
+  }
+  return update;
+};
+
 const adopt = (
   inspection: Inspection,
   source: PluginInfo['source'],
@@ -412,6 +509,25 @@ export const channels: ChannelHandlers = {
     }
     repositories = repositories.filter((repository) => repository.id !== id);
     return ok();
+  },
+  'plugin.updates': (): PluginUpdatesResult => ({
+    updates: outdated.map((id) => ({
+      id,
+      repository: 'community',
+      installed: newer[id].installed,
+      available: newer[id].inspection.version,
+    })),
+    revoked: [],
+    failed: [],
+  }),
+  'plugin.update.inspect': (p) => upToDate(str(p, 'id')),
+  'plugin.update': (p) => {
+    const id = str(p, 'id');
+    const { inspection } = upToDate(id);
+    approved(inspection, str(p, 'approvalDigest'));
+    outdated = outdated.filter((held) => held !== id);
+    grants[id] = inspection.grant.permissions;
+    return amend(id, { version: inspection.version });
   },
   'plugin.release.inspect': (p) => release(str(p, 'repository'), str(p, 'id')),
   'plugin.release.install': (p) =>

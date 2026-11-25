@@ -184,9 +184,36 @@
       "tabs": {
         "installed": "Installed",
         "label": "Plugin views",
-        "repositories": "Repositories"
+        "repositories": "Repositories",
+        "updates": "Updates"
       },
-      "title": "Plugins"
+      "title": "Plugins",
+      "updates": {
+        "action": "Update",
+        "check": "Check for updates",
+        "confirm": {
+          "description": "From {installed} to {available}. The new version asks for nothing beyond what you approved.",
+          "title": "Update {name}?"
+        },
+        "failed": "Could not check the repository {repository}.",
+        "none": "Every plugin from a repository is up to date.",
+        "noneAnswered": "No updates from the repositories that answered.",
+        "noRepositories": "No repositories added. Add one to find updates for its plugins.",
+        "review": {
+          "added": "What this update adds",
+          "addedNote": "Below is everything it can do after the update.",
+          "apply": "Update",
+          "contributes": "Plugs into",
+          "declined": "New optional permissions start off. You can turn them on from its Permissions section after the update.",
+          "description": "{id} asks for more than you approved. Nothing updates until you approve.",
+          "optionalKept": "Optional permissions keep the choice you made; change them from its Permissions section.",
+          "startsOff": "Starts off",
+          "title": "Update {name} from {installed} to {version}"
+        },
+        "revoked": "{name} {version} was revoked by {repository} and cannot be turned on. Update or remove it.",
+        "unchecked": "Check for updates to see newer versions of the plugins you installed from a repository.",
+        "versions": "{installed} → {available}"
+      }
     },
     "question": {
       "accept": "Yes",

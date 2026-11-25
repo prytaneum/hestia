@@ -10,7 +10,9 @@ import type {
   PluginInfo,
   PluginReleaseParams,
   PluginRunDone,
+  PluginUpdatesResult,
   RepositoryInfo,
+  UpdateInspection,
 } from './types';
 
 export function list(): Promise<PluginInfo[]> {
@@ -105,6 +107,26 @@ export function installRelease(
   choice: Choice,
 ): Promise<PluginInfo> {
   return call('plugin.release.install', { release, approvalDigest, choice });
+}
+
+export function checkUpdates(): Promise<PluginUpdatesResult> {
+  return call('plugin.updates');
+}
+
+export function inspectUpdate(id: string): Promise<UpdateInspection> {
+  return call('plugin.update.inspect', { id });
+}
+
+export function applyUpdate(
+  id: string,
+  approvalDigest: string,
+  entries?: EntryScope,
+): Promise<PluginInfo> {
+  return call('plugin.update', {
+    id,
+    approvalDigest,
+    ...(entries && { entries }),
+  });
 }
 
 export function inspectDirectory(path: string): Promise<Inspection> {
