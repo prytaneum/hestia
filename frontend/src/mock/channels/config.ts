@@ -1,8 +1,3 @@
-/**
- * `config.*` — the settings store's dotted-path get/set and the whole tree.
- * An unknown key answers `null` rather than rejecting: the daemon refuses it,
- * but a mock that rejects would only turn a new setting into a dev-time crash.
- */
 import * as settings from '../state/settings';
 import { type ChannelHandlers, ok, str } from '../support';
 

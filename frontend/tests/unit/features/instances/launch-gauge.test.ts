@@ -1,7 +1,3 @@
-/**
- * The launch readout's promises: the fill only moves forward across phases,
- * and a time estimate appears only after the rate has held steady.
- */
 import { describe, expect, it } from 'vitest';
 import type { ProvisionProgress } from '@/api';
 import { LaunchGauge } from '@/features/instances/lib/launch-gauge';

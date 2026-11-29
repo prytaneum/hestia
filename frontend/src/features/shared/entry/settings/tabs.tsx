@@ -9,10 +9,6 @@ export interface SettingsTabDef {
   content: ReactNode;
 }
 
-/**
- * An entry's settings, one area at a time. The areas are chips rather than
- * line tabs so they read as a level below the entry's own tab row.
- */
 export function SettingsTabs({ tabs }: { tabs: SettingsTabDef[] }) {
   const [active, setActive] = useState(tabs[0].id);
 

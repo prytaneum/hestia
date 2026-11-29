@@ -48,15 +48,11 @@ impl Engine {
             )
             .await?;
         let name = pick_name(&spec.name, &format!("{}-{}", spec.flavor, spec.version));
-        // Before the record exists: a cancel up to here leaves nothing at all,
-        // not even a port claim.
         on_progress.check()?;
         let record = self
             .servers
             .create(&name, spec.edition, profile, spec.port)?;
 
-        // Config entries apply after provisioning so property keys validate
-        // against the schema the server itself generated.
         let provisioned = async {
             let java = self
                 .ensure_server_java(&record.profile, on_progress)
@@ -134,8 +130,6 @@ impl Engine {
                 .context("pre-update backup failed")?;
         }
         let java = self.ensure_server_java(&profile, on_progress).await?;
-        // The pre-update backup is on disk by now, so a cancel here costs
-        // nothing: the server is still on its old version.
         on_progress.check()?;
         let (record, previous_jar) = self.servers.begin_update(&record.id, profile)?;
         self.materialize_server(&record, java.as_deref(), on_progress)

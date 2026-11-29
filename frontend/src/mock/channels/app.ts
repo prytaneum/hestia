@@ -1,4 +1,3 @@
-/** `app.*` and `daemon.*` — the fixture daemon talking about itself. */
 import type { AppInfoResult, DaemonStatusResult } from '@/api/types';
 
 import { connection } from '../bus';
@@ -28,8 +27,6 @@ export const channels: ChannelHandlers = {
 
   'daemon.status': status,
 
-  // Nothing here to stop, but the shell reports the transition — so the
-  // offline banner behaves, and `start_daemon` is what brings it back.
   'daemon.stop': () => {
     connection('disconnected');
     return { stopping: true };

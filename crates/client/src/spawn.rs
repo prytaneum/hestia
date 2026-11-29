@@ -15,8 +15,6 @@ pub fn spawn_daemon() -> std::io::Result<()> {
     tracing::debug!(program = %program.display(), "spawning the daemon");
     let mut cmd = Command::new(program);
     cmd.arg("serve");
-    // Started from the AppImage's shell, it would hand that environment on to
-    // every game it launches; it links nothing from the image.
     if let Some(env) = common::appimage::sidecar_env() {
         cmd.env_clear().envs(env);
     }

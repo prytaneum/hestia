@@ -25,11 +25,6 @@ import { useOffline } from '@/queries/net';
 import { filterVersions } from '../lib';
 import { VersionOption } from './version-option';
 
-/**
- * Pick a specific published version of an installed item — real
- * `content.versions`, presented like the create wizard's version picker
- * (search over a selectable list). The re-pin applies at the next launch.
- */
 export function ContentVersionDialog({
   item,
   loaders,
@@ -39,7 +34,6 @@ export function ContentVersionDialog({
   onOpenChange,
   onPick,
 }: {
-  /** The installed item being re-pinned, or `null` when closed. */
   item: InstalledContent | null;
   loaders: string[];
   gameVersion?: string;

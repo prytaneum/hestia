@@ -84,8 +84,6 @@ impl Share<'_> {
 }
 
 impl Drop for Share<'_> {
-    // A file already on disk reports no bytes of its own, and a failed one
-    // stops short: either way its share is settled, so the bar still ends.
     fn drop(&mut self) {
         let unreported = self.size.saturating_sub(*self.seen.get_mut());
         self.batch.fetched.fetch_add(unreported, Ordering::Relaxed);

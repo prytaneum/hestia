@@ -17,8 +17,6 @@ pub struct Repository {
 }
 
 impl Repository {
-    // An index not signed by `key` is refused, so nothing planted in the directory is signed by the
-    // next change. An expired one is still read: refreshing it is the repair.
     pub fn open(dir: &Path, key_file: &Path, name: Option<&str>) -> Result<Self> {
         let secret = key::load(key_file)?;
         let path = dir.join(INDEX);
@@ -70,7 +68,6 @@ impl Repository {
         self.dir.join(name)
     }
 
-    // Packages are written before the index and its signature.
     pub fn commit(mut self, now: u64, files: &[(&str, &[u8])]) -> Result<u64> {
         self.index.sequence += 1;
         self.index.expires = now + (LIFETIME_DAYS - 1) * DAY;

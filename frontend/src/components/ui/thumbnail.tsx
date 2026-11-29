@@ -14,16 +14,8 @@ const sizes = {
   full: { box: 'aspect-square w-full', glyph: 'size-1/3' },
 } as const;
 
-/** Below this an icon is pixel art, and smoothing it only smears it. */
 const PIXEL_ART_WIDTH = 32;
 
-/**
- * The square image-or-glyph tile a list row, card or hero leads with.
- *
- * The box is 1:1 at every size and the image is *contained*, never cropped —
- * a picked icon of any aspect sits whole on the tile rather than losing its
- * edges to a centre crop.
- */
 export function Thumbnail({
   src,
   source,
@@ -33,20 +25,14 @@ export function Thumbnail({
   className,
   children,
 }: {
-  /** A URL or data URI; the glyph stands in when it is absent or fails. */
   src?: string;
-  /** The content source that listed `src`, when it is a content project's or item's image. */
   source?: string;
-  /** Tried when `src` is absent or fails, before the glyph. */
   fallback?: string;
   icon: Icon;
   size?: keyof typeof sizes;
   className?: string;
-  /** Overlays positioned against the tile — a hover action, a menu. */
   children?: ReactNode;
 }) {
-  // Keyed by source, not a flag: a tile whose image changes underneath it must
-  // get a fresh attempt, and must not carry the old one's rendering.
   const [broken, setBroken] = useState<string[]>([]);
   const [pixelArt, setPixelArt] = useState<string | null>(null);
   const { box, glyph } = sizes[size];
@@ -88,11 +74,6 @@ export function Thumbnail({
   );
 }
 
-/**
- * The first of `sources` that carries anything, as an inline PNG. Locally-read
- * icons travel as bare base64 rather than as a path, so the webview's asset
- * protocol never has to reach into the data home.
- */
 export function pngSource(...sources: (string | undefined)[]) {
   const source = sources.find((candidate) => !!candidate);
   return source ? `data:image/png;base64,${source}` : undefined;

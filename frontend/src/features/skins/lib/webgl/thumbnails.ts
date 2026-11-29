@@ -1,15 +1,8 @@
-/**
- * Card thumbnails: one offscreen renderer draws every skin in turn, and the
- * results are cached in IndexedDB so a reload costs no WebGL work.
- */
 import * as THREE from 'three';
 
 import type { SkinVariant } from '@/api';
 import { applyCapeTexture, setupSkinModel } from './skin-rendering';
 
-// A full-body figure, angled off the front. The card crops it to a bust by
-// covering with the top anchored, so the framing here is deliberately taller
-// than any card that shows it.
 const WIDTH = 360;
 const HEIGHT = 504;
 const FOV = 20;
@@ -20,7 +13,6 @@ const GROUP_SCALE = 0.8;
 const DB_NAME = 'skin-previews';
 const DB_VERSION = 1;
 const STORE = 'previews';
-/** Bump to invalidate every cached thumbnail after a rendering change. */
 const RENDER_VERSION = 'v3';
 
 class ThumbnailRenderer {
@@ -145,9 +137,7 @@ async function store(key: string, blob: Blob): Promise<void> {
       .transaction([STORE], 'readwrite')
       .objectStore(STORE);
     objects.put({ blob, timestamp: Date.now() }, key);
-  } catch {
-    // A thumbnail that cannot be cached is re-rendered next time; not fatal.
-  }
+  } catch {}
 }
 
 const renderer = new ThumbnailRenderer();
@@ -159,7 +149,6 @@ function key(variant: SkinVariant, texture: string, cape?: string): string {
   return `${RENDER_VERSION}|${variant}|${texture}|${cape ?? 'no-cape'}`;
 }
 
-/** An object URL for the skin's posed thumbnail, rendered once per key. */
 export function thumbnail(
   variant: SkinVariant,
   texture: string,

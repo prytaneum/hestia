@@ -1,9 +1,3 @@
-/**
- * Desktop-only window behavior: hide the launcher while a game runs and restore
- * it when the last session exits, and answer the window's close the way the
- * user asked. Play accounting (last-played, playtime) is the daemon's now,
- * carried on the instance record and detail views.
- */
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { onDaemonEvent, type Topics } from '../api';
 import { stop as stopDaemon } from '../api/daemon';
@@ -11,10 +5,8 @@ import { queryClient } from './client';
 import { instanceQueries } from './instance';
 import { prefsQueries } from './prefs';
 
-/** The prefs key for "keep the launcher open while a game runs". */
 const KEEP_OPEN_KEY = 'keepOpen';
 
-/** The prefs key for what pressing close does. */
 export const CLOSE_ACTION_KEY = 'closeAction';
 
 export type CloseAction = 'quit' | 'stop-daemon' | 'tray';
@@ -66,11 +58,7 @@ async function adoptRunning(): Promise<void> {
   }
 }
 
-/**
- * What close does, read straight from the cache: `onCloseRequested` honors a
- * `preventDefault()` only while the handler still holds the event, so this
- * cannot be awaited.
- */
+// Tauri's onCloseRequested honors preventDefault() only while the handler still holds the event, so this cannot be awaited.
 function closeAction(): CloseAction {
   const prefs = queryClient.getQueryData<Record<string, unknown>>(
     prefsQueries.list().queryKey,
@@ -79,7 +67,6 @@ function closeAction(): CloseAction {
   return value === 'tray' || value === 'stop-daemon' ? value : 'quit';
 }
 
-/** Supervised workloads outlive the daemon, so closing never ends a game. */
 async function stopThenClose(): Promise<void> {
   try {
     await stopDaemon(false);
@@ -90,7 +77,6 @@ async function stopThenClose(): Promise<void> {
   await getCurrentWindow().destroy();
 }
 
-/** Install the window tracker once, at app bootstrap. */
 export function startSessionTracking(): void {
   if (started) return;
   started = true;

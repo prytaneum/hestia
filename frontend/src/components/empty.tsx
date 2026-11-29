@@ -3,11 +3,6 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
-/**
- * A borderless empty state: a muted glyph over a message, optionally a
- * supporting line and one action. Centred in whatever space it is given, so a
- * parent that stretches it (`h-full`) centres it vertically too.
- */
 export function Empty({
   icon: Glyph,
   children,

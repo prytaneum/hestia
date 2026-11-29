@@ -1,12 +1,3 @@
-/**
- * `instance.export` / `instance.import` — the transfer factories.
- *
- * Both writes are jobs, so they register in the global job store and keep
- * running when the dialog that started them is closed. An import invalidates
- * the instance list (it creates one); an export invalidates nothing but the
- * instance's own footprint, since the archive lands outside the data home as
- * often as not.
- */
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { bytes } from '@/lib/format';
 import { parentOf } from '@/lib/path';
@@ -18,17 +9,11 @@ import { jobMutation, subjectName } from './jobs';
 import { FOOTPRINT, keys } from './keys';
 
 export const transferQueries = {
-  /** What an instance can be exported as; a plugin may add one at any time. */
   formats: () =>
     queryOptions({
       queryKey: keys.transfer.formats(),
       queryFn: () => api.exportFormats(),
     }),
-  /**
-   * The tree an export's exclusions are picked out of. Always fetched fresh:
-   * it is a directory walk whose whole value is being current, and it is only
-   * read while the export dialog is open.
-   */
   contents: (id: string) =>
     queryOptions({
       queryKey: keys.instances.exportContents(id),
@@ -36,7 +21,6 @@ export const transferQueries = {
       staleTime: 0,
       gcTime: 0,
     }),
-  /** What an archive says it is. Keyed by path — the file is the identity. */
   archive: (path: string) =>
     queryOptions({
       queryKey: keys.transfer.archive(path),
@@ -48,7 +32,6 @@ export const transferQueries = {
     }),
 };
 
-/** The extensions an archive to import may carry: hestia's, zip, and each one a registered format writes. */
 export function useArchiveExtensions(): string[] {
   const { data } = useQuery(transferQueries.formats());
   return [

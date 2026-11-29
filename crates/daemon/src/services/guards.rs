@@ -155,9 +155,6 @@ pub(super) fn instance_held(
         &record.name,
         hold.kind,
     )?;
-    // An instance runs its sessions under `instance-<id>_<seq>`, never under
-    // the entry key itself — so "is it running" is a question about its
-    // sessions, and asking the supervisor for the entry key always says no.
     if hold.stopped && ctx.runtime.instance_running(&record.id) {
         return Err(ErrorInfo::EntryRunning {
             entry: EntryKind::Instance,

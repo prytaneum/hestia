@@ -194,9 +194,6 @@ impl Java {
             .run_install(&package, &paths, cancel, &on_progress)
             .await;
         if let Err(e) = &result {
-            // A cancellation is not a failure: it is logged as what it is, and
-            // cleaned up the same way, because the staging discipline does not
-            // care why the install stopped.
             match crate::cancel::is_cancelled(e) {
                 true => tracing::info!(major, "java install cancelled"),
                 false => tracing::error!(major, "java install failed: {e:#}"),
@@ -238,8 +235,6 @@ impl Java {
                 &paths.archive,
                 Some(&package.checksum),
                 &|dp| {
-                    // A JDK is a couple of hundred megabytes: the chunk loop is
-                    // where a cancel has to be noticed, not after it lands.
                     cancel.check()?;
                     on_progress(&JavaInstallProgress {
                         phase: JavaInstallPhase::Downloading,
@@ -359,7 +354,6 @@ fn read_runtime(install_dir: &Path) -> Option<JavaRuntime> {
         release_name: record.release_name,
         home,
         executable,
-        // Usage is a cross-store question; the daemon's list handler fills it.
         in_use: false,
     })
 }

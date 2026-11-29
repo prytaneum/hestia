@@ -1,4 +1,3 @@
-/** `cache.*` — the content-addressed download cache. */
 import type { CacheEntry, CacheInfoResult, CacheUsage } from '@/api/types';
 
 import { HOME } from '../state/entries';

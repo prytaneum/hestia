@@ -68,8 +68,6 @@ impl Package {
     }
 }
 
-// Refuses links, so a package cannot point Hestia at another file of the user's, and
-// non-regular files. The check is on the opened handle, so a swap cannot redirect the read.
 fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>, PackageError> {
     let file = path.display().to_string();
     let unreadable = |error: std::io::Error| PackageError::Unreadable {
@@ -85,7 +83,6 @@ fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>, PackageError> {
     Ok(bytes)
 }
 
-// A repository install keeps the author key, which every update must be signed by too.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Source {
@@ -135,8 +132,6 @@ impl Document for Approval {
     const NAME: &'static str = "approval.json";
 }
 
-// `amending` serialises every record rewrite and every swap and removal of a plugin's
-// directory, so an amend never lands in a directory being replaced.
 #[derive(Clone)]
 pub(crate) struct Store {
     root: PathBuf,
@@ -144,8 +139,6 @@ pub(crate) struct Store {
     amending: Arc<Mutex<()>>,
 }
 
-// Kept until the plan finishes so a crash leaves it to be undone at the next start. A
-// plugin stored under `digest` means the plan finished.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Pending {
@@ -277,7 +270,6 @@ impl Store {
         schema::load::<Approval>(&self.dir(id).join(Approval::NAME))
     }
 
-    // Unlike `record`, never sets a file aside: a read-only caller must not move what it cannot parse.
     pub fn read_record(&self, id: &str) -> Result<Approval, PluginError> {
         let read = |error: &dyn std::fmt::Display| PluginError::io(IoOp::Read, error);
         let text = std::fs::read_to_string(self.dir(id).join(Approval::NAME))
@@ -286,14 +278,12 @@ impl Store {
         schema::decode(value).map_err(|error| read(&error))
     }
 
-    // The caller serialises installs.
     pub fn save(&self, package: &Package, record: &Approval) -> Result<(), PluginError> {
         let staging = self.stage(package, record)?;
         common::fsys::rename(&staging, self.dir(&package.manifest.id))
             .map_err(|e| PluginError::io(IoOp::Move, e))
     }
 
-    // `record` is built once nothing else can amend, so it carries the latest amend.
     pub fn swap(
         &self,
         package: &Package,
@@ -312,8 +302,6 @@ impl Store {
         })
     }
 
-    // Renamed first to a name the start-up scan deletes rather than restores: a crash
-    // halfway through the delete must not bring back a partial old version.
     pub fn commit(&self, id: &str) {
         let previous = self.root.join(format!("{id}{PREVIOUS}"));
         if !previous.exists() {

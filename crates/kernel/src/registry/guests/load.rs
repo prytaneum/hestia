@@ -48,7 +48,6 @@ impl Plugins {
         }
     }
 
-    // `live` is the scope a running guest has now, when this replaces it.
     pub(in crate::registry) async fn load_guest(
         &self,
         id: &str,

@@ -1,4 +1,3 @@
-/** `plugin.*` — queries, and `usePluginNamer` and `usePlugins` over them. */
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { isShown } from '@/features/plugins/owners';
@@ -43,8 +42,6 @@ export const pluginQueries = {
       queryKey: keys.plugins.repositories(),
       queryFn: () => api.repositories(),
     }),
-  // Fetches only when the user checks: `plugin.updates` reaches every repository and
-  // publishes `changed{plugins}` itself, so nothing may refetch it on that event.
   updates: () =>
     queryOptions({
       queryKey: keys.plugins.updates(),
@@ -84,7 +81,6 @@ type ApplyUpdate = Pick<Approval, 'approvalDigest'> & {
   entries?: EntryScope;
 };
 
-// The check is not repeated: an applied update only leaves the list it was found in.
 function dropUpdate(id: string): void {
   queryClient.setQueryData<PluginUpdatesResult>(
     keys.plugins.updates(),
@@ -127,8 +123,6 @@ export const pluginMutations = {
       mutationFn: (entries) => api.setEntries(id, entries),
       onSuccess: awaitPluginsRefetch,
     }),
-  // The value is write-only: it lives in the cache only while the call is in flight, and the
-  // call site resets the mutation on settle.
   setSecret: (id: string) =>
     mutation<void, { key: string; value: string }>({
       mutationKey: [...keys.plugins.detail(id), 'secret'],
@@ -204,7 +198,6 @@ export const pluginMutations = {
     }),
 };
 
-// Until the list arrives everything is shown, so a slow daemon never flashes a page away.
 export function usePlugins() {
   const { data } = useQuery(pluginQueries.list());
   return useMemo(

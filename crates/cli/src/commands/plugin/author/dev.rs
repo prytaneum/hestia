@@ -47,7 +47,6 @@ fn relevant(dir: &Path, path: &Path) -> bool {
     !ignored_dir && !own_file
 }
 
-// A directory created after the start is not watched until `dev` restarts.
 fn watch(dir: &Path) -> Result<(notify::RecommendedWatcher, UnboundedReceiver<()>)> {
     let (sender, receiver) = unbounded_channel();
     let root = dir.to_owned();

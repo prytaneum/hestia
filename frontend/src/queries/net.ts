@@ -1,4 +1,3 @@
-/** `net.*` — reachability as a query seeded once and kept live by its topic. */
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
@@ -17,11 +16,6 @@ const netQueries = {
     }),
 };
 
-/**
- * Reachability, live. Read once on connect, then written straight into the
- * cache by every `net.state` push — the daemon already watches this, so a
- * poll here would only duplicate its probe on a worse schedule.
- */
 export function useNetwork(): NetworkStatus | undefined {
   const connected = useConnection() === 'connected';
   const query = useQuery({ ...netQueries.status(), enabled: connected });
@@ -38,7 +32,6 @@ export function useNetwork(): NetworkStatus | undefined {
   return query.data;
 }
 
-/** Whether the launcher cannot reach upstream right now. */
 export function useOffline(): boolean {
   return useNetwork()?.state === 'offline';
 }

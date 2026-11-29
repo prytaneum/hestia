@@ -25,7 +25,6 @@ function zone(on: Element, accept: string[], options: Partial<Dropzone> = {}) {
   return { registered, onDrop };
 }
 
-/** Put the pointer over an element, as far as the hit test can tell. */
 function pointAt(target: Element | null): void {
   document.elementFromPoint = vi.fn(() => target);
 }
@@ -102,7 +101,6 @@ describe('file-drop pipeline', () => {
 
   it('never reaches a zone the pointer is not over', () => {
     const page = zone(element(), ['zip']);
-    // A dialog is a sibling subtree portaled over the page.
     pointAt(element());
 
     dispatchDrop({ type: 'drop', paths: ['/a/pack.zip'], position });

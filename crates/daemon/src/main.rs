@@ -85,7 +85,6 @@ fn main() -> ExitCode {
 
     let code = match cli.command {
         Some(Command::Ping) => {
-            // ping is a one-shot foreground tool — stderr only.
             let _guard = common::init_logging(level, None);
             rt.block_on(run_ping())
         }
@@ -95,7 +94,6 @@ fn main() -> ExitCode {
         }
         #[cfg(windows)]
         Some(Command::StdinRelay { pipe, program }) => {
-            // The relay's stderr is the program's captured log, so only warnings may reach it.
             let _guard = common::init_logging(LogLevel::Warn, None);
             rt.block_on(async {
                 match engine::run_relay(&pipe, &program[0], &program[1..]).await {
@@ -137,9 +135,6 @@ async fn run_stop() -> i32 {
                 1
             }
         },
-        // No reachable daemon means there is nothing to stop — succeed so
-        // scripted callers (e.g. the Windows installer) can treat this as
-        // idempotent.
         Err(_) => {
             println!("hestiad is not running");
             0

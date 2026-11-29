@@ -1,24 +1,10 @@
-/**
- * The fixture job driver. A long-running daemon operation answers its start
- * call immediately and settles later on the `job` topic; the client's `runJob`
- * blocks until a terminal event arrives, so a job that never publishes one
- * hangs the caller forever. This walks a plan on a timer, publishes a progress
- * event per tick, and settles — cancellably, since `job.cancel` must be able to
- * reach it.
- *
- * `done` is a thunk rather than a value: what a done event reports (the entry
- * a create minted, the pack an install landed) is mutated when the job
- * finishes, not when it starts.
- */
 import type { JobInfo, JobSubject, Jobs, ProvisionPhase } from '@/api';
 
 import { publishJob } from './bus';
 import { now, str } from './support';
 
-/** How long one tick takes. Long enough to see, short enough to not wait. */
 const TICK_MS = 260;
 
-/** The daemon's job registry: what `job.list` reports until a job settles. */
 const running = new Map<string, { info: JobInfo; cancel: () => void }>();
 
 export const subjectOf = (
@@ -27,22 +13,13 @@ export const subjectOf = (
 ): JobSubject => ({ kind, id });
 
 interface Plan<K extends keyof Jobs> {
-  /** The client's job id; every event of the job carries it. */
   id: string;
-  /** The start channel — `server.create`, `instance.content.add`, `java.install`, … */
   channel: K;
-  /** The entry the job acts on, when it acts on one. */
   subject?: JobSubject;
-  /** One progress payload per tick. */
   ticks: Jobs[K]['progress'][];
-  /** The done event's payload, built as the job settles. */
   done: () => Jobs[K]['done'];
 }
 
-/**
- * Run a plan and answer the way a daemon job channel does — with its id. A job
- * whose id is already running is answered, not started twice.
- */
 export function runPlan<K extends keyof Jobs>(plan: Plan<K>): { id: string } {
   if (running.has(plan.id)) return { id: plan.id };
 
@@ -92,11 +69,9 @@ export function runPlan<K extends keyof Jobs>(plan: Plan<K>): { id: string } {
   return { id: plan.id };
 }
 
-/** `job.list`: every job that has not settled. */
 export const listJobs = (): JobInfo[] =>
   [...running.values()].map(({ info }) => info);
 
-/** One step of a provisioning job — a phase, what the UI names under it, and the bytes it fetches. */
 interface JobStep {
   phase: ProvisionPhase;
   detail?: string;
@@ -109,10 +84,6 @@ type ProvisionJob = {
     : never;
 }[keyof Jobs];
 
-/**
- * A provisioning job: the `ProvisionProgress` shape most jobs publish
- * (`current`/`total` are the step counts a phase with unknown extent reports).
- */
 export function startJob<K extends ProvisionJob>(plan: {
   id: string;
   channel: K;
@@ -144,7 +115,6 @@ export function startJob<K extends ProvisionJob>(plan: {
   });
 }
 
-/** `job.cancel`: false means it was already over — a race, not an error. */
 export function cancelJob(id: string): boolean {
   const job = running.get(id);
   if (!job) return false;
@@ -152,7 +122,6 @@ export function cancelJob(id: string): boolean {
   return true;
 }
 
-/** The id a job channel was given, or a minted one when the caller omitted it. */
 export function jobIdOf(
   payload: Record<string, unknown>,
   family: string,

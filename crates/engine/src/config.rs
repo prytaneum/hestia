@@ -261,8 +261,6 @@ fn save_settings(path: &Path, settings: &Settings) -> Result<(), ConfigError> {
     schema::save(path, settings).map_err(ConfigError::Save)
 }
 
-// The config keys are kebab-case (`defaults.jvm-args`); the settings serialize
-// camelCase, so each segment is translated to its field name before lookup.
 fn find_node_mut<'a>(root: &'a mut Value, key: &str) -> Option<&'a mut Value> {
     let mut node = root;
     for segment in key.split('.') {

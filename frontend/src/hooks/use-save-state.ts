@@ -5,12 +5,6 @@ export type SaveState = 'idle' | 'saving' | 'saved';
 
 const SAVED_MS = 2000;
 
-/**
- * Walks a write through idle, saving, saved and back. A write that settles
- * inside the spinner delay goes straight to saved, and a spinner that did show
- * stays long enough to be read. A failure returns to idle: the MutationCache
- * has already reported it, so this hook stays silent.
- */
 export function useSaveState() {
   const [state, setState] = useState<SaveState>('idle');
   const inflight = useRef(false);

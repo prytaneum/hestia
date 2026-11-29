@@ -1,12 +1,7 @@
-/**
- * Texture helpers: the shared image-loading cache, the flat cape-front blit
- * for the cape picker, and file reading for uploads.
- */
 import { convertFileSrc } from '@tauri-apps/api/core';
 
 import { remoteImage } from '@/lib/remote-image';
 
-/** The one format a skin texture comes in, by extension. */
 export const TEXTURE_EXTENSIONS = ['png'];
 
 const textures = new Map<string, Promise<HTMLImageElement>>();
@@ -52,7 +47,6 @@ export function drawCapeFront(
   ctx.drawImage(img, 1, 1, CAPE_W, CAPE_H, 0, 0, CAPE_W, CAPE_H);
 }
 
-/** Reads a skin file into a data URL for previewing before it is saved. */
 export function readTextureFile(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -63,7 +57,7 @@ export function readTextureFile(file: Blob): Promise<string> {
 }
 
 /**
- * Reads a dropped skin into a data URL. A drop yields a path rather than a
+ * A drop yields a path rather than a
  * `File`, and the shell puts a dropped path on the asset protocol's scope, so
  * the webview can fetch it.
  */

@@ -5,7 +5,6 @@ const KIB: u64 = 1 << 10;
 const MIB: u64 = 1 << 20;
 const GIB: u64 = 1 << 30;
 
-// The kernel cannot read the host's memory, so heap sizes are capped by a fixed limit.
 #[derive(Debug, Clone, Copy)]
 enum Rule {
     Flag,

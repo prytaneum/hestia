@@ -4,19 +4,10 @@ import { type HTMLAttributes, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface LogRow {
-  /** The line's text; rendered pre-wrapped in a monospace row. */
   text: string;
-  /** Extra classes for this row (console echo/error colouring). */
   className?: string;
 }
 
-/**
- * A tail-following log surface that windows the DOM: only the rows in view
- * mount, so a thousand-line buffer costs O(viewport) instead of O(buffer) and a
- * startup dump never stalls the main thread. Streaming stays live — new rows
- * append at the tail and the view follows them, but only while the user is
- * already at the bottom, so scrolling up to read is never interrupted.
- */
 export function LogView({
   rows,
   className,
@@ -43,9 +34,6 @@ export function LogView({
     atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
   };
 
-  // Follow the tail on new rows, but only when pinned to the bottom. rAF defers
-  // the scroll past the virtualizer's layout for this frame so it never forces
-  // a synchronous reflow per batch.
   useEffect(() => {
     if (!atBottom.current || rows.length === 0) return;
     const raf = requestAnimationFrame(() => {

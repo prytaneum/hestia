@@ -1,7 +1,3 @@
-/**
- * `sync.*` — the catalogue of shared settings, each unit off until it is
- * enabled from a named instance.
- */
 import type {
   InstanceSyncStatus,
   SyncConfig,
@@ -30,7 +26,6 @@ let options: SyncOption[] = [
   { key: 'renderDistance', value: '12', synced: true },
 ];
 
-/** Units an instance keeps to itself, by id. */
 const excluded = new Map<string, Set<SyncUnit>>();
 const instanceKeys = new Map<string, string[]>();
 

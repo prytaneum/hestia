@@ -1,29 +1,15 @@
-/**
- * Live log following, shared by the server/instance/process log hooks: a
- * fetched tail (the query) plus `process.output` events accumulated on top.
- * The buffer resets whenever a fresh tail lands, so a refetch never
- * duplicates lines it already contains.
- *
- * The subject is the entry, not one process: the matcher accepts the entry's
- * whole process family, so a stop leaves the stream in place and the next
- * start resumes it without a remount.
- */
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import type { HestiaError, ProcessLogLine } from '../api';
 import { useDaemonEvent } from './events';
 
 export interface LogsOptions {
-  /** How many lines of history to fetch. */
   tail?: number;
-  /** Accumulate `process.output` events on top of the fetched tail. */
   follow?: boolean;
-  /** Cap on accumulated live lines; default 1000. */
   limit?: number;
 }
 
 export type LogsResult = UseQueryResult<ProcessLogLine[], HestiaError> & {
-  /** The fetched tail plus everything streamed since. */
   lines: ProcessLogLine[];
 };
 
@@ -37,9 +23,6 @@ export function useFollowedLogs(
   matchesRef.current = matches;
   const following = matches !== null;
 
-  // Following, keep the buffer across refetches — a background tail refetch
-  // wiping it would drop lines newer than its window (a visible gap); the seam
-  // is de-duplicated below. Not following, reset so a refetch never duplicates.
   const [seenFetchAt, setSeenFetchAt] = useState(query.dataUpdatedAt);
   if (seenFetchAt !== query.dataUpdatedAt) {
     setSeenFetchAt(query.dataUpdatedAt);
@@ -71,7 +54,6 @@ export function useFollowedLogs(
   return { ...query, lines };
 }
 
-/** Drop the longest prefix of `live` that already ends `base` (same content). */
 function dropLeadingOverlap(
   base: ProcessLogLine[],
   live: ProcessLogLine[],

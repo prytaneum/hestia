@@ -1,7 +1,3 @@
-/**
- * Handing a path or a URL to the OS. A browser can do the URL half for real; a
- * filesystem path it can only report.
- */
 import { type Handlers, str } from '../support';
 
 export const commands: Handlers = {

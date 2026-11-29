@@ -1,9 +1,3 @@
-/**
- * Daemon connection state as a React subscription. Optimistically `connected`
- * until the shell reports a transition (the bridge emits `disconnected` when it
- * cannot reach the daemon); the daemon is commonly up via autostart, so
- * pessimism would just flash a disconnected banner at startup.
- */
 import { useSyncExternalStore } from 'react';
 
 import { logger } from '@/lib/log';

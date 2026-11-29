@@ -27,14 +27,6 @@ import { ReviewStep } from './steps/review';
 import { TargetStep } from './steps/target';
 import { WorldsStep } from './steps/worlds';
 
-/**
- * The content install modal over the daemon's `<kind>.content.add`. It opens either way
- * round: from Browse a `project` is fixed and the user picks a target; from an
- * entry's page the `entry` is
- * fixed and the user picks a project. The newest compatible version resolves
- * automatically (changeable in the review), a datapack on an instance chooses
- * its worlds, and the install runs as a job with live progress.
- */
 export function ContentInstallDialog({
   project,
   pinnedVersion,
@@ -46,7 +38,6 @@ export function ContentInstallDialog({
   project?: ContentProject;
   pinnedVersion?: string;
   entry?: Target;
-  /** Local files to open on, already staged — a drop onto the entry's page. */
   files?: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -82,8 +73,6 @@ export function ContentInstallDialog({
     error,
   } = state;
 
-  // Declared after the wizard, whose own effect resets the state on open; the
-  // inspection answers later still, so the staged files survive that reset.
   useEffect(() => {
     if (!open || !initialFiles?.length) return;
     let cancelled = false;
@@ -112,12 +101,10 @@ export function ContentInstallDialog({
   const selectedKinds = [
     ...new Set([...picked.map((p) => p.kind), ...fileKinds]),
   ];
-  // A staged file blocks install until it is installable and has a kind.
   const filesReady = files.every((f) => f.valid && f.kind !== undefined);
   const needsWorlds =
     selectedKinds.includes('data_pack') && target?.type === 'instance';
 
-  // The toggle clears any pin, so a new one is set after it.
   const toggleProject = (p: ContentProject, versionId?: string) => {
     dispatch({ type: 'toggleProject', project: p });
     if (versionId) {
@@ -174,7 +161,6 @@ export function ContentInstallDialog({
       // per kind; failures aggregate across batches.
       const failures: string[] = [];
       for (const k of selectedKinds) {
-        // Each project names its own source, so one batch may mix platforms.
         const items = [
           ...picked
             .filter((p) => p.kind === k)

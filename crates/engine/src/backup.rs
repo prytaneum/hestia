@@ -119,8 +119,6 @@ pub fn create(
     }
     let dir = backups_dir(entry_dir);
     std::fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
-    // A crash during an earlier archive leaves its `.part` behind; drop it here
-    // too, so the store is clean whether or not the daemon restarted since.
     let freed = reclaim(entry_dir);
     if !freed.is_empty() {
         tracing::info!(
@@ -438,8 +436,6 @@ fn extract_archive(archive: &Path, dest: &Path, on_progress: OnProgress<'_>) -> 
     let mut checked = false;
     for entry in tar.entries().context("reading the archive")? {
         let mut entry = entry.context("reading an archive entry")?;
-        // The manifest is written first, so an archive this build cannot read is
-        // refused before anything of it reaches the staging tree.
         if entry.path().is_ok_and(|p| p.as_os_str() == MANIFEST) {
             let mut text = String::new();
             entry
@@ -577,7 +573,6 @@ mod tests {
         let content = |p: &str| std::fs::read_to_string(data.join(p)).unwrap();
         assert_eq!(content("world/level.dat"), "one");
         assert_eq!(content("server.properties"), "motd=hi");
-        // Excluded paths carry over from the current tree, not the archive.
         assert_eq!(content("server.jar"), "newer-jar");
         assert_eq!(content("logs/latest.log"), "log");
 
@@ -606,7 +601,6 @@ mod tests {
         )
         .unwrap();
 
-        // Rewrite the archive with a manifest this build cannot read.
         let path = backups_dir(entry).join(format!("{}{EXTENSION}", backup.id));
         let mut manifest = schema::encode(&Manifest::default()).unwrap();
         manifest[schema::FIELD] = serde_json::Value::from(Manifest::VERSION + 1);
@@ -721,8 +715,6 @@ mod tests {
         let data = entry.join("data");
         write(&data.join("world/level.dat"), "x");
 
-        // What a daemon killed mid-archive leaves: a `.part` that was never
-        // renamed, so it is in no listing but still occupies the store.
         let orphan = backups_dir(entry).join("20260725-093946-manual.tar.gz.part");
         write(&orphan, "half an archive");
         assert!(list(entry).is_empty(), "a .part is not a backup");
@@ -732,8 +724,6 @@ mod tests {
         assert!(freed.bytes > 0);
         assert!(!orphan.exists(), "an abandoned .part is reclaimed");
 
-        // And a fresh archive cleans up before writing, so the store is tidy
-        // whether or not the daemon restarted in between.
         write(&orphan, "half an archive");
         create(
             entry,

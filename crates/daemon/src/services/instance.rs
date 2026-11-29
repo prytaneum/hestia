@@ -153,16 +153,11 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
     on.handle::<InstanceLaunch, _, _>(|p, ctx| async move {
         let record = instance_for(&ctx, &p.instance, Intent::Idle)?;
-        // The account's tokens can no longer be refreshed: block up front so a
-        // dead sign-in prompts re-login instead of failing mid-launch. An
-        // offline launch never presents a token, so the gate does not apply.
         if !p.offline && ctx.runtime.engine().accounts().needs_reauth(&p.account) {
             return Err(ErrorInfo::SessionExpired {
                 reference: p.account.clone(),
             });
         }
-        // Concurrent sessions are gated twice: `instance.multi-session` has to
-        // allow them at all, and the launch opts in with `new_session`.
         let sessions: Vec<_> = ctx
             .runtime
             .instance_sessions(&record.id)
@@ -220,8 +215,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
             id: p.id,
             chain: ctx.caller.chain(),
         });
-        // Auto-update checks inside the launch itself; otherwise look now, off
-        // the launch's path, so a found update is reported while it plays.
         if !settings.content.auto_update {
             ctx.runtime.spawn_update_check();
         }

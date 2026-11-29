@@ -3,12 +3,6 @@ import { useSyncExternalStore } from 'react';
 
 import { activeDropzone, subscribeDropzone } from '@/lib/file-drop';
 
-/**
- * The one window-wide "drop here" affordance. It names the dropzone the drag
- * would land on; a zone with no label highlights itself, so nothing is drawn
- * over it. It ignores the pointer, so it never hides the zone it describes
- * from the hit test.
- */
 export function FileDropOverlay() {
   const zone = useSyncExternalStore(subscribeDropzone, activeDropzone);
   if (!zone?.label) return null;

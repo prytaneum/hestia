@@ -1,10 +1,5 @@
 import type { GameVersion } from './types/minecraft';
 
-/**
- * Whether moving `from` → `to` is a downgrade, judged by position in the
- * flavor's newest-first catalogue (mirrors `proto::minecraft::downgrade_between`).
- * `null` when either version is not listed.
- */
 export function downgradeBetween(
   versions: GameVersion[],
   from: string,

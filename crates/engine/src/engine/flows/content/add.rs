@@ -150,8 +150,6 @@ impl Engine {
                 false => &item.source,
             })
         };
-        // An untracked import is looked up too: a match is not recorded, but it
-        // lends its icon to an archive that carries none.
         let local: Vec<Option<LocalFile>> = files
             .iter()
             .map(|item| LocalFile::read(Path::new(&item.path)).ok())
@@ -393,8 +391,6 @@ impl Engine {
             .filter(|p| !p.is_empty())
             .collect();
 
-        // An explicitly named root installs even when already present (a
-        // reinstall/re-pin); only duplicates within the batch collapse.
         let mut queued = HashSet::new();
         let mut queue = Vec::new();
         for root in roots {
@@ -685,7 +681,6 @@ pub(super) fn import_file(
         std::fs::create_dir_all(parent)
             .with_context(|| format!("cannot create {}", parent.display()))?;
     }
-    // Copying a file onto itself truncates it to nothing.
     if !same_file(source, &managed) {
         std::fs::copy(source, &managed)
             .with_context(|| format!("cannot import {}", source.display()))?;

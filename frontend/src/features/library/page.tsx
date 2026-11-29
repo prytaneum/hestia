@@ -72,8 +72,6 @@ export function LibraryPage({
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [dropped, setDropped] = useState('');
-  // A dropped archive opens the import dialog on it; signing in is what an
-  // instance needs, so a drop before that would create something unusable.
   const openImport = useCallback(
     (path: string) => {
       if (!signedIn) return;
@@ -90,8 +88,6 @@ export function LibraryPage({
     label: m['instance.import.drop'](),
     onDrop: ([archive]) => openImport(archive),
   });
-  // A `.hestia` file opened from the file manager lands here too — the shell
-  // hands it over, and this is the page that can answer it.
   useOpenedArchive(openImport);
   const openNew = (kind: 'server' | 'instance') => {
     setNewKind(kind);
@@ -263,7 +259,6 @@ export function LibraryPage({
   );
 }
 
-/** Instances need a signed-in account, so their section blocks until sign-in. */
 function InstancesSignInPrompt() {
   return (
     <SignInGate

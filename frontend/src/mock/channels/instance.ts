@@ -1,9 +1,3 @@
-/**
- * `instance.*`. An instance is a lightweight record at create; its files
- * materialise during the `launch` job, which here means a supervised session
- * appearing and starting to broadcast. Content and settings come from ./entry,
- * which a server shares.
- */
 import type {
   InstanceDetails,
   InstanceInfo,
@@ -27,7 +21,6 @@ const BANNER = [
   '[Render thread/INFO]: OpenAL initialized on device Mock Output',
 ];
 
-/** An instance record composed with its live sessions. */
 const withSessions = (instance: InstanceInfo): InstanceInfo => ({
   ...instance,
   sessions: processes.sessionsOf(instance.id),
@@ -38,7 +31,6 @@ const instanceId = (payload: Record<string, unknown>): string =>
 
 const RECENT_LIMIT = 5;
 
-/** Every played world, plus each instance's first listed server, newest first. */
 function recentPlays(): RecentPlay[] {
   return entries
     .listInstances()

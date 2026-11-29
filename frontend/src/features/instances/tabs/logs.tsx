@@ -15,14 +15,8 @@ import { sessionStart } from '@/lib/sessions';
 import { m } from '@/paraglide/messages.js';
 import { useInstanceLogs } from '@/queries/instance';
 
-/** The sentinel for "no session filter" — a Select item needs a value. */
 const ALL = 'all';
 
-/**
- * The instance's captured output, followed continuously: the subject is the
- * instance, so a session ending leaves the log in place and the next launch
- * streams into it. The picker narrows the stream to one session.
- */
 export function InstanceLogsTab({
   id,
   name,
@@ -32,14 +26,10 @@ export function InstanceLogsTab({
 }: {
   id: string;
   name: string;
-  /** The live sessions, oldest first; the picker appears from two up. */
   sessions: ProcessInfo[];
-  /** The session shown; null follows every session of the instance. */
   session: string | null;
   onSessionChange: (session: string | null) => void;
 }) {
-  // A filter on a session that has since exited is dropped, not left showing
-  // an empty view for a name nothing matches any more.
   const selected =
     session && sessions.some((entry) => entry.id === session) ? session : null;
   const logs = useInstanceLogs(id, {

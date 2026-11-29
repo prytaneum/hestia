@@ -25,7 +25,6 @@ impl Plugins {
         };
         let store = self.store.clone();
         let ids = tokio::task::spawn_blocking(move || {
-            // Rolls back an update that never finished, which `recover` reads.
             store.ids();
             store.recover();
             let needs = |id: &str| -> Vec<String> {
@@ -75,7 +74,6 @@ impl Plugins {
         }
     }
 
-    // The caller holds `changes`. A failed link or start rolls back to the previous version.
     pub(in crate::registry) async fn replace(
         &self,
         package: Package,
@@ -238,7 +236,6 @@ impl Plugins {
         self.remove_installed(id).await
     }
 
-    // The caller holds `changes`. Refused while an installed plugin declares it as a dependency.
     pub(in crate::registry) async fn remove_installed(&self, id: &str) -> Result<(), PluginError> {
         {
             let slots = self.slots();
@@ -293,8 +290,6 @@ impl Plugins {
         Ok(())
     }
 
-    // Runs `init` with `changes` held. A plugin that reaches the trap limit is disabled and
-    // stays so after a restart.
     pub(in crate::registry) async fn start_guest(&self, guest: &Guest) -> Result<(), PluginError> {
         if guest.source == Source::Dev && !self.developer() {
             return Err(PluginError::DeveloperMode);

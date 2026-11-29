@@ -51,7 +51,6 @@ impl FileTree {
                 tracing::debug!(path = %entry.path().display(), "skipping a non-UTF-8 name");
                 continue;
             };
-            // A dangling link has no metadata to show; it is simply not listed.
             let Ok(metadata) = std::fs::metadata(entry.path()) else {
                 continue;
             };
@@ -198,7 +197,6 @@ impl FileTree {
                 writer.add_file(name, source)?;
                 continue;
             }
-            // The archive may be written into a directory it is archiving.
             let members = archive::plan(source, &format!("{name}/"), &|_| true);
             for member in members {
                 if member.source != part && member.source != target {
@@ -318,9 +316,6 @@ impl FileTree {
             bail!(rejected(path, FileFault::OutsideEntry));
         }
         let target = self.root.join(relative);
-        // A link inside the tree may point anywhere, so the lexical check is
-        // not enough: whatever part of the path already exists has to resolve
-        // back under the root.
         let root = self.root.canonicalize().map_err(io(IoOp::Open, path))?;
         let real = target
             .ancestors()

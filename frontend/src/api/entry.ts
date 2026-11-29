@@ -1,4 +1,3 @@
-/** The `entry.*` channels: what a server and an instance share, aimed by kind or target. */
 import { call } from './core/ipc';
 import type { EntryRenamed } from './types/entry';
 import type { EntryKind, EntryTarget } from './types/error';
@@ -23,7 +22,6 @@ export function versions(
   return call('entry.versions', { kind, edition, flavor });
 }
 
-/** Loader builds for a flavor/version, newest first; empty for vanilla. */
 export function loaders(
   kind: EntryKind,
   edition: Edition,
@@ -51,7 +49,6 @@ export function setIcon(
   return call(`${target.kind}.icon.set`, { target, source });
 }
 
-/** An instance's one session when named, all of its sessions otherwise. */
 export async function stop(
   target: EntryTarget,
   session?: string,
@@ -59,7 +56,6 @@ export async function stop(
   await call(`${target.kind}.stop`, { target, session });
 }
 
-/** An instance's newest running session unless one is named. */
 export function logs(
   target: EntryTarget,
   options: { session?: string; tail?: number } = {},
@@ -71,7 +67,6 @@ export function logs(
   });
 }
 
-/** `memory` and `jvm-args`, plus any `server.properties` key on a server. */
 export const config = {
   async set(target: EntryTarget, key: string, value: string): Promise<void> {
     await call(`${target.kind}.config.set`, { target, key, value });

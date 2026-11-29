@@ -32,8 +32,6 @@ export function ServerConsoleTab({
   running: boolean;
   name: string;
 }) {
-  // Followed whether or not it is running: the subject is the server, so a
-  // stop leaves its output on screen and a restart streams into the same view.
   const logs = useServerLogs(id, { follow: true, tail: 500 });
   const command = useMutation(serverMutations.command(id));
   const entries = useConsoleHistory(id);

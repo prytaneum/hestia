@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Sourced as the first line of every scripts/<verb>.sh: strict mode, the repo
-# root as the working directory, and the one voice status output speaks in.
-#
-# The cd anchors on *this* file rather than the caller's, so a verb behaves the
-# same whether it was run as scripts/build.sh, ./build.sh or an absolute path —
-# every path in a script here is repo-relative and stays that way.
-
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -19,9 +12,6 @@ die() {
   exit 1
 }
 
-# Refuse early, naming what to install, rather than dying mid-pipeline on a
-# `jq: command not found`.
-#
 # The tool is *run*, not merely located: Windows ships an App Execution Alias
 # for `python` that sits on PATH, satisfies `command -v`, and then prints an
 # advert for the Microsoft Store instead of running anything. Several version

@@ -1,13 +1,4 @@
 #!/usr/bin/env python
-"""Project every `impl Contract` / `impl Job` / `impl Topic` in crates/proto/src
-into frontend/src/api/types/channels.ts: the typed channel table the frontend's
-`call`, `runJob` and `onDaemonEvent` are checked against. Driven by
-scripts/gen-types.sh after ts-rs has written the flat generated/ files.
-
-Exits non-zero, naming the offender, when a block cannot be read or references a
-type ts-rs did not export — a contract must never silently drop out of the
-table."""
-
 import glob
 import os
 import re
@@ -18,8 +9,6 @@ OUT = "frontend/src/api/types"
 
 
 def proto_sources():
-    """(module, path) for every proto source file; a module that is a directory
-    (`plugin/mod.rs`) contributes all of its files under the directory's name."""
     found = [(os.path.basename(p)[:-3], p) for p in sorted(glob.glob(f"{SRC}/*.rs"))]
     for entry in sorted(glob.glob(f"{SRC}/*/mod.rs")):
         directory = os.path.dirname(entry)
@@ -77,11 +66,6 @@ def camel(snake):
 
 
 class Types:
-    """`partial` names the structs carrying a struct-level `#[serde(default)]`:
-    the daemon fills any field a request omits, so a request may omit them. ts-rs
-    cannot say so, which is why a request type is emitted as `Partial<…>` — and
-    why a field that is itself such a struct is made partial in turn."""
-
     def __init__(self):
         self.imports = set()
         self.partial = set()
@@ -134,8 +118,6 @@ class Types:
         return found
 
     def lenient(self, expr, where):
-        """The TS type of a nested field once its default structs are partial,
-        or None when nothing inside it is."""
         expr = expr.strip()
         generic = re.fullmatch(r"(Vec|Option)<(.+)>", expr, re.S)
         if generic:

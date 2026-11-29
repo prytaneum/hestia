@@ -1,16 +1,10 @@
 #!/bin/sh
-#
-# Enforce the Conventional-Commit subject format
-# `<type>(<scope>): <description>` (scope optional, `!` marks a breaking change).
-# Managed by husky-rs. Skip with `git commit --no-verify`.
 set -e
 
 msg_file=$1
 
-# First line that is neither a comment nor blank.
 subject=$(grep -vE '^[[:space:]]*#' "$msg_file" | grep -vE '^[[:space:]]*$' | head -n1)
 
-# Git-generated merge/revert/fixup subjects are exempt.
 case "$subject" in
     "Merge "* | "Revert "* | "fixup!"* | "squash!"*) exit 0 ;;
 esac

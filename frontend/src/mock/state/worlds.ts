@@ -1,8 +1,3 @@
-/**
- * What an instance's `data/` holds that the launcher reads back out: the save
- * worlds described from `level.dat`, and the multiplayer list (`servers.dat`).
- * Both are editable from the UI, so both are mutable here.
- */
 import type { ServerEntry, WorldInfo } from '@/api/types';
 
 import { ago } from '../support';
@@ -88,7 +83,6 @@ export function serversOf(id: string): ServerEntry[] {
 const at = (entries: ServerEntry[], ref: string): number =>
   entries.findIndex((entry) => entry.name === ref || entry.address === ref);
 
-/** Rewrite the entry `ref` names, or append when it names none. */
 export function editServer(
   id: string,
   ref: string,

@@ -336,7 +336,6 @@ impl Accounts {
         }
 
         if let Err(e) = rotate_tokens(&mut account).await {
-            // A rejected refresh token is fatal; a transient failure is not.
             if e.downcast_ref::<OAuthRejected>().is_some() {
                 self.flag_reauth(&account.uuid)?;
                 return Err(ReauthRequired::new(reference).into());
@@ -447,8 +446,6 @@ fn load(path: &Path) -> AccountsFile {
     schema::load(path).unwrap_or_default()
 }
 
-// The file holds tokens, so it is written owner-only — the mode lands on the
-// temp file before the rename, so it is never briefly readable by anyone else.
 fn save(path: &Path, file: &AccountsFile) -> Result<()> {
     Ok(schema::save_private(path, file)?)
 }

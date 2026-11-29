@@ -14,9 +14,6 @@ use tokio::sync::mpsc::UnboundedSender;
 struct Sub {
     conn_id: u64,
     out: UnboundedSender<String>,
-    // Filter to one id (matched against the event payload's "id"); None
-    // subscribes to every event. An entry key also covers the session keys
-    // beneath it, so following an entry outlives its processes.
     filter: Option<String>,
     draws_plugins: bool,
 }

@@ -93,8 +93,6 @@ impl Hestia {
         target: &Target<'_>,
         job: &Job<'_>,
     ) -> Result<u64> {
-        // The record is registered before this runs, so a member named like it
-        // would replace it; exports never carry one.
         reader.extract_under(prefix, target.entry_dir, job, &|relative| {
             if relative == InstanceRecord::NAME {
                 tracing::debug!(member = relative, "skipping a record the importer owns");

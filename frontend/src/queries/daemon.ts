@@ -1,4 +1,3 @@
-/** `daemon.*` — queries/mutations, and `useDaemon` over them. */
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
 import { uptime as formatUptime } from '@/lib/format';
@@ -17,14 +16,12 @@ const daemonQueries = {
 };
 
 const daemonMutations = {
-  /** Spawn a stopped daemon; the settle refetch fills in its live status. */
   start: () =>
     mutation<DaemonStatusResult, void>({
       mutationKey: [...keys.daemon.all, 'start'],
       mutationFn: () => api.start(),
       invalidates: () => [keys.daemon.all],
     }),
-  /** Stop then respawn; optimistically reset the ticking uptime to zero. */
   restart: () =>
     mutation<DaemonStatusResult, void>({
       mutationKey: [...keys.daemon.all, 'restart'],
@@ -41,12 +38,6 @@ const daemonMutations = {
     }),
 };
 
-/**
- * The uptime as a live, optimistic label: it ticks up every second from the
- * fetched `uptimeSeconds` anchored to when that read resolved, so it counts
- * on its own without refetching and resets the moment a restart writes a fresh
- * status into the cache.
- */
 function useLiveUptime(
   status: DaemonStatusResult | undefined,
   updatedAt: number,
@@ -62,11 +53,6 @@ function useLiveUptime(
   return formatUptime(seconds);
 }
 
-/**
- * The daemon-management panel's one hook: connection state, live status, and
- * the start/restart actions. Status is read only while connected, so polling
- * never auto-spawns a daemon the user deliberately stopped.
- */
 export function useDaemon() {
   const connected = useConnection() === 'connected';
   const status = useQuery({ ...daemonQueries.status(), enabled: connected });

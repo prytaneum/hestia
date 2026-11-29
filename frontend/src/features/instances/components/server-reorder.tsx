@@ -12,27 +12,17 @@ import { Button } from '@/components/ui/button';
 import { pngSource, Thumbnail } from '@/components/ui/thumbnail';
 import { m } from '@/paraglide/messages.js';
 
-/** A row travels one row-height, so Motion's 450ms layout default reads as lag. */
 const REORDER_TRANSITION: Transition = {
   layout: { duration: 0.15, ease: [0.2, 0, 0, 1] },
 };
 
 const keyOf = (server: ServerEntry) => `${server.name}:${server.address}`;
 
-/**
- * The list in reorder mode: the same rows stripped to what identifies them,
- * arranged by drag or by the arrows, and committed as one order.
- *
- * The arrows are not a fallback — a pointer drag is unusable from the keyboard
- * and unannounced to a screen reader, so every move goes through the same
- * `move()` and is read out of the live region below the list.
- */
 export function ServerReorderList({
   servers,
   onOrder,
 }: {
   servers: ServerEntry[];
-  /** The arrangement so far, by name (or address, for an unnamed entry). */
   onOrder: (order: string[]) => void;
 }) {
   const [rows, setRows] = useState(servers);

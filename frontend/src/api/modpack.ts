@@ -1,19 +1,3 @@
-/**
- * The `modpack.*` channels — installing a pack into a new or existing entry,
- * moving it to another published version, reading which pack an entry runs, and
- * taking it back out.
- *
- * Installing keeps a channel per side, because a server install carries an EULA
- * and a port; every verb on an existing entry names its side in an
- * `EntryTarget`, and an instance target is refused until an account is signed
- * in.
- *
- * Install and update are jobs: a pack is a hundred downloads and a game
- * directory rewrite. Their done event carries the entry the pack landed in,
- * which is the only way a caller learns the id of an entry a *creating* install
- * just made.
- */
-
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type { EntryTarget } from './types/error';
@@ -28,7 +12,6 @@ import type {
   ModpackUpdate,
 } from './types/modpack';
 
-/** Exactly one of `project`, `url`, or `path` names the pack. */
 export type PackRef = Partial<ModpackRef>;
 
 export function installInstance(
@@ -39,7 +22,6 @@ export function installInstance(
   return runJob('instance.modpack.install', { ...pack, target }, job);
 }
 
-/** `eula` is required when the target creates a server. */
 export function installServer(
   pack: PackRef,
   target: ModpackTarget,
@@ -49,11 +31,6 @@ export function installServer(
   return runJob('server.modpack.install', { ...pack, target, ...options }, job);
 }
 
-/**
- * Where an update takes the pack: another published `version` (the newest when
- * empty) or a pack file at `path`. Either carries the entry's game version with
- * it, so a pack built for an older one needs `allowDowngrade`.
- */
 export type PackMove = Partial<ModpackMove>;
 
 export function update(
@@ -64,7 +41,6 @@ export function update(
   return runJob(`${target.kind}.modpack.update`, { target, to }, job);
 }
 
-/** What updating from the pack file at `path` would do, before it starts. */
 export function previewUpdate(
   target: EntryTarget,
   path: string,
@@ -72,7 +48,6 @@ export function previewUpdate(
   return call(`${target.kind}.modpack.preview_update`, { target, path });
 }
 
-/** `null` when the entry was not built from a pack — an ordinary answer. */
 export async function status(
   target: EntryTarget,
 ): Promise<InstalledModpack | null> {
@@ -80,7 +55,6 @@ export async function status(
   return result.pack ?? null;
 }
 
-/** `null` when there is nothing to check: no pack, or one from a file. */
 export async function checkUpdate(
   target: EntryTarget,
   gameVersion = '',

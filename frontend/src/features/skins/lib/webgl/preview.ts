@@ -1,8 +1,3 @@
-/**
- * The interactive skin preview: a rigged GLTF player under a render loop, with
- * drag-to-rotate, the idle/random animation set, and the click interaction
- * (`interact` clip + impulse shake, damage flash when clicked repeatedly).
- */
 import * as THREE from 'three';
 
 import type { SkinVariant } from '@/api';
@@ -44,15 +39,8 @@ const FIT_ZOOM = 1;
 const FIT_PADDING = { top: 0.1, right: 0.1, bottom: 0.18, left: 0.1 };
 
 const DRAG_TO_RADIANS = 0.01;
-/** Three-quarter view: dead-on reads flat, and hides the arm silhouette. */
 const INITIAL_ROTATION = Math.PI + 0.38;
 
-/**
- * `loadedCape` before any cape has been applied, which `undefined` cannot say —
- * it already means "no cape". Without the distinction a fresh model with no
- * cape short-circuits the diff in `setCape` and keeps the GLTF's own cape
- * material: opaque white, and visible.
- */
 const CAPE_UNSET = Symbol('cape-unset');
 
 export interface SkinPreviewOptions {
@@ -178,7 +166,6 @@ export class SkinPreview {
     this.loadedCape = cape;
   }
 
-  /** A press starts a drag; a release without movement is a click. */
   pointerDown(event: PointerEvent, target: HTMLElement): void {
     target.setPointerCapture(event.pointerId);
     this.dragX = event.clientX;
@@ -248,7 +235,6 @@ export class SkinPreview {
     this.actions.clear();
 
     for (const clip of clips) {
-      // The clip's tail is a long settle nobody sees.
       if (clip.name === INTERACT_ANIMATION) clip.duration = INTERACT_DURATION;
       const action = this.mixer.clipAction(clip);
       action.setLoop(THREE.LoopOnce, 1);
@@ -350,7 +336,6 @@ export class SkinPreview {
     }
   }
 
-  /** Frame the model to the container, padded for the drag hint below it. */
   private refit(): void {
     const width = Math.max(this.container.clientWidth, 1);
     const height = Math.max(this.container.clientHeight, 1);

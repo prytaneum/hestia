@@ -231,8 +231,6 @@ fn main() -> ExitCode {
     let matches = command.clone().get_matches_from(&args);
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
 
-    // Diagnostics go to an appended logs/hestia.log so they never garble command
-    // output; the console only sees warnings and errors unless -v/-vv raise it.
     let (console_level, file_level) = if cli.quiet {
         (LogLevel::Error, LogLevel::Warn)
     } else {
@@ -246,9 +244,6 @@ fn main() -> ExitCode {
     let file = common::FileLog::for_binary("hestia", home, file_level);
     let _guard = common::init_logging(console_level, Some(file));
 
-    // The data directory is daemon-global, so --home is exported as
-    // $HESTIA_HOME and only takes effect when `daemon start` spawns the daemon;
-    // a daemon already running keeps its own directory.
     if let Some(home) = &cli.home {
         if !home.is_empty() {
             tracing::debug!(home, "exporting HESTIA_HOME for a spawned daemon");
@@ -257,7 +252,6 @@ fn main() -> ExitCode {
     }
 
     let Some(command) = cli.command else {
-        // No subcommand given: show usage.
         let _ = command.print_help();
         let _ = std::io::Write::write_all(&mut std::io::stdout(), b"\n");
         return ExitCode::SUCCESS;
@@ -270,7 +264,6 @@ fn main() -> ExitCode {
     let result = rt
         .block_on(dispatch(command))
         .and_then(|status| Ok(ui::json::finish().map(|()| status)?));
-    // A terminal read left over from a withdrawn question must not hold the exit.
     rt.shutdown_background();
 
     match result {

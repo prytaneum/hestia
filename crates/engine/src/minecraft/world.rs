@@ -93,8 +93,6 @@ pub fn icon(saves_dir: &Path, folder: &str) -> String {
 
 fn read_level(path: &Path) -> Option<LevelData> {
     let bytes = std::fs::read(path).ok()?;
-    // level.dat is gzipped, but a hand-unpacked save can be plain NBT; try the
-    // decompressed form first and fall back rather than refusing to read it.
     let decoded = gunzip(&bytes);
     let source = decoded.as_deref().unwrap_or(&bytes);
     match fastnbt::from_bytes::<Level>(source) {
@@ -240,8 +238,6 @@ mod tests {
     #[test]
     fn an_unreadable_world_still_lists_as_its_folder() {
         let saves = temp_saves("unreadable");
-        // A corrupt save, and one with no level.dat at all: neither may vanish
-        // from a listing, and neither may claim values it does not have.
         for (folder, bytes) in [("corrupt", Some(&b"garbage"[..])), ("bare", None)] {
             let dir = saves.path().join(folder);
             std::fs::create_dir_all(&dir).unwrap();
@@ -261,7 +257,6 @@ mod tests {
         let saves = temp_saves("plain");
         let world = saves.path().join("unpacked");
         std::fs::create_dir_all(&world).unwrap();
-        // A hand-unpacked save is not gzipped; read it rather than refuse it.
         std::fs::write(world.join(LEVEL_DAT), level_dat("Flat", 1, false)).unwrap();
 
         let info = describe(saves.path(), "unpacked");

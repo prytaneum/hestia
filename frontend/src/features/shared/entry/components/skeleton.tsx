@@ -1,6 +1,5 @@
 import { CardGridSkeleton } from '@/components/skeleton';
 
-/** Card bones in the entry collection's grid — servers, instances, library. */
 export function EntryGridSkeleton({
   count = 8,
   header = false,

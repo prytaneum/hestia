@@ -23,7 +23,6 @@ impl Family {
         }
     }
 
-    // A path in neither form is judged as this platform's, which refuses it.
     pub(super) fn of_entry(entry: &ProgramEntry) -> Family {
         match entry.os {
             Some(os) => Family::of(os),

@@ -13,10 +13,6 @@ import { SYNC_UNITS, stateLabel, stateTone, unitLabel } from '@/lib/sync';
 import { m } from '@/paraglide/messages.js';
 import { syncMutations, syncQueries } from '@/queries/sync';
 
-/**
- * What this instance takes from the shared settings, and which game settings it
- * keeps to itself. Nothing here moves files: the next launch applies it.
- */
 export function InstanceSyncField({ id }: { id: string }) {
   const status = useQuery(syncQueries.status());
   const setUnit = useMutation(syncMutations.setInstanceUnit(id));

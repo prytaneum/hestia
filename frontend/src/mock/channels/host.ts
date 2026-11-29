@@ -1,4 +1,3 @@
-/** `host.*` — a fixed 16 GB machine. */
 import type { HostInfoResult } from '@/api/types';
 
 import type { ChannelHandlers } from '../support';

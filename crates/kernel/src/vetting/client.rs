@@ -19,13 +19,9 @@ pub(super) fn loopback_host(url: &Url) -> Option<String> {
 pub(super) enum Route {
     Loopback,
     Granted,
-    // Never through a proxy.
     Open,
 }
 
-// A policy that lists its hosts may use the environment's proxy: the proxy resolves the target,
-// so the guard cannot, but the target is a name the policy granted. A policy open to any host
-// goes direct, so a user-supplied URL cannot reach what the proxy can see inside the network.
 pub(super) fn route(url: &Url, lists_hosts: bool) -> Route {
     if loopback_host(url).is_some() {
         Route::Loopback
@@ -52,7 +48,6 @@ fn base() -> ClientBuilder {
         .redirect(reqwest::redirect::Policy::none())
 }
 
-// Cookies are off because the `cookies` feature is not built.
 fn direct() -> &'static Client {
     static CLIENT: OnceLock<Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
@@ -64,8 +59,6 @@ fn direct() -> &'static Client {
     })
 }
 
-// The user's own proxy is trusted to be inside the network, so its name is the one the guard
-// resolves without vetting; a host `NO_PROXY` exempts is dialled direct and guarded.
 fn proxied() -> Option<&'static Client> {
     static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
     CLIENT
@@ -89,7 +82,6 @@ fn proxied() -> Option<&'static Client> {
         .as_ref()
 }
 
-// A bare `host:port` is http.
 pub(super) fn proxy_setting(var: impl Fn(&str) -> Option<String>) -> Option<Url> {
     let raw = PROXY_VARIABLES
         .iter()

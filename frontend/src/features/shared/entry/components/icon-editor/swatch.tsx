@@ -1,8 +1,3 @@
-/**
- * The one selectable tile the icon editor reuses for every choice: a square
- * swatch (a gradient or a symbol image). Selection follows the skin picker's
- * card language — a quiet outline, no badge.
- */
 import type { CSSProperties, ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';

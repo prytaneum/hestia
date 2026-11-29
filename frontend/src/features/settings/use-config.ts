@@ -1,4 +1,3 @@
-/** The daemon config the settings page reads (`config.list`) and writes. */
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { configMutations, configQueries } from '@/queries/config';
@@ -19,11 +18,6 @@ interface ConfigEntries {
   modpack?: ModpackConfig;
 }
 
-/**
- * The config read plus the two ways to write it. A toggle reports itself — the
- * control moves — so only a typed value is saved on purpose, and its button
- * follows the returned write.
- */
 export function useConfig() {
   const config = useQuery(configQueries.list());
   const setConfig = useMutation(configMutations.set());

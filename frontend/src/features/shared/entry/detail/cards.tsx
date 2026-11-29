@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** A big number + label tile for an overview row. */
 export function StatCard({
   value,
   label,
@@ -16,7 +15,6 @@ export function StatCard({
   );
 }
 
-/** A titled side panel (Details, Modpack). */
 export function SideCard({
   title,
   children,

@@ -12,10 +12,6 @@ import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 import { instanceMutations } from '@/queries/instance';
 
-/**
- * Add or edit one entry of the multiplayer list. `server` is `null` to add, an
- * entry to edit, and `undefined` when the dialog is closed.
- */
 export function ServerEntryDialog({
   instance,
   server,
@@ -31,7 +27,6 @@ export function ServerEntryDialog({
   const [acceptTextures, setAcceptTextures] = useState(false);
   const open = server !== undefined;
 
-  // Re-seed the fields from whichever entry the dialog was opened on.
   const [seeded, setSeeded] = useState<ServerEntry | null | undefined>(
     undefined,
   );

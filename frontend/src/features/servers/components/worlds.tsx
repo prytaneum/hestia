@@ -15,11 +15,6 @@ import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';
 import { serverMutations, serverQueries } from '@/queries/server';
 
-/**
- * The worlds a server holds, with the one it loads marked, and the import of
- * a `.mcworld`. The daemon refuses an import while the server runs, so the
- * action says so rather than failing.
- */
 export function ServerWorlds({
   id,
   running,
@@ -27,7 +22,6 @@ export function ServerWorlds({
 }: {
   id: string;
   running: boolean;
-  /** The `level-name` in effect; the daemon lists the active world first. */
   activeWorld?: string;
 }) {
   const worlds = useQuery(serverQueries.worlds(id));
@@ -47,9 +41,7 @@ export function ServerWorlds({
     try {
       await importWorld.mutateAsync({ path: picked, use });
       setPicked(null);
-    } catch {
-      // The job store reports the failure; the dialog stays open to retry.
-    }
+    } catch {}
   };
 
   const list = worlds.data ?? [];

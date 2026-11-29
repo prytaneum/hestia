@@ -72,8 +72,6 @@ impl LogView {
             self.lines.pop_front();
         }
         let entry = Entry { kind, text };
-        // Anchor the reading position: rows appended below the tail while
-        // scrolled up must not slide the view towards them.
         if self.scroll > 0 {
             self.scroll += wrapped_rows(&entry, self.view.width);
         }

@@ -260,7 +260,6 @@ pub mod ipc {
     }
 }
 
-// Fails to compile if a signature drifts from the generated bindings; `ipc::connect` differs only in its connection type.
 const _: () = {
     use crate::base::hestia::kernel as wit;
     let _ = [wit::log::write, log::write];

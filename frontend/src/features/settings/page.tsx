@@ -32,11 +32,6 @@ const TAB_LABELS: Record<SettingsTab, () => string> = {
   storage: m['settings.tabs.storage'],
 };
 
-/**
- * Settings, one tab per area. Search spans every tab — a query narrows each
- * tab to its matching fields and moves to the tab holding them, so a setting
- * is found without knowing which area owns it.
- */
 export function SettingsPage({
   tab,
   onTabChange,

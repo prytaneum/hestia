@@ -1,9 +1,3 @@
-/**
- * Content: the platform catalogue a browse answers from, and the installed
- * pool each entry carries. The catalogue is fixed; the pools are the mutable
- * half — an add, an enable, a re-pin and a removal all land here, so the
- * content tab reflects what was just done to it.
- */
 import type {
   ContentKind,
   ContentListResult,
@@ -251,7 +245,6 @@ export function versionsOf(ref: string): ContentVersion[] {
   }));
 }
 
-/** The project (and pinned version) a source page URL names. */
 export function resolveUrl(url: string): ResolvedUrl {
   const [, slug = '', version = ''] =
     /\/(?:mod|modpack|resourcepack|shader|datapack|plugin)\/([^/?#]+)(?:\/version\/([^/?#]+))?/.exec(
@@ -331,7 +324,6 @@ export function listPool(id: string, kind: ContentKind): ContentListResult {
   };
 }
 
-/** Install one item per requested reference, ignoring ones already in the pool. */
 export function install(
   id: string,
   kind: ContentKind,
@@ -352,7 +344,6 @@ export function install(
   return added;
 }
 
-/** Install a local file — no project, so it can never be updated. */
 export function installFile(
   id: string,
   kind: ContentKind,
@@ -410,7 +401,6 @@ export function setEnabled(
   if (item) item.enabled = enabled;
 }
 
-/** Re-pin an item; an unknown version number is taken at face value. */
 export function setVersion(
   id: string,
   kind: ContentKind,
@@ -430,7 +420,6 @@ export function setVersion(
   return [item];
 }
 
-/** Point a local item at a newer file, keeping how the entry holds it. */
 export function updateFromFile(
   id: string,
   kind: ContentKind,
@@ -449,7 +438,6 @@ export function updateFromFile(
   return [item];
 }
 
-/** Move every platform-sourced item of the kind (or the named ones) to its newest pin. */
 export function update(
   id: string,
   kind: ContentKind,
@@ -469,7 +457,6 @@ export function update(
   return items;
 }
 
-/** The pool's update status — the second item of each kind is behind. */
 export function updates(id: string, kind: ContentKind): ContentUpdate[] {
   return pool(id)
     .filter((item) => item.kind === kind && item.source !== 'file')
@@ -490,7 +477,6 @@ export function updates(id: string, kind: ContentKind): ContentUpdate[] {
     });
 }
 
-/** Every entry's updates, for `<kind>.content.available_updates`. */
 export function available(
   entries: { kind: EntryKind; id: string; name: string }[],
 ): EntryUpdates[] {
@@ -517,7 +503,6 @@ export function setHeld(
   if (item) item.held = held;
 }
 
-/** Drop everything a pack installed, for `*.modpack.remove`. */
 export function removeByOrigin(id: string, origin: string): number {
   const items = pool(id);
   const kept = items.filter((item) => item.origin !== origin);
@@ -526,7 +511,6 @@ export function removeByOrigin(id: string, origin: string): number {
   return removed;
 }
 
-/** Hand a pack's content to the user, for a `*.modpack.remove` that keeps it. */
 export function releaseByOrigin(id: string, origin: string): number {
   const items = pool(id);
   const released = items.filter((item) => item.origin === origin).length;

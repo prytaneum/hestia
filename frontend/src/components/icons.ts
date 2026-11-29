@@ -13,12 +13,10 @@ import {
 import type { ContentKind } from '@/api';
 import { m } from '@/paraglide/messages.js';
 
-/** Icon for a library entry kind — instances and hosted servers. */
 export function entryIcon(kind: 'instance' | 'server'): Icon {
   return kind === 'server' ? HardDrivesIcon : CubeIcon;
 }
 
-/** Icon for a piece of content, so the type reads at a glance. */
 export function contentIcon(kind: ContentKind): Icon {
   switch (kind) {
     case 'mod':

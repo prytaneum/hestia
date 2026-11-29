@@ -60,9 +60,7 @@ export function ContentListResult({
   onToggleSelect,
 }: {
   items: InstalledContent[];
-  /** filename → the version it can move to. */
   updatable: Map<string, string>;
-  /** Sources no provider serves any more; their items load but cannot change version. */
   unavailable: Set<string>;
   selected: Set<string> | null;
   onToggleSelect: (key: string) => void;
@@ -96,8 +94,6 @@ export function ContentListResult({
             item={c}
             latest={updatable.get(c.filename)}
             sourceGone={unavailable.has(c.source)}
-            // Only an instance has many worlds to scope; a server has one, so
-            // its datapack row stays a plain row.
             worlds={
               entry.kind === 'instance' && c.kind === 'data_pack'
                 ? packWorlds(c, entryWorlds)
@@ -122,10 +118,6 @@ export function ContentListResult({
   );
 }
 
-/**
- * Where a row came from, when it was not installed by hand. The tag names a
- * modpack by project id, so the pack the entry runs supplies the readable name.
- */
 function OriginBadge({
   origin,
   packName,
@@ -161,13 +153,10 @@ function ContentRow({
   onToggle,
 }: {
   item: InstalledContent;
-  /** The version it can move to; absent when it is current. */
   latest?: string;
   sourceGone: boolean;
-  /** The worlds this row can scope to; empty for everything but a datapack. */
   worlds: string[];
   onChangeVersion: () => void;
-  /** Set while the batch-select mode is active; undefined otherwise. */
   checked?: boolean;
   onToggle: () => void;
 }) {
@@ -177,7 +166,6 @@ function ContentRow({
   const updatable = latest !== undefined;
   const selecting = checked !== undefined;
   const Icon = contentIcon(item.kind);
-  // A local-file import has no project page to open.
   const platform =
     item.source !== contentApi.LOCAL_SOURCE && !!item.projectId && !sourceGone;
   const loadedWorlds = worlds.filter((world) =>
@@ -244,8 +232,6 @@ function ContentRow({
       </label>
     );
   }
-  // A datapack's worlds nest under it in an accordion whose trigger sits inline
-  // among the row's actions, so a pack costs no more list height than a mod.
   return (
     <Accordion className={item.enabled ? undefined : 'opacity-60'}>
       <AccordionItem className="border-b-0">
@@ -382,11 +368,6 @@ function ContentRow({
   );
 }
 
-/**
- * A datapack loads from inside a world, so its state is per world: the wire
- * keeps one record for the pack and scopes enable/remove by world name. These
- * are that scope — the pack's own row stays a row like any other.
- */
 function WorldRows({
   item,
   worlds,

@@ -1,5 +1,3 @@
-/** The `java.*` channels. */
-
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type { JavaInstallDone, JavaRelease, JavaRuntime } from './types/java';

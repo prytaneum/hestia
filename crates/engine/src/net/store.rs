@@ -38,8 +38,6 @@ fn save_in(dir: &Path, url: &str, body: &str) {
     if std::fs::create_dir_all(dir).is_err() {
         return;
     }
-    // Written through a temp and renamed, so a reader never sees a half-file
-    // and a crash mid-write leaves the previous good copy in place.
     let path = entry_path(dir, url);
     let _ = common::atomic::write(&path, body.as_bytes());
 }

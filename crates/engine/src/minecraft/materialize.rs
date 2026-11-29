@@ -76,8 +76,6 @@ pub async fn ensure_artifact(
             destination,
             artifact.checksum.as_ref(),
             &|dp| {
-                // Per chunk: a large artifact stops promptly, and its `.part`
-                // is discarded by the failure path rather than promoted.
                 on_progress.check()?;
                 meter.reach(dp.downloaded);
                 on_progress.report(&ProvisionProgress {
@@ -264,8 +262,6 @@ fn unpack_native(jar: &Path, dest: &Path, exclude: &[String]) -> Result<()> {
         if let Some(parent) = out.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        // The natives root is shared by every session on this version, so a
-        // concurrent launch must never open one of these mid-write.
         let staging = common::atomic::staged(&out);
         let mut writer = std::fs::File::create(&staging)
             .with_context(|| format!("cannot write {}", staging.display()))?;
@@ -396,8 +392,6 @@ pub async fn ensure_assets(
                 hex: object.hash.clone(),
             };
             let meter = fetched.meter();
-            // The objects tree is itself content-addressed; going through
-            // the download cache would only store every asset twice.
             Downloader::new(None, policy.clone())
                 .fetch(
                     &format!("{ASSET_HOST}/{}/{}", &object.hash[..2], object.hash),

@@ -8,14 +8,6 @@ import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { useNetwork } from '@/queries/net';
 
-/**
- * What a page that needs the internet shows instead of its content.
- *
- * Unlike a lost daemon, a lost *connection* does not stop the app — instances
- * still launch and servers still run — so this replaces one surface rather than
- * covering the window. It distinguishes the two offline states because their
- * remedies differ: wait for a connection, or turn a setting off.
- */
 export function OfflineState({
   action,
   className,
@@ -48,10 +40,6 @@ export function OfflineState({
   );
 }
 
-/**
- * An inline note that the actions on this surface need a connection. For a
- * surface whose *content* is local and only its downloads are not.
- */
 export function OfflineNotice({ className }: { className?: string }) {
   return (
     <p
@@ -66,10 +54,6 @@ export function OfflineNotice({ className }: { className?: string }) {
   );
 }
 
-/**
- * An inline note that what is on screen came from the last time the launcher
- * was online — a cached catalogue rather than a live read.
- */
 export function StaleNotice({ className }: { className?: string }) {
   return (
     <p

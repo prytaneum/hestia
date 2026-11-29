@@ -42,12 +42,6 @@ import {
 import { ContentListResult } from './content-list';
 import { TabToolbar } from './toolbar';
 
-/**
- * The content tab body: the kind filter + the filtered installed list, wired
- * to the daemon. The two entry kinds now share one factory shape, so the
- * queries and mutation handlers are selected by kind without splitting the
- * component — hook order stays stable across a re-render either way.
- */
 export function ContentSection({
   entry,
   kinds,
@@ -58,14 +52,10 @@ export function ContentSection({
   const { id } = entry;
   const isServer = entry.kind === 'server';
 
-  // A datapack that names no world targets every world the instance has, so the
-  // per-world rows need the entry's current list. A server has exactly one.
   const worlds = useQuery({
     ...instanceQueries.worlds(id),
     enabled: !isServer && kinds.includes('data_pack'),
   });
-  // A pack tags its installs by project id, so its own record is what turns
-  // that tag into a name the row can show.
   const pack = useQuery(modpackQueries.status(entry.kind, id));
 
   const enable = useMutation(entryContentMutations.enable(entry.kind, id));
@@ -122,9 +112,6 @@ export function ContentSection({
     onUpdateMany: (rows) => void runBatches(rows, update.mutateAsync),
   };
 
-  // Read off the job store rather than these mutations: a content job started
-  // from another surface (a browse install) holds the same per-entry lock, and
-  // it outlives the component that fired it.
   const jobs = useEntryJobs(entry.kind, id);
 
   const context: ContentContext = {
@@ -169,7 +156,6 @@ function ContentSectionView({
   const unavailable = new Set(
     lists.flatMap((q) => q.data?.unavailableSources ?? []),
   );
-  // filename → the version it can move to.
   const updatable = new Map(
     updates.flatMap((q) =>
       (q.data ?? [])
@@ -182,13 +168,10 @@ function ContentSectionView({
   );
   const checking = refresh.isPending || updates.some((q) => q.isFetching);
 
-  // null = not selecting; a set of row keys while the select mode is active.
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [search, setSearch] = useState('');
   const filtered = filterContent(items, kind, search);
-  // A per-kind query carries its own untracked files, so the kind filter reads
-  // off the query's position rather than the file itself.
   const untracked = filterUntracked(
     lists.flatMap((list, i) =>
       kind && kinds[i] !== kind ? [] : (list.data?.untracked ?? []),
@@ -196,8 +179,6 @@ function ContentSectionView({
     search,
   );
 
-  // Narrowing hides rows a selection may still hold; clear it so a batch-remove
-  // can never delete a row the user can no longer see.
   const changeKind = (next?: ContentKind) => {
     setSelected(null);
     onKindChange(next);
@@ -207,9 +188,6 @@ function ContentSectionView({
     setSearch(next);
   };
 
-  // A disabled item is not in the game's load dirs, so it is not what an update
-  // is for, and a held one is kept where it is; the rows in view are the ones a
-  // bulk action may touch.
   const updatableRows = filtered.filter(
     (c) => c.enabled && !c.held && updatable.has(c.filename),
   );
@@ -363,14 +341,6 @@ function ContentSectionView({
   );
 }
 
-/**
- * The files sitting in the game's load dirs that no install record claims —
- * dropped in by hand, so the launcher leaves them alone. The count is the whole
- * message until asked for more — a folder with hundreds of them must never push
- * the list off the page — and they open in place as rows like the installed
- * pool, inside a region that scrolls on its own. Each row opens where it lives,
- * the only thing the launcher can do with a file it does not manage.
- */
 function UntrackedFiles({ files }: { files: UntrackedFile[] }) {
   const [expanded, setExpanded] = useState(false);
   if (files.length === 0) return null;

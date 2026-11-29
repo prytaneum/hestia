@@ -8,7 +8,6 @@ use proto::content::ContentKind;
 use super::bedrock;
 use crate::transfer::archive::Reader;
 
-// Loader-agnostic: a new flavor adds its manifest name here.
 const MOD_MANIFESTS: [&str; 5] = [
     "fabric.mod.json",
     "quilt.mod.json",
@@ -37,7 +36,6 @@ pub(crate) fn classify(path: &Path) -> Result<Option<ContentKind>> {
         return Ok(Some(ContentKind::Mod));
     }
     if has("pack.mcmeta") {
-        // A datapack carries `data/`, a resourcepack `assets/`; both have pack.mcmeta.
         return Ok(Some(if under("data/") && !under("assets/") {
             ContentKind::DataPack
         } else {

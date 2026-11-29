@@ -1,4 +1,3 @@
-/** `app.*` — query factories, consumed through `useQuery`. */
 import { queryOptions } from '@tanstack/react-query';
 import * as api from '../api/app';
 import { keys } from './keys';

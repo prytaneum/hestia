@@ -15,9 +15,6 @@ pub const JAVA_PROVIDE: &str = "java:provide";
 
 pub const VERSION: &str = "0.1.0";
 
-// Uninstalling a runtime deletes from the user's `java/` and can break an entry pinned to it,
-// and a provider chooses the code or the runtime Hestia executes, so those three are
-// unrestricted.
 pub(super) fn table() -> Table {
     Table::new(
         vec![

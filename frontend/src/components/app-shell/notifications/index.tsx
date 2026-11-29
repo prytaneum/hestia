@@ -14,11 +14,6 @@ import { useAnnouncement } from './announcer';
 import { NotificationPanel } from './panel';
 import { useJobViews } from './views';
 
-/**
- * The status bar's bell: running jobs and every notification of the session,
- * in one panel. A toast is only the moment a notice arrives; once dismissed or
- * expired it is still here. A job a dialog has claimed stays out of the count.
- */
 export function Notifications() {
   const jobs = useJobs();
   const { notices, open } = useNotificationCentre();

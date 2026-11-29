@@ -6,7 +6,6 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { m } from '@/paraglide/messages.js';
 
-/** A bordered list of free-form entries, each removable, with an add row. */
 export function RowList({
   label,
   description,
@@ -54,7 +53,6 @@ export function RowList({
   );
 }
 
-/** One entry of a bordered list, removable, optionally tagged. */
 export function ValueRow({
   value,
   badge,
@@ -83,7 +81,6 @@ export function ValueRow({
   );
 }
 
-/** The last row of a bordered list: type a value, add it. */
 export function AddRow({
   placeholder,
   label,

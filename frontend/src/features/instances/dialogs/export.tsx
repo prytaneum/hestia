@@ -31,16 +31,6 @@ const formatLabel = (info: ExportFormatInfo) => {
   return info.format === 'hestia' ? id : info.format.provider.name;
 };
 
-/**
- * Export one instance to an archive. The tree is what the daemon says the
- * archive *would* carry, so unchecking a node is a decision made against the
- * real thing rather than a guess — and the exclusions it produces are the
- * topmost unchecked paths, since everything under one is implied.
- *
- * The job runs in the background: an instance with a few gigabytes of worlds
- * takes a while, and holding a modal open for it would be the only thing in the
- * app that traps you on a page.
- */
 export function ExportInstanceDialog({
   id,
   name,
@@ -90,8 +80,6 @@ export function ExportInstanceDialog({
   const toggle = (path: string, checked: boolean) => {
     setExcluded((current) => {
       const next = new Set(current);
-      // Re-including a node means nothing while an ancestor is out, so an
-      // ancestor's exclusion is lifted with it.
       for (const path_ of next) {
         if (path === path_ || path.startsWith(`${path_}/`)) next.delete(path_);
       }
@@ -209,7 +197,6 @@ export function ExportInstanceDialog({
   );
 }
 
-/** One node and, when it is an expanded directory, its children. */
 function Row({
   node,
   depth,
@@ -225,8 +212,6 @@ function Row({
   onToggle: (path: string, checked: boolean) => void;
   onExpand: (path: string) => void;
 }) {
-  // A node is out when it or any ancestor is: excluding `data/saves` takes
-  // every world with it, and the boxes have to say so.
   const out = [...excluded].some(
     (path) => node.path === path || node.path.startsWith(`${path}/`),
   );

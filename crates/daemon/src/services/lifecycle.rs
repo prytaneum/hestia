@@ -39,8 +39,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
         })
     });
 
-    // One channel for every manager: a job is identified by the id its own
-    // events carry, so cancelling needs nothing domain-specific.
     on.handle::<JobCancel, _, _>(|p, ctx| async move {
         Ok(JobCancelResult {
             cancelled: ctx.runtime.cancellations().cancel(&p.id),

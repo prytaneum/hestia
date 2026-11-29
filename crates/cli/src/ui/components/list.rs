@@ -104,8 +104,6 @@ impl SelectList {
             };
             let mut text = Text::from(label);
             if let Some(detail) = details.get(i).filter(|d| !d.is_empty()) {
-                // Indented past the highlight symbol so the two lines read as
-                // one row rather than two entries.
                 text.push_line(Line::styled(
                     format!("  {detail}"),
                     Style::default().fg(Color::DarkGray),

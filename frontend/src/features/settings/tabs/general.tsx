@@ -35,7 +35,6 @@ import {
   type CloseAction,
 } from '@/queries/sessions';
 
-/** Endonyms — a language always names itself, whatever locale is active. */
 const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
   'pt-BR': 'Português (Brasil)',

@@ -91,8 +91,6 @@ impl Engine {
             .download_batch(downloads, ProvisionPhase::Content, on_progress)
             .await;
 
-        // A fetched file already sits at its managed path, so it is recorded
-        // even when the job was cancelled around it.
         let mut pool = Pool::open(&ctx.entry_dir, &ctx.data_dir, ctx.worlds());
         let mut updated = Vec::new();
         for ((item, version), sha1) in fetched {

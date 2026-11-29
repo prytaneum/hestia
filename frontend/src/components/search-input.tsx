@@ -5,15 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-/**
- * A search field: a magnifier-prefixed text input. The one search control every
- * filterable list shares (browse, the install picker, version pickers), so the
- * icon placement and padding stay identical everywhere.
- *
- * The field tracks every keystroke while `onChange` fires only once the typing
- * settles, so a search that costs a request runs once per word rather than once
- * per character. `delay={0}` opts out.
- */
 export function SearchInput({
   value,
   onChange,

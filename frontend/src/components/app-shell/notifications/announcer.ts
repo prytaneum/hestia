@@ -34,11 +34,6 @@ function announcement(
   }
 }
 
-/**
- * The text for the polite status region: said when a job starts, changes
- * stage or settles, never on a percentage tick. What was already there when
- * the shell mounted is recorded silently.
- */
 export function useAnnouncement(
   jobs: Job[],
   viewOf: (job: Job) => JobView,

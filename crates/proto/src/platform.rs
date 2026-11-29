@@ -6,7 +6,6 @@ use crate::java::{JavaInstall, JavaList, JavaReleases, JavaUninstall};
 use crate::job::Job;
 use crate::process::ProcessList;
 
-// `process.list` is narrowed to the plugin's scope by its adapter.
 touches_nothing!(
     EntryFlavors,
     EntryVersions,

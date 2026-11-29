@@ -1,5 +1,3 @@
-# Install content into an instance, then list what it carries.
-
 Source common.tape
 Output ../demo/cli-content.gif
 

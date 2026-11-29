@@ -19,11 +19,6 @@ export function CapeGrid({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * One cape choice: a Mojang-owned cape, or — with no `texture` — the
- * "no cape" card. Clicking applies immediately; capes are account-level,
- * never bound to a skin.
- */
 export function CapeCard({
   label,
   texture,

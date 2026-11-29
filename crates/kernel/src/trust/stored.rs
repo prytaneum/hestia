@@ -24,7 +24,6 @@ impl Indexes {
         }
     }
 
-    // An id comes from a client: only a valid one may name a directory under the root.
     fn dir(&self, repository: &str) -> Option<PathBuf> {
         crate::id::is_valid(repository).then(|| self.root.join(repository))
     }

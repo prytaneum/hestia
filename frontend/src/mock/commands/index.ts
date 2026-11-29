@@ -1,8 +1,3 @@
-/**
- * The bespoke-command registry — everything the frontend invokes that is *not*
- * the generic `ipc_call` bridge: the shell's own commands, and the Tauri
- * plugins it bundles. The mock's answer to `crates/desktop/src/commands/`.
- */
 import type { Handlers } from '../support';
 import { commands as auth } from './auth';
 import { commands as diagnostics } from './diagnostics';

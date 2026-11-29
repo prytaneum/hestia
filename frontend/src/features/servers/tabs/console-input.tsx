@@ -17,7 +17,6 @@ import { serverQueries } from '@/queries/server';
 
 const LAST_WORD = /\S*$/;
 
-/** Typing anywhere on the tab lands in the command line, as in a terminal. */
 function useTypeToFocus(
   input: RefObject<HTMLInputElement | null>,
   onType: (character: string) => void,

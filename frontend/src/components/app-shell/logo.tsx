@@ -1,9 +1,3 @@
-/**
- * The Hestia mark: an isometric cube with an "H" cut into each visible face,
- * lit like an ember. Geometry is taken verbatim from `assets/logo-ember.svg`;
- * only the rounded packaging rect is dropped so it sits on the launcher's own
- * sharp surfaces.
- */
 export function Logo({ className }: { className?: string }) {
   return (
     <svg

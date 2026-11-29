@@ -1,12 +1,3 @@
-/**
- * Guards the message catalogue against the two ways it drifts: a locale falling
- * behind the base one, and keys outliving their call sites.
- *
- * Keys reached dynamically (`m[`error.kind.${kind}`]`) have no literal call
- * site, so every such table is declared in `DYNAMIC_PREFIXES` below. Adding a
- * dynamic lookup without listing it here fails the dead-key test — deliberately,
- * since an undeclared table is exactly what makes dead keys unprovable.
- */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

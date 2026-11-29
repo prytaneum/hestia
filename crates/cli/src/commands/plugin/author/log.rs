@@ -44,7 +44,6 @@ fn show(entry: Option<String>, id: &str) {
 }
 
 pub async fn follow(id: String) {
-    // A plugin's log is not sent over the socket; the debug log holds every level where latest.log does not.
     let path = common::paths::log_dir(None)
         .join("hestiad")
         .join("debug")

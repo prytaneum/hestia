@@ -31,24 +31,15 @@ export interface EntryCardModel {
   version: string;
   running: boolean;
   ready: boolean;
-  /** One-line footer: "Last played 2h ago" / ":25565 · 3 online". */
   subtitle: string;
-  /** A custom icon shown in place of the kind glyph. */
   iconUrl?: string;
-  /** An instance's live sessions, oldest first; a server has none. */
   sessions?: ProcessInfo[];
-  /** Wired quick actions; absent leaves the button inert. */
   onStart?: () => void;
-  /** `session` names one to stop; absent stops the entry outright. */
   onStop?: (session?: string) => void;
-  /** Launch alongside the running sessions; absent hides the option. */
   onNewSession?: () => void;
-  /** Stop one session and launch it again; absent hides the option. */
   onRestart?: (session: string) => void;
   busy?: boolean;
-  /** Content updates the daemon's checks found; absent or 0 shows nothing. */
   updates?: number;
-  /** Split out of `busy` so a launch in flight still leaves stopping live. */
   launching?: boolean;
   stopping?: boolean;
 }
@@ -100,7 +91,6 @@ function ActionButton({
   entry: EntryCardModel;
   job: Job | null;
   size?: 'sm' | 'xs';
-  /** Grid cards: a bare square icon, no label. */
   square?: boolean;
 }) {
   if (entry.running && entry.onNewSession) {
@@ -235,8 +225,6 @@ export function EntryTile({
           />
         </motion.div>
 
-        {/* Text block: position-only. Glyphs must never be scaled, and this
-            box's own size change isn't worth animating. */}
         <motion.div
           layout="position"
           transition={layoutMorph}

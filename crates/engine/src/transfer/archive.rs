@@ -51,8 +51,6 @@ fn walk(
     visited: &mut HashSet<PathBuf>,
     members: &mut Vec<Member>,
 ) {
-    // Following links means a directory can be reached twice; stop the second
-    // time rather than recursing forever.
     let identity = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
     if !visited.insert(identity) {
         tracing::debug!(path = %dir.display(), "skipping an already-visited directory");
@@ -158,8 +156,6 @@ impl Writer {
                 total,
                 &member.name,
             );
-            // A file that vanished mid-export (a log rotating, a world saving)
-            // is not a reason to lose the whole archive.
             if !member.source.is_file() {
                 tracing::debug!(path = %member.source.display(), "skipping a vanished file");
                 continue;
@@ -200,8 +196,6 @@ impl Drop for Writer {
         if self.zip.is_none() {
             return;
         }
-        // Never finished: a failure or a cancellation. The rename is the
-        // commit, so there is nothing to keep.
         if let Err(e) = std::fs::remove_file(&self.part) {
             if e.kind() != std::io::ErrorKind::NotFound {
                 tracing::warn!(path = %self.part.display(), error = %e, "cannot discard a partial archive");

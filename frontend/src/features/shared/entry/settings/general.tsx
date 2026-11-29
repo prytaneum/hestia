@@ -26,7 +26,6 @@ interface GeneralSettingsProps {
   update: UpdateHandle;
 }
 
-/** Identity: the entry's name and the game version it runs. */
 export function GeneralSettings({
   kind,
   entry,

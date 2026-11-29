@@ -61,7 +61,6 @@ fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
 }
 
 impl Lock {
-    // Programs come from the manifest to keep each one's `os`, so the file is the same on every machine.
     pub fn of(manifest: &Manifest, grant: &Grant, shape: &Shape) -> Lock {
         let permissions = grant
             .permissions

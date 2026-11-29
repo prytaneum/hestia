@@ -49,12 +49,6 @@ import {
 import { DetailsStep } from './steps/details';
 import { VersionStep } from './steps/version';
 
-/**
- * The New server / New instance wizard: flavor → version → details, wired to
- * the daemon's provider catalogue and the real create job. A server create
- * streams provisioning phases as a progress bar; an instance create is a quick
- * record write. On success the dialog closes and the list invalidates.
- */
 export function CreateEntryDialog({
   kind,
   open,
@@ -64,7 +58,6 @@ export function CreateEntryDialog({
   kind: Kind;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Leave the wizard to import this archive — an instance can also arrive whole. */
   onImport?: (archive: string) => void;
 }) {
   const [step, setStep] = useState<Step>('flavor');
@@ -114,8 +107,6 @@ export function CreateEntryDialog({
     validationLogic: revalidateLogic(),
     validators: { onDynamic: createWizardSchema(kind, memoryRange, rules) },
     onSubmit: async ({ value }) => {
-      // Inherit the launcher default when the slider is left on it: store no
-      // per-entry override, so a later change to the global default cascades.
       const memoryEntries: ConfigEntry[] =
         !hasRule(rules, 'memory') ||
         (defaultMemory !== '' &&
@@ -142,10 +133,7 @@ export function CreateEntryDialog({
           applyRandomIcon(instance.id);
         }
         onOpenChange(false);
-      } catch {
-        // The job store and the mutation cache report the failure; swallow
-        // here so the dialog stays open without a second notification.
-      }
+      } catch {}
     },
   });
 
@@ -356,7 +344,6 @@ export function CreateEntryDialog({
   );
 }
 
-/** Build the server create params from the wizard's collected values. */
 function serverParams(
   value: WizardValues,
   memoryEntries: ConfigEntry[],

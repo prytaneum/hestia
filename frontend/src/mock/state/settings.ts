@@ -1,10 +1,3 @@
-/**
- * The daemon settings store. Held as the nested tree `config.list` answers
- * with — kebab-case keys, since the config vocabulary is the one place the
- * wire is not camelCase — and addressed by dotted path, as `config.get`/`set`
- * do. `home` and `autostart` sit beside the schema: the daemon routes those
- * two itself rather than storing them.
- */
 import { HOME } from './entries';
 
 type Tree = Record<string, unknown>;
@@ -25,7 +18,6 @@ const settings: Tree = {
 
 export const all = (): Tree => settings;
 
-/** The value at a dotted path, or null when nothing is stored there. */
 export function get(key: string): unknown {
   const path = key.split('.');
   let node: unknown = settings;

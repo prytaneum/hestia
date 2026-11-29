@@ -47,8 +47,6 @@ fn retry_after(response: &Response) -> Option<Duration> {
     Some(Duration::from_secs(seconds.min(MAX_DELAY.as_secs())))
 }
 
-// Spreads the retries of a burst that failed together — the thousands of
-// concurrent asset fetches a materialize makes would otherwise resume in lockstep.
 fn jitter_ms(window: Duration) -> u64 {
     let span = (window.as_millis() as u64 / 2).max(1);
     SystemTime::now()

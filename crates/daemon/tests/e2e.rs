@@ -65,7 +65,6 @@ async fn spawn_daemon_at(home: PathBuf, guard: Option<tempfile::TempDir>) -> (Da
         .spawn()
         .expect("spawn hestiad");
 
-    // Wait for the daemon to bind and accept connections.
     let mut client = None;
     for _ in 0..100 {
         if let Ok(c) = Client::connect_to(&sock).await {
@@ -136,11 +135,9 @@ fn pid_alive(pid: u32) -> bool {
 async fn daemon_serves_the_full_client_surface() {
     let (daemon, client) = spawn_daemon().await;
 
-    // Identity.
     let info = client.app().info().await.expect("app.info");
     assert_eq!(info.name, "Hestia");
 
-    // The reserved `home` key round-trips the isolated data directory.
     let home = client.config().get("home").await.expect("config.get home");
     let home = home
         .and_then(|v| v.as_str().map(str::to_string))
@@ -151,7 +148,6 @@ async fn daemon_serves_the_full_client_surface() {
         "the daemon should report the HESTIA_HOME data directory"
     );
 
-    // An empty engine has no runtimes and an addressable cache.
     assert!(client.java().list().await.expect("java.list").is_empty());
     let cache = client.cache().info().await.expect("cache.info");
     assert!(cache.path.starts_with(&daemon.home));
@@ -172,7 +168,6 @@ async fn daemon_serves_the_full_client_surface() {
         client::proto::error::ErrorInfo::PluginNotFound { .. }
     ));
 
-    // Run a process to completion and capture its output and exit code.
     let captured = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = captured.clone();
     let exit = client
@@ -190,7 +185,6 @@ async fn daemon_serves_the_full_client_surface() {
         "captured output should contain the child's stdout line"
     );
 
-    // Start a long-running process, observe it, then stop it.
     let started = client
         .process()
         .start(repeating("tick"))
@@ -251,8 +245,6 @@ async fn daemon_serves_the_full_client_surface() {
 
 #[tokio::test]
 async fn supervised_processes_survive_a_daemon_restart() {
-    // The home outlives both daemons, so the test holds the guard rather than
-    // either of them.
     let home = temp_home();
     let path = home.path().to_path_buf();
     let (mut daemon, client) = spawn_daemon_at(path.clone(), None).await;
@@ -322,7 +314,6 @@ async fn following_a_key_survives_a_stop_and_start() {
         .await
         .expect("process.start");
 
-    // Subscribed before anything happens, and never re-subscribed below.
     let mut events = client
         .process()
         .subscribe(&entry)
@@ -338,7 +329,6 @@ async fn following_a_key_survives_a_stop_and_start() {
     client.process().stop(&entry).await.expect("process.stop");
     wait_for(&mut events, |e| matches!(e, ProcessEvent::Exit(_))).await;
 
-    // Restarting under the same entry key resumes the *same* stream.
     client
         .process()
         .start(spec("second"))

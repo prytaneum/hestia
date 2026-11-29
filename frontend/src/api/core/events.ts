@@ -1,10 +1,3 @@
-/**
- * Daemon events, as the shell forwards them: one Tauri event carries every
- * daemon push (`hestia:event`), another the connection-state transitions
- * (`hestia:connection`). The bridge holds one unscoped client session
- * listener and subscribes to everything, so multiplexing by topic
- * and job id happens here, where many concurrent listeners are natural.
- */
 import { listen } from '@tauri-apps/api/event';
 
 import { logger } from '@/lib/log';
@@ -49,11 +42,6 @@ async function ensureConnectionListener(): Promise<void> {
   await connectionListener;
 }
 
-/**
- * Receive every daemon event. Resolves once the underlying listener is
- * installed, so events arriving after the returned promise settles are never
- * missed. The returned function unsubscribes.
- */
 export async function onDaemonEvent(
   handler: DaemonEventHandler,
 ): Promise<() => void> {
@@ -62,7 +50,6 @@ export async function onDaemonEvent(
   return () => eventHandlers.delete(handler);
 }
 
-/** Receive only events on one topic. */
 export async function onTopic<K extends keyof Topics>(
   topic: K,
   handler: (payload: Topics[K]) => void,
@@ -72,7 +59,6 @@ export async function onTopic<K extends keyof Topics>(
   });
 }
 
-/** Receive connection-state transitions from the shell's watcher. */
 export async function onConnectionChange(
   handler: ConnectionHandler,
 ): Promise<() => void> {

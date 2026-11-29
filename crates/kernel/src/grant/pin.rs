@@ -32,7 +32,6 @@ impl Reserved {
             || self.programs.iter().any(|own| resolved(own) == program)
     }
 
-    // Compared as the file it resolves to, so a symlink to a listed endpoint is caught.
     pub(crate) fn covers_endpoint(&self, endpoint: &str) -> bool {
         if let Some(name) = endpoint::pipe_name(endpoint) {
             if !endpoint::plain(name) || endpoint::in_hestia_namespace(endpoint) {
@@ -97,7 +96,6 @@ pub fn pin(grant: &mut Grant, reserved: &Reserved) -> Result<(), GrantError> {
     Ok(())
 }
 
-// Never waits on a pipe. On Windows the handle denies writers and deleters while it is open.
 pub(crate) fn open(path: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);

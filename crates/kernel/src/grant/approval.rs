@@ -211,8 +211,6 @@ pub(crate) fn effective(grant: &Grant, choice: &Choice) -> Grant {
 }
 
 #[cfg(feature = "sandbox")]
-// Anything not previously optional (or required) arrives declined, so a permission dropped
-// and added back never returns with what nobody approved.
 pub(crate) fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
     let held = |name: &str| old.permissions.iter().find(|p| p.permission == name);
     let optional = new

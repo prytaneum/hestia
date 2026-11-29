@@ -1,7 +1,3 @@
-/**
- * The hero-icon overlay button: opens the shared icon editor directly, where
- * a custom image, the generated pickers, and reset all live.
- */
 import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 

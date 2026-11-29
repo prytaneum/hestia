@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { system } from '@/api';
-// Not the dialogs barrel: its launch dialog imports the entry components back.
 import { ExportInstanceDialog } from '@/features/instances/dialogs/export';
 import { notify } from '@/lib/notify';
 import { instanceQueries } from '@/queries/instance';
@@ -17,8 +16,7 @@ export interface EntryActionTarget {
 }
 
 /**
- * The actions every entry menu offers, so the right-click menu and the detail
- * page's overflow stay one list. `dialogs` must be rendered by the caller,
+ * `dialogs` must be rendered by the caller,
  * outside any link: a portal still bubbles React events.
  */
 export function useEntryActions(entry: EntryActionTarget) {

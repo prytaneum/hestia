@@ -228,7 +228,6 @@ pub fn instance_plan(
     } else {
         args.extend(profile.jvm_args.iter().map(|a| substitute(a, &vars)));
     }
-    // Per-session log routing sits in the JVM section, before the main class.
     if let Some(config) = paths.log_config {
         args.push(format!(
             "{}{}",
@@ -237,13 +236,10 @@ pub fn instance_plan(
         ));
         args.push(super::log4j::NO_LOOKUPS_PROPERTY.to_string());
     }
-    // User flags come last in the JVM section so they win over the manifest.
     args.extend(settings.flags());
     let jvm_end = args.len();
     args.push(profile.main_class.clone());
     args.extend(profile.game_args.iter().map(|a| substitute(a, &vars)));
-    // The manifest declares these behind feature rules, which resolve to
-    // nothing here (see `rules::allow`), so the pair is appended directly.
     if let Some(log) = paths.quick_play_log {
         args.push(super::quickplay::ARGUMENT.to_string());
         args.push(log.to_string_lossy().into_owned());
@@ -816,8 +812,6 @@ mod tests {
             .iter()
             .position(|a| a == "net.minecraft.client.main.Main")
             .expect("main class present");
-        // The injected flags are the three args immediately before the main
-        // class, after the manifest's jvm section.
         assert_eq!(
             &plan.args[main_at - 3..main_at],
             ["-Xms2048M", "-Xmx2048M", "-XX:+UseZGC"]

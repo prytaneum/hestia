@@ -187,7 +187,6 @@ struct Sink {
 
 impl Sink {
     async fn create(part: &Path, checksum: Option<&Checksum>, total: u64) -> Result<Self> {
-        // Exclusive, so a symlink a plugin planted at `part` is refused, not followed.
         let file = tokio::fs::OpenOptions::new()
             .write(true)
             .create_new(true)

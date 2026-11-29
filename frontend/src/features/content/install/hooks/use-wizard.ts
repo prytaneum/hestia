@@ -17,7 +17,6 @@ export interface WizardState {
   picked: ContentProject[];
   files: PickedFile[];
   kindFilter: ContentKind | null;
-  /** Which source the picker browses; empty is the daemon's default. */
   source: string;
   versionIds: Record<string, string>;
   worlds: string[];
@@ -133,11 +132,6 @@ function reducer(state: WizardState, action: WizardAction): WizardState {
   }
 }
 
-/**
- * Owns the install modal's step/selection/progress state. Reset runs on the
- * open transition only, so a fixed `project`/`entry` seeds the first render and
- * later changes don't clobber an in-progress selection.
- */
 export function useInstallWizard(init: WizardInit) {
   const [state, dispatch] = useReducer(reducer, init, initial);
   const [wasOpen, setWasOpen] = useState(init.open);

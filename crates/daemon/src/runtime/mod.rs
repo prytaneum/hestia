@@ -58,9 +58,6 @@ pub use schedules::spawn_plugin_schedules;
 pub use surface::Surface;
 pub use updates::spawn_update_watcher;
 
-// The supervisor key vocabulary lives in `proto::naming`: a front-end names the
-// process it follows from the entry's id alone, so both sides must derive the
-// same keys.
 use proto::naming::SERVER_PROCESS_PREFIX;
 pub use proto::naming::{
     instance_id_of_session, instance_process_id, instance_session_id, instance_session_prefix,
@@ -287,8 +284,6 @@ impl Runtime {
         );
         let engine = Arc::new(engine);
         plugins.provide(engine.clone());
-        // One registry for every cancellable job, keyed by job id — what
-        // `job.cancel` looks a running job up in, whichever manager owns it.
         let cancellations = Cancellations::default();
         let session_engine = engine.clone();
         let session_plugins = plugins.clone();

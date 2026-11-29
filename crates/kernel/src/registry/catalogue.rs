@@ -52,8 +52,6 @@ impl Plugins {
         Ok(catalogue)
     }
 
-    // Only an index that could not be reached falls back to the stored copy: one that was
-    // reached and refused must not be replaced by an older copy of what it refused.
     async fn stored(&self, listed: &Repository, unfetched: PluginError, catalogue: &mut Catalogue) {
         let unreachable = matches!(
             unfetched,

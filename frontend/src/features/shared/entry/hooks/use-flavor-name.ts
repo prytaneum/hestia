@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import type { Edition, EntryKind } from '@/api';
 import { catalogueQueries } from '@/queries/catalogue';
 
-/** A flavor's display name from the daemon's catalogue, or its id until that loads. */
 export function useFlavorName(
   kind: EntryKind,
   edition: Edition,

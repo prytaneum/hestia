@@ -149,7 +149,6 @@ async fn a_job_settles_on_its_done_event() {
         .expect("install");
 
     assert_eq!(installed.major, 21);
-    // The done event is camelCase on the wire, like every other payload.
     assert!(already, "alreadyInstalled must survive the wire");
     assert_eq!(*seen.lock().unwrap(), vec![JavaInstallPhase::Downloading]);
 }

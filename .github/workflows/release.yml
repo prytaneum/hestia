@@ -5,8 +5,6 @@ on:
     tags: ["v*"]
   workflow_dispatch: {}
 
-# A tag push releases; a manual dispatch is a dry run (builds + uploads workflow
-# artifacts, but does not touch a GitHub Release).
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
@@ -15,8 +13,6 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Anything that would invalidate the release fails here, in seconds, rather
-  # than after every platform has spent its build.
   preflight:
     runs-on: ubuntu-latest
     outputs:
@@ -25,9 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # A prerelease tag carries a semver prerelease suffix (v1.3.0-beta.1).
-      # This decides two things at once: that GitHub must not promote it to
-      # `releases/latest`, and the channel stamped into the binaries.
       - name: Decide the channel
         id: channel
         shell: bash
@@ -76,16 +69,10 @@ jobs:
           fi
           printf '%s\n' "$notes"
 
-  # ci.yml runs on branch pushes, not tags; without this a tag publishes code
-  # that fmt, clippy and the test suites never saw.
   gate:
     needs: preflight
     uses: ./.github/workflows/ci.yml
 
-  # Builds beside the gate rather than after it: nothing here is public until
-  # `publish`, which waits on both. The installers and the portable archive
-  # are separate compiles of the whole tree (scripts/package.sh), so each gets
-  # its own runner instead of queueing behind the other.
   package:
     needs: preflight
     strategy:
@@ -119,8 +106,6 @@ jobs:
           key: release-${{ matrix.name }}-${{ matrix.part }}
           save-if: ${{ github.ref_type != 'tag' }}
 
-      # Proves Cargo.lock resolves Cargo.toml as committed, so the release
-      # builds the dependency set that was tested rather than a fresh solve.
       - name: Verify the lockfile is current
         run: cargo fetch --locked
 
@@ -154,9 +139,6 @@ jobs:
             target/package/*.tar.gz
             target/package/*.zip
 
-  # The only job that makes anything public, and it needs the gate and every
-  # platform's build — so a tag publishes all of a release or none of it, and
-  # never code the checks did not pass.
   publish:
     needs: [preflight, gate, package]
     if: startsWith(github.ref, 'refs/tags/')

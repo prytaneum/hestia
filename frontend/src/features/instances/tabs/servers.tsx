@@ -30,13 +30,8 @@ import { instanceMutations, instanceQueries } from '@/queries/instance';
 import { keys } from '@/queries/keys';
 
 /**
- * The instance's multiplayer list — the servers the in-game list shows, read
- * from its own `servers.dat`.
- *
  * The file belongs to the running game, which rewrites it wholesale on exit,
  * so an edit made while a session is open comes back with a warning saying so.
- * That is also why arranging is a mode with one write at the end rather than a
- * write per move.
  */
 export function InstanceServersTab({ instance }: { instance: InstanceInfo }) {
   const client = useQueryClient();
@@ -51,7 +46,6 @@ export function InstanceServersTab({ instance }: { instance: InstanceInfo }) {
 
   const joinable = supportsQuickPlay(instance.gameVersion);
   const running = runningSessions(instance).length > 0;
-  // The game's own scratch rows (direct-connect) are not the player's servers.
   const list = (servers.data ?? []).filter((server) => !server.hidden);
   const arranging = order !== null;
 

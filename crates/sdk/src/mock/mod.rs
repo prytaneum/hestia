@@ -26,7 +26,6 @@ use crate::base::hestia::kernel::log::Level;
 use crate::base::hestia::kernel::permissions::EntryScope;
 use crate::Error;
 
-// Each permission is read from its WIT doc ("Permission `x`"), so the mock cannot name one the WIT does not.
 const GATED: [(&str, &str); 4] = [
     (
         "hestia:kernel/secrets",

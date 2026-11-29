@@ -109,10 +109,6 @@ impl Session {
         let req = Request::new(channel, payload, Some(id));
         tracing::debug!(channel, id, "call");
         let frame = protocol::encode_request(&req);
-        // The wire is what a client can show that the daemon's own logs cannot:
-        // which frames this process sent, correlated, sized and timed. Payloads
-        // are never logged — they carry access tokens and rcon passwords — so
-        // only the byte count goes out.
         tracing::trace!(
             direction = "send",
             channel,
@@ -405,12 +401,10 @@ impl Shared {
     fn dispatch(&self, frame: &str) {
         let Ok(value) = serde_json::from_str::<Value>(frame) else {
             tracing::trace!(bytes = frame.len(), "ignoring a malformed frame");
-            return; // ignore a malformed frame rather than tear down
+            return;
         };
         if protocol::is_event(&value) {
             let event = protocol::decode_event(&value);
-            // Unsolicited, so it correlates with no call: the topic is what a
-            // reader needs to see a job's progress arriving (or not).
             tracing::trace!(
                 direction = "recv",
                 topic = %event.topic,
@@ -434,9 +428,6 @@ impl Shared {
                     let _ = tx.send(res);
                 }
             }
-            // A foreign-major daemon is refused, not silently consumed: tear the
-            // connection down so every waiter fails fast rather than timing out,
-            // recording the mismatch so they report why.
             Err(DecodeError::IncompatibleVersion { got, want }) => {
                 tracing::warn!(
                     got,
@@ -446,15 +437,12 @@ impl Shared {
                 *self.mismatch.lock().unwrap() = Some((got, want));
                 self.close();
             }
-            // A junk frame is ignored, as before — one bad frame is not a reason
-            // to drop an otherwise-compatible connection.
             Err(DecodeError::Malformed(_)) => {}
         }
     }
 
     fn close(&self) {
         self.closed.store(true, Ordering::SeqCst);
-        // Wake every waiter so they fail instead of blocking forever.
         let waiting = self.pending.lock().unwrap().drain().count();
         self.listeners.lock().unwrap().clear();
         tracing::trace!(waiting, "connection closed");

@@ -555,8 +555,6 @@ impl Sandbox {
         store
     }
 
-    // Runs in the same poll that produced the outcome, so a caller dropping the call
-    // cannot skip the trap count.
     fn settle(
         &self,
         plugin: &str,
@@ -588,7 +586,6 @@ impl Sandbox {
     }
 }
 
-// Polled because the job's cancel is a bare atomic shared with every other kind of job.
 async fn dropped_after_cancel(cancelled: Option<Arc<AtomicBool>>, grace: Duration) {
     let Some(cancelled) = cancelled else {
         return std::future::pending().await;

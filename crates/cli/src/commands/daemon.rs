@@ -31,8 +31,6 @@ pub enum DaemonCmd {
 
 pub async fn run(cmd: DaemonCmd) -> Result<ExitStatus> {
     match cmd {
-        // The one verb whose *answer* is the exit code: a stopped daemon is
-        // reported, not an error, so it exits 3 rather than 0 or 1.
         DaemonCmd::Status => {
             return match super::connect_running().await {
                 Ok(client) => {

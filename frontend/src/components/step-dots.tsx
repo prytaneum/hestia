@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-/** The progress dots shared by the step wizards (create, content install). */
 export function StepDots({
   steps,
   active,

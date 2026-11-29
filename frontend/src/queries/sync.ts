@@ -1,6 +1,3 @@
-/**
- * `sync.*` — the catalogue of shared settings and each instance's standing.
- */
 import { queryOptions } from '@tanstack/react-query';
 import type {
   InstanceSyncStatus,
@@ -36,7 +33,6 @@ export const syncQueries = {
 };
 
 export const syncMutations = {
-  /** Seeded from the named instance; empty picks the only candidate. */
   enable: () =>
     mutation<SyncConfig, { unit: SyncUnit; source?: string }>({
       mutationKey: [...keys.sync.all, 'enable'],

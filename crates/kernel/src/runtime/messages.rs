@@ -31,8 +31,6 @@ fn clip(text: &str, bytes: usize) -> &str {
     &text[..text.floor_char_boundary(bytes)]
 }
 
-// One pass over the template, so a value is never expanded again by a later argument, stopped
-// at `TEXT_BYTES`; the guest's input never grows host memory past that.
 fn render(template: &str, args: &HashMap<&str, &str>) -> String {
     let mut out = String::new();
     let mut rest = template;

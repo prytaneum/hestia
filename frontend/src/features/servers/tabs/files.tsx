@@ -94,11 +94,6 @@ function entryIcon(entry: FileEntry) {
   return isArchive(entry.name) ? FileArchiveIcon : FileIcon;
 }
 
-/**
- * The server's game directory: browse it, edit a text file in place, and move,
- * copy, archive or remove what is there. Dropping files on the list copies
- * them into the directory on screen.
- */
 export function ServerFilesTab({
   id,
   running,
@@ -109,9 +104,7 @@ export function ServerFilesTab({
 }: {
   id: string;
   running: boolean;
-  /** The directory on screen; empty for the root. */
   path: string;
-  /** The file open in the editor, if any. */
   file?: string;
   onNavigate: (path: string) => void;
   onOpenFile: (file?: string) => void;
@@ -128,7 +121,6 @@ export function ServerFilesTab({
 
   const [prompt, setPrompt] = useState<NamePrompt | null>(null);
   const [removing, setRemoving] = useState<string[] | null>(null);
-  // null = not selecting; a set of paths while the select mode is active.
   const [selected, setSelected] = useState<Set<string> | null>(null);
 
   const importHere = (sources: string[]) => {

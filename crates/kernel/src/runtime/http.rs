@@ -11,8 +11,6 @@ use crate::vetting::{was_refused, Limits, Refusal};
 
 type Sent = Box<dyn Future<Output = Result<(), Error>> + Send>;
 
-// A granted host is enough; only a download has a body to checksum. The guest follows
-// redirects itself, so every hop is a new request that the policy sees.
 pub(super) struct Hooks {
     pub plugin: String,
     pub online: bool,

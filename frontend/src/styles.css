@@ -8,8 +8,6 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Montserrat Variable', sans-serif;
-    /* Accent adapted from the Hestia logo (assets/logo-ember.svg). Additive —
-     * the shadcn base palette below is untouched. Used sparingly. */
     --color-ember: #f57c12;
     --color-ember-foreground: #1a1005;
     --color-amber: #f0a048;
@@ -133,10 +131,6 @@
     @apply font-sans;
     }
 
-  /* Desktop shell, not a web page: chrome is never selectable or draggable,
-   * the cursor stays an arrow, and the viewport never rubber-bands. Editable
-   * fields opt back in below; anything else that must be copyable (logs)
-   * opts in with `select-text`. */
   html {
     cursor: default;
     user-select: none;
@@ -186,9 +180,6 @@
     text-wrap: balance;
   }
 
-  /* Indeterminate progress: a segment sweeps the track when the total work is
-   * unknown — an instance create is a record write, with no byte stream to
-   * gauge (files materialise at launch). */
   @keyframes progress-sweep {
     0% {
       transform: translateX(-100%);

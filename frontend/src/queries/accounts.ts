@@ -1,9 +1,3 @@
-/**
- * `account.*` — queries/mutations, and `useAccounts` over them. Sign-in is a
- * two-step flow: begin yields what the user must act on (the sisu URL, or a
- * device code), complete blocks until the account is stored — hence its
- * long-lived pending state.
- */
 import type { QueryClient } from '@tanstack/react-query';
 import {
   queryOptions,
@@ -24,13 +18,6 @@ const accountQueries = {
     }),
 };
 
-/**
- * The daemon refuses `instance.*` and `sync.*` until an account is signed in
- * (`daemon/src/runtime/router.rs::requires_account`), and an errored query is
- * not retried on mount — so anything read behind the gate stays stuck on its
- * `unauthorized` failure. Every mutation that opens or closes the gate sweeps
- * them along with its own keys.
- */
 const gateKeys = () => [
   keys.accounts.all,
   keys.skins.all,
@@ -39,10 +26,6 @@ const gateKeys = () => [
 ];
 
 const accountMutations = {
-  /**
-   * The desktop sign-in: one shell command drives the whole sisu flow behind a
-   * native Microsoft window. Resolves to the new account, or `null` on cancel.
-   */
   loginSisu: () =>
     mutation<Account | null, void>({
       mutationKey: [...keys.accounts.all, 'login', 'sisu'],
@@ -60,7 +43,6 @@ const accountMutations = {
       mutationFn: ({ id, code }) => api.completeLogin(id, code),
       invalidates: gateKeys,
     }),
-  /** Pick the default account launches use; `account` is a name or uuid. */
   switch: () =>
     mutation<Account, string>({
       mutationKey: [...keys.accounts.all, 'switch'],
@@ -83,10 +65,6 @@ export function useAccounts() {
   const switchAccount = useMutation(accountMutations.switch());
   const remove = useMutation(accountMutations.remove());
 
-  // Every surface that offers sign-in mounts its own observer, so a login
-  // started from one leaves the others' `isPending`/`isError` false. The
-  // shared truth is the mutation cache: read the state of every login under
-  // the key, wherever it was fired from.
   const logins = useMutationState({
     filters: { mutationKey: [...keys.accounts.all, 'login'] },
     select: (m) => m.state.status,

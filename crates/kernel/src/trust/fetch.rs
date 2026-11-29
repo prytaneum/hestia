@@ -12,7 +12,6 @@ use crate::vetting::{self, Failure, Hosts, Limits, Policy};
 pub(super) const INDEX_MAX: u64 = 4 << 20;
 pub(super) const SIGNATURE_MAX: u64 = 4 << 10;
 const SIGNATURE_SUFFIX: &str = ".minisig";
-// Per request; an index and its signature make adding or checking a repository take 40 s at most.
 const INDEX_TIME: Duration = Duration::from_secs(20);
 const ARCHIVE_TIME: Duration = Duration::from_secs(120);
 
@@ -25,7 +24,6 @@ fn limits(time: Duration, bytes: u64) -> Limits {
     }
 }
 
-// Only the repository's own host may serve what nothing verifies, and only while `unhashed`.
 pub(crate) fn policy(url: &Url, extra: &[String], unhashed: bool) -> Result<Policy, TrustError> {
     let host = url
         .host_str()

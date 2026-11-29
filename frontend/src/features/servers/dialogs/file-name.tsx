@@ -9,12 +9,9 @@ import { m } from '@/paraglide/messages.js';
 
 export interface NamePrompt {
   title: string;
-  /** What the confirm button says. */
   action: string;
   initial: string;
-  /** Names already in the directory; one of them cannot be chosen. */
   taken: string[];
-  /** A destination rather than a name: `/` is allowed and nothing is taken. */
   path?: boolean;
   onSubmit: (value: string) => void;
 }
@@ -25,10 +22,6 @@ const ISSUES = {
   taken: m['server.files.name.taken'],
 };
 
-/**
- * The one dialog every file action that needs a name goes through — a new
- * file or folder, a rename, a move, an archive.
- */
 export function FileNameDialog({
   prompt,
   onClose,
@@ -89,8 +82,6 @@ function NameForm({
             value={value}
             onChange={(event) => setValue(event.target.value)}
             onFocus={(event) => {
-              // Select the stem, so typing replaces the name and keeps the
-              // extension.
               const dot = event.target.value.lastIndexOf('.');
               const slash = event.target.value.lastIndexOf('/') + 1;
               event.target.setSelectionRange(

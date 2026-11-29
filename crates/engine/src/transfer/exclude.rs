@@ -61,17 +61,12 @@ impl Rules {
         {
             return true;
         }
-        // The record travels in the manifest, which an import reads before it
-        // has anywhere to put a file.
         if relative == crate::instances::InstanceRecord::NAME || SKIP_ROOTS.contains(&relative) {
             return true;
         }
-        // The exporter rewrites the index to match what it keeps, so the file on
-        // disk is never copied and is not a choice.
         if relative == install::INDEX {
             return true;
         }
-        // Where and when its owner played is not part of the instance.
         if relative == crate::recent::FILE {
             return true;
         }

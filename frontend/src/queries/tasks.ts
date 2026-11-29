@@ -1,4 +1,3 @@
-/** `server.task.*` — what a server runs on a schedule. */
 import { queryOptions } from '@tanstack/react-query';
 import type { ServerTask } from '../api';
 import { tasks as api } from '../api';

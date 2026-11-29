@@ -11,11 +11,6 @@ import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * Custom min/maximize/close for the frameless window (`decorations: false`).
- * Wired to the Tauri window API; in a plain browser (`isTauri()` false, e.g.
- * `vite preview`) the buttons render but stay inert instead of throwing.
- */
 export function WindowControls() {
   const [maximized, setMaximized] = useState(false);
   const inApp = isTauri();
@@ -38,7 +33,6 @@ export function WindowControls() {
           .catch(() => {});
       })
       .then((fn) => {
-        // Unmounted before the listener resolved: detach it now.
         if (cancelled) fn();
         else unlisten = fn;
       });

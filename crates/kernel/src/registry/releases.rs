@@ -342,7 +342,6 @@ impl Plugins {
         self.accept(repository, fetched).await
     }
 
-    // Refused if the repository was removed or re-pinned to another key while it was fetched.
     pub(super) async fn accept(
         &self,
         repository: &Repository,
@@ -383,7 +382,6 @@ impl Plugins {
             .collect()
     }
 
-    // The mark persists, so a revoked version stays off after a restart and cannot be enabled.
     async fn revoke_listed(
         &self,
         repository: &Repository,
@@ -446,8 +444,6 @@ struct Update {
     source: Source,
 }
 
-// Held to the index's digest, signed by `author` as the plugin and version the index
-// lists, and its manifest must say the same.
 pub(super) async fn download(
     fetched: &Fetched,
     listing: &Listing,

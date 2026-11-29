@@ -6,21 +6,11 @@ import { m } from '@/paraglide/messages.js';
 
 const msg = m as unknown as Record<string, () => string>;
 
-/**
- * One save world, as its own `level.dat` describes it: the player's name for it
- * over the folder the game reads, with the flags that change how it plays. A
- * world we could not read shows its folder and says so, rather than presenting
- * defaults as facts.
- *
- * `play` adds the join-on-start action; without it the row is the plain
- * listing the datapack picker renders.
- */
 export function WorldRow({
   world,
   play,
 }: {
   world: WorldInfo;
-  /** The join control; absent leaves the plain listing. */
   play?: React.ReactNode;
 }) {
   return (

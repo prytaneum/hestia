@@ -337,8 +337,6 @@ impl Files {
                     let mut scratch = [0u8; 1024];
                     let read = socket.read(&mut scratch).await.unwrap_or(0);
                     let request = String::from_utf8_lossy(&scratch[..read]).to_string();
-                    // An asset index has to parse; everything else is opaque
-                    // bytes as far as a materialize is concerned.
                     let path = request.split_whitespace().nth(1).unwrap_or("/");
                     let sidecar = format!("{}  file.jar\n", Files::BODY_SHA1);
                     let (status, body): (&str, &[u8]) = match path {

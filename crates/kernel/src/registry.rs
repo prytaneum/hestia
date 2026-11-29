@@ -36,7 +36,6 @@ mod schedules;
 
 const FILE: &str = "plugins.json";
 
-// Only disabled ids are kept, so a built-in added by an update starts enabled.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Saved {
@@ -112,8 +111,6 @@ impl Slot {
 pub struct Plugins {
     path: PathBuf,
     slots: Mutex<Vec<Slot>>,
-    // Held across every enable, disable, install and removal, `init` included;
-    // `slots` is only held briefly inside it.
     changes: tokio::sync::Mutex<()>,
     sandbox: Option<Arc<Sandbox>>,
     table: Table,
@@ -123,10 +120,8 @@ pub struct Plugins {
     indexes: Indexes,
     official: Vec<Signer>,
     policy_for: PolicyFor,
-    // Held only for a lookup or an insert, never across I/O or an await; written under `changes`.
     accepted: Mutex<HashMap<String, Arc<Accepted>>>,
     loopback: bool,
-    // Changed only by `set_developer`, under `changes`.
     developer: Arc<AtomicBool>,
     running: Arc<Running>,
     host_work: HostWork,
@@ -402,8 +397,6 @@ pub(crate) fn is_platform(package: &str) -> bool {
     package == crate::grant::game::PACKAGE
 }
 
-// An unreadable file fails rather than reading as empty, which would restart every
-// disabled plugin and let the next save replace the list.
 fn disabled_ids(path: &Path) -> Result<HashSet<String>, schema::SchemaError> {
     Ok(schema::try_load::<Saved>(path)?
         .map(|saved| saved.disabled.into_iter().collect())
@@ -483,7 +476,6 @@ fn find(slots: &[Slot], id: &str) -> Result<usize, PluginError> {
         .ok_or_else(|| PluginError::NotFound(id.to_string()))
 }
 
-// Never enables a requirement the user turned off; the dependent stays failed, unpersisted.
 fn enable_at_start_up(slots: &mut [Slot], index: usize) -> Result<(), PluginError> {
     for required in slots[index].requires() {
         let required_index = find(slots, required)?;

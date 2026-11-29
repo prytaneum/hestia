@@ -11,7 +11,6 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
-/** Each directory from the root down to `path`, for a breadcrumb trail. */
 export function pathCrumbs(path: string): { name: string; path: string }[] {
   if (path === '') return [];
   const parts = path.split('/');
@@ -23,13 +22,11 @@ export function pathCrumbs(path: string): { name: string; path: string }[] {
 
 const ARCHIVE_SUFFIXES = ['.zip', '.tar.gz', '.tgz'];
 
-/** Whether the daemon can unpack `name` — the formats `extract` takes. */
 export function isArchive(name: string): boolean {
   const lower = name.toLowerCase();
   return ARCHIVE_SUFFIXES.some((suffix) => lower.endsWith(suffix));
 }
 
-/** `name` without its archive suffix: where an archive unpacks by default. */
 export function archiveStem(name: string): string {
   const lower = name.toLowerCase();
   const suffix = ARCHIVE_SUFFIXES.find((candidate) =>
@@ -38,10 +35,6 @@ export function archiveStem(name: string): string {
   return suffix ? name.slice(0, name.length - suffix.length) : name;
 }
 
-/**
- * A name a new sibling can take: `name` itself, or the first `name (n)` /
- * `stem (n).ext` that `taken` does not hold.
- */
 export function freeName(name: string, taken: readonly string[]): string {
   if (!taken.includes(name)) return name;
   const dot = name.lastIndexOf('.');
@@ -53,7 +46,6 @@ export function freeName(name: string, taken: readonly string[]): string {
   }
 }
 
-/** Why `name` cannot name a file here, or null when it can. */
 export function nameIssue(
   name: string,
   taken: readonly string[],
@@ -79,7 +71,6 @@ const LANGUAGES: Record<string, EditorLanguage> = {
   toml: 'toml',
 };
 
-/** The syntax a file is highlighted as, by its extension. */
 export function editorLanguage(name: string): EditorLanguage {
   const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
   return LANGUAGES[extension] ?? 'plain';

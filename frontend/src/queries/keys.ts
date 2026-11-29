@@ -1,10 +1,3 @@
-/**
- * The hierarchical query-key factory. Every cached read gets its key here so
- * invalidation can sweep by prefix: a kind's `all` covers its lists and every
- * entry, and an entry's per-resource keys nest under `detail(id)` so one
- * sweep refreshes the whole entry. Entries are keyed by their **stable id**
- * (never the renameable display name), so a rename cannot strand a cache key.
- */
 import type { QueryKey } from '@tanstack/react-query';
 import type {
   ContentKind,
@@ -15,23 +8,10 @@ import type {
   VersionQuery,
 } from '../api';
 
-/**
- * Root for the server/instance footprint (`info`) queries. Each is a directory
- * walk, so it lives outside its entry's `all`/`detail` subtree: a lifecycle
- * sweep (start/stop/launch) or a reconnect must never trigger the walk. The
- * ops that actually change on-disk size invalidate it explicitly instead.
- */
 export const FOOTPRINT = 'footprint';
 
-/**
- * Root for the plugin catalogue. Browsing fetches every repository's index, and
- * `changed{plugins}` and a reconnect sweep everything else, so it lives outside
- * `plugins.all`; only the Refresh button, a stale mount or a repository change
- * refetches it.
- */
 export const PLUGIN_CATALOGUE = 'plugin-catalogue';
 
-/** The half of a server's and an instance's key tree that they share. */
 function entryKeys<R extends 'servers' | 'instances'>(
   root: R,
   kind: EntryKind,
@@ -133,8 +113,6 @@ export const keys = {
     fileContent: (id: string, path: string) =>
       [...keys.servers.files(id), 'content', path] as const,
   },
-  // An archive is identified by its path, not by any entry — an inspect
-  // happens before there is an instance to key against.
   transfer: {
     all: ['transfer'] as const,
     formats: () => ['transfer', 'formats'] as const,
@@ -145,8 +123,6 @@ export const keys = {
     recent: () => ['instances', 'recent'] as const,
     worlds: (id: string) => [...keys.instances.detail(id), 'worlds'] as const,
     servers: (id: string) => [...keys.instances.detail(id), 'servers'] as const,
-    // Keyed by address, not by entry: the same server can sit in several
-    // instances' lists, and its status is the same one either way.
     serverStatuses: () => ['minecraft', 'ping'] as const,
     serverStatus: (address: string) =>
       [...keys.instances.serverStatuses(), address] as const,
@@ -197,7 +173,6 @@ export const keys = {
   },
 };
 
-/** The key scope of one side, for a verb that exists on both. */
 export function entryScope(kind: EntryKind) {
   return kind === 'server' ? keys.servers : keys.instances;
 }
@@ -206,13 +181,6 @@ export function entryTarget(kind: EntryKind, id: string): EntryTarget {
   return { kind, entry: id };
 }
 
-/**
- * Is the key a read scoped to one entry — something the daemon can drop while
- * a view still holds its id (removed here, from the CLI, or by the tray)? Such
- * a read answering `not_found` is that id going away, which the surface
- * renders as absence itself, so ./client keeps it out of the toaster rather
- * than stacking one per query.
- */
 export function scopedToEntry(key: QueryKey): boolean {
   const [root, second] = key;
   if (root === FOOTPRINT) return true;

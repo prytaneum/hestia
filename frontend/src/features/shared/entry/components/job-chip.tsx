@@ -11,16 +11,9 @@ import {
   ProvisionProgressView,
 } from './provision-progress';
 
-/** Why the daemon would refuse an action on an entry this job holds. */
 export const busyReason = (job: Job): string =>
   m['app.jobs.busy']({ verb: jobVerb(job) });
 
-/**
- * A running job on an entry's card or row: spinner, verb and, once measured,
- * the percentage. Text carries the state, not colour, and the chip is not a
- * live region — the notification bell's status region announces start, stage
- * and settle.
- */
 export function EntryJobChip({ job }: { job: Job }) {
   const progress = job.progress as ProvisionProgress | null;
   const percent =
@@ -56,7 +49,6 @@ export function CancelJobButton({ job, title }: { job: Job; title: string }) {
   );
 }
 
-/** The entry hero's view of its running job: compact progress and Cancel. */
 export function EntryJobProgress({ job, name }: { job: Job; name: string }) {
   return (
     <div className="flex items-center gap-3">

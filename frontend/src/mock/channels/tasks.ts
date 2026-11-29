@@ -1,4 +1,3 @@
-/** `server.task.*`: one task list per server, stored as the daemon stores it. */
 import type { ServerTask } from '@/api/types';
 
 import { type ChannelHandlers, fail, now, ok, str } from '../support';

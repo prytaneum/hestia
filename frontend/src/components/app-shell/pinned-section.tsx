@@ -37,30 +37,15 @@ type ResolvedPin = PinnedEntry & {
   flavor: string;
   version: string;
   running: boolean;
-  /** A server still provisioning cannot start; an instance is always ready. */
   ready: boolean;
-  /** Running session count — instances only; a server is always 0. */
   sessions: number;
   iconUrl?: string;
 };
 
-/**
- * A sidebar row travels one row-height, so Motion's 450ms layout default
- * reads as lag. Scoped to `layout` to leave the lift's own spring alone.
- */
 const REORDER_TRANSITION: Transition = {
   layout: { duration: 0.15, ease: [0.2, 0, 0, 1] },
 };
 
-/**
- * Reorder state for the pin list.
- *
- * `Reorder` reports a new order on every crossing, so the drag runs against a
- * local preview keyed by `pinKey` and only the release writes to prefs — one
- * pref write per gesture rather than one per row swap. Keys rather than rows
- * keep the preview from pinning stale run state while the write settles; it
- * clears once prefs agree, and drops if the pins change underneath.
- */
 function usePinnedReorder(
   pinned: ResolvedPin[],
   save: (entries: PinnedEntry[]) => void,
@@ -93,8 +78,6 @@ function usePinnedReorder(
     },
     onDragEnd: () => {
       setDragging(null);
-      // A drag that ends where it started leaves the effect above to clear the
-      // preview; writing an unchanged order would be a pref write for nothing.
       if (rows.map(pinKey).join() === pinned.map(pinKey).join()) return;
       save(rows.map(({ kind, id }) => ({ kind, id })));
     },
@@ -104,7 +87,6 @@ function usePinnedReorder(
       event.preventDefault();
       event.stopPropagation();
     },
-    // A drag ending off the row raises no click to clear the flag on.
     onPointerDown: () => {
       suppressClick.current = false;
     },
@@ -159,9 +141,6 @@ export function PinnedSection({ pathname }: { pathname: string }) {
     [pinnedEntries, instanceList, serverList],
   );
 
-  // Persist the pruned list when a pinned entry is deleted elsewhere. Both
-  // lists must be loaded first, or a still-fetching query reads as empty and
-  // would wrongly drop live pins. The ref keeps the effect off `save`'s churn.
   const saveRef = useRef(save);
   saveRef.current = save;
   useEffect(() => {
@@ -336,7 +315,6 @@ function PinnedRow({
   );
 }
 
-/** Spreads what it is not given onto the link, which the menu trigger relies on. */
 function PinnedLink({
   entry,
   pathname,
@@ -430,7 +408,6 @@ function PinnedLinkContent({
   );
 }
 
-/** A running server's live player count, polled only while the pin is mounted. */
 function ServerPinPlayers({ id }: { id: string }) {
   const ping = useQuery(serverQueries.ping(id));
   if (!ping.data) return null;

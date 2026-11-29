@@ -16,7 +16,6 @@ use crate::bridge::CallError;
 
 type Map = BTreeMap<String, Value>;
 
-// Serialize the read-modify-write so two concurrent commands can't lose an edit.
 static LOCK: Mutex<()> = Mutex::new(());
 
 fn path() -> PathBuf {

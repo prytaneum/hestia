@@ -1,11 +1,3 @@
-/**
- * `modpack.*` — the pack an entry runs, and the jobs that put one there.
- *
- * Installing is deliberately not keyed to an entry: the common case *creates*
- * the entry, so there is no id to key by until the job's done event names one.
- * That is why the install mutations invalidate the whole list rather than one
- * entry's prefix.
- */
 import { queryOptions } from '@tanstack/react-query';
 import { m } from '@/paraglide/messages.js';
 import type {
@@ -34,7 +26,6 @@ function packOutcome(title: string, done: ModpackDone): JobOutcome {
   };
 }
 
-/** What an install job needs: the pack, where it goes, and a server's extras. */
 interface InstallInput {
   pack: PackRef;
   target: ModpackTarget;
@@ -44,7 +35,6 @@ interface InstallInput {
 
 type UpdateInput = api.PackMove;
 
-/** A pack rewrites the pool and the entry's own record, so both are swept. */
 function invalidates(kind: EntryKind, id: string) {
   const scope = entryScope(kind);
   return [scope.detail(id), scope.all];
@@ -57,7 +47,6 @@ export const modpackQueries = {
       queryFn: (): Promise<InstalledModpack | null> =>
         api.status(entryTarget(kind, id)),
     }),
-  /** Asked about one picked file, so the answer is never reused. */
   updatePreview: (kind: EntryKind, id: string, path: string) =>
     queryOptions({
       queryKey: [...entryScope(kind).modpack(id), 'preview', path],
@@ -66,7 +55,6 @@ export const modpackQueries = {
       staleTime: 0,
       gcTime: 0,
     }),
-  /** A catalogue round trip, so it is not refetched on every mount. */
   updateCheck: (
     kind: EntryKind,
     id: string,
@@ -84,7 +72,6 @@ export const modpackQueries = {
 };
 
 export const modpackMutations = {
-  /** Creates its entry unless the target names an existing one. */
   install: (kind: EntryKind) =>
     jobMutation<ModpackDone, InstallInput>({
       mutationKey: ['modpack', kind, 'install'],

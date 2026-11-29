@@ -1,15 +1,6 @@
 #!/bin/sh
-#
-# Format/lint staged code before it is committed, and refuse what should never
-# be committed at all. Managed by husky-rs, which points core.hooksPath here on
-# `cargo test`. Skip with `git commit --no-verify`.
-#
-# Deliberately fast: formatters and cheap greps over the *staged* files only.
-# clippy, the test suites and the frontend typecheck are the pre-push gates —
-# they cost minutes, and a commit is not the place to pay that.
 set -e
 
-# --- Conflict markers: a half-finished merge must not become a commit ---
 # git's own detection over the staged diff, so it uses git's definition of a
 # marker and only sees lines this commit adds. The whitespace complaints it also
 # emits are filtered out: markdown ends a line in two spaces on purpose.
@@ -20,7 +11,6 @@ if [ -n "$markers" ]; then
     exit 1
 fi
 
-# --- Rust: rustfmt the staged Rust files, then re-stage them ---
 rust_staged=$(git diff --cached --name-only --diff-filter=ACM -- '*.rs')
 if [ -n "$rust_staged" ]; then
     cargo fmt --all
@@ -31,7 +21,6 @@ if [ -n "$rust_staged" ]; then
     done
 fi
 
-# --- Frontend: biome-check the staged frontend files, then re-stage them ---
 fe_staged=$(git diff --cached --name-only --diff-filter=ACM -- 'frontend/')
 if [ -n "$fe_staged" ]; then
     if [ -x frontend/node_modules/.bin/biome ]; then
@@ -46,9 +35,6 @@ if [ -n "$fe_staged" ]; then
     fi
 fi
 
-# --- Message catalogue: the guard that a new key reaches every locale ---
-# Cheap (milliseconds, no network, no build) and the one frontend test whose
-# failure is most often a commit-time slip, so it earns its place here.
 if [ -n "$(git diff --cached --name-only --diff-filter=ACM -- 'frontend/messages/')" ]; then
     if [ -d frontend/node_modules ]; then
         (cd frontend && bun run test -- tests/unit/messages.test.ts)

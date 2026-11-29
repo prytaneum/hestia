@@ -140,7 +140,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 });
             }
             (EntryKind::Server, None) => Some(server_process_id(&entry.id)),
-            // A specific session, else the newest running one, else the newest.
             (EntryKind::Instance, session) => {
                 let sessions = ctx.runtime.instance_sessions(&entry.id);
                 match session {

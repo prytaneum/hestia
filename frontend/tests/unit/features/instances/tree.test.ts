@@ -1,9 +1,3 @@
-/**
- * The export dialog's two conversions: the daemon's flat listing into a tree,
- * and the checkboxes back into exclusion paths. Both are worth pinning — a
- * mistake here silently ships (or drops) somebody's worlds, and neither shows
- * up as a type error.
- */
 import { describe, expect, it } from 'vitest';
 import type { ArchiveEntry } from '@/api';
 import {
@@ -22,7 +16,6 @@ function entry(path: string, sizeBytes: number, directory = false): ArchiveEntry
   };
 }
 
-/** A listing shaped like the daemon's: sorted by path, directories included. */
 const LISTING: ArchiveEntry[] = [
   entry('content.json', 100),
   entry('data', 3000, true),

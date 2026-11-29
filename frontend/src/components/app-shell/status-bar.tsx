@@ -30,11 +30,6 @@ export function StatusBar() {
   );
 }
 
-/**
- * Reachability beside the daemon light, and deliberately separate from it: the
- * daemon can be perfectly healthy with no way out to the internet, and the two
- * failures need different things from the user.
- */
 function NetworkIndicator() {
   const network = useNetwork();
   const state = network?.state ?? 'unknown';
@@ -60,8 +55,6 @@ function NetworkIndicator() {
     />
   );
 
-  // Offline is the one state with somewhere to go: the page explains what still
-  // works. Online has nothing to say, so it stays inert text.
   if (state !== 'offline') {
     return (
       <span className="inline-flex items-center gap-1.5" title={title}>

@@ -1,9 +1,3 @@
-/**
- * The `server.files.*` channels: a server's game directory as a file tree.
- * Every path is relative to that directory and `/`-separated; the empty path
- * is its root. `importFiles` takes absolute paths on this machine — the daemon
- * is local, so an upload is a copy.
- */
 import { call } from './core/ipc';
 import type { FileEntry } from './types/files';
 
@@ -11,7 +5,6 @@ export function list(server: string, path: string): Promise<FileEntry[]> {
   return call('server.files.list', { server, path });
 }
 
-/** A text file whole; a binary or oversized one is refused. */
 export async function read(server: string, path: string): Promise<string> {
   const result = await call('server.files.read', { server, path });
   return result.content;
@@ -29,7 +22,6 @@ export async function mkdir(server: string, path: string): Promise<void> {
   await call('server.files.mkdir', { server, path });
 }
 
-/** Rename or move; never replaces what is already at `to`. */
 export async function move(
   server: string,
   from: string,

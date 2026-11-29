@@ -165,7 +165,6 @@ impl Plugins {
         Ok((guest.clone(), loaded, decl))
     }
 
-    // A call that reached the trap limit leaves the plugin disabled and ends its commands.
     pub(super) fn settled(
         &self,
         id: &str,

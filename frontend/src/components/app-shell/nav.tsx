@@ -21,7 +21,6 @@ export interface NavItem {
   to: string;
   label: () => string;
   icon: ComponentType<{ weight?: IconWeight; className?: string }>;
-  /** Path prefixes that also light this item (detail routes, etc.). */
   match: string[];
 }
 

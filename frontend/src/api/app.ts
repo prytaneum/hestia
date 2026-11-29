@@ -1,4 +1,3 @@
-/** The `app.*` channels. */
 import { call } from './core/ipc';
 import type { AppInfoResult } from './types/app';
 

@@ -1,4 +1,3 @@
-/** The `plugin.*` channels. */
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type {

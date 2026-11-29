@@ -27,6 +27,4 @@ pub use signature::Signer;
 pub(crate) use stored::Indexes;
 
 #[cfg(feature = "sandbox")]
-// An author key is official only by being listed here: an index never makes a key official,
-// and no repository may pin one of these.
 pub const OFFICIAL_KEYS: &[&str] = &[];

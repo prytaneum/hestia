@@ -17,14 +17,6 @@ import { useSaveState } from '@/hooks/use-save-state';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * The controls every settings surface is built from — the launcher's own and
- * an entry's. A binary is a switch because it lands the moment it moves; a
- * typed value is saved on purpose, since nothing else about a text field says
- * the daemon took it.
- */
-
-/** A legend over the fields it names. */
 export function SettingGroup({
   legend,
   description,
@@ -45,7 +37,6 @@ export function SettingGroup({
   );
 }
 
-/** The bordered list a group's rows sit in. */
 export function SettingList({ children }: { children: ReactNode }) {
   return (
     <div className="divide-y divide-border border border-border">
@@ -54,10 +45,6 @@ export function SettingList({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * One setting as a row: what it is on the left, the one control that changes
- * it on the right. `htmlFor` ties the title to that control as its label.
- */
 export function SettingRow({
   htmlFor,
   label,
@@ -85,7 +72,6 @@ export function SettingRow({
   );
 }
 
-/** A binary setting that takes effect the moment it moves. */
 export function SwitchRow({
   id,
   label,
@@ -119,12 +105,6 @@ export function SwitchRow({
   );
 }
 
-/**
- * A text setting that commits on purpose: Save appears once the value differs
- * and the button confirms the write inline. `onSave` returns the write so the
- * button can follow it; a failed write keeps the typed value. `confirm` gates the save behind a
- * dialog, for a value whose change moves the whole daemon.
- */
 export function SavedInput({
   id,
   value,
@@ -146,12 +126,10 @@ export function SavedInput({
   mono?: boolean;
   placeholder?: string;
   disabled?: boolean;
-  /** Sits at the end of a row: a fixed width, with Save appearing before it. */
   trailing?: boolean;
   confirm?: { title: string; description: string };
   min?: number;
   max?: number;
-  /** Why the typed text cannot be saved, when it cannot: shown beside the field, and Save is held back. */
   invalid?: (text: string) => string | undefined;
 }) {
   const [draft, setDraft] = useState<string | null>(null);

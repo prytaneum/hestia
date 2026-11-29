@@ -60,7 +60,6 @@ export function ContentStep({
 }) {
   const [search, setSearch] = useState('');
   const kinds = target.accepts;
-  // Datapacks land inside a world; an instance with none can take none.
   const worlds = useQuery({
     ...instanceQueries.worlds(target.id),
     enabled: target.type === 'instance',
@@ -169,7 +168,6 @@ export function ContentStep({
   );
 }
 
-/** A resolved link as one row; a kind the target refuses is shown, not hidden. */
 function LinkResult({
   query,
   accepts,

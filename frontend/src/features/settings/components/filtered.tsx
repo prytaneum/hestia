@@ -5,10 +5,6 @@ import type { SettingsGroup, SettingsMatch } from '@/features/settings/lib';
 
 const MatchCtx = createContext<SettingsMatch | null>(null);
 
-/**
- * Hides whatever the settings search excludes. `match` is null while nothing is
- * being searched for, which every wrapper reads as "show me".
- */
 export function SettingsFilter({
   match,
   children,
@@ -19,19 +15,16 @@ export function SettingsFilter({
   return <MatchCtx.Provider value={match}>{children}</MatchCtx.Provider>;
 }
 
-/** Whether a search is narrowing the page — what a collapsed area opens for. */
 export function useFiltering(): boolean {
   return useContext(MatchCtx) !== null;
 }
 
-/** One indexed setting. Renders nothing while filtered out. */
 export function Setting({ id, children }: { id: string; children: ReactNode }) {
   const match = useContext(MatchCtx);
   if (match && !match.ids.has(id)) return null;
   return children;
 }
 
-/** A legend + its fields, gone entirely once none of its settings match. */
 export function SettingsSection({
   group,
   legend,

@@ -13,7 +13,7 @@ const STOP_POLL_MS = 500;
 const STOP_TIMEOUT_MS = 60_000;
 
 /**
- * Stop and remove, per kind. The daemon refuses to remove a running entry and
+ * The daemon refuses to remove a running entry and
  * `stop` only signals the process, so `isRunning` reads past the cache to tell
  * when the exit has actually landed.
  */
@@ -62,7 +62,6 @@ function useEntryLifecycle(kind: 'instance' | 'server', id: string) {
   };
 }
 
-/** Confirms, then removes an entry — stopping it first when it is running. */
 export function RemoveEntryDialog({
   kind,
   id,

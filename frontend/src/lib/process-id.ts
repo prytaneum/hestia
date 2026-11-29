@@ -5,7 +5,6 @@ export const instanceSessionPrefix = (id: string): string => `instance-${id}_`;
 export const instanceSessionId = (id: string, seq: number): string =>
   `${instanceSessionPrefix(id)}${seq}`;
 
-/** The entry id a supervisor process id names, or null for the other kind. */
 export function entryOfProcess(
   processId: string,
   kind: 'server' | 'instance',

@@ -225,8 +225,6 @@ mod tests {
 
     #[test]
     fn a_sessions_prefix_never_matches_a_similarly_named_instance() {
-        // Ids never contain `_`; using it as the session separator keeps one
-        // instance's session prefix from matching another's sessions.
         let foo = instance_session_id("foo", 3);
         let foo_two = instance_session_id("foo-2", 1);
         assert!(foo.starts_with(&instance_session_prefix("foo")));
@@ -245,7 +243,6 @@ mod tests {
         let server = server_process_id("abc");
         assert!(process_in_scope(&server, &server));
         assert!(!process_in_scope(&server, &server_process_id("abcd")));
-        // Job ids share a prefix vocabulary but never a `_`.
         assert!(!process_in_scope("content-42", "content-42-7"));
     }
 

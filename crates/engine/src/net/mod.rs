@@ -69,7 +69,6 @@ pub async fn send(service: Option<Service>, request: RequestBuilder) -> Result<R
     let mut next = Some(request);
     for attempt in 1..=retry::MAX_ATTEMPTS {
         let request = next.take().expect("the loop always leaves a request");
-        // A multipart or streaming body cannot be replayed, so it gets one shot.
         let replay = request.try_clone();
         match request.send().await {
             Ok(response) => {
@@ -105,8 +104,6 @@ pub async fn send(service: Option<Service>, request: RequestBuilder) -> Result<R
                         tokio::time::sleep(retry::delay(attempt)).await;
                         next = Some(replay);
                     }
-                    // Only once the retries are spent, so a single blip does not
-                    // flip every front-end to offline and back.
                     None => {
                         network().observe_unreachable();
                         return Err(offline(service));

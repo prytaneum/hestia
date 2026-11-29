@@ -52,8 +52,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
         Ok(Empty {})
     });
 
-    // No library pre-check: the flow adopts an equipped skin the library does
-    // not yet record, which is how the current skin becomes editable.
     on.handle::<SkinUpdate, _, _>(|p, ctx| async move {
         let skin = ctx
             .runtime

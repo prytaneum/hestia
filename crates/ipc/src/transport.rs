@@ -6,8 +6,6 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, Wr
 
 use crate::errors::IpcError;
 
-// Cap frame size so a desynced peer fails fast instead of making us allocate
-// gigabytes from a bogus length prefix.
 const MAX_FRAME: u32 = 16 * 1024 * 1024;
 
 /// Any full-duplex byte stream we can frame over.
@@ -131,8 +129,6 @@ mod platform {
         Ok(Connection::from_stream(Box::new(stream)))
     }
 
-    // Is a daemon actually answering on `path`? Tells a live daemon (refuse to
-    // start) from a stale socket left by a crash (reclaim it).
     async fn endpoint_alive(path: &Path) -> bool {
         UnixStream::connect(path).await.is_ok()
     }
@@ -194,7 +190,6 @@ mod platform {
 
     impl Drop for Listener {
         fn drop(&mut self) {
-            // Best-effort cleanup of our own socket.
             let _ = std::fs::remove_file(&self.path);
         }
     }
@@ -215,7 +210,7 @@ mod platform {
                         "hestiad is already running",
                     )));
                 }
-                std::fs::remove_file(endpoint)?; // reclaim the stale socket
+                std::fs::remove_file(endpoint)?;
                 UnixListener::bind(endpoint)?
             }
             Err(e) => return Err(e.into()),

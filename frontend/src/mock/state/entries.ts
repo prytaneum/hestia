@@ -1,12 +1,3 @@
-/**
- * The entry store: the instance and server records the fixture daemon owns,
- * plus the per-entry settings and the pack an entry was built from. Every
- * reference resolves by id *or* display name, as `proto::naming` does, so a
- * front-end that names an entry either way is answered either way.
- *
- * Live process state is not held here — a record is composed with it at read
- * time (see ./processes), which keeps the two stores acyclic.
- */
 import type {
   ConfigEntry,
   Edition,
@@ -19,7 +10,6 @@ import type {
 import { ago, fail, now, slug } from '../support';
 import { accepts, javaFor } from './catalog';
 
-/** The data home every path the fixture daemon reports is anchored at. */
 export const HOME = '/mock/.hestia';
 
 const instances: InstanceInfo[] = [
@@ -175,7 +165,6 @@ export function findServer(ref: string): ServerInfo {
   return found;
 }
 
-/** An id nothing else holds, derived from the display name like the daemon's. */
 function mintId(name: string, taken: { id: string }[]): string {
   const base = slug(name);
   if (!taken.some((entry) => entry.id === base)) return base;
@@ -261,7 +250,6 @@ export function removeEntry(id: string, from: { id: string }[]): void {
   packs.delete(id);
 }
 
-/** Where an entry's files live, as the details views report them. */
 export function directories(
   id: string,
   kind: 'instances' | 'servers',

@@ -7,8 +7,6 @@ use std::path::PathBuf;
 /// The per-user runtime directory for ephemeral transport state.
 #[cfg(unix)]
 pub fn runtime_dir() -> PathBuf {
-    // Prefer the session runtime dir (tmpfs, auto-cleaned at logout); fall back to
-    // a uid-scoped /tmp dir so two users never collide on one socket path.
     if let Some(xdg) = std::env::var_os("XDG_RUNTIME_DIR") {
         if !xdg.is_empty() {
             return PathBuf::from(xdg).join("hestia");

@@ -20,14 +20,6 @@ import {
   useArchiveExtensions,
 } from '@/queries/transfer';
 
-/**
- * Import an instance from an archive. The format is the daemon's to work out —
- * the dialog asks for a file and reports what it turned out to be, because
- * somebody handed an archive should not have to know which launcher made it.
- *
- * `initialPath` prefills the file, for the paths that already have one: a drop
- * onto the library, or a file the shell opened with.
- */
 const importFormatName = (format: ImportFormat) =>
   typeof format === 'string'
     ? m['domain.import_format.hestia']()
@@ -54,8 +46,6 @@ export function ImportInstanceDialog({
   const archiveExtensions = useArchiveExtensions();
   const run = useJobMutation(transferMutations.import());
 
-  // The archive's own name is the default, until the user types over it. A
-  // taken name is pre-resolved rather than reported after the fact.
   useEffect(() => {
     if (renamed || !archive.data) return;
     setName(

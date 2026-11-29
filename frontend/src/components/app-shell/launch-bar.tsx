@@ -21,12 +21,6 @@ export interface LaunchBarState {
   more: number;
 }
 
-/**
- * The launch the play bar carries, if any: the newest running one, shown only
- * once it outlasts `SHOW_AFTER_MS`, and kept for `HANDOFF_MS` after it settles
- * so its outcome is seen. A cancelled launch leaves at once. Progress ticks do
- * not re-render the caller.
- */
 export function useLaunchBar(): LaunchBarState | null {
   const ids = useRunningLaunchIds();
   const newest = ids.at(-1) ?? null;
@@ -56,11 +50,6 @@ export function useLaunchBar(): LaunchBarState | null {
   return { job, more: Math.max(0, ids.length - 1) };
 }
 
-/**
- * The play bar while a launch runs: its instance (and quick-play target) pinned
- * at the left, the launch's own progress readout at the right, whatever route
- * is showing. It keeps the play bar's height so nothing below it moves.
- */
 export function LaunchBar({ job, more }: LaunchBarState) {
   const instances = useInstances();
   const instance = instances.data?.find((i) => i.id === job.subject?.id);

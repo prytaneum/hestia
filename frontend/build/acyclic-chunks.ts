@@ -1,6 +1,5 @@
 import type { Plugin } from 'vite';
 
-/** Fail the build on a cyclic chunk graph, which loads as a blank window. */
 export function acyclicChunks(): Plugin {
   return {
     name: 'hestia:acyclic-chunks',

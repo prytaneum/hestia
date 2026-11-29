@@ -14,7 +14,6 @@ import type { LauncherDefaults } from '@/queries/config';
 import { useMemoryRange } from '@/queries/host';
 import { configValue, entryConfig, type SetConfig } from './config';
 
-/** Memory and JVM arguments, each following the launcher default until set. */
 export function JavaSettings({
   config,
   defaults,
@@ -69,8 +68,6 @@ export function JavaSettings({
             onValueCommitted={(v) => {
               const next = Array.isArray(v) ? v[0] : v;
               setDraft(null);
-              // Matching the launcher default clears the override so it keeps
-              // inheriting.
               commit(
                 'memory',
                 defaultMemory !== '' && next === defaultMemoryGb

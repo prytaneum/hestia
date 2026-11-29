@@ -60,10 +60,6 @@ function PropertyControl({
   );
 }
 
-/**
- * The server's `server.properties`, key by key, exactly as the daemon lists
- * it for this version — nothing here knows a key by name.
- */
 export function PropertiesSettings({
   id,
   running,

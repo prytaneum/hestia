@@ -59,8 +59,6 @@ impl Engine {
                     servers::find(&list, target).ok_or(ErrorInfo::ServerListEntryNotFound {
                         reference: target.to_string(),
                     })?;
-                // The icon is the game's cache for that row, not something a
-                // caller supplies, so an edit keeps whatever is already there.
                 let entry = ServerEntry {
                     icon: list[index].icon.clone(),
                     ..entry

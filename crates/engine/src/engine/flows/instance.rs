@@ -156,7 +156,6 @@ impl Engine {
             return Err(e);
         }
 
-        // Re-read: the config entries above rewrote the record the create left.
         let record = self
             .instances
             .get(&record.id)
@@ -197,8 +196,6 @@ impl Engine {
             )?;
         }
         let (account, mut warnings) = self.launch_account(account, offline).await?;
-        // Only the first session reconciles: another one has the mirror in use,
-        // so the pool must not move under it.
         let mut content_changed = false;
         if reconcile && auto_update {
             let (changed, updated) = self.auto_update_for_launch(&record.id, on_progress).await?;
@@ -358,8 +355,6 @@ impl Engine {
             let worlds = crate::instances::save_worlds(&game_dir);
             install::sync(&entry_dir, &game_dir, &worlds)?;
         }
-        // After the sync pass: a legacy index mirrors into the game directory,
-        // which that pass reconciles.
         materialize::ensure_assets(
             &download_policy(&record.profile.asset_index.artifact.url),
             &store,
@@ -372,9 +367,6 @@ impl Engine {
         .await?;
         let mapped_assets = store.mapped;
 
-        // Per-session logging lives under the instance root (not data/, so it is
-        // outside backups): each concurrent session gets its own file the
-        // supervisor can tail independently.
         let session_dir = self.instances.instance_dir(&record).join(SESSION_DIR);
         std::fs::create_dir_all(&session_dir)
             .with_context(|| format!("cannot create {}", session_dir.display()))?;

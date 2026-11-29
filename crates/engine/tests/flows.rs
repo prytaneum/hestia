@@ -1251,8 +1251,6 @@ async fn a_launch_materializes_the_client_jar_under_mojangs_own_name() {
         .await
         .expect("prepare");
 
-    // A modloader booting off the module path filters the vanilla jar out by
-    // this exact name, so it is a contract, not a naming preference.
     let jar = home.path().join("meta/versions/1.21/1.21.jar");
     assert!(jar.is_file(), "the client jar lands at {}", jar.display());
     assert!(
@@ -1374,8 +1372,6 @@ async fn joining_a_world_that_is_not_there_is_refused_before_any_work() {
         engine::error_info(refused),
         ErrorInfo::WorldNotFound { .. }
     ));
-    // The gate sits ahead of the materialize, so nothing was downloaded for a
-    // launch that was never going to happen.
     assert!(
         !home.path().join("meta/versions").exists(),
         "the quick-play gate runs before the client jar is ensured"

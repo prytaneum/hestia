@@ -118,7 +118,6 @@ async fn run(session: &mut Option<Session>, rcon: &RconConfig, command: &str) ->
         }
     };
     let reply = open.rcon.command(command).await;
-    // A failed exchange leaves the stream at an unknown offset.
     if reply.is_err() {
         *session = None;
     }

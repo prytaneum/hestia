@@ -277,7 +277,6 @@ impl Plugins {
         self.sync_providers();
     }
 
-    // Runs when a change ends, so it never sees a plugin half started.
     pub(super) fn sync_providers(&self) {
         let Some(hosted) = self.hosted.get() else {
             return;
@@ -412,7 +411,6 @@ impl Plugins {
             .map(|(_, loaded)| Arc::new(loaded.policy()))
     }
 
-    // Counts as running, so the plugin cannot be disabled under the call.
     fn begin(&self, id: &str) -> Result<(Loaded, Entry), PluginError> {
         let entry = self.running.enter(id);
         let (_, loaded) = self

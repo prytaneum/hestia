@@ -1,11 +1,3 @@
-/**
- * `modpack.*` — what an entry runs and how its pack moves, with the side named
- * by a target; and `instance.modpack.install` / `server.modpack.install`, a
- * pack into a new or existing entry. Install and update are jobs; their done
- * event carries the entry the pack landed in, which for a creating install is
- * the only way the caller learns its id.
- */
-
 import type {
   InstalledContent,
   InstalledModpack,
@@ -48,7 +40,6 @@ function pack(name: string, version = '1.4.0'): InstalledModpack {
   };
 }
 
-/** Where a pack install lands: an existing entry, or one the job creates. */
 function landing(
   payload: Record<string, unknown>,
   server: boolean,
@@ -142,7 +133,6 @@ function updateJob(payload: Record<string, unknown>): { id: string } {
   });
 }
 
-/** A picked file is always a newer build of the pack the entry runs. */
 function previewUpdate(payload: Record<string, unknown>): ModpackFilePreview {
   const entry = targetEntry(payload);
   const installed = entries.packOf(entry.id);

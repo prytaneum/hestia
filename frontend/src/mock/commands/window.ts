@@ -1,12 +1,3 @@
-/**
- * `tauri-plugin-window` — the frameless window's own controls, plus the
- * hide/show the session tracker drives while a game runs. A browser tab has no
- * window to move, so these keep the state the UI reads back (`is_maximized`)
- * and otherwise no-op rather than falling through to the empty fallback.
- *
- * `@tauri-apps/api`'s `isTauri()` stays false under the mock, so the window
- * controls render inert on purpose — a tab cannot honestly answer a minimize.
- */
 import type { Handlers } from '../support';
 
 let maximized = false;

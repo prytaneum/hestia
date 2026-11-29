@@ -71,8 +71,6 @@ async fn run_due_tasks(runtime: &Runtime) {
                     continue;
                 }
             };
-            // A backup or a version change owns the tree; a task under it would
-            // corrupt one or the other, so it waits for a later tick.
             let kind = match task.action {
                 TaskAction::Backup => JobKind::Backup,
                 TaskAction::Restart | TaskAction::Command => JobKind::Launch,

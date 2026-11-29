@@ -1,8 +1,3 @@
-/**
- * `server.files.*` — a server's game directory. Every write sweeps the whole
- * `files` prefix: a move or an extract changes listings the caller never
- * named.
- */
 import { queryOptions } from '@tanstack/react-query';
 import { files as api } from '../api';
 import { mutation } from './core';
@@ -14,7 +9,6 @@ export const filesQueries = {
       queryKey: keys.servers.fileList(id, path),
       queryFn: () => api.list(id, path),
     }),
-  /** Never served stale: an editor must open on what is on disk now. */
   content: (id: string, path: string) =>
     queryOptions({
       queryKey: keys.servers.fileContent(id, path),

@@ -2,10 +2,6 @@ import type { ReactNode } from 'react';
 import { useFormContext } from '@/components/form/context';
 import { Button } from '@/components/ui/button';
 
-/**
- * A submit button bound to the form context: disabled while the form is
- * submitting. Rendered inside `<form.AppForm>`.
- */
 export function SubmitButton({
   children,
   className,

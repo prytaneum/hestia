@@ -212,15 +212,12 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let path = dir.path().join(PROPERTIES);
 
-        // A fresh server starts out as the whole schema.
         seed_properties(&path, &schema(&[("motd", "A Minecraft Server")])).unwrap();
         assert_eq!(
             read_property(&path, "motd").as_deref(),
             Some("A Minecraft Server")
         );
 
-        // The user changes a value and the file keeps a key from an older
-        // version; an update's schema adds one key.
         merge_properties(&path, &[("motd", "mine".to_string())]).unwrap();
         merge_properties(&path, &[("retired", "leftover".to_string())]).unwrap();
         seed_properties(

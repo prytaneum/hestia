@@ -14,7 +14,6 @@ import { StatusDot } from '@/components/ui/status-dot';
 import { bytes } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
-/** Ease factor and cadence of the fade-to-zero after an entry stops. */
 const DECAY = 0.6;
 const DECAY_MS = 450;
 
@@ -23,13 +22,6 @@ interface Sample {
   mem: number;
 }
 
-/**
- * The series the charts render: the live feed while running, then a brief
- * ease-to-zero after a stop so the graph glides down rather than snapping flat.
- * The fade seeds from the last non-empty running window — the metrics feed
- * clears the instant the process exits, so the live prop is already empty by
- * the time `running` flips.
- */
 function useResourceSeries(running: boolean, live: Sample[]): Sample[] {
   const [decay, setDecay] = useState<Sample[]>([]);
   const lastLive = useRef<Sample[]>(live);
@@ -129,7 +121,6 @@ function MetricCard({
   );
 }
 
-/** A believable, deterministic split of an entry's on-disk footprint. */
 const diskParts = [
   {
     id: 'worlds',
@@ -151,10 +142,6 @@ const diskParts = [
   },
 ];
 
-/**
- * A full-width disk-usage strip: one continuous segmented bar over an
- * uppercase legend, after Steam's storage-manager breakdown.
- */
 function DiskStrip({ diskBytes }: { diskBytes: number }) {
   return (
     <div className="flex flex-col gap-2 bg-card px-4 py-3 ring-1 ring-foreground/10">
@@ -187,10 +174,6 @@ function DiskStrip({ diskBytes }: { diskBytes: number }) {
   );
 }
 
-/**
- * Real metrics for the charts, fed by the daemon's `process.metrics` stream.
- * When provided, the simulated feed is bypassed. `series` mem is in MB.
- */
 export interface LiveResources {
   running: boolean;
   memoryLimitGb: number;
@@ -198,10 +181,6 @@ export interface LiveResources {
   series: Sample[];
 }
 
-/**
- * The overview's system-resources area: separate live CPU/memory charts and a
- * disk breakdown, fed by the daemon's `process.metrics` stream.
- */
 export function ResourceCards({ live }: { live: LiveResources }) {
   const running = live.running;
   const series = useResourceSeries(running, live.series);

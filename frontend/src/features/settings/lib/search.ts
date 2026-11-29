@@ -1,11 +1,3 @@
-/**
- * The settings index — every field's tab, group and searchable text.
- *
- * Search spans the whole page while only one tab is mounted, so a tab has to
- * report whether it holds a match without rendering: the text lives here rather
- * than being read off the fields. A new setting is one entry plus a `<Setting>`
- * wrapper at its call site.
- */
 import { m } from '@/paraglide/messages.js';
 
 export const SETTINGS_TABS = [
@@ -33,7 +25,6 @@ interface Entry {
   id: string;
   tab: SettingsTab;
   group: SettingsGroup;
-  /** What the field says on screen, resolved in the active locale. */
   text: () => string;
 }
 
@@ -185,10 +176,6 @@ export interface SettingsMatch {
   total: number;
 }
 
-/**
- * Every setting whose text carries all of the query's words. An empty query
- * matches everything, which is what an unfiltered page renders.
- */
 export function search(query: string): SettingsMatch {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = terms.length
@@ -211,7 +198,6 @@ export function search(query: string): SettingsMatch {
   };
 }
 
-/** The first tab holding a match, for the jump a filtered page performs. */
 export function firstTabWithMatch(
   match: SettingsMatch,
   tabs: readonly SettingsTab[] = SETTINGS_TABS,

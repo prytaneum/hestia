@@ -1,4 +1,3 @@
-/** `java.*` — query/mutation factories, consumed through useQuery/useMutation. */
 import { queryOptions } from '@tanstack/react-query';
 import type { JavaInstallDone, JavaInstallProgress } from '../api';
 import * as api from '../api/java';

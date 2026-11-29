@@ -14,7 +14,6 @@ import { queryClient } from '@/queries';
 import { installFakeDaemon } from './daemon';
 
 export interface RenderOptions {
-  /** Wrap in a memory router, for anything reaching Link or useNavigate. */
   route?: boolean;
   path?: string;
 }

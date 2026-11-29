@@ -20,7 +20,6 @@ export type NotifyOptions = {
   id?: string;
   description?: string;
   action?: NotifyAction;
-  /** Keep it in the notification list without showing a toast. */
   quiet?: boolean;
 };
 
@@ -54,7 +53,6 @@ function show(kind: Kind, title: string, options: NotifyOptions = {}) {
   toast[kind](title, {
     id,
     description,
-    // Only a toast that never expires needs a way to close it.
     closeButton: duration === Number.POSITIVE_INFINITY,
     duration,
     action: action && { label: action.label, onClick: action.onClick },
@@ -94,7 +92,6 @@ export const notify = {
   error: (title: string, options?: NotifyOptions) =>
     show('error', title, options),
 
-  /** One toast for a finished operation, its warnings and failed items folded in. */
   outcome(outcome: Outcome, { quiet }: { quiet?: boolean } = {}) {
     const degraded =
       (outcome.warnings?.length ?? 0) > 0 ||
@@ -107,7 +104,6 @@ export const notify = {
     });
   },
 
-  /** A degraded-but-done write: all its warnings as one toast, never one each. */
   warnings(warnings: WarningInfo[] | undefined, { id }: { id: string }) {
     const [first, ...rest] = warnings ?? [];
     if (!first) return;
@@ -121,7 +117,6 @@ export const notify = {
     });
   },
 
-  /** A cancelled or interrupted job is not a failure and shows nothing. */
   failure(
     error: unknown,
     {
@@ -145,7 +140,6 @@ export const notify = {
     });
   },
 
-  /** An error with the next step the daemon names for it, when there is one. */
   fail(error: unknown, options?: NotifyOptions) {
     return show('error', errorMessage(error), {
       ...options,
@@ -153,12 +147,10 @@ export const notify = {
     });
   },
 
-  /** Clear the screen of toasts; each is already kept in the notification list. */
   dismissAll() {
     toast.dismiss();
   },
 
-  /** Loading under one id, replaced in place by the settled toast. */
   async promise<T>(
     promise: Promise<T>,
     options: {

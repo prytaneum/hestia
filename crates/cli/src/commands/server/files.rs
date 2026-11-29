@@ -171,7 +171,6 @@ fn edit(path: &str, content: &str) -> Result<Option<String>> {
         bail!("editing needs a terminal — pipe into `files write` instead");
     }
     let name = path.rsplit('/').next().unwrap_or(path);
-    // The file's own name is kept so the editor picks its syntax from it.
     let dir = tempfile::Builder::new()
         .prefix("hestia-")
         .tempdir()

@@ -175,8 +175,6 @@ impl Engine {
                     self.dress_created_instance(&entry, &mut archive, done)
                         .await
                 }
-                // A create that could not be filled leaves nothing, exactly as a
-                // failed or cancelled plain create does.
                 Err(_) => {
                     let _ = self.remove_instance(&entry);
                 }
@@ -294,8 +292,6 @@ impl Engine {
         let warnings = self.permit_pack(&ctx, &resolved, true, job).await?;
         let allow_downgrade = to.allow_downgrade;
 
-        // A pack that moved game version carries its entry with it, through the
-        // same in-place update a plain version change uses.
         if resolved.game_version != ctx.game_version {
             match target {
                 EntryRef::Instance(_) => {

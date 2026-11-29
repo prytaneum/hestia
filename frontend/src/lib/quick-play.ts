@@ -1,13 +1,3 @@
-/**
- * Whether an instance can join a world or a server on start.
- *
- * The game learned the Quick Play arguments in 1.20; an older client ignores
- * them and opens to the title screen, so the daemon refuses such a launch
- * outright. The same rule lives here so the UI can disable the action and say
- * why, rather than offering a button that only fails once pressed. A version
- * that does not read as a release triple (a snapshot) answers no, matching the
- * daemon's own refusal.
- */
 const QUICK_PLAY_SINCE = [1, 20, 0];
 
 export function supportsQuickPlay(gameVersion: string): boolean {

@@ -1,8 +1,3 @@
-/**
- * The typed daemon API, one namespace per domain — the frontend's mirror of
- * the Rust client SDK's facades. Everything crosses the shell's generic
- * `ipc_call` bridge; channel names and payload shapes mirror `crates/proto`.
- */
 export * as accounts from './accounts';
 export * as app from './app';
 export * as cache from './cache';

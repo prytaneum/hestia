@@ -9,7 +9,6 @@ use proto::plugin::EntryScope;
 use crate::api::Chain;
 use crate::registry::Plugins;
 
-// Shared by the guest and the calls that read it, so an entry created mid-run is seen at once.
 #[derive(Clone, Default)]
 pub struct Entries(Arc<Mutex<EntryScope>>);
 

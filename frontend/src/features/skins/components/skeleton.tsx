@@ -3,7 +3,6 @@ import { Bone, CardGridSkeleton } from '@/components/skeleton';
 const SKIN_GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3';
 
-/** The skins page while `skin.list` loads: preview rail plus the card grids. */
 export function SkinsPageSkeleton() {
   return (
     <div className="flex items-start gap-6">

@@ -25,12 +25,6 @@ export function Notice({
   );
 }
 
-/**
- * The standing form of a daemon warning: a degraded state that is still true,
- * shown where the thing it degrades lives (a server's overview, say) rather than
- * as a toast that scrolls past. Each warning renders its localized headline over
- * the hint for fixing it.
- */
 export function WarningNotice({
   warnings,
   className,

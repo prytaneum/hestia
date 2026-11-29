@@ -18,8 +18,6 @@ import { startSessionTracking } from './queries/sessions';
 import { getRouter } from './router';
 import './styles.css';
 
-// Browser dev only: fake the Tauri bridge before anything calls `invoke()`.
-// Stripped from the desktop release, and skipped when the real shell is present.
 if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
   await (await import('./mock')).installBrowserMock();
 }
@@ -28,9 +26,7 @@ installCrashHandlers();
 log.info({ mode: import.meta.env.MODE }, 'ui starting');
 initDesktopShell();
 startInvalidation();
-startJobs().catch(() => {
-  // Outside the Tauri shell there is no daemon to mirror.
-});
+startJobs().catch(() => {});
 watchOpenedArchives();
 watchFileDrops();
 startSessionTracking();

@@ -22,11 +22,9 @@ import { m } from '@/paraglide/messages.js';
 type Timing = 'interval' | 'daily';
 type Unit = 'm' | 'h' | 'd';
 
-// Mirrors the daemon's floor on an interval.
 const MIN_INTERVAL_SECONDS = 300;
 const UNIT_SECONDS: Record<Unit, number> = { m: 60, h: 3600, d: 86_400 };
 
-/** Compose a new scheduled task: what it does, and when. */
 export function TaskDialog({
   open,
   pending,

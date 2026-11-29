@@ -62,8 +62,6 @@ pub fn split_address(address: &str) -> Result<(String, u16)> {
                 .context("unclosed '[' in the address")?;
             (host, tail.strip_prefix(':'))
         }
-        // A bare IPv6 literal has several colons and no port; anything with one
-        // colon is host:port.
         None if address.matches(':').count() > 1 => (address, None),
         None => match address.split_once(':') {
             Some((host, port)) => (host, Some(port)),

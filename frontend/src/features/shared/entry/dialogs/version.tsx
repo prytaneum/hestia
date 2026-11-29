@@ -84,9 +84,7 @@ export function ChangeVersionDialog({
         pack: movePack ? 'move' : 'keep',
       });
       onOpenChange(false);
-    } catch {
-      // The job store reports the failure; the dialog just stays open.
-    }
+    } catch {}
   };
 
   return (

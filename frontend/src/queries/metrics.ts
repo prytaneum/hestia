@@ -1,9 +1,3 @@
-/**
- * Live resource metrics for one supervised process: a rolling series
- * accumulated from the daemon's `process.metrics` broadcast, filtered to the
- * given id. The latest sample and the windowed history drive the overview
- * charts. Empty when the process is not running (no samples arrive).
- */
 import { useRef, useState } from 'react';
 import type { ProcessMetrics } from '../api';
 import { useDaemonEvent } from './events';

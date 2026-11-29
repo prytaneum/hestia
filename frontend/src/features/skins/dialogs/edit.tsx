@@ -20,13 +20,10 @@ import { m } from '@/paraglide/messages.js';
 export interface SkinDraft {
   name: string;
   variant: SkinVariant;
-  /** Add mode only: the texture data URL to upload. */
   texture: string;
-  /** The account cape to wear; `undefined` clears it. */
   capeId?: string;
 }
 
-// The cape choice edits the account's equipped cape — never stored per skin.
 export function EditSkinDialog({
   open,
   onOpenChange,
@@ -39,11 +36,8 @@ export function EditSkinDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The skin being edited, or `null` when adding a new one. */
   skin: Skin | null;
-  /** Add mode: the texture data URL read from the picked file. */
   initialTexture?: string;
-  /** The account's owned capes; empty hides the cape choice. */
   capes: Cape[];
   equippedCapeId?: string;
   saving: boolean;

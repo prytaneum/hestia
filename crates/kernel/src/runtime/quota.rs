@@ -8,9 +8,6 @@ use cap_std::fs::{Dir, DirEntry};
 pub(super) const DATA_QUOTA: u64 = 8 * 1024 * 1024 * 1024;
 const DEPTH_MAX: usize = 64;
 
-// Writes through the WASI preopen cannot be stopped as they happen, so the limit is enforced
-// on the unattended path: `/data` is measured before each schedule tick, and an over-quota
-// plugin gets none.
 pub(super) struct Quota {
     limit: u64,
     over: Mutex<HashSet<String>>,
@@ -34,7 +31,6 @@ impl Quota {
         self.limit
     }
 
-    // A directory that cannot be measured keeps the last answer.
     pub async fn admits(&self, plugin: &str, data: PathBuf) -> bool {
         let used = tokio::task::spawn_blocking(move || {
             let dir = Dir::open_ambient_dir(data, ambient_authority())?;
@@ -72,7 +68,6 @@ impl Quota {
     }
 }
 
-// Links are not followed.
 pub(super) fn stored(dir: &Dir, depth: usize) -> std::io::Result<u64> {
     if depth > DEPTH_MAX {
         return Err(std::io::Error::other(

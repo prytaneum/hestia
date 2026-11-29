@@ -10,24 +10,15 @@ const STABLE_SPAN_MS = 3000;
 const STABLE_SPREAD = 0.5;
 
 export interface LaunchReading {
-  /** 0..1; `null` when nothing measures the work yet. */
   fill: number | null;
-  /** Every byte is down; what remains is unpacking and spawning the game. */
   starting: boolean;
   phase: ProvisionPhase;
-  /** Launch-wide bytes; `total` is 0 until the daemon has planned the downloads. */
   current: number;
   total: number;
   rate: number;
-  /** Set only once the rate has held steady for a few seconds. */
   etaSeconds: number | null;
 }
 
-/**
- * Turns a launch's progress events into one forward-only readout. The fill
- * follows the launch-wide byte counter so it never resets between phases; a
- * phase's own ratio stands in only while that counter is absent.
- */
 export class LaunchGauge {
   private peak = 0;
   private readonly meter = new RateMeter();

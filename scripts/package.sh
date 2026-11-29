@@ -1,14 +1,7 @@
 #!/usr/bin/env bash
-# Build release artifacts locally, mirroring the release workflow.
-#
 #   scripts/package.sh            # sidecars + Tauri installers + portable archive
 #   scripts/package.sh bundle     # Tauri installers only (deb/rpm/appimage or nsis)
 #   scripts/package.sh portable   # portable archive only (.tar.gz on Linux, .zip on Windows)
-#
-# Tauri bundles the desktop app + the hestiad/hestia-tray/hestia sidecars into each
-# installer. The portable archive is the same four binaries, but compiled with
-# the `portable` feature, so they are a separate build rather than a copy of the
-# installers' — see `portable()`.
 . "$(dirname "$0")/lib/common.sh"
 
 action="${1:-all}"
@@ -75,9 +68,6 @@ portable() {
   [ "$os" = windows ] && ext=".exe"
   name="hestia-$version-$triple"
   stage="target/package/$name"
-  # Its own target dir: a portable binary resolves a different data home, so it
-  # must never end up in target/release/ where sidecars.sh stages the ones the
-  # installers bundle.
   out="target/portable"
 
   # generate_context! embeds frontend/dist — the shell serves it, so a stale
@@ -103,8 +93,6 @@ portable() {
 
   rm -rf "$stage"
   mkdir -p "$stage/bin" "$stage/data"
-  # The split the Windows installer lays down, under the names common::app's
-  # DESKTOP_BIN and TRAY_BIN put first.
   if [ "$os" = windows ]; then
     cp "$out/release/hestia-desktop.exe" "$stage/Hestia.exe"
     cp "$out/release/hestia-tray.exe" "$stage/Hestia Tray.exe"

@@ -12,10 +12,6 @@ interface State {
   error: Error | null;
 }
 
-/**
- * The last surface standing, so it cannot assume the message runtime survived
- * whatever it is reporting: each string is looked up behind a literal fallback.
- */
 function say(key: 'title' | 'body' | 'retry', fallback: string): string {
   try {
     return m[`app.crash.${key}`]() || fallback;

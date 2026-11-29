@@ -65,11 +65,6 @@ async fn run(
     let mut pending = Vec::new();
     loop {
         let finishing = done.load(Ordering::SeqCst);
-        // Coalesce every line read this pass into one event: a chatty startup
-        // log would otherwise emit thousands of per-line events and saturate a
-        // subscriber's main thread (the desktop re-renders per event). The
-        // batch is capped at MAX_LINES_PER_EVENT so an initial backlog degrades
-        // to a few bounded events instead of one huge one.
         let mut batch = Vec::new();
         drain(&path, &mut offset, &mut pending, |offset, line| {
             batch.push(ProcessLogLine {

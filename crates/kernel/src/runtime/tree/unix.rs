@@ -7,7 +7,6 @@ pub(in crate::runtime) fn isolate(command: &mut Command) {
     command.process_group(0);
 }
 
-// Dropping it ends the processes unless they were ended already: the group is signalled once.
 pub(in crate::runtime) struct Tree(libc::pid_t, AtomicBool);
 
 impl Tree {

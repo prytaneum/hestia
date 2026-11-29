@@ -22,11 +22,6 @@ import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';
 import { useEquippedSkin } from '@/queries/skins';
 
-/**
- * A switch target's head. The active account's skin already rides on the
- * default-account `skin.list`; every other account needs its own, so this is
- * fetched per row — only once the dropdown (and with it this component) mounts.
- */
 function SwitchAvatar({ uuid, name }: { uuid: string; name: string }) {
   const skin = useEquippedSkin(uuid, { enabled: true });
   return (

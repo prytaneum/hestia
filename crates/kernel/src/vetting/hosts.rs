@@ -35,7 +35,6 @@ pub struct Hosts {
     connect: Allowed,
     #[cfg(feature = "sandbox")]
     unhashed: Allowed,
-    // Granted only by a test policy; `Some(true)` also lets its files carry no checksum.
     #[cfg(feature = "sandbox")]
     loopback: Option<bool>,
 }

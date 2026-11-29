@@ -1,12 +1,3 @@
-/**
- * The fixture supervisor. A started server or game session is a record here,
- * and — because the desktop reads running state from events, not from polling
- * — it also broadcasts: `process.started` on spawn, `process.metrics` and
- * `process.output` while it runs, `process.exit` when it is stopped.
- *
- * Process ids follow the daemon's own convention, which the invalidation feed
- * and the window tracker both parse: `server-<id>` and `instance-<id>_<seq>`.
- */
 import type { ProcessInfo, ProcessLogLine } from '@/api/types';
 import {
   instanceSessionId,
@@ -32,7 +23,6 @@ const supervised = new Map<string, Supervised>();
 let ticker = 0;
 let nextPid = 4_300;
 
-/** The next free session id of an instance — sessions are numbered from 1. */
 export function sessionId(instanceId: string): string {
   const taken = sessionsOf(instanceId).length;
   return instanceSessionId(instanceId, taken + 1);
@@ -63,7 +53,6 @@ export function logs(id: string, tail?: number): ProcessLogLine[] {
   return tail && tail > 0 ? lines.slice(-tail) : lines;
 }
 
-/** Spawn a process, announce it, and start its output and metrics streams. */
 export function start(
   id: string,
   program: string,
@@ -106,7 +95,6 @@ export function stop(id: string): void {
   ensureTicker();
 }
 
-/** Stop every session of an instance, or the one session named. */
 export function stopSessions(instanceId: string, session?: string): void {
   if (session) {
     stop(session);
@@ -115,7 +103,6 @@ export function stopSessions(instanceId: string, session?: string): void {
   for (const info of sessionsOf(instanceId)) stop(info.id);
 }
 
-/** Append a line to a process's captured log and stream it to followers. */
 export function append(id: string, line: string): void {
   const entry = supervised.get(id);
   if (!entry) return;
@@ -151,11 +138,6 @@ const CHATTER = [
   'Kai left the game',
 ];
 
-/**
- * One timer drives every running process: a metrics broadcast each tick (the
- * overview charts read it) and a log line every fourth, so a console that is
- * open has something arriving in it.
- */
 function ensureTicker(): void {
   const running = [...supervised.values()].filter(
     (entry) => entry.info.state === 'running',

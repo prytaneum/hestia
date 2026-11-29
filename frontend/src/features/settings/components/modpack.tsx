@@ -15,20 +15,12 @@ import {
 import type { ModpackConfig } from '@/features/settings/use-config';
 import { m } from '@/paraglide/messages.js';
 
-/** The daemon stores each list as one delimited string, as docker-mc-server's
- *  own env vars do; the UI edits it as rows. */
 const split = (raw: string | undefined) =>
   (raw ?? '')
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-/**
- * Corrections over what a modpack claims about itself. Packs routinely declare
- * client-only mods as server-compatible, which is how a pack that plays as an
- * instance breaks as a server — so a shipped list holds them back. The overrules
- * for it stay folded away until someone meets a pack that needs one.
- */
 export function ModpackSettings({
   config,
   pending,

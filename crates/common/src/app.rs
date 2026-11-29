@@ -27,7 +27,6 @@ pub const CHANNEL: &str = match option_env!("HESTIA_CHANNEL") {
 };
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-// Shipped name first, cargo's output last, so a dev build still resolves.
 #[cfg(windows)]
 pub const DESKTOP_BIN: &[&str] = &["Hestia.exe", "hestia-desktop.exe"];
 #[cfg(not(windows))]

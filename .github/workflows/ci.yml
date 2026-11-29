@@ -5,8 +5,6 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
-  # release.yml calls this workflow as its gate, so a tag cannot publish
-  # artifacts that never passed the same checks a branch push does.
   workflow_call: {}
 
 env:
@@ -14,8 +12,6 @@ env:
   # husky-rs installs the repo's git hooks from its build script; a CI checkout
   # has nothing to commit or push, so it has no use for them.
   NO_HUSKY_HOOKS: 1
-  # Nothing here runs under a debugger: line tables keep a backtrace readable,
-  # and dropping the rest shortens every compile, link and cache restore.
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
@@ -30,14 +26,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-          # The kernel's tests build their guest plugins for this target.
           targets: wasm32-wasip2
       - uses: Swatinem/rust-cache@v2
       - name: fmt
         run: cargo fmt --all --check
       - name: clippy
         run: cargo clippy --workspace --exclude desktop --all-targets --features proto/ts -- -D warnings
-      # The SDK is not a default member; lint it for its target with every export.
       - name: clippy (sdk)
         run: cargo clippy -p hestia-sdk --target wasm32-wasip2 --features lifecycle -- -D warnings
       - name: test
@@ -53,8 +47,6 @@ jobs:
       - name: check (kernel, probe)
         run: cargo check -p kernel --features probe
 
-  # Another toolchain's component must still fit the SDK's world: only
-  # `lifecycle` exported, nothing imported from wasi:http or wasi:sockets.
   plugin-example:
     runs-on: ubuntu-latest
     defaults:
@@ -84,8 +76,6 @@ jobs:
           bun-version: latest
       - name: install
         run: bun install --frozen-lockfile
-      # src/paraglide/ is generated and untracked, and the app imports from it,
-      # so the messages compile before anything that resolves those imports.
       - name: generate messages
         run: bun run generate:messages
       - name: check
@@ -97,10 +87,6 @@ jobs:
       - name: build
         run: bun run build
 
-  # `check` excludes the desktop crate so it needs no webview, which left the
-  # Tauri shell's Rust unlinted everywhere. Compiling it is not free — it needs
-  # the webview stack and `generate_context!` embeds frontend/dist — so it gets
-  # its own job rather than slowing `check`.
   desktop:
     runs-on: ubuntu-latest
     env:

@@ -5,11 +5,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 import { useDaemon } from '@/queries/daemon';
 
-/**
- * The one place a lost daemon is reported: reads stop answering app-wide, so
- * every page would otherwise render its own empty state. The shell reconnects
- * on its own, so this clears itself when the daemon comes back.
- */
 export function OfflineOverlay() {
   const daemon = useDaemon();
   if (daemon.connected) return null;

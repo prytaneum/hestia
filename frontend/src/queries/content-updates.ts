@@ -1,9 +1,3 @@
-/**
- * Tells the user when a daemon check finds content updates nothing had
- * reported before — at startup, on reconnect, as an instance launches, or
- * when another client opened an entry. The notice lands in the bell, and the
- * library and content lists mark what can move.
- */
 import { onDaemonEvent } from '../api';
 import { notify } from '../lib/notify';
 import { m } from '../paraglide/messages.js';

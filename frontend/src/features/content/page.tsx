@@ -49,11 +49,8 @@ export function BrowsePage({
     catalogued.length === 0
       ? contentKinds
       : contentKinds.filter((k) => catalogued.some((s) => s.kinds.includes(k)));
-  // The default source is the absence of the param, not an empty one.
   const sourceParam = source ? { source } : {};
 
-  // The kind is the route, so narrowing to one is navigation — which keeps a
-  // browsed kind shareable and survives a reload.
   const navigate = useNavigate();
   const goToKind = (next?: ContentKind) =>
     next
@@ -67,8 +64,6 @@ export function BrowsePage({
   const url = isContentUrl(q) ? q : '';
   const link = useQuery(contentQueries.url(url));
 
-  // A specific kind is one search; "All" fans out over every kind and merges,
-  // since a source's search is scoped to a single project type.
   const kinds = kind ? [kind] : browsable;
   const search = useInfiniteQuery({
     ...contentQueries.searchPaged(kinds, q, sources.active),

@@ -1,8 +1,3 @@
-/**
- * `account.*`. The desktop signs in over the shell's `account_login_sisu`
- * command (see ../commands/auth), which drives the two channels below around
- * a native webview; they are here because the device-code flow shares them.
- */
 import type { Account, AccountListResult } from '@/api/types';
 
 import { type ChannelHandlers, fail, str } from '../support';
@@ -32,7 +27,6 @@ function find(ref: string): Account {
   return found;
 }
 
-/** The signed-in account a launch runs as; empty `ref` means the default. */
 export const resolve = (ref = ''): Account =>
   ref ? find(ref) : (accounts.find((a) => a.uuid === defaultUuid) ?? player);
 

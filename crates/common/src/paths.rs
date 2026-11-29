@@ -189,8 +189,6 @@ mod tests {
     #[test]
     fn every_binary_of_one_layout_agrees_on_the_root() {
         let root = Path::new("/opt/hestia");
-        // The shell and the tray sit at the root, the CLI and the daemon below
-        // it, and cargo's test binaries a level down from the profile dir.
         for dir in [root, &root.join("bin"), &root.join("deps")] {
             assert_eq!(layout_root(dir), root, "{}", dir.display());
         }

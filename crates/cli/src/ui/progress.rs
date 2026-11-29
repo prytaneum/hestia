@@ -506,7 +506,6 @@ mod tests {
     fn rate_ignores_intra_burst_spikes() {
         let start = Instant::now();
         let mut meter = RateMeter::default();
-        // 10 KB/s real throughput, delivered as micro-bursts of 5 events.
         let mut rate = 0.0;
         for second in 0..4u64 {
             for burst in 0..5u64 {

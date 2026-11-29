@@ -12,10 +12,8 @@ import { useSaveState } from '@/hooks/use-save-state';
 import { m } from '@/paraglide/messages.js';
 import { filesMutations, filesQueries } from '@/queries/files';
 
-// CodeMirror is only paid for once a file is actually opened.
 const CodeEditor = lazy(() => import('./code-editor'));
 
-/** One text file, open for editing. Save writes it whole. */
 export function FileEditor({
   id,
   path,

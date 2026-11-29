@@ -26,7 +26,6 @@ pub async fn run(cmd: ConfigCmd) -> Result<()> {
             None => bail!("unknown config key: {key}"),
         },
         ConfigCmd::Set { key, value } => {
-            // Parse as JSON, falling back to a bare string.
             let parsed = serde_json::from_str::<Value>(&value).unwrap_or(Value::String(value));
             #[cfg(debug_assertions)]
             if key == "autostart" && parsed == Value::Bool(true) {

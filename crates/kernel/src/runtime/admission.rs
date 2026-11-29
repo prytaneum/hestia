@@ -31,8 +31,6 @@ impl Admission {
         }
     }
 
-    // The plugin's own slot comes first, so a plugin at its cap never holds an overall slot
-    // while it waits.
     pub async fn admit(&self, plugin: &str) -> Result<Permit, AcquireError> {
         let calls = self.slot(plugin, |slot| slot.calls.clone());
         let own = calls.acquire_owned().await?;
@@ -43,7 +41,6 @@ impl Admission {
         })
     }
 
-    // True when the limit is reached, which also starts a new window.
     pub fn record_trap(&self, plugin: &str) -> bool {
         let now = Instant::now();
         let window = self.limits.trap_window;

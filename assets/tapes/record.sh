@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Render the CLI demo GIFs in assets/demo/.
-#
-# Each tape runs against ~/.hestia-demo, restored from ~/.hestia-demo-base
-# before every take so a recording always starts from the same state. See
-# README.md in this directory for how to build the base.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

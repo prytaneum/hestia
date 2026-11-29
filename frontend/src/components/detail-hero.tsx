@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 
 import { Thumbnail } from '@/components/ui/thumbnail';
 
-/** Breadcrumb + banner hero: parent link, big icon, name, badges, actions. */
 export function DetailHero({
   parentLabel,
   parentTo,
@@ -25,16 +24,12 @@ export function DetailHero({
   parentParams?: LinkProps['params'];
   parentSearch?: LinkProps['search'];
   icon: Icon;
-  /** A remote icon (a content project's) shown in place of the glyph. */
   iconUrl?: string;
-  /** The content source that listed `iconUrl`. */
   iconSource?: string;
-  /** An overlay control on the icon tile, revealed on hover. */
   iconAction?: ReactNode;
   name: string;
   badges: ReactNode;
   actions: ReactNode;
-  /** A running job on the entry, shown under the banner. */
   busy?: ReactNode;
 }) {
   return (

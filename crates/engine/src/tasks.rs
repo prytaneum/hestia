@@ -9,8 +9,6 @@ use proto::tasks::{ServerTask, TaskAction};
 
 const DAY_SECONDS: i64 = 86_400;
 
-// A tighter schedule than this re-runs a task faster than it can meaningfully
-// matter, and a backup keeps the server's saving paused too often.
 const MIN_INTERVAL: Duration = Duration::from_secs(5 * 60);
 
 /// Parse an interval: digits followed by one unit char (m/h/d), at least five
@@ -42,7 +40,6 @@ impl Schedule {
     pub fn parse(value: &str) -> Result<Schedule> {
         let value = value.trim().to_ascii_lowercase();
         if let Some((hour, minute)) = value.split_once(':') {
-            // `4:5` is a typo, not five past four.
             if minute.len() != 2 {
                 return Err(malformed());
             }
@@ -66,7 +63,6 @@ impl Schedule {
             Schedule::Every(interval) => now.saturating_sub(last_run) >= interval.as_secs() as i64,
             Schedule::Daily { hour, minute } => {
                 let today = local_midnight + i64::from(hour) * 3600 + i64::from(minute) * 60;
-                // Before today's slot, yesterday's is the one that may be owed.
                 let slot = if now >= today {
                     today
                 } else {
@@ -145,15 +141,11 @@ mod tests {
     fn a_daily_task_runs_once_per_slot() {
         let daily = Schedule::Daily { hour: 4, minute: 0 };
         let slot = MIDNIGHT + 4 * HOUR;
-        // Saved yesterday evening: not due before the slot, due at it.
         let saved = MIDNIGHT - 2 * HOUR;
         assert!(!daily.due(saved, slot - 60, MIDNIGHT));
         assert!(daily.due(saved, slot, MIDNIGHT));
-        // Ran at the slot: not again today.
         assert!(!daily.due(slot, slot + 10 * HOUR, MIDNIGHT));
-        // The daemon was down over the slot: it is still owed afterwards.
         assert!(daily.due(saved, slot + 3 * HOUR, MIDNIGHT));
-        // Saved after today's slot: it waits for tomorrow's.
         assert!(!daily.due(slot + HOUR, slot + 2 * HOUR, MIDNIGHT));
     }
 

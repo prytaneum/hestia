@@ -62,7 +62,6 @@ pub async fn account_login_sisu(
             let _ = window.close();
             return Err(CallError::other("sign-in timed out"));
         }
-        // A closed window's title read errors — the user cancelled the flow.
         if window.title().is_err() {
             tracing::info!("sisu sign-in cancelled");
             return Ok(None);

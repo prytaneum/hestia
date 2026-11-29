@@ -5,14 +5,6 @@ import { Card } from '@/components/ui/card';
 import { Thumbnail } from '@/components/ui/thumbnail';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * One listed thing in a browse grid: an icon tile the height of the card, a
- * name and author, one line of description, then a meta line that ends in the
- * card's one action. The height is fixed, so a grid of them stays even;
- * `problem` takes the description's line rather than adding one.
- *
- * Wrap it in a `group` element (usually the link it opens) for the hover tint.
- */
 export function ListingCard({
   icon,
   image,
@@ -27,7 +19,6 @@ export function ListingCard({
 }: {
   icon: Icon;
   image?: string;
-  /** The content source that listed `image`. */
   source?: string;
   title: string;
   author?: string;

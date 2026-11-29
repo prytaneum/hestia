@@ -13,7 +13,6 @@ import { useOffline } from '@/queries/net';
 
 import { type Kind, VersionRow } from '../fields';
 
-/** The version list, snapshot toggle, and loader-build picker for a flavor. */
 export const VersionStep = withForm({
   defaultValues: createWizardDefaults(''),
   props: {
@@ -43,7 +42,6 @@ export const VersionStep = withForm({
     );
     const versions: GameVersion[] = versionsQuery.data ?? [];
 
-    // Loaders resolve only once a version is chosen, so gate on both.
     const loadersQuery = useQuery({
       ...catalogueQueries.loaders(kind, edition, flavor, selected),
       enabled: flavor !== '' && selected !== '',
@@ -71,8 +69,6 @@ export const VersionStep = withForm({
 
     return (
       <div className="flex flex-col gap-3">
-        {/* The list answers from the cached catalogue while offline, so say so
-            rather than letting a short list read as the whole truth. */}
         {offline && <StaleNotice />}
         <SearchInput
           value={search}

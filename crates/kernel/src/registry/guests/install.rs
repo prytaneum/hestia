@@ -94,8 +94,6 @@ impl Plugins {
         .await
     }
 
-    // The caller holds `changes`. The plan is on disk meanwhile, so a crash is undone at the
-    // next start.
     pub(in crate::registry) async fn with_members<T>(
         &self,
         members: Vec<Member>,
@@ -126,7 +124,6 @@ impl Plugins {
         outcome
     }
 
-    // The caller holds `changes`.
     async fn install_members(
         &self,
         members: Vec<Member>,
@@ -155,7 +152,6 @@ impl Plugins {
         Ok(())
     }
 
-    // So a plan never undoes a plugin it did not create.
     fn ensure_absent(&self, id: &str) -> Result<(), PluginError> {
         match self.slots().iter().any(|slot| slot.id() == id) || self.store.dir(id).exists() {
             true => Err(PluginError::Exists(id.to_owned())),
@@ -163,7 +159,6 @@ impl Plugins {
         }
     }
 
-    // The caller holds `changes`.
     async fn install_one(
         &self,
         package: Package,
@@ -219,7 +214,6 @@ impl Plugins {
         Ok(info(&slots[find(&slots, &id)?]))
     }
 
-    // The caller holds `changes`.
     async fn undo(&self, installed: &[String]) -> bool {
         let mut clean = true;
         for id in installed.iter().rev() {

@@ -40,8 +40,6 @@ pub fn run(raster: icon::Raster) -> ExitCode {
 
     let click_proxy = event_loop.create_proxy();
     TrayIconEvent::set_event_handler(Some(move |event| {
-        // Left-click (on release) opens the desktop app; right-click still
-        // shows the menu, so only a completed left-click is forwarded.
         if let TrayIconEvent::Click {
             button: MouseButton::Left,
             button_state: MouseButtonState::Up,
@@ -94,7 +92,6 @@ fn drive(
             }
             Event::UserEvent(UserEvent::OpenDesktop) => crate::desktop::launch(),
             Event::UserEvent(UserEvent::Exit) => {
-                // Drop the icon before exiting so it never lingers in the tray.
                 tray.take();
                 *control_flow = ControlFlow::Exit;
             }
@@ -114,8 +111,6 @@ impl Sink for EventLoopProxy<UserEvent> {
 }
 
 fn build_tray(widgets: &Widgets, icon: tray_icon::Icon) -> tray_icon::Result<TrayIcon> {
-    // Left-click opens the desktop app (handled via TrayIconEvent), so the menu
-    // stays on right-click only.
     TrayIconBuilder::new()
         .with_icon(icon)
         .with_menu(Box::new(widgets.menu.clone()))

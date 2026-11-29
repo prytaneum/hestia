@@ -72,8 +72,6 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
             && (segments[1] == 0 || segments[1] == 0x0db8 || (segments[1] & 0xfff0) == 0x0010)))
 }
 
-// Every address must be public: one private answer among public ones is what a rebinding
-// attacker serves, and a connector would happily try it.
 fn vet(host: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, NonPublic> {
     if addrs.is_empty() || addrs.iter().any(|addr| !is_public(addr.ip())) {
         return Err(NonPublic {
@@ -83,15 +81,12 @@ fn vet(host: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, NonPublic>
     Ok(addrs)
 }
 
-// The check is made on the addresses the connection will use: vetting a name and letting the
-// connector resolve it again would be open to a rebinding answer.
 #[derive(Default)]
 pub(super) struct Guarded {
     trusted: Option<String>,
 }
 
 impl Guarded {
-    // `host` is the user's own proxy, resolved without vetting.
     pub fn trusting(host: Option<String>) -> Self {
         Guarded {
             trusted: host.map(|host| host.to_ascii_lowercase()),

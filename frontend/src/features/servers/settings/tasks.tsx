@@ -15,17 +15,12 @@ import { TaskDialog } from '@/features/servers/dialogs';
 import { m } from '@/paraglide/messages.js';
 import { tasksMutations, tasksQueries } from '@/queries/tasks';
 
-/** `04:30` reads as a daily time; anything else is an interval. */
 function scheduleLabel(schedule: string): string {
   return schedule.includes(':')
     ? m['server.tasks.daily_at']({ time: schedule })
     : m['entry.settings.every_interval']({ interval: schedule });
 }
 
-/**
- * What the daemon runs for this server on a schedule: a restart, a console
- * command or a backup.
- */
 export function TaskSettings({ id }: { id: string }) {
   const tasks = useQuery(tasksQueries.list(id));
   const save = useMutation(tasksMutations.save(id));

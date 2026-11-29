@@ -39,8 +39,6 @@ fn captured() -> String {
     String::from_utf8_lossy(&LOG.lock().unwrap()).into_owned()
 }
 
-// An entry starts at a timestamp line and may span several, and tests of this binary run
-// concurrently into one capture.
 fn captured_for(plugin: &str) -> String {
     let marker = format!("plugin=\"{plugin}\"");
     let log = captured();

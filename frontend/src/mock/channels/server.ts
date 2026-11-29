@@ -1,9 +1,3 @@
-/**
- * `server.*`. Unlike an instance, a server is fully provisioned at create —
- * so `create` and `update` are jobs, and everything after them reads a record
- * that is already `ready`. Backups live in ./backup; settings and content come
- * from ./entry.
- */
 import type {
   ConfigEntry,
   Edition,
@@ -19,8 +13,6 @@ import * as processes from '../state/processes';
 import { type ChannelHandlers, num, str } from '../support';
 import { channels as backupChannels } from './backup';
 
-// The daemon's own knowledge of the file, which no front-end shares: what it
-// keeps on the record instead, what it owns, and what hardcore pins.
 const RECORD_KEYS = ['memory', 'jvm-args'];
 const MANAGED = ['server-port', 'enable-rcon', 'rcon.port', 'rcon.password'];
 const SECRET = ['rcon.password'];
@@ -44,7 +36,6 @@ function properties(settings: ConfigEntry[]): ServerProperty[] {
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** What a vanilla server prints on the way up, down to the RCON listener. */
 const banner = (server: ServerInfo): string[] => [
   `Starting minecraft server version ${server.gameVersion}`,
   'Loading properties',
@@ -59,7 +50,6 @@ const banner = (server: ServerInfo): string[] => [
   'Thread RCON Listener started',
 ];
 
-/** The handful of vanilla commands the fixture answers over RCON. */
 const RCON: Record<string, (args: string) => string> = {
   say: (args) => `[Server] ${args}`,
   list: () => 'There are 2 of a max of 20 players online: Ari, Kai',
@@ -69,7 +59,6 @@ const RCON: Record<string, (args: string) => string> = {
   help: () => 'Try: list, say <message>, seed, time, save-all.',
 };
 
-/** A server record composed with its live process. */
 const withProcess = (server: ServerInfo): ServerInfo => ({
   ...server,
   process: processes.serverProcess(server.id),
@@ -172,8 +161,6 @@ export const channels: ChannelHandlers = {
     return startServer(str(p, 'server'));
   },
 
-  // One RCON round trip. Only a running server answers — the console tab
-  // renders the rejection, so refusing here is the honest response.
   'server.command': (p) => {
     const id = serverId(p);
     if (!processes.serverProcess(id))

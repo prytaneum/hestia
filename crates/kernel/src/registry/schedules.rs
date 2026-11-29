@@ -10,7 +10,6 @@ use crate::commands::ScheduleDecl;
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Runs {
-    // Wall-clock unix seconds, so a restart or a suspend neither loses a run nor repeats one.
     last: BTreeMap<String, u64>,
 }
 
@@ -18,8 +17,6 @@ impl Document for Runs {
     const NAME: &'static str = "schedules.json";
 }
 
-// A schedule never seen, or last run in the future (the clock was set back), starts counting
-// from `now` without running. One that fell due while nothing ticked runs once.
 fn advance(runs: &mut Runs, declared: &[ScheduleDecl], now: u64) -> Vec<String> {
     let mut due = Vec::new();
     runs.last

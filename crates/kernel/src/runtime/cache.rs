@@ -14,9 +14,6 @@ type Tag = hmac::Hmac<Sha256>;
 const KEY_BYTES: usize = 32;
 const TAG_BYTES: usize = 32;
 
-// Loading an entry runs it as native code in the daemon, so each is tagged with a per-install
-// key that never lives under `meta/`; an entry whose tag does not cover this source, this
-// engine and these bytes is recompiled, never loaded.
 #[derive(Clone)]
 pub(super) struct Cache {
     dir: PathBuf,
@@ -107,7 +104,6 @@ impl Cache {
     }
 }
 
-// `finish` is never read.
 struct MacHasher<'a>(&'a mut Tag);
 
 impl Hasher for MacHasher<'_> {
@@ -120,7 +116,6 @@ impl Hasher for MacHasher<'_> {
     }
 }
 
-// A key that cannot be saved still serves this run; the next run recompiles.
 fn install_key(file: &Path) -> Result<[u8; KEY_BYTES], SandboxError> {
     match std::fs::read(file) {
         Ok(bytes) => {

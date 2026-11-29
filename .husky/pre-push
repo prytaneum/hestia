@@ -1,16 +1,4 @@
 #!/bin/sh
-#
-# The CI gates, run before the push rather than after it. Managed by husky-rs,
-# which points core.hooksPath here on `cargo test`. Skip with
-# `git push --no-verify`.
-#
-# Mirrors .github/workflows/ci.yml's `check` and `frontend` jobs. `desktop` is
-# excluded: that crate needs the system webview and a staged sidecar set, so CI
-# covers it in a job of its own rather than every push paying for it. A gate
-# stricter than CI blocks pushes CI would pass, so looser is the safe direction.
-#
-# Only the side that changed is checked: the ranges being pushed decide, so a
-# docs-only push costs nothing and a Rust-only push never waits on Bun.
 set -e
 
 run_rust=0
@@ -29,16 +17,12 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
         *) continue ;;
     esac
     case "$remote_sha" in
-        # A known remote tip bounds the range exactly.
         *[!0]*) changed="$changed
 $(git diff --name-only "$remote_sha" "$local_sha")" ;;
-        # A new branch has no remote tip to diff against, so check everything
-        # rather than guess a base.
         *) scope_all=1 ;;
     esac
 done
 
-# No refs on stdin, or a range we could not bound, means verify the lot.
 if [ "$refs_read" -eq 0 ] || [ "$scope_all" -eq 1 ]; then
     run_rust=1
     run_frontend=1
@@ -74,8 +58,6 @@ if [ "$run_frontend" -eq 1 ]; then
         exit 1
     fi
     echo "husky: frontend — messages, check, typecheck, test, build"
-    # src/paraglide/ is generated and untracked, and the app imports from it, so
-    # the messages compile before anything that resolves those imports.
     (
         cd frontend
         bun run generate:messages

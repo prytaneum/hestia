@@ -1,8 +1,3 @@
-/**
- * The reference data a provider would answer with: which flavors exist, what
- * each one takes, the game versions they publish, and their loader builds.
- * Read-only — nothing in the fixture daemon rewrites a catalogue.
- */
 import type {
   ContentKind,
   Edition,
@@ -182,17 +177,14 @@ const LOADERS: Record<string, string[]> = {
   folia: ['28'],
 };
 
-/** Loader builds for a flavor, newest first; empty for the ones without any. */
 export function loaders(flavor: string): string[] {
   return LOADERS[flavor] ?? [];
 }
 
-/** The game versions a flavor publishes — every flavor here tracks them all. */
 export function versionsFor(_flavor: string): GameVersion[] {
   return versions;
 }
 
-/** What a flavor accepts, for an entry record's `accepts`. */
 export function accepts(
   flavor: string,
   server: boolean,
@@ -206,7 +198,6 @@ export function accepts(
   return table.find((f) => f.id === flavor)?.accepts ?? ['data_pack'];
 }
 
-/** The Java a game version wants, as the provider resolves it. */
 export function javaFor(version: string): number {
   if (version.startsWith('1.20') || version.startsWith('1.21')) return 21;
   return 17;

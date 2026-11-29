@@ -18,21 +18,16 @@ import { type EntryCardModel, EntryTile } from './entry-card';
 
 export type View = 'grid' | 'list';
 
-/** Quick-action wiring shared by every card builder. */
 export type CardActions = {
   busy: boolean;
   onStart: () => void;
-  /** `session` names one session to stop; absent stops the entry outright. */
   onStop: (session?: string) => void;
-  /** Instances only: launch alongside the sessions already running. */
   onNewSession?: () => void;
-  /** Instances only: stop one session and launch it again. */
   onRestart?: (session: string) => void;
   launching?: boolean;
   stopping?: boolean;
 };
 
-/** Map a live server record to the card shape, with its quick actions wired. */
 export function serverToCard(
   server: ServerInfo & { iconUrl?: string },
   actions: CardActions,
@@ -59,7 +54,6 @@ export function serverToCard(
   };
 }
 
-/** Map a live instance record to the card shape, with its quick actions wired. */
 export function instanceToCard(
   instance: InstanceInfo & { iconUrl?: string },
   actions: CardActions,
@@ -112,7 +106,6 @@ export function filterCards(
   });
 }
 
-/** The flavor dimension of a card list: "All" plus every flavor present in it. */
 export function flavorGroup(
   flavors: string[],
   value: string,
@@ -134,7 +127,6 @@ export function flavorGroup(
   };
 }
 
-/** A single toggle that flips grid⇄list, showing the view you'll switch to. */
 export function ViewToggle({
   view,
   onView,

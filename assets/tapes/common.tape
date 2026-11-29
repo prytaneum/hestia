@@ -1,8 +1,3 @@
-# Shared look for every Hestia demo tape. Source it with `Source common.tape`.
-#
-# The demos run against ~/.hestia-demo, not a real data home — see the README
-# in this directory for the recording recipe.
-
 Set Shell bash
 Set FontSize 16
 Set FontFamily "JetBrainsMono Nerd Font Mono"

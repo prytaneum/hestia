@@ -6,7 +6,6 @@ export interface JobView {
   title: string;
 }
 
-/** Resolves a job to what the bell's panel shows for it, from the cached entry lists. */
 export function useJobViews(): (job: Job) => JobView {
   const instances = useInstances().data;
   const servers = useServers().data;

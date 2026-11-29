@@ -12,13 +12,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-/**
- * The parent of every dialog in the app. It owns the chrome — the box and its
- * size limits, the header, the close button — so a dialog is only its content:
- * a `DialogBody` (the part that scrolls) and, usually, a `DialogFooter`.
- *
- * Omit `title` for a dialog that draws its own heading inside the content.
- */
 export function AppDialog({
   open,
   onOpenChange,

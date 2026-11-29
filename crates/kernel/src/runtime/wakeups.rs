@@ -5,8 +5,6 @@ use std::time::{Duration, Instant};
 pub(super) const BURST: f64 = 30.0;
 pub(super) const REFILL_PER_SECOND: f64 = 1.0;
 
-// One instance counts each job a plugin starts and each schedule tick, so it cannot loop
-// itself awake; another counts the events it hears, so a flood never starves those.
 pub(super) struct Wakeups {
     burst: f64,
     refill_per_second: f64,

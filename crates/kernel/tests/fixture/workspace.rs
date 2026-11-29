@@ -5,7 +5,6 @@ pub fn scratch() -> PathBuf {
     PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
 }
 
-// Every guest workspace shares one target directory, so their common dependencies compile once.
 pub(super) fn build(workspace: &str) -> PathBuf {
     let target = scratch().join("guest");
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))

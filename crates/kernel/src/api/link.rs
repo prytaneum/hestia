@@ -9,7 +9,6 @@ use super::error::plugin_error;
 use crate::entries::Entries;
 use crate::runtime::{GuestError, PluginLog};
 
-// Owned, so no borrow of the store crosses an await. A refusal of the router names `permission`.
 pub(crate) struct Link {
     pub calls: Arc<dyn HostCalls>,
     pub chain: Chain,

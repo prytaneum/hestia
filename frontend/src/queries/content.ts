@@ -1,9 +1,3 @@
-/**
- * `content.*` browse — discovery on a source platform (queries only;
- * installing into an entry lives on the server/instance hooks). An empty
- * `source` selects the default source; `sources()` answers only the ones that
- * can serve, so a platform whose API key is unset never appears.
- */
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -21,18 +15,14 @@ import { keys } from './keys';
 
 const BROWSE_STALE_MS = 60_000;
 
-/** Hits fetched per page when paging the browse grid. */
 const SEARCH_PAGE = 20;
 
-/** Shape only; which sources are recognised is the daemon's answer. */
 export const isContentUrl = (text: string): boolean =>
   /^https?:\/\/\S+$/i.test(text.trim());
 
-/** Per-kind browse offset; `null` once that kind is exhausted. */
 type PagedOffsets = Partial<Record<ContentKind, number | null>>;
 
 export const contentQueries = {
-  /** What the daemon's checks found across every `kind` entry — never upstream. */
   available: (kind: EntryKind) =>
     queryOptions({
       queryKey: keys.content.available(kind),
@@ -49,13 +39,8 @@ export const contentQueries = {
       queryKey: keys.content.search(query),
       queryFn: () => api.search(query),
       staleTime: BROWSE_STALE_MS,
-      // A single observer transitions keys cleanly, so keep the current hits on
-      // screen while a new query loads (search-as-you-type never blanks).
       placeholderData: keepPreviousData,
     }),
-  // "All" fans out over every kind, each with its own offset (`null` once
-  // exhausted) so a short kind stops being queried while a long one keeps
-  // paging; the grid merges the per-kind hits.
   searchPaged: (kinds: ContentKind[], query: string, source = '') =>
     infiniteQueryOptions({
       queryKey: keys.content.searchPaged(kinds, query, source),
@@ -115,7 +100,6 @@ export const contentQueries = {
       enabled: (query.project ?? '').length > 0,
       staleTime: BROWSE_STALE_MS,
     }),
-  /** Enabled only for URL-shaped input, so a search box can hand it anything. */
   url: (url: string) =>
     queryOptions({
       queryKey: keys.content.url(url),

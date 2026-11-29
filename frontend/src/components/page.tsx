@@ -5,11 +5,6 @@ import { SearchInput } from '@/components/search-input';
 import { anchor } from '@/features/onboarding';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * A full-bleed page: header with title/actions over a scrolling body. Every
- * routed page uses this so the chrome stays consistent app-wide. While
- * `loading`, the body swaps for `skeleton` and the header stays live.
- */
 export function Page({
   title,
   subtitle,
@@ -82,7 +77,6 @@ function PageSearch({ placeholder }: { placeholder: string }) {
   );
 }
 
-/** A labelled group within a page body. */
 export function Section({
   title,
   count,
@@ -114,7 +108,6 @@ export function Section({
   );
 }
 
-/** A small muted count beside a tab label ("Content 5"). */
 export function TabCount({ n }: { n: number }) {
   return (
     <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
@@ -123,7 +116,6 @@ export function TabCount({ n }: { n: number }) {
   );
 }
 
-/** A key/value row for detail/overview panels. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">

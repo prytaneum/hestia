@@ -424,7 +424,6 @@ impl fmt::Display for Task {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ErrorInfo {
-    // --- validation ---
     FieldRequired {
         field: Field,
     },
@@ -480,7 +479,6 @@ pub enum ErrorInfo {
         version: String,
     },
 
-    // --- not found ---
     EntryNotFound {
         entry: EntryKind,
         reference: String,
@@ -554,7 +552,6 @@ pub enum ErrorInfo {
         settings: Vec<String>,
     },
 
-    // --- conflict ---
     AlreadyExists {
         entry: EntryKind,
         name: String,
@@ -563,7 +560,6 @@ pub enum ErrorInfo {
         port: u16,
     },
 
-    // --- state ---
     EntryRunning {
         entry: EntryKind,
         name: String,
@@ -619,7 +615,6 @@ pub enum ErrorInfo {
         candidates: Vec<String>,
     },
 
-    // --- auth ---
     SignInRequired,
     SessionExpired {
         reference: String,
@@ -627,7 +622,6 @@ pub enum ErrorInfo {
     LoginDeclined,
     LoginTimedOut,
 
-    // --- content / modpack ---
     NotAModpack {
         reference: String,
     },
@@ -669,7 +663,6 @@ pub enum ErrorInfo {
         url: String,
     },
 
-    // --- import / export ---
     /// The archive carries no marker file for any format hestia imports. Named
     /// by filename rather than full path: the caller chose the file and the
     /// path is theirs, but the name is what identifies it in a message.
@@ -726,7 +719,6 @@ pub enum ErrorInfo {
         source: String,
     },
 
-    // --- sync ---
     /// Turning a unit on has to start the shared copy from *someone's*, and
     /// more than one instance holds that file. Letting the launcher pick is how
     /// settings go missing quietly, so the choice is refused back to the caller
@@ -740,7 +732,6 @@ pub enum ErrorInfo {
         unit: crate::sync::SyncUnit,
     },
 
-    // --- plugins ---
     PluginNotFound {
         plugin: String,
     },
@@ -822,7 +813,6 @@ pub enum ErrorInfo {
         channel: String,
     },
 
-    // --- protocol ---
     UnknownChannel {
         channel: String,
     },
@@ -834,7 +824,6 @@ pub enum ErrorInfo {
         want: i64,
     },
 
-    // --- operational (unbounded English `detail`) ---
     Io {
         operation: IoOp,
         detail: String,

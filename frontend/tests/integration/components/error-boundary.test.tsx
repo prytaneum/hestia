@@ -11,7 +11,6 @@ function Boom({ throws }: { throws: boolean }): React.ReactNode {
 }
 
 beforeEach(() => {
-  // React logs a caught render error; the boundary is the assertion here.
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 

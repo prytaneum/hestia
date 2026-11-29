@@ -13,16 +13,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * A confirmation dialog for destructive or otherwise irreversible actions.
- * Built on the modal `AlertDialog` (no outside-click dismiss, no close X), so
- * the user must choose.
- *
- * Pass the control that opens it as `trigger` and the dialog owns its own open
- * state, so it lives in one component tree with nothing to wire. Pass
- * `open`/`onOpenChange` to drive it from outside instead, for a trigger that
- * can't sit beside the content (e.g. a menu item, whose menu unmounts on close).
- */
 export function ConfirmDialog({
   trigger,
   open,

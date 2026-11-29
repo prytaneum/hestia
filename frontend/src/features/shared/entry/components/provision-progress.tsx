@@ -10,9 +10,7 @@ import { bytes, bytesPerSecond, RateMeter } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-/** Phases whose `current`/`total` are bytes — the ones that carry a speed. */
 const BYTE_PHASES: ProvisionPhase[] = ['java', 'server', 'client', 'content'];
-/** Phases whose `current`/`total` are completed/total unit counts. */
 const COUNT_PHASES: ProvisionPhase[] = [
   'libraries',
   'assets',
@@ -22,7 +20,6 @@ const COUNT_PHASES: ProvisionPhase[] = [
   'extract',
 ];
 
-/** Map a live provisioning phase to a human label; falls back to the raw id. */
 export function phaseLabel(phase: ProvisionPhase): string {
   switch (phase) {
     case 'resolving':
@@ -50,12 +47,6 @@ export function phaseLabel(phase: ProvisionPhase): string {
   }
 }
 
-/**
- * Gauge fill for a progress event. A multi-unit phase (`items > 0`) fills
- * monotonically across the whole batch — completed units plus the current
- * unit's fraction — so cached or instant units still advance the bar instead of
- * snapping back on each per-file reset (mirrors the CLI's `overall_ratio`).
- */
 export function overallRatio(p: ProvisionProgress): number {
   const unit = p.total > 0 ? Math.min(1, p.current / p.total) : 0;
   if (p.items && p.items > 0) {
@@ -64,16 +55,10 @@ export function overallRatio(p: ProvisionProgress): number {
   return unit;
 }
 
-/** Whether the step has an extent to fill; a bar pinned at 0% reads as stuck. */
 export function isMeasurable(p: ProvisionProgress): boolean {
   return p.total > 0 || (p.items ?? 0) > 0;
 }
 
-/**
- * The numeric detail line under the bar: `item/items · detail · current /
- * total · rate/s` for a byte phase, `current / total` for a count phase
- * (mirrors the CLI's `bytes_detail`).
- */
 function detailLine(p: ProvisionProgress, rate: number): string {
   const parts: string[] = [];
   if (p.items && p.items > 0) parts.push(`${p.item ?? 0}/${p.items}`);
@@ -90,12 +75,6 @@ function detailLine(p: ProvisionProgress, rate: number): string {
   return parts.join(' · ');
 }
 
-/**
- * Track byte throughput across successive progress events, resetting the meter
- * on a phase change (each phase is its own stream). Observing in an effect
- * keeps render pure; the meter only refreshes its figure once per window, so
- * intermediate events return the last reading.
- */
 function useRate(progress: ProvisionProgress | null): number {
   const meter = useRef(new RateMeter());
   const phase = useRef<ProvisionPhase | null>(null);
@@ -116,12 +95,6 @@ function useRate(progress: ProvisionProgress | null): number {
   return rate;
 }
 
-/**
- * A provisioning progress readout: phase label, percentage, a numeric detail
- * line with live download speed, and the bar itself. `indeterminate` shows a
- * sweeping bar with no figures — for work whose total is unknown (an instance
- * create writes a record; its files download at launch).
- */
 export function ProvisionProgressView({
   progress,
   indeterminate = false,
@@ -132,7 +105,6 @@ export function ProvisionProgressView({
   progress: ProvisionProgress | null;
   indeterminate?: boolean;
   fallbackLabel?: string;
-  /** Tighter spacing for a list row. */
   compact?: boolean;
   className?: string;
 }) {

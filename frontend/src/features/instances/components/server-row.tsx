@@ -41,8 +41,6 @@ export function ServerRow({
 
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
-      {/* The live favicon leads: the cached one exists only once the game has
-          connected, and goes stale when the server changes its icon. */}
       <Thumbnail
         src={pngSource(status.data?.favicon, server.icon)}
         icon={HardDrivesIcon}

@@ -437,7 +437,6 @@ impl Engine {
                 .find(|v| v.id == pin || v.version_number == pin),
             true => update_target(&versions, installed),
         };
-        // A paged listing may not carry the pin a URL named; ask for it by id.
         if picked.is_none() && !pin.is_empty() {
             let pinned = [pin.to_string()];
             if let Ok(found) = self.content.versions_by_id(source, &pinned).await {

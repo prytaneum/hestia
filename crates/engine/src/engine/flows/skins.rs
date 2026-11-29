@@ -90,8 +90,6 @@ impl Engine {
         let mut skins = Vec::new();
         let mut equipped_seen = false;
         for entry in self.skins().list() {
-            // A library row holding a default's texture is redundant: the
-            // default card below represents it.
             if defaults::find(&entry.key).is_some() {
                 continue;
             }

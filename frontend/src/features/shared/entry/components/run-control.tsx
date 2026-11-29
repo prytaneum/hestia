@@ -26,21 +26,11 @@ const CARET_SIZE = {
   default: 'icon',
 } as const;
 
-/**
- * A stop names one `session` or, absent, every session of the instance; a
- * restart always names the one it relaunches.
- */
 type Pending =
   | { action: 'stop'; session?: string }
   | { action: 'restart'; session: string };
 
 /**
- * What a running instance offers: Stop, plus the menu a further launch, the
- * restarts and the per-session stops hang off. The menu appears only when
- * there is something in it — concurrent sessions are gated behind
- * `instance.multi-session`, and with that off and no `onRestart` a
- * single-session instance has nothing but its stop.
- *
  * Every handler stops propagation — the control renders inside the library's
  * card links, and the menu's portalled content still bubbles through the React
  * tree to them.
@@ -57,15 +47,12 @@ export function EntryRunControl({
   onStop,
 }: {
   name: string;
-  /** The live sessions, oldest first. */
   sessions: ProcessInfo[];
   size?: Size;
-  /** Compact square buttons with no labels — the library card's hover action. */
   iconOnly?: boolean;
   busy?: boolean;
   launching?: boolean;
   onNewSession: () => void;
-  /** Stop one session and launch it again; absent hides the option. */
   onRestart?: (session: string) => void;
   onStop: (session?: string) => void;
 }) {

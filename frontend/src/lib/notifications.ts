@@ -3,7 +3,6 @@ import { useSyncExternalStore } from 'react';
 export type NoticeKind = 'success' | 'info' | 'warning' | 'error';
 
 export interface Notice {
-  /** The toast id it was shown under; a repeat under it replaces the entry. */
   id: string;
   kind: NoticeKind;
   title: string;
@@ -35,7 +34,6 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Keep a notice for the session, newest first, whether or not it was toasted. */
 export function record(notice: Omit<Notice, 'at' | 'read'>): void {
   const rest = centre.notices.filter((entry) => entry.id !== notice.id);
   set({
@@ -58,7 +56,6 @@ export function clearNotices(): void {
   set({ ...centre, notices: [] });
 }
 
-/** Open or close the bell's panel; closing it marks everything read. */
 export function setNotificationsOpen(open: boolean): void {
   if (open === centre.open) return;
   set({

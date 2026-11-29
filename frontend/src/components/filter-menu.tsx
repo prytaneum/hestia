@@ -17,7 +17,6 @@ import {
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-/** One dimension of a filter: a labelled group of mutually exclusive options. */
 export type FilterGroup = {
   label: string;
   value: string;
@@ -26,21 +25,12 @@ export type FilterGroup = {
     label: ReactNode;
     className?: string;
     disabled?: boolean;
-    /** An entry that cannot be chosen but points somewhere, rather than a radio. */
     link?: LinkProps;
   }[];
-  /** The value that reads as unfiltered; without one the group never tints. */
   neutral?: string;
   onChange: (value: string) => void;
 };
 
-/**
- * The filter control every filterable list shares: a funnel button, beside the
- * search field, opening one radio group per dimension. It tints while anything
- * is narrowed, so a list that is not showing everything says so with the menu
- * closed. A dimension with nothing to choose between passes `undefined` rather
- * than an empty group, and the button is gone once every dimension has.
- */
 export function FilterMenu({
   groups,
   label = m['app.collection.filter'](),

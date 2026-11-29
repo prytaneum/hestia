@@ -15,7 +15,6 @@ import { entryContentQueries } from '@/queries/entry-content';
 import { useInstances } from '@/queries/instance';
 import { useServers } from '@/queries/server';
 
-/** An entry the content can be installed into, drawn from every store. */
 export interface Target {
   id: string;
   name: string;
@@ -24,7 +23,6 @@ export interface Target {
   edition: Edition;
   gameVersion: string;
   running: boolean;
-  /** What this entry takes, as the daemon computed it from its flavor. */
   accepts: ContentKind[];
 }
 
@@ -58,12 +56,6 @@ export const entryTypeLabel = (type: Target['type']): string =>
     ? m['domain.entry_type.server']()
     : m['domain.entry_type.instance']();
 
-/**
- * A local file staged for import, carrying the daemon's inspection. `kind` is
- * the effective kind (detected, then user-overridable); null means an
- * unrecognised-but-valid archive whose kind must be chosen. `valid` false marks
- * an un-installable file (modpack/corrupt) shown with `reason`.
- */
 export interface PickedFile {
   path: string;
   filename: string;
@@ -75,7 +67,6 @@ export interface PickedFile {
   track: string;
 }
 
-/** Ask the daemon what each picked or dropped file is, ready to be staged. */
 export function inspectFiles(paths: string[]): Promise<PickedFile[]> {
   return Promise.all(
     paths.map(async (path): Promise<PickedFile> => {
@@ -94,7 +85,6 @@ export function inspectFiles(paths: string[]): Promise<PickedFile[]> {
   );
 }
 
-/** Every entry, from both stores, merged into a common target shape. */
 export function useTargets(): Target[] {
   const servers = useServers();
   const instances = useInstances();
@@ -107,10 +97,6 @@ export function useTargets(): Target[] {
   );
 }
 
-/**
- * The installed pool of a target, keyed `source:projectId` — the same match the
- * CLI's browse session uses to flag an already-installed hit.
- */
 export function useInstalledRefs(
   target: Target,
   kind: ContentKind,

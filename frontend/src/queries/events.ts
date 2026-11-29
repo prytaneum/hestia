@@ -1,7 +1,3 @@
-/**
- * Daemon events as a React hook: subscribe to one topic for the component's
- * lifetime. The handler rides a ref, so an inline closure never re-subscribes.
- */
 import { useEffect, useRef } from 'react';
 import { onTopic, type Topics } from '../api';
 

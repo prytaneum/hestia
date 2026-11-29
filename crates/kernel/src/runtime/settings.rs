@@ -25,7 +25,6 @@ impl Document for Settings {
     const NAME: &'static str = "settings.json";
 }
 
-// Written owner-only.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default)]
 struct Secrets {
@@ -50,7 +49,6 @@ impl Kind {
         })
     }
 
-    // A file that cannot be read at all fails, so the next write never lands on top of it.
     fn load(self, path: &Path) -> Result<BTreeMap<String, Value>, PluginError> {
         match self {
             Kind::Settings => schema::try_load::<Settings>(path).map(|d| d.map(|d| d.values)),
@@ -78,7 +76,6 @@ impl Kind {
 
 type Values = Arc<Mutex<BTreeMap<String, Value>>>;
 
-// Each file has its own lock, so one plugin never waits on another's.
 #[derive(Default)]
 pub(super) struct Files {
     open: Mutex<HashMap<PathBuf, Values>>,
@@ -172,7 +169,6 @@ pub(super) async fn save_setting(
     blocking(move || files.set(&dir, Kind::Settings, &key, value)).await
 }
 
-// The value never reaches a log.
 pub(super) async fn save_secret(
     shared: &Shared,
     plugin: &str,
@@ -209,7 +205,6 @@ impl settings::Host for State {
     }
 }
 
-// A plugin without the `secrets` grant reaches the denied stub instead.
 impl secrets::Host for State {
     async fn get(&mut self, key: String) -> Result<Option<String>, PluginError> {
         let found = load(&self.shared, &self.plugin, Kind::Secrets, key).await?;

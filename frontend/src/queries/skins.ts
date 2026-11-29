@@ -1,11 +1,3 @@
-/**
- * `skin.*` / `cape.*` — query/mutation factories, consumed through
- * useQuery/useMutation. One query
- * serves the whole picker (skins and capes come from a single profile fetch);
- * every change invalidates it, since equipping, uploading, or resetting all
- * reshape which entry is equipped. `account` is a name or uuid; empty (the
- * default) targets the default account.
- */
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { Skin, SkinListResult, SkinVariant } from '../api';
 import * as api from '../api/skins';
@@ -21,9 +13,6 @@ export const skinQueries = {
     }),
 };
 
-// Exact transforms skip the settle refetch (a Mojang round trip); equip keeps
-// it, since the daemon may mint a preserved library row. Keyed by the target
-// account so a non-default picker never writes the wrong cache entry.
 function optimisticList(
   account: string,
   update: (list: SkinListResult) => SkinListResult,
@@ -31,7 +20,6 @@ function optimisticList(
   return optimisticUpdate(keys.skins.list(account), update);
 }
 
-// An external row exists only while equipped; equipping another drops it.
 function equipSkinInList(list: SkinListResult, key: string): SkinListResult {
   return {
     ...list,
@@ -41,14 +29,6 @@ function equipSkinInList(list: SkinListResult, key: string): SkinListResult {
   };
 }
 
-/**
- * The equipped skin for `account` (empty = default). Its `texture` lets the
- * avatar render the head locally (reflecting a change at once); its `key`
- * cache-busts the mineatar fallback, whose url is otherwise uuid-only and so
- * pinned in the browser image cache across a skin change. Pass `enabled` to
- * fetch it eagerly (the avatar wants the equipped skin before the picker is
- * ever opened); left off, it only reads what the picker has already loaded.
- */
 export function useEquippedSkin(
   account = '',
   { enabled = false }: { enabled?: boolean } = {},

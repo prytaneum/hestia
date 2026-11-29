@@ -1,7 +1,6 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
-# Every member but `desktop`, which builds on its own through `cargo tauri`.
 # Building or testing this set without `-p` keeps one feature resolution.
 default-members = [
     "crates/cli",
@@ -85,18 +84,12 @@ wasmparser = { version = "0.261.0", default-features = false, features = ["std",
 wit-parser = { version = "0.261.0", default-features = false, features = ["std"] }
 wit-bindgen = "0.63.0"
 
-# Debug info stays in per-object `.dwo` files instead of being copied into
-# every linked binary. Cargo drops it where rustc lacks support (Windows MSVC
-# already writes a separate `.pdb`).
 [profile.dev]
 split-debuginfo = "unpacked"
 
-# Dependencies keep file:line for backtraces; workspace crates keep full info.
 [profile.dev.package."*"]
 debug = "line-tables-only"
 
-# Cranelift compiles every plugin component and wasmtime runs it; unoptimised
-# they make the sandbox tests take minutes.
 [profile.dev.package.wasmtime]
 opt-level = 2
 [profile.dev.package.cranelift-codegen]

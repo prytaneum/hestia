@@ -248,8 +248,6 @@ pub async fn run(cmd: ServerCmd) -> Result<ExitStatus> {
 }
 
 async fn run_action(client: Client, name: String, action: ServerAction) -> Result<ExitStatus> {
-    // The state query answers through the exit code too: a stopped server is
-    // reported, not an error (see `exit.rs`).
     if let ServerAction::Status = action {
         let info = client.server().status(&name).await?;
         let running = entry::running_process(&info).is_some();

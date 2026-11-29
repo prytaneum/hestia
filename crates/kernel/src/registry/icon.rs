@@ -30,7 +30,6 @@ pub(super) struct Accepted {
     index: Index,
 }
 
-// Test builds serve files over plain-http loopback, which an index's https URL cannot name.
 fn plain_loopback(url: &str) -> String {
     let Ok(mut parsed) = Url::parse(url) else {
         return url.to_owned();
@@ -67,8 +66,6 @@ impl Plugins {
         self.accepted_map().get(repository).cloned()
     }
 
-    // The stored copy is verified and, if it fails, deleted, so it is read only under `changes`,
-    // which `accept` holds across its two writes.
     async fn load_accepted(&self, repository: &str) -> Result<Option<Arc<Accepted>>, PluginError> {
         let _changing = self.changing().await;
         if let Some(accepted) = self.last_accepted(repository) {

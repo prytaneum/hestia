@@ -639,7 +639,6 @@ mod tests {
         pack.worlds = vec!["saves/one".to_string()];
         install_tracked(&entry, &data, &pack);
         let worlds = vec!["saves/one".to_string(), "saves/two".to_string()];
-        // A copy the selection no longer covers is dropped.
         mirror(
             &managed_path(&entry, &pack).unwrap(),
             &datapack_path(&data, "saves/two", &pack.filename),

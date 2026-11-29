@@ -122,7 +122,6 @@ impl Admitted<'_> {
                     .await
                 }
                 .await;
-                // The supervisor now owns the id (or the launch failed) — release it.
                 reserved.lock().unwrap().remove(&session_id);
                 outcome
             })
@@ -191,7 +190,6 @@ async fn launch(
         plugins.content_changed(EntryKind::Instance, &prepared.record.id);
     }
 
-    // Security: every wrapper runs from its held copy, never by path, so a file swapped after hashing never runs.
     let mut wrappers = Vec::new();
     let mut held = Vec::new();
     for wrapper in hooked.wrappers {

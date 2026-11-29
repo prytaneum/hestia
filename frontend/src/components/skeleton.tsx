@@ -1,13 +1,11 @@
 import { cn, slots } from '@/lib/utils';
 
-/** The pulsing placeholder primitive; size it with utility classes. */
 export function Bone({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cn('animate-pulse bg-muted', className)} />
   );
 }
 
-/** Card bones in `grid` — the page's real grid classes, so bones land where cards will. */
 export function CardGridSkeleton({
   grid,
   count,

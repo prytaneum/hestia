@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-#
-# run.sh — the one way to run a development build.
-#
-# Every form builds first and talks to the same dev daemon, so a shell in one
-# terminal and the desktop in another are two views of one state. A daemon that
-# is already running is restarted onto the new build. Debug builds keep their
-# data in target/debug/data and never touch ~/.hestia.
 . "$(dirname "$0")/lib/common.sh"
 
 usage() {
@@ -38,8 +31,6 @@ A flag of hestia's own goes after `--`: `scripts/run.sh -- --quiet daemon status
 EOF
 }
 
-# An installed hestia must not answer for the dev build: drop PATH entries
-# that carry one.
 strip_installed_hestia() {
   local kept="" dir
   local IFS=':'
@@ -79,11 +70,6 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# A debug build scopes its endpoint to its own data directory, so every debug
-# binary agrees on one daemon with nothing set. A release build is not
-# contained: without its own endpoint and data directory it would reach the
-# installed daemon and the real ~/.hestia. On Windows the endpoint is a named
-# pipe, supplied by win.ps1.
 if [ "$mode" = release ]; then
   export HESTIA_SOCK="${HESTIA_SOCK:-${XDG_RUNTIME_DIR:-/tmp}/hestiad-dev-$(id -u).sock}"
   [ -n "$home" ] || home="$PWD/target/release/data"
@@ -106,18 +92,12 @@ export PATH="$bindir:$PATH" HESTIA_DEV=1
 
 daemon_running() { "$hestia" --quiet daemon status > /dev/null 2>&1; }
 
-# A running daemon is the old build in memory: restart it, but only when this
-# build actually produced a new one.
 if [ "$bindir/hestiad" -nt "$before" ] && daemon_running; then
   log "restarting the dev daemon onto this build"
   "$hestia" --quiet daemon restart
 fi
 rm -f "$before"
 
-# The shell, the desktop and the foreground daemon are sessions on one daemon,
-# opened in any order. Each leaves a file named by its pid here, and `daemon`
-# marks a daemon that a run of this script started, which the last session to
-# leave stops. A daemon started some other way is never stopped.
 sessions="$bindir/run-sessions"
 mkdir -p "$sessions"
 session=""
@@ -191,7 +171,6 @@ if [ "$what" = daemon ]; then
 fi
 
 if [ "$what" = desktop ]; then
-  # Started here rather than by the app, so the last session to leave stops it.
   ensure_daemon
   join
   [ -d frontend/node_modules ] || (cd frontend && bun install)
@@ -207,8 +186,6 @@ if [ "$what" = desktop ]; then
 fi
 
 if [ "$#" -gt 0 ]; then
-  # A one-shot leaves the daemon up: one-shots are run back to back against it.
-  # `run.sh daemon …` is the exception, since it manages the daemon itself.
   [ "$1" = daemon ] || ensure_daemon
   "$hestia" "$@"
   exit $?

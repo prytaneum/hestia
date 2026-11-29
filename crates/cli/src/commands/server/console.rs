@@ -65,8 +65,6 @@ pub(crate) async fn attach(client: Client, server: &str) -> Result<()> {
         while let Some(event) = process_events.recv().await {
             let sent = match event {
                 ProcessEvent::Output(line) => forward_tx.send(ui::ConsoleEvent::Output(line.line)),
-                // The console drives one running server over its rcon channel,
-                // so it closes with that process rather than following the entry.
                 ProcessEvent::Exit(_) => {
                     let _ = forward_tx.send(ui::ConsoleEvent::Closed("server stopped".into()));
                     break;
@@ -79,8 +77,6 @@ pub(crate) async fn attach(client: Client, server: &str) -> Result<()> {
         }
     });
 
-    // The driver tasks own the client: the session (and with it the
-    // subscription) lives exactly as long as the console runs.
     let client = Arc::new(client);
     let commander = client.clone();
     let server_id = info.id.clone();

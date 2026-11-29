@@ -1,7 +1,3 @@
-# `.idea` patterns are `**/`-prefixed so nested IDE projects (frontend/.idea)
-# are ignored. Cargo.lock is deliberately not ignored: the workspace ships
-# executables, so the lockfile stays committed.
-
 ### Intellij+all ###
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio, WebStorm and Rider
 # Reference: https://intellij-support.jetbrains.com/hc/en-us/articles/206544839
@@ -175,5 +171,4 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
-# Project specific
 .hestia

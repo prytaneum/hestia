@@ -9,7 +9,6 @@ import { GeneralSettings } from './general';
 import { JavaSettings } from './java';
 import type { SettingsTabDef } from './tabs';
 
-/** The general tab, and the java tab when the entry runs on Java; each feature composes its own order. */
 export function useEntrySettingsTabs({
   kind,
   entry,

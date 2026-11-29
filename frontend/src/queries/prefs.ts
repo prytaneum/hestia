@@ -11,8 +11,6 @@ export const prefsQueries = {
     }),
 };
 
-// Writes are exact transforms, applied to the cache up front so dependent UI
-// (pin toggles, drag reorders) never snaps back while the file write settles.
 function optimisticPrefs(
   update: (prefs: Record<string, unknown>) => Record<string, unknown>,
 ): (() => void) | undefined {

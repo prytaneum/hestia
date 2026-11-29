@@ -1,10 +1,3 @@
-/**
- * The `server.*` channels. Every per-entry call names the server by display
- * name or id (`proto::naming` resolves either). `create` and `update` are
- * jobs — the returned promise settles on the job's terminal event while
- * progress streams through the callback; backups are jobs too.
- */
-
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type { BackupInfo } from './types/backup';
@@ -25,17 +18,14 @@ export function list(): Promise<ServerInfo[]> {
   return call('server.list');
 }
 
-/** The server's record merged with its live process state. */
 export function status(server: string): Promise<ServerInfo> {
   return call('server.status', { server });
 }
 
-/** The server's static, informational view (locations + disk footprint). */
 export function info(server: string): Promise<ServerDetails> {
   return call('server.info', { server });
 }
 
-/** A Server List Ping snapshot; only a running server answers. */
 export function ping(server: string): Promise<ServerPingResult> {
   return call('server.ping', { server });
 }
@@ -62,7 +52,6 @@ export function restart(server: string): Promise<ServerStartResult> {
   return call('server.restart', { server });
 }
 
-/** One console command over the running server's RCON channel. */
 export async function command(
   server: string,
   commandLine: string,
@@ -74,7 +63,6 @@ export async function command(
   return result.response;
 }
 
-/** What a half-typed console line could continue with on a running server. */
 export function complete(
   server: string,
   line: string,
@@ -82,16 +70,11 @@ export function complete(
   return call('server.command.complete', { server, line });
 }
 
-/**
- * Every `server.properties` key the server's version defines, with the value
- * in effect. Written through `config.set`.
- */
 export function properties(server: string): Promise<ServerProperty[]> {
   return call('server.properties', { server });
 }
 
 export const backup = {
-  /** Archives a running server live (world saving pauses over RCON). */
   async create(server: string, job: JobRun): Promise<BackupInfo> {
     const done = await runJob('server.backup.create', { server }, job);
     return done.backup;
@@ -101,7 +84,6 @@ export const backup = {
     return call('server.backup.list', { server });
   },
 
-  /** Refused while the server runs or is busy. */
   async restore(
     server: string,
     backupId: string,
@@ -120,12 +102,10 @@ export const backup = {
   },
 };
 
-/** The worlds a server holds, the active one first. */
 export function worlds(server: string): Promise<WorldInfo[]> {
   return call('server.worlds', { server });
 }
 
-/** Import a `.mcworld` from the daemon's machine; refused while the server runs. */
 export function importWorld(
   server: string,
   path: string,

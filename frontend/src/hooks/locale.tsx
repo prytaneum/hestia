@@ -18,13 +18,6 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-/**
- * Locale as React state: a change persists through Paraglide (localStorage)
- * and re-renders in place — no page reload, the way a desktop app switches
- * language. The subtree is keyed by locale so a change remounts it and every
- * rendered message re-evaluates; the router and query client live outside
- * React, so the route and caches survive the remount.
- */
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(getLocale());
 

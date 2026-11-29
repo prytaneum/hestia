@@ -104,7 +104,6 @@ impl Router {
                             return error_response(refusal.into());
                         }
                     };
-                    // A handler that ignores its context must still count as running.
                     let _held = admission.clone();
                     let ctx = HandlerContext::new(call, admission);
                     if request.channel.starts_with("plugin.")

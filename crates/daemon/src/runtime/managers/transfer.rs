@@ -76,10 +76,6 @@ impl Admitted<'_> {
                     .import_instance(&path, &name, &reporter.job())
                     .await?;
                 plugins.instance_changed(&import.record.id);
-                // The view an import answers with is the same one
-                // `instance.list` returns, so a front-end can drop it
-                // straight into the library it already renders. A
-                // just-imported instance has no sessions by definition.
                 let instance = instance_info(engine, import.record, Vec::new());
                 Ok(ImportDone {
                     format: import.format,

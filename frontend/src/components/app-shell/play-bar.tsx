@@ -49,13 +49,6 @@ const KINDS = {
 const keyOf = (play: RecentPlay) =>
   `${play.instance}:${play.target.kind}:${play.target.target}`;
 
-/**
- * The quick-play strip along the bottom of the library: the world, server or
- * Realm joined most recently, and a button that launches its instance straight
- * back into it. The dropdown switches to another recent target; the button
- * gives way to the run control once a session is up. Absent until something
- * has been played — there is nothing to go back to.
- */
 export function PlayBar() {
   const { signedIn } = useAccounts();
   const instances = useInstances();

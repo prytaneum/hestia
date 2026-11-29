@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# Regenerate every shipped icon from the masters in assets/icons/.
-#
-# assets/icons/ember.svg is the single source of truth for the app mark; every
-# raster below is derived from it and checked in only because the build tools
-# (Tauri's bundler, the tray's include_bytes!, Vite) need files, not vectors.
-# Edit the SVG, run this, commit the result — never hand-edit the outputs.
-#
-#   crates/desktop/icons/*        Tauri bundle icons (all platforms)
-#   crates/tray/assets/icon.png   the bare mark, transparent, for the tray
-#   frontend/public/favicon.ico   the webview tab icon
-#
-# Needs ImageMagick (`magick`) and tauri-cli (`cargo install tauri-cli`).
-#
-#   scripts/gen-icons.sh
 . "$(dirname "$0")/lib/common.sh"
 
 src="assets/icons/ember.svg"
@@ -34,8 +20,6 @@ log "generating frontend/public/favicon.ico"
 magick -background none "$src" \
   -define icon:auto-resize=16,24,32,48,64,256 frontend/public/favicon.ico
 
-# The tray sits on the panel's own background, so it takes the bare mark: no
-# plate, trimmed to the cube and re-padded so every platform scales it alike.
 # PNG32 + depth 8 is load-bearing: a Q16 ImageMagick writes 16-bit channels by
 # default, which tray_icon::Icon::from_rgba cannot take.
 log "generating crates/tray/assets/icon.png"

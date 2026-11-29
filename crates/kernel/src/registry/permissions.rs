@@ -118,7 +118,6 @@ impl Plugins {
         .map_err(|error| PluginError::io(IoOp::Write, error))?
     }
 
-    // Read inside the store's lock, so a write that lost the race still saves what the others added.
     async fn save_entries(&self, id: &str, entries: &Entries) -> Result<(), PluginError> {
         let (store, id, entries) = (self.store.clone(), id.to_owned(), entries.clone());
         tokio::task::spawn_blocking(move || {

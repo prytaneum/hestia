@@ -1,8 +1,3 @@
-/**
- * `server.files.*` over an in-memory tree per server: a path maps to its text,
- * or to `null` for a directory. Archives are not modelled — compressing writes
- * a placeholder and extracting makes the directory.
- */
 import type { FileEntry } from '@/api/types';
 
 import { ago, type ChannelHandlers, fail, ok, str, strings } from '../support';
@@ -66,7 +61,6 @@ function free(tree: Tree, path: string): string {
   return path;
 }
 
-/** Create every missing directory above `path`. */
 function ensureParents(tree: Tree, path: string): void {
   for (let dir = parentOf(path); dir !== ''; dir = parentOf(dir)) {
     if (!tree.has(dir)) tree.set(dir, null);

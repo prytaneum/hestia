@@ -1,7 +1,3 @@
-/**
- * The verbs a server and an instance share, the side chosen by the `kind`
- * argument. Keys stay per entry and nest under its stable id.
- */
 import { queryOptions } from '@tanstack/react-query';
 import type {
   ConfigEntry,
@@ -39,7 +35,6 @@ export const entryMutations = {
       invalidates: () => [scope.list()],
     });
   },
-  /** `session` stops just that one of an instance's; absent stops them all. */
   stop: (kind: EntryKind, id: string) => {
     const scope = entryScope(kind);
     return mutation<void, { session?: string }>({
@@ -48,7 +43,6 @@ export const entryMutations = {
       invalidates: () => [scope.list(), scope.detail(id)],
     });
   },
-  /** Takes the id as a variable: the create wizard sets one on an entry it just made. */
   setIcon: (kind: EntryKind) => {
     const scope = entryScope(kind);
     return mutation<EntryIcon, { id: string; source: IconSource }>({
@@ -58,7 +52,6 @@ export const entryMutations = {
       invalidates: ({ id }) => [scope.list(), scope.detail(id)],
     });
   },
-  /** `memory` and `jvm-args`, plus any `server.properties` key on a server. */
   setConfig: (kind: EntryKind, id: string) => {
     const scope = entryScope(kind);
     return mutation<void, ConfigEntry>({

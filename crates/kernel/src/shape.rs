@@ -13,8 +13,6 @@ pub enum ShapeError {
     Malformed(#[from] wasmparser::BinaryReaderError),
     #[error("plugin.wasm is a core module, not a component")]
     NotAComponent,
-    // A label that names another interface would let the linked interface differ from the one
-    // the grant was derived from.
     #[error("'{0}' names an interface under another label, which Hestia does not link")]
     Implements(String),
 }

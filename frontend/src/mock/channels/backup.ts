@@ -1,7 +1,3 @@
-/**
- * `server.backup.*`. Create and restore are jobs; the list is per server,
- * newest first, so a create shows up where the tab expects it.
- */
 import type { BackupInfo } from '@/api/types';
 
 import { jobIdOf, startJob, subjectOf } from '../job';

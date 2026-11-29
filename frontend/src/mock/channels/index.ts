@@ -1,8 +1,3 @@
-/**
- * The channel registry — the mock's answer to the daemon's `services/`. One
- * module per domain, merged here; adding a domain is a `import` and a line in
- * the spread, and nothing else in the mock changes.
- */
 import type { ChannelHandlers } from '../support';
 import { channels as account } from './account';
 import { channels as app } from './app';

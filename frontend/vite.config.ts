@@ -10,9 +10,6 @@ import { defineConfig } from 'vitest/config';
 
 import { acyclicChunks } from './build/acyclic-chunks.ts';
 
-// Tauri drives the frontend: it opens a webview at `server` in dev and bundles
-// the static `build.outDir` (dist) in release. There is no Node server at
-// runtime, so this is a plain client SPA.
 const host = process.env.TAURI_DEV_HOST;
 
 const SEP = '[\\\\/]';
@@ -72,9 +69,6 @@ const config = defineConfig({
     },
   },
 
-  // `@/*` and `#/*` map to `src/*`; `@/assets/*` reaches the project-root
-  // drawable set instead (kept outside src so Vite fingerprints the sprites as
-  // bundled assets). Prefix order matters — the assets entry must win first.
   // A string `find` matches only itself or `find + '/'` in the dev server, so
   // it never carries its own trailing slash. Mirrors the tsconfig paths.
   resolve: {

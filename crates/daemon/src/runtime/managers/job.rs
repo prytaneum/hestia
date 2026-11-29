@@ -269,7 +269,6 @@ impl Jobs {
         );
 
         let (cancel, registered) = cancellations.register(&job_id);
-        // A spawned task loses the handler's chain; a provider the job reaches must continue it.
         let chain = kernel::Chain::calling();
         tokio::spawn(chain.scope(async move {
             let _claim = claim;
@@ -541,7 +540,6 @@ mod tests {
         start(&harness, |_, reporter| {
             Box::pin(async move {
                 let report = reporter.checked();
-                // A flood of sub-epsilon ticks, as an assets pass emits.
                 for done in 0..=1000 {
                     report(&stand_in::Progress { done })?;
                 }

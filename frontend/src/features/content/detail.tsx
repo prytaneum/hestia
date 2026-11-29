@@ -208,8 +208,6 @@ export function ProjectDetailPage({
         </TabsContent>
       </Tabs>
 
-      {/* A modpack builds an entry rather than going into one, so it gets its
-          own dialog instead of the shared content one. */}
       {p.kind === 'modpack' ? (
         <ModpackInstallDialog
           project={p}

@@ -1,4 +1,3 @@
-/** What a server or an instance can be created as, keyed under its kind's tree. */
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Edition, EntryKind } from '../api';
@@ -34,7 +33,6 @@ export const catalogueQueries = {
     }),
 };
 
-/** The one place the desktop shortens provider ids: flavors of both kinds and content sources. */
 export function useProviderNamer(): (id: string) => string {
   const servers = useQuery(catalogueQueries.flavors('server')).data?.editions;
   const instances = useQuery(catalogueQueries.flavors('instance')).data

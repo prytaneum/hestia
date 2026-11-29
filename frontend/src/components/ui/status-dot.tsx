@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-/** A small square state light. Square to match the base-lyra (rounded-none) UI. */
 const tones = {
   on: 'bg-ember',
   warn: 'bg-amber',

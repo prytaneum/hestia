@@ -92,7 +92,6 @@ impl Worker {
                 if let Some(c) = self.client.take() {
                     let _ = self.rt.block_on(c.daemon().stop(false));
                 }
-                // Give the old daemon a moment to release the endpoint.
                 std::thread::sleep(RESTART_GRACE);
                 self.connect_spawning();
             }

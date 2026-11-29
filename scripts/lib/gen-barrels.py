@@ -1,12 +1,4 @@
 #!/usr/bin/env python
-"""Write one per-proto-module barrel that re-exports its generated TS types,
-plus the types/index.ts that fans them all in. Driven by scripts/gen-types.sh
-after ts-rs has written the flat generated/ files.
-
-A type belongs to a module's barrel iff (a) the module declares it and (b) ts-rs
-actually generated a file for it — so Contract marker structs (which carry no
-`#[ts]` derive and produce no file) are excluded without parsing attributes."""
-
 import glob
 import os
 import re
@@ -19,8 +11,6 @@ TYPE_RE = re.compile(r"^pub (?:struct|enum) ([A-Za-z0-9_]+)")
 
 
 def proto_sources():
-    """(module, path) for every proto source file; a module that is a directory
-    (`plugin/mod.rs`) contributes all of its files under the directory's name."""
     found = [(os.path.basename(p)[:-3], p) for p in sorted(glob.glob(f"{SRC}/*.rs"))]
     for entry in sorted(glob.glob(f"{SRC}/*/mod.rs")):
         directory = os.path.dirname(entry)

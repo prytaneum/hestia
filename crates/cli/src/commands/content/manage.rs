@@ -241,7 +241,6 @@ async fn add_session(
         if worlds.is_empty() {
             bail!("no save worlds yet — launch the instance and create a world first");
         }
-        // The session installs by folder; its picker only needs the identity.
         worlds.into_iter().map(|w| w.folder).collect()
     } else {
         Vec::new()
@@ -659,8 +658,6 @@ async fn pick_worlds(client: &Client, id: &str, world: Vec<String>) -> Result<Ve
     if worlds.is_empty() {
         bail!("no save worlds yet — launch the instance and create a world first");
     }
-    // Labelled by what the player named the world, but installed by folder —
-    // the identity the game and the index both key on.
     let labels: Vec<String> = worlds.iter().map(save_label).collect();
     let picks = ui::multi_select("select world(s)", &labels)
         .context("pass --world to name the world(s)")?;

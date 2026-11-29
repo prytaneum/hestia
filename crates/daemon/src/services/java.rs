@@ -16,8 +16,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .releases(&provider)
             .await
             .map_err(crate::runtime::engine_error)?;
-        // The launcher only ever launches Minecraft, so offering every
-        // vendor-supported major is noise.
         let releases = releases
             .into_iter()
             .filter(|r| engine::REQUIRED_JAVA_MAJORS.contains(&r.major))

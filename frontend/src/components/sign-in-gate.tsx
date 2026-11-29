@@ -35,8 +35,6 @@ export function SignInGate({
             <SignInIcon weight="bold" />
             {signingIn ? m['account.signing_in']() : m['account.sign_in']()}
           </Button>
-          {/* Signing in is a round trip to Microsoft; there is nothing local
-              that could stand in for it. */}
           {offline && <OfflineNotice />}
         </div>
       }

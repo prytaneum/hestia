@@ -95,7 +95,6 @@ impl Table {
         self.stability.iter().copied()
     }
 
-    // Each refusal would let one package's grant speak for another's.
     pub(crate) fn merge(&mut self, package: &str, other: Table) -> Result<(), String> {
         let prefix = format!("{package}/");
         for (interface, permission) in &other.interfaces {

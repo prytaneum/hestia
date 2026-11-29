@@ -26,11 +26,6 @@ mod platform {
 
     pub type Stream = tokio::net::UnixStream;
 
-    // What a granted path leads to can change after approval, so it is judged again as the
-    // file it resolves to: a symlink, or a path through one, to Hestia's own socket is
-    // refused. A directory can still be swapped for a symlink between that check and the
-    // connect, so the path the server is bound to is read back and judged too. An unnamed
-    // or abstract address is allowed: Hestia's sockets are always bound to a path.
     pub async fn open(endpoint: &str, own: &Reserved) -> Result<Stream, Opening> {
         let path = Path::new(endpoint);
         let linked = std::fs::symlink_metadata(path)

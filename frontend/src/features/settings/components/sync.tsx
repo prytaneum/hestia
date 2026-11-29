@@ -15,11 +15,6 @@ import { SYNC_UNITS, unitHint, unitLabel } from '@/lib/sync';
 import { m } from '@/paraglide/messages.js';
 import { syncMutations, syncQueries } from '@/queries/sync';
 
-/**
- * What the instances share. Turning one on has to start the shared copy from
- * someone's, so it asks which instance rather than letting the first launch
- * decide.
- */
 export function SyncSettings() {
   const config = useQuery(syncQueries.config());
   const disable = useMutation(syncMutations.disable());
@@ -166,8 +161,6 @@ function SourcePicker({
   );
 }
 
-/** The shared `options.txt`, key by key — the only way to read those values
- * without opening the game. */
 function SharedOptions() {
   const config = useQuery(syncQueries.config());
   const options = useQuery(syncQueries.options());

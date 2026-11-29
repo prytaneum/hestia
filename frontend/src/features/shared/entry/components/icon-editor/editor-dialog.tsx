@@ -1,9 +1,3 @@
-/**
- * The one place an icon is made: compose a generated one (background +
- * symbol), pick your own image, or reset to a fresh random one. The body sits
- * in the project's standard dialog chrome; the two-pane arrangement borrows
- * the Modrinth editor's shape without carrying its look.
- */
 import {
   ArrowsClockwiseIcon,
   ImageIcon,
@@ -68,7 +62,6 @@ export function IconEditorDialog({
   onOpenChange: (open: boolean) => void;
   kind: EntryKind;
   id: string;
-  /** What the entry wears now, which the editor opens on. */
   icon?: EntryIcon;
 }) {
   const [backgroundId, setBackgroundId] = useState(DEFAULT_BACKGROUND_ID);
@@ -321,7 +314,6 @@ export function IconEditorDialog({
   );
 }
 
-/** The current choice at one size: a picked image or the composed background + symbol. */
 function IconPreview({
   config,
   customUrl,
@@ -353,7 +345,6 @@ function IconPreview({
   );
 }
 
-/** "Background · Symbol", or "Custom image" when a picked image takes over. */
 function previewName(config: IconGenerator, customUrl: string | null): string {
   if (customUrl) return m['entry.icon.editor.image']();
   const background = backgroundOption(

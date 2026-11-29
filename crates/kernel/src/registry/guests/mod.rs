@@ -1,5 +1,3 @@
-// Every change to a guest runs under `Plugins::changes`, so installs, enables, disables and
-// removals never interleave.
 mod install;
 mod lifecycle;
 mod load;
@@ -20,7 +18,6 @@ use crate::trust::TrustError;
 
 const SECRETS: &str = "secrets";
 
-// `loaded` is missing when its package could not be read or no longer derives what was approved.
 pub(crate) struct Guest {
     pub id: String,
     pub name: String,

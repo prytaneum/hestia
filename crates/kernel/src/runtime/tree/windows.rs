@@ -15,13 +15,10 @@ use windows_sys::Win32::System::Threading::{
     OpenThread, ResumeThread, CREATE_NO_WINDOW, CREATE_SUSPENDED, THREAD_SUSPEND_RESUME,
 };
 
-// Starts suspended, so `Tree::of` puts it in its job before it runs a single instruction and
-// nothing it starts escapes.
 pub(in crate::runtime) fn isolate(command: &mut Command) {
     command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
 }
 
-// Dropping it ends the processes unless they were ended already: the job is terminated once.
 pub(in crate::runtime) struct Tree(HANDLE, AtomicBool);
 
 unsafe impl Send for Tree {}

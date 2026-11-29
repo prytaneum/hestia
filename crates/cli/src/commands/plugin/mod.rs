@@ -166,7 +166,6 @@ fn state_name(state: PluginState) -> &'static str {
     }
 }
 
-// Quoted so the approval prompt cannot blur one argument into two.
 fn quoted(token: &str) -> String {
     match token.contains(|c: char| c.is_whitespace() || c == '"') {
         true => format!("\"{}\"", token.replace('"', "\\\"")),

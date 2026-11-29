@@ -503,7 +503,6 @@ export function symbolOption(id: string): SymbolOption | undefined {
   return symbolOptions.find((option) => option.id === id);
 }
 
-/** The CSS fill that previews a wire background: a flat colour or a gradient. */
 export function backgroundStyle(background: IconBackground): CSSProperties {
   if (background.type === 'color') return { backgroundColor: background.value };
   return {
@@ -535,7 +534,6 @@ function isBlocked(backgroundId: string, symbolId: string): boolean {
   );
 }
 
-/** Roll a config distinct from `current`, avoiding the look-alike clashes. */
 export function randomIconGenerator(current?: IconGenerator): IconGenerator {
   const currentBackground = current
     ? backgroundIdOf(current.background)
@@ -580,7 +578,6 @@ function backgroundFill(
   return gradient;
 }
 
-/** Paint the config onto a 256px canvas as the icon an entry is set to; assets are same-origin. */
 export async function bakeIcon(config: IconGenerator): Promise<IconSource> {
   const symbol = symbolOption(config.symbol);
   if (!symbol) throw new Error(`Unknown icon symbol: ${config.symbol}`);

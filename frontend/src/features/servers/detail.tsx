@@ -69,7 +69,6 @@ function isRunning(server: ServerInfo): boolean {
   return server.process?.state === 'running';
 }
 
-/** The record as the hook serves it — joined with its icon URL. */
 type Server = NonNullable<ReturnType<typeof useServer>['data']>;
 
 interface DetailProps {
@@ -83,12 +82,6 @@ interface DetailProps {
   onOpenFile: (file?: string) => void;
 }
 
-/**
- * Resolves the entry before anything reads from it: every per-server query
- * below is keyed by an id the daemon may no longer have (removed here, from
- * the CLI, or by the tray), so the body only mounts while the list still
- * carries it — an id that is gone asks the daemon nothing.
- */
 export function ServerDetailPage({
   id,
   ...props

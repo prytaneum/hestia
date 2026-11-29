@@ -15,7 +15,6 @@ interface RemoveHandle {
   mutate: (v: undefined, o: { onSuccess: () => void }) => void;
 }
 
-/** Irreversible actions, kept apart from everything that can be undone. */
 export function DangerSettings({
   kind,
   name,

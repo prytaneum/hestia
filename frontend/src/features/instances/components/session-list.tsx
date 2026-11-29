@@ -10,10 +10,6 @@ import { sessionStart } from '@/lib/sessions';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * The instance's live sessions, one row each: a name, a lifetime, its own stop,
- * and the pick that points the overview's meters and the log view at it.
- */
 export function SessionList({
   sessions,
   focused,
@@ -23,7 +19,6 @@ export function SessionList({
   stopping,
 }: {
   sessions: ProcessInfo[];
-  /** The session the overview's meters follow. */
   focused?: string;
   onFocus: (session: string) => void;
   onLogs: (session: string) => void;

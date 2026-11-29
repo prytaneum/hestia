@@ -14,10 +14,8 @@ use crate::grant;
 use crate::install::{Package, Source};
 use crate::trust::{accepts, Fetched, Signer};
 
-// Chain length, not counting the plugin being installed; bounds the recursion.
 const DEPTH_MAX: usize = 8;
 
-// Plugins one prompt brings besides the one asked for.
 const MEMBERS_MAX: usize = 32;
 
 #[derive(Default)]
@@ -33,8 +31,6 @@ pub(super) struct Member {
     pub inspection: Inspection,
 }
 
-// `inspection` carries the digest of the whole plan; `own` is the plugin's digest alone,
-// which is what it is stored under.
 pub(super) struct Plan {
     pub inspection: Inspection,
     pub own: String,
@@ -44,7 +40,6 @@ pub(super) struct Plan {
 type Resolving<'a> = Pin<Box<dyn Future<Output = Result<(), PluginError>> + Send + 'a>>;
 
 impl Plugins {
-    // Fetches indexes, so it never runs under `changes`.
     pub(super) async fn plan(
         &self,
         package: &Package,
@@ -224,8 +219,6 @@ impl Plugins {
         }
     }
 
-    // Checked once `changes` is held, with everything that can still refuse the call, so
-    // nothing is installed for a plan that cannot finish.
     pub(super) fn still_holds(&self, plan: &Plan, updating: bool) -> Result<(), PluginError> {
         let top = &plan.inspection;
         let changed = || PluginError::Changed(top.id.clone());

@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 
 const FADE = '1.75rem';
 
-/** Edge fades cueing scroll direction, so a hidden scrollbar loses no signal. */
 function edgeMask(up: boolean, down: boolean): string | undefined {
   if (!up && !down) return undefined;
   const top = up ? 'transparent' : 'black';
@@ -18,17 +17,6 @@ function edgeMask(up: boolean, down: boolean): string | undefined {
   return `linear-gradient(to bottom, ${top}, black ${FADE}, black calc(100% - ${FADE}), ${bottom})`;
 }
 
-/**
- * A picker layout for a bounded-height container: the `header` (search, filter
- * chips, an import button) stays fixed while only the region below it scrolls,
- * so those controls never scroll away with the list. The scroll region fills
- * the remaining space, so the parent must have a definite height — e.g. a flex
- * column with a `max-h-*` (as the install modal's stepped body does).
- *
- * The scrollbar is hidden; scrollability is cued instead by a fade at whichever
- * edge has more content past it, so the list reads clean until there's more to
- * see.
- */
 export function PickerPanel({
   header,
   className,

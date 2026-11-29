@@ -3,7 +3,6 @@ use proto::plugin::{Grant, Program, ScopeKind};
 use crate::entries::Entries;
 use crate::vetting::{Hosts, Policy};
 
-// What is not listed here is refused, so the default reaches nothing.
 pub(super) struct Reach {
     pub policy: Policy,
     pub programs: Vec<Program>,

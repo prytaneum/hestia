@@ -23,7 +23,6 @@ const LANGUAGES: Record<EditorLanguage, () => Extension> = {
   plain: () => [],
 };
 
-// Read from the app's own tokens, so the editor follows the theme it sits in.
 const theme = EditorView.theme({
   '&': {
     height: '100%',
@@ -68,11 +67,6 @@ const highlight = HighlightStyle.define([
   { tag: tags.invalid, color: 'var(--destructive)' },
 ]);
 
-/**
- * A text editor over CodeMirror. Uncontrolled: `value` seeds the document once,
- * and the parent re-mounts it (by key) to open another file — feeding every
- * keystroke back through props would fight the editor's own state.
- */
 export default function CodeEditor({
   value,
   language,

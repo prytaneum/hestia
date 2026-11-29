@@ -140,7 +140,6 @@ dist
 .svelte-kit
 
 
-# Project-specific
 .idea/
 dist-ssr
 *.local
@@ -152,8 +151,6 @@ dist-ssr
 __unconfig*
 todos.json
 
-# Compiled from messages/ by paraglide; the app imports it, never commit it.
 src/paraglide/
 
-# paraglide/inlang build cache
 project.inlang/cache/

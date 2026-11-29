@@ -16,8 +16,6 @@ struct Shared {
     wake: Condvar,
 }
 
-// Advances the epoch while a call runs, so compute-bound guest code yields to its timeout;
-// idle, the thread sleeps.
 pub(super) struct Ticker {
     shared: Arc<Shared>,
 }

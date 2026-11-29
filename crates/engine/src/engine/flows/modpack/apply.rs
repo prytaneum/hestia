@@ -51,17 +51,12 @@ impl Engine {
         for file in &resolved.files {
             let wanted = side.wants(file);
             if !inclusion.includes(&file.path, wanted) {
-                // A file the pack never wanted here is simply the other side's;
-                // one it did want and we held back is worth saying.
                 if wanted {
                     excluded.push(file.artifact.filename.clone());
                 }
                 continue;
             }
             match managed_kind(&file.path) {
-                // A kind this flavor's loader cannot manage still belongs on
-                // disk where the pack put it: the pack said the side wants it,
-                // and hestia's own pool model is not a reason to drop a file.
                 Some(kind) if accepts.contains(&kind) => managed.push((kind, file)),
                 _ => loose.push(file),
             }
@@ -92,7 +87,6 @@ impl Engine {
             if patterns.excludes(path) {
                 return None;
             }
-            // Pool content like an index file, so it goes where the mirror reads.
             if let Some((kind, name, _)) = pooled_override(path, &accepts) {
                 return content_target(ctx, kind, name).ok();
             }
@@ -106,7 +100,6 @@ impl Engine {
             match pooled_override(&file.path, &accepts) {
                 Some((kind, name, enabled)) => {
                     let filename = name.to_string();
-                    // Written last, so it wins a name the index also supplied.
                     supplied.retain(|s| !(s.kind == kind && s.filename == filename));
                     supplied.push(Supplied {
                         kind,
@@ -355,8 +348,6 @@ impl Engine {
         for mut item in items {
             item.origin = origin.clone();
             let item = match pool.holder_of(&item) {
-                // A user-installed copy keeps its own (untagged) ownership:
-                // the pack supplying the same file does not take it over.
                 Some(old) => record::rehold(
                     &item,
                     record::Holding {
@@ -454,7 +445,6 @@ fn pack_item(file: Supplied, entry_dir: &Path) -> InstalledContent {
                 url,
             },
         ),
-        // The pack's source here would let `update` re-pin it to a project it never belonged to.
         None => (
             record::Project::untracked(
                 kind,
@@ -545,7 +535,6 @@ mod tests {
 
     #[test]
     fn anything_else_is_a_game_directory_file() {
-        // The managed dirs are flat, so a nested path cannot be mirrored.
         assert_eq!(managed_kind("mods/1.21/sodium.jar"), None);
         assert_eq!(managed_kind("config/sodium.json"), None);
         assert_eq!(managed_kind("options.txt"), None);

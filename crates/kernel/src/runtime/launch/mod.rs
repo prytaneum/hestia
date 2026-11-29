@@ -1,5 +1,3 @@
-// A program that runs is the program that was hashed: the caller keeps the `Program` alive
-// until the process has started.
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
@@ -32,7 +30,6 @@ impl std::fmt::Debug for Program {
 }
 
 impl Program {
-    // Blocking: reads the program.
     pub(crate) fn verify(path: &str, sha256: &str) -> io::Result<Option<Program>> {
         let (held, digest) = platform::hold(Path::new(path))?;
         Ok((digest == sha256).then(|| Program {
@@ -41,7 +38,6 @@ impl Program {
         }))
     }
 
-    // The environment is empty but for what the platform cannot run without.
     pub(crate) fn command(&self, data: &Path) -> Command {
         self.held.command(&self.path, data)
     }

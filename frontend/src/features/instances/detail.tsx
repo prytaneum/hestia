@@ -59,7 +59,6 @@ export type InstanceTab =
   | 'logs'
   | 'settings';
 
-/** The record as the hook serves it — joined with its icon URL. */
 type Instance = NonNullable<ReturnType<typeof useInstance>['data']>;
 
 interface DetailProps {
@@ -69,12 +68,6 @@ interface DetailProps {
   onContentKindChange: (kind?: ContentKind) => void;
 }
 
-/**
- * Resolves the entry before anything reads from it: every per-instance query
- * below is keyed by an id the daemon may no longer have (removed here, from
- * the CLI, or by the tray), so the body only mounts while the list still
- * carries it — an id that is gone asks the daemon nothing.
- */
 export function InstanceDetailPage({
   id,
   ...props
@@ -123,8 +116,6 @@ function InstanceDetail({
   const { launch, restart, isLaunching } = useLaunch();
   const stop = useMutation(entryMutations.stop('instance', id));
   const accepts = instance.accepts;
-  // Shared with the content tab's own per-kind queries (cached), just for the
-  // headline count.
   const contentLists = useQueries({
     queries: accepts.map((k) => ({
       ...entryContentQueries.list('instance', id, k),

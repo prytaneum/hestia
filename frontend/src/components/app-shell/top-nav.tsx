@@ -6,11 +6,6 @@ import { WindowControls } from '@/components/app-shell/window-controls';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-/**
- * The window's single top bar: brand, browser-style history nav, and the
- * frameless window controls — one draggable strip, the way a desktop shell
- * reads. Search lives in each page header, not here.
- */
 export function TopNav() {
   const router = useRouter();
   const canGoBack = useCanGoBack();

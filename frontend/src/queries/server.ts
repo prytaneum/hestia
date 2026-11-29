@@ -1,11 +1,3 @@
-/**
- * `server.*` — the `serverQueries`/`serverMutations` factories, consumed
- * directly through useQuery/useMutation/useJobMutation. Only the hooks that
- * add real behavior stay named (below). Per-entry factories take the server's
- * **stable id**; the wire resolves display names too, but keying by id means a
- * rename never strands a cache entry or a mutation key.
- */
-
 import {
   keepPreviousData,
   queryOptions,
@@ -34,7 +26,6 @@ import { type LogsOptions, type LogsResult, useFollowedLogs } from './logs';
 
 const target = (id: string) => entryTarget('server', id);
 
-/** What the `before-server-start` hooks left to say about a start that went ahead. */
 const warnStart = (id: string, done: ServerStartResult) =>
   notify.warnings(done.warnings, { id: `server-start-${id}` });
 
@@ -52,9 +43,6 @@ export const serverQueries = {
         return server;
       },
     }),
-  // The informational view (locations + footprint) is a directory walk, so it
-  // rides its own key — fetched fresh (never seeded from the diskless list) and
-  // off the frequently-invalidated detail query.
   info: (id: string) =>
     queryOptions({
       queryKey: keys.servers.info(id),
@@ -66,11 +54,9 @@ export const serverQueries = {
       queryKey: keys.servers.ping(id),
       queryFn: () => api.ping(id),
       meta: { silent: true },
-      // Live players/MOTD while enabled; the caller gates on `running`.
       refetchInterval: 5000,
       retry: false,
     }),
-  // Asked per keystroke; the caller gates on `running` and a non-empty line.
   complete: (id: string, line: string) =>
     queryOptions({
       queryKey: keys.servers.complete(id, line),
@@ -85,7 +71,6 @@ export const serverQueries = {
       queryKey: keys.servers.logs(id, tail),
       queryFn: () => entry.logs(target(id), { tail }),
     }),
-  /** Nested under the config key, so a `config.set` refreshes it too. */
   properties: (id: string) =>
     queryOptions({
       queryKey: keys.servers.properties(id),
@@ -155,7 +140,6 @@ export const serverMutations = {
       onSuccess: (done) => warnStart(id, done),
       invalidates: () => [keys.servers.list(), keys.servers.detail(id)],
     }),
-  /** Id-by-variable variants for list rows, which can't call a per-id hook. */
   startAny: () =>
     mutation<ServerStartResult, string>({
       mutationKey: [...keys.servers.all, 'start'],
@@ -169,7 +153,6 @@ export const serverMutations = {
       mutationFn: (id) => entry.stop(target(id)),
       invalidates: (id) => [keys.servers.list(), keys.servers.detail(id)],
     }),
-  /** One console command over RCON; touches no cached state. */
   command: (id: string) =>
     mutation<string, string>({
       mutationKey: [...keys.servers.detail(id), 'command'],
@@ -191,7 +174,6 @@ export const serverMutations = {
       },
     }),
   backup: {
-    /** Archives a running server live (world saving pauses over RCON). */
     create: (id: string) =>
       jobMutation<BackupInfo>({
         mutationKey: [...keys.servers.backups(id), 'create'],
@@ -209,7 +191,6 @@ export const serverMutations = {
           }),
         },
       }),
-    /** Refused while the server runs or is busy; swaps `data/` wholesale. */
     restore: (id: string) =>
       jobMutation<BackupInfo, string>({
         mutationKey: [...keys.servers.backups(id), 'restore'],
@@ -243,7 +224,6 @@ export function useServers() {
   });
 }
 
-/** One server's status, seeded from the list cache so a row costs no call. */
 export function useServer(id: string) {
   const queryClient = useQueryClient();
   return useQuery({
@@ -258,15 +238,6 @@ export function useServer(id: string) {
   });
 }
 
-/**
- * Live logs — a fetched tail plus streamed output. Kept as a hook because it
- * composes the follow matcher; every other read/write is consumed directly
- * through `serverQueries`/`serverMutations` (with `useQuery`/`useMutation`/
- * `useJobMutation`, spreading `{ enabled }` at the call site when gated).
- *
- * Following is scoped to the server, not to one run of it: leave `follow` on
- * while it is stopped and the stream resumes on the next start.
- */
 export function useServerLogs(
   id: string,
   options: LogsOptions = {},

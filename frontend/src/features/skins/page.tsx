@@ -57,8 +57,6 @@ export function SkinsPage() {
   const shown = [...saved, ...defaults];
   const equipped = shown.find((s) => s.equipped);
   const equippedCape = capes.find((c) => c.equipped);
-  // Resolve against the full wire list: the variant toggle can select a
-  // default's sibling entry that the collapsed grid does not show.
   const selected =
     (selectedKey && skins.find((s) => s.key === selectedKey)) ||
     equipped ||

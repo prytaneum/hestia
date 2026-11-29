@@ -5,8 +5,6 @@ import { ServerFilesTab } from '@/features/servers/tabs';
 import { m } from '@/paraglide/messages.js';
 import { renderWithProviders, resetQueryCache } from '../../../support';
 
-// Each test takes its own server, so one test's writes never reach another's
-// listing: the fixture tree is per server and seeded on first use.
 let serial = 0;
 
 function show(path = '') {

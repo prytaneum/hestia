@@ -1,9 +1,3 @@
-/**
- * What a server and an instance answer identically, each a single channel that
- * names its side in an `EntryTarget`: the `entry.*` verbs, the installed
- * content pool (`contentChannels`) and the modpack verbs (./modpack).
- */
-
 import type {
   ContentKind,
   EntryIcon,
@@ -20,7 +14,6 @@ import * as entries from '../state/entries';
 import * as processes from '../state/processes';
 import { type ChannelHandlers, ok, str, strings, twinned } from '../support';
 
-/** Resolves the entry a payload names to its stable id. */
 export type Resolve = (payload: Record<string, unknown>) => string;
 
 function entryOf(target: Partial<EntryTarget> = {}): {
@@ -33,7 +26,6 @@ function entryOf(target: Partial<EntryTarget> = {}): {
     : entries.findInstance(entry);
 }
 
-/** The entry a payload's `target` names. */
 export function targetEntry(payload: Record<string, unknown>): {
   id: string;
   name: string;
@@ -41,7 +33,6 @@ export function targetEntry(payload: Record<string, unknown>): {
   return entryOf(payload.target as Partial<EntryTarget> | undefined);
 }
 
-/** The job subject for the entry a payload's `target` names. */
 export function targetSubject(payload: Record<string, unknown>): JobSubject {
   const target = payload.target as Partial<EntryTarget> | undefined;
   return subjectOf(

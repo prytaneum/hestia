@@ -20,9 +20,7 @@ import {
   useLaunchJob,
 } from '@/queries/jobs';
 
-/** A launch settling sooner than this never shows progress. */
 export const SHOW_AFTER_MS = 300;
-/** Once shown, progress stays at least this long. */
 const MIN_SHOWN_MS = 400;
 
 type Size = 'sm' | 'md' | 'bar';
@@ -39,12 +37,6 @@ const IDLE: Record<Size, { size: 'sm' | 'default'; height?: string }> = {
   bar: { size: 'default', height: 'h-10' },
 };
 
-/**
- * Whether the progress state is on screen: it waits until the launch has run
- * `SHOW_AFTER_MS` (counted from the job's start, so a control mounted mid-launch
- * shows at once), and once up it outlasts the launch to `MIN_SHOWN_MS`, so a
- * quick launch never flashes.
- */
 function useProgressShown(startedAt: number | null): boolean {
   const running = startedAt !== null;
   const [shown, setShown] = useState(false);
@@ -82,16 +74,6 @@ function detailOf(reading: LaunchReading | null): string | null {
     .join(' · ');
 }
 
-/**
- * The Play (or Join) button, which becomes the launch's progress readout while
- * the instance launches: ember fill, stage and percent on its face, Cancel
- * always beside it. The state comes from the job store, so a launch started
- * anywhere (another surface, the CLI, before a reload) reads the same. A
- * Quick Play control shows progress only for its own target; the other
- * controls of that instance just disable.
- *
- * Callers swap in the run control once a session is up.
- */
 export function LaunchControl({
   instanceId,
   size = 'md',

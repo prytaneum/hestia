@@ -6,13 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Thumbnail } from '@/components/ui/thumbnail';
 import { cn } from '@/lib/utils';
 
-/**
- * A selectable row shared by every modal that picks content or targets — the
- * install wizard's pick steps. Works single- or multi-select: the caller owns
- * the selection and
- * `onSelect` fires on every click (toggle it for multi-select). A selected row
- * highlights whole and carries a trailing check.
- */
 export function PickRow({
   icon: RowIcon,
   imageUrl,
@@ -25,9 +18,7 @@ export function PickRow({
   onSelect,
 }: {
   icon: Icon;
-  /** The content's artwork; falls back to `icon` when absent or on load error. */
   imageUrl?: string;
-  /** The content source that listed `imageUrl`. */
   imageSource?: string;
   title: string;
   subtitle: string;

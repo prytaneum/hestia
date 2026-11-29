@@ -3,7 +3,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::broadcast;
 
-// Halts every plugin's commands.
 const ALL: &str = "";
 
 pub(super) struct Running {
@@ -67,7 +66,6 @@ impl Running {
 }
 
 impl Entry {
-    // A receiver that missed messages stops too: a stop must never be lost.
     pub async fn halted(&mut self) {
         loop {
             match self.halted.recv().await {

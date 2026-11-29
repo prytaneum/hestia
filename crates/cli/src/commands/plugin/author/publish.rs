@@ -130,7 +130,6 @@ fn newest(listing: &Listing) -> Option<&Release> {
         .map(|(_, release)| release)
 }
 
-// Held to the signed index's digest and size so a swapped package cannot lower the widening gate.
 fn previous(repository: &Repository, last: &Release) -> Result<Analysis> {
     let (_, name) = split(&last.url)?;
     let bytes = std::fs::read(repository.file(name)).with_context(|| {

@@ -147,8 +147,6 @@ impl Skins {
             return Ok(());
         };
         entry.key = to.to_string();
-        // The target may already exist (the same texture added twice); the
-        // rename overwrite plus a duplicate sweep collapses them into one row.
         fs::rename(self.blob_path(from), self.blob_path(to))?;
         let mut seen = false;
         file.skins.retain(|e| {

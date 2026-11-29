@@ -7,16 +7,6 @@ import { ExternalLink } from '@/components/external-link';
 import { remoteImage } from '@/lib/remote-image';
 import { cn } from '@/lib/utils';
 
-/**
- * Renders untrusted Markdown (a content project's description body) with
- * `react-markdown` — remark/rehype under the hood, GFM tables/strikethrough via
- * `remark-gfm`. Modrinth bodies mix raw HTML into their Markdown and CurseForge
- * descriptions are HTML outright, so `rehype-raw` parses it into real elements
- * instead of leaving the tags as literal text;
- * `rehype-sanitize` runs immediately after (never omit it) to strip scripts and
- * event handlers, so a hostile body still cannot inject script. Links open in the
- * system browser rather than navigating the webview.
- */
 const proseClass = cn(
   'min-w-0 wrap-anywhere text-sm leading-relaxed text-foreground/90',
   '[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:font-heading [&_h1]:text-lg [&_h1]:font-semibold',
@@ -47,9 +37,7 @@ export function Markdown({
 }: {
   children: string;
   className?: string;
-  /** The content source the text came from; the images it embeds are fetched under that source's rules. */
   source?: string;
-  /** Parse embedded HTML into elements. Off, markup is shown as text — for sources that are not content descriptions. */
   raw?: boolean;
 }) {
   return (

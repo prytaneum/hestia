@@ -4,11 +4,6 @@ import type { ReactNode } from 'react';
 import { useDropzone } from '@/hooks/use-dropzone';
 import { cn } from '@/lib/utils';
 
-/**
- * The one "choose a file" control: click it for the native picker, or drop a
- * file on it. Both end in `onFiles`, so a caller never opens a second surface
- * just to ask for the file.
- */
 export function FileDropButton({
   icon: RowIcon = FileArrowUpIcon,
   title,
@@ -22,10 +17,8 @@ export function FileDropButton({
   icon?: Icon;
   title: ReactNode;
   hint?: ReactNode;
-  /** Accepted file extensions, without the dot. */
   accept: readonly string[];
   multiple?: boolean;
-  /** Open the native picker; resolves empty when it is dismissed. */
   pick: () => Promise<string[]>;
   onFiles: (paths: string[]) => void;
   className?: string;

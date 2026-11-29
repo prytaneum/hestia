@@ -51,8 +51,6 @@ pub fn run() {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
-            // Opening a `.hestia` file while a window is up is the common
-            // case: the shell launches us again, and the path comes here.
             if let Some(path) = commands::open::archive_from(&argv) {
                 commands::open::deliver(app, path);
             }

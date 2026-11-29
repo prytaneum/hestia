@@ -1,4 +1,3 @@
-/** Model/texture loading and material setup for the GLTF player models. */
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -152,7 +151,6 @@ export function createTransparentTexture(): THREE.Texture {
 }
 
 /**
- * A private clone of the cached model: materials are per-instance state.
  * Cloned through `SkeletonUtils` so the animation clips bind to the copy's own
  * bones rather than the cached original's.
  */
@@ -175,7 +173,6 @@ export function disposeMaterials(model: THREE.Object3D | null): void {
   for (const material of seen) material.dispose();
 }
 
-/** The tight box around the visible meshes — what the fit framing measures. */
 export function measure(model: THREE.Object3D): {
   center: THREE.Vector3;
   size: THREE.Vector3;
@@ -219,7 +216,6 @@ export function measure(model: THREE.Object3D): {
   return { center, size };
 }
 
-/** Model + textures, ready to add to a scene. */
 export async function setupSkinModel(
   variant: SkinVariant,
   texture: string,

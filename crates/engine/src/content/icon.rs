@@ -22,8 +22,6 @@ const MAX_DECODE_BYTES: u64 = 32 * 1024 * 1024;
 
 type Declared = fn(&str) -> Option<String>;
 
-// In the order a multi-loader jar should be read: the first manifest that
-// names an icon wins.
 const MANIFESTS: [(&str, Declared); 5] = [
     ("fabric.mod.json", fabric_icon),
     ("quilt.mod.json", quilt_icon),

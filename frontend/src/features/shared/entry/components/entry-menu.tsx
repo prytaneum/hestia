@@ -26,8 +26,7 @@ import { type EntryActionTarget, useEntryActions } from '../hooks';
 import { busyReason } from './job-chip';
 
 /**
- * The right-click menu every surface showing an entry shares. `children` is the
- * element that takes the right-click. The dialogs sit beside it rather than
+ * The dialogs sit beside the trigger rather than
  * inside: a portal still bubbles React events, and the trigger is a link.
  */
 export function EntryContextMenu({

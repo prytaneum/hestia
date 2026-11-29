@@ -122,8 +122,6 @@ impl Network {
     }
 
     fn publish_if_changed(&self, change: impl FnOnce(&mut NetworkStatus)) {
-        // `last_online_unix` moves on every successful request; only a state
-        // change is worth an event, or a busy download would publish per chunk.
         let changed = self.tx.send_if_modified(|status| {
             let before = (status.state, status.offline_mode);
             change(status);
@@ -167,7 +165,6 @@ mod tests {
         let net = network();
         net.set_offline_mode(true);
         assert!(net.pinned());
-        // A request in flight when the pin landed must not un-pin it.
         net.observe_reachable();
         assert_eq!(net.status().state, NetworkState::Offline);
         assert!(net.status().offline_mode);
@@ -183,8 +180,6 @@ mod tests {
             NetworkState::Offline,
             "the first observation is a change"
         );
-        // A second identical observation would otherwise wake every front-end
-        // once per request on a busy download.
         net.observe_unreachable();
         assert!(states.has_changed().is_ok_and(|changed| !changed));
     }

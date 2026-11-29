@@ -22,13 +22,6 @@ import { useInstances } from '@/queries/instance';
 import { useJobDisplay, useJobMutation } from '@/queries/jobs';
 import { useServers } from '@/queries/server';
 
-/**
- * Installing a modpack, which is unlike installing any other content: a pack
- * pins its own loader and game version, so the common case *creates* the entry
- * it wants rather than going into one that exists. Choosing an existing entry
- * is offered too, limited to the ones the chosen version names; the daemon
- * still decides.
- */
 type Mode = 'instance' | 'server' | 'existing';
 
 export function ModpackInstallDialog({
@@ -107,8 +100,6 @@ export function ModpackInstallDialog({
     disabled: !takes(e),
   }));
   const target = entries.find((e) => e.id === entry && takes(e));
-  // Installing into an existing entry follows that entry's own side, so the
-  // server/instance choice is the target's, not the radio's.
   const kind = mode === 'existing' ? (target?.kind ?? 'instance') : mode;
   const ready = mode !== 'existing' ? kind !== 'server' || eula : !!target;
 
@@ -127,9 +118,7 @@ export function ModpackInstallDialog({
         eula,
       });
       onOpenChange(false);
-    } catch {
-      // The job store reports the failure; the dialog just stays open.
-    }
+    } catch {}
   }
 
   return (

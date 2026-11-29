@@ -1,6 +1,3 @@
-/**
- * `screenshot.*` — the aggregated listing and deleting one where it lies.
- */
 import { queryOptions } from '@tanstack/react-query';
 
 import type { Screenshot } from '../api';

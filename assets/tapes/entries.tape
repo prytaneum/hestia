@@ -1,5 +1,3 @@
-# Provision a server, start it, drive its console, then detach.
-
 Source common.tape
 Output ../demo/cli-server.gif
 

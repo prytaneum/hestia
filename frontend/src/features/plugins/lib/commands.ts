@@ -2,7 +2,6 @@ import type { CommandSpec } from '@/api';
 
 export type CommandDraft = Record<string, string | boolean>;
 
-/** The JSON object `plugin.run` takes; absent while a required argument is empty or unchecked, or an integer is not one. */
 export function commandArgs(
   spec: CommandSpec,
   draft: CommandDraft,

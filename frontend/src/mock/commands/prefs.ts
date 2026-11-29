@@ -1,9 +1,3 @@
-/**
- * `prefs_*` — the desktop's own preferences, stored by the shell rather than
- * the daemon (window behaviour, the library's pinned entries). Kept in
- * `sessionStorage` so a reload keeps what the page just set, and a new tab
- * starts from the defaults.
- */
 import { type Handlers, str } from '../support';
 
 const KEY = 'hestia.mock.prefs';

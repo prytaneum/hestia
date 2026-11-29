@@ -136,7 +136,6 @@ fn config_jvm_defaults_validate_and_normalise() {
         .set("defaults.jvm-args", serde_json::json!("not-a-flag stray"))
         .is_err());
 
-    // Clearing both leaves no default applied at launch.
     cfg.set("defaults.memory", serde_json::json!("")).unwrap();
     cfg.set("defaults.jvm-args", serde_json::json!("")).unwrap();
     let defaults = cfg.settings().java_defaults();
@@ -199,7 +198,6 @@ fn servers_store_round_trips_records() {
     assert!(ready.ready());
     assert_eq!(servers.get(&record.id).unwrap().name, "My Server!");
     assert_eq!(servers.get("My Server!").unwrap().id, record.id);
-    // A reference resolves by any spelling that slugs to the name.
     assert_eq!(servers.get("my-server").unwrap().id, record.id);
     assert_eq!(servers.get("MY  server").unwrap().id, record.id);
     assert!(servers.get("nope").is_none());
@@ -221,15 +219,11 @@ fn recovery_discards_a_half_created_server_but_never_a_half_updated_one() {
         ..Default::default()
     };
 
-    // What a daemon killed mid-create leaves: registered to hold its port
-    // claim, never provisioned, and — before this — un-startable forever.
     let orphan = servers
         .create("Half Created", Edition::Java, profile.clone(), None)
         .unwrap();
     assert_eq!(orphan.phase, ServerPhase::Provisioning);
 
-    // A ready server, and one caught mid-update: the latter was ready before,
-    // so its world is on disk and discarding it would destroy real data.
     let ready = servers
         .create("Fine", Edition::Java, profile.clone(), None)
         .unwrap();
@@ -258,7 +252,6 @@ fn recovery_discards_a_half_created_server_but_never_a_half_updated_one() {
     );
     assert!(!survivor.ready(), "and it stays un-startable until then");
 
-    // Recovery is idempotent: a second pass has nothing left to discard.
     assert!(servers.reconcile().is_empty());
 }
 
@@ -281,7 +274,6 @@ fn server_rename_keeps_the_id_moves_the_directory() {
         .create("Keeper", Edition::Java, profile, None)
         .unwrap();
 
-    // Renaming onto another entry's name is refused.
     assert!(servers.rename(&id, "Keeper").is_err());
 
     let renamed = servers.rename(&id, "New Name").unwrap();
@@ -474,7 +466,6 @@ fn server_config_covers_jvm_and_properties() {
         .unwrap();
     let id = &record.id;
 
-    // JVM keys live on the record; unset reads back as None.
     assert_eq!(servers.config_get(id, "memory").unwrap(), None);
     servers.config_set(id, "memory", "4g").unwrap();
     assert_eq!(
@@ -482,13 +473,9 @@ fn server_config_covers_jvm_and_properties() {
         Some("4G")
     );
 
-    // A hestia-managed property is rejected before any other check, file or
-    // no file.
     let managed = servers.config_set(id, "server-port", "25570").unwrap_err();
     assert!(managed.to_string().contains("managed by hestia"));
 
-    // No derived schema yet: there is no ground truth, so any (unmanaged) key
-    // is accepted rather than everything rejected.
     assert!(!servers.has_schema(&record));
     servers.config_set(id, "no-schema-yet", "1").unwrap();
     assert_eq!(
@@ -496,8 +483,6 @@ fn server_config_covers_jvm_and_properties() {
         Some("1")
     );
 
-    // Store the schema as the pristine generation run would: every key this
-    // version knows, with its default.
     std::fs::write(
         servers.schema_path(&record),
         "motd=A Minecraft Server\nview-distance=10\n",
@@ -505,21 +490,15 @@ fn server_config_covers_jvm_and_properties() {
     .unwrap();
     assert!(servers.has_schema(&record));
 
-    // A key in the schema is accepted and reads back.
     servers.config_set(id, "motd", "hi there").unwrap();
     assert_eq!(
         servers.config_get(id, "motd").unwrap().as_deref(),
         Some("hi there")
     );
 
-    // A key the schema does not carry is rejected — a typo cannot drift the
-    // file.
     let unknown = servers.config_set(id, "this-is-a-typo", "x").unwrap_err();
     assert!(unknown.to_string().contains("unknown config key"));
 
-    // The live file is values, not the schema: a key vanilla preserved through
-    // an update is still readable and listable, but no longer settable, because
-    // the version that carried it is gone.
     let properties = servers.data_dir(&record).join("server.properties");
     std::fs::create_dir_all(properties.parent().unwrap()).unwrap();
     let existing = std::fs::read_to_string(&properties).unwrap_or_default();
@@ -534,11 +513,8 @@ fn server_config_covers_jvm_and_properties() {
         .to_string()
         .contains("unknown config key"));
 
-    // Managed keys stay rejected even though the file now exists.
     assert!(servers.config_set(id, "rcon.port", "25580").is_err());
 
-    // list surfaces the reserved JVM keys, the values the user set, and the
-    // keys the file kept from an earlier version.
     servers.config_set(id, "view-distance", "10").unwrap();
     let entries = servers.config_list(id).unwrap();
     assert!(entries.iter().any(|(k, v)| k == "memory" && v == "4G"));
@@ -561,7 +537,6 @@ fn server_config_enforces_hardcore_invariant() {
         .unwrap();
     let id = &record.id;
 
-    // Seed the file as a fresh server generates it: not hardcore, easy, survival.
     let properties = servers.data_dir(&record).join("server.properties");
     std::fs::create_dir_all(properties.parent().unwrap()).unwrap();
     std::fs::write(
@@ -570,15 +545,12 @@ fn server_config_enforces_hardcore_invariant() {
     )
     .unwrap();
 
-    // Enabling hardcore while difficulty is not hard is refused.
     let err = servers.config_set(id, "hardcore", "true").unwrap_err();
     assert!(err.to_string().contains("difficulty=hard"));
 
-    // Aligning the linked keys first, then enabling hardcore, is accepted.
     servers.config_set(id, "difficulty", "hard").unwrap();
     servers.config_set(id, "hardcore", "true").unwrap();
 
-    // With hardcore on, difficulty is locked to hard and gamemode to survival.
     assert!(servers
         .config_set(id, "difficulty", "easy")
         .unwrap_err()
@@ -590,10 +562,8 @@ fn server_config_enforces_hardcore_invariant() {
         .to_string()
         .contains("locked to 'survival'"));
 
-    // Setting them to the pinned values is a no-op that still passes.
     servers.config_set(id, "gamemode", "survival").unwrap();
 
-    // Disabling hardcore frees the linked keys again.
     servers.config_set(id, "hardcore", "false").unwrap();
     servers.config_set(id, "difficulty", "easy").unwrap();
     servers.config_set(id, "gamemode", "creative").unwrap();
@@ -615,11 +585,9 @@ fn instance_config_rejects_unknown_keys() {
         instances.config_get(id, "jvm-args").unwrap().as_deref(),
         Some("-XX:+UseG1GC -Xmn1G")
     );
-    // Empty clears.
     instances.config_set(id, "jvm-args", "").unwrap();
     assert_eq!(instances.config_get(id, "jvm-args").unwrap(), None);
 
-    // Non-JVM keys are rejected (no properties file for instances).
     assert!(instances.config_set(id, "motd", "hi").is_err());
     assert!(instances.config_get(id, "motd").is_err());
 }

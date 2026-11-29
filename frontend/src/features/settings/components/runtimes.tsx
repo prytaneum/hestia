@@ -16,11 +16,6 @@ import { javaMutations, javaQueries } from '@/queries/java';
 import { useJobMutation } from '@/queries/jobs';
 import { useOffline } from '@/queries/net';
 
-/**
- * Every runtime Hestia offers, installed or not, as one list: what is on disk
- * carries its release and an uninstall, what is not carries an install. The
- * previous strip of version buttons could not say which of the two a number was.
- */
 export function RuntimeList() {
   const offline = useOffline();
   const runtimesQuery = useQuery(javaQueries.runtimes());

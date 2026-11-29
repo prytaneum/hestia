@@ -55,7 +55,6 @@ pub(crate) fn ours(data_dir: &Path, entry: &ModpackOverride) -> bool {
     }
     match install::sha1_file(&path) {
         Ok(hex) => hex == entry.sha1,
-        // Unreadable is not "ours to overwrite" — refuse rather than clobber.
         Err(e) => {
             tracing::warn!(path = %path.display(), error = %e, "cannot hash a modpack file");
             false

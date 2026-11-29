@@ -38,12 +38,6 @@ function DialogOverlay({
   );
 }
 
-/**
- * The one definition of a dialog's box, shared with `AlertDialogContent`: a
- * flex column that never outgrows the window and never shrinks below a readable
- * width. `size` is the width; `height: 'tall'` pins the height so a stepped
- * dialog does not resize between steps.
- */
 const dialogContentVariants = cva(
   'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full min-w-80 max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-none bg-popover p-4 text-xs/relaxed text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
   {
@@ -106,12 +100,6 @@ function DialogContent({
   );
 }
 
-/**
- * The region of a dialog that scrolls. It takes whatever height the header and
- * footer leave, so those stay in view however long the content is. The padding
- * and its matching negative margin keep a focus ring at the edge from being
- * clipped by the scroll container.
- */
 function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

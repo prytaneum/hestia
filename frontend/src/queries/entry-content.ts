@@ -1,8 +1,3 @@
-/**
- * The content installed in an entry, for servers and instances alike: one
- * read per question and one mutation per operation, the side chosen by the
- * `kind` argument. Keys stay per entry and nest under its stable id.
- */
 import { queryOptions } from '@tanstack/react-query';
 import { m } from '@/paraglide/messages.js';
 import type {
@@ -16,7 +11,6 @@ import { mutation } from './core';
 import { type JobOutcome, jobMutation, subjectName } from './jobs';
 import { entryScope, entryTarget, keys } from './keys';
 
-/** Silent unless an item failed or something went ahead degraded: the rows already show what landed. */
 function failuresOutcome(
   title: string,
   { items, failures, warnings }: ContentDone,
@@ -51,10 +45,6 @@ export const entryContentQueries = {
       queryFn: () => api.matches(entryTarget(kind, id), contentKind, item),
       enabled: item.length > 0,
     }),
-  /**
-   * Checked as the tab opens, like a mod menu: the daemon answers from its
-   * own recent checks and asks upstream only past its TTL, in bulk.
-   */
   updates: (kind: EntryKind, id: string, contentKind: ContentKind) =>
     queryOptions({
       queryKey: entryScope(kind).contentUpdates(id, contentKind),
@@ -65,7 +55,6 @@ export const entryContentQueries = {
 };
 
 export const entryContentMutations = {
-  /** Refused on a running or busy entry. */
   add: (kind: EntryKind, id: string) =>
     jobMutation<ContentDone, ContentAddInput>({
       mutationKey: [...entryScope(kind).content(id), 'add'],
@@ -85,7 +74,6 @@ export const entryContentMutations = {
           ),
       },
     }),
-  /** One call for the whole batch; a name matching nothing removes none. */
   remove: (kind: EntryKind, id: string) =>
     mutation<void, { kind: ContentKind; items: string[]; worlds?: string[] }>({
       mutationKey: [...entryScope(kind).content(id), 'remove'],
@@ -93,10 +81,6 @@ export const entryContentMutations = {
         api.remove(entryTarget(kind, id), contentKind, items, worlds),
       invalidates: () => invalidates(kind, id),
     }),
-  /**
-   * `items` empty updates every platform-sourced item of the kind; a `path`
-   * updates the one named local item from that file.
-   */
   update: (kind: EntryKind, id: string) =>
     jobMutation<
       ContentDone,
@@ -120,7 +104,6 @@ export const entryContentMutations = {
           ),
       },
     }),
-  /** Ask upstream now, past the daemon's TTL, then reread the answer. */
   refreshUpdates: (kind: EntryKind, id: string) =>
     mutation<void, ContentKind>({
       mutationKey: [...entryScope(kind).content(id), 'refresh-updates'],

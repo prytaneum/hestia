@@ -14,7 +14,6 @@ import { m } from '@/paraglide/messages.js';
 const previewModule = () => import('@/features/skins/lib/webgl');
 const thumbnailModule = () => import('@/features/skins/lib/webgl');
 
-/** A static posed render of a full skin — the card-grid view. */
 export function SkinPose({
   texture,
   variant,
@@ -52,7 +51,6 @@ export function SkinPose({
   );
 }
 
-/** Flat front face of a cape texture, for the cape picker. */
 export function CapeFront({
   texture,
   className,

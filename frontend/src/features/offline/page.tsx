@@ -17,22 +17,11 @@ import { invalidate } from '@/queries/client';
 import { keys } from '@/queries/keys';
 import { useNetwork } from '@/queries/net';
 
-/**
- * The whole story about being offline, in one place: which state the launcher
- * is in, what still works, and what does not. The per-surface empty states say
- * only "not now"; this is where someone goes to find out why.
- *
- * It never blocks anything — reaching it is a navigation, not a redirect, since
- * an offline launcher is still a working one.
- */
 export function OfflinePage() {
   const network = useNetwork();
   const pinned = network?.offlineMode === true;
   const checking = network?.state === 'unknown';
 
-  // Re-reading the state alone would only echo what the daemon already told us.
-  // Sweeping the upstream-backed queries makes real requests, and those are
-  // what the reachability state is derived from.
   const retry = () => {
     invalidate(keys.net.status());
     invalidate(keys.content.all);

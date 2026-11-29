@@ -11,7 +11,6 @@ import {
 } from '@/features/skins/components';
 import { m } from '@/paraglide/messages.js';
 
-/** The sticky left panel: animated model plus the preview → apply flow. */
 export function PreviewPanel({
   skin,
   cape,

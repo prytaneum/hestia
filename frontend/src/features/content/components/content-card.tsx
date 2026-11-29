@@ -18,15 +18,9 @@ import { m } from '@/paraglide/messages.js';
 
 const MotionLink = createLink(motion.a);
 
-/** A project reads by slug when it has one (nicer URL), else its id. */
 export const projectRef = (p: Pick<ContentProject, 'slug' | 'id'>) =>
   p.slug || p.id;
 
-/**
- * A project's identity for selection state and React keys. A slug is unique
- * only within its own platform, so the source is part of the key while
- * `projectRef` stays what the daemon is asked for.
- */
 export const selectionKey = (
   p: Pick<ContentProject, 'source' | 'slug' | 'id'>,
 ) => `${p.source}:${projectRef(p)}`;
@@ -95,8 +89,6 @@ export function ContentCard({
         />
       </MotionLink>
 
-      {/* A modpack builds an entry rather than going into one, so it gets its
-          own dialog instead of the shared content one. */}
       {project.kind === 'modpack' ? (
         <ModpackInstallDialog
           project={project}

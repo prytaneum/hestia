@@ -31,9 +31,6 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     );
     runtime.surface().bind(&runtime);
     let unsupervised = runtime.processes().recover();
-    // Recovery's other half: a process can be re-adopted, but a job cannot —
-    // so its leftovers (temp artifacts, a record still mid-create) are settled
-    // before anything else writes.
     runtime.engine().recover();
     runtime.engine().reconcile_idle();
     runtime.engine().reconcile_idle_packs().await;
@@ -41,9 +38,6 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     crate::runtime::spawn_metrics_sampler(runtime.clone());
     crate::runtime::spawn_plugin_schedules(runtime.clone());
     crate::runtime::spawn_network_watcher(runtime.clone());
-    // After recovery and once plugins can see the network state: each `init`
-    // may take its whole budget, and clients must not wait on them.
-    // The router first: an `init` may call a built-in's package through it.
     let router = Arc::new(make_router());
     if let Some(sandbox) = runtime.sandbox() {
         sandbox.set_calls(Arc::new(RouterCalls::new(router.clone(), &runtime)));
@@ -96,8 +90,6 @@ async fn accept_loop(listener: ipc::Listener, router: Arc<Router>, runtime: Arc<
         let router = router.clone();
         let runtime = runtime.clone();
         let conn_id = runtime.hub().next_subscriber_id();
-        // A span per connection, so every request and handler log it fans out is
-        // tagged with the connection id and peer uid — the traceability seam.
         let span = tracing::info_span!("conn", id = conn_id, uid = peer.uid);
         tokio::spawn(
             async move {
@@ -127,12 +119,6 @@ async fn serve_connection(
         }
     });
 
-    // Requests on one connection are dispatched concurrently: a client
-    // multiplexes replies by id, so a slow handler must not head-of-line block
-    // the rest. This matters most for the desktop, which funnels every call
-    // over a single shared connection — a long launch/materialize would
-    // otherwise stall every other request and freeze the UI. Each handler owns
-    // its own `out` clone and replies out of order through the writer task.
     while let Ok(Some(frame)) = reader.recv().await {
         let req = match decode_request(&frame) {
             Ok(r) => r,

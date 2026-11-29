@@ -18,10 +18,6 @@ import {
 import { m } from '@/paraglide/messages.js';
 import { type EntryActionTarget, useEntryActions } from '../hooks';
 
-/**
- * The detail hero's overflow: the entry's less frequent actions, reachable
- * from every tab. Only the run controls stay visible beside it.
- */
 export function EntryActionsMenu({ entry }: { entry: EntryActionTarget }) {
   const actions = useEntryActions(entry);
 

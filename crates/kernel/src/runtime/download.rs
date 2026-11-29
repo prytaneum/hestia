@@ -21,8 +21,6 @@ fn denied() -> PluginError {
 
 const FORBIDDEN: [char; 8] = ['<', '>', ':', '"', '\\', '|', '?', '*'];
 
-// Links the plugin plants inside `/data` are never followed out of it: every step runs
-// through a `Dir` handle on `/data`, which refuses a link that leaves it.
 fn relative(path: &str) -> Result<PathBuf, PluginError> {
     let invalid = || PluginError::Invalid("path".into());
     if path.is_empty() || path.len() > PATH_BYTES || path.starts_with('/') {
@@ -83,7 +81,6 @@ pub(super) struct Staged {
 }
 
 impl Staged {
-    // Blocking.
     pub(super) fn create(
         data: &Path,
         target: PathBuf,
@@ -122,7 +119,6 @@ impl Staged {
         Ok((staged, file.into_std()))
     }
 
-    // Blocking.
     fn headroom(&self, quota: u64) -> std::io::Result<u64> {
         let replaced = self.dir.symlink_metadata(&self.target).map_or(0, |found| {
             if found.is_file() {
@@ -135,7 +131,6 @@ impl Staged {
         Ok(quota.saturating_sub(held))
     }
 
-    // Blocking.
     pub(super) fn commit(mut self) -> std::io::Result<()> {
         common::fsys::retry(|| self.dir.rename(&self.part, &self.dir, &self.target))?;
         self.committed = true;
@@ -282,7 +277,6 @@ impl download::Host for State {
     }
 }
 
-// A refused or failed body leaves nothing at `target`.
 async fn write(
     mut response: reqwest::Response,
     data: PathBuf,

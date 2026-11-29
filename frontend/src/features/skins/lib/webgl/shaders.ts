@@ -1,7 +1,3 @@
-/**
- * The preview's two shaders: the radial floor spotlight, and the damage flash
- * injected into each skin material.
- */
 import * as THREE from 'three';
 
 type FlashMaterial = THREE.MeshStandardMaterial & {
@@ -88,7 +84,6 @@ function installFlash(material: THREE.MeshStandardMaterial, intensity: number) {
   material.needsUpdate = true;
 }
 
-/** Push the current flash intensity into every skin material of the model. */
 export function syncDamageFlash(
   model: THREE.Object3D | null,
   intensity: number,

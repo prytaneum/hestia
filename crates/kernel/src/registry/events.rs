@@ -12,13 +12,11 @@ use crate::api::Chain;
 use crate::grant::{unversioned, Gate};
 use crate::runtime::Extension;
 
-// Past this the oldest event is dropped.
 const INBOX: usize = 256;
 
 pub(crate) trait Point: Extension {
     fn interface(&self) -> &'static str;
 
-    // A plugin hears or customises the call only if its `entries` scope holds every one.
     fn entries(&self) -> &[String] {
         &[]
     }
@@ -69,7 +67,6 @@ impl Inbox {
 }
 
 impl Plugins {
-    // Each event is checked again just before it is delivered.
     pub(crate) fn publish(self: &Arc<Self>, event: Arc<dyn Point>) {
         for guest in self.exporters(&*event) {
             guest.inbox.push(event.clone(), &guest.id);
@@ -100,7 +97,6 @@ impl Plugins {
         }
     }
 
-    // A plugin that fails or runs out of time is skipped; only a veto stops the rest.
     pub(crate) async fn fold(&self, hook: &dyn Hook, chain: &Chain) -> Option<String> {
         let mut guests = self.exporters(hook);
         guests.sort_by(|a, b| a.id.cmp(&b.id));
@@ -145,7 +141,6 @@ impl Plugins {
         guest.inbox.idle.notify_waiters();
     }
 
-    // A guest that is no longer the running one loses what was queued for it.
     async fn deliver(&self, guest: &Arc<Guest>) {
         let Ok(sandbox) = self.sandbox() else {
             guest.inbox.clear();

@@ -1,10 +1,4 @@
 /**
- * The one pipeline every dropped file goes through, behaving as
- * `react-dropzone` does: a dropzone is an element, and a drop goes to the
- * innermost dropzone under the pointer that accepts the file. So nothing has to
- * know about dialogs — an open one covers the page, and the page behind it is
- * simply not what the pointer is over.
- *
  * The library itself cannot be used here: a path only comes from the webview's
  * own drag-drop event (a DOM drop hands back a sandboxed `File`), and that
  * event is window-wide. It says where the pointer is, not what it is over, so
@@ -16,16 +10,12 @@ import { logger } from '@/lib/log';
 const log = logger('drop');
 
 export interface Dropzone {
-  /** Accepted file extensions, without the dot. */
   accept: readonly string[];
   onDrop: (paths: string[]) => void;
-  /** False takes only the first accepted file. */
   multiple: boolean;
-  /** Shown on the window-wide overlay; a zone without one highlights itself. */
   label?: string;
 }
 
-/** A pointer position in CSS pixels, relative to the viewport. */
 export interface Point {
   x: number;
   y: number;
@@ -49,7 +39,6 @@ function setActive(next: Dropzone | null): void {
   for (const listener of listeners) listener();
 }
 
-/** Accepts every file, whatever its extension. */
 export const ANY_FILE = '*';
 
 function accepted(zone: Dropzone, paths: string[]): string[] {
@@ -77,7 +66,6 @@ function hit(
   return null;
 }
 
-/** Feed one drag-drop event through the pipeline. */
 export function dispatchDrop(event: DropEvent): void {
   switch (event.type) {
     case 'enter':
@@ -104,7 +92,6 @@ export function dispatchDrop(event: DropEvent): void {
   }
 }
 
-/** Make an element a dropzone until the returned cleanup is called. */
 export function registerDropzone(element: Element, zone: Dropzone): () => void {
   zones.set(element, zone);
   return () => {
@@ -113,7 +100,6 @@ export function registerDropzone(element: Element, zone: Dropzone): () => void {
   };
 }
 
-/** The dropzone the current drag would land on, or null when there is none. */
 export function activeDropzone(): Dropzone | null {
   return active;
 }
@@ -138,7 +124,6 @@ function toCssPixels(position: Point): Point {
 
 let started = false;
 
-/** Start receiving dropped files. Called once, at app bootstrap. */
 export function watchFileDrops(): void {
   if (started) return;
   started = true;

@@ -17,7 +17,6 @@ import {
   SectionHeader,
 } from '../fields';
 
-/** The details step: name + memory, plus the server.properties block. */
 export const DetailsStep = withForm({
   defaultValues: createWizardDefaults(''),
   props: {
@@ -211,7 +210,6 @@ export const DetailsStep = withForm({
   },
 });
 
-/** The listed-name property's label, by the key the edition names. */
 function nameLabel(key: string): string {
   const labels: Record<string, () => string> = {
     motd: m['entry.create.properties.motd'],

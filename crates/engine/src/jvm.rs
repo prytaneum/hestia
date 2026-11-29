@@ -219,12 +219,10 @@ mod tests {
         assert_eq!(s.flags(), ["-Xms4G", "-Xmx4G"]);
         assert!(s.set(MEMORY_KEY, "2048M").unwrap());
         assert_eq!(s.memory.as_deref(), Some("2G"));
-        // Only an exact multiple is promoted; the rest keeps its own unit.
         assert!(s.set(MEMORY_KEY, "6656M").unwrap());
         assert_eq!(s.memory.as_deref(), Some("6656M"));
         assert!(s.set(MEMORY_KEY, "1048576k").unwrap());
         assert_eq!(s.memory.as_deref(), Some("1G"));
-        // Empty clears.
         assert!(s.set(MEMORY_KEY, "").unwrap());
         assert_eq!(s.memory, None);
         for bad in ["4", "G", "0G", "4GB", "4.5G", "-4G", "four"] {

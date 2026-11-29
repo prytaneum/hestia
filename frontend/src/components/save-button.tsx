@@ -23,7 +23,6 @@ export function SaveStatus({ state }: { state: SaveState }) {
   );
 }
 
-/** Save, Saving…, Saved at one fixed width so the row never shifts. */
 export function SaveButton({
   state,
   disabled,

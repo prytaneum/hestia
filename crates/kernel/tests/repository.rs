@@ -83,8 +83,6 @@ impl Author {
     }
 }
 
-// Written out here, not shared with the kernel, so a change of the statement fails this test
-// as a change of the wire format.
 fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8], icon: Option<&[u8]>) -> String {
     format!(
         "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n",

@@ -72,7 +72,6 @@ fn generate_id() -> String {
     format!("process-{}-{}", std::process::id(), n)
 }
 
-// The id names a directory under the supervisor's state dir.
 fn is_safe_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 128
@@ -288,7 +287,6 @@ impl ProcessSupervisor {
         records::save(&proc_dir, &record);
         let snapshot = entry.snapshot();
 
-        // spec.args may carry launch credentials (e.g. an access token) — never log them.
         tracing::info!(
             id = %spec.id,
             pid,
@@ -654,7 +652,6 @@ fn resolve_external(path: &Path, spec: &ProcessSpec) -> PathBuf {
     }
 }
 
-// Owner-only: an old client prints its own session id to stdout.
 fn open_log(path: &Path) -> std::io::Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     options.create(true).append(true);
@@ -669,8 +666,6 @@ fn open_log(path: &Path) -> std::io::Result<std::fs::File> {
 fn prepare_stdio(spec: &ProcessSpec, proc_dir: &Path) -> std::io::Result<PreparedIo> {
     std::fs::create_dir_all(proc_dir)?;
     let (log_path, err_path) = log_paths(spec, proc_dir);
-    // The process rotates/rewrites its own log; only lines written after this
-    // spawn are its output.
     let tail_from = std::fs::metadata(&log_path).map(|m| m.len()).unwrap_or(0);
     let (out, err): (Stdio, Stdio) = match &err_path {
         None => {
@@ -709,8 +704,6 @@ fn build_command(
         inner.inherit(&mut cmd);
     }
     cmd.args(&spec.args).stdin(stdin).stdout(out).stderr(err);
-    // The child must outlive the daemon: no kill_on_drop, and its own process
-    // group so terminal signals aimed at hestiad never reach it.
     #[cfg(unix)]
     cmd.process_group(0);
     #[cfg(windows)]
@@ -771,8 +764,6 @@ async fn supervise(
         &proc_dir,
         &record.clone().end(state, code, common::now_unix()),
     );
-    // The terminal state is published after the observer, so the host's work
-    // check keeps counting the process until its bookkeeping is done.
     if let Some(observe) = &on_exit {
         observe(&ended);
     }

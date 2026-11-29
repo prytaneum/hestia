@@ -1,8 +1,3 @@
-/**
- * `screenshot.*` — every instance's screenshots as one listing. Nothing is
- * copied: a shot is read where the game wrote it, so the shell has to let the
- * webview into that folder before its `asset:` URL resolves.
- */
 import { convertFileSrc } from '@tauri-apps/api/core';
 
 import { call, invokeCommand } from './core/ipc';

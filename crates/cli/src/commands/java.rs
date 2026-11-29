@@ -76,8 +76,6 @@ pub async fn run(cmd: JavaCmd) -> Result<()> {
         } => {
             let reporter = Arc::new(ByteReporter::new("resolving…"));
             let progress = reporter.clone();
-            // Our own job id, so Ctrl-C can cancel this install rather than
-            // just walking away from it.
             let id = format!("java-install-{major}-{}", std::process::id());
             let java = client.java();
             let install = java.install(major, force, provider.as_deref(), &id, move |p| {

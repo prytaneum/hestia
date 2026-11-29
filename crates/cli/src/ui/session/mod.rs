@@ -99,10 +99,6 @@ fn drive<S: Screen>(
     screen: &mut S,
     mut events: Option<UnboundedReceiver<S::Event>>,
 ) -> Result<S::Outcome> {
-    // Stderr is unbuffered and the backend queues one write per changed cell
-    // run; buffering makes each frame reach the terminal as a single flush
-    // instead of a visible cell-by-cell repaint. 64 KiB holds a worst-case
-    // full styled redraw, so no frame splits mid-buffer.
     let writer = io::BufWriter::with_capacity(64 * 1024, io::stderr());
     let mut terminal = Terminal::new(CrosstermBackend::new(writer))?;
     let mut dirty = true;
@@ -145,8 +141,6 @@ fn drive<S: Screen>(
         if !event::poll(POLL)? {
             continue;
         }
-        // Drain every pending event before redrawing, so a paste or held key
-        // costs one frame, not one frame per keystroke.
         loop {
             match event::read()? {
                 Event::Key(key) if key.kind == KeyEventKind::Press => {

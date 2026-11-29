@@ -20,7 +20,6 @@ pub(super) struct Shared {
     pub mounted: Arc<Mutex<HashSet<String>>>,
     pub quota: Arc<Quota>,
     pub calls: Arc<OnceLock<Arc<dyn HostCalls>>>,
-    // No connection may reach these however the endpoint is spelled.
     pub own: Arc<OnceLock<Reserved>>,
     pub wakeups: Arc<Wakeups>,
     pub notices: Arc<Wakeups>,

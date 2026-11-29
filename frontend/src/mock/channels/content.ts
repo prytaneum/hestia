@@ -1,8 +1,3 @@
-/**
- * `content.*` — discovery on a source platform (the read-only browse channels
- * plus the two that classify something the user pasted or picked), and the
- * content installed in an entry, which names its side in a target.
- */
 import type { ContentKind, ContentSource } from '@/api/types';
 
 import * as content from '../state/content';

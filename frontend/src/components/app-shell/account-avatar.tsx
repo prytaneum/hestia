@@ -4,18 +4,9 @@ import { drawHead, HEAD, loadTexture } from '@/features/skins/lib';
 import { remoteImage } from '@/lib/remote-image';
 import { cn } from '@/lib/utils';
 
-/** The face is 8×8; only a whole-number scale renders every pixel the same size. */
 const FACE = 8;
 const MAX_SCALE = 16;
 
-/**
- * A Minecraft player-head avatar. When the account's equipped skin texture is
- * known locally it is blitted head-on, so a skin change reflects instantly —
- * the uuid-keyed mineatar face is cached by the browser (and for 12 hours by
- * the service) across an equip and lags behind. Without a texture it falls back
- * to mineatar by uuid, and to the name's initials when neither renders
- * (offline, unknown profile).
- */
 export function AccountAvatar({
   uuid,
   name,
@@ -26,12 +17,7 @@ export function AccountAvatar({
 }: {
   uuid: string;
   name: string;
-  /** Rendered edge length in pixels, snapped to a multiple of the 8px face. */
   size?: number;
-  /**
-   * The equipped skin's texture (url or data url). Preferred over mineatar so a
-   * change is reflected without waiting on the cached service face.
-   */
   texture?: string;
   /**
    * Cache-bust token for the mineatar fallback. Its url is uuid-only, so a skin
@@ -44,8 +30,6 @@ export function AccountAvatar({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [textureFailed, setTextureFailed] = useState(false);
 
-  // Track the identity whose head failed, so switching account — or equipping a
-  // new skin — re-tries the new head instead of staying on the fallback.
   const id = bust ? `${uuid}:${bust}` : uuid;
   const [failedId, setFailedId] = useState<string | null>(null);
 

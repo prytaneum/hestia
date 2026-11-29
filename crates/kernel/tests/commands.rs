@@ -266,7 +266,6 @@ async fn a_plugin_runs_declared_commands_for_a_person_and_wakes_itself_within_it
         r#"job-1 Outcome::Failed("boom")"#
     );
 
-    // Before the enable started the count, so the first tick restarts it here.
     let start = now_unix() - 3600;
     plugins.run_due(start).await;
     plugins.run_due(start + 59).await;

@@ -52,8 +52,6 @@ pub fn identify(pid: u32) -> Option<u64> {
 
 #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
 pub fn identify(pid: u32) -> Option<u64> {
-    // No start-time oracle wired for this platform: existence only, which
-    // cannot rule out pid reuse.
     (unsafe { libc::kill(pid as libc::pid_t, 0) } == 0).then_some(1)
 }
 

@@ -1,11 +1,3 @@
-/**
- * `skin.*` / `cape.*` — the account's skin picture: the saved library, the
- * vanilla defaults, and the capes it owns. At most one of each is equipped,
- * which the list is the authority on.
- *
- * The defaults mirror `crates/engine/src/skins/defaults.rs` — the nine 1.19.3+
- * characters in both model variants, keyed by their Mojang texture hash.
- */
 import type { Cape, Skin, SkinVariant } from '@/api/types';
 
 import { type ChannelHandlers, fail, ok, str } from '../support';
@@ -109,8 +101,6 @@ export const channels: ChannelHandlers = {
       key: `library-${library.length + 1}`,
       name: str(p, 'name', 'New Skin'),
       variant: str(p, 'variant', 'classic') === 'slim' ? 'slim' : 'classic',
-      // The upload is base64 PNG on the wire; the library serves it back as
-      // the data URL the preview renders from.
       texture: `data:image/png;base64,${str(p, 'data')}`,
       source: 'library',
       equipped: true,

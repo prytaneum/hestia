@@ -25,12 +25,6 @@ function integerField(rules: KeyRule[], key: string, optional = false) {
     );
 }
 
-/**
- * Zod schemas for the create wizard, one per step. Each `FormGroup`'s
- * `onDynamic` validator uses its step schema, so "Next" only gates on the
- * current step; the whole-form `onDynamic` composes them for the final submit.
- */
-
 export function flavorStepSchema() {
   return z.object({
     flavor: z.string().min(1, m['app.validation.pick_flavor']()),
@@ -79,7 +73,6 @@ export function createWizardSchema(
   });
 }
 
-/** The wizard's collected form value — the shape both `create` params read. */
 export type WizardValues = ReturnType<typeof createWizardDefaults>;
 
 export function createWizardDefaults(

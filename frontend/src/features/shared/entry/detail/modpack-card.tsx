@@ -41,10 +41,6 @@ import { ProvisionProgressView } from '../components/provision-progress';
 import { ModpackVersionDialog } from '../dialogs';
 import { SideCard } from './cards';
 
-/**
- * The pack an entry runs, on its overview: what it is, and the two things that
- * can be done to it. Renders nothing when the entry was not built from one.
- */
 export function ModpackCard({
   kind,
   id,
@@ -79,11 +75,8 @@ export function ModpackCard({
   if (!pack.data) return null;
 
   const installed = pack.data;
-  // A file-sourced pack has no catalogue behind it, so only a newer file moves it.
   const updatable = installed.projectId !== '';
   const locked = update.isPending || remove.isPending || running;
-  // An unreachable catalogue leaves the offer standing: the daemon is the one
-  // that decides, and refusing to try would be worse than a wasted call.
   const upToDate = check.data ? !check.data.updatable : false;
   const fitting =
     check.data?.fitting?.versionId === check.data?.latestVersionId
@@ -133,7 +126,6 @@ export function ModpackCard({
           },
         ),
       )
-      // The MutationCache reports the failure; only the rejection is consumed.
       .catch(() => undefined);
 
   return (

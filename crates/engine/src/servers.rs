@@ -28,16 +28,11 @@ use crate::properties;
 use crate::registry::{self, Entry, Store};
 use common::schema::Document;
 
-// The key set the server's own pristine generation run emitted — the schema
-// `config_set` validates against, kept beside the record because it describes
-// the version hestia installed, not the values the game currently holds.
 const SCHEMA: &str = "schema.properties";
 const SCHEMA_RUN: &str = ".schema";
 const DATA: &str = "data";
 const PORT_SPAN: u16 = 100;
 
-// Pre-EULA servers (before 1.7.10) have no gate and would boot for real; the
-// generation run is killed after this long and the file check decides.
 const GENERATE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -657,7 +652,6 @@ pub enum Transport {
 /// Whether the host would let `port` be bound for `transport` right now.
 pub type PortProbe = fn(u16, Transport) -> bool;
 
-// Listeners bind all interfaces, so probe the same way.
 fn can_bind(port: u16, transport: Transport) -> bool {
     match transport {
         Transport::Tcp => std::net::TcpListener::bind(("0.0.0.0", port)).is_ok(),

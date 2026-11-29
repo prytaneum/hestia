@@ -8,12 +8,10 @@ use super::host::State;
 use crate::vetting::{Hosts, Policy};
 
 const NOTICES_PER_CALL: usize = 5;
-// Across calls: a burst of this many notices, then one more every 5 seconds.
 pub(super) const BURST: f64 = 10.0;
 pub(super) const REFILL_PER_SECOND: f64 = 0.2;
 const MESSAGE_BYTES: usize = 1024;
 const URL_BYTES: usize = 2048;
-// The call's budget is paused while a question waits.
 const QUESTION_PATIENCE: Duration = Duration::from_secs(120);
 
 #[derive(Default)]

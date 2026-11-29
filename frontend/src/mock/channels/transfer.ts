@@ -1,8 +1,3 @@
-/**
- * `instance.export.*` and `instance.import.*` — moving an instance out as one
- * file and bringing one back. Both are jobs; `inspect` and `contents` are the
- * cheap reads a dialog runs before either starts.
- */
 import type { ArchiveEntry, ArchiveInfo, ExportFormatInfo } from '@/api/types';
 
 import { jobIdOf, startJob, subjectOf } from '../job';

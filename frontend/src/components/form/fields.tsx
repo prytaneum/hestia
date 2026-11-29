@@ -18,14 +18,6 @@ import {
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 
-/**
- * The reusable, form-bound field components shared by every `useAppForm` form
- * (wizards and settings alike). Each reads its field off the form context, so
- * a call site is just `<field.TextField label="…" />` — the value, blur, change
- * and zod-driven error wiring lives here, once.
- */
-
-/** Show a field's validation errors only once it has been touched. */
 function useErrors(meta: { isTouched: boolean; errors: unknown[] }) {
   const show = meta.isTouched && meta.errors.length > 0;
   return show ? (meta.errors as Array<{ message?: string }>) : undefined;

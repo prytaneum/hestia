@@ -36,7 +36,6 @@ pub(crate) fn list(entry_dir: &Path, data_dir: &Path) -> Vec<ArchiveEntry> {
         };
         let segments: Vec<&str> = member.name.split('/').collect();
 
-        // Every ancestor directory carries what is under it, however deep.
         for depth in 1..segments.len().min(MAX_DEPTH + 1) {
             let path = segments[..depth].join("/");
             nodes

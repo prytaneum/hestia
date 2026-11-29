@@ -14,9 +14,7 @@ const tabs: Record<Exclude<ServerTab, 'overview'>, true> = {
 interface Search {
   tab?: ServerTab;
   kind?: ContentKind;
-  /** The directory the files tab is showing. */
   path?: string;
-  /** The file the files tab has open. */
   file?: string;
 }
 
@@ -65,7 +63,6 @@ function RouteComponent() {
       }
       filesPath={path}
       openFile={file}
-      // Pushed, not replaced: Back walks out of a folder or an open file.
       onFilesNavigate={(next) =>
         navigate({ search: { tab: 'files', path: next || undefined } })
       }

@@ -12,7 +12,6 @@ import {
   serverToCard,
 } from '../components';
 
-/** Each entry's count of known content updates, keyed `kind:id`. */
 function useUpdateCounts(
   kind: EntryKind,
 ): (kind: EntryKind, id: string) => number {

@@ -33,7 +33,6 @@ impl PluginLog {
         }
     }
 
-    // The line that crosses the cap says so; later ones are dropped.
     fn spend(&self) -> bool {
         let line = self.lines.fetch_add(1, Ordering::Relaxed) + 1;
         if line == LOG_LINES_PER_CALL + 1 {
@@ -59,7 +58,6 @@ impl PluginLog {
 
 #[derive(Default)]
 pub(super) struct Call {
-    // Only a call a person started may ask them to confirm.
     pub person: bool,
     pub job: Option<String>,
     pub cancelled: Arc<AtomicBool>,
@@ -67,8 +65,6 @@ pub(super) struct Call {
     pub chain: Chain,
 }
 
-// WASI sees one preopen, `/data`, no sockets and an empty environment; the network is
-// `wasi:http` through the plugin's policy.
 pub(crate) struct State {
     pub(super) plugin: String,
     pub(super) online: bool,

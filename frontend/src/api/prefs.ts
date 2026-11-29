@@ -1,8 +1,3 @@
-/**
- * Desktop-local preferences: front-end UI state persisted straight into the
- * hestia data home by the shell, not through the daemon. Backed by the
- * `prefs_*` Tauri commands (see `crates/desktop/src/commands/prefs.rs`).
- */
 import { invokeCommand } from './core/ipc';
 
 export function list(): Promise<Record<string, unknown>> {

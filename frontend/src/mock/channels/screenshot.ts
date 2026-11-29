@@ -1,7 +1,3 @@
-/**
- * `screenshot.*` — read where the game wrote them, so the mock keeps a few
- * rows and deletes from that list.
- */
 import type { Screenshot } from '@/api/types';
 
 import * as entries from '../state/entries';
