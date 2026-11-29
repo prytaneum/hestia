@@ -121,55 +121,13 @@ function MetricCard({
   );
 }
 
-const diskParts = [
-  {
-    id: 'worlds',
-    label: m['app.label.worlds'],
-    frac: 0.55,
-    color: 'var(--color-ember)',
-  },
-  {
-    id: 'content',
-    label: m['app.label.content'],
-    frac: 0.3,
-    color: 'var(--chart-2)',
-  },
-  {
-    id: 'other',
-    label: m['app.label.other'],
-    frac: 0.15,
-    color: 'var(--chart-4)',
-  },
-];
-
-function DiskStrip({ diskBytes }: { diskBytes: number }) {
+function DiskTotal({ diskBytes }: { diskBytes: number }) {
   return (
-    <div className="flex flex-col gap-2 bg-card px-4 py-3 ring-1 ring-foreground/10">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="tracking-wide text-muted-foreground uppercase">
-          {m['app.label.disk']()}
-        </span>
-        <span className="tabular-nums">{bytes(diskBytes)}</span>
-      </div>
-      <div className="flex h-1.5 w-full overflow-hidden">
-        {diskParts.map((p) => (
-          <div
-            key={p.id}
-            style={{ width: `${p.frac * 100}%`, background: p.color }}
-          />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
-        {diskParts.map((p) => (
-          <span key={p.id} className="flex items-center gap-1.5">
-            <span className="size-2" style={{ background: p.color }} />
-            {p.label()}
-            <span className="tabular-nums text-foreground">
-              {bytes(diskBytes * p.frac)}
-            </span>
-          </span>
-        ))}
-      </div>
+    <div className="flex items-baseline justify-between bg-card px-4 py-3 text-xs ring-1 ring-foreground/10">
+      <span className="tracking-wide text-muted-foreground uppercase">
+        {m['app.label.disk']()}
+      </span>
+      <span className="tabular-nums">{bytes(diskBytes)}</span>
     </div>
   );
 }
@@ -238,7 +196,7 @@ export function ResourceCards({ live }: { live: LiveResources }) {
         </MetricCard>
       </div>
 
-      <DiskStrip diskBytes={diskBytes} />
+      <DiskTotal diskBytes={diskBytes} />
     </div>
   );
 }
