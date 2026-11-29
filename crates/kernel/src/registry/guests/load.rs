@@ -117,7 +117,7 @@ impl Plugins {
             providers: self.providers(&grant.requires),
             dependencies: grant.dependencies.clone(),
             commands: manifest.commands,
-            contributes: manifest.contributes,
+            contributes: manifest.contributes.spec(),
             schedules: manifest.schedules,
             optional: effective
                 .permissions

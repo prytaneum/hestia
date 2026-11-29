@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::manifest::is_plain;
 
-const NAME_MAX: usize = 32;
+pub(crate) const NAME_MAX: usize = 32;
 const SUMMARY_MAX: usize = 200;
 const ARGS_MAX: usize = 16;
 const COMMANDS_MAX: usize = 32;
@@ -50,7 +50,7 @@ pub struct ScheduleDecl {
 
 #[derive(Debug, thiserror::Error)]
 pub enum DeclError {
-    #[error("a name or id must be 1-{NAME_MAX} lowercase letters, digits or '-', not starting with '-': '{0}'")]
+    #[error("a command, argument or schedule name must be 1-{NAME_MAX} lowercase letters, digits or '-', not starting with '-': '{0}'")]
     Name(String),
     #[error("'{0}' is declared twice")]
     Duplicate(String),
@@ -82,7 +82,7 @@ pub(crate) fn name_ok(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-pub(crate) fn unique<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), DeclError> {
+fn unique<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), DeclError> {
     let mut seen = HashSet::new();
     for name in names {
         if !name_ok(name) {

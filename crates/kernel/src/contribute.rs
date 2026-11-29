@@ -1,18 +1,63 @@
-use proto::plugin::{Contributes, PageSlot};
+use std::collections::HashSet;
 
-use crate::commands::{name_ok, unique, CommandDecl, DeclError};
+use proto::error::EntryKind;
+use proto::plugin::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
+use serde::Deserialize;
+
+use crate::commands::{name_ok, CommandDecl, NAME_MAX as ID_MAX};
 use crate::manifest::{is_plain, NAME_MAX};
 
 const PAGES_MAX: usize = 16;
 const ACTIONS_MAX: usize = 32;
 const WIDGETS_MAX: usize = 8;
 
+#[derive(Deserialize, Debug, Clone, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct ContributeDecl {
+    pub pages: Vec<PageDecl>,
+    pub actions: Vec<ActionDecl>,
+    pub widgets: Vec<WidgetDecl>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct PageDecl {
+    pub id: String,
+    pub title: String,
+    pub slot: PageSlot,
+    #[serde(default)]
+    pub kind: Option<EntryKind>,
+}
+
+/// With a `command`, the action runs that command of the plugin; without one, a module handler serves it.
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct ActionDecl {
+    pub id: String,
+    pub title: String,
+    pub target: ContributeTarget,
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub command: Option<String>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct WidgetDecl {
+    pub id: String,
+    pub title: String,
+    pub target: ContributeTarget,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ContributeError {
-    #[error(transparent)]
-    Id(#[from] DeclError),
-    #[error("a plugin may contribute at most {PAGES_MAX} pages, {ACTIONS_MAX} actions and {WIDGETS_MAX} widgets")]
-    TooMany,
+    #[error("a plugin may contribute at most {max} {kind}")]
+    TooMany { kind: &'static str, max: usize },
+    #[error("the id of a contributed {kind} must be 1-{ID_MAX} lowercase letters, digits or '-', not starting with '-': '{id}'")]
+    Id { kind: &'static str, id: String },
+    #[error("{kind} '{id}' is declared twice")]
+    Duplicate { kind: &'static str, id: String },
     #[error("the title of '{0}' must be 1-{NAME_MAX} characters with no control or direction characters")]
     Title(String),
     #[error("page '{0}' takes a kind exactly when its slot is entry")]
@@ -23,19 +68,88 @@ pub enum ContributeError {
     Command { action: String, command: String },
 }
 
+fn check<'a>(
+    kind: &'static str,
+    max: usize,
+    ids: impl ExactSizeIterator<Item = &'a str>,
+) -> Result<(), ContributeError> {
+    if ids.len() > max {
+        return Err(ContributeError::TooMany { kind, max });
+    }
+    let mut seen = HashSet::new();
+    for id in ids {
+        if !name_ok(id) {
+            return Err(ContributeError::Id {
+                kind,
+                id: id.to_owned(),
+            });
+        }
+        if !seen.insert(id) {
+            return Err(ContributeError::Duplicate {
+                kind,
+                id: id.to_owned(),
+            });
+        }
+    }
+    Ok(())
+}
+
+impl ContributeDecl {
+    pub fn spec(&self) -> Contributes {
+        Contributes {
+            pages: self
+                .pages
+                .iter()
+                .map(|page| PageSpec {
+                    id: page.id.clone(),
+                    title: page.title.clone(),
+                    slot: page.slot,
+                    kind: page.kind,
+                })
+                .collect(),
+            actions: self
+                .actions
+                .iter()
+                .map(|action| ActionSpec {
+                    id: action.id.clone(),
+                    title: action.title.clone(),
+                    target: action.target,
+                    icon: action.icon.clone(),
+                    command: action.command.clone(),
+                })
+                .collect(),
+            widgets: self
+                .widgets
+                .iter()
+                .map(|widget| WidgetSpec {
+                    id: widget.id.clone(),
+                    title: widget.title.clone(),
+                    target: widget.target,
+                })
+                .collect(),
+        }
+    }
+}
+
 pub(crate) fn validate(
-    contributes: &Contributes,
+    contributes: &ContributeDecl,
     commands: &[CommandDecl],
 ) -> Result<(), ContributeError> {
-    if contributes.pages.len() > PAGES_MAX
-        || contributes.actions.len() > ACTIONS_MAX
-        || contributes.widgets.len() > WIDGETS_MAX
-    {
-        return Err(ContributeError::TooMany);
-    }
-    unique(contributes.pages.iter().map(|p| p.id.as_str()))?;
-    unique(contributes.actions.iter().map(|a| a.id.as_str()))?;
-    unique(contributes.widgets.iter().map(|w| w.id.as_str()))?;
+    check(
+        "pages",
+        PAGES_MAX,
+        contributes.pages.iter().map(|p| p.id.as_str()),
+    )?;
+    check(
+        "actions",
+        ACTIONS_MAX,
+        contributes.actions.iter().map(|a| a.id.as_str()),
+    )?;
+    check(
+        "widgets",
+        WIDGETS_MAX,
+        contributes.widgets.iter().map(|w| w.id.as_str()),
+    )?;
     let titles = contributes
         .pages
         .iter()

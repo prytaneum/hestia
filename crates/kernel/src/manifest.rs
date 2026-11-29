@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use proto::plugin::{Contributes, ScopeKind};
+use proto::plugin::ScopeKind;
 use serde::Deserialize;
 
 use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
-use crate::contribute::{self, ContributeError};
+use crate::contribute::{self, ContributeDecl, ContributeError};
 use crate::grant::is_plain_name;
 
 pub(crate) const MANIFEST_MAX: u64 = 64 << 10;
@@ -37,7 +37,7 @@ pub struct Manifest {
     #[serde(default)]
     pub schedules: Vec<ScheduleDecl>,
     #[serde(default)]
-    pub contributes: Contributes,
+    pub contributes: ContributeDecl,
     /// Each value is a caret range of versions.
     #[serde(default)]
     pub dependencies: BTreeMap<String, String>,
@@ -208,7 +208,7 @@ impl Manifest {
             ));
         }
         for (id, range) in &self.dependencies {
-            if !crate::id::is_valid(id) {
+            if !crate::id::is_plugin(id) {
                 return Err(refuse(id, "not a plugin id"));
             }
             if *id == self.id {
@@ -223,7 +223,7 @@ impl Manifest {
 
     pub fn parse(text: &str) -> Result<Self, ManifestError> {
         let manifest: Manifest = toml::from_str(text)?;
-        if !crate::id::is_valid(&manifest.id) {
+        if !crate::id::is_plugin(&manifest.id) {
             return Err(ManifestError::Id(manifest.id));
         }
         if proto::naming::CLI_VERBS.contains(&manifest.id.as_str()) {
@@ -328,47 +328,63 @@ mod tests {
             })
             .collect();
         let action = "[[contributes.actions]]\nid = \"a\"\ntitle = \"A\"\ntarget = \"library\"\n";
-        let refused = [
+        type Refusal = fn(&ManifestError) -> bool;
+        let refused: [(String, &str, Refusal); 9] = [
             (
                 format!("{page}slot = \"entry\"\n"),
                 "an entry page with no kind",
+                |e| matches!(e, ManifestError::Contribution(ContributeError::Kind(_))),
             ),
             (
                 format!("{page}slot = \"nav\"\nkind = \"server\"\n"),
                 "a kind on a page that is not an entry tab",
+                |e| matches!(e, ManifestError::Contribution(ContributeError::Kind(_))),
             ),
-            (format!("{page}slot = \"sidebar\"\n"), "an unknown slot"),
+            (
+                format!("{page}slot = \"sidebar\"\n"),
+                "an unknown slot",
+                |e| matches!(e, ManifestError::Syntax(_)),
+            ),
             (
                 format!("{page}slot = \"nav\"\n{page}slot = \"detail\"\n"),
                 "a duplicate page id",
+                |e| {
+                    matches!(
+                        e,
+                        ManifestError::Contribution(ContributeError::Duplicate { .. })
+                    )
+                },
             ),
             (
                 format!("{page}slot = \"nav\"\nroute = \"/x\"\n"),
                 "an unknown key",
+                |e| matches!(e, ManifestError::Syntax(_)),
             ),
             (
                 "[[contributes.pages]]\nid = \"Up\"\ntitle = \"P\"\nslot = \"nav\"\n".to_owned(),
                 "an id that is not a plain name",
+                |e| matches!(e, ManifestError::Contribution(ContributeError::Id { .. })),
             ),
             (
                 "[[contributes.pages]]\nid = \"p\"\ntitle = \"\"\nslot = \"nav\"\n".to_owned(),
                 "an empty title",
+                |e| matches!(e, ManifestError::Contribution(ContributeError::Title(_))),
             ),
             (
                 format!("{action}icon = \"Bad Icon\"\n"),
                 "an icon that is not a plain name",
+                |e| matches!(e, ManifestError::Contribution(ContributeError::Icon(_))),
             ),
-            (widgets, "more widgets than allowed"),
-        ];
-        for (extra, case) in refused {
-            let error = Manifest::parse(&format!("{HEAD}{extra}")).unwrap_err();
-            assert!(
+            (widgets, "more widgets than allowed", |e| {
                 matches!(
-                    error,
-                    ManifestError::Syntax(_) | ManifestError::Contribution(_)
-                ),
-                "{case}: {error}"
-            );
+                    e,
+                    ManifestError::Contribution(ContributeError::TooMany { .. })
+                )
+            }),
+        ];
+        for (extra, case, expected) in refused {
+            let error = Manifest::parse(&format!("{HEAD}{extra}")).unwrap_err();
+            assert!(expected(&error), "{case}: {error}");
         }
 
         let undeclared =

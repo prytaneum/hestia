@@ -101,7 +101,7 @@ fn is_plain_https(url: &str) -> bool {
 fn well_formed(index: &Index) -> Result<(), String> {
     let mut ids = HashSet::new();
     for listing in &index.plugins {
-        if !crate::id::is_valid(&listing.id) || !ids.insert(&listing.id) {
+        if !crate::id::is_plugin(&listing.id) || !ids.insert(&listing.id) {
             return Err(format!("'{}' is not a valid plugin", listing.id));
         }
         if Signer::parse(&listing.author).is_err() {
