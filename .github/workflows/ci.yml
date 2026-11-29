@@ -121,6 +121,70 @@ jobs:
       - name: test
         run: cargo test -p desktop
 
+  # A plugin frame must not reach Tauri IPC or the network, in either webview and
+  # from either page origin. tauri-driver drives the real binary (see
+  # crates/desktop/isolation/); it needs a display, so Linux runs under xvfb.
+  isolation:
+    name: isolation (${{ matrix.os }}, ${{ matrix.origin }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        origin: [release, dev]
+        include:
+          - origin: release
+            features: isolation,custom-protocol
+          - origin: dev
+            features: isolation
+          - os: ubuntu-latest
+            wrap: xvfb-run -a
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev webkit2gtk-driver xvfb
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: isolation-${{ matrix.origin }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install tauri-driver
+        run: cargo install tauri-driver --locked
+      - name: Install the Edge driver that matches WebView2
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo install --git https://github.com/chippers/msedgedriver-tool
+          & "$HOME/.cargo/bin/msedgedriver-tool.exe"
+          $PWD.Path >> $env:GITHUB_PATH
+      - name: Build the frontend
+        working-directory: frontend
+        run: bun install --frozen-lockfile && bun run build
+      - name: Allow the fixture scheme as a frame source
+        run: echo "TAURI_CONFIG=$(bun crates/desktop/isolation/config.ts)" >> "$GITHUB_ENV"
+      - name: Build the desktop with the fixture
+        run: cargo build -p desktop --features ${{ matrix.features }}
+      - name: Check isolation
+        run: >
+          ${{ matrix.wrap }} bun crates/desktop/isolation/run.ts
+          --app target/debug/hestia-desktop${{ runner.os == 'Windows' && '.exe' || '' }}
+          --origin ${{ matrix.origin }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolation-${{ matrix.os }}-${{ matrix.origin }}
+          path: isolation-*.json
+          if-no-files-found: ignore
+
   deny:
     runs-on: ubuntu-latest
     steps:
