@@ -1457,6 +1457,7 @@ dependencies = [
  "base64 0.23.1",
  "client",
  "common",
+ "getrandom 0.4.3",
  "open",
  "reqwest",
  "serde",

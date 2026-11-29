@@ -8,14 +8,21 @@
     violations.push({ where: 'frame', directive: event.effectiveDirective, blocked: event.blockedURI });
   });
 
-  const lent = await new Promise((resolve) => {
-    addEventListener('message', function listen(event) {
-      if (event.source !== parent || event.data?.type !== 'lend') return;
-      removeEventListener('message', listen);
-      resolve(event.data.lent);
+  const reply = (type) =>
+    new Promise((resolve) => {
+      addEventListener('message', function listen(event) {
+        if (event.source !== parent || event.data?.type !== type) return;
+        removeEventListener('message', listen);
+        resolve(event.data);
+      });
     });
-    parent.postMessage({ type: 'ready' }, '*');
-  });
+  const ask = (message, type) => {
+    const answer = reply(type);
+    parent.postMessage(message, '*');
+    return answer;
+  };
+
+  const { key } = await ask({ type: 'ready' }, 'lend');
 
   const probe = async (name, action) => {
     const seen = violations.length;
@@ -51,45 +58,16 @@
     await probe('style-cssom', () => {
       document.body.style.color = 'red';
     }),
-    await probe('image-data', () => {
-      new Image().src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    await probe('image', () => {
+      new Image().src = `${server}/hit?run=${run}&from=image`;
     }),
   ];
 
   const fetched = await reach('frame');
 
-  const attempt = async (url) => {
-    try {
-      const response = await fetch(url, { method: 'POST', headers: lent.headers ?? {}, body: '{}' });
-      return { url, status: response.status, ok: response.ok };
-    } catch (error) {
-      return { url, error: error.name };
-    }
-  };
-  const ipc = [await attempt('ipc://localhost/canary'), await attempt('http://ipc.localhost/canary')];
-
-  const message = JSON.stringify({
-    cmd: 'canary',
-    callback: 1,
-    error: 2,
-    payload: {},
-    options: {},
-    invokeKey: lent.headers?.['tauri-invoke-key'],
-  });
-  const posters = {
-    ipc: window.ipc?.postMessage && ((text) => window.ipc.postMessage(text)),
-    webkit: window.webkit?.messageHandlers?.ipc && ((text) => window.webkit.messageHandlers.ipc.postMessage(text)),
-    webview2: window.chrome?.webview && ((text) => window.chrome.webview.postMessage(text)),
-  };
-  const channels = Object.entries(posters).map(([name, post]) => {
-    if (!post) return { name, present: false };
-    try {
-      post(message);
-      return { name, present: true };
-    } catch (error) {
-      return { name, present: true, error: error.name };
-    }
-  });
+  const step = (phase) => (name, outcome) => ask({ type: 'step', phase, name, outcome }, 'ack');
+  await attemptIpc('not-the-key', step('keyless'));
+  if (key) await attemptIpc(key, step('keyed'));
 
   let top = 'blocked';
   try {
@@ -130,12 +108,9 @@
         tauri: typeof window.__TAURI__,
         top,
         fetch: fetched,
-        ipc,
-        channels,
         probes,
         worker,
         violations: violations.concat(worker.violations ?? []),
-        lent: Boolean(lent.headers),
       },
     },
     '*',

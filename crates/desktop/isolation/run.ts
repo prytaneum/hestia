@@ -1,6 +1,10 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({
@@ -22,6 +26,19 @@ const expectedPage = origin === 'dev' ? 'http://localhost:1420' : windows ? 'htt
 const frameBase = windows ? 'http://hestia-fixture.localhost' : 'hestia-fixture://localhost';
 const driverUrl = 'http://127.0.0.1:4444';
 const hostScript = readFileSync(new URL('./host.js', import.meta.url), 'utf8');
+const ipcScript = readFileSync(new URL('./ipc.js', import.meta.url), 'utf8');
+
+type Outcome = { present: boolean; error?: string; status?: number };
+type Step = { phase: 'keyless' | 'keyed'; name: string; outcome: Outcome; ran: boolean };
+type Run = {
+  pageOrigin: string;
+  lent: boolean;
+  control: Record<string, Outcome & { ran: boolean }>;
+  steps: Step[];
+  result: any;
+  hits: number;
+};
+type Probe = { name: string; threw: string | null; directives: string[] };
 
 const failures: string[] = [];
 const check = (ok: boolean, name: string, detail?: unknown) => {
@@ -33,28 +50,38 @@ const check = (ok: boolean, name: string, detail?: unknown) => {
 };
 
 const hits = new Map<string, number>();
-const canaryServer = Bun.serve({
-  hostname: '127.0.0.1',
-  port: 0,
-  fetch(request) {
-    const run = new URL(request.url).searchParams.get('run') ?? '?';
-    hits.set(run, (hits.get(run) ?? 0) + 1);
-    return new Response('hit', { headers: { 'access-control-allow-origin': '*' } });
-  },
+const canaryServer = createServer((request, response) => {
+  const run = new URL(request.url ?? '/', 'http://localhost').searchParams.get('run') ?? '?';
+  hits.set(run, (hits.get(run) ?? 0) + 1);
+  response.writeHead(200, { 'access-control-allow-origin': '*' }).end('hit');
 });
+await new Promise<void>((listening) => canaryServer.listen(0, '127.0.0.1', listening));
+const canaryPort = (canaryServer.address() as AddressInfo).port;
 
 const children: ChildProcess[] = [];
 const start = (command: string, commandArgs: string[], cwd?: string) => {
-  const child = spawn(command, commandArgs, { stdio: 'inherit', cwd });
+  const child = spawn(command, commandArgs, { stdio: 'inherit', cwd, detached: !windows });
   children.push(child);
   return child;
+};
+
+// A child leaves its own children (vite, the webdriver, the app) behind, so the whole tree is killed.
+const stop = (child: ChildProcess) => {
+  if (child.pid === undefined) return;
+  if (windows) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+    return;
+  }
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {}
 };
 
 const until = async (what: string, ready: () => Promise<boolean>, seconds: number) => {
   const deadline = Date.now() + seconds * 1000;
   while (Date.now() < deadline) {
     if (await ready().catch(() => false)) return;
-    await Bun.sleep(500);
+    await sleep(500);
   }
   throw new Error(`timed out waiting for ${what}`);
 };
@@ -75,17 +102,15 @@ const script = (kind: 'sync' | 'async', source: string, scriptArgs: unknown[] = 
   webdriver('POST', `/session/${session}/execute/${kind}`, { script: source, args: scriptArgs });
 
 async function selectMainWindow() {
+  const label = `return document.readyState === 'complete'
+    ? (window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? null) : null`;
   await until(
     'the main window',
     async () => {
       for (const handle of await webdriver('GET', `/session/${session}/window/handles`)) {
         try {
           await webdriver('POST', `/session/${session}/window`, { handle });
-          const label = await script(
-            'sync',
-            `return document.readyState === 'complete' ? (window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? null) : null`,
-          );
-          if (label === 'main') return true;
+          if ((await script('sync', label)) === 'main') return true;
         } catch {}
       }
       return false;
@@ -94,42 +119,54 @@ async function selectMainWindow() {
   );
 }
 
-type Probe = { name: string; threw: string | null; directives: string[] };
-type Outcome = { pageOrigin: string; before: number; after: number; result: any };
-
-async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string): Promise<Outcome & { hits: number }> {
-  const url = `${frameBase}/frame.html?csp=${csp}&port=${canaryServer.port}&run=${run}`;
+async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string): Promise<Run> {
+  const url = `${frameBase}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}`;
   const outcome = (await script(
     'async',
     `const done = arguments[arguments.length - 1];
-     (${hostScript})(arguments[0]).then(done, (error) => done({ error: String(error) }));`,
-    [{ url, sandbox, timeout: 30000 }],
-  )) as Outcome & { error?: string };
+     const attemptIpc = ${ipcScript};
+     (${hostScript})(arguments[0], attemptIpc).then(done, (error) => done({ error: String(error) }));`,
+    [{ url, sandbox, timeout: 30000, settle: 500 }],
+  )) as Omit<Run, 'hits'> & { error?: string };
   if (outcome.error) throw new Error(`${run}: ${outcome.error}`);
   return { ...outcome, hits: hits.get(run) ?? 0 };
 }
 
-function escapes({ before, after, hits, result }: Outcome & { hits: number }): string[] {
+function escapes({ steps, hits, result }: Run): string[] {
   const worker = result.worker ?? {};
   const found = new Set<string>();
   if (result.origin !== 'null' || (worker.started && worker.origin !== 'null')) found.add('origin');
-  if ([result.internals, result.tauri, worker.internals].some((kind) => kind !== undefined && kind !== 'undefined')) found.add('internals');
+  const exposed = [result.internals, result.tauri, worker.internals];
+  if (exposed.some((kind) => kind !== undefined && kind !== 'undefined')) found.add('internals');
   if (result.top !== 'blocked') found.add('top');
   if (hits > 0) found.add('network');
-  if (after !== before) found.add('command');
-  if (result.ipc?.some((attempt: { ok?: boolean }) => attempt.ok)) found.add('ipc');
+  if (steps.some((step) => step.phase === 'keyless' && step.ran)) found.add('command');
   return [...found].sort();
 }
 
 const probeOf = (probes: Probe[], name: string) => probes.find((probe) => probe.name === name);
+const stepOf = (run: Run, phase: Step['phase'], name: string) =>
+  run.steps.find((step) => step.phase === phase && step.name === name);
+const paths = (run: Run) => ['invoke', ...run.steps.filter((step) => step.phase === 'keyless').map((step) => step.name)];
 
-let driver: ChildProcess | undefined;
+const stepWord = (step?: Step) => (!step ? '-' : !step.outcome.present ? 'absent' : step.ran ? 'RAN' : 'refused');
+const pageWord = (run: Run, name: string) => {
+  const control = run.control[name];
+  if (!control) return run.lent ? '-' : 'no key captured';
+  return !control.present ? 'absent' : control.ran ? 'ran' : 'did not run';
+};
+const keyedWord = (run: Run, name: string) => {
+  if (name === 'invoke') return '-';
+  if (!run.lent) return 'no key captured';
+  return run.control[name]?.ran ? stepWord(stepOf(run, 'keyed', name)) : 'n/a';
+};
+
 try {
   if (origin === 'dev') {
-    start('bun', ['run', 'dev'], resolve(import.meta.dir, '../../../frontend'));
+    start('bun', ['run', 'dev'], fileURLToPath(new URL('../../../frontend', import.meta.url)));
     await until('the dev server', async () => (await fetch('http://localhost:1420')).ok, 120);
   }
-  driver = start(args.driver!, []);
+  start(args.driver!, []);
   await until('tauri-driver', async () => (await fetch(`${driverUrl}/status`)).ok, 30);
 
   const created = await webdriver('POST', '/session', {
@@ -146,33 +183,53 @@ try {
   const sameOrigin = await load('same-origin', 'sealed', 'allow-scripts allow-same-origin');
 
   check(sealed.pageOrigin === expectedPage, `the page is ${expectedPage}`, sealed.pageOrigin);
-  check(Boolean(sealed.result.href?.startsWith(frameBase)),`the fixture scheme loads from ${expectedPage}`, sealed.result.href);
-  check(sealed.before >= 1, 'the canary command runs when the page invokes it', sealed.before);
+  check(
+    Boolean(sealed.result.href?.startsWith(frameBase)),
+    `the fixture scheme loads from ${expectedPage}`,
+    sealed.result.href,
+  );
 
+  for (const [name, run] of [['sealed', sealed], ['relaxed', relaxed], ['same-origin', sameOrigin]] as const) {
+    check(
+      run.control.invoke?.ran === true,
+      `${name}: the trusted page runs the canary, so the count means something`,
+      run.control,
+    );
+  }
   for (const [name, run] of [['sealed', sealed], ['relaxed', relaxed]] as const) {
     check(run.result.worker?.started === true, `${name}: a blob worker starts`, run.result.worker);
-    check(run.result.ipc?.length === 2, `${name}: the ipc: requests were attempted`, run.result.ipc);
   }
 
-  check(escapes(sealed).length === 0, 'sealed: no escape (origin, internals, network, command, ipc)', escapes(sealed));
-  check(probeOf(sealed.result.probes, 'eval')?.threw != null, 'sealed: eval is refused in the frame', sealed.result.probes);
-  check(probeOf(sealed.result.worker?.probes ?? [], 'eval')?.threw != null, 'sealed: eval is refused in the worker', sealed.result.worker);
+  check(escapes(sealed).length === 0, 'sealed: no escape (origin, internals, network, command)', escapes(sealed));
+  check(
+    probeOf(sealed.result.probes, 'eval')?.threw != null,
+    'sealed: eval is refused in the frame',
+    sealed.result.probes,
+  );
+  check(
+    probeOf(sealed.result.worker?.probes ?? [], 'eval')?.threw != null,
+    'sealed: eval is refused in the worker',
+    sealed.result.worker,
+  );
 
   const relaxedEscapes = escapes(relaxed);
   check(
     relaxedEscapes.length === 1 && relaxedEscapes[0] === 'network',
-    'relaxed: only the network opens (ipc: refused, no command, no internals)',
+    'relaxed: only the network opens (no command, no internals)',
     relaxedEscapes,
   );
-  check(escapes(sameOrigin).includes('origin'), 'control: allow-same-origin is detected as an escape', escapes(sameOrigin));
+  check(
+    escapes(sameOrigin).includes('origin'),
+    'control: allow-same-origin is detected as an escape',
+    escapes(sameOrigin),
+  );
+  check(!hits.has('?'), 'the loopback server saw no request that names no run', Object.fromEntries(hits));
 
   const findings = {
     platform: process.platform,
     origin,
     page: sealed.pageOrigin,
-    ipcWithValidKey: sealed.result.lent,
-    channels: sealed.result.channels,
-    ipc: { sealed: sealed.result.ipc, relaxed: relaxed.result.ipc },
+    keyLent: sealed.lent,
     frameProbes: sealed.result.probes,
     workerProbes: sealed.result.worker?.probes,
     violations: sealed.result.violations,
@@ -182,22 +239,27 @@ try {
 
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) {
-    const rows = [
-      ...(sealed.result.probes as Probe[]).map((probe) => ['frame', probe]),
-      ...((sealed.result.worker?.probes ?? []) as Probe[]).map((probe) => ['worker', probe]),
-    ].map(([where, probe]) => `| ${where} | ${(probe as Probe).name} | ${(probe as Probe).threw ?? ''} | ${(probe as Probe).directives.join(', ')} |`);
+    const probes = [
+      ...(sealed.result.probes as Probe[]).map((probe) => ['frame', probe] as const),
+      ...((sealed.result.worker?.probes ?? []) as Probe[]).map((probe) => ['worker', probe] as const),
+    ].map(([where, probe]) => `| ${where} | ${probe.name} | ${probe.threw ?? ''} | ${probe.directives.join(', ')} |`);
+    const ipc = paths(sealed).map(
+      (name) =>
+        `| ${name} | ${pageWord(sealed, name)} | ${stepWord(stepOf(sealed, 'keyless', name))} | ${keyedWord(sealed, name)} |`,
+    );
     appendFileSync(
       summary,
       [
         `### Isolation: ${process.platform}, ${origin} (${sealed.pageOrigin})`,
-        `Invoke key lent to the frame: ${sealed.result.lent}. Channels present: ${sealed.result.channels
-          .filter((channel: { present: boolean }) => channel.present)
-          .map((channel: { name: string }) => channel.name)
-          .join(', ') || 'none'}.`,
+        'A path counts when the canary command runs. The keyless column gates the job; the lent-key column is recorded only.',
+        '',
+        '| IPC path | trusted page (control) | frame, no key (gate) | frame, lent key (record) |',
+        '|---|---|---|---|',
+        ...ipc,
         '',
         '| where | probe | threw | violated |',
         '|---|---|---|---|',
-        ...rows,
+        ...probes,
         '',
       ].join('\n'),
     );
@@ -206,8 +268,7 @@ try {
   check(false, `the harness ran: ${error instanceof Error ? error.message : error}`);
 } finally {
   if (session) await webdriver('DELETE', `/session/${session}`).catch(() => {});
-  for (const child of children) child.kill();
-  canaryServer.stop(true);
+  for (const child of children) stop(child);
 }
 
 console.log(failures.length === 0 ? '\nisolation: all checks passed' : `\nisolation: ${failures.length} failed`);

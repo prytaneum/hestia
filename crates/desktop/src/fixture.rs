@@ -1,5 +1,4 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::UriSchemeContext;
@@ -9,6 +8,7 @@ use crate::proxy::status;
 pub const SCHEME: &str = "hestia-fixture";
 
 const DOCUMENT: &str = include_str!("../isolation/frame.html");
+const IPC: &str = include_str!("../isolation/ipc.js");
 const BOOTSTRAP: &str = include_str!("../isolation/frame.js");
 const WORKER: &str = include_str!("../isolation/worker.js");
 
@@ -30,10 +30,13 @@ pub fn serve(_: UriSchemeContext<'_, tauri::Wry>, request: Request<Vec<u8>>) -> 
         Some("relaxed") => true,
         Some(_) => return status(StatusCode::BAD_REQUEST),
     };
-    let nonce = nonce();
+    let Some(nonce) = nonce() else {
+        return status(StatusCode::INTERNAL_SERVER_ERROR);
+    };
     tracing::debug!(relaxed, "fixture frame served");
     let body = DOCUMENT
         .replace("{{nonce}}", &nonce)
+        .replace("{{ipc}}", IPC)
         .replace("{{bootstrap}}", BOOTSTRAP)
         .replace("{{worker}}", WORKER);
     Response::builder()
@@ -58,18 +61,16 @@ fn policy(relaxed: bool, nonce: &str) -> String {
     )
 }
 
-fn nonce() -> String {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos())
-        .unwrap_or_default();
-    format!("{nanos:x}")
+fn nonce() -> Option<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).ok()?;
+    Some(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 #[tauri::command]
 pub fn canary() {
     let count = CANARY.fetch_add(1, Ordering::SeqCst) + 1;
-    tracing::warn!(count, "isolation canary invoked");
+    tracing::debug!(count, "isolation canary invoked");
 }
 
 #[tauri::command]
