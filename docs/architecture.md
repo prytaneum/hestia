@@ -234,6 +234,7 @@ Rust (edition 2021) under `rustfmt`, `clippy -D warnings` and `cargo-deny`.
 | `crates/daemon/tests/e2e.rs`           | a client-to-daemon round trip over a real socket                                          |
 | `crates/engine/tests/fixture/`         | the native flavor, content source and pack format the flow tests drive                    |
 | `frontend/tests/`                      | the message catalogue and a few pure conversions                                          |
+| `crates/desktop/isolation/`            | a sandboxed frame reaches no Tauri IPC or network, in WebView2 and WebKitGTK; its own CI job ([0011](decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md)) |
 
 ```bash
 cargo build                                    # every member but desktop

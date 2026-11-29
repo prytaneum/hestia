@@ -19,3 +19,7 @@ Each entry is one file, `NNNN-kebab-title.md`, numbered from `0001` in the order
 
 **Rejected.** Each alternative and the reason it lost.
 ```
+
+## Entries
+
+- [0011](0011-frame-isolation-is-proven-in-the-real-webviews.md): A plugin frame's isolation is proven by driving the real webviews
