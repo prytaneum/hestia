@@ -140,7 +140,7 @@ pub(super) async fn show_detail(
     sessions: &[ProcessInfo],
 ) -> Result<()> {
     let names = Names::flavors(client, EntryKind::Instance).await?;
-    ui::show(View::detail([
+    let mut rows = vec![
         ("name", Cell::from(info.name.clone())),
         ("id", info.id.clone().into()),
         ("flavor", names.show(&info.flavor).into()),
@@ -150,10 +150,11 @@ pub(super) async fn show_detail(
         ("state", mc::sessions_cell(sessions)),
         ("last played", mc::last_played_cell(info.last_played_unix)),
         ("playtime", mc::playtime_cell(info.playtime_seconds)),
-        ("disk", Cell::bytes(info.disk_bytes)),
-        ("folder", info.entry_dir.clone().into()),
-        ("data", info.data_dir.clone().into()),
-    ]))?;
+    ];
+    rows.extend(mc::disk_rows(info.disk_bytes, &info.disk_breakdown));
+    rows.push(("folder", info.entry_dir.clone().into()));
+    rows.push(("data", info.data_dir.clone().into()));
+    ui::show(View::detail(rows))?;
     show_sessions(sessions)
 }
 

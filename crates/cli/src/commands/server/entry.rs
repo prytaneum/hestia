@@ -132,14 +132,14 @@ pub(super) async fn show_info(client: &Client, info: &ServerDetails) -> Result<(
         ("version", info.game_version.clone().into()),
         ("loader", Cell::maybe(info.loader_version.clone(), "-")),
         ("address", format!("localhost:{}", info.game_port).into()),
-        ("disk", Cell::bytes(info.disk_bytes)),
-        ("folder", info.entry_dir.clone().into()),
-        ("data", info.data_dir.clone().into()),
     ];
     if let Some(java) = info.java_major {
         rows.insert(5, ("java", Cell::count(java)));
-        rows.insert(8, ("jvm args", jvm_args_cell(info)));
+        rows.push(("jvm args", jvm_args_cell(info)));
     }
+    rows.extend(mc::disk_rows(info.disk_bytes, &info.disk_breakdown));
+    rows.push(("folder", info.entry_dir.clone().into()));
+    rows.push(("data", info.data_dir.clone().into()));
     ui::show(View::detail(rows))?;
     ui::show_warnings(&info.warnings)
 }

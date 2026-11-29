@@ -10,3 +10,9 @@ pub struct DiskBreakdown {
     pub content_bytes: u64,
     pub backups_bytes: u64,
 }
+
+impl DiskBreakdown {
+    pub fn other_bytes(&self, total_bytes: u64) -> u64 {
+        total_bytes.saturating_sub(self.worlds_bytes + self.content_bytes + self.backups_bytes)
+    }
+}

@@ -143,6 +143,7 @@ hestia server smp logs -n 50     # captured output (-f streams plainly
                                  #   stopped one and rides through a restart
 hestia server smp status         # live process state + a running server's ping
 hestia server smp info           # descriptor, on-disk folder, and disk footprint
+                                 #   (worlds, content, backups, other)
 hestia server smp stop           # stop the running server
 hestia server smp restart        # stop, then start again
 hestia server smp rename cozy    # rename (stopped): rewrites the display name;
@@ -204,8 +205,9 @@ hestia instance modded logs -n 50 # captured output — the newest running sessi
                                  #   (-f streams plainly until Ctrl-C). -f
                                  #   follows the *instance*, so it picks up
                                  #   the next launch
-hestia instance modded info      # descriptor, folder, disk footprint, and each
-                                 #   running session (handles)
+hestia instance modded info      # descriptor, folder, disk footprint (worlds,
+                                 #   content, backups, other), and each running
+                                 #   session (handles)
 hestia instance modded worlds    # the save worlds, read from each level.dat:
                                  #   in-game name, folder, version, mode, when
                                  #   it was last played, and its size

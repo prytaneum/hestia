@@ -8,6 +8,7 @@ use anyhow::{bail, Context, Result};
 use clap::Subcommand;
 use client::proto::backup::BackupInfo;
 use client::proto::content::EntryUpdates;
+use client::proto::disk::DiskBreakdown;
 use client::proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use client::proto::instance::WorldInfo;
 use client::proto::minecraft::{
@@ -20,6 +21,19 @@ use client::{Client, IpcError};
 use crate::commands::content::format::kind_plural;
 use crate::commands::names::Names;
 use crate::ui::{self, Cell, Spinner, View};
+
+pub fn disk_rows(total_bytes: u64, breakdown: &DiskBreakdown) -> [(&'static str, Cell); 5] {
+    [
+        ("disk", Cell::bytes(total_bytes)),
+        ("disk worlds", Cell::bytes(breakdown.worlds_bytes)),
+        ("disk content", Cell::bytes(breakdown.content_bytes)),
+        ("disk backups", Cell::bytes(breakdown.backups_bytes)),
+        (
+            "disk other",
+            Cell::bytes(breakdown.other_bytes(total_bytes)),
+        ),
+    ]
+}
 
 /// The shared `config` grammar for a server/instance: `get`/`set`/`list`,
 /// mirroring `hestia config`.
