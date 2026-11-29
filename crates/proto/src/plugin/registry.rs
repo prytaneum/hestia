@@ -48,6 +48,7 @@ pub struct PluginInfo {
     /// For a WASM plugin: its `[dependencies]` and the built-ins that provide the packages it imports.
     pub requires: Vec<String>,
     pub commands: Vec<super::CommandSpec>,
+    pub contributes: super::Contributes,
     pub optional: Vec<String>,
     /// Absent unless it holds a permission that takes entries.
     #[serde(skip_serializing_if = "Option::is_none")]

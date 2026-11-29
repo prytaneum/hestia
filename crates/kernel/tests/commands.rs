@@ -134,6 +134,11 @@ name = "trap"
 [[schedules]]
 id = "nightly"
 every = "1m"
+[[contributes.actions]]
+id = "echo"
+title = "Echo"
+target = "library"
+command = "echo"
 "#;
 
 fn package(dir: &Path, id: &str, component: PathBuf, extra: &str) {
@@ -178,6 +183,10 @@ async fn a_plugin_runs_declared_commands_for_a_person_and_wakes_itself_within_it
     assert_eq!((echo.name.as_str(), echo.args.len()), ("echo", 2));
     assert_eq!(echo.args[0].kind, ArgKind::String);
     assert!(echo.args[0].required && !echo.args[1].required);
+    assert_eq!(
+        listed.contributes.actions[0].command.as_deref(),
+        Some("echo")
+    );
 
     for (command, args) in [
         ("echo", "{}"),
@@ -431,6 +440,15 @@ async fn a_manifest_may_not_shadow_a_cli_verb_or_declare_what_the_component_lack
     ));
 
     package(&pkg, "quiet", guest("hello"), MANIFEST);
+    assert!(matches!(
+        plugins.inspect(&pkg).await,
+        Err(PluginError::Package(PackageError::Grant(
+            GrantError::NotExported("commands")
+        )))
+    ));
+
+    let action = "[[commands]]\nname = \"scan\"\n[[contributes.actions]]\nid = \"scan\"\ntitle = \"Scan\"\ntarget = \"library\"\ncommand = \"scan\"\n";
+    package(&pkg, "quiet", guest("hello"), action);
     assert!(matches!(
         plugins.inspect(&pkg).await,
         Err(PluginError::Package(PackageError::Grant(

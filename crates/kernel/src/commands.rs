@@ -50,7 +50,7 @@ pub struct ScheduleDecl {
 
 #[derive(Debug, thiserror::Error)]
 pub enum DeclError {
-    #[error("a command, argument or schedule name must be 1-{NAME_MAX} lowercase letters, digits or '-', not starting with '-': '{0}'")]
+    #[error("a name or id must be 1-{NAME_MAX} lowercase letters, digits or '-', not starting with '-': '{0}'")]
     Name(String),
     #[error("'{0}' is declared twice")]
     Duplicate(String),
@@ -74,7 +74,7 @@ fn accepts(kind: ArgKind, value: &Value) -> bool {
     }
 }
 
-fn name_ok(name: &str) -> bool {
+pub(crate) fn name_ok(name: &str) -> bool {
     (1..=NAME_MAX).contains(&name.len())
         && !name.starts_with('-')
         && name
@@ -82,7 +82,7 @@ fn name_ok(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn unique<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), DeclError> {
+pub(crate) fn unique<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), DeclError> {
     let mut seen = HashSet::new();
     for name in names {
         if !name_ok(name) {

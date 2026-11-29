@@ -2,6 +2,7 @@ mod api;
 #[cfg(feature = "sandbox")]
 mod builtin;
 mod commands;
+mod contribute;
 #[cfg(feature = "sandbox")]
 pub mod entries;
 #[cfg(feature = "sandbox")]

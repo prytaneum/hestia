@@ -1,5 +1,6 @@
 mod choice;
 mod command;
+mod contribute;
 mod grant;
 mod registry;
 mod repository;
@@ -13,6 +14,7 @@ pub use choice::{
 pub use command::{
     ArgKind, ArgSpec, CommandSpec, PluginRun, PluginRunDone, PluginRunParams, PluginRunProgress,
 };
+pub use contribute::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
 pub use grant::{
     Dependency, Grant, GrantedPermission, GrantedSchedule, Inspection, PermissionScope,
     PluginInspect, PluginInstall, PluginInstallParams, PluginPackage, Program, ScopeKind,

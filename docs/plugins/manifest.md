@@ -4,7 +4,8 @@
 
 `plugin.toml` holds what the component cannot say about itself. Permissions and exports are never declared here: Hestia
 reads them from the component's imports and exports, so the manifest cannot ask for less or more than the code uses.
-Keys it does not know are an error.
+What the plugin offers the user (commands, schedules, pages, actions and widgets) is declared here, so Hestia lists it
+without starting any code. Keys it does not know are an error.
 
 ```toml
 id = "tidy"
@@ -37,6 +38,17 @@ args = [{ name = "keep", kind = "integer", required = true }, { name = "dry-run"
 id = "nightly"
 every = "1d"
 
+[[contributes.pages]]
+id = "overview"
+title = "Overview"
+slot = "nav"
+
+[[contributes.actions]]
+id = "clean"
+title = "Clean now"
+target = "library"
+command = "clean"
+
 [dependencies]
 other-plugin = "^1.2"
 ```
@@ -45,7 +57,7 @@ other-plugin = "^1.2"
 
 | Key       | Rule                                                                                            |
 |-----------|-------------------------------------------------------------------------------------------------|
-| `id`      | 1-64 lowercase letters, digits or `-`, not starting with `-`, not a Windows device name (`con`) |
+| `id`      | 1-64 lowercase letters, digits or `-`, not starting with `-`, not a Windows device name (`con`), not `installed`, `catalogue`, `updates` or `repositories` (the plugin manager's routes) |
 | `name`    | 1-64 characters, no control or direction characters                                             |
 | `version` | 1-32 letters, digits or `.+-`; the update check compares it                                     |
 | `api`     | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
@@ -98,6 +110,29 @@ prompt must be plain text: control, zero-width and direction characters are refu
 `[[commands]]` and `[[schedules]]` are covered in [Running work](commands.md). At most 32 commands (each with at most 16
 arguments) and 8 schedules. Names are 1-32 lowercase letters, digits or `-`. No command is named `help` and no argument
 `help` or `version`, which the CLI's parser keeps.
+
+## Contributions
+
+`[[contributes.pages]]`, `[[contributes.actions]]` and `[[contributes.widgets]]` say where the plugin shows up in the
+desktop app. They grant nothing. Each has an `id` (1-32 lowercase letters, digits or `-`, unique among its kind) and a
+`title` of 1-64 plain characters; at most 16 pages, 32 actions and 8 widgets.
+
+| Point            | Keys                                          | Appears                                                                         |
+|------------------|-----------------------------------------------|---------------------------------------------------------------------------------|
+| Page, `nav`      | `slot = "nav"`                                | a sidebar item opening `/plugins/<id>/<page>`                                   |
+| Page, `entry`    | `slot = "entry"`, `kind = "server"` or `"instance"` | a tab on a server or instance                                            |
+| Page, `detail`   | `slot = "detail"`                             | a section at the end of the plugin's own page                                   |
+| Action           | `target`, optional `icon`, optional `command` | a button on an entry or the library                                             |
+| Widget           | `target`                                      | a card on the library or an entry overview                                      |
+
+`kind` is given exactly when the slot is `entry`. `target` is `library`, `server` or `instance`. An action's `icon` is a
+plain name (lowercase letters, digits or `-`). An action's `command` must be one the manifest declares in `[[commands]]`,
+which in turn needs the component to export `hestia:kernel/commands`; an action with no `command` is served by a module
+of the plugin's own.
+
+The desktop shows a point on an entry only for an entry inside the plugin's [entries scope](permissions.md), never
+while the plugin or the entry's built-in (`servers`, `instances`) is off. A page or widget that nothing serves yet draws
+as a placeholder.
 
 ## Dependencies
 

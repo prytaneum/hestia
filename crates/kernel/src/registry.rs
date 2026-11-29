@@ -433,6 +433,7 @@ fn info(slot: &Slot) -> PluginInfo {
                     .map(|id| id.to_string())
                     .collect(),
                 commands: Vec::new(),
+                contributes: Default::default(),
                 optional: Vec::new(),
                 entries: None,
                 summary: (!descriptor.summary.is_empty()).then(|| descriptor.summary.to_string()),
@@ -450,6 +451,7 @@ fn info(slot: &Slot) -> PluginInfo {
             provides: None,
             requires: guest.needs(),
             commands: guest.commands.iter().map(CommandDecl::spec).collect(),
+            contributes: guest.contributes.clone(),
             optional: guest.optional.clone(),
             entries: guest.scoped.then(|| guest.entries.get()),
             summary: guest.summary.clone(),

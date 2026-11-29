@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use proto::error::IoOp;
-use proto::plugin::{Dependency, Grant, SignerInfo};
+use proto::plugin::{Contributes, Dependency, Grant, SignerInfo};
 
 use super::providers::Offers;
 use crate::commands::{CommandDecl, ScheduleDecl};
@@ -30,6 +30,7 @@ pub(crate) struct Guest {
     providers: Vec<String>,
     pub dependencies: Vec<Dependency>,
     pub commands: Vec<CommandDecl>,
+    pub contributes: Contributes,
     pub schedules: Vec<ScheduleDecl>,
     pub optional: Vec<String>,
     pub scoped: bool,
@@ -77,6 +78,7 @@ impl Guest {
             providers: Vec::new(),
             dependencies: record.grant.dependencies,
             commands: Vec::new(),
+            contributes: Contributes::default(),
             schedules: Vec::new(),
             optional: record.choice.optional,
             scoped: false,

@@ -7,6 +7,18 @@
   "state": "enabled",
   "requires": ["hestia:servers"],
   "commands": [],
+  "contributes": {
+    "pages": [
+      { "id": "overview", "title": "Overview", "slot": "nav" },
+      { "id": "health", "title": "Health", "slot": "entry", "kind": "server" }
+    ],
+    "actions": [
+      { "id": "scan", "title": "Scan", "target": "server", "icon": "magnifying-glass", "command": "scan" }
+    ],
+    "widgets": [
+      { "id": "status", "title": "Status", "target": "library" }
+    ]
+  },
   "optional": [],
   "summary": "Watches the servers you let it",
   "hasIcon": true,

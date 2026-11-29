@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
-use proto::plugin::ScopeKind;
+use proto::plugin::{Contributes, ScopeKind};
 use serde::Deserialize;
 
 use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
+use crate::contribute::{self, ContributeError};
 use crate::grant::is_plain_name;
 
 pub(crate) const MANIFEST_MAX: u64 = 64 << 10;
@@ -17,7 +18,10 @@ const PROGRAM_ARGS_MAX: usize = 32;
 const DEPENDENCIES_MAX: usize = 16;
 const FILE_KEY_MAX: usize = 255;
 
-/// Permissions and contributions are read from the component, never declared here.
+/// Permissions come from the component (or a UI bundle's `ui/hestia.json`), never from here, so
+/// the manifest cannot ask for less or more than the code uses. Contributions are declared here
+/// (`[[contributes.pages]]`, `actions`, `widgets`), so a front-end lists them without starting any
+/// code; an action that names a `command` is served by a component exporting `hestia:kernel/commands`.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
@@ -33,6 +37,8 @@ pub struct Manifest {
     pub commands: Vec<CommandDecl>,
     #[serde(default)]
     pub schedules: Vec<ScheduleDecl>,
+    #[serde(default)]
+    pub contributes: Contributes,
     /// Each value is a caret range of versions.
     #[serde(default)]
     pub dependencies: BTreeMap<String, String>,
@@ -152,12 +158,14 @@ impl Scopes {
 pub enum ManifestError {
     #[error("plugin.toml: {0}")]
     Syntax(#[from] toml::de::Error),
-    #[error("plugin id '{0}' must be 1-64 lowercase letters, digits or '-', not starting with '-', and not a name Windows reserves")]
+    #[error("plugin id '{0}' must be 1-64 lowercase letters, digits or '-', not starting with '-', and not a name Windows reserves or a route of the plugin manager")]
     Id(String),
     #[error("plugin id '{0}' is a command of the hestia CLI, which a plugin may not shadow")]
     Verb(String),
     #[error(transparent)]
     Declaration(#[from] DeclError),
+    #[error(transparent)]
+    Contribution(#[from] ContributeError),
     #[error("plugin name must be 1-{NAME_MAX} characters with no control or direction characters")]
     Name,
     #[error("the scope of '{0}' must list at most {SCOPE_VALUES_MAX} values of 1-{SCOPE_VALUE_MAX} characters (a program at most {PROGRAM_ARGS_MAX} arguments), with no control or direction characters")]
@@ -223,6 +231,7 @@ impl Manifest {
             return Err(ManifestError::Verb(manifest.id));
         }
         commands::validate(&manifest.commands, &manifest.schedules)?;
+        contribute::validate(&manifest.contributes, &manifest.commands)?;
         if !is_plain(manifest.name.trim(), NAME_MAX) {
             return Err(ManifestError::Name);
         }
@@ -283,4 +292,94 @@ pub(crate) fn is_plain(text: &str, max: usize) -> bool {
             || matches!(c, '\u{2060}'..='\u{2069}' | '\u{FEFF}')
     };
     !text.is_empty() && text.chars().count() <= max && !text.chars().any(hidden)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Manifest, ManifestError};
+    use crate::contribute::ContributeError;
+
+    const HEAD: &str = "id = \"t\"\nname = \"t\"\nversion = \"1\"\n";
+
+    #[test]
+    fn contributions_are_checked_where_they_are_declared() {
+        let valid = format!(
+            "{HEAD}[[commands]]\nname = \"scan\"\n\
+             [[contributes.pages]]\nid = \"overview\"\ntitle = \"Overview\"\nslot = \"nav\"\n\
+             [[contributes.pages]]\nid = \"health\"\ntitle = \"Health\"\nslot = \"entry\"\nkind = \"server\"\n\
+             [[contributes.actions]]\nid = \"scan\"\ntitle = \"Scan\"\ntarget = \"server\"\nicon = \"magnifying-glass\"\ncommand = \"scan\"\n\
+             [[contributes.widgets]]\nid = \"status\"\ntitle = \"Status\"\ntarget = \"library\"\n"
+        );
+        let contributes = Manifest::parse(&valid).unwrap().contributes;
+        assert_eq!(
+            (
+                contributes.pages.len(),
+                contributes.actions.len(),
+                contributes.widgets.len()
+            ),
+            (2, 1, 1)
+        );
+
+        let page = "[[contributes.pages]]\nid = \"p\"\ntitle = \"P\"\n";
+        let widgets: String = (0..9)
+            .map(|n| {
+                format!(
+                    "[[contributes.widgets]]\nid = \"w{n}\"\ntitle = \"W\"\ntarget = \"library\"\n"
+                )
+            })
+            .collect();
+        let action = "[[contributes.actions]]\nid = \"a\"\ntitle = \"A\"\ntarget = \"library\"\n";
+        let refused = [
+            (
+                format!("{page}slot = \"entry\"\n"),
+                "an entry page with no kind",
+            ),
+            (
+                format!("{page}slot = \"nav\"\nkind = \"server\"\n"),
+                "a kind on a page that is not an entry tab",
+            ),
+            (format!("{page}slot = \"sidebar\"\n"), "an unknown slot"),
+            (
+                format!("{page}slot = \"nav\"\n{page}slot = \"detail\"\n"),
+                "a duplicate page id",
+            ),
+            (
+                format!("{page}slot = \"nav\"\nroute = \"/x\"\n"),
+                "an unknown key",
+            ),
+            (
+                "[[contributes.pages]]\nid = \"Up\"\ntitle = \"P\"\nslot = \"nav\"\n".to_owned(),
+                "an id that is not a plain name",
+            ),
+            (
+                "[[contributes.pages]]\nid = \"p\"\ntitle = \"\"\nslot = \"nav\"\n".to_owned(),
+                "an empty title",
+            ),
+            (
+                format!("{action}icon = \"Bad Icon\"\n"),
+                "an icon that is not a plain name",
+            ),
+            (widgets, "more widgets than allowed"),
+        ];
+        for (extra, case) in refused {
+            let error = Manifest::parse(&format!("{HEAD}{extra}")).unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    ManifestError::Syntax(_) | ManifestError::Contribution(_)
+                ),
+                "{case}: {error}"
+            );
+        }
+
+        let undeclared =
+            Manifest::parse(&format!("{HEAD}{action}command = \"nope\"\n")).unwrap_err();
+        assert!(
+            matches!(
+                undeclared,
+                ManifestError::Contribution(ContributeError::Command { .. })
+            ),
+            "{undeclared}"
+        );
+    }
 }
