@@ -1,5 +1,10 @@
+#[cfg(all(feature = "isolation", not(debug_assertions)))]
+compile_error!("the `isolation` fixture is test-only and must not be built in release");
+
 mod bridge;
 mod commands;
+#[cfg(feature = "isolation")]
+mod fixture;
 mod origin;
 mod proxy;
 
@@ -35,7 +40,7 @@ fn is_quit_signal(argv: &[String]) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // Single-instance must be registered first: a second launch (e.g. the
         // tray's left-click) hands its args to the running instance and exits,
         // and we surface the existing window instead of opening another.
@@ -64,7 +69,10 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
-        .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, proxy::serve)
+        .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, proxy::serve);
+    #[cfg(feature = "isolation")]
+    let builder = builder.register_uri_scheme_protocol(fixture::SCHEME, fixture::serve);
+    builder
         .manage(Bridge::default())
         .manage(commands::open::PendingArchive::default())
         .setup(|app| {
@@ -103,7 +111,11 @@ pub fn run() {
             commands::splash::splash_state,
             commands::splash::splash_stage,
             commands::diagnostics::log_write,
-            commands::diagnostics::crash_report
+            commands::diagnostics::crash_report,
+            #[cfg(feature = "isolation")]
+            fixture::canary,
+            #[cfg(feature = "isolation")]
+            fixture::canary_count
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
