@@ -121,9 +121,7 @@ jobs:
       - name: test
         run: cargo test -p desktop
 
-  # A plugin frame must not reach Tauri IPC or the network, in either webview and
-  # from either page origin. tauri-driver drives the real binary (see
-  # crates/desktop/isolation/); it needs a display, so Linux runs under xvfb.
+  # Plugin frames must reach neither Tauri IPC nor the network. Linux needs xvfb for a display.
   isolation:
     name: isolation (${{ matrix.os }}, ${{ matrix.origin }})
     strategy:

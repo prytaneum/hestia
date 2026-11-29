@@ -24,8 +24,7 @@ path = "src/main.rs"
 portable = ["common/portable"]
 # Serve the embedded frontend, not `devUrl`. `cargo tauri build` sets it.
 custom-protocol = ["tauri/custom-protocol"]
-# The WebDriver isolation spike's fixture frame, scheme and canary command.
-# Test-only: lib.rs refuses it in a release build, and no script enables it.
+# Test-only: must never ship; lib.rs refuses it in release.
 isolation = []
 
 [build-dependencies]

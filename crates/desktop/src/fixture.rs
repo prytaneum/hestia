@@ -1,8 +1,3 @@
-//! The isolation spike's fixture: a bare frame document under a scheme of its
-//! own, and the canary command that shows whether anything the frame does ever
-//! reaches a Tauri command. Compiled only with `--features isolation`, never in
-//! a release build; the harness is `crates/desktop/isolation/`.
-
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -51,8 +46,6 @@ pub fn serve(_: UriSchemeContext<'_, tauri::Wry>, request: Request<Vec<u8>>) -> 
         .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
-/// The design's frame CSP. `relaxed` opens `connect-src` to loopback and the
-/// `ipc:` scheme so a refusal of the IPC request is the app's, not the policy's.
 fn policy(relaxed: bool, nonce: &str) -> String {
     let connect = if relaxed {
         "http://127.0.0.1:* ipc: http://ipc.localhost"
@@ -73,7 +66,6 @@ fn nonce() -> String {
     format!("{nanos:x}")
 }
 
-/// Does nothing but count itself: a frame that runs it has escaped.
 #[tauri::command]
 pub fn canary() {
     let count = CANARY.fetch_add(1, Ordering::SeqCst) + 1;
