@@ -29,7 +29,6 @@ pub struct PageDecl {
     pub kind: Option<EntryKind>,
 }
 
-/// With a `command`, the action runs that command of the plugin; without one, a module handler serves it.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct ActionDecl {
@@ -52,7 +51,7 @@ pub struct WidgetDecl {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ContributeError {
-    #[error("a plugin may contribute at most {max} {kind}")]
+    #[error("a plugin may contribute at most {max} {kind}s")]
     TooMany { kind: &'static str, max: usize },
     #[error("the id of a contributed {kind} must be 1-{ID_MAX} lowercase letters, digits or '-', not starting with '-': '{id}'")]
     Id { kind: &'static str, id: String },
@@ -136,17 +135,17 @@ pub(crate) fn validate(
     commands: &[CommandDecl],
 ) -> Result<(), ContributeError> {
     check(
-        "pages",
+        "page",
         PAGES_MAX,
         contributes.pages.iter().map(|p| p.id.as_str()),
     )?;
     check(
-        "actions",
+        "action",
         ACTIONS_MAX,
         contributes.actions.iter().map(|a| a.id.as_str()),
     )?;
     check(
-        "widgets",
+        "widget",
         WIDGETS_MAX,
         contributes.widgets.iter().map(|w| w.id.as_str()),
     )?;
