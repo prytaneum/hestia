@@ -22,6 +22,7 @@ use crate::minecraft::materialize::{self, OnProgress};
 use crate::minecraft::plan::{self, PlanInput, Tally};
 use crate::minecraft::profile::Library;
 use crate::minecraft::{ping, quickplay, world, Side};
+use crate::usage;
 
 /// Per-session files under the instance root, not `data/`, so a backup and an
 /// export leave them behind.
@@ -54,6 +55,7 @@ impl Engine {
         let record = self.instances.require(reference)?;
         let entry_dir = self.instances.instance_dir(&record);
         let data_dir = self.instances.data_dir(&record);
+        let usage = usage::measure(&entry_dir, &data_dir, &data_dir.join("saves"));
         Ok(InstanceDetails {
             id: record.id,
             name: record.name,
@@ -64,7 +66,8 @@ impl Engine {
             created_unix: record.created_unix,
             last_played_unix: record.last_played_unix,
             playtime_seconds: record.playtime_seconds,
-            disk_bytes: crate::usage::dir_size(&entry_dir),
+            disk_bytes: usage.total_bytes,
+            disk_breakdown: usage.breakdown,
             entry_dir: entry_dir.to_string_lossy().into_owned(),
             data_dir: data_dir.to_string_lossy().into_owned(),
         })

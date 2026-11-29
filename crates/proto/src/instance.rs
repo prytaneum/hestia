@@ -3,6 +3,7 @@
 //! instance is a lightweight record at create time — its files (client jar,
 //! libraries, assets) are materialised by the launch job.
 
+use crate::disk::DiskBreakdown;
 use std::fmt;
 use std::time::Duration;
 
@@ -166,6 +167,7 @@ pub struct InstanceDetails {
     pub data_dir: String,
     /// The entry's total on-disk footprint, in bytes.
     pub disk_bytes: u64,
+    pub disk_breakdown: DiskBreakdown,
 }
 
 pub struct InstanceInfoQuery;

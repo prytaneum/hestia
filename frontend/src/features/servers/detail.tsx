@@ -140,6 +140,7 @@ function ServerDetail({
     running,
     config: config.data,
     diskBytes: info.data?.diskBytes,
+    diskBreakdown: info.data?.diskBreakdown,
     processId: server.process?.id ?? null,
   });
 

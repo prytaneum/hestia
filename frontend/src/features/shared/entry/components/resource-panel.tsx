@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Area, AreaChart, YAxis } from 'recharts';
 
+import type { DiskBreakdown } from '@/api/types';
 import {
   Card,
   CardAction,
@@ -121,21 +122,85 @@ function MetricCard({
   );
 }
 
-function DiskTotal({ diskBytes }: { diskBytes: number }) {
+function DiskStrip({
+  diskBytes,
+  breakdown,
+}: {
+  diskBytes: number;
+  breakdown?: DiskBreakdown;
+}) {
+  const parts = breakdown ? diskParts(diskBytes, breakdown) : [];
   return (
-    <div className="flex items-baseline justify-between bg-card px-4 py-3 text-xs ring-1 ring-foreground/10">
-      <span className="tracking-wide text-muted-foreground uppercase">
-        {m['app.label.disk']()}
-      </span>
-      <span className="tabular-nums">{bytes(diskBytes)}</span>
+    <div className="flex flex-col gap-2 bg-card px-4 py-3 ring-1 ring-foreground/10">
+      <div className="flex items-baseline justify-between text-xs">
+        <span className="tracking-wide text-muted-foreground uppercase">
+          {m['app.label.disk']()}
+        </span>
+        <span className="tabular-nums">{bytes(diskBytes)}</span>
+      </div>
+      <div className="flex h-1.5 w-full overflow-hidden">
+        {parts.map((p) => (
+          <div
+            key={p.id}
+            style={{
+              width: `${diskBytes ? (p.size / diskBytes) * 100 : 0}%`,
+              background: p.color,
+            }}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
+        {parts.map((p) => (
+          <span key={p.id} className="flex items-center gap-1.5">
+            <span className="size-2" style={{ background: p.color }} />
+            {p.label()}
+            <span className="tabular-nums text-foreground">
+              {bytes(p.size)}
+            </span>
+          </span>
+        ))}
+      </div>
     </div>
   );
+}
+
+function diskParts(
+  total: number,
+  { worldsBytes, contentBytes, backupsBytes }: DiskBreakdown,
+) {
+  return [
+    {
+      id: 'worlds',
+      label: m['app.label.worlds'],
+      size: worldsBytes,
+      color: 'var(--color-ember)',
+    },
+    {
+      id: 'content',
+      label: m['app.label.content'],
+      size: contentBytes,
+      color: 'var(--chart-2)',
+    },
+    {
+      id: 'backups',
+      label: m['app.label.backups'],
+      size: backupsBytes,
+      color: 'var(--chart-3)',
+    },
+    {
+      id: 'other',
+      label: m['app.label.other'],
+      size: total - worldsBytes - contentBytes - backupsBytes,
+      color: 'var(--chart-4)',
+    },
+  ];
 }
 
 export interface LiveResources {
   running: boolean;
   memoryLimitGb: number;
   diskBytes: number;
+  diskBreakdown?: DiskBreakdown;
   series: Sample[];
 }
 
@@ -196,7 +261,7 @@ export function ResourceCards({ live }: { live: LiveResources }) {
         </MetricCard>
       </div>
 
-      <DiskTotal diskBytes={diskBytes} />
+      <DiskStrip diskBytes={diskBytes} breakdown={live.diskBreakdown} />
     </div>
   );
 }

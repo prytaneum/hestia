@@ -186,6 +186,7 @@
       "memory": "Memory",
       "name": "Name",
       "nothing_pinned": "Nothing pinned yet",
+      "other": "Other",
       "overview": "Overview",
       "pin": "Pin to sidebar",
       "pin_entries": "Pin an instance or server",

@@ -34,6 +34,7 @@ fastnbt = { workspace = true }
 zip = { workspace = true }
 image = { workspace = true }
 toml = { workspace = true }
+same-file = { workspace = true }
 uuid = { workspace = true }
 sysinfo = { workspace = true }
 tokio = { workspace = true }

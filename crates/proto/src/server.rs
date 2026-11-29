@@ -4,6 +4,7 @@
 //! runtime ensured, the server jar downloaded, the EULA recorded — so `start`
 //! is an immediate spawn.
 
+use crate::disk::DiskBreakdown;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -95,6 +96,7 @@ pub struct ServerDetails {
     pub data_dir: String,
     /// The entry's total on-disk footprint, in bytes.
     pub disk_bytes: u64,
+    pub disk_breakdown: DiskBreakdown,
     /// The JVM flags this server actually starts with, and which layer supplied
     /// them. A flavor can recommend its own (Paper ships a tuned G1GC set), so
     /// `config get jvm-args` reporting "unset" is true of the *setting* while

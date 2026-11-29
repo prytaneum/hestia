@@ -73,6 +73,11 @@ export const channels: ChannelHandlers = {
       ...instance,
       ...entries.directories(instance.id, 'instances'),
       diskBytes: 512 * 1024 * 1024,
+      diskBreakdown: {
+        worldsBytes: 256 * 1024 * 1024,
+        contentBytes: 128 * 1024 * 1024,
+        backupsBytes: 64 * 1024 * 1024,
+      },
     };
   },
 

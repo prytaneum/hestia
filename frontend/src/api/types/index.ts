@@ -7,6 +7,7 @@ export type * from "./change";
 export type * from "./config";
 export type * from "./content";
 export type * from "./daemon";
+export type * from "./disk";
 export type * from "./download";
 export type * from "./entry";
 export type * from "./error";

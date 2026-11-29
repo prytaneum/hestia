@@ -11,6 +11,7 @@ pub mod config;
 pub mod content;
 pub mod contract;
 pub mod daemon;
+pub mod disk;
 pub mod download;
 pub mod entry;
 pub mod error;

@@ -7,7 +7,7 @@
 mod bedrock;
 mod java;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{bail, Result};
@@ -219,6 +219,14 @@ pub(crate) fn resume_command(edition: Edition) -> &'static str {
 
 /// The worlds a server has: Java the one `level-name` names, Bedrock every
 /// folder under `worlds/`, the active one first.
+/// The directory holding every world the server keeps.
+pub(crate) fn worlds_dir(edition: Edition, data_dir: &Path, active: &str) -> PathBuf {
+    match edition {
+        Edition::Java => data_dir.join(active),
+        Edition::Bedrock => data_dir.join("worlds"),
+    }
+}
+
 pub(crate) fn worlds(edition: Edition, data_dir: &Path, active: &str) -> Vec<WorldInfo> {
     match edition {
         Edition::Java => java::worlds(data_dir, active),

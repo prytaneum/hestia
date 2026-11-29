@@ -1,4 +1,5 @@
 import type { ConfigEntry } from '@/api';
+import type { DiskBreakdown } from '@/api/types';
 import { memGb } from '@/lib/format';
 import { useProcessMetrics } from '@/queries/metrics';
 import type { LiveResources } from '../components/resource-panel';
@@ -9,11 +10,13 @@ export function useLiveResources({
   running,
   config,
   diskBytes,
+  diskBreakdown,
   processId,
 }: {
   running: boolean;
   config?: ConfigEntry[];
   diskBytes?: number;
+  diskBreakdown?: DiskBreakdown;
   processId: string | null;
 }): { live: LiveResources; memoryLimitGb: number } {
   const metrics = useProcessMetrics(processId);
@@ -26,6 +29,7 @@ export function useLiveResources({
       running,
       memoryLimitGb,
       diskBytes: diskBytes ?? 0,
+      diskBreakdown,
       series: metrics.series.map((s) => ({
         cpu: s.cpuPct,
         mem: s.memBytes / (1024 * 1024),

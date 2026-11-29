@@ -90,6 +90,11 @@ export const channels: ChannelHandlers = {
       javaMajor: server.javaMajor ?? 0,
       ...entries.directories(server.id, 'servers'),
       diskBytes: 1_024 * 1024 * 1024,
+      diskBreakdown: {
+        worldsBytes: 512 * 1024 * 1024,
+        contentBytes: 128 * 1024 * 1024,
+        backupsBytes: 256 * 1024 * 1024,
+      },
       jvmArgs: ['-XX:+UseG1GC'],
       jvmArgsSource: 'defaults',
       warnings: [],

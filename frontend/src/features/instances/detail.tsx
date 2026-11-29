@@ -137,6 +137,7 @@ function InstanceDetail({
     running,
     config: config.data,
     diskBytes: info.data?.diskBytes,
+    diskBreakdown: info.data?.diskBreakdown,
     processId: liveSession?.id ?? null,
   });
 

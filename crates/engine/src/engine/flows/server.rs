@@ -17,6 +17,7 @@ use crate::minecraft::launch::LaunchPlan;
 use crate::minecraft::materialize::{self, OnProgress};
 use crate::minecraft::profile::{ServerJar, ServerProfile, ServerRuntime};
 use crate::minecraft::{JavaInstall, Side};
+use crate::properties;
 use crate::servers::ServerRecord;
 use crate::usage;
 
@@ -288,6 +289,12 @@ impl Engine {
             ),
             ServerRuntime::Native { .. } => (Vec::new(), JvmArgsSource::None),
         };
+        let worlds_dir = edition::worlds_dir(
+            record.edition,
+            &data_dir,
+            &properties::level_name(&data_dir),
+        );
+        let usage = usage::measure(&entry_dir, &data_dir, &worlds_dir);
         Ok(ServerDetails {
             id: record.id,
             name: record.name,
@@ -297,7 +304,8 @@ impl Engine {
             java_major: record.profile.runtime.java_major(),
             created_unix: record.created_unix,
             game_port: record.game_port,
-            disk_bytes: usage::dir_size(&entry_dir),
+            disk_bytes: usage.total_bytes,
+            disk_breakdown: usage.breakdown,
             entry_dir: entry_dir.to_string_lossy().into_owned(),
             data_dir: data_dir.to_string_lossy().into_owned(),
             jvm_args,
