@@ -104,6 +104,7 @@ export function CataloguePage() {
         ))}
       {repositories.data?.length === 0 ? (
         <Empty
+          className="flex-1"
           icon={PackageIcon}
           action={
             <Link
@@ -128,7 +129,10 @@ export function CataloguePage() {
           ))}
         </div>
       ) : catalogue ? (
-        <Empty icon={needle ? MagnifyingGlassIcon : PackageIcon}>
+        <Empty
+          className="flex-1"
+          icon={needle ? MagnifyingGlassIcon : PackageIcon}
+        >
           {needle
             ? m['plugin.manager.catalogue.noMatches']()
             : catalogue.failed.length > 0
@@ -136,7 +140,7 @@ export function CataloguePage() {
               : m['plugin.manager.catalogue.none']()}
         </Empty>
       ) : (
-        offline && <OfflineState />
+        offline && <OfflineState className="flex-1" />
       )}
     </PluginManager>
   );

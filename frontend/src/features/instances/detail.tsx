@@ -85,9 +85,9 @@ export function InstanceDetailPage({
 
   if (!query.data) {
     return (
-      <div className="p-6">
-        <Empty icon={WarningCircleIcon}>{m['instance.missing']()}</Empty>
-      </div>
+      <Empty className="h-full" icon={WarningCircleIcon}>
+        {m['instance.missing']()}
+      </Empty>
     );
   }
 

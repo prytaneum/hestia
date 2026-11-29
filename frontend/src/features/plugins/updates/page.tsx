@@ -66,6 +66,7 @@ export function UpdatesPage() {
       ))}
       {noRepositories ? (
         <Empty
+          className="flex-1"
           icon={PackageIcon}
           action={
             <Link
@@ -86,16 +87,17 @@ export function UpdatesPage() {
             ))}
           </div>
         ) : (
-          <Empty icon={CheckCircleIcon}>
+          <Empty className="flex-1" icon={CheckCircleIcon}>
             {result.failed.length > 0
               ? m['plugin.manager.updates.noneAnswered']()
               : m['plugin.manager.updates.none']()}
           </Empty>
         )
       ) : offline ? (
-        <OfflineState />
+        <OfflineState className="flex-1" />
       ) : (
         <Empty
+          className="flex-1"
           icon={ArrowsClockwiseIcon}
           action={
             <Button

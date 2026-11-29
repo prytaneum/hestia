@@ -44,14 +44,13 @@ export function ListingDetailPage({
   }
   if (!entry) {
     return (
-      <div className="p-6">
-        <Empty
-          icon={WarningCircleIcon}
-          description={browse.error ? errorMessage(browse.error) : undefined}
-        >
-          {m['plugin.manager.catalogue.missing']()}
-        </Empty>
-      </div>
+      <Empty
+        className="h-full"
+        icon={WarningCircleIcon}
+        description={browse.error ? errorMessage(browse.error) : undefined}
+      >
+        {m['plugin.manager.catalogue.missing']()}
+      </Empty>
     );
   }
   return <ListingDetail entry={entry} installed={installed} />;

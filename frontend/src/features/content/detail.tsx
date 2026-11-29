@@ -55,19 +55,13 @@ export function ProjectDetailPage({
     return <div className="p-6 text-xs text-muted-foreground">…</div>;
   }
   if (offline && !project.data) {
-    return (
-      <div className="p-6">
-        <OfflineState />
-      </div>
-    );
+    return <OfflineState className="h-full" />;
   }
   if (!project.data || project.data.kind !== kind) {
     return (
-      <div className="p-6">
-        <Empty icon={WarningCircleIcon}>
-          {m['content.browse.project_missing']()}
-        </Empty>
-      </div>
+      <Empty className="h-full" icon={WarningCircleIcon}>
+        {m['content.browse.project_missing']()}
+      </Empty>
     );
   }
 

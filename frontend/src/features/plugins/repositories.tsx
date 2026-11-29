@@ -48,6 +48,7 @@ export function RepositoriesPage() {
     >
       {error ? (
         <Empty
+          className="flex-1"
           icon={WarningCircleIcon}
           tone="destructive"
           description={errorHint(error) || undefined}
@@ -62,6 +63,7 @@ export function RepositoriesPage() {
         </div>
       ) : (
         <Empty
+          className="flex-1"
           icon={PackageIcon}
           description={m['plugin.manager.repositories.emptyHint']()}
           action={

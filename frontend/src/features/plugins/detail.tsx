@@ -55,9 +55,9 @@ export function PluginDetailPage({
 
   if (!plugin) {
     return (
-      <div className="p-6">
-        <Empty icon={WarningCircleIcon}>{m['plugin.manager.missing']()}</Empty>
-      </div>
+      <Empty className="h-full" icon={WarningCircleIcon}>
+        {m['plugin.manager.missing']()}
+      </Empty>
     );
   }
 

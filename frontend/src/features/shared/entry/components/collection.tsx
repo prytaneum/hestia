@@ -164,7 +164,11 @@ export function EntryCollection({
   empty: string;
 }) {
   if (cards.length === 0) {
-    return <Empty icon={MagnifyingGlassIcon}>{empty}</Empty>;
+    return (
+      <Empty className="h-full" icon={MagnifyingGlassIcon}>
+        {empty}
+      </Empty>
+    );
   }
   return (
     <motion.div

@@ -27,7 +27,7 @@ export function PluginManager({
       searchPlaceholder={searchPlaceholder}
       actions={actions}
     >
-      <div className="space-y-5">
+      <div className="flex min-h-full flex-col gap-5">
         <PluginSections />
         {loading ? (
           <CardGridSkeleton grid={PLUGIN_GRID} count={4} card="h-24" />

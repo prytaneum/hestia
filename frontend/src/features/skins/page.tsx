@@ -132,9 +132,9 @@ export function SkinsPage() {
       hint={m['skin.sign_in_hint']()}
     />
   ) : offline && !list.data ? (
-    <OfflineState />
+    <OfflineState className="h-full" />
   ) : list.isError && !list.data ? (
-    <Empty icon={WarningCircleIcon} tone="destructive">
+    <Empty className="h-full" icon={WarningCircleIcon} tone="destructive">
       {m['skin.load_failed']()}
     </Empty>
   ) : (

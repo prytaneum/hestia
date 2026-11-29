@@ -103,9 +103,9 @@ export function BrowsePage({
         </div>
         <div className="min-h-0 flex-1">
           {offline ? (
-            <OfflineState />
+            <OfflineState className="h-full" />
           ) : sources.none ? (
-            <Empty icon={PuzzlePieceIcon}>
+            <Empty className="h-full" icon={PuzzlePieceIcon}>
               {m['content.browse.no_source']()}
             </Empty>
           ) : url ? (
@@ -120,6 +120,7 @@ export function BrowsePage({
               </div>
             ) : (
               <Empty
+                className="h-full"
                 icon={WarningCircleIcon}
                 tone="destructive"
                 description={errorHint(link.error) || undefined}
@@ -130,7 +131,7 @@ export function BrowsePage({
           ) : search.isPending ? (
             <CardGridSkeleton grid={GRID} count={8} card="h-24" />
           ) : hits.length === 0 ? (
-            <Empty icon={MagnifyingGlassIcon}>
+            <Empty className="h-full" icon={MagnifyingGlassIcon}>
               {m['content.browse.nothing_matches']()}
             </Empty>
           ) : (

@@ -33,11 +33,19 @@ export function ScreenshotsPage() {
       skeleton={<Bone className="m-5 h-64" />}
     >
       {!shared && taken.length === 0 ? (
-        <Empty icon={ImagesIcon} description={m['screenshot.off_hint']()}>
+        <Empty
+          className="h-full"
+          icon={ImagesIcon}
+          description={m['screenshot.off_hint']()}
+        >
           {m['screenshot.off']()}
         </Empty>
       ) : taken.length === 0 ? (
-        <Empty icon={ImagesIcon} description={m['screenshot.empty_hint']()}>
+        <Empty
+          className="h-full"
+          icon={ImagesIcon}
+          description={m['screenshot.empty_hint']()}
+        >
           {m['screenshot.empty']()}
         </Empty>
       ) : (

@@ -55,11 +55,11 @@ export function PluginsPage() {
         <Notice message={m['plugin.manager.install.directory.notice']()} />
       )}
       {needle && shown.length === 0 ? (
-        <Empty icon={MagnifyingGlassIcon}>
+        <Empty className="flex-1" icon={MagnifyingGlassIcon}>
           {m['plugin.manager.catalogue.noMatches']()}
         </Empty>
       ) : (
-        <div className="space-y-8">
+        <div className="flex flex-1 flex-col gap-8">
           {builtins.length > 0 && (
             <Section
               title={m['plugin.manager.installed.builtin']()}
@@ -71,11 +71,13 @@ export function PluginsPage() {
           <Section
             title={m['plugin.manager.installed.added']()}
             count={added.length}
+            className="flex flex-1 flex-col"
           >
             {added.length > 0 ? (
               <Grid plugins={added} />
             ) : (
               <Empty
+                className="flex-1"
                 icon={PlugsIcon}
                 description={m['plugin.manager.installed.emptyHint']()}
                 action={
