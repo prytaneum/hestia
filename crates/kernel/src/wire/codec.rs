@@ -303,7 +303,6 @@ where
     }
 }
 
-/// `list<u8>` crosses as padded standard base64.
 fn bytes(value: &Value, dir: Direction) -> Result<Value, WireError> {
     match (dir, value) {
         (Direction::In, Value::String(text)) => match STANDARD.decode(text) {

@@ -424,7 +424,8 @@ A package is what lets a WASM plugin call a built-in. It lives in the kernel cra
    function takes a link (`self.link(Some(PERMISSION), (interface, function))`), converts the arguments to the
    contract's `Params`, calls `link.call::<C>(...)` (or `link.run_job::<C>(...)` for a job, which waits for `done`) and
    converts the result back. The router decides; the adapter only converts. `link()` adds the package's interfaces to
-   the linker.
+   the linker. A function whose adapter waits on `run_job` carries `/// @long` in its WIT doc comment
+   (`crates/kernel/tests/wire.rs` checks it).
 4. **The contracts** in `proto` implement `EntryAccess` (`touches` and `creates` list the `EntryTarget`s a call acts on
    or made; return an empty list on purpose when it does neither) and, for a job, `JobAccess`. The daemon needs no
    plugin-specific handler: `RouterCalls` routes the channel like any client call, after checking the owner is enabled
