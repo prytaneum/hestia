@@ -2,6 +2,7 @@ import type {
   Catalogue,
   CatalogueEntry,
   Choice,
+  Contributes,
   EntryScope,
   GrantedPermission,
   Inspection,
@@ -86,6 +87,8 @@ const EMBER_SQUARE = btoa(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f57c12"/><rect x="20" y="20" width="24" height="24" fill="#1a1005"/></svg>',
 );
 
+const NONE: Contributes = { pages: [], actions: [], widgets: [] };
+
 const builtin = (id: string, name: string, summary: string): PluginInfo => ({
   id,
   name,
@@ -97,6 +100,7 @@ const builtin = (id: string, name: string, summary: string): PluginInfo => ({
   provides: `hestia:${id}`,
   requires: [],
   commands: [],
+  contributes: NONE,
   optional: [],
   hasIcon: true,
   hasReadme: true,
@@ -164,6 +168,11 @@ let plugins: PluginInfo[] = [
         ],
       },
     ],
+    contributes: {
+      pages: [{ id: 'overview', title: 'Restart log', slot: 'nav' }],
+      actions: [],
+      widgets: [],
+    },
     optional: ['servers:console'],
     entries: { all: false, ids: ['smp'] },
     hasIcon: true,
@@ -179,6 +188,7 @@ let plugins: PluginInfo[] = [
     state: 'enabled',
     requires: ['restart-guard'],
     commands: [],
+    contributes: NONE,
     optional: [],
     hasIcon: false,
     hasReadme: false,
@@ -529,6 +539,7 @@ const adopt = (
       ...inspection.plan.map((member) => member.id),
     ],
     commands: [],
+    contributes: NONE,
     hasIcon: false,
     hasReadme: false,
     optional: choice.optional,

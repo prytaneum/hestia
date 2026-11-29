@@ -1,15 +1,23 @@
+import { PlugsIcon } from '@phosphor-icons/react';
 import { useLocation } from '@tanstack/react-router';
 
 import { anchor } from '@/features/onboarding';
+import { useContributions } from '@/features/plugins';
 import { usePlugins } from '@/queries/plugin';
 import { AccountMenu } from './account-menu';
-import { isActive, NavLink, nav, settingsItem } from './nav';
+import { isActive, type NavItem, NavLink, nav, settingsItem } from './nav';
 import { PinnedSection } from './pinned-section';
 
 export function Sidebar() {
   const { pathname } = useLocation();
   const { shown } = usePlugins();
-  const items = nav.filter((item) => shown(item.to));
+  const contributed: NavItem[] = useContributions()
+    .pages.filter((page) => page.slot === 'nav')
+    .map((page) => {
+      const to = `/plugins/${page.plugin}/${page.id}`;
+      return { to, label: () => page.title, icon: PlugsIcon, match: [to] };
+    });
+  const items = [...nav.filter((item) => shown(item.to)), ...contributed];
   const exact = items.find((item) => item.to === pathname);
 
   return (

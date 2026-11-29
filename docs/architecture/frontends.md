@@ -210,6 +210,26 @@ route whose plugin is off back to the library with a notice, and the library sho
 turn-on action in place of its entries, which are kept, only hidden. A `plugin_disabled` failure of a background read
 never toasts.
 
+## Contributions
+
+One registry, `features/plugins/registry.ts`, answers what a view may show of what plugins add. A built-in page
+registers itself in-process with `registerPage` (Hestia's own React code); a plugin's pages, actions and widgets come
+from the `contributes` field of `plugin.list` (the manifest's `[[contributes.*]]`, so nothing of the plugin runs).
+`contributions(plugins, entry?)` (`useContributions(entry?)` over `usePlugins()`) filters both by the same rules, so it
+follows enable, disable and scope changes as `plugin.list` does:
+
+- a plugin that is not enabled contributes nothing, and a built-in's registered pages go with the built-in;
+- a point bound to a kind (an `entry` page with its `kind`, an action or widget targeting `server` or `instance`) shows
+  only beside an entry of that kind, never while that kind's built-in is off, and for a plugin only when its `entries`
+  scope holds that entry (no `entries` means none); a `library` action or widget shows only where there is no entry.
+
+The sidebar lists every `nav` page after the built-in items and opens `/plugins/<plugin>/<page>`
+(`routes/_app/plugins/$plugin/$page.tsx`, `ContributedPage`: a `DetailHero` and the page's body). A plugin page has no
+module to mount yet, so its body is a host-drawn placeholder; a built-in page's is its component. A `detail` page is a
+section at the end of the plugin's Overview tab, below what the host draws from the plugin itself. The plugin manager's
+own routes are static segments under `/plugins/`, so `installed`, `catalogue`, `updates` and `repositories` are not valid
+plugin ids (`kernel::id`, checked against `routes/_app/plugins/` by a kernel test).
+
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
 says which plugin to disable to stop it (`ErrorInfo::hint`).
@@ -230,6 +250,7 @@ page with a `DetailHero`, tabs, and the readme beside a facts panel (`features/p
 | `/plugins/catalogue/$repository/$id` | listing      | a listing's readme, version, repository and author key, with Install    |
 | `/plugins/updates`                   | Updates      | the result of a check, with an Update per card                           |
 | `/plugins/repositories`              | Repositories | the added repositories, with Add and Remove                              |
+| `/plugins/$plugin/$page`             | a page       | a `nav` page a plugin contributes ([above](#contributions))              |
 
 The view is Catalogue, not Browse: `/browse` is the content browser.
 

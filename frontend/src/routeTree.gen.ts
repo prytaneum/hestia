@@ -25,6 +25,7 @@ import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/ind
 import { Route as AppSkinsIndexRouteImport } from './routes/_app/skins/index'
 import { Route as AppBrowseKindIndexRouteImport } from './routes/_app/browse/$kind/index'
 import { Route as AppBrowseKindIdRouteImport } from './routes/_app/browse/$kind/$id'
+import { Route as AppPluginsPluginPageRouteImport } from './routes/_app/plugins/$plugin/$page'
 import { Route as AppPluginsCatalogueIndexRouteImport } from './routes/_app/plugins/catalogue/index'
 import { Route as AppPluginsInstalledIdRouteImport } from './routes/_app/plugins/installed/$id'
 import { Route as AppPluginsCatalogueRepositoryIdRouteImport } from './routes/_app/plugins/catalogue/$repository/$id'
@@ -108,6 +109,11 @@ const AppBrowseKindIdRoute = AppBrowseKindIdRouteImport.update({
   path: '/browse/$kind/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppPluginsPluginPageRoute = AppPluginsPluginPageRouteImport.update({
+  id: '/plugins/$plugin/$page',
+  path: '/plugins/$plugin/$page',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppPluginsCatalogueIndexRoute =
   AppPluginsCatalogueIndexRouteImport.update({
     id: '/plugins/catalogue/',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AppSettingsIndexRoute
   '/skins/': typeof AppSkinsIndexRoute
   '/browse/$kind/$id': typeof AppBrowseKindIdRoute
+  '/plugins/$plugin/$page': typeof AppPluginsPluginPageRoute
   '/plugins/installed/$id': typeof AppPluginsInstalledIdRoute
   '/browse/$kind/': typeof AppBrowseKindIndexRoute
   '/plugins/catalogue/': typeof AppPluginsCatalogueIndexRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsIndexRoute
   '/skins': typeof AppSkinsIndexRoute
   '/browse/$kind/$id': typeof AppBrowseKindIdRoute
+  '/plugins/$plugin/$page': typeof AppPluginsPluginPageRoute
   '/plugins/installed/$id': typeof AppPluginsInstalledIdRoute
   '/browse/$kind': typeof AppBrowseKindIndexRoute
   '/plugins/catalogue': typeof AppPluginsCatalogueIndexRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/skins/': typeof AppSkinsIndexRoute
   '/_app/browse/$kind/$id': typeof AppBrowseKindIdRoute
+  '/_app/plugins/$plugin/$page': typeof AppPluginsPluginPageRoute
   '/_app/plugins/installed/$id': typeof AppPluginsInstalledIdRoute
   '/_app/browse/$kind/': typeof AppBrowseKindIndexRoute
   '/_app/plugins/catalogue/': typeof AppPluginsCatalogueIndexRoute
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/skins/'
     | '/browse/$kind/$id'
+    | '/plugins/$plugin/$page'
     | '/plugins/installed/$id'
     | '/browse/$kind/'
     | '/plugins/catalogue/'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/skins'
     | '/browse/$kind/$id'
+    | '/plugins/$plugin/$page'
     | '/plugins/installed/$id'
     | '/browse/$kind'
     | '/plugins/catalogue'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/_app/settings/'
     | '/_app/skins/'
     | '/_app/browse/$kind/$id'
+    | '/_app/plugins/$plugin/$page'
     | '/_app/plugins/installed/$id'
     | '/_app/browse/$kind/'
     | '/_app/plugins/catalogue/'
@@ -370,6 +382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrowseKindIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/plugins/$plugin/$page': {
+      id: '/_app/plugins/$plugin/$page'
+      path: '/plugins/$plugin/$page'
+      fullPath: '/plugins/$plugin/$page'
+      preLoaderRoute: typeof AppPluginsPluginPageRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/plugins/catalogue/': {
       id: '/_app/plugins/catalogue/'
       path: '/plugins/catalogue'
@@ -409,6 +428,7 @@ interface AppRouteRouteChildren {
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppSkinsIndexRoute: typeof AppSkinsIndexRoute
   AppBrowseKindIdRoute: typeof AppBrowseKindIdRoute
+  AppPluginsPluginPageRoute: typeof AppPluginsPluginPageRoute
   AppPluginsInstalledIdRoute: typeof AppPluginsInstalledIdRoute
   AppBrowseKindIndexRoute: typeof AppBrowseKindIndexRoute
   AppPluginsCatalogueIndexRoute: typeof AppPluginsCatalogueIndexRoute
@@ -430,6 +450,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppSkinsIndexRoute: AppSkinsIndexRoute,
   AppBrowseKindIdRoute: AppBrowseKindIdRoute,
+  AppPluginsPluginPageRoute: AppPluginsPluginPageRoute,
   AppPluginsInstalledIdRoute: AppPluginsInstalledIdRoute,
   AppBrowseKindIndexRoute: AppBrowseKindIndexRoute,
   AppPluginsCatalogueIndexRoute: AppPluginsCatalogueIndexRoute,

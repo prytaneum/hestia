@@ -7,6 +7,7 @@ export {
 } from './badges';
 export { CardAction } from './card-action';
 export { PluginCommands } from './commands';
+export { DetailSections, PageBody } from './contribution';
 export { PluginEntries } from './entries';
 export { EntryPicker } from './entry-picker';
 export { PluginFault } from './fault';

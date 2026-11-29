@@ -253,6 +253,10 @@
         "versions": "{installed} → {available}"
       }
     },
+    "page": {
+      "missing": "This page does not exist, or its plugin is turned off.",
+      "pending": "{plugin} provides this page. Pages from plugins cannot be shown yet."
+    },
     "question": {
       "accept": "Yes",
       "decline": "No",

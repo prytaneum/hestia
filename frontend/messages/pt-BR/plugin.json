@@ -253,6 +253,10 @@
         "versions": "{installed} → {available}"
       }
     },
+    "page": {
+      "missing": "Esta página não existe, ou o plugin dela está desligado.",
+      "pending": "{plugin} oferece esta página. Páginas de plugins ainda não podem ser exibidas."
+    },
     "question": {
       "accept": "Sim",
       "decline": "Não",

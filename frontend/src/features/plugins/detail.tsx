@@ -17,6 +17,7 @@ import {
 } from '@/queries/plugin';
 import {
   AboutLayout,
+  DetailSections,
   Facts,
   originLabel,
   PluginBadges,
@@ -224,6 +225,7 @@ function PluginDetail({
             }
             aside={<Facts rows={facts} />}
           />
+          <DetailSections plugin={plugin.id} />
         </TabsContent>
 
         {tabs.includes('permissions') && (

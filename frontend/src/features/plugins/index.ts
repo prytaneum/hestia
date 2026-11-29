@@ -1,8 +1,11 @@
 export { CataloguePage, ListingDetailPage } from './catalogue';
+export { ContributedPage } from './contributed-page';
 export { PluginDetailPage, type PluginTab } from './detail';
 export { DisabledKind } from './disabled-kind';
 export { OwnerGuard } from './guard';
+export { useContributions } from './hooks';
 export { PluginsPage } from './installed/page';
+export { registerPage } from './registry';
 export { RepositoriesPage } from './repositories';
 export { PluginSurface } from './surface';
 export { UpdatesPage } from './updates';
