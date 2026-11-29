@@ -5,9 +5,9 @@ use proto::job::JobStarted;
 use proto::plugin::{
     Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginIconRead,
     PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList,
-    PluginPermission, PluginRemove, PluginRepoAdd, PluginRepoBrowse, PluginRepoList,
-    PluginRepoRemove, PluginRun, PluginSecretSet, PluginUpdateApply, PluginUpdateInspect,
-    PluginUpdates,
+    PluginListingReadme, PluginPermission, PluginReadmeRead, PluginRemove, PluginRepoAdd,
+    PluginRepoBrowse, PluginRepoInspect, PluginRepoList, PluginRepoRemove, PluginRun,
+    PluginSecretSet, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
 };
 use proto::Empty;
 
@@ -70,6 +70,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .map_err(ErrorInfo::from)
     });
 
+    on.handle::<PluginReadmeRead, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .installed_readme(&p.id)
+            .await
+            .map_err(ErrorInfo::from)
+    });
+
     on.handle::<PluginEnable, _, _>(|p, ctx| async move {
         ctx.runtime
             .plugins()
@@ -109,10 +117,26 @@ pub(super) fn register(on: &mut Channels<'_>) {
         Ok(ctx.runtime.plugins().repositories())
     });
 
+    on.handle::<PluginRepoInspect, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .inspect_repository(&p.link)
+            .await
+            .map_err(ErrorInfo::from)
+    });
+
     on.handle::<PluginRepoAdd, _, _>(|p, ctx| async move {
         ctx.runtime
             .plugins()
-            .add_repository(&p.id, &p.url, &p.key)
+            .add_repository(&p.link, &p.signer)
+            .await
+            .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginListingReadme, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .listing_readme(&p.repository, &p.id)
             .await
             .map_err(ErrorInfo::from)
     });

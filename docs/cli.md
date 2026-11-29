@@ -538,8 +538,9 @@ hestia plugin list               # every plugin: id, name, version, state, sourc
 hestia plugin enable <id>        # also enables what it requires, first
 hestia plugin disable <id>       # names the enabled plugins that need it and asks before disabling them too (--yes skips the prompt)
 hestia plugin add <dir>          # install from a directory (developer mode); shows what it asks for first (--yes skips)
-hestia plugin repo add <id> <url> --key <minisign key>   # add a repository under a pinned key
+hestia plugin repo add <link>    # add a repository from the link its publisher shares; shows its key first (--yes skips)
 hestia plugin repo list|remove <id>
+hestia plugin readme <id> [--repository R]   # print a plugin's readme, or a listing's before you install it
 hestia plugin get <repo> <id> [--version V]   # install from a repository after the same prompt; prints what was granted
 hestia plugin updates            # fetch every index; lists newer versions, disables revoked ones
 hestia plugin update <id>        # apply an update; one that asks for more shows the prompt again (--yes skips)
@@ -573,7 +574,9 @@ reads the value from stdin when it is not a terminal.
 
 `add` is a dev install: it needs `hestia config set plugins.developer true`, since nothing signs a directory, and the
 plugin runs only while the setting stays on. A repository is an `index.json` and its minisign signature at the same URL
-plus `.minisig`; `repo add` pins the key you give and fetches the index once. The index lists each plugin with its
+plus `.minisig`. `repo add` fetches the index, shows its id, signer fingerprint and plugin count, and pins the key once
+you accept: the key a `#key=` link carries, which the index must name, or else the key the index names, trusted on first
+use with a note to compare it with the publisher's. The index lists each plugin with its
 author's key and releases; a release is a `.hplugin` the author signed. `get` shows the repository, the author's key
 fingerprint and whether it is Hestia's own before the prompt. Only the key you pinned vouches for the index, a key that
 stands for Hestia is refused for any repository you add, and an index that is expired, lives more than 30 days, is

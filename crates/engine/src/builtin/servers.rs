@@ -8,6 +8,9 @@ impl Builtin for Servers {
         Descriptor {
             id: SERVERS_PLUGIN,
             name: "Servers",
+            summary: "Host Java and Bedrock servers that keep running when you close Hestia",
+            readme: include_str!("assets/servers.md"),
+            icon: Some(include_bytes!("assets/servers.png")),
             provides: Some(servers::PACKAGE),
             requires: &[],
         }

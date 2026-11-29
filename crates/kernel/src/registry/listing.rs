@@ -1,8 +1,5 @@
-use base64::engine::general_purpose::STANDARD;
-use base64::Engine;
 use proto::error::IoOp;
-use proto::image::ImageFetchResult;
-use proto::plugin::PluginIcon;
+use proto::plugin::PluginReadme;
 
 use std::collections::HashMap;
 use std::sync::{Arc, MutexGuard};
@@ -12,13 +9,13 @@ use reqwest::Url;
 use super::releases::blocking;
 use super::Plugins;
 use crate::error::{PackageError, PluginError};
-use crate::icon::Icon;
-use crate::trust::{Index, Repository, TrustError};
+use crate::readme::Readme;
+use crate::trust::{listed_file, Index, Listing, ListingFile, Repository, TrustError};
 use crate::vetting::Policy;
 
-/// What a repository's signed index says a listing's icon is, and the only hosts it may be
+/// What a repository's signed index says a listing's file is, and the only hosts it may be
 /// fetched from: the index's own and the `hosts` it names, always held to `sha256`.
-pub struct ListedIcon {
+pub struct ListedFile {
     pub url: String,
     pub size: u64,
     pub sha256: String,
@@ -81,56 +78,69 @@ impl Plugins {
         Ok(Some(self.remember(&pinned, &index)))
     }
 
-    /// Read from the last accepted index, or after a restart the stored copy of it re-verified
-    /// under the pinned key, so it answers offline. It names an image to fetch and authorises
-    /// nothing else.
-    pub async fn listing_icon(
+    /// A file of a listing in the last accepted index, or after a restart the stored copy of
+    /// it re-verified under the pinned key, so it answers offline. It names a file to fetch and
+    /// the policy to fetch it under, and authorises nothing else.
+    async fn listing_file(
         &self,
         repository: &str,
         id: &str,
-    ) -> Result<ListedIcon, PluginError> {
-        let missing = || PluginError::NoIcon {
-            repository: repository.to_owned(),
-            id: id.to_owned(),
-        };
+        file: fn(&Listing) -> Option<&ListingFile>,
+    ) -> Result<Option<ListedFile>, PluginError> {
         let accepted = match self.last_accepted(repository) {
             Some(accepted) => accepted,
-            None => self.load_accepted(repository).await?.ok_or_else(missing)?,
+            None => match self.load_accepted(repository).await? {
+                Some(accepted) => accepted,
+                None => return Ok(None),
+            },
         };
-        let icon = accepted
-            .index
-            .listing(id)
-            .and_then(|listing| listing.icon.as_ref())
-            .ok_or_else(missing)?;
+        let Some(found) = accepted.index.listing(id).and_then(file) else {
+            return Ok(None);
+        };
         let index_url = Url::parse(&accepted.url)
             .map_err(|_| TrustError::Fetch("the repository URL is not valid".into()))?;
         let policy = (self.policy_for)(&index_url, &accepted.index.hosts, false)?;
         let url = match self.loopback {
-            true => plain_loopback(&icon.url),
-            false => icon.url.clone(),
+            true => plain_loopback(&found.url),
+            false => found.url.clone(),
         };
-        Ok(ListedIcon {
+        Ok(Some(ListedFile {
             url,
-            size: icon.size,
-            sha256: icon.sha256.clone(),
+            size: found.size,
+            sha256: found.sha256.clone(),
             policy,
-        })
+        }))
     }
 
-    pub async fn installed_icon(&self, id: &str) -> Result<PluginIcon, PluginError> {
-        if !self.listed(id)?.has_icon {
-            return Ok(PluginIcon::default());
-        }
-        let dir = self.store.dir(id);
-        let icon = tokio::task::spawn_blocking(move || Icon::installed(&dir))
-            .await
-            .map_err(|error| PluginError::io(IoOp::Read, error))?
-            .map_err(PackageError::from)?;
-        Ok(PluginIcon {
-            image: icon.map(|icon| ImageFetchResult {
-                mime: icon.mime().to_owned(),
-                bytes: STANDARD.encode(icon.bytes()),
-            }),
+    pub async fn listing_icon(
+        &self,
+        repository: &str,
+        id: &str,
+    ) -> Result<ListedFile, PluginError> {
+        self.listing_file(repository, id, |listing| listing.icon.as_ref())
+            .await?
+            .ok_or_else(|| PluginError::NoIcon {
+                repository: repository.to_owned(),
+                id: id.to_owned(),
+            })
+    }
+
+    /// `None` when the listing names no readme.
+    pub async fn listing_readme(
+        &self,
+        repository: &str,
+        id: &str,
+    ) -> Result<PluginReadme, PluginError> {
+        let Some(file) = self
+            .listing_file(repository, id, |listing| listing.readme.as_ref())
+            .await?
+        else {
+            return Ok(PluginReadme::default());
+        };
+        let bytes = listed_file(&file.policy, &file.url, file.size, &file.sha256).await?;
+        let readme = Readme::new(bytes).map_err(PackageError::from)?;
+        Ok(PluginReadme {
+            text: Some(readme.text().to_owned()),
         })
     }
 }

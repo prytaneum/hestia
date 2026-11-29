@@ -8,5 +8,7 @@
   "requires": ["hestia:servers"],
   "commands": [],
   "optional": [],
-  "hasIcon": true
+  "summary": "Watches the servers you let it",
+  "hasIcon": true,
+  "hasReadme": true
 }

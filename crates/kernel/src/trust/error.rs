@@ -10,6 +10,12 @@ pub enum TrustError {
     BadSignature,
     #[error("the index is not signed for this repository and sequence")]
     Subject,
+    #[error("the index names a key other than the one it is signed with")]
+    IndexKey,
+    #[error("the repository now verifies under another key than the one you accepted")]
+    Unaccepted,
+    #[error("the repository link is not valid: {0}")]
+    Link(String),
     #[error("the index is malformed: {0}")]
     Malformed(String),
     #[error("the index expired")]

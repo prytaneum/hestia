@@ -12,7 +12,7 @@ impl Builtin for Package {
             id: self.id,
             name: self.name,
             provides: Some(self.provides),
-            requires: &[],
+            ..Descriptor::default()
         }
     }
 

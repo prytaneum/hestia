@@ -12,6 +12,7 @@ pub mod id;
 #[cfg(feature = "sandbox")]
 mod install;
 mod manifest;
+pub mod readme;
 #[cfg(feature = "sandbox")]
 mod registry;
 #[cfg(feature = "sandbox")]
@@ -41,8 +42,9 @@ pub use icon::{Icon, IconError};
 #[cfg(feature = "sandbox")]
 pub use install::sandbox_root;
 pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};
+pub use readme::{Readme, ReadmeError};
 #[cfg(feature = "sandbox")]
-pub use registry::{Admission, HostWork, ListedIcon, Plugins, Provider, Providers};
+pub use registry::{Admission, HostWork, ListedFile, Plugins, Provider, Providers};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
     Answer, GuestError, HeldProgram, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened,
@@ -50,7 +52,7 @@ pub use runtime::{
 };
 pub use shape::{Shape, ShapeError};
 pub use trust::{
-    statement, Hplugin, Index, Listing, ListingIcon, Release, Revocation, Signer, TrustError,
+    statement, Hplugin, Index, Link, Listing, ListingFile, Release, Revocation, Signer, TrustError,
     LIFETIME_DAYS,
 };
 

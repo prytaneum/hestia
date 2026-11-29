@@ -46,6 +46,7 @@ impl Repository {
                 }
                 Index {
                     repository: name.to_owned(),
+                    key: key::signer(&secret)?.key().to_owned(),
                     sequence: 0,
                     expires: 0,
                     hosts: Vec::new(),

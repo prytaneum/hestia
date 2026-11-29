@@ -51,6 +51,7 @@ other-plugin = "^1.2"
 | `api`     | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
 | `summary` | optional: 1-200 characters on one line, no control or direction characters                      |
 | `icon`    | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
+| `readme`  | optional: a Markdown file about the project, as a relative path such as `README.md`             |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),
 so `hestia <id> <command>` is never ambiguous. If `api` is set it must be the version the component imports; without it
@@ -64,6 +65,13 @@ checked by its header, never decoded: a PNG or a WebP (not animated), square, 32
 Its extension must match what the file is. `pack` stores it in the package as `icon.png` or `icon.webp` whatever the
 manifest calls it, and the author's signature covers it. It grants nothing, so it is not part of what the user
 approves.
+
+## The readme
+
+`readme` follows the same path rules, ending `.md`. The file is UTF-8 text of at most 64 KiB, read as a regular file with
+no link on its path. `pack` stores it in the package as `README.md`, the author's signature covers it, and the desktop
+app shows it on the plugin's page (`hestia plugin readme <id>` prints it). It is rendered as untrusted Markdown: no
+HTML runs, and a remote image loads only through Hestia's image fetcher. Like the icon, it grants nothing.
 
 ## Permission scopes
 

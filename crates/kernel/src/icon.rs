@@ -2,7 +2,7 @@ use std::path::Path;
 
 use common::raster::{self, Format, RasterError};
 
-use crate::manifest::{is_icon_key, Manifest, ManifestError};
+use crate::manifest::{is_file_key, Manifest, ManifestError, ICON_EXTENSIONS};
 
 const PNG: &str = "icon.png";
 const WEBP: &str = "icon.webp";
@@ -86,7 +86,7 @@ impl Icon {
         let Some(key) = &manifest.icon else {
             return Ok(None);
         };
-        if !is_icon_key(key) {
+        if !is_file_key(key, ICON_EXTENSIONS) {
             return Err(ManifestError::Icon(key.clone()).into());
         }
         let relative = Path::new(key);

@@ -27,8 +27,8 @@ fn fake(id: &'static str, requires: &'static [&'static str], log: &Log) -> Fake 
         descriptor: Descriptor {
             id,
             name: id,
-            provides: None,
             requires,
+            ..Descriptor::default()
         },
         log: log.clone(),
         broken: false,

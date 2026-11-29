@@ -3,6 +3,7 @@ use proto::error::{ErrorInfo, IoOp};
 use crate::grant::GrantError;
 use crate::icon::IconError;
 use crate::manifest::ManifestError;
+use crate::readme::ReadmeError;
 use crate::runtime::SandboxError;
 use crate::shape::ShapeError;
 use crate::trust::TrustError;
@@ -115,6 +116,8 @@ pub enum PackageError {
     Load(#[from] SandboxError),
     #[error(transparent)]
     Icon(#[from] IconError),
+    #[error(transparent)]
+    Readme(#[from] ReadmeError),
 }
 
 impl PluginError {

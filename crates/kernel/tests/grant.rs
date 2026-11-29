@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use kernel::{
     denials, Builtin, Descriptor, GrantError, GuestError, IconError, Limits, ManifestError,
-    PackageError, PluginError, Plugins, Sandbox, SandboxError, Shape, ShapeError,
+    PackageError, PluginError, Plugins, ReadmeError, Sandbox, SandboxError, Shape, ShapeError,
 };
 use proto::plugin::{PluginKind, PluginState, ScopeKind, Tier};
 use sha2::{Digest, Sha256};
@@ -291,8 +291,7 @@ impl Builtin for Core {
         Descriptor {
             id: "core",
             name: "core",
-            provides: None,
-            requires: &[],
+            ..Descriptor::default()
         }
     }
 
@@ -304,8 +303,8 @@ impl Builtin for Core {
 }
 
 #[tokio::test]
-async fn a_developer_directory_reads_only_the_icon_its_key_names_and_stores_it_under_a_fixed_name()
-{
+async fn a_developer_directory_reads_only_the_files_its_keys_name_and_stores_them_under_fixed_names(
+) {
     let home = tempfile::tempdir().unwrap();
     let pkg = home.path().join("pkg");
     let build = || plugins(home.path(), Vec::new());
@@ -363,7 +362,48 @@ async fn a_developer_directory_reads_only_the_icon_its_key_names_and_stores_it_u
         }
     }
 
-    manifest(&pkg, "grant-icon", "icon = \"art/logo.png\"\n");
+    let readme = "# Grant icon\n\nIt says hello.\n";
+    std::fs::write(pkg.join("art/about.md"), readme).unwrap();
+    std::fs::write(pkg.join("art/binary.md"), [0xff, 0xfe, 0x00]).unwrap();
+    let readme_key: Check = |e| matches!(e, PackageError::Manifest(ManifestError::Readme(_)));
+    let readmes: [(&str, &str, Check); 4] = [
+        ("climbs out", "../about.md", readme_key),
+        ("is not Markdown", "art/logo.png", readme_key),
+        ("is not text", "art/binary.md", |e| {
+            matches!(e, PackageError::Readme(ReadmeError::NotText))
+        }),
+        ("names a missing file", "art/none.md", |e| {
+            matches!(e, PackageError::Readme(ReadmeError::Unreadable { .. }))
+        }),
+    ];
+    for (case, name, expected) in readmes {
+        manifest(
+            &pkg,
+            "grant-icon",
+            &format!("icon = \"art/logo.png\"\nreadme = '{name}'\n"),
+        );
+        let reason = refusal(plugins.inspect(&pkg).await);
+        assert!(expected(&reason), "a readme key that {case}: {reason}");
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(pkg.join("art/about.md"), pkg.join("art/link.md")).unwrap();
+        manifest(
+            &pkg,
+            "grant-icon",
+            "icon = \"art/logo.png\"\nreadme = \"art/link.md\"\n",
+        );
+        assert!(matches!(
+            refusal(plugins.inspect(&pkg).await),
+            PackageError::Readme(ReadmeError::NotAFile(_))
+        ));
+    }
+
+    manifest(
+        &pkg,
+        "grant-icon",
+        "icon = \"art/logo.png\"\nreadme = \"art/about.md\"\n",
+    );
     let approved = plugins.inspect(&pkg).await.unwrap().approval_digest;
     plugins
         .install(&pkg, &approved, Default::default())
@@ -371,7 +411,20 @@ async fn a_developer_directory_reads_only_the_icon_its_key_names_and_stores_it_u
         .unwrap();
     let stored = home.path().join("plugins/grant-icon");
     assert_eq!(std::fs::read(stored.join("icon.png")).unwrap(), logo);
+    assert_eq!(
+        std::fs::read_to_string(stored.join("README.md")).unwrap(),
+        readme
+    );
     assert!(!stored.join("art").exists());
+    assert_eq!(
+        plugins
+            .installed_readme("grant-icon")
+            .await
+            .unwrap()
+            .text
+            .as_deref(),
+        Some(readme)
+    );
 
     let restarted = build();
     restarted.restore().await;

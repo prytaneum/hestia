@@ -237,7 +237,7 @@ impl Engine {
     /// A repository listing's icon, as [`ImageProxy::fetch_listed`] serves it.
     pub async fn fetch_listed_image(
         &self,
-        icon: &kernel::ListedIcon,
+        icon: &kernel::ListedFile,
     ) -> anyhow::Result<proto::image::ImageFetchResult> {
         Ok(image_result(self.images.fetch_listed(icon).await?))
     }

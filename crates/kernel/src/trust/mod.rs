@@ -3,6 +3,7 @@ mod error;
 mod fetch;
 mod hplugin;
 mod index;
+mod link;
 #[cfg(feature = "sandbox")]
 mod repositories;
 mod signature;
@@ -13,11 +14,12 @@ pub use error::TrustError;
 #[cfg(feature = "loopback")]
 pub(crate) use fetch::loopback;
 #[cfg(feature = "sandbox")]
-pub(crate) use fetch::{policy, Fetched, PolicyFor};
+pub(crate) use fetch::{listed_file, policy, Fetched, PolicyFor};
 pub use hplugin::{statement, Hplugin};
 #[cfg(feature = "sandbox")]
 pub(crate) use index::{accepts, is_newer};
-pub use index::{Index, Listing, ListingIcon, Release, Revocation, LIFETIME_DAYS};
+pub use index::{Index, Listing, ListingFile, Release, Revocation, LIFETIME_DAYS};
+pub use link::Link;
 #[cfg(feature = "sandbox")]
 pub(crate) use repositories::{pinned, Repositories, Repository};
 #[cfg(feature = "sandbox")]

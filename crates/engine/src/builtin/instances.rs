@@ -8,6 +8,9 @@ impl Builtin for Instances {
         Descriptor {
             id: INSTANCES_PLUGIN,
             name: "Instances",
+            summary: "Play Minecraft, each instance with its own version, worlds and settings",
+            readme: include_str!("assets/instances.md"),
+            icon: Some(include_bytes!("assets/instances.png")),
             provides: Some(instances::PACKAGE),
             requires: &[],
         }

@@ -53,6 +53,7 @@ fn source(dir: &Path, version: &str, imports: &[&str]) -> Source {
         manifest: manifest(version),
         wasm: component(imports, &[LIFECYCLE]),
         icon: None,
+        readme: None,
     }
 }
 

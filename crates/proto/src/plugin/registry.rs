@@ -52,7 +52,11 @@ pub struct PluginInfo {
     /// Absent unless it holds a permission that takes entries.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entries: Option<super::EntryScope>,
+    /// One line, as `plugin.toml` gives it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     pub has_icon: bool,
+    pub has_readme: bool,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -91,12 +95,30 @@ pub struct PluginIcon {
     pub image: Option<crate::image::ImageFetchResult>,
 }
 
-/// Read from the installed package, never the network. Refused for a built-in.
+/// Read from the installed package or the built-in, never the network.
 pub struct PluginIconRead;
 impl Contract for PluginIconRead {
     const CHANNEL: &'static str = "plugin.icon";
     type Params = PluginTarget;
     type Result = PluginIcon;
+}
+
+/// Markdown the author wrote: a client renders it as untrusted text.
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PluginReadme {
+    /// Absent when the plugin has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// Read from the installed package or the built-in, never the network.
+pub struct PluginReadmeRead;
+impl Contract for PluginReadmeRead {
+    const CHANNEL: &'static str = "plugin.readme";
+    type Params = PluginTarget;
+    type Result = PluginReadme;
 }
 
 pub struct PluginList;

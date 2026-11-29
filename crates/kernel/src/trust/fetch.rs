@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 
 use super::error::TrustError;
 use super::index::{Index, Release};
+use super::link::Link;
 use super::repositories::Repository;
 use super::signature::Signer;
 use crate::vetting::{self, Failure, Hosts, Limits, Policy};
@@ -74,39 +75,94 @@ pub struct Fetched {
     signature: String,
 }
 
+struct Signed {
+    url: Url,
+    body: Vec<u8>,
+    signature: String,
+}
+
+/// The signature is read from the index URL with `.minisig` added.
+async fn signed(url: &str, policy_for: PolicyFor) -> Result<Signed, TrustError> {
+    let url =
+        Url::parse(url).map_err(|_| TrustError::Fetch("the repository URL is not valid".into()))?;
+    let policy = policy_for(&url, &[], true)?;
+    let body = get(&policy, url.as_str(), true, limits(INDEX_TIME, INDEX_MAX)).await?;
+    let signature = get(
+        &policy,
+        &format!("{url}{SIGNATURE_SUFFIX}"),
+        true,
+        limits(INDEX_TIME, SIGNATURE_MAX),
+    )
+    .await?;
+    let signature = String::from_utf8(signature).map_err(|_| TrustError::BadSignature)?;
+    Ok(Signed {
+        url,
+        body,
+        signature,
+    })
+}
+
+/// Held to the size and digest the signed index lists.
+async fn digested(
+    policy: &Policy,
+    url: &str,
+    size: u64,
+    sha256: &str,
+    time: Duration,
+) -> Result<Vec<u8>, TrustError> {
+    let bytes = get(policy, url, false, limits(time, size)).await?;
+    match hex::encode(Sha256::digest(&bytes)).eq_ignore_ascii_case(sha256) {
+        true => Ok(bytes),
+        false => Err(TrustError::Digest(url.to_owned())),
+    }
+}
+
+/// A file a listing names, such as its readme, fetched under the repository's policy.
+pub(crate) async fn listed_file(
+    policy: &Policy,
+    url: &str,
+    size: u64,
+    sha256: &str,
+) -> Result<Vec<u8>, TrustError> {
+    digested(policy, url, size, sha256, INDEX_TIME).await
+}
+
 impl Fetched {
-    /// The signature is read from the index URL with `.minisig` added.
     pub async fn index(
         repository: &Repository,
         signer: &Signer,
         policy_for: PolicyFor,
     ) -> Result<Fetched, TrustError> {
-        let url = Url::parse(&repository.url)
-            .map_err(|_| TrustError::Fetch("the repository URL is not valid".into()))?;
-        let policy = policy_for(&url, &[], true)?;
-        let body = get(&policy, url.as_str(), true, limits(INDEX_TIME, INDEX_MAX)).await?;
-        let signature = get(
-            &policy,
-            &format!("{url}{SIGNATURE_SUFFIX}"),
-            true,
-            limits(INDEX_TIME, SIGNATURE_MAX),
-        )
-        .await?;
-        let signature = String::from_utf8(signature).map_err(|_| TrustError::BadSignature)?;
+        let signed = signed(&repository.url, policy_for).await?;
         let index = Index::verify(
-            &body,
-            &signature,
+            &signed.body,
+            &signed.signature,
             signer,
             &repository.id,
             repository.sequence,
             now(),
         )?;
-        let packages = policy_for(&url, &index.hosts, false)?;
+        Fetched::from(signed, index, policy_for)
+    }
+
+    /// The index of a repository not yet added; see [`Index::verify_first`].
+    pub async fn first(
+        link: &Link,
+        policy_for: PolicyFor,
+    ) -> Result<(Fetched, Signer), TrustError> {
+        let signed = signed(&link.url, policy_for).await?;
+        let (index, signer) =
+            Index::verify_first(&signed.body, &signed.signature, link.key.as_ref(), now())?;
+        Ok((Fetched::from(signed, index, policy_for)?, signer))
+    }
+
+    fn from(signed: Signed, index: Index, policy_for: PolicyFor) -> Result<Fetched, TrustError> {
+        let packages = policy_for(&signed.url, &index.hosts, false)?;
         Ok(Fetched {
             index,
             packages,
-            body,
-            signature,
+            body: signed.body,
+            signature: signed.signature,
         })
     }
 
@@ -114,15 +170,15 @@ impl Fetched {
         (&self.body, &self.signature)
     }
 
-    /// Held to the size and digest the signed index lists.
     pub async fn archive(&self, release: &Release) -> Result<Vec<u8>, TrustError> {
-        let limits = limits(ARCHIVE_TIME, release.size);
-        let bytes = get(&self.packages, &release.url, false, limits).await?;
-        let digest: String = hex::encode(Sha256::digest(&bytes));
-        match digest.eq_ignore_ascii_case(&release.sha256) {
-            true => Ok(bytes),
-            false => Err(TrustError::Digest(release.url.clone())),
-        }
+        digested(
+            &self.packages,
+            &release.url,
+            release.size,
+            &release.sha256,
+            ARCHIVE_TIME,
+        )
+        .await
     }
 }
 

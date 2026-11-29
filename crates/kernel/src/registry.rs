@@ -10,24 +10,27 @@ use crate::builtin::Builtin;
 use crate::commands::CommandDecl;
 use crate::error::PluginError;
 use crate::grant::{Reserved, Table};
+use crate::icon::Icon;
 use crate::install::{sandbox_root, Store};
+use crate::manifest::{is_plain, SUMMARY_MAX};
 use crate::runtime::Sandbox;
 use crate::trust::{policy, Indexes, PolicyFor, Repositories, Signer, OFFICIAL_KEYS};
 use common::schema::{self, Document};
 use guests::Guest;
-use icon::Accepted;
-pub use icon::ListedIcon;
+use listing::Accepted;
+pub use listing::ListedFile;
 pub use providers::{Provider, Providers};
 pub use running::Admission;
 use running::Running;
 
+mod about;
 mod calls;
 mod catalogue;
 mod dependencies;
 mod events;
 pub(crate) use events::{Hook, Point};
 mod guests;
-mod icon;
+mod listing;
 mod permissions;
 mod providers;
 mod releases;
@@ -148,6 +151,15 @@ impl Plugins {
                 |reason: String| PluginError::Invalid(format!("'{}' {reason}", descriptor.id));
             if descriptor.provides.is_some_and(is_platform) {
                 return Err(invalid("provides a package the host provides".into()));
+            }
+            if !descriptor.summary.is_empty() && !is_plain(descriptor.summary, SUMMARY_MAX) {
+                return Err(invalid("has a summary a plugin could not have".into()));
+            }
+            if descriptor.readme.len() as u64 > crate::readme::MAX_BYTES {
+                return Err(invalid("has a readme larger than a plugin's".into()));
+            }
+            if let Some(icon) = descriptor.icon {
+                Icon::new(icon.to_vec()).map_err(|error| invalid(error.to_string()))?;
             }
             if let Some(package) = descriptor.provides {
                 let (_, provided) = packages
@@ -423,7 +435,9 @@ fn info(slot: &Slot) -> PluginInfo {
                 commands: Vec::new(),
                 optional: Vec::new(),
                 entries: None,
-                has_icon: false,
+                summary: (!descriptor.summary.is_empty()).then(|| descriptor.summary.to_string()),
+                has_icon: descriptor.icon.is_some(),
+                has_readme: !descriptor.readme.is_empty(),
             }
         }
         Kind::Guest(guest) => PluginInfo {
@@ -438,7 +452,9 @@ fn info(slot: &Slot) -> PluginInfo {
             commands: guest.commands.iter().map(CommandDecl::spec).collect(),
             optional: guest.optional.clone(),
             entries: guest.scoped.then(|| guest.entries.get()),
+            summary: guest.summary.clone(),
             has_icon: guest.has_icon,
+            has_readme: guest.has_readme,
         },
     }
 }

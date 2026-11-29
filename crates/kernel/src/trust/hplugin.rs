@@ -11,6 +11,7 @@ use super::error::TrustError;
 use super::signature::Signer;
 use crate::icon::{Icon, FILE_NAMES};
 use crate::manifest::{COMPONENT_MAX, MANIFEST_MAX};
+use crate::readme::{Readme, FILE_NAME as README, MAX_BYTES as README_MAX};
 
 const MANIFEST: &str = "plugin.toml";
 const COMPONENT: &str = "plugin.wasm";
@@ -25,6 +26,7 @@ pub struct Hplugin {
     pub manifest: Vec<u8>,
     pub wasm: Vec<u8>,
     pub icon: Option<Icon>,
+    pub readme: Option<Readme>,
     signature: String,
 }
 
@@ -32,20 +34,29 @@ fn refused(reason: impl Into<String>) -> TrustError {
     TrustError::Archive(reason.into())
 }
 
+fn optional_digest(bytes: Option<&[u8]>) -> String {
+    bytes.map_or_else(
+        || "-".to_owned(),
+        |bytes| hex::encode(Sha256::digest(bytes)),
+    )
+}
+
 /// The id and version are the manifest's, so a signature cannot be moved to another plugin or
-/// release. A package without an icon signs `-` in its place.
+/// release. A package without an icon or a readme signs `-` in its place.
 pub fn statement(
     id: &str,
     version: &str,
     manifest: &[u8],
     wasm: &[u8],
     icon: Option<&[u8]>,
+    readme: Option<&[u8]>,
 ) -> Vec<u8> {
     format!(
-        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n",
+        "hestia-hplugin-v2\n{id}\n{version}\n{}\n{}\n{}\n{}\n",
         hex::encode(Sha256::digest(manifest)),
         hex::encode(Sha256::digest(wasm)),
-        icon.map_or_else(|| "-".to_owned(), |icon| hex::encode(Sha256::digest(icon)))
+        optional_digest(icon),
+        optional_digest(readme),
     )
     .into_bytes()
 }
@@ -63,11 +74,13 @@ fn read_entry(entry: impl Read, name: &str, max: u64) -> Result<Vec<u8>, TrustEr
 }
 
 impl Hplugin {
-    /// Exactly the entries [`Hplugin::read`] accepts: the three, and the icon when there is one.
+    /// Exactly the entries [`Hplugin::read`] accepts: the three, and the icon and readme when
+    /// there are.
     pub fn pack(
         manifest: &[u8],
         wasm: &[u8],
         icon: Option<&Icon>,
+        readme: Option<&Readme>,
         signature: &str,
     ) -> Result<Vec<u8>, TrustError> {
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -78,6 +91,7 @@ impl Hplugin {
             (SIGNATURE, signature.as_bytes()),
         ];
         entries.extend(icon.map(|icon| (icon.file_name(), icon.bytes())));
+        entries.extend(readme.map(|readme| (README, readme.bytes())));
         for (name, bytes) in entries {
             zip.start_file(name, options)
                 .map_err(|error| refused(format!("{name} cannot be written: {error}")))?;
@@ -96,13 +110,14 @@ impl Hplugin {
         }
         let mut zip = zip::ZipArchive::new(Cursor::new(archive))
             .map_err(|error| refused(format!("it is not a zip: {error}")))?;
-        if !(3..=4).contains(&zip.len()) {
+        if !(3..=5).contains(&zip.len()) {
             return Err(refused(format!(
-                "it holds {} entries, not 3 or 4",
+                "it holds {} entries, not 3 to 5",
                 zip.len()
             )));
         }
         let (mut manifest, mut wasm, mut signature, mut icon) = (None, None, None, None);
+        let mut readme = None;
         let mut seen = HashSet::new();
         for index in 0..zip.len() {
             let entry = zip
@@ -122,6 +137,13 @@ impl Hplugin {
                 MANIFEST => manifest = Some(read_entry(entry, &name, MANIFEST_MAX)?),
                 COMPONENT => wasm = Some(read_entry(entry, &name, COMPONENT_MAX)?),
                 SIGNATURE => signature = Some(read_entry(entry, &name, SIGNATURE_MAX)?),
+                README => {
+                    let bytes = read_entry(entry, &name, README_MAX)?;
+                    readme = Some(
+                        Readme::new(bytes)
+                            .map_err(|error| refused(format!("{name} is refused: {error}")))?,
+                    );
+                }
                 _ if FILE_NAMES.contains(&name.as_str()) => {
                     if icon.is_some() {
                         return Err(refused("it holds a second icon"));
@@ -142,6 +164,7 @@ impl Hplugin {
                 manifest,
                 wasm,
                 icon,
+                readme,
                 signature: String::from_utf8(signature)
                     .map_err(|_| refused("plugin.minisig is not text"))?,
             }),
@@ -158,6 +181,7 @@ impl Hplugin {
             &self.manifest,
             &self.wasm,
             self.icon.as_ref().map(Icon::bytes),
+            self.readme.as_ref().map(Readme::bytes),
         );
         author
             .verify(&statement, &self.signature)

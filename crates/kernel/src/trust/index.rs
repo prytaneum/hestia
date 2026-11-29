@@ -8,6 +8,7 @@ use super::error::TrustError;
 use super::hplugin::ARCHIVE_MAX;
 use super::signature::Signer;
 use crate::manifest::{is_plain, NAME_MAX, SUMMARY_MAX};
+use crate::readme::MAX_BYTES as README_MAX;
 
 /// Longest an index may live from when it is fetched, so a stolen repository key cannot
 /// publish one that outlasts the key's rotation.
@@ -20,6 +21,9 @@ pub const LIFETIME_DAYS: u64 = 30;
 #[serde(deny_unknown_fields)]
 pub struct Index {
     pub repository: String,
+    /// The minisign public key the index is signed with. Naming it proves nothing on its own: a
+    /// key is trusted only once pinned, from the link a publisher shares or on first use.
+    pub key: String,
     /// One below what was seen is a replay.
     pub sequence: u64,
     /// Unix seconds; an index past it is refused.
@@ -44,13 +48,17 @@ pub struct Listing {
     #[serde(default)]
     pub summary: String,
     #[serde(default)]
-    pub icon: Option<ListingIcon>,
+    pub icon: Option<ListingFile>,
+    /// The newest release's `README.md`.
+    #[serde(default)]
+    pub readme: Option<ListingFile>,
     pub releases: Vec<Release>,
 }
 
+/// A file served beside the packages, held to its size and digest.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
-pub struct ListingIcon {
+pub struct ListingFile {
     pub url: String,
     pub sha256: String,
     pub size: u64,
@@ -106,13 +114,22 @@ fn well_formed(index: &Index) -> Result<(), String> {
                 listing.id
             ));
         }
-        if let Some(icon) = &listing.icon {
-            if !(is_plain_https(&icon.url)
-                && is_sha256(&icon.sha256)
-                && (1..=ICON_MAX).contains(&icon.size))
-            {
-                return Err(format!("the icon of '{}' is not valid", listing.id));
-            }
+        let file_ok = |file: &ListingFile, max: u64| {
+            is_plain_https(&file.url) && is_sha256(&file.sha256) && (1..=max).contains(&file.size)
+        };
+        if listing
+            .icon
+            .as_ref()
+            .is_some_and(|icon| !file_ok(icon, ICON_MAX))
+        {
+            return Err(format!("the icon of '{}' is not valid", listing.id));
+        }
+        if listing
+            .readme
+            .as_ref()
+            .is_some_and(|readme| !file_ok(readme, README_MAX))
+        {
+            return Err(format!("the readme of '{}' is not valid", listing.id));
         }
         let mut versions = HashSet::new();
         for release in &listing.releases {
@@ -153,6 +170,35 @@ impl Index {
         Ok(index)
     }
 
+    /// An index of a repository not yet pinned, verified under `given` (the key the link
+    /// carried) or else under the key it names, which the caller must have the user confirm.
+    /// Its own id is the repository's.
+    pub fn verify_first(
+        body: &[u8],
+        signature: &str,
+        given: Option<&Signer>,
+        now: u64,
+    ) -> Result<(Index, Signer), TrustError> {
+        let claimed = Self::claimed(body)?;
+        let signer = match given {
+            Some(given) => given.clone(),
+            None => Signer::parse(&claimed.key)?,
+        };
+        let index = Self::verify(body, signature, &signer, &claimed.repository, 0, now)?;
+        if !crate::id::is_valid(&index.repository) {
+            return Err(TrustError::Malformed(format!(
+                "'{}' is not a valid repository id",
+                index.repository
+            )));
+        }
+        Ok((index, signer))
+    }
+
+    /// What the body says, before anything verifies it.
+    fn claimed(body: &[u8]) -> Result<Index, TrustError> {
+        serde_json::from_slice(body).map_err(|error| TrustError::Malformed(error.to_string()))
+    }
+
     /// A copy kept from an earlier fetch: expiry is not checked and the sequence must be
     /// exactly `floor`. For display only, never to authorise anything.
     pub fn verify_stored(
@@ -181,14 +227,16 @@ impl Index {
         floor: u64,
     ) -> Result<Index, TrustError> {
         let comment = signer.verify(body, signature)?;
-        let index: Index = serde_json::from_slice(body)
-            .map_err(|error| TrustError::Malformed(error.to_string()))?;
+        let index = Self::claimed(body)?;
         let subject = format!(
             "hestia-index {} {} {}",
             index.repository, index.sequence, index.expires
         );
         if comment != subject || index.repository != repository {
             return Err(TrustError::Subject);
+        }
+        if !Signer::parse(&index.key).is_ok_and(|named| named.same_key(signer)) {
+            return Err(TrustError::IndexKey);
         }
         if index.sequence < floor {
             return Err(TrustError::Replay {

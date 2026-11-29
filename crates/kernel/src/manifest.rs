@@ -15,7 +15,7 @@ const SCOPE_VALUES_MAX: usize = 64;
 const SCOPE_VALUE_MAX: usize = 255;
 const PROGRAM_ARGS_MAX: usize = 32;
 const DEPENDENCIES_MAX: usize = 16;
-const ICON_KEY_MAX: usize = 255;
+const FILE_KEY_MAX: usize = 255;
 
 /// Permissions and contributions are read from the component, never declared here.
 #[derive(Deserialize, Debug, Clone)]
@@ -41,6 +41,9 @@ pub struct Manifest {
     pub icon: Option<String>,
     #[serde(default)]
     pub summary: Option<String>,
+    /// A Markdown file of the project, as a relative path; the package stores it as `README.md`.
+    #[serde(default)]
+    pub readme: Option<String>,
 }
 
 #[derive(Deserialize, Default, Debug, Clone)]
@@ -165,18 +168,24 @@ pub enum ManifestError {
     Version(String),
     #[error("plugin.toml api '{0}' must be a version such as 0.1.0")]
     Api(String),
-    #[error("plugin.toml icon '{0}' must be a relative path of plain names, at most {ICON_KEY_MAX} bytes, ending in .png or .webp")]
+    #[error("plugin.toml icon '{0}' must be a relative path of plain names, at most {FILE_KEY_MAX} bytes, ending in .png or .webp")]
     Icon(String),
+    #[error("plugin.toml readme '{0}' must be a relative path of plain names, at most {FILE_KEY_MAX} bytes, ending in .md")]
+    Readme(String),
     #[error("plugin summary must be 1-{SUMMARY_MAX} characters on one line with no control or direction characters")]
     Summary,
 }
 
-pub(crate) fn is_icon_key(key: &str) -> bool {
-    key.len() <= ICON_KEY_MAX
-        && (key.ends_with(".png") || key.ends_with(".webp"))
+pub(crate) const ICON_EXTENSIONS: &[&str] = &[".png", ".webp"];
+pub(crate) const README_EXTENSIONS: &[&str] = &[".md"];
+
+/// A relative path of plain names inside the project, ending in one of `extensions`.
+pub(crate) fn is_file_key(key: &str, extensions: &[&str]) -> bool {
+    key.len() <= FILE_KEY_MAX
+        && extensions.iter().any(|extension| key.ends_with(extension))
         && key
             .split('/')
-            .all(|name| is_plain_name(name) && is_plain(name, ICON_KEY_MAX))
+            .all(|name| is_plain_name(name) && is_plain(name, FILE_KEY_MAX))
 }
 
 impl Manifest {
@@ -240,8 +249,19 @@ impl Manifest {
         {
             return Err(ManifestError::Api(api.clone()));
         }
-        if let Some(key) = manifest.icon.as_ref().filter(|key| !is_icon_key(key)) {
+        if let Some(key) = manifest
+            .icon
+            .as_ref()
+            .filter(|key| !is_file_key(key, ICON_EXTENSIONS))
+        {
             return Err(ManifestError::Icon(key.clone()));
+        }
+        if let Some(key) = manifest
+            .readme
+            .as_ref()
+            .filter(|key| !is_file_key(key, README_EXTENSIONS))
+        {
+            return Err(ManifestError::Readme(key.clone()));
         }
         if manifest
             .summary

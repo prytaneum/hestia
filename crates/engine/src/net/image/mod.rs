@@ -16,7 +16,7 @@ use std::time::Duration;
 use anyhow::Result;
 use common::raster::Format;
 use kernel::vetting::{Hosts, Limits, Policy};
-use kernel::ListedIcon;
+use kernel::ListedFile;
 use proto::download::{Checksum, HashAlgorithm};
 use proto::error::ErrorInfo;
 use reqwest::Url;
@@ -94,7 +94,7 @@ impl ImageProxy {
     /// A listing's icon: reached only under the listing's own policy, capped at its size and
     /// held to its digest, a PNG or WebP that is square and within bounds. A cached copy is
     /// held to the same digest before it is served, and served offline.
-    pub async fn fetch_listed(&self, icon: &ListedIcon) -> Result<Image> {
+    pub async fn fetch_listed(&self, icon: &ListedFile) -> Result<Image> {
         let target = Url::parse(&icon.url).map_err(|_| refused("not a valid URL"))?;
         icon.policy.vet(&target, false).map_err(refused)?;
 
@@ -184,7 +184,7 @@ impl ImageProxy {
     }
 }
 
-fn listed_format(icon: &ListedIcon, bytes: &[u8]) -> Result<Format> {
+fn listed_format(icon: &ListedFile, bytes: &[u8]) -> Result<Format> {
     let digest = hex::encode(Sha256::digest(bytes));
     if !digest.eq_ignore_ascii_case(&icon.sha256) {
         return Err(refused("it does not match the digest its listing gives"));

@@ -20,13 +20,14 @@ pub use grant::{
 };
 pub use registry::{
     InstalledGrant, PluginDisable, PluginDisableParams, PluginEnable, PluginGrant, PluginIcon,
-    PluginIconRead, PluginInfo, PluginKind, PluginList, PluginRemove, PluginSecretParams,
-    PluginSecretSet, PluginSource, PluginState, PluginTarget,
+    PluginIconRead, PluginInfo, PluginKind, PluginList, PluginReadme, PluginReadmeRead,
+    PluginRemove, PluginSecretParams, PluginSecretSet, PluginSource, PluginState, PluginTarget,
 };
 pub use repository::{
     Catalogue, CatalogueEntry, PluginInspectRelease, PluginInstallRelease,
-    PluginInstallReleaseParams, PluginReleaseParams, PluginRepoAdd, PluginRepoAddParams,
-    PluginRepoBrowse, PluginRepoList, PluginRepoRemove, RepositoryInfo,
+    PluginInstallReleaseParams, PluginListingReadme, PluginListingTarget, PluginReleaseParams,
+    PluginRepoAdd, PluginRepoAddParams, PluginRepoBrowse, PluginRepoInspect, PluginRepoLink,
+    PluginRepoList, PluginRepoRemove, RepositoryInfo, RepositoryPreview,
 };
 pub use surface::{
     NoticeLevel, PluginAnswer, PluginAnswerParams, PluginLink, PluginNotice, PluginQuestion,

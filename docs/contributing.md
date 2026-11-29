@@ -339,13 +339,24 @@ pub struct Example;
 
 impl Builtin for Example {
     fn descriptor(&self) -> Descriptor {
-        Descriptor { id: "example", name: "Example", provides: Some("hestia:example"), requires: &[] }
+        Descriptor {
+            id: "example",
+            name: "Example",
+            summary: "One line the plugin list shows",
+            readme: include_str!("assets/example.md"),
+            icon: Some(include_bytes!("assets/example.png")),
+            provides: Some("hestia:example"),
+            requires: &[],
+        }
     }
     fn enable(&self) -> anyhow::Result<()> { Ok(()) }
     fn disable(&self) {}
 }
 ```
 
+- `summary`, `readme` (Markdown) and `icon` (a square PNG or WebP of 32 to 512 px) are what the plugin list and page
+  show, from `crates/engine/src/builtin/assets/`; `Plugins::new` refuses a built-in whose text or icon a plugin could
+  not have.
 - `provides` names the WIT package it owns, whose table the registry finds in `api::tables()` (below); a built-in that
   owns no package says `None`. `requires` lists built-ins that must be enabled first. The registry refuses duplicate
   ids, a missing or cyclic requirement, and a `provides` with no table or a table that does not fit it.

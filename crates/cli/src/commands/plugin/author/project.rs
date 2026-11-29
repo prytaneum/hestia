@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
-use kernel::{Icon, Manifest};
+use kernel::{Icon, Manifest, Readme};
 
 pub const MANIFEST: &str = "plugin.toml";
 pub const COMPONENT: &str = "plugin.wasm";
@@ -26,6 +26,7 @@ pub struct Source {
     pub manifest: Vec<u8>,
     pub wasm: Vec<u8>,
     pub icon: Option<Icon>,
+    pub readme: Option<Readme>,
 }
 
 impl Where {
@@ -33,12 +34,15 @@ impl Where {
         let dir = std::fs::canonicalize(&self.dir)
             .with_context(|| format!("cannot read {}", self.dir.display()))?;
         let manifest = read(&dir.join(MANIFEST))?;
-        let icon = match std::str::from_utf8(&manifest)
+        let (icon, readme) = match std::str::from_utf8(&manifest)
             .ok()
             .and_then(|text| Manifest::parse(text).ok())
         {
-            Some(parsed) => Icon::project(&dir, &parsed)?,
-            None => None,
+            Some(parsed) => (
+                Icon::project(&dir, &parsed)?,
+                Readme::project(&dir, &parsed)?,
+            ),
+            None => (None, None),
         };
         let wasm = match &self.wasm {
             Some(file) => read(file)?,
@@ -49,6 +53,7 @@ impl Where {
             manifest,
             wasm,
             icon,
+            readme,
         })
     }
 }

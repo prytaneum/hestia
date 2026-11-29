@@ -29,8 +29,7 @@ pub(crate) mod tests {
             Descriptor {
                 id: self.0,
                 name: "Owner",
-                provides: None,
-                requires: &[],
+                ..Descriptor::default()
             }
         }
 

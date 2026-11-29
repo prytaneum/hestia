@@ -8,6 +8,9 @@ impl Builtin for Content {
         Descriptor {
             id: CONTENT_PLUGIN,
             name: "Content",
+            summary: "Mods, resource packs, shaders, datapacks and modpacks for your entries",
+            readme: include_str!("assets/content.md"),
+            icon: Some(include_bytes!("assets/content.png")),
             provides: Some(content::PACKAGE),
             requires: &[],
         }

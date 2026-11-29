@@ -85,6 +85,19 @@ impl Publisher {
         format!("{}/index.json", self.base)
     }
 
+    /// What its publisher shares: the index URL carrying the key.
+    pub fn link(&self) -> String {
+        kernel::Link::share(&self.url(), &self.signer())
+    }
+
+    pub fn signer(&self) -> kernel::Signer {
+        kernel::Signer::parse(&self.key()).unwrap()
+    }
+
+    pub fn fingerprint(&self) -> String {
+        self.signer().fingerprint()
+    }
+
     pub fn put(&self, path: &str, body: Vec<u8>) {
         self.site.lock().unwrap().insert(path.to_owned(), body);
     }
@@ -142,8 +155,29 @@ impl Publisher {
         keys: &minisign::KeyPair,
         comment: &str,
     ) {
+        self.publish_naming(
+            repository,
+            sequence,
+            expires,
+            keys,
+            comment,
+            &keys.pk.to_base64(),
+        );
+    }
+
+    /// An index that names `named` as its key, whatever signs it.
+    pub fn publish_naming(
+        &self,
+        repository: &str,
+        sequence: u64,
+        expires: u64,
+        keys: &minisign::KeyPair,
+        comment: &str,
+        named: &str,
+    ) {
         let body = json!({
             "repository": repository,
+            "key": named,
             "sequence": sequence,
             "expires": expires,
             "plugins": self.plugins,

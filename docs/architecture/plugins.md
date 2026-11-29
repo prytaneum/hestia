@@ -120,19 +120,26 @@ Installing a directory whose id is already a dev install replaces it as an updat
 secrets and schedule runs stay, `grant::carry` keeps the optional permissions granted, and the choice in the call is
 ignored.
 
-A repository is added with a pinned minisign key (`repositories.json`). Its `index.json`, signed under that key, lists
-per plugin id the author's key and the releases: the URL, SHA-256 and size of each `.hplugin`, and optionally the
-`name` (64 characters), `summary` (200) and `icon` (`url`, `sha256`, `size` up to 256 KiB) of its newest release, for
-front-ends to show. The text is held to the manifest's plain-text rule and the icon URL must be https without a login;
-an index without them is as valid as before. The signature's trusted comment, `hestia-index <repository> <sequence>
+A repository is added from a link (`plugin.repo.inspect`, then `plugin.repo.add`) and kept with a pinned minisign key
+(`repositories.json`). Its `index.json` names its own id (`repository`) and its public `key`, and a signature under any
+other key, or naming any other key, is refused (`TrustError::IndexKey`). The link is the index URL, optionally with
+`#key=<key>`: with it the index must verify under that key, which came out of band, and the preview is `verified`;
+without it the index is verified under the key it names, which only proves it is self-consistent, so a front-end must
+show the fingerprint and have the user trust it on first use. `plugin.repo.add` fetches again and pins the key only if
+its fingerprint is the one the user accepted (`TrustError::Unaccepted` otherwise), and a key that stands for Hestia is
+refused from either path. The id is the index's, held to the plugin id rule. The index lists per plugin id the author's
+key and the releases: the URL, SHA-256 and size of each `.hplugin`, and optionally the `name` (64 characters),
+`summary` (200), `icon` (`url`, `sha256`, `size` up to 256 KiB) and `readme` (the same, up to 64 KiB) of its newest
+release, for front-ends to show. The text is held to the manifest's plain-text rule and each file URL must be https
+without a login; an index without them is as valid as before. The signature's trusted comment, `hestia-index <repository> <sequence>
 <expires>`, must match the body, so it cannot be lifted onto another repository or a longer life; an index below the
 highest sequence seen is a replay, one past `expires` is dead, and one that expires more than 30 days out is refused.
 Index and package fetches go through `vetting` on the repository's host and the hosts its signed index names.
 
 A release is a `.hplugin`: a zip of `plugin.toml`, `plugin.wasm` and `plugin.minisig`, and optionally an `icon.png` or
-`icon.webp`. The author signs, with their own key,
-`hestia-hplugin-v1\n<id>\n<version>\n<sha256 plugin.toml>\n<sha256 plugin.wasm>\n<sha256 icon, or ->\n` (the manifest's
-id and version), never the archive bytes. It is accepted only when the index verified under the repository key, the file
+`icon.webp` and a `README.md`. The author signs, with their own key,
+`hestia-hplugin-v2\n<id>\n<version>\n<sha256 plugin.toml>\n<sha256 plugin.wasm>\n<sha256 icon, or ->\n<sha256 readme, or ->\n`
+(the manifest's id and version), never the archive bytes. It is accepted only when the index verified under the repository key, the file
 matches the index's digest and size, and the signature verifies under the author key the index lists for that id. An
 entry beyond those, a second icon, a directory, a path with `/`, `\` or `..`, a symlink or a duplicate is refused, and
 each entry is read under the caps of a loose package, counted as it decompresses. The icon is at most 256 KiB and
@@ -143,7 +150,9 @@ package carries one, with a matching extension. A package is installed with the 
 digest does not cover it; the author's signature does. A developer directory reads the file the key names through the
 same no-link read as the manifest, and a link on any folder of its path is refused too. Start-up reads an installed icon
 as it reads the manifest and the component: one deleted, corrupted or accompanied by the other format fails the plugin's
-load. Keys are compared by their ed25519 bytes, never by minisign's key id. `trust::OFFICIAL_KEYS` (none yet) are
+load. The readme follows the same rules as the icon: UTF-8 of at most 64 KiB, named by the manifest's `readme` exactly
+when the package carries it, installed as `plugins/<id>/README.md`, outside the approval digest and inside the
+signature. Keys are compared by their ed25519 bytes, never by minisign's key id. `trust::OFFICIAL_KEYS` (none yet) are
 Hestia's: a repository cannot pin one, and only a package signed by one is shown as official, so no index can make
 another key official.
 
@@ -166,22 +175,27 @@ stored sequence a stolen key pushed out of reach.
 
 ## The catalogue and what a front-end reads
 
-Three reads serve a front-end that lists plugins (the CLI needs none of them; the desktop's
-[Plugins page](frontends.md#the-plugins-page) uses all three). None is a job and none touches an entry.
+These reads serve a front-end that lists plugins (the desktop's [Plugins page](frontends.md#the-plugins-page) uses all
+of them; the CLI's `plugin readme` prints the readmes). None is a job and none touches an entry. `PluginInfo` carries
+the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `Descriptor` (`summary`, `readme`,
+`icon`, all embedded), which `Plugins::new` holds to a plugin's own limits.
 
 - **`plugin.grant`** answers an installed plugin's `InstalledGrant`: the approved `grant`, the permissions it `granted`
   (every required one and each optional one that is on) and its `signer` (absent for a directory install). It is a read
   of its own rather than a field of `PluginInfo`, because `plugin.list` is polled by every guard and only a detail view
   needs the grant. Refused for a built-in, which holds none.
-- **`plugin.icon`** answers an installed plugin's icon as `{ image: { mime, bytes } }` (the `image.fetch` result shape),
-  read from its package and never the network; `image` is absent when the package carries none. `PluginInfo.hasIcon`
-  says whether to ask, so a list never calls it per row for a plugin without one. Refused for a built-in.
+- **`plugin.icon`** answers a plugin's icon as `{ image: { mime, bytes } }` (the `image.fetch` result shape), read from
+  its package or its built-in descriptor and never the network; `image` is absent when it has none. `PluginInfo.hasIcon`
+  says whether to ask, so a list never calls it per row for a plugin without one.
+- **`plugin.readme`** answers a plugin's readme as `{ text }`, from the same places, `text` absent when it has none.
+- **`plugin.listing.readme`** answers a catalogue listing's readme before install: the file the accepted index lists
+  (or, after a restart, the stored copy), fetched under the repository's policy and held to its size and digest.
 - **`plugin.repo.browse`** answers the `Catalogue` of every added repository: `entries`, `revoked`, `failed` and
   `stale`.
 
 **Browse.** A `CatalogueEntry` is one listing: its repository, id, `name`, `summary`, `author` (the SHA-256 fingerprint
 of the author's key, the value of `SignerInfo.fingerprint`, never the key), the newest version the index does not revoke
-and `icon` (whether the listing has one). Browse fetches each repository through the same `fetch` and `accept` as
+and `icon` and `readme` (whether the listing has each). Browse fetches each repository through the same `fetch` and `accept` as
 `plugin.updates`, so it has the same side effects: `accept` raises the repository's recorded sequence and disables an
 installed version the index revokes, and each is reported in `revoked`. The contract declares no `CHANGES` (a plain
 browse changes nothing a client renders); the handler publishes `changed { plugins, ids }` only when `revoked` is not
@@ -206,8 +220,8 @@ which is `additions(..).widens()`, so a front-end never re-derives it. A `GrantA
 (a new required one; one that stopped being optional, with its whole scope; one whose scope gained values, with only
 the gained values), `requires`, `dependencies`, `contributes` and `schedules` (new, or ticking more often). A new
 optional permission arrives declined and does not widen, so it is reported apart in `newOptional`. `widened` is
-`added.widens()` or a plan that brings members (they are in `inspection.plan`, not in `added`). The icon and the
-listing's `summary` and `name` are not in the grant; the manifest's `summary` does change `approval_digest`, which
+`added.widens()` or a plan that brings members (they are in `inspection.plan`, not in `added`). The icon, the readme and
+the listing's `summary` and `name` are not in the grant; the manifest's `summary` does change `approval_digest`, which
 hashes the exact manifest bytes.
 
 ## Network vetting

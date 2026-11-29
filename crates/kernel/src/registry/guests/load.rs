@@ -96,6 +96,7 @@ impl Plugins {
         let denials = grant::denials(&self.table, &package.shape, &names);
         let signer = self.signer_info(&source);
         let has_icon = package.icon.is_some();
+        let has_readme = package.readme.is_some();
         let Package { manifest, wasm, .. } = package;
         let opened = sandbox
             .open(&manifest.id, wasm)
@@ -124,7 +125,13 @@ impl Plugins {
                 .map(|granted| granted.permission.clone())
                 .collect(),
             scoped: effective.permissions.iter().any(|granted| granted.entries),
+            summary: manifest
+                .summary
+                .as_deref()
+                .map(str::trim)
+                .map(str::to_owned),
             has_icon,
+            has_readme,
             entries,
             loaded: Some(loaded),
             inbox: Default::default(),

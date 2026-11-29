@@ -7,7 +7,8 @@
       "summary": "Keeps notes beside a server",
       "author": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       "version": "1.2.0",
-      "icon": true
+      "icon": true,
+      "readme": true
     }
   ],
   "revoked": [

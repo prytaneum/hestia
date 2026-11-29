@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{PackageError, PluginError};
 use crate::icon::{Icon, FILE_NAMES};
 use crate::manifest::{Manifest, COMPONENT_MAX, MANIFEST_MAX};
+use crate::readme::{Readme, FILE_NAME as README};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
 
@@ -23,6 +24,7 @@ pub(crate) struct Package {
     pub manifest_bytes: Vec<u8>,
     pub wasm: Vec<u8>,
     pub icon: Option<Icon>,
+    pub readme: Option<Readme>,
     pub shape: Shape,
 }
 
@@ -34,11 +36,14 @@ fn parse(manifest_bytes: &[u8]) -> Result<Manifest, PackageError> {
 impl Package {
     pub fn read(dir: &Path) -> Result<Self, PackageError> {
         let manifest_bytes = read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?;
-        let icon = Icon::project(dir, &parse(&manifest_bytes)?)?;
+        let manifest = parse(&manifest_bytes)?;
+        let icon = Icon::project(dir, &manifest)?;
+        let readme = Readme::project(dir, &manifest)?;
         Package::new(
             manifest_bytes,
             read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
             icon,
+            readme,
         )
     }
 
@@ -47,6 +52,7 @@ impl Package {
             read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?,
             read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
             Icon::installed(dir)?,
+            Readme::installed(dir)?,
         )
     }
 
@@ -54,15 +60,18 @@ impl Package {
         manifest_bytes: Vec<u8>,
         wasm: Vec<u8>,
         icon: Option<Icon>,
+        readme: Option<Readme>,
     ) -> Result<Self, PackageError> {
         let manifest = parse(&manifest_bytes)?;
         Icon::agree(&manifest, icon.as_ref())?;
+        Readme::agree(&manifest, readme.as_ref())?;
         let shape = Shape::read(&wasm)?;
         Ok(Package {
             manifest,
             manifest_bytes,
             wasm,
             icon,
+            readme,
             shape,
         })
     }
@@ -347,6 +356,9 @@ impl Store {
         if let Some(icon) = &package.icon {
             write(icon.file_name(), icon.bytes())?;
         }
+        if let Some(readme) = &package.readme {
+            write(README, readme.bytes())?;
+        }
         schema::save(&staging.join(Approval::NAME), record).map_err(PluginError::Save)?;
         self.carry_state(id, &staging)?;
         Ok(staging)
@@ -358,7 +370,7 @@ impl Store {
         };
         for entry in entries.flatten() {
             let name = entry.file_name();
-            if [MANIFEST, COMPONENT, Approval::NAME]
+            if [MANIFEST, COMPONENT, README, Approval::NAME]
                 .iter()
                 .chain(&FILE_NAMES)
                 .any(|own| name == *own)

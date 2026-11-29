@@ -1172,7 +1172,9 @@ async fn the_grant_read_serves_the_live_link_and_falls_back_to_the_record() {
 }
 
 #[tokio::test]
-async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_off() {
+async fn a_plugins_icon_and_readme_are_served_from_its_package_or_built_in_with_the_network_off() {
+    use client::proto::plugin::PluginKind;
+
     let home = temp_home();
     let (daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
     set_developer(&client, true).await;
@@ -1184,9 +1186,13 @@ async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_o
 
     install_watcher(&daemon, &client, &[]).await;
     let bare = client.plugin().list().await.unwrap();
+    let watcher = bare.iter().find(|plugin| plugin.id == "watcher").unwrap();
+    assert!(!watcher.has_icon && !watcher.has_readme);
     assert!(
-        bare.iter().all(|plugin| !plugin.has_icon),
-        "no plugin carries an icon"
+        bare.iter()
+            .filter(|plugin| plugin.kind == PluginKind::Builtin)
+            .all(|plugin| plugin.has_icon && plugin.has_readme && plugin.summary.is_some()),
+        "every built-in describes itself"
     );
     assert!(client
         .plugin()
@@ -1195,6 +1201,13 @@ async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_o
         .unwrap()
         .image
         .is_none());
+    assert!(client
+        .plugin()
+        .readme("watcher")
+        .await
+        .unwrap()
+        .text
+        .is_none());
     client.plugin().remove("watcher").await.expect("remove");
 
     let icon = png::png(64, 64);
@@ -1202,10 +1215,6 @@ async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_o
     let listed = client.plugin().list().await.unwrap();
     let watcher = listed.iter().find(|plugin| plugin.id == "watcher").unwrap();
     assert!(watcher.has_icon);
-    assert!(listed
-        .iter()
-        .filter(|plugin| plugin.id != "watcher")
-        .all(|plugin| !plugin.has_icon));
     let image = client
         .plugin()
         .icon("watcher")
@@ -1219,11 +1228,15 @@ async fn an_installed_plugins_icon_is_served_from_its_package_with_the_network_o
         base64::engine::general_purpose::STANDARD.encode(&icon)
     );
 
-    let builtin = client.plugin().icon("servers").await.unwrap_err();
-    assert!(matches!(
-        client::error_info(&builtin),
-        ErrorInfo::PluginBuiltin { .. }
-    ));
+    let builtin = client.plugin().icon("servers").await.unwrap();
+    assert_eq!(
+        builtin.image.expect("the built-in's icon").mime,
+        "image/png"
+    );
+    let readme = client.plugin().readme("servers").await.unwrap();
+    assert!(readme
+        .text
+        .is_some_and(|text| text.starts_with("# Servers")));
 }
 
 #[cfg(unix)]
@@ -1470,10 +1483,11 @@ impl Repo {
         ] {
             let manifest =
                 format!("id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}");
-            let statement = kernel::statement("quiet", version, manifest.as_bytes(), &wasm, None);
+            let statement =
+                kernel::statement("quiet", version, manifest.as_bytes(), &wasm, None, None);
             let signature = sign(&author, &statement, "hestia-hplugin");
             let archive =
-                kernel::Hplugin::pack(manifest.as_bytes(), &wasm, None, &signature).unwrap();
+                kernel::Hplugin::pack(manifest.as_bytes(), &wasm, None, None, &signature).unwrap();
             publisher.list("quiet", &key, version, archive, None);
         }
         publisher.plugins[0]["name"] = serde_json::json!("Quiet");
@@ -1485,18 +1499,18 @@ impl Repo {
         }
     }
 
-    fn key(&self) -> String {
-        self.publisher.key()
+    fn link(&self) -> String {
+        self.publisher.link()
+    }
+
+    fn signer(&self) -> String {
+        self.publisher.fingerprint()
     }
 
     fn prepare_install(daemon: &Daemon) {
         let data = kernel::sandbox_root(&daemon.home).join("quiet");
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(data.join("mode"), "free").unwrap();
-    }
-
-    fn url(&self) -> String {
-        self.publisher.url()
     }
 
     fn fingerprint(&self) -> String {
@@ -1573,7 +1587,7 @@ async fn browsing_lists_the_catalogue_and_applies_what_an_index_revokes() {
     main.publish(&["1.1.0"]);
     let plugin = client.plugin();
     plugin
-        .add_repository("main", &main.url(), &main.key())
+        .add_repository(&main.link(), &main.signer())
         .await
         .expect("add");
     let release = PluginReleaseParams {
@@ -1681,7 +1695,7 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
         repo.publish(&[]);
         client
             .plugin()
-            .add_repository(name, &repo.url(), &repo.key())
+            .add_repository(&repo.link(), &repo.signer())
             .await
             .expect("add");
         repos.push(repo);
@@ -1749,7 +1763,7 @@ async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_s
     main.publish(&[]);
     let plugin = client.plugin();
     plugin
-        .add_repository("main", &main.url(), &main.key())
+        .add_repository(&main.link(), &main.signer())
         .await
         .expect("add");
     Repo::prepare_install(&daemon);
@@ -1937,7 +1951,7 @@ async fn a_listing_icon_is_held_to_its_index_and_served_from_the_cache_offline_a
     repo.publish(&[]);
     client
         .plugin()
-        .add_repository("main", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.signer())
         .await
         .expect("add");
 

@@ -127,6 +127,13 @@ pub enum ManageCmd {
     Revoke { id: String, permission: String },
     /// Delete an installed plugin
     Remove { id: String },
+    /// Print a plugin's readme
+    Readme {
+        id: String,
+        /// Read the listing in this repository instead of the installed plugin
+        #[arg(long)]
+        repository: Option<String>,
+    },
     /// A plugin's secrets
     Secret {
         #[command(subcommand)]
@@ -138,14 +145,14 @@ pub enum ManageCmd {
 pub enum RepoCmd {
     /// Every repository and the key pinned for it
     List,
-    /// Add a repository; its index must verify under the key you give
+    /// Add a repository from the link its publisher shares
     Add {
-        id: String,
-        /// Where the signed index is; its signature is the same URL plus `.minisig`
-        url: String,
-        /// The minisign public key the repository signs with
+        /// The index URL; a `#key=<minisign key>` ending makes the index verify under that
+        /// key, otherwise you are asked to trust the key the index names
+        link: String,
+        /// Trust it without prompting
         #[arg(long)]
-        key: String,
+        yes: bool,
     },
     /// Forget a repository; what it installed stays but no longer updates
     Remove { id: String },
@@ -646,8 +653,25 @@ async fn manage(cmd: ManageCmd) -> Result<()> {
                     .collect();
                 ui::show(View::table("repositories", ["ID", "URL", "SIGNER"], rows))?;
             }
-            RepoCmd::Add { id, url, key } => {
-                let repository = client.plugin().add_repository(&id, &url, &key).await?;
+            RepoCmd::Add { link, yes } => {
+                let preview = client.plugin().inspect_repository(&link).await?;
+                ui::show(View::detail(vec![
+                    ("Repository", preview.id.clone()),
+                    ("URL", preview.url.clone()),
+                    ("Signed by", preview.signer.clone()),
+                    ("Plugins", preview.plugins.to_string()),
+                ]))?;
+                if !preview.verified {
+                    ui::show(View::note(
+                        "the key comes from the repository itself; compare it with what the \
+                         publisher gives you before trusting it",
+                    ))?;
+                }
+                approve("Trust this repository?", yes)?;
+                let repository = client
+                    .plugin()
+                    .add_repository(&link, &preview.signer)
+                    .await?;
                 ui::show(View::line(format!(
                     "added {} (signer {})",
                     repository.id, repository.signer
@@ -661,6 +685,16 @@ async fn manage(cmd: ManageCmd) -> Result<()> {
         ManageCmd::Remove { id } => {
             client.plugin().remove(&id).await?;
             ui::show(View::line(format!("removed {id}")))?;
+        }
+        ManageCmd::Readme { id, repository } => {
+            let readme = match repository {
+                Some(repository) => client.plugin().listing_readme(&repository, &id).await?,
+                None => client.plugin().readme(&id).await?,
+            };
+            match readme.text {
+                Some(text) => ui::show(View::line(text))?,
+                None => ui::show(View::note(format!("{id} has no readme")))?,
+            }
         }
         ManageCmd::Secret {
             cmd: SecretCmd::Set { id, key },

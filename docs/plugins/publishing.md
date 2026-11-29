@@ -18,10 +18,10 @@ hestia plugin pack [dir] --key <author.key> [--out <file>] [--wasm <file>]
 
 Builds the component, runs the same checks as [`check`](grant.md) (it fails on a lockfile mismatch or an `@unstable`
 import), writes `api = "<version>"` into `plugin.toml` when it has none (the version the component imports) and writes
-`<id>-<version>.hplugin`. The package is a zip of exactly `plugin.toml`, `plugin.wasm` and `plugin.minisig`, and an
-`icon.png` or `icon.webp` when the manifest names an [icon](manifest.md#the-icon). The signature covers
-`hestia-hplugin-v1`, the id, the version and the SHA-256 of the manifest, the component and the icon (`-` when there is
-none), never the archive bytes.
+`<id>-<version>.hplugin`. The package is a zip of exactly `plugin.toml`, `plugin.wasm` and `plugin.minisig`, an
+`icon.png` or `icon.webp` when the manifest names an [icon](manifest.md#the-icon), and a `README.md` when it names a
+[readme](manifest.md#the-readme). The signature covers `hestia-hplugin-v2`, the id, the version and the SHA-256 of the
+manifest, the component, the icon and the readme (`-` for each that is absent), never the archive bytes.
 
 ## `hestia plugin publish`
 
@@ -54,13 +54,24 @@ published version's (whose package must still be in the directory) and refuses o
 `--allow-widen`, and refuses a package whose manifest and icon disagree (an `icon` key with no icon in the package, an
 icon without a key, or an extension that is not the icon's format).
 
-The listing in the index carries the `name`, `summary` and `icon` (`url`, `sha256`, `size`) of the newest release that is
-not revoked, taken from its manifest and package; an older release published later leaves them as they are. `publish`
-copies the icon beside the package as `<package file name>.icon.png` (or `.webp`), so its host is the package's, which
-the index must list, and refuses a file name that a listed release or icon already uses.
+The listing in the index carries the `name`, `summary`, `icon` and `readme` (each file as `url`, `sha256`, `size`) of
+the newest release that is not revoked, taken from its manifest and package; an older release published later leaves
+them as they are. `publish` copies the icon beside the package as `<package file name>.icon.png` (or `.webp`) and the
+readme as `<package file name>.README.md`, so their host is the package's, which the index must list, and refuses a file
+name that a listed release, icon or readme already uses.
 
-Users add the repository with `hestia plugin repo add <id> <url> --key <repository public key>` and install with `hestia
-plugin get <repo> <id>` ([the CLI reference](../cli.md#plugins)).
+The index names its own id (`repository`, the `--name` it was created with) and its public `key`, and clients refuse an
+index whose `key` is not the one that signed it. `publish` prints the **repository link** to share:
+
+```
+https://example.com/plugins/index.json#key=RWQ...
+```
+
+The fragment never reaches your server. A user who pastes the link pins the key it carries, so the index must verify
+under it. One who pastes the bare URL is shown the key the index names and asked to trust it on first use; share the
+link so they do not have to. Either way the key is pinned, and an index under another key is refused afterwards. Users
+add it with `hestia plugin repo add <link>` or the desktop's **Add repository**, and install with `hestia plugin get
+<repo> <id>` ([the CLI reference](../cli.md#plugins)).
 
 ## Versioning
 

@@ -85,7 +85,7 @@ impl Author {
 
 fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8], icon: Option<&[u8]>) -> String {
     format!(
-        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n",
+        "hestia-hplugin-v2\n{id}\n{version}\n{}\n{}\n{}\n-\n",
         hex::encode(Sha256::digest(manifest)),
         hex::encode(Sha256::digest(wasm)),
         icon.map_or("-".to_owned(), |icon| hex::encode(Sha256::digest(icon)))
@@ -216,7 +216,7 @@ async fn a_plugin_installs_from_a_signed_index_and_updates_only_as_far_as_it_was
     );
     repo.publish(1, now() + 3600);
     let added = registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     assert_eq!(registry.repositories().len(), 1);
@@ -440,7 +440,7 @@ async fn an_update_keeps_an_optional_grant_only_while_the_permission_stays_optio
     );
     repo.publish(1, now() + 3600);
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     let inspection = registry.inspect_release("acme", "rel", None).await.unwrap();
@@ -523,7 +523,7 @@ async fn an_update_that_never_finished_is_undone_at_start_and_nothing_else_is_to
     );
     repo.publish(1, now() + 3600);
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     let inspection = registry.inspect_release("acme", "rel", None).await.unwrap();
@@ -612,9 +612,12 @@ async fn an_index_that_does_not_verify_is_refused() {
             |e| matches!(e, TrustError::Subject),
         ),
         (
-            "the index of another repository",
-            Box::new(|p| p.publish_as("other", 1, soon, &p.keys)),
-            |e| matches!(e, TrustError::Subject),
+            "naming a key it is not signed with",
+            Box::new(|p| {
+                let comment = format!("hestia-index acme 1 {soon}");
+                p.publish_naming("acme", 1, soon, &p.keys, &comment, &other.pk.to_base64());
+            }),
+            |e| matches!(e, TrustError::IndexKey),
         ),
         ("expired", Box::new(|p| p.publish(1, 1)), |e| {
             matches!(e, TrustError::Expired)
@@ -641,7 +644,7 @@ async fn an_index_that_does_not_verify_is_refused() {
         let registry = plugins(home.path());
         let refusal = trust(
             registry
-                .add_repository("acme", &repo.url(), &repo.key())
+                .add_repository(&repo.link(), &repo.fingerprint())
                 .await,
         );
         assert!(expected(&refusal), "{case}: {refusal}");
@@ -651,7 +654,7 @@ async fn an_index_that_does_not_verify_is_refused() {
     repo.publish(5, soon);
     let registry = plugins(home.path());
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     repo.publish(4, soon);
@@ -663,12 +666,109 @@ async fn an_index_that_does_not_verify_is_refused() {
     );
     repo.publish(5, later);
     assert!(registry.check_updates().await.failed.is_empty());
+    repo.publish_as("other", 6, later, &repo.keys);
+    assert!(
+        !registry.check_updates().await.failed.is_empty(),
+        "an added repository's index cannot turn into another repository's"
+    );
+    let misnamed = Publisher::new("Bad Id").await;
+    misnamed.publish(1, soon);
     assert!(matches!(
-        registry
-            .add_repository("Bad Id", &repo.url(), &repo.key())
-            .await,
-        Err(PluginError::InvalidId(_))
+        trust(
+            registry
+                .add_repository(&misnamed.link(), &misnamed.fingerprint())
+                .await
+        ),
+        TrustError::Malformed(_)
     ));
+}
+
+#[tokio::test]
+async fn a_repository_is_added_from_its_link_or_on_first_use_and_only_under_the_key_accepted() {
+    let home = tempfile::tempdir().unwrap();
+    let (mut repo, author) = (Publisher::new("acme").await, Author::new());
+    repo.release(
+        "rel",
+        &author,
+        "1.0.0",
+        &manifest("rel", "1.0.0", &[]),
+        "net",
+    );
+    let readme = b"# Rel\n\nReleases things.\n".to_vec();
+    repo.put("/rel.README.md", readme.clone());
+    repo.plugins[0]["readme"] = json!({
+        "url": format!("{}/rel.README.md", repo.base.replacen("http://", "https://", 1)),
+        "sha256": hex::encode(Sha256::digest(&readme)),
+        "size": readme.len(),
+    });
+    repo.publish(1, now() + 3600);
+    let registry = plugins(home.path());
+
+    let linked = registry.inspect_repository(&repo.link()).await.unwrap();
+    let bare = registry.inspect_repository(&repo.url()).await.unwrap();
+    assert_eq!(
+        (linked.id.as_str(), linked.signer.as_str(), linked.plugins),
+        ("acme", repo.fingerprint().as_str(), 1)
+    );
+    assert!(
+        linked.verified && !bare.verified,
+        "only a link carries a key"
+    );
+    assert_eq!(bare.signer, linked.signer);
+    assert!(
+        registry.repositories().is_empty(),
+        "an inspection adds nothing"
+    );
+
+    let stranger = Publisher::new("acme").await.link();
+    let foreign_key = stranger.split_once('#').unwrap().1;
+    assert!(matches!(
+        trust(
+            registry
+                .add_repository(
+                    &format!("{}#{foreign_key}", repo.url()),
+                    &repo.fingerprint()
+                )
+                .await
+        ),
+        TrustError::BadSignature
+    ));
+    assert!(matches!(
+        trust(registry.add_repository(&repo.url(), &"0".repeat(64)).await),
+        TrustError::Unaccepted
+    ));
+    assert!(registry.repositories().is_empty());
+
+    let added = registry
+        .add_repository(&repo.url(), &bare.signer)
+        .await
+        .unwrap();
+    assert_eq!(
+        (added.id.as_str(), added.url.as_str()),
+        ("acme", repo.url().as_str())
+    );
+    assert!(matches!(
+        registry.add_repository(&repo.link(), &linked.signer).await,
+        Err(PluginError::RepositoryExists(_))
+    ));
+
+    assert_eq!(
+        registry
+            .listing_readme("acme", "rel")
+            .await
+            .unwrap()
+            .text
+            .as_deref(),
+        Some("# Rel\n\nReleases things.\n")
+    );
+    repo.put("/rel.README.md", b"# Swapped\n".to_vec());
+    assert!(
+        matches!(
+            trust(registry.listing_readme("acme", "rel").await),
+            TrustError::Digest(_)
+        ),
+        "a readme is held to the digest the index lists"
+    );
 }
 
 #[test]
@@ -687,8 +787,8 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_served_over_https() {
             .unwrap()
             .extend(fields.as_object().unwrap().clone());
         let body = json!({
-            "repository": "acme", "sequence": 1, "expires": now() + 3600,
-            "hosts": [], "plugins": [listing],
+            "repository": "acme", "key": repo.pk.to_base64(), "sequence": 1,
+            "expires": now() + 3600, "hosts": [], "plugins": [listing],
         })
         .to_string()
         .into_bytes();
@@ -741,6 +841,14 @@ fn a_listing_shows_a_plain_name_summary_and_an_icon_served_over_https() {
         (
             "an icon over 256 KiB",
             json!({ "icon": icon(served, &sha, (256 << 10) + 1) }),
+        ),
+        (
+            "a readme over http",
+            json!({ "readme": icon("http://cdn.example/r.md", &sha, 4096) }),
+        ),
+        (
+            "a readme over 64 KiB",
+            json!({ "readme": icon(served, &sha, (64 << 10) + 1) }),
         ),
     ];
     for (case, fields) in refused {
@@ -900,7 +1008,7 @@ async fn a_package_is_trusted_only_as_its_author_signed_it_and_the_index_listed_
 
     let registry = plugins(home.path());
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     let refused = |id: &str| {
@@ -1072,7 +1180,7 @@ async fn a_package_icon_is_signed_stored_under_a_fixed_name_and_refused_when_it_
 
     let registry = plugins(home.path());
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     for (n, (case, _, check)) in refusals.iter().enumerate() {
@@ -1140,7 +1248,7 @@ async fn an_update_keeps_the_repository_and_the_author_that_vouched_for_the_inst
     );
     repo.publish(1, soon);
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     let inspection = registry.inspect_release("acme", "rel", None).await.unwrap();
@@ -1178,7 +1286,7 @@ async fn an_update_keeps_the_repository_and_the_author_that_vouched_for_the_inst
     };
     rekeyed.publish(1, soon);
     registry
-        .add_repository("acme", &rekeyed.url(), &rekeyed.key())
+        .add_repository(&rekeyed.link(), &rekeyed.fingerprint())
         .await
         .unwrap();
     assert!(matches!(
@@ -1220,13 +1328,19 @@ async fn a_key_that_stands_for_hestia_is_never_a_repository_key_and_an_index_can
     let registry = plugins(home.path())
         .with_official_keys(&[official.as_str(), repo.key().as_str()])
         .unwrap();
-    for key in [repo.key(), other_key_id(&repo.key())] {
+    let fingerprint = repo.fingerprint();
+    let links = [
+        format!("{}#key={}", repo.url(), repo.key()),
+        format!("{}#key={}", repo.url(), other_key_id(&repo.key())),
+        repo.url(),
+    ];
+    for link in links {
         assert!(
             matches!(
-                trust(registry.add_repository("acme", &repo.url(), &key).await),
+                trust(registry.add_repository(&link, &fingerprint).await),
                 TrustError::OfficialKey
             ),
-            "{key}"
+            "{link}"
         );
     }
 
@@ -1234,7 +1348,7 @@ async fn a_key_that_stands_for_hestia_is_never_a_repository_key_and_an_index_can
         .with_official_keys(&[official.as_str()])
         .unwrap();
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
     let signer = |id: &'static str| {
@@ -1282,7 +1396,7 @@ async fn an_install_brings_what_the_plugin_needs_under_one_approval() {
     release(&mut repo, &author, "pong", "1.0.0", &[("ping", "^1.0")]);
     repo.publish(1, now() + 3600);
     registry
-        .add_repository("acme", &repo.url(), &repo.key())
+        .add_repository(&repo.link(), &repo.fingerprint())
         .await
         .unwrap();
 

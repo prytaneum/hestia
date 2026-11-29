@@ -17,6 +17,7 @@ fn entries<'a>(repository: &'a str, index: &'a Index) -> impl Iterator<Item = Ca
             author: Signer::parse(&listing.author).ok()?.fingerprint(),
             version: release.version.clone(),
             icon: listing.icon.is_some(),
+            readme: listing.readme.is_some(),
         })
     })
 }

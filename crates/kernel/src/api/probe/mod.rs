@@ -28,7 +28,7 @@ impl Builtin for Probe {
             id: ID,
             name: "Probe",
             provides: Some(PACKAGE),
-            requires: &[],
+            ..Descriptor::default()
         }
     }
 

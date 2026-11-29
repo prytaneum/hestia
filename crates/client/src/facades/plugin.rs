@@ -25,6 +25,12 @@ impl Plugin<'_> {
             .await
     }
 
+    pub async fn readme(&self, id: &str) -> Result<proto::plugin::PluginReadme, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginReadmeRead>(&proto::plugin::PluginTarget { id: id.into() })
+            .await
+    }
+
     pub async fn enable(&self, id: &str) -> Result<proto::plugin::PluginInfo, IpcError> {
         self.session
             .call::<proto::plugin::PluginEnable>(&proto::plugin::PluginTarget { id: id.into() })
@@ -106,17 +112,39 @@ impl Plugin<'_> {
             .await
     }
 
+    pub async fn inspect_repository(
+        &self,
+        link: &str,
+    ) -> Result<proto::plugin::RepositoryPreview, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginRepoInspect>(&proto::plugin::PluginRepoLink {
+                link: link.into(),
+            })
+            .await
+    }
+
     pub async fn add_repository(
         &self,
-        id: &str,
-        url: &str,
-        key: &str,
+        link: &str,
+        signer: &str,
     ) -> Result<proto::plugin::RepositoryInfo, IpcError> {
         self.session
             .call::<proto::plugin::PluginRepoAdd>(&proto::plugin::PluginRepoAddParams {
+                link: link.into(),
+                signer: signer.into(),
+            })
+            .await
+    }
+
+    pub async fn listing_readme(
+        &self,
+        repository: &str,
+        id: &str,
+    ) -> Result<proto::plugin::PluginReadme, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginListingReadme>(&proto::plugin::PluginListingTarget {
+                repository: repository.into(),
                 id: id.into(),
-                url: url.into(),
-                key: key.into(),
             })
             .await
     }

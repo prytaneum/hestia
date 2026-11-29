@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use clap::Args;
 use kernel::vetting::Hosts;
-use kernel::{Hplugin, Icon, Index, Listing, ListingIcon, Release, Revocation, Signer};
+use kernel::{
+    Hplugin, Icon, Index, Link, Listing, ListingFile, Readme, Release, Revocation, Signer,
+};
 use sha2::{Digest, Sha256};
 
 use super::inspect::{analyze, lock_of, Analysis};
@@ -94,6 +96,7 @@ fn described(archive: &Hplugin) -> Result<Analysis> {
     }
     if let Some(manifest) = &analysis.manifest {
         Icon::agree(manifest, archive.icon.as_ref())?;
+        Readme::agree(manifest, archive.readme.as_ref())?;
     }
     Ok(analysis)
 }
@@ -103,12 +106,16 @@ fn free(index: &Index, file: &str) -> Result<()> {
         .plugins
         .iter()
         .flat_map(|listing| {
-            let icon = listing.icon.iter().map(|icon| icon.url.as_str());
+            let files = listing
+                .icon
+                .iter()
+                .chain(&listing.readme)
+                .map(|file| file.url.as_str());
             listing
                 .releases
                 .iter()
                 .map(|release| release.url.as_str())
-                .chain(icon)
+                .chain(files)
         })
         .any(|url| {
             url.rsplit('/')
@@ -116,7 +123,7 @@ fn free(index: &Index, file: &str) -> Result<()> {
                 .is_some_and(|name| name.eq_ignore_ascii_case(file))
         });
     if taken {
-        bail!("'{file}' is already the file of a release or an icon listed here");
+        bail!("'{file}' is already the file of a release, an icon or a readme listed here");
     }
     Ok(())
 }
@@ -237,6 +244,7 @@ fn add(args: &PublishArgs, package: &Path, url: &str, now: u64) -> Result<String
             name: String::new(),
             summary: String::new(),
             icon: None,
+            readme: None,
             releases: Vec::new(),
         });
     }
@@ -249,23 +257,33 @@ fn add(args: &PublishArgs, package: &Path, url: &str, now: u64) -> Result<String
         .as_ref()
         .filter(|_| supplies)
         .map(|icon| (format!("{name}.{}", icon.file_name()), icon.bytes()));
-    if let Some((file, _)) = &icon_file {
+    let readme_file = archive.readme.as_ref().filter(|_| supplies).map(|readme| {
+        (
+            format!("{name}.{}", kernel::readme::FILE_NAME),
+            readme.bytes(),
+        )
+    });
+    for (file, _) in icon_file.iter().chain(&readme_file) {
         free(index, file)?;
     }
     if supplies {
+        let beside = &url[..url.len() - name.len()];
+        let listed = |(file, bytes): &(String, &[u8])| ListingFile {
+            url: format!("{beside}{file}"),
+            sha256: hex::encode(Sha256::digest(bytes)),
+            size: bytes.len() as u64,
+        };
         let listing = &mut index.plugins[at];
         listing.name = manifest.name.trim().to_owned();
         listing.summary = manifest.summary.as_deref().map_or("", str::trim).to_owned();
-        listing.icon = icon_file.as_ref().map(|(file, bytes)| ListingIcon {
-            url: format!("{}{file}", &url[..url.len() - name.len()]),
-            sha256: hex::encode(Sha256::digest(bytes)),
-            size: bytes.len() as u64,
-        });
+        listing.icon = icon_file.as_ref().map(listed);
+        listing.readme = readme_file.as_ref().map(listed);
     }
     let mut files: Vec<(&str, &[u8])> = vec![(name, &bytes)];
     files.extend(
         icon_file
-            .as_ref()
+            .iter()
+            .chain(&readme_file)
             .map(|(file, bytes)| (file.as_str(), *bytes)),
     );
     let sequence = repository.commit(now, &files)?;
@@ -318,5 +336,10 @@ pub fn run(args: PublishArgs) -> Result<()> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_secs();
-    ui::show(View::line(publish(&args, now)?))
+    ui::show(View::line(publish(&args, now)?))?;
+    let signer = super::key::signer(&super::key::load(&args.key)?)?;
+    ui::show(View::note(format!(
+        "share the repository as {}, with the URL {INDEX} is served at",
+        Link::share("<index URL>", &signer)
+    )))
 }

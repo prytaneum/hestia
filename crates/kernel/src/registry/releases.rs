@@ -1,7 +1,8 @@
 use proto::error::IoOp;
 use proto::plugin::{
     Choice, EntryScope, GrantAdditions, Inspection, PluginInfo, PluginRevoked, PluginState,
-    PluginUpdate, PluginUpdatesResult, RepositoryFailure, RepositoryInfo, UpdateInspection,
+    PluginUpdate, PluginUpdatesResult, RepositoryFailure, RepositoryInfo, RepositoryPreview,
+    UpdateInspection,
 };
 
 use super::dependencies::Plan;
@@ -10,7 +11,8 @@ use crate::error::PluginError;
 use crate::grant;
 use crate::install::{Package, Source};
 use crate::trust::{
-    is_newer, pinned, same_key, Fetched, Hplugin, Listing, Release, Repository, Signer, TrustError,
+    is_newer, pinned, same_key, Fetched, Hplugin, Link, Listing, Release, Repository, Signer,
+    TrustError,
 };
 
 fn repository_info(repository: &Repository, signer: &str) -> RepositoryInfo {
@@ -46,44 +48,62 @@ impl Plugins {
     }
 
     /// A key that stands for Hestia is refused: only Hestia's own repository may use it.
+    async fn first(&self, link: &str) -> Result<(Link, Fetched, Signer), PluginError> {
+        let link = Link::parse(link)?;
+        if let Some(key) = &link.key {
+            pinned(key.key(), &self.official)?;
+        }
+        let (fetched, signer) = Fetched::first(&link, self.policy_for).await?;
+        pinned(signer.key(), &self.official)?;
+        Ok((link, fetched, signer))
+    }
+
+    pub async fn inspect_repository(&self, link: &str) -> Result<RepositoryPreview, PluginError> {
+        let (link, fetched, signer) = self.first(link).await?;
+        Ok(RepositoryPreview {
+            id: fetched.index.repository.clone(),
+            signer: signer.fingerprint(),
+            verified: link.key.is_some(),
+            plugins: u32::try_from(fetched.index.plugins.len()).unwrap_or(u32::MAX),
+            url: link.url,
+        })
+    }
+
+    /// `accepted` is the signer of the preview the user saw, so a key swapped in between is
+    /// refused rather than pinned.
     pub async fn add_repository(
         &self,
-        id: &str,
-        url: &str,
-        key: &str,
+        link: &str,
+        accepted: &str,
     ) -> Result<RepositoryInfo, PluginError> {
-        if !crate::id::is_valid(id) {
-            return Err(PluginError::InvalidId(id.to_owned()));
+        let (link, fetched, signer) = self.first(link).await?;
+        if !signer.fingerprint().eq_ignore_ascii_case(accepted.trim()) {
+            return Err(TrustError::Unaccepted.into());
         }
-        let signer = pinned(key, &self.official)?;
         let repository = Repository {
-            id: id.to_owned(),
-            url: url.to_owned(),
+            id: fetched.index.repository.clone(),
+            url: link.url,
             key: signer.key().to_owned(),
-            sequence: 0,
+            sequence: fetched.index.sequence,
         };
-        let fetched = Fetched::index(&repository, &signer, self.policy_for).await?;
         let _changing = self.changing().await;
         if self
             .repositories
-            .get(id)
+            .get(&repository.id)
             .map_err(PluginError::Load)?
             .is_some()
         {
-            return Err(PluginError::RepositoryExists(id.to_owned()));
+            return Err(PluginError::RepositoryExists(repository.id));
         }
-        let repository = Repository {
-            sequence: fetched.index.sequence,
-            ..repository
-        };
         let (repositories, added) = (self.repositories.clone(), repository.clone());
         blocking(IoOp::Write, move || repositories.put(added))
             .await?
             .map_err(PluginError::Save)?;
         self.keep(&repository, &fetched).await;
         tracing::info!(
-            repository = id,
+            repository = repository.id,
             signer = signer.fingerprint(),
+            verified = link.key.is_some(),
             "repository added"
         );
         Ok(repository_info(&repository, &signer.fingerprint()))
@@ -455,7 +475,7 @@ pub(super) async fn download(
     blocking(IoOp::Read, move || {
         let archive = Hplugin::read(&bytes)?;
         archive.verify(&author, &id, &version)?;
-        let package = Package::new(archive.manifest, archive.wasm, archive.icon)?;
+        let package = Package::new(archive.manifest, archive.wasm, archive.icon, archive.readme)?;
         if package.manifest.id != id || package.manifest.version != version {
             return Err(PluginError::Trust(TrustError::Malformed(format!(
                 "the package says it is '{}' {}, the index lists '{id}' {version}",
