@@ -18,7 +18,6 @@ async (options, attemptIpc) => {
   }
 
   let known = await invoke('canary_count');
-  // A refused attempt never changes the count, so the deadline is what bounds waiting for a late command.
   const rose = async () => {
     const deadline = Date.now() + options.settle;
     for (;;) {

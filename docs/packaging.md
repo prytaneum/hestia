@@ -168,9 +168,8 @@ image around the original's runtime.
   untracked, so it precedes anything resolving those imports), then `check` (biome), `typecheck` (tsc), `test` (vitest)
   and `build`. `desktop` covers what `check` excludes: it installs the WebKitGTK stack, builds the frontend
   (`generate_context!` embeds `frontend/dist`), then runs clippy (also with the test-only `isolation` feature) and the
-  crate's tests. tauri-build requires the
-  `externalBin` files and `resources` to exist, but only the bundler reads them, so the job empties both through `TAURI_CONFIG`
-  instead of compiling sidecars it never ships. `deny` runs `cargo-deny`. The workflow also declares
+  crate's tests. tauri-build requires the `externalBin` files and `resources` to exist, but only the bundler reads
+  them, so the job empties both through `TAURI_CONFIG` instead of compiling sidecars it never ships. `deny` runs `cargo-deny`. The workflow also declares
   `workflow_call`, so the release can reuse it verbatim.
 - [`isolation.yml`](../.github/workflows/isolation.yml) — a workflow of its own, on pushes and pull requests that touch
   `crates/desktop`, `frontend`, `Cargo.lock` or the workflow itself, and not part of the release gate. Four builds

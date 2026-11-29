@@ -65,7 +65,7 @@ const start = (command: string, commandArgs: string[], cwd?: string) => {
   return child;
 };
 
-// A child leaves its own children (vite, the webdriver, the app) behind, so the whole tree is killed.
+// Grandchildren (vite, the webdriver, the app) keep the inherited stdout open and would hang the CI step.
 const stop = (child: ChildProcess) => {
   if (child.pid === undefined) return;
   if (windows) {
