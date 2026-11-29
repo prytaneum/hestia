@@ -36,7 +36,7 @@ export function ListingCard({
           source={source}
           icon={icon}
           size="2xl"
-          className="aspect-square size-auto self-stretch"
+          className="size-18"
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
