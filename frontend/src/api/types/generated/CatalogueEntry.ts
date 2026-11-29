@@ -8,4 +8,4 @@ author: string,
 /**
  * The newest release that is not revoked.
  */
-version: string, icon: boolean, };
+version: string, icon: boolean, readme: boolean, };

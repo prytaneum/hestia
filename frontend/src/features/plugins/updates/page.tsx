@@ -7,16 +7,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Empty } from '@/components/empty';
 import { OfflineState, StaleNotice } from '@/components/offline-state';
-import { Page } from '@/components/page';
-import { Bone } from '@/components/skeleton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { useOffline } from '@/queries/net';
 import { pluginQueries, usePluginNamer } from '@/queries/plugin';
-import { DeveloperSwitch, PluginFault, PluginViews } from '../components';
-import { UpdateRow } from './row';
+import { PLUGIN_GRID, PluginFault, PluginManager } from '../components';
+import { UpdateCard } from './card';
 
 export function UpdatesPage() {
   const checked = useQuery(pluginQueries.updates());
@@ -27,95 +25,91 @@ export function UpdatesPage() {
   const noRepositories = repositories.data?.length === 0;
 
   return (
-    <Page
-      title={m['plugin.manager.title']()}
-      subtitle={m['plugin.manager.subtitle']()}
-      tabs={<PluginViews />}
+    <PluginManager
       actions={
-        <>
-          <Button
-            size="sm"
-            disabled={offline || checked.isFetching}
-            onClick={() => void checked.refetch()}
-          >
-            {checked.isFetching ? (
-              <Spinner />
-            ) : (
-              <ArrowsClockwiseIcon aria-hidden />
-            )}
-            {m['plugin.manager.updates.check']()}
-          </Button>
-          <DeveloperSwitch />
-        </>
+        <Button
+          size="sm"
+          disabled={offline || checked.isFetching || noRepositories}
+          onClick={() => void checked.refetch()}
+        >
+          {checked.isFetching ? (
+            <Spinner />
+          ) : (
+            <ArrowsClockwiseIcon aria-hidden />
+          )}
+          {m['plugin.manager.updates.check']()}
+        </Button>
       }
       loading={checked.isFetching && !result}
-      skeleton={
-        <div className="space-y-px">
-          <Bone className="h-14" />
-          <Bone className="h-14" />
-          <Bone className="h-14" />
-        </div>
-      }
     >
-      <div className="space-y-4">
-        {offline && result && <StaleNotice />}
-        <PluginFault error={checked.error} />
-        {result?.revoked.map((revoked) => (
-          <Notice
-            key={`${revoked.repository}:${revoked.id}:${revoked.version}`}
-            message={m['plugin.manager.revoked']({
-              name: nameOf(revoked.id),
-              version: revoked.version,
-              repository: revoked.repository,
-            })}
-            hint={revoked.reason}
-          />
-        ))}
-        {result?.failed.map((failure) => (
-          <Notice
-            key={failure.repository}
-            message={m['plugin.manager.updates.failed']({
-              repository: failure.repository,
-            })}
-            hint={failure.detail}
-          />
-        ))}
-        {noRepositories ? (
-          <Empty
-            icon={PackageIcon}
-            action={
-              <Link
-                to="/plugins/repositories"
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              >
-                {m['plugin.manager.repositories.add.action']()}
-              </Link>
-            }
-          >
-            {m['plugin.manager.updates.noRepositories']()}
-          </Empty>
-        ) : result ? (
-          result.updates.length > 0 ? (
-            <ul className="divide-y divide-border border border-border">
-              {result.updates.map((update) => (
-                <UpdateRow key={update.id} update={update} offline={offline} />
-              ))}
-            </ul>
-          ) : (
-            <Empty icon={CheckCircleIcon}>
-              {result.failed.length > 0
-                ? m['plugin.manager.updates.noneAnswered']()
-                : m['plugin.manager.updates.none']()}
-            </Empty>
-          )
-        ) : offline ? (
-          <OfflineState />
+      {offline && result && <StaleNotice />}
+      <PluginFault error={checked.error} />
+      {result?.revoked.map((revoked) => (
+        <Notice
+          key={`${revoked.repository}:${revoked.id}:${revoked.version}`}
+          message={m['plugin.manager.revoked']({
+            name: nameOf(revoked.id),
+            version: revoked.version,
+            repository: revoked.repository,
+          })}
+          hint={revoked.reason}
+        />
+      ))}
+      {result?.failed.map((failure) => (
+        <Notice
+          key={failure.repository}
+          message={m['plugin.manager.updates.failed']({
+            repository: failure.repository,
+          })}
+          hint={failure.detail}
+        />
+      ))}
+      {noRepositories ? (
+        <Empty
+          icon={PackageIcon}
+          action={
+            <Link
+              to="/plugins/repositories"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              {m['plugin.manager.repositories.add.action']()}
+            </Link>
+          }
+        >
+          {m['plugin.manager.updates.noRepositories']()}
+        </Empty>
+      ) : result ? (
+        result.updates.length > 0 ? (
+          <div className={PLUGIN_GRID}>
+            {result.updates.map((update) => (
+              <UpdateCard key={update.id} update={update} offline={offline} />
+            ))}
+          </div>
         ) : (
-          <Empty icon={ArrowsClockwiseIcon}>
-            {m['plugin.manager.updates.unchecked']()}
+          <Empty icon={CheckCircleIcon}>
+            {result.failed.length > 0
+              ? m['plugin.manager.updates.noneAnswered']()
+              : m['plugin.manager.updates.none']()}
           </Empty>
-        )}
-      </div>
-    </Page>
+        )
+      ) : offline ? (
+        <OfflineState />
+      ) : (
+        <Empty
+          icon={ArrowsClockwiseIcon}
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void checked.refetch()}
+            >
+              {m['plugin.manager.updates.check']()}
+            </Button>
+          }
+        >
+          {m['plugin.manager.updates.unchecked']()}
+        </Empty>
+      )}
+    </PluginManager>
   );
 }

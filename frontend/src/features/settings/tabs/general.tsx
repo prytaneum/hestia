@@ -130,6 +130,16 @@ export function GeneralTab() {
       <Setting id="tutorial">
         <TutorialField />
       </Setting>
+
+      <Setting id="plugin-developer">
+        <SwitchRow
+          id="plugin-developer"
+          label={m['settings.plugin_developer.label']()}
+          description={m['settings.plugin_developer.hint']()}
+          checked={entries.plugins?.developer ?? false}
+          onChange={(checked) => commit('plugins.developer', checked)}
+        />
+      </Setting>
     </SettingsSection>
   );
 }

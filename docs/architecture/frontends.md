@@ -209,32 +209,38 @@ says which plugin to disable to stop it (`ErrorInfo::hint`).
 
 ## The Plugins page
 
-One sidebar item, `/plugins`, that `owners.ts` never hides, so a disabled built-in can always be turned back on. Its
-views are route-backed tabs in the page header, with the developer-mode switch at the right of it
-(`features/plugins/`, routes in `routes/_app/plugins/`):
+One sidebar item, `/plugins`, that `owners.ts` never hides, so a disabled built-in can always be turned back on. It
+follows the content browser's layout: one header (title, search where a view has one, the view's actions), a row of
+section chips under it (`PluginSections`, with counts), and a two-column grid of `ListingCard`s; a card opens a detail
+page with a `DetailHero`, tabs, and the readme beside a facts panel (`features/plugins/`, routes in
+`routes/_app/plugins/`):
 
-| Route                    | View         | Shows                                                                              |
-|--------------------------|--------------|------------------------------------------------------------------------------------|
-| `/plugins`               | Installed    | every plugin, built-ins first: icon, name, id, badges, a switch                    |
-| `/plugins/installed/$id` | detail       | one plugin, a full page; `installed/` keeps an id from colliding with a view       |
-| `/plugins/catalogue`     | Catalogue    | what the added repositories list                                                   |
-| `/plugins/repositories`  | Repositories | the added repositories, with Add and Remove                                        |
-| `/plugins/updates`       | Updates      | the result of a check, with an Update per row                                      |
+| Route                                | View         | Shows                                                                    |
+|--------------------------------------|--------------|--------------------------------------------------------------------------|
+| `/plugins`                           | Installed    | Built in, then Installed by you: icon, name, summary, version, a switch |
+| `/plugins/installed/$id`             | detail       | Overview, Permissions and Commands tabs (`?tab=`); built-ins only Overview |
+| `/plugins/catalogue`                 | Catalogue    | what the added repositories list, with Install by id                     |
+| `/plugins/catalogue/$repository/$id` | listing      | a listing's readme, version, repository and author key, with Install    |
+| `/plugins/updates`                   | Updates      | the result of a check, with an Update per card                           |
+| `/plugins/repositories`              | Repositories | the added repositories, with Add and Remove                              |
 
 The view is Catalogue, not Browse: `/browse` is the content browser.
 
 **Installed and detail.** The on/off switch is pending, not optimistic: it stays at the daemon's state, disabled, until
-the daemon answers and the list refetches, and a refusal shows inline on the row or page. The switch reads on for every
-state but `disabled`, so a failed plugin can be turned off, and its state badge shows the fault. Pending and the last
-refusal come from the mutation cache, so a row and the detail page agree (`hooks/use-plugin-switch.ts`). A disable is
-sent with `cascade: false`; its `plugin_required` refusal names the dependents, which a confirm lists before it resends
-with `cascade: true`. Remove (WASM plugins only) confirms first, and its `plugin_required` refusal, a plugin that an
-installed one depends on, shows inline. A plugin with `hasIcon` draws its icon from `plugin.icon` as a `data:` URL, any
-other a placeholder glyph. Every plugin's detail page has its header with the switch and an id, provides and requires
-panel. A WASM plugin adds **Permissions** (from `plugin.grant`, an optional one with a switch over `plugin.permission`),
-**Secrets** only when it holds `secrets`, and **Commands** only when it declares any. **Entries** (all, none or a list,
-over `plugin.entries`) show whenever `plugin.entries` is set, which is when the plugin holds a permission that takes
-entries. Install from the page header opens a repository, id and optional version form that leads into GrantReview.
+the daemon answers and the list refetches, and a refusal shows inline on the card or page. A card is one link to the
+detail page, so its switch sits in a `CardAction`, which keeps the switch's click and its portaled cascade confirm from
+following the link. The switch reads on for every state but `disabled`, so a failed plugin can be turned off, and its
+state badge shows the fault. Pending and the last refusal come from the mutation cache, so a card and the detail page
+agree (`hooks/use-plugin-switch.ts`). A disable is sent with `cascade: false`; its `plugin_required` refusal names the
+dependents, which a confirm lists before it resends with `cascade: true`. Remove (WASM plugins only) confirms first, and
+its `plugin_required` refusal, a plugin that an installed one depends on, shows inline. A plugin with `hasIcon`, built-ins
+included, draws its icon from `plugin.icon` as a `data:` URL, any other a placeholder glyph. **Overview** renders the
+readme from `plugin.readme` (or `plugin.listing.readme` for a listing) as Markdown with raw HTML off, or the summary
+when there is none, beside id, version, source, what it needs and what needs it (each a link) and what it provides.
+A WASM plugin adds **Permissions** (from `plugin.grant`, an optional one with a switch over `plugin.permission`, then
+**Entries** whenever `plugin.entries` is set, over `plugin.entries`, and **Secrets** only when it holds `secrets`) and
+**Commands** only when it declares any. Install by id, in the Catalogue header, opens a repository, id and optional
+version form that leads into GrantReview.
 
 **Secrets** are a key and a password field, and are write-only: there is no read channel. `pluginMutations.setSecret` is
 a `mutation()` with `gcTime: 0` whose variables hold the value only while the call is in flight; the call site resets it
@@ -242,13 +248,19 @@ on settle and clears the field on success and on failure, so the value is in no 
 daemon's refusal never echoes it, because the bridge logs a failed call's error. **Commands** render a form from each
 `CommandSpec`; Run is a job mutation over `plugin.run`, so its progress and cancel live in the job store.
 
-**Developer mode.** The switch sets `plugins.developer` over `config.set` and reads it through
-`configQueries.value('plugins.developer')`. While it is off, Install from directory is hidden; while it is on, a notice
-says a directory is unsigned. It gates nothing else.
+**Developer mode.** A switch in Settings, General sets `plugins.developer` over `config.set`; the plugin views read it
+through `configQueries.value('plugins.developer')`. While it is off, Install from directory is hidden; while it is on,
+Installed shows it in its header and a notice says a directory is unsigned. It gates nothing else.
 
-**Catalogue.** Searchable by name, summary and id. Each row shows the listing's icon, name and summary, repository,
-author fingerprint (the key's SHA-256, short form), the newest version and an Installed badge, joined from `plugin.list`
-by id rather than carried on the entry, since a field would be stale the moment an install settles. A listing icon is
+**Repositories.** Add takes one field, the link a publisher shares, and shows a preview from `plugin.repo.inspect`
+(the id the index names, its URL, its plugin count and the signer's fingerprint) before **Trust and add** sends
+`plugin.repo.add` with that fingerprint. A link without `#key=` is marked as trusted on first use, with a notice to
+compare the key with the publisher's.
+
+**Catalogue.** Searchable by name, summary and id. Each card shows the listing's icon, name and summary, the newest
+version, the repository and an Installed badge with Manage, joined from `plugin.list` by id rather than carried on the
+entry, since a field would be stale the moment an install settles. The listing page adds the readme and the author
+fingerprint (the key's SHA-256, short form). A listing icon is
 `hestia-image:`'s `?r=<repository>&p=<id>` form (`listingIcon` in `lib/remote-image.ts`): the webview never names the
 URL, and an installed plugin draws its own package's icon first. A `revoked` entry, a repository in `failed` and one
 answered from its stored index (`stale`, only while online) each render as a notice above the list. The listing name is

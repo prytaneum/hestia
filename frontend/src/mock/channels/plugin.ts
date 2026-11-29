@@ -8,8 +8,10 @@ import type {
   InstalledGrant,
   PluginIcon,
   PluginInfo,
+  PluginReadme,
   PluginUpdatesResult,
   RepositoryInfo,
+  RepositoryPreview,
   SignerInfo,
   UpdateInspection,
 } from '@/api/types';
@@ -80,9 +82,14 @@ const restartGuardPermissions: GrantedPermission[] = [
   }),
 ];
 
-const builtin = (id: string, name: string): PluginInfo => ({
+const EMBER_SQUARE = btoa(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f57c12"/><rect x="20" y="20" width="24" height="24" fill="#1a1005"/></svg>',
+);
+
+const builtin = (id: string, name: string, summary: string): PluginInfo => ({
   id,
   name,
+  summary,
   kind: 'builtin',
   source: 'builtin',
   version: '1.0.0-beta.3',
@@ -91,16 +98,46 @@ const builtin = (id: string, name: string): PluginInfo => ({
   requires: [],
   commands: [],
   optional: [],
-  hasIcon: false,
+  hasIcon: true,
+  hasReadme: true,
 });
 
+const readmes: Record<string, string> = {
+  servers:
+    "# Servers\n\nHost Minecraft servers your friends can join, Java or Bedrock.\n\n## What it manages\n\n- Creating, starting, stopping and removing servers\n- The console, over RCON or the server's own input\n- Backups, on demand or on a schedule\n\n## Turning it off\n\nNothing is deleted: your servers, their worlds, backups and settings stay on disk.",
+  instances:
+    '# Instances\n\nPlay Minecraft: each instance is a game of its own, with its own version, worlds and settings.\n\n## Turning it off\n\nNothing is deleted: your instances, worlds and screenshots stay on disk.',
+  content:
+    '# Content\n\nAdd mods, resource packs, shaders, datapacks and modpacks to your servers and instances.\n\n## Turning it off\n\nWhat is installed stays, and it is still loaded when you launch.',
+  'restart-guard':
+    '# Restart Guard\n\nWatches the servers you choose and restarts one that crashed.\n\n## Commands\n\n`sweep` checks a server now and restarts it when it is down.\n\n| Setting | Default |\n|---|---|\n| attempts | 3 |',
+};
+
+const listingReadmes: Record<string, string> = {
+  'tidy-logs':
+    '# Tidy Logs\n\nRotates and compresses your server logs every six hours, keeping the last week.\n\n- Needs **Log Kit**, which it installs with it\n- Asks for nothing beyond the logs folder',
+};
+
 let plugins: PluginInfo[] = [
-  builtin('servers', 'Servers'),
-  builtin('instances', 'Instances'),
-  builtin('content', 'Content'),
+  builtin(
+    'servers',
+    'Servers',
+    'Host Java and Bedrock servers that keep running when you close Hestia',
+  ),
+  builtin(
+    'instances',
+    'Instances',
+    'Play Minecraft, each instance with its own version, worlds and settings',
+  ),
+  builtin(
+    'content',
+    'Content',
+    'Mods, resource packs, shaders, datapacks and modpacks for your entries',
+  ),
   {
     id: 'restart-guard',
     name: 'Restart Guard',
+    summary: 'Restart the servers that crashed',
     kind: 'wasm',
     source: 'repository',
     version: '0.3.1',
@@ -130,10 +167,12 @@ let plugins: PluginInfo[] = [
     optional: ['servers:console'],
     entries: { all: false, ids: ['smp'] },
     hasIcon: true,
+    hasReadme: true,
   },
   {
     id: 'backup-plus',
     name: 'Backup Plus',
+    summary: 'Back up your servers before every change',
     kind: 'wasm',
     source: 'repository',
     version: '1.2.0',
@@ -142,6 +181,7 @@ let plugins: PluginInfo[] = [
     commands: [],
     optional: [],
     hasIcon: false,
+    hasReadme: false,
   },
 ];
 
@@ -234,6 +274,7 @@ const listings: Omit<CatalogueEntry, 'repository'>[] = [
     author: LISTING_AUTHOR,
     version: '1.1.0',
     icon: true,
+    readme: true,
   },
   {
     id: 'log-kit',
@@ -242,6 +283,7 @@ const listings: Omit<CatalogueEntry, 'repository'>[] = [
     author: LISTING_AUTHOR,
     version: '0.4.0',
     icon: false,
+    readme: false,
   },
   {
     id: 'restart-guard',
@@ -250,6 +292,7 @@ const listings: Omit<CatalogueEntry, 'repository'>[] = [
     author: FINGERPRINT,
     version: '0.4.0',
     icon: true,
+    readme: true,
   },
   {
     id: 'backup-plus',
@@ -258,8 +301,36 @@ const listings: Omit<CatalogueEntry, 'repository'>[] = [
     author: FINGERPRINT,
     version: '1.3.0',
     icon: false,
+    readme: false,
   },
 ];
+
+const OTHER_FINGERPRINT =
+  '5e1f00d1c2b3a4958677685940a1b2c3d4e5f60718293a4b5c6d7e8f9001122';
+
+const untrusted = (detail: string): never =>
+  fail('bad_request', `plugin not trusted: ${detail}`, {
+    kind: 'plugin_untrusted',
+    detail,
+  });
+
+const preview = (link: string): RepositoryPreview => {
+  const [url = '', fragment = ''] = link.trim().split('#');
+  if (!url.startsWith('https://')) {
+    untrusted('the repository link is not valid: it is not a URL');
+  }
+  if (fragment && !fragment.startsWith('key=RW')) {
+    untrusted('the repository key is not a minisign public key');
+  }
+  const host = new URL(url).hostname.split('.')[0] ?? 'repository';
+  return {
+    id: host,
+    url,
+    signer: OTHER_FINGERPRINT,
+    verified: fragment !== '',
+    plugins: 2,
+  };
+};
 
 const grantOf = (
   permissions: GrantedPermission[],
@@ -459,6 +530,7 @@ const adopt = (
     ],
     commands: [],
     hasIcon: false,
+    hasReadme: false,
     optional: choice.optional,
     entries: inspection.grant.permissions.some((held) => held.entries)
       ? choice.entries
@@ -529,25 +601,27 @@ export const channels: ChannelHandlers = {
     failed: [],
     stale: [],
   }),
+  'plugin.repo.inspect': (p) => preview(str(p, 'link')),
   'plugin.repo.add': (p) => {
-    const id = str(p, 'id');
+    const { id, url, signer } = preview(str(p, 'link'));
+    if (str(p, 'signer') !== signer) {
+      untrusted(
+        'the repository now verifies under another key than the one you accepted',
+      );
+    }
     if (repositories.some((repository) => repository.id === id)) {
       fail('bad_request', `repository '${id}' is already added`, {
         kind: 'plugin_repository_exists',
         repository: id,
       });
     }
-    const key = str(p, 'key').trim().split('\n').at(-1)?.trim() ?? '';
-    if (!key.startsWith('RW')) {
-      const detail = 'the repository key is not a minisign public key';
-      fail('bad_request', `plugin not trusted: ${detail}`, {
-        kind: 'plugin_untrusted',
-        detail,
-      });
-    }
-    const added = { id, url: str(p, 'url'), signer: FINGERPRINT };
+    const added = { id, url, signer };
     repositories = [...repositories, added];
     return added;
+  },
+  'plugin.listing.readme': (p): PluginReadme => {
+    const text = listingReadmes[str(p, 'id')];
+    return text ? { text } : {};
   },
   'plugin.repo.remove': (p) => {
     const id = str(p, 'id');
@@ -599,8 +673,17 @@ export const channels: ChannelHandlers = {
     );
   },
   'plugin.icon': (p): PluginIcon => {
-    const plugin = guestOf(str(p, 'id'));
-    return plugin.hasIcon ? { image: { mime: 'image/png', bytes: PIXEL } } : {};
+    const plugin = find(str(p, 'id'));
+    if (!plugin.hasIcon) return {};
+    return plugin.kind === 'builtin'
+      ? { image: { mime: 'image/svg+xml', bytes: EMBER_SQUARE } }
+      : { image: { mime: 'image/png', bytes: PIXEL } };
+  },
+  'plugin.readme': (p): PluginReadme => {
+    const text = find(str(p, 'id')).hasReadme
+      ? readmes[str(p, 'id')]
+      : undefined;
+    return text ? { text } : {};
   },
   'plugin.grant': (p): InstalledGrant => {
     const plugin = guestOf(str(p, 'id'));

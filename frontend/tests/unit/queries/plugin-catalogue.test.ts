@@ -97,7 +97,7 @@ describe('the plugin catalogue query', () => {
           },
         });
         await add
-          .mutate({ id: 'extra', url: 'https://example.test', key: 'k' })
+          .mutate({ link: 'https://example.test/index.json', signer: 'f' })
           .catch(() => {});
         await vi.waitFor(() => expect(seen.listed).toBe(2));
       });

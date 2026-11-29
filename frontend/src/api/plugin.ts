@@ -8,10 +8,12 @@ import type {
   InstalledGrant,
   PluginIcon,
   PluginInfo,
+  PluginReadme,
   PluginReleaseParams,
   PluginRunDone,
   PluginUpdatesResult,
   RepositoryInfo,
+  RepositoryPreview,
   UpdateInspection,
 } from './types';
 
@@ -25,6 +27,10 @@ export function grant(id: string): Promise<InstalledGrant> {
 
 export function icon(id: string): Promise<PluginIcon> {
   return call('plugin.icon', { id });
+}
+
+export function readme(id: string): Promise<PluginReadme> {
+  return call('plugin.readme', { id });
 }
 
 export function setPermission(
@@ -79,12 +85,22 @@ export function browse(): Promise<Catalogue> {
   return call('plugin.repo.browse');
 }
 
+export function inspectRepository(link: string): Promise<RepositoryPreview> {
+  return call('plugin.repo.inspect', { link });
+}
+
 export function addRepository(
-  id: string,
-  url: string,
-  key: string,
+  link: string,
+  signer: string,
 ): Promise<RepositoryInfo> {
-  return call('plugin.repo.add', { id, url, key });
+  return call('plugin.repo.add', { link, signer });
+}
+
+export function listingReadme(
+  repository: string,
+  id: string,
+): Promise<PluginReadme> {
+  return call('plugin.listing.readme', { repository, id });
 }
 
 export async function removeRepository(id: string): Promise<void> {

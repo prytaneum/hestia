@@ -14,9 +14,14 @@ afterEach(() => {
 
 describe('the plugin detail page', () => {
   it('stores a secret without keeping its value anywhere in the cache', async () => {
-    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
-      route: true,
-    });
+    renderWithProviders(
+      <PluginDetailPage
+        id="restart-guard"
+        tab="permissions"
+        onTabChange={() => {}}
+      />,
+      { route: true },
+    );
     const key = await screen.findByLabelText(m['plugin.manager.secrets.key']());
     const value = screen.getByLabelText(
       m['plugin.manager.secrets.value'](),
@@ -49,9 +54,14 @@ describe('the plugin detail page', () => {
 
   it('runs a command from its arguments, with progress, and offers Run only once they are valid', async () => {
     const runChannel = vi.spyOn(channels, 'plugin.run');
-    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
-      route: true,
-    });
+    renderWithProviders(
+      <PluginDetailPage
+        id="restart-guard"
+        tab="commands"
+        onTabChange={() => {}}
+      />,
+      { route: true },
+    );
     const run = await screen.findByRole('button', {
       name: m['plugin.manager.commands.run'](),
     });

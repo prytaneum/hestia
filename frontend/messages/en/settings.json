@@ -95,6 +95,10 @@
         "title": "Which instance starts it?"
       }
     },
+    "plugin_developer": {
+      "hint": "Lets you install plugins from a folder on this computer. Nothing signs those, so use it only for plugins you write or trust.",
+      "label": "Plugin developer mode"
+    },
     "tabs": {
       "content": "Content",
       "general": "General",

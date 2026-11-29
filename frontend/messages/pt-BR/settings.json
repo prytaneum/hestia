@@ -95,6 +95,10 @@
         "title": "Qual instância começa?"
       }
     },
+    "plugin_developer": {
+      "hint": "Permite instalar plugins de uma pasta deste computador. Nada os assina, então use só para plugins que você escreve ou em que confia.",
+      "label": "Modo desenvolvedor de plugins"
+    },
     "tabs": {
       "content": "Conteúdo",
       "general": "Geral",

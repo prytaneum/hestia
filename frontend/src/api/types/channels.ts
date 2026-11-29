@@ -131,13 +131,16 @@ import type { PluginInfo } from "./generated/PluginInfo";
 import type { PluginInstallParams } from "./generated/PluginInstallParams";
 import type { PluginInstallReleaseParams } from "./generated/PluginInstallReleaseParams";
 import type { PluginLink } from "./generated/PluginLink";
+import type { PluginListingTarget } from "./generated/PluginListingTarget";
 import type { PluginNotice } from "./generated/PluginNotice";
 import type { PluginPackage } from "./generated/PluginPackage";
 import type { PluginPermissionParams } from "./generated/PluginPermissionParams";
 import type { PluginQuestion } from "./generated/PluginQuestion";
 import type { PluginQuestionClosed } from "./generated/PluginQuestionClosed";
+import type { PluginReadme } from "./generated/PluginReadme";
 import type { PluginReleaseParams } from "./generated/PluginReleaseParams";
 import type { PluginRepoAddParams } from "./generated/PluginRepoAddParams";
+import type { PluginRepoLink } from "./generated/PluginRepoLink";
 import type { PluginRunDone } from "./generated/PluginRunDone";
 import type { PluginRunParams } from "./generated/PluginRunParams";
 import type { PluginRunProgress } from "./generated/PluginRunProgress";
@@ -159,6 +162,7 @@ import type { ProjectParams } from "./generated/ProjectParams";
 import type { ProvisionProgress } from "./generated/ProvisionProgress";
 import type { RecentPlay } from "./generated/RecentPlay";
 import type { RepositoryInfo } from "./generated/RepositoryInfo";
+import type { RepositoryPreview } from "./generated/RepositoryPreview";
 import type { ResolveUrlParams } from "./generated/ResolveUrlParams";
 import type { ResolvedUrl } from "./generated/ResolvedUrl";
 import type { ScreenshotDeleteParams } from "./generated/ScreenshotDeleteParams";
@@ -308,12 +312,15 @@ export interface Channels {
   "plugin.inspect": { params: Partial<PluginPackage>; result: Inspection };
   "plugin.install": { params: Omit<Partial<PluginInstallParams>, "choice"> & { "choice"?: Omit<Partial<Choice>, "entries"> & { "entries"?: Partial<EntryScope> } }; result: PluginInfo };
   "plugin.list": { params: Empty; result: Array<PluginInfo> };
+  "plugin.listing.readme": { params: Partial<PluginListingTarget>; result: PluginReadme };
   "plugin.permission": { params: Partial<PluginPermissionParams>; result: PluginInfo };
+  "plugin.readme": { params: Partial<PluginTarget>; result: PluginReadme };
   "plugin.release.inspect": { params: Partial<PluginReleaseParams>; result: Inspection };
   "plugin.release.install": { params: Omit<Partial<PluginInstallReleaseParams>, "release" | "choice"> & { "release"?: Partial<PluginReleaseParams>; "choice"?: Omit<Partial<Choice>, "entries"> & { "entries"?: Partial<EntryScope> } }; result: PluginInfo };
   "plugin.remove": { params: Partial<PluginTarget>; result: Empty };
   "plugin.repo.add": { params: Partial<PluginRepoAddParams>; result: RepositoryInfo };
   "plugin.repo.browse": { params: Empty; result: Catalogue };
+  "plugin.repo.inspect": { params: Partial<PluginRepoLink>; result: RepositoryPreview };
   "plugin.repo.list": { params: Empty; result: Array<RepositoryInfo> };
   "plugin.repo.remove": { params: Partial<PluginTarget>; result: Empty };
   "plugin.run": { params: Partial<PluginRunParams>; result: JobStarted };
@@ -461,11 +468,13 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "plugin.entries": 60000,
   "plugin.inspect": 60000,
   "plugin.install": 60000,
+  "plugin.listing.readme": 60000,
   "plugin.permission": 60000,
   "plugin.release.inspect": 300000,
   "plugin.release.install": 300000,
   "plugin.repo.add": 60000,
   "plugin.repo.browse": 300000,
+  "plugin.repo.inspect": 60000,
   "plugin.update": 300000,
   "plugin.update.inspect": 300000,
   "plugin.updates": 300000,

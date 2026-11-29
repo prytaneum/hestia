@@ -56,6 +56,7 @@ export const keys = {
     detail: (id: string) => [...keys.plugins.all, 'detail', id] as const,
     grant: (id: string) => [...keys.plugins.detail(id), 'grant'] as const,
     icon: (id: string) => [...keys.plugins.detail(id), 'icon'] as const,
+    readme: (id: string) => [...keys.plugins.detail(id), 'readme'] as const,
     repositories: () => [...keys.plugins.all, 'repositories'] as const,
     updates: () => [...keys.plugins.all, 'updates'] as const,
     repositoryMutations: ['plugin-repository'] as const,
@@ -64,6 +65,8 @@ export const keys = {
   pluginCatalogue: {
     all: [PLUGIN_CATALOGUE] as const,
     browse: () => [...keys.pluginCatalogue.all, 'browse'] as const,
+    readme: (repository: string, id: string) =>
+      [...keys.pluginCatalogue.all, 'readme', repository, id] as const,
   },
   host: {
     all: ['host'] as const,

@@ -1,4 +1,4 @@
-import type { PluginInfo, PluginState } from '@/api';
+import type { PluginInfo, PluginSource, PluginState } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { StatusDot } from '@/components/ui/status-dot';
 import { m } from '@/paraglide/messages.js';
@@ -16,33 +16,37 @@ const STATE = {
   { tone: 'on' | 'warn' | 'off'; label: () => string }
 >;
 
-const SOURCE = {
+const ORIGIN = {
+  builtin: m['plugin.manager.source.builtin'],
   dev: m['plugin.manager.source.dev'],
   repository: m['plugin.manager.source.repository'],
-} as const;
+} as const satisfies Record<PluginSource, () => string>;
+
+export const originLabel = (source: PluginSource) => ORIGIN[source]();
+
+export const isTroubled = (state: PluginState) => STATE[state].tone === 'warn';
+
+export function PluginStateBadge({ state }: { state: PluginState }) {
+  const shown = STATE[state];
+  return (
+    <Badge
+      variant={shown.tone === 'warn' ? 'destructive' : 'secondary'}
+      className="gap-1.5"
+    >
+      <StatusDot tone={shown.tone} />
+      {shown.label()}
+    </Badge>
+  );
+}
 
 export function PluginBadges({ plugin }: { plugin: PluginInfo }) {
-  const state = STATE[plugin.state];
   return (
     <>
-      <Badge variant="secondary">
-        {plugin.kind === 'builtin'
-          ? m['plugin.manager.kind.builtin']()
-          : m['plugin.manager.kind.wasm']()}
-      </Badge>
-      {plugin.source !== 'builtin' && (
-        <Badge variant="outline">{SOURCE[plugin.source]()}</Badge>
-      )}
+      <Badge variant="secondary">{originLabel(plugin.source)}</Badge>
       <Badge variant="outline" className="font-mono">
         {plugin.version}
       </Badge>
-      <Badge
-        variant={state.tone === 'warn' ? 'destructive' : 'secondary'}
-        className="gap-1.5"
-      >
-        <StatusDot tone={state.tone} />
-        {state.label()}
-      </Badge>
+      <PluginStateBadge state={plugin.state} />
     </>
   );
 }

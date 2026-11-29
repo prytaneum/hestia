@@ -1,13 +1,14 @@
 import { PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Fragment, type ReactNode } from 'react';
 import type { PluginInfo } from '@/api';
 import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
-import { Stat } from '@/components/page';
 import { Bone } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { m } from '@/paraglide/messages.js';
 import {
   pluginMutations,
@@ -15,6 +16,9 @@ import {
   usePluginNamer,
 } from '@/queries/plugin';
 import {
+  AboutLayout,
+  Facts,
+  originLabel,
   PluginBadges,
   PluginCommands,
   PluginEntries,
@@ -22,10 +26,21 @@ import {
   PluginPermissions,
   PluginSecrets,
   PluginSwitch,
+  Readme,
 } from './components';
 import { usePluginIcon, usePluginSwitch } from './hooks';
 
-export function PluginDetailPage({ id }: { id: string }) {
+export type PluginTab = 'overview' | 'permissions' | 'commands';
+
+export function PluginDetailPage({
+  id,
+  tab,
+  onTabChange,
+}: {
+  id: string;
+  tab: PluginTab;
+  onTabChange: (tab: PluginTab) => void;
+}) {
   const { data, isPending } = useQuery(pluginQueries.list());
   const plugin = data?.find((candidate) => candidate.id === id);
 
@@ -46,20 +61,107 @@ export function PluginDetailPage({ id }: { id: string }) {
     );
   }
 
-  return <PluginDetail plugin={plugin} />;
+  return (
+    <PluginDetail
+      plugin={plugin}
+      everyone={data ?? []}
+      tab={tab}
+      onTabChange={onTabChange}
+    />
+  );
 }
 
-function PluginDetail({ plugin }: { plugin: PluginInfo }) {
-  const navigate = useNavigate();
+function tabsOf(plugin: PluginInfo): PluginTab[] {
+  if (plugin.kind === 'builtin') return ['overview'];
+  return plugin.commands.length > 0
+    ? ['overview', 'permissions', 'commands']
+    : ['overview', 'permissions'];
+}
+
+const TAB_LABEL = {
+  overview: m['plugin.manager.detail.tabs.overview'],
+  permissions: m['plugin.manager.grant.permissions.title'],
+  commands: m['plugin.manager.commands.title'],
+} as const satisfies Record<PluginTab, () => string>;
+
+function PluginLinks({ ids }: { ids: string[] }) {
   const nameOf = usePluginNamer();
+  if (ids.length === 0) return m['plugin.manager.detail.none']();
+  return ids.map((id, index) => (
+    <Fragment key={id}>
+      {index > 0 && ', '}
+      <Link
+        to="/plugins/installed/$id"
+        params={{ id }}
+        search={{}}
+        className="underline decoration-border underline-offset-2 hover:decoration-foreground"
+      >
+        {nameOf(id)}
+      </Link>
+    </Fragment>
+  ));
+}
+
+function PluginDetail({
+  plugin,
+  everyone,
+  tab,
+  onTabChange,
+}: {
+  plugin: PluginInfo;
+  everyone: PluginInfo[];
+  tab: PluginTab;
+  onTabChange: (tab: PluginTab) => void;
+}) {
+  const navigate = useNavigate();
   const state = usePluginSwitch(plugin);
   const icon = usePluginIcon(plugin);
+  const readme = useQuery({
+    ...pluginQueries.readme(plugin.id),
+    enabled: plugin.hasReadme,
+  });
   const remove = useMutation({
     ...pluginMutations.remove(plugin.id),
     meta: { notify: false },
   });
   const name = plugin.name || plugin.id;
-  const none = m['plugin.manager.detail.none']();
+  const tabs = tabsOf(plugin);
+  const shown = tabs.includes(tab) ? tab : 'overview';
+  const neededBy = everyone
+    .filter((other) => other.requires.includes(plugin.id))
+    .map((other) => other.id);
+
+  const facts: [string, ReactNode][] = [
+    [
+      m['plugin.manager.detail.id'](),
+      <span key="id" className="font-mono">
+        {plugin.id}
+      </span>,
+    ],
+    [
+      m['plugin.manager.detail.version'](),
+      <span key="version" className="font-mono">
+        {plugin.version}
+      </span>,
+    ],
+    [m['plugin.manager.detail.source'](), originLabel(plugin.source)],
+    [
+      m['plugin.manager.detail.requires'](),
+      <PluginLinks key="requires" ids={plugin.requires} />,
+    ],
+    [
+      m['plugin.manager.detail.requiredBy'](),
+      <PluginLinks key="required-by" ids={neededBy} />,
+    ],
+  ];
+  if (plugin.provides) {
+    facts.push([
+      m['plugin.manager.detail.provides'](),
+      <span key="provides" className="font-mono">
+        {plugin.provides}
+      </span>,
+    ]);
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -94,28 +196,55 @@ function PluginDetail({ plugin }: { plugin: PluginInfo }) {
           </>
         }
       />
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-        <PluginFault error={state.error} id={state.errorId} />
-        <div className="max-w-xl divide-y divide-border border border-border px-4">
-          <Stat label={m['plugin.manager.detail.id']()} value={plugin.id} />
-          <Stat
-            label={m['plugin.manager.detail.provides']()}
-            value={plugin.provides ?? none}
-          />
-          <Stat
-            label={m['plugin.manager.detail.requires']()}
-            value={plugin.requires.map(nameOf).join(', ') || none}
-          />
-        </div>
-        {plugin.kind === 'wasm' && <PluginPermissions plugin={plugin} />}
-        {plugin.entries && (
-          <PluginEntries plugin={plugin} scope={plugin.entries} />
+
+      <Tabs
+        value={shown}
+        onValueChange={(value) => onTabChange(value as PluginTab)}
+        className="min-h-0 flex-1 gap-0 p-0"
+      >
+        {tabs.length > 1 && (
+          <TabsList variant="line" className="h-auto gap-6 px-5">
+            {tabs.map((value) => (
+              <TabsTrigger key={value} value={value}>
+                {TAB_LABEL[value]()}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         )}
-        {plugin.kind === 'wasm' && <PluginSecrets plugin={plugin} />}
-        {plugin.kind === 'wasm' && plugin.commands.length > 0 && (
-          <PluginCommands plugin={plugin} />
+
+        <TabsContent value="overview" className="space-y-4 overflow-y-auto p-5">
+          <PluginFault error={state.error ?? remove.error} id={state.errorId} />
+          <AboutLayout
+            main={
+              <Readme
+                text={readme.data?.text}
+                pending={plugin.hasReadme && readme.isPending}
+                summary={plugin.summary}
+              />
+            }
+            aside={<Facts rows={facts} />}
+          />
+        </TabsContent>
+
+        {tabs.includes('permissions') && (
+          <TabsContent
+            value="permissions"
+            className="space-y-8 overflow-y-auto p-5"
+          >
+            <PluginPermissions plugin={plugin} />
+            {plugin.entries && (
+              <PluginEntries plugin={plugin} scope={plugin.entries} />
+            )}
+            <PluginSecrets plugin={plugin} />
+          </TabsContent>
         )}
-      </div>
+
+        {tabs.includes('commands') && (
+          <TabsContent value="commands" className="overflow-y-auto p-5">
+            <PluginCommands plugin={plugin} />
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
   );
 }

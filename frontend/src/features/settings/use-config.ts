@@ -16,6 +16,7 @@ interface ConfigEntries {
   content?: { 'auto-update'?: boolean };
   instance?: { 'multi-session'?: boolean };
   modpack?: ModpackConfig;
+  plugins?: { developer?: boolean };
 }
 
 export function useConfig() {

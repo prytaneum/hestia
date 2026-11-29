@@ -11,6 +11,7 @@ import type {
   PluginRunProgress,
   PluginUpdatesResult,
   RepositoryInfo,
+  RepositoryPreview,
   UpdateInspection,
 } from '../api';
 import * as api from '../api/plugin';
@@ -37,6 +38,12 @@ export const pluginQueries = {
       staleTime: Number.POSITIVE_INFINITY,
       meta: { silent: true },
     }),
+  readme: (id: string) =>
+    queryOptions({
+      queryKey: keys.plugins.readme(id),
+      queryFn: () => api.readme(id),
+      staleTime: Number.POSITIVE_INFINITY,
+    }),
   repositories: () =>
     queryOptions({
       queryKey: keys.plugins.repositories(),
@@ -60,6 +67,12 @@ export const pluginCatalogueQueries = {
       queryFn: () => api.browse(),
       staleTime: CATALOG_STALE_MS,
       meta: { silent: true },
+    }),
+  readme: (repository: string, id: string) =>
+    queryOptions({
+      queryKey: keys.pluginCatalogue.readme(repository, id),
+      queryFn: () => api.listingReadme(repository, id),
+      staleTime: CATALOG_STALE_MS,
     }),
 };
 
@@ -145,10 +158,15 @@ export const pluginMutations = {
       mutationFn: () => api.remove(id),
       invalidates: () => [keys.plugins.all],
     }),
+  inspectRepository: () =>
+    mutation<RepositoryPreview, string>({
+      mutationKey: [...keys.plugins.repositoryMutations, 'inspect'],
+      mutationFn: (link) => api.inspectRepository(link),
+    }),
   addRepository: () =>
-    mutation<RepositoryInfo, { id: string; url: string; key: string }>({
+    mutation<RepositoryInfo, { link: string; signer: string }>({
       mutationKey: [...keys.plugins.repositoryMutations, 'add'],
-      mutationFn: ({ id, url, key }) => api.addRepository(id, url, key),
+      mutationFn: ({ link, signer }) => api.addRepository(link, signer),
       onSuccess: staleCatalogue,
       invalidates: () => [keys.plugins.all],
     }),

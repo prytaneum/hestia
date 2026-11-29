@@ -16,7 +16,6 @@ import { Route as AppInstancesIndexRouteImport } from './routes/_app/instances/i
 import { Route as AppInstancesIdRouteImport } from './routes/_app/instances/$id'
 import { Route as AppOfflineIndexRouteImport } from './routes/_app/offline/index'
 import { Route as AppPluginsIndexRouteImport } from './routes/_app/plugins/index'
-import { Route as AppPluginsCatalogueRouteImport } from './routes/_app/plugins/catalogue'
 import { Route as AppPluginsRepositoriesRouteImport } from './routes/_app/plugins/repositories'
 import { Route as AppPluginsUpdatesRouteImport } from './routes/_app/plugins/updates'
 import { Route as AppScreenshotsIndexRouteImport } from './routes/_app/screenshots/index'
@@ -26,7 +25,9 @@ import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/ind
 import { Route as AppSkinsIndexRouteImport } from './routes/_app/skins/index'
 import { Route as AppBrowseKindIndexRouteImport } from './routes/_app/browse/$kind/index'
 import { Route as AppBrowseKindIdRouteImport } from './routes/_app/browse/$kind/$id'
+import { Route as AppPluginsCatalogueIndexRouteImport } from './routes/_app/plugins/catalogue/index'
 import { Route as AppPluginsInstalledIdRouteImport } from './routes/_app/plugins/installed/$id'
+import { Route as AppPluginsCatalogueRepositoryIdRouteImport } from './routes/_app/plugins/catalogue/$repository/$id'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -60,11 +61,6 @@ const AppOfflineIndexRoute = AppOfflineIndexRouteImport.update({
 const AppPluginsIndexRoute = AppPluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppPluginsCatalogueRoute = AppPluginsCatalogueRouteImport.update({
-  id: '/plugins/catalogue',
-  path: '/plugins/catalogue',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppPluginsRepositoriesRoute = AppPluginsRepositoriesRouteImport.update({
@@ -112,16 +108,27 @@ const AppBrowseKindIdRoute = AppBrowseKindIdRouteImport.update({
   path: '/browse/$kind/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppPluginsCatalogueIndexRoute =
+  AppPluginsCatalogueIndexRouteImport.update({
+    id: '/plugins/catalogue/',
+    path: '/plugins/catalogue/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
 const AppPluginsInstalledIdRoute = AppPluginsInstalledIdRouteImport.update({
   id: '/plugins/installed/$id',
   path: '/plugins/installed/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppPluginsCatalogueRepositoryIdRoute =
+  AppPluginsCatalogueRepositoryIdRouteImport.update({
+    id: '/plugins/catalogue/$repository/$id',
+    path: '/plugins/catalogue/$repository/$id',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
-  '/plugins/catalogue': typeof AppPluginsCatalogueRoute
   '/plugins/repositories': typeof AppPluginsRepositoriesRoute
   '/plugins/updates': typeof AppPluginsUpdatesRoute
   '/servers/$id': typeof AppServersIdRoute
@@ -136,11 +143,12 @@ export interface FileRoutesByFullPath {
   '/browse/$kind/$id': typeof AppBrowseKindIdRoute
   '/plugins/installed/$id': typeof AppPluginsInstalledIdRoute
   '/browse/$kind/': typeof AppBrowseKindIndexRoute
+  '/plugins/catalogue/': typeof AppPluginsCatalogueIndexRoute
+  '/plugins/catalogue/$repository/$id': typeof AppPluginsCatalogueRepositoryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/instances/$id': typeof AppInstancesIdRoute
-  '/plugins/catalogue': typeof AppPluginsCatalogueRoute
   '/plugins/repositories': typeof AppPluginsRepositoriesRoute
   '/plugins/updates': typeof AppPluginsUpdatesRoute
   '/servers/$id': typeof AppServersIdRoute
@@ -155,13 +163,14 @@ export interface FileRoutesByTo {
   '/browse/$kind/$id': typeof AppBrowseKindIdRoute
   '/plugins/installed/$id': typeof AppPluginsInstalledIdRoute
   '/browse/$kind': typeof AppBrowseKindIndexRoute
+  '/plugins/catalogue': typeof AppPluginsCatalogueIndexRoute
+  '/plugins/catalogue/$repository/$id': typeof AppPluginsCatalogueRepositoryIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/instances/$id': typeof AppInstancesIdRoute
-  '/_app/plugins/catalogue': typeof AppPluginsCatalogueRoute
   '/_app/plugins/repositories': typeof AppPluginsRepositoriesRoute
   '/_app/plugins/updates': typeof AppPluginsUpdatesRoute
   '/_app/servers/$id': typeof AppServersIdRoute
@@ -176,13 +185,14 @@ export interface FileRoutesById {
   '/_app/browse/$kind/$id': typeof AppBrowseKindIdRoute
   '/_app/plugins/installed/$id': typeof AppPluginsInstalledIdRoute
   '/_app/browse/$kind/': typeof AppBrowseKindIndexRoute
+  '/_app/plugins/catalogue/': typeof AppPluginsCatalogueIndexRoute
+  '/_app/plugins/catalogue/$repository/$id': typeof AppPluginsCatalogueRepositoryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/instances/$id'
-    | '/plugins/catalogue'
     | '/plugins/repositories'
     | '/plugins/updates'
     | '/servers/$id'
@@ -197,11 +207,12 @@ export interface FileRouteTypes {
     | '/browse/$kind/$id'
     | '/plugins/installed/$id'
     | '/browse/$kind/'
+    | '/plugins/catalogue/'
+    | '/plugins/catalogue/$repository/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/instances/$id'
-    | '/plugins/catalogue'
     | '/plugins/repositories'
     | '/plugins/updates'
     | '/servers/$id'
@@ -216,12 +227,13 @@ export interface FileRouteTypes {
     | '/browse/$kind/$id'
     | '/plugins/installed/$id'
     | '/browse/$kind'
+    | '/plugins/catalogue'
+    | '/plugins/catalogue/$repository/$id'
   id:
     | '__root__'
     | '/_app'
     | '/_app/'
     | '/_app/instances/$id'
-    | '/_app/plugins/catalogue'
     | '/_app/plugins/repositories'
     | '/_app/plugins/updates'
     | '/_app/servers/$id'
@@ -236,6 +248,8 @@ export interface FileRouteTypes {
     | '/_app/browse/$kind/$id'
     | '/_app/plugins/installed/$id'
     | '/_app/browse/$kind/'
+    | '/_app/plugins/catalogue/'
+    | '/_app/plugins/catalogue/$repository/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -291,13 +305,6 @@ declare module '@tanstack/react-router' {
       path: '/plugins'
       fullPath: '/plugins/'
       preLoaderRoute: typeof AppPluginsIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/plugins/catalogue': {
-      id: '/_app/plugins/catalogue'
-      path: '/plugins/catalogue'
-      fullPath: '/plugins/catalogue'
-      preLoaderRoute: typeof AppPluginsCatalogueRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/plugins/repositories': {
@@ -363,11 +370,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrowseKindIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/plugins/catalogue/': {
+      id: '/_app/plugins/catalogue/'
+      path: '/plugins/catalogue'
+      fullPath: '/plugins/catalogue/'
+      preLoaderRoute: typeof AppPluginsCatalogueIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/plugins/installed/$id': {
       id: '/_app/plugins/installed/$id'
       path: '/plugins/installed/$id'
       fullPath: '/plugins/installed/$id'
       preLoaderRoute: typeof AppPluginsInstalledIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/plugins/catalogue/$repository/$id': {
+      id: '/_app/plugins/catalogue/$repository/$id'
+      path: '/plugins/catalogue/$repository/$id'
+      fullPath: '/plugins/catalogue/$repository/$id'
+      preLoaderRoute: typeof AppPluginsCatalogueRepositoryIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
   }
@@ -376,7 +397,6 @@ declare module '@tanstack/react-router' {
 interface AppRouteRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppInstancesIdRoute: typeof AppInstancesIdRoute
-  AppPluginsCatalogueRoute: typeof AppPluginsCatalogueRoute
   AppPluginsRepositoriesRoute: typeof AppPluginsRepositoriesRoute
   AppPluginsUpdatesRoute: typeof AppPluginsUpdatesRoute
   AppServersIdRoute: typeof AppServersIdRoute
@@ -391,12 +411,13 @@ interface AppRouteRouteChildren {
   AppBrowseKindIdRoute: typeof AppBrowseKindIdRoute
   AppPluginsInstalledIdRoute: typeof AppPluginsInstalledIdRoute
   AppBrowseKindIndexRoute: typeof AppBrowseKindIndexRoute
+  AppPluginsCatalogueIndexRoute: typeof AppPluginsCatalogueIndexRoute
+  AppPluginsCatalogueRepositoryIdRoute: typeof AppPluginsCatalogueRepositoryIdRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppInstancesIdRoute: AppInstancesIdRoute,
-  AppPluginsCatalogueRoute: AppPluginsCatalogueRoute,
   AppPluginsRepositoriesRoute: AppPluginsRepositoriesRoute,
   AppPluginsUpdatesRoute: AppPluginsUpdatesRoute,
   AppServersIdRoute: AppServersIdRoute,
@@ -411,6 +432,8 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppBrowseKindIdRoute: AppBrowseKindIdRoute,
   AppPluginsInstalledIdRoute: AppPluginsInstalledIdRoute,
   AppBrowseKindIndexRoute: AppBrowseKindIndexRoute,
+  AppPluginsCatalogueIndexRoute: AppPluginsCatalogueIndexRoute,
+  AppPluginsCatalogueRepositoryIdRoute: AppPluginsCatalogueRepositoryIdRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

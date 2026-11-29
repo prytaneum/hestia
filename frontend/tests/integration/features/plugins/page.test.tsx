@@ -1,11 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PluginDetailPage, PluginsPage } from '@/features/plugins';
+import { PluginDetailPage, type PluginTab, PluginsPage } from '@/features/plugins';
 import { m } from '@/paraglide/messages.js';
 import { renderWithProviders, resetQueryCache } from '../../../support';
 
 afterEach(resetQueryCache);
+
+const detail = (tab: PluginTab) => (
+  <PluginDetailPage id="restart-guard" tab={tab} onTabChange={() => {}} />
+);
 
 describe('the plugins page', () => {
   it('turns off a plugin and what needs it only after the dependents are confirmed', async () => {
@@ -32,21 +36,39 @@ describe('the plugins page', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('draws the icon of a plugin that has one and keeps the glyph for the rest', async () => {
+  it('draws the icon of every plugin that has one, built-ins included, and keeps the glyph for the rest', async () => {
     const { container } = renderWithProviders(<PluginsPage />, { route: true });
     await screen.findByRole('switch', { name: 'Restart Guard' });
 
     await waitFor(() => {
-      const icons = container.querySelectorAll('img');
-      expect(icons).toHaveLength(1);
-      expect(icons[0]?.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+      const sources = [...container.querySelectorAll('img')].map(
+        (icon) => icon.getAttribute('src') ?? '',
+      );
+      expect(sources).toHaveLength(4);
+      expect(sources.filter((src) => src.startsWith('data:image/svg+xml'))).toHaveLength(3);
+      expect(sources.filter((src) => src.startsWith('data:image/png'))).toHaveLength(1);
     });
+    expect(
+      screen.getByText(
+        'Host Java and Bedrock servers that keep running when you close Hestia',
+      ),
+    ).toBeDefined();
+  });
+
+  it('shows the readme beside what the plugin needs and what needs it', async () => {
+    renderWithProviders(detail('overview'), { route: true });
+
+    expect(
+      await screen.findByText(
+        'Watches the servers you choose and restarts one that crashed.',
+      ),
+    ).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Servers' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Backup Plus' })).toBeDefined();
   });
 
   it('lists dangerous permissions first and turns an optional one off only after a warning', async () => {
-    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
-      route: true,
-    });
+    renderWithProviders(detail('permissions'), { route: true });
     const console = await screen.findByRole('switch', {
       name: 'Send commands to your servers',
     });
@@ -69,9 +91,7 @@ describe('the plugins page', () => {
   });
 
   it('picks the entries a plugin reaches, from the library lists', async () => {
-    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
-      route: true,
-    });
+    renderWithProviders(detail('permissions'), { route: true });
     const smp = await screen.findByRole('checkbox', { name: 'SMP' });
     const creative = await screen.findByRole('checkbox', { name: 'Creative' });
     expect(smp.getAttribute('aria-checked')).toBe('true');
@@ -96,9 +116,7 @@ describe('the plugins page', () => {
   });
 
   it('shows the refusal inline when a plugin another one depends on is removed', async () => {
-    renderWithProviders(<PluginDetailPage id="restart-guard" />, {
-      route: true,
-    });
+    renderWithProviders(detail('overview'), { route: true });
     const remove = m['plugin.manager.remove.action']();
 
     await userEvent.click(await screen.findByRole('button', { name: remove }));

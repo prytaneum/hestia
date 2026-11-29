@@ -20,6 +20,9 @@
       "title": "{plugin} oferece um link"
     },
     "manager": {
+      "card": {
+        "needs": "Precisa de {names}"
+      },
       "cascade": {
         "confirm": "Desativar todos",
         "description": "Estes também serão desativados com {name}: {dependents}",
@@ -32,6 +35,8 @@
           "label": "Instalar {name}"
         },
         "installed": "Instalado",
+        "manage": "Gerenciar",
+        "missing": "Nenhum repositório adicionado lista este plugin.",
         "none": "Os repositórios adicionados não listam nenhum plugin.",
         "noneAnswered": "Nenhum plugin dos repositórios que responderam.",
         "noMatches": "Nenhum plugin corresponde à sua busca.",
@@ -47,13 +52,19 @@
         "title": "Comandos"
       },
       "detail": {
+        "author": "Chave do autor",
         "id": "Id",
         "none": "Nenhum",
+        "noReadme": "Este plugin não tem leia-me.",
         "provides": "Fornece",
-        "requires": "Requer"
-      },
-      "developer": {
-        "label": "Modo desenvolvedor"
+        "repository": "Repositório",
+        "requiredBy": "Necessário para",
+        "requires": "Precisa de",
+        "source": "Origem",
+        "tabs": {
+          "overview": "Visão geral"
+        },
+        "version": "Versão"
       },
       "fingerprint": {
         "copy": "Copiar a impressão digital completa",
@@ -110,9 +121,12 @@
           "notice": "O modo desenvolvedor está ativado. Plugins instalados de uma pasta não são assinados, então nada garante quem os escreveu."
         }
       },
-      "kind": {
-        "builtin": "Integrado",
-        "wasm": "WASM"
+      "installed": {
+        "added": "Instalados por você",
+        "browse": "Explorar o catálogo",
+        "builtin": "Integrados",
+        "empty": "Nenhum plugin instalado ainda",
+        "emptyHint": "Plugins trazem carregadores de jogo, fontes de conteúdo e ferramentas. Encontre-os no catálogo dos repositórios que você adicionar."
       },
       "missing": "Este plugin não está instalado.",
       "pending": "Aguardando o daemon",
@@ -124,14 +138,22 @@
       "repositories": {
         "add": {
           "action": "Adicionar repositório",
-          "description": "O índice do repositório é baixado uma vez e precisa ser verificado por esta chave; uma chave errada é recusada aqui.",
+          "description": "A Hestia lê o índice assinado do repositório e mostra quem o assina antes de adicionar qualquer coisa.",
           "id": "Id",
-          "key": "Chave pública minisign",
-          "submit": "Adicionar",
+          "link": "Link do repositório",
+          "linkHint": "Cole o link que o publicador compartilha. Um link terminado em #key=… também traz a chave com que o repositório deve ser assinado.",
+          "plugins": "Plugins",
+          "review": "Continuar",
+          "reviewDescription": "Confira quem assina este repositório. Adicione-o só se confiar em quem assina.",
           "title": "Adicionar um repositório",
-          "url": "URL do índice"
+          "trust": "Confiar e adicionar",
+          "unverified": "Este link não traz chave, então a chave vem do próprio repositório.",
+          "unverifiedHint": "Compare a chave abaixo com a que o publicador fornece antes de confiar nela.",
+          "url": "URL do índice",
+          "verified": "A chave veio com o link, e o índice é assinado com ela."
         },
-        "empty": "Nenhum repositório adicionado. Adicione um para instalar plugins dele.",
+        "empty": "Nenhum repositório adicionado",
+        "emptyHint": "Adicione o link que um publicador compartilha para explorar e instalar os plugins dele.",
         "remove": {
           "action": "Remover {id}",
           "description": "Os plugins que ele instalou continuam instalados, mas deixam de receber atualizações.",
@@ -183,6 +205,7 @@
         "value": "Valor"
       },
       "source": {
+        "builtin": "Integrado",
         "dev": "Pasta de desenvolvedor",
         "repository": "Repositório"
       },
@@ -192,7 +215,7 @@
         "failed": "Com falha",
         "missing_dependency": "Dependência ausente"
       },
-      "subtitle": "Ative ou desative plugins e remova os que você instalou.",
+      "subtitle": "Estenda a Hestia e escolha o que cada plugin pode fazer",
       "switch": {
         "label": "Ativado"
       },

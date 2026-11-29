@@ -1,15 +1,24 @@
+import { ArrowCircleUpIcon, PlugsIcon } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import type { EntryScope, PluginUpdate, UpdateInspection } from '@/api';
+import {
+  type EntryScope,
+  errorMessage,
+  type PluginUpdate,
+  type UpdateInspection,
+} from '@/api';
+import { ListingCard } from '@/components/listing-card';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
-import { PluginFault } from '../components';
+import { CardAction } from '../components';
+import { usePluginIcon } from '../hooks';
 import { GrantReview } from '../review';
 
-export function UpdateRow({
+export function UpdateCard({
   update,
   offline,
 }: {
@@ -19,6 +28,7 @@ export function UpdateRow({
   const plugin = useQuery(pluginQueries.list()).data?.find(
     ({ id }) => id === update.id,
   );
+  const icon = usePluginIcon(plugin);
   const inspect = useMutation({
     ...pluginMutations.inspectUpdate(),
     meta: { notify: false },
@@ -30,6 +40,7 @@ export function UpdateRow({
   const [found, setFound] = useState<UpdateInspection>();
   const name = plugin?.name || update.id;
   const busy = inspect.isPending || apply.isPending;
+  const fault = inspect.error ?? apply.error;
 
   const run = (inspected: UpdateInspection, entries?: EntryScope) =>
     apply.mutate({
@@ -39,30 +50,49 @@ export function UpdateRow({
     });
 
   return (
-    <li className="flex items-center gap-4 px-4 py-3">
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="truncate text-sm font-medium">{name}</p>
-        <p className="truncate font-mono text-xs text-muted-foreground">
-          {update.id} · {update.repository}
-        </p>
-        <PluginFault error={inspect.error ?? apply.error} />
-      </div>
-      <p className="font-mono text-xs text-muted-foreground">
-        {m['plugin.manager.updates.versions']({
-          installed: update.installed,
-          available: update.available,
-        })}
-      </p>
-      <Button
-        size="sm"
-        disabled={busy || offline}
-        onClick={() => {
-          apply.reset();
-          inspect.mutate(update.id, { onSuccess: setFound });
-        }}
+    <>
+      <Link
+        to="/plugins/installed/$id"
+        params={{ id: update.id }}
+        search={{}}
+        className="group block outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
-        {busy ? <Spinner /> : m['plugin.manager.updates.action']()}
-      </Button>
+        <ListingCard
+          icon={PlugsIcon}
+          image={icon}
+          title={name}
+          description={plugin?.summary || update.id}
+          problem={fault ? errorMessage(fault) : undefined}
+          meta={
+            <>
+              <span className="font-mono">
+                {m['plugin.manager.updates.versions']({
+                  installed: update.installed,
+                  available: update.available,
+                })}
+              </span>
+              <span className="truncate">{update.repository}</span>
+            </>
+          }
+          action={
+            <CardAction>
+              <Button
+                size="xs"
+                variant="outline"
+                data-icon="inline-start"
+                disabled={busy || offline}
+                onClick={() => {
+                  apply.reset();
+                  inspect.mutate(update.id, { onSuccess: setFound });
+                }}
+              >
+                {busy ? <Spinner /> : <ArrowCircleUpIcon />}
+                {m['plugin.manager.updates.action']()}
+              </Button>
+            </CardAction>
+          }
+        />
+      </Link>
       {found && !found.widened && (
         <ConfirmDialog
           open
@@ -94,6 +124,6 @@ export function UpdateRow({
           onClose={() => setFound(undefined)}
         />
       )}
-    </li>
+    </>
   );
 }

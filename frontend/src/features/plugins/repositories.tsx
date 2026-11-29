@@ -1,29 +1,35 @@
 import {
   PackageIcon,
   PlusIcon,
+  SealCheckIcon,
   TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { errorHint, errorMessage, type RepositoryInfo } from '@/api';
+import {
+  errorHint,
+  errorMessage,
+  type RepositoryInfo,
+  type RepositoryPreview,
+} from '@/api';
 import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
 import { Empty } from '@/components/empty';
-import { Page } from '@/components/page';
-import { Bone } from '@/components/skeleton';
+import { ListingCard } from '@/components/listing-card';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
+import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
 import {
-  DeveloperSwitch,
+  Facts,
   Fingerprint,
+  PLUGIN_GRID,
   PluginFault,
-  PluginViews,
+  PluginManager,
 } from './components';
 
 export function RepositoriesPage() {
@@ -31,21 +37,14 @@ export function RepositoriesPage() {
   const [adding, setAdding] = useState(false);
 
   return (
-    <Page
-      title={m['plugin.manager.title']()}
-      subtitle={m['plugin.manager.subtitle']()}
-      tabs={<PluginViews />}
+    <PluginManager
       actions={
-        <>
-          <Button size="sm" onClick={() => setAdding(true)}>
-            <PlusIcon aria-hidden />
-            {m['plugin.manager.repositories.add.action']()}
-          </Button>
-          <DeveloperSwitch />
-        </>
+        <Button size="sm" onClick={() => setAdding(true)}>
+          <PlusIcon aria-hidden />
+          {m['plugin.manager.repositories.add.action']()}
+        </Button>
       }
       loading={isPending}
-      skeleton={<Bone className="h-24" />}
     >
       {error ? (
         <Empty
@@ -56,151 +55,208 @@ export function RepositoriesPage() {
           {errorMessage(error)}
         </Empty>
       ) : data?.length ? (
-        <ul className="divide-y divide-border border border-border">
+        <div className={PLUGIN_GRID}>
           {data.map((repository) => (
-            <RepositoryRow key={repository.id} repository={repository} />
+            <RepositoryCard key={repository.id} repository={repository} />
           ))}
-        </ul>
+        </div>
       ) : (
-        <Empty icon={PackageIcon}>
+        <Empty
+          icon={PackageIcon}
+          description={m['plugin.manager.repositories.emptyHint']()}
+          action={
+            <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+              {m['plugin.manager.repositories.add.action']()}
+            </Button>
+          }
+        >
           {m['plugin.manager.repositories.empty']()}
         </Empty>
       )}
       {adding && <AddRepositoryDialog onClose={() => setAdding(false)} />}
-    </Page>
+    </PluginManager>
   );
 }
 
-function RepositoryRow({ repository }: { repository: RepositoryInfo }) {
+function RepositoryCard({ repository }: { repository: RepositoryInfo }) {
   const remove = useMutation({
     ...pluginMutations.removeRepository(repository.id),
     meta: { notify: false },
   });
 
   return (
-    <li className="flex items-center gap-4 px-4 py-3">
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="truncate font-mono text-sm font-medium">
-          {repository.id}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {repository.url}
-        </p>
-        <PluginFault error={remove.error} />
-      </div>
-      <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-        <span className="text-xs">
+    <ListingCard
+      icon={PackageIcon}
+      title={repository.id}
+      description={repository.url}
+      problem={remove.error ? errorMessage(remove.error) : undefined}
+      meta={
+        <span className="flex min-w-0 items-center gap-1.5">
           {m['plugin.manager.repositories.signer']()}
+          <Fingerprint value={repository.signer} />
         </span>
-        <Fingerprint value={repository.signer} />
-      </div>
-      <ConfirmDialog
-        trigger={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled={remove.isPending}
-            aria-label={m['plugin.manager.repositories.remove.action']({
-              id: repository.id,
-            })}
-          >
-            {remove.isPending ? <Spinner /> : <TrashIcon aria-hidden />}
-          </Button>
-        }
-        title={m['plugin.manager.repositories.remove.title']({
-          id: repository.id,
-        })}
-        description={m['plugin.manager.repositories.remove.description']()}
-        confirmLabel={m['app.action.remove']()}
-        destructive
-        onConfirm={() => remove.mutate()}
-      />
-    </li>
+      }
+      action={
+        <ConfirmDialog
+          trigger={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              disabled={remove.isPending}
+              aria-label={m['plugin.manager.repositories.remove.action']({
+                id: repository.id,
+              })}
+            >
+              {remove.isPending ? <Spinner /> : <TrashIcon aria-hidden />}
+            </Button>
+          }
+          title={m['plugin.manager.repositories.remove.title']({
+            id: repository.id,
+          })}
+          description={m['plugin.manager.repositories.remove.description']()}
+          confirmLabel={m['app.action.remove']()}
+          destructive
+          onConfirm={() => remove.mutate()}
+        />
+      }
+    />
   );
 }
 
 function AddRepositoryDialog({ onClose }: { onClose: () => void }) {
+  const inspect = useMutation({
+    ...pluginMutations.inspectRepository(),
+    meta: { notify: false },
+  });
   const add = useMutation({
     ...pluginMutations.addRepository(),
     meta: { notify: false },
   });
-  const [id, setId] = useState('');
-  const [url, setUrl] = useState('');
-  const [key, setKey] = useState('');
-  const ready = id.trim() && url.trim() && key.trim() && !add.isPending;
+  const [link, setLink] = useState('');
+  const [preview, setPreview] = useState<RepositoryPreview>();
+  const busy = inspect.isPending || add.isPending;
+
+  const back = () => {
+    setPreview(undefined);
+    add.reset();
+  };
 
   return (
     <AppDialog
       open
-      onOpenChange={(open) => !open && !add.isPending && onClose()}
+      onOpenChange={(open) => !open && !busy && onClose()}
       title={m['plugin.manager.repositories.add.title']()}
-      description={m['plugin.manager.repositories.add.description']()}
+      description={
+        preview
+          ? m['plugin.manager.repositories.add.reviewDescription']()
+          : m['plugin.manager.repositories.add.description']()
+      }
     >
       <form
         className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!ready) return;
-          add.mutate(
-            { id: id.trim(), url: url.trim(), key: key.trim() },
-            { onSuccess: onClose },
-          );
+          if (busy) return;
+          if (preview) {
+            add.mutate(
+              { link, signer: preview.signer },
+              { onSuccess: onClose },
+            );
+          } else if (link.trim()) {
+            inspect.mutate(link.trim(), { onSuccess: setPreview });
+          }
         }}
       >
         <DialogBody className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="repository-id">
-              {m['plugin.manager.repositories.add.id']()}
-            </Label>
-            <Input
-              id="repository-id"
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="repository-url">
-              {m['plugin.manager.repositories.add.url']()}
-            </Label>
-            <Input
-              id="repository-url"
-              value={url}
-              placeholder="https://example.com/index.json"
-              onChange={(e) => setUrl(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="repository-key">
-              {m['plugin.manager.repositories.add.key']()}
-            </Label>
-            <Textarea
-              id="repository-key"
-              rows={2}
-              value={key}
-              className="font-mono"
-              onChange={(e) => setKey(e.target.value)}
-            />
-          </div>
-          <PluginFault error={add.error} />
+          {preview ? (
+            <RepositoryReview preview={preview} />
+          ) : (
+            <Field>
+              <FieldLabel htmlFor="repository-link">
+                {m['plugin.manager.repositories.add.link']()}
+              </FieldLabel>
+              <Input
+                id="repository-link"
+                value={link}
+                autoFocus
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="https://example.com/plugins/index.json#key=RW…"
+                className="font-mono"
+                onChange={(event) => {
+                  setLink(event.target.value);
+                  inspect.reset();
+                }}
+              />
+              <FieldDescription>
+                {m['plugin.manager.repositories.add.linkHint']()}
+              </FieldDescription>
+            </Field>
+          )}
+          <PluginFault error={inspect.error ?? add.error} />
         </DialogBody>
         <DialogFooter>
           <Button
             type="button"
             variant="ghost"
-            disabled={add.isPending}
-            onClick={onClose}
+            disabled={busy}
+            onClick={preview ? back : onClose}
           >
-            {m['app.action.cancel']()}
+            {preview ? m['app.action.back']() : m['app.action.cancel']()}
           </Button>
-          <Button type="submit" disabled={!ready}>
-            {add.isPending ? (
+          <Button type="submit" disabled={busy || !link.trim()}>
+            {busy ? (
               <Spinner />
+            ) : preview ? (
+              m['plugin.manager.repositories.add.trust']()
             ) : (
-              m['plugin.manager.repositories.add.submit']()
+              m['plugin.manager.repositories.add.review']()
             )}
           </Button>
         </DialogFooter>
       </form>
     </AppDialog>
+  );
+}
+
+function RepositoryReview({ preview }: { preview: RepositoryPreview }) {
+  return (
+    <div className="space-y-4">
+      {preview.verified ? (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <SealCheckIcon className="size-4 shrink-0 text-ember" />
+          {m['plugin.manager.repositories.add.verified']()}
+        </p>
+      ) : (
+        <Notice
+          message={m['plugin.manager.repositories.add.unverified']()}
+          hint={m['plugin.manager.repositories.add.unverifiedHint']()}
+        />
+      )}
+      <Facts
+        rows={[
+          [
+            m['plugin.manager.repositories.add.id'](),
+            <span key="id" className="font-mono">
+              {preview.id}
+            </span>,
+          ],
+          [
+            m['plugin.manager.repositories.add.url'](),
+            <span key="url" className="break-all font-mono">
+              {preview.url}
+            </span>,
+          ],
+          [
+            m['plugin.manager.repositories.add.plugins'](),
+            preview.plugins.toString(),
+          ],
+          [
+            m['plugin.manager.repositories.signer'](),
+            <Fingerprint key="signer" value={preview.signer} />,
+          ],
+        ]}
+      />
+    </div>
   );
 }

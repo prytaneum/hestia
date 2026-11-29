@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
+import { SearchProvider } from '@/components/app-shell/search-context';
 import { Toaster } from '@/components/ui/sonner';
 import { LocaleProvider } from '@/hooks/locale';
 import { queryClient } from '@/queries';
@@ -34,7 +35,7 @@ function routed(ui: ReactElement, path: string) {
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    component: () => ui,
+    component: () => <SearchProvider>{ui}</SearchProvider>,
   });
   const anywhere = createRoute({
     getParentRoute: () => rootRoute,

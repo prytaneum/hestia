@@ -20,6 +20,9 @@
       "title": "{plugin} offers a link"
     },
     "manager": {
+      "card": {
+        "needs": "Needs {names}"
+      },
       "cascade": {
         "confirm": "Turn all off",
         "description": "These turn off with {name}: {dependents}",
@@ -32,6 +35,8 @@
           "label": "Install {name}"
         },
         "installed": "Installed",
+        "manage": "Manage",
+        "missing": "This plugin is not listed by any repository you added.",
         "none": "The repositories you added list no plugins.",
         "noneAnswered": "No plugins from the repositories that answered.",
         "noMatches": "No plugin matches your search.",
@@ -47,13 +52,19 @@
         "title": "Commands"
       },
       "detail": {
+        "author": "Author key",
         "id": "Id",
         "none": "None",
+        "noReadme": "This plugin has no readme.",
         "provides": "Provides",
-        "requires": "Requires"
-      },
-      "developer": {
-        "label": "Developer mode"
+        "repository": "Repository",
+        "requiredBy": "Needed by",
+        "requires": "Needs",
+        "source": "Source",
+        "tabs": {
+          "overview": "Overview"
+        },
+        "version": "Version"
       },
       "fingerprint": {
         "copy": "Copy the full fingerprint",
@@ -110,9 +121,12 @@
           "notice": "Developer mode is on. Plugins installed from a directory are not signed, so nothing vouches for who wrote them."
         }
       },
-      "kind": {
+      "installed": {
+        "added": "Installed by you",
+        "browse": "Browse the catalogue",
         "builtin": "Built in",
-        "wasm": "WASM"
+        "empty": "No plugins installed yet",
+        "emptyHint": "Plugins add game loaders, content sources and tools. Find them in the catalogue of the repositories you add."
       },
       "missing": "This plugin is not installed.",
       "pending": "Waiting for the daemon",
@@ -124,14 +138,22 @@
       "repositories": {
         "add": {
           "action": "Add repository",
-          "description": "The repository's index is fetched once and must verify under this key, so a wrong key is refused here.",
+          "description": "Hestia reads the repository's signed index and shows who signs it before anything is added.",
           "id": "Id",
-          "key": "Minisign public key",
-          "submit": "Add",
+          "link": "Repository link",
+          "linkHint": "Paste the link the publisher shares. One ending in #key=… also carries the key the repository must be signed with.",
+          "plugins": "Plugins",
+          "review": "Continue",
+          "reviewDescription": "Check who signs this repository. Add it only if you trust them.",
           "title": "Add a repository",
-          "url": "Index URL"
+          "trust": "Trust and add",
+          "unverified": "This link carries no key, so the key comes from the repository itself.",
+          "unverifiedHint": "Compare the key below with the one the publisher gives you before you trust it.",
+          "url": "Index URL",
+          "verified": "The key came with the link, and the index is signed with it."
         },
-        "empty": "No repositories added. Add one to install plugins from it.",
+        "empty": "No repositories added",
+        "emptyHint": "Add the link a publisher shares to browse and install their plugins.",
         "remove": {
           "action": "Remove {id}",
           "description": "Plugins it installed stay installed but stop receiving updates.",
@@ -183,6 +205,7 @@
         "value": "Value"
       },
       "source": {
+        "builtin": "Built in",
         "dev": "Developer directory",
         "repository": "Repository"
       },
@@ -192,7 +215,7 @@
         "failed": "Failed",
         "missing_dependency": "Missing dependency"
       },
-      "subtitle": "Turn plugins on or off, and remove the ones you installed.",
+      "subtitle": "Extend Hestia, and choose what each plugin may do",
       "switch": {
         "label": "Enabled"
       },

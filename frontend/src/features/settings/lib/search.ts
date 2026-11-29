@@ -81,6 +81,15 @@ const INDEX: Entry[] = [
     ),
   },
   {
+    id: 'plugin-developer',
+    tab: 'general',
+    group: 'general',
+    text: text(
+      m['settings.plugin_developer.label'],
+      m['settings.plugin_developer.hint'],
+    ),
+  },
+  {
     id: 'default-memory',
     tab: 'java',
     group: 'java-defaults',
