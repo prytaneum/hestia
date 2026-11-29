@@ -317,6 +317,46 @@ optional permission marked as starting off) and the rest of the grant below, wit
 afterwards from Permissions. It returns an entries scope only when `added` has a permission that takes entries. The
 front-end never re-derives what widens; the daemon's `added` is the one source.
 
+## Plugin frame isolation
+
+A plugin's UI will run in a sandboxed frame (`allow-scripts`, never `allow-same-origin`) under a CSP of
+`default-src 'none'; script-src 'nonce-<n>'; worker-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none';
+base-uri 'none'`, so `style-src` and `img-src` fall to `'none'`.
+[Decision 0011](../decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md) proves it in the real webviews:
+`crates/desktop/isolation/` drives the binary built with the test-only `isolation` feature through `tauri-driver`, in
+its own workflow (`isolation.yml`, filtered to `crates/desktop`, `frontend` and `Cargo.lock`, not part of the release
+gate).
+
+**What the job gates.** A frame without the invoke key must have an opaque origin, no `__TAURI_INTERNALS__`, no network
+(a loopback server counts any hit), no parent access, and no way to run the `canary` command by any path (`ipc:` and
+`http://ipc.localhost` fetches, `window.ipc`, `window.webkit.messageHandlers`, `chrome.webview`), and a blob worker must
+start in it. A trusted-page control runs the same attempts with the real key, so "no command ran" cannot be vacuous. The
+frame is then lent the key and tries again; that outcome is recorded in the job summary and the
+`isolation-<os>-<origin>.json` artifact, never gated.
+
+**Why the key is the boundary.** On WebKitGTK wry builds an IPC request from the top-level page's URL, and Tauri treats
+every registered custom scheme as local, so a frame's origin never reaches the origin check. Keeping IPC from a frame
+rests on the invoke key staying secret: the frame cannot read it (opaque origin, cross-origin to the page). The
+`Origin: null` refusal of `ipc:` is Tauri failing to parse `"null"`, not a policy, and `allow-same-origin` on a
+registered scheme would mean full IPC. `frame-host` must never hand the key, or anything that carries it, to a frame.
+
+Probes seen in Chromium (the fixture's scripts over http with the same header; WebView2 shares the engine). Each runs in
+the frame and in its blob worker, and the job lists what threw and which directive was violated per webview:
+
+| Probe                                  | Result                                                             |
+|----------------------------------------|--------------------------------------------------------------------|
+| `eval`, `new Function` (frame, worker) | refused, `script-src`                                              |
+| `import()` of a blob in the worker     | refused, `script-src-elem`: the entry stays one file               |
+| `setAttribute('style')`, `<style>`     | refused, `style-src-attr`, `style-src-elem`                        |
+| `element.style.x = …` (CSSOM)          | allowed                                                            |
+| an `Image` from the loopback server    | refused, `img-src`                                                 |
+| a blob worker from an opaque frame     | starts                                                             |
+
+Open after merge: the same table on WebKitGTK and WebView2 from the job, and the DOM polyfill, which the fixture lacks
+until its package is confirmed. When it is, install it in `worker.js`, build a tree with an inline style and an image,
+and record the violated directives. A polyfill that needs `eval` or `new Function` is rejected or patched, never allowed
+`'unsafe-eval'`; any other directive is added to the frame CSP with its reason in the decision record.
+
 ## Notifications and saves
 
 Every piece of feedback has one surface and one owner:

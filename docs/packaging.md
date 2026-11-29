@@ -167,10 +167,18 @@ image around the original's runtime.
   excluding the `desktop` crate so no webview is needed, and needing no system libraries on either platform. `frontend` runs the Bun chain — `generate:messages` (`src/paraglide/` is generated and
   untracked, so it precedes anything resolving those imports), then `check` (biome), `typecheck` (tsc), `test` (vitest)
   and `build`. `desktop` covers what `check` excludes: it installs the WebKitGTK stack, builds the frontend
-  (`generate_context!` embeds `frontend/dist`), then runs clippy and the crate's tests. tauri-build requires the
+  (`generate_context!` embeds `frontend/dist`), then runs clippy (also with the test-only `isolation` feature) and the
+  crate's tests. tauri-build requires the
   `externalBin` files and `resources` to exist, but only the bundler reads them, so the job empties both through `TAURI_CONFIG`
   instead of compiling sidecars it never ships. `deny` runs `cargo-deny`. The workflow also declares
   `workflow_call`, so the release can reuse it verbatim.
+- [`isolation.yml`](../.github/workflows/isolation.yml) — a workflow of its own, on pushes and pull requests that touch
+  `crates/desktop`, `frontend`, `Cargo.lock` or the workflow itself, and not part of the release gate. Four builds
+  (Linux and Windows, each from the release origin and the dev page) of the desktop with the `isolation` feature, each
+  driven through `tauri-driver` (pinned; Windows also installs the matching Edge driver) to check that a sandboxed
+  plugin frame reaches no Tauri IPC or network
+  ([decision 0011](decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md)). Each leg also type-checks the
+  harness and uploads `isolation-<os>-<origin>.json`.
 - [`release.yml`](../.github/workflows/release.yml) — on a `v*` tag: `preflight`, then `gate` and `package` side by
   side, then `publish`.
   `preflight` refuses the release before anything is compiled if the tag, `Cargo.toml` and `tauri.conf.json` disagree on
