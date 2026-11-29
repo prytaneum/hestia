@@ -1,4 +1,3 @@
-import type { ComponentType } from 'react';
 import type {
   ActionSpec,
   EntryKind,
@@ -6,6 +5,7 @@ import type {
   PluginInfo,
   WidgetSpec,
 } from '@/api';
+import type { NavItem } from '@/components/app-shell/nav';
 import { disabledKinds } from './owners';
 
 export interface EntryRef {
@@ -13,10 +13,7 @@ export interface EntryRef {
   id: string;
 }
 
-export type PageContribution = PageSpec & {
-  plugin: string;
-  component?: ComponentType;
-};
+export type PageContribution = PageSpec & { plugin: string; nav?: NavItem };
 export type ActionContribution = ActionSpec & { plugin: string };
 export type WidgetContribution = WidgetSpec & { plugin: string };
 
@@ -28,11 +25,26 @@ export interface Contributions {
 
 const builtinPages = new Map<string, PageContribution>();
 
-// Only Hestia's trusted in-process code registers a component; plugin pages come from their manifest.
-export function registerPage(
-  page: PageContribution & { component: ComponentType },
-): void {
-  builtinPages.set(`${page.plugin}/${page.id}`, page);
+// Must run at module load, before the first render: the registry is not reactive.
+export function registerPage(page: {
+  plugin: string;
+  id: string;
+  nav: NavItem;
+}): void {
+  const { plugin, id, nav } = page;
+  builtinPages.set(`${plugin}/${id}`, {
+    plugin,
+    id,
+    slot: 'nav',
+    nav,
+    get title() {
+      return nav.label();
+    },
+  });
+}
+
+export function resetPages(): void {
+  builtinPages.clear();
 }
 
 function inScope(plugin: PluginInfo, entry: EntryRef): boolean {

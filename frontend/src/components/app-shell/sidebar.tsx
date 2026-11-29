@@ -2,23 +2,58 @@ import { PlugsIcon } from '@phosphor-icons/react';
 import { useLocation } from '@tanstack/react-router';
 
 import { anchor } from '@/features/onboarding';
-import { useContributions } from '@/features/plugins';
+import {
+  type PageContribution,
+  useContributions,
+  usePluginIcon,
+} from '@/features/plugins';
+import { m } from '@/paraglide/messages.js';
 import { usePlugins } from '@/queries/plugin';
 import { AccountMenu } from './account-menu';
-import { isActive, type NavItem, NavLink, nav, settingsItem } from './nav';
+import { coreNav, isActive, NavLink, settingsItem } from './nav';
 import { PinnedSection } from './pinned-section';
+
+function ContributedLink({
+  page,
+  to,
+  active,
+}: {
+  page: PageContribution;
+  to: string;
+  active: boolean;
+}) {
+  const plugin = usePlugins().list?.find((found) => found.id === page.plugin);
+  const iconUrl = usePluginIcon(plugin);
+  return (
+    <NavLink
+      active={active}
+      item={{
+        to,
+        label: () => page.title,
+        icon: PlugsIcon,
+        match: [to],
+        iconUrl,
+        ariaLabel: m['app.nav.contributed']({
+          page: page.title,
+          plugin: plugin?.name ?? page.plugin,
+        }),
+      }}
+    />
+  );
+}
 
 export function Sidebar() {
   const { pathname } = useLocation();
-  const { shown } = usePlugins();
-  const contributed: NavItem[] = useContributions()
-    .pages.filter((page) => page.slot === 'nav')
-    .map((page) => {
-      const to = `/plugins/${page.plugin}/${page.id}`;
-      return { to, label: () => page.title, icon: PlugsIcon, match: [to] };
-    });
-  const items = [...nav.filter((item) => shown(item.to)), ...contributed];
-  const exact = items.find((item) => item.to === pathname);
+  const pages = useContributions().pages.filter((page) => page.slot === 'nav');
+  const builtin = pages.flatMap((page) => page.nav ?? []);
+  const added = pages
+    .filter((page) => !page.nav)
+    .map((page) => ({ page, to: `/plugins/${page.plugin}/${page.id}` }));
+  const items = [...coreNav.head, ...builtin, ...coreNav.tail];
+  const exact = [
+    ...items.map((item) => item.to),
+    ...added.map((a) => a.to),
+  ].find((to) => to === pathname);
 
   return (
     <nav className="flex w-52 shrink-0 flex-col border-r border-border bg-sidebar">
@@ -28,7 +63,15 @@ export function Sidebar() {
             <NavLink
               key={item.to}
               item={item}
-              active={exact ? item === exact : isActive(pathname, item)}
+              active={exact ? item.to === exact : isActive(pathname, item)}
+            />
+          ))}
+          {added.map(({ page, to }) => (
+            <ContributedLink
+              key={to}
+              page={page}
+              to={to}
+              active={exact ? to === exact : pathname.startsWith(`${to}/`)}
             />
           ))}
         </div>

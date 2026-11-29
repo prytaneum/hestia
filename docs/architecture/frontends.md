@@ -205,30 +205,33 @@ present. A flavor's display name is looked up scoped by edition.
 `usePlugins()` (`queries/plugin.ts`) reads `plugin.list`; the `changed` event of the plugin scope refreshes it, and
 until it arrives everything is shown. `features/plugins/owners.ts` is the one table of what each navigation item, route
 and slot needs (`/servers` needs `servers`, `/browse` and an entry's content tab need `content`, the settings
-`instances` tab and its sync section need `instances`). The sidebar and the tabs filter by it, `OwnerGuard` sends a
-route whose plugin is off back to the library with a notice, and the library shows a disabled kind as one row with a
-turn-on action in place of its entries, which are kept, only hidden. A `plugin_disabled` failure of a background read
-never toasts.
+`instances` tab and its sync section need `instances`). The tabs filter by it (the sidebar draws from
+[the contribution registry](#contributions)), `OwnerGuard` sends a route whose plugin is off back to the library with a
+notice, and the library shows a disabled kind as one row with a turn-on action in place of its entries, which are kept,
+only hidden. A `plugin_disabled` failure of a background read never toasts.
 
 ## Contributions
 
-One registry, `features/plugins/registry.ts`, answers what a view may show of what plugins add. A built-in page
-registers itself in-process with `registerPage` (Hestia's own React code); a plugin's pages, actions and widgets come
-from the `contributes` field of `plugin.list` (the manifest's `[[contributes.*]]`, so nothing of the plugin runs).
-`contributions(plugins, entry?)` (`useContributions(entry?)` over `usePlugins()`) filters both by the same rules, so it
-follows enable, disable and scope changes as `plugin.list` does:
+One registry, `features/plugins/registry.ts`, answers what a view may show of what plugins add. A built-in registers
+its sidebar pages in-process with `registerPage` when `components/app-shell/nav.tsx` loads, before the first render (the
+registry is not reactive): `content` registers Browse, `instances` Instances and Screenshots, `servers` Servers. A
+plugin's pages, actions and widgets come from the `contributes` field of `plugin.list` (the manifest's
+`[[contributes.*]]`, so nothing of the plugin runs). `contributions(plugins, entry?)` (`useContributions(entry?)` over
+`usePlugins()`) filters both by the same rules, so it follows enable, disable and scope changes as `plugin.list` does:
 
 - a plugin that is not enabled contributes nothing, and a built-in's registered pages go with the built-in;
 - a point bound to a kind (an `entry` page with its `kind`, an action or widget targeting `server` or `instance`) shows
   only beside an entry of that kind, never while that kind's built-in is off, and for a plugin only when its `entries`
   scope holds that entry (no `entries` means none); a `library` action or widget shows only where there is no entry.
 
-The sidebar lists every `nav` page after the built-in items and opens `/plugins/<plugin>/<page>`
+The sidebar draws from the registry alone: Library, Skins and Plugins belong to no plugin and stay fixed
+(`coreNav`), the registered built-in pages sit between them, and every `nav` page a plugin adds follows, with the
+plugin's icon and an accessible name that includes the plugin's name. It opens `/plugins/<plugin>/<page>`
 (`routes/_app/plugins/$plugin/$page.tsx`, `ContributedPage`: a `DetailHero` and the page's body). A plugin page has no
-module to mount yet, so its body is a host-drawn placeholder; a built-in page's is its component. A `detail` page is a
-section at the end of the plugin's Overview tab, below what the host draws from the plugin itself. The plugin manager's
-own routes are static segments under `/plugins/`, so `installed`, `catalogue`, `updates` and `repositories` are not valid
-plugin ids (`kernel::id`, checked against `routes/_app/plugins/` by a kernel test).
+module to mount yet, so its body is a host-drawn placeholder. A `detail` page is a section at the end of the plugin's
+Overview tab, below what the host draws from the plugin itself. The plugin manager's own routes are static segments
+under `/plugins/`, so `installed`, `catalogue`, `updates` and `repositories` are not valid plugin ids
+(`kernel::id::is_plugin`, checked against `routes/_app/plugins/` by a kernel test).
 
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint

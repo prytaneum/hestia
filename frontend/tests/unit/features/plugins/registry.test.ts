@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { PluginInfo } from '@/api';
-import { contributions, registerPage } from '@/features/plugins/registry';
+import {
+  contributions,
+  registerPage,
+  resetPages,
+} from '@/features/plugins/registry';
 
 const watcher = (patch: Partial<PluginInfo> = {}): PluginInfo => ({
   id: 'watcher',
@@ -43,13 +47,18 @@ const ids = (found: { id: string }[]) => found.map((item) => item.id);
 const smp = { kind: 'server', id: 'smp' } as const;
 
 describe('the contribution registry', () => {
+  beforeEach(resetPages);
+
   it('lists a plugin only while it is on, and a built-in page only while its built-in is', () => {
     registerPage({
       plugin: 'servers',
       id: 'overview',
-      title: 'Servers',
-      slot: 'nav',
-      component: () => null,
+      nav: {
+        to: '/servers',
+        label: () => 'Servers',
+        icon: () => null,
+        match: ['/servers'],
+      },
     });
     const on = [builtin('servers'), watcher()];
     expect(ids(contributions(on).pages)).toEqual([

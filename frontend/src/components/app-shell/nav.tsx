@@ -13,6 +13,7 @@ import { Link } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import type { ComponentType } from 'react';
 
+import { registerPage } from '@/features/plugins/registry';
 import { layoutMorph } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
@@ -22,47 +23,70 @@ export interface NavItem {
   label: () => string;
   icon: ComponentType<{ weight?: IconWeight; className?: string }>;
   match: string[];
+  iconUrl?: string;
+  ariaLabel?: string;
 }
 
-export const nav: NavItem[] = [
-  { to: '/', label: m['app.nav.library'], icon: PackageIcon, match: ['/'] },
-  {
+export const coreNav = {
+  head: [
+    { to: '/', label: m['app.nav.library'], icon: PackageIcon, match: ['/'] },
+  ],
+  tail: [
+    {
+      to: '/skins',
+      label: m['app.nav.skins'],
+      icon: TShirtIcon,
+      match: ['/skins'],
+    },
+    {
+      to: '/plugins',
+      label: m['app.nav.plugins'],
+      icon: PlugsIcon,
+      match: ['/plugins'],
+    },
+  ],
+} satisfies Record<string, NavItem[]>;
+
+registerPage({
+  plugin: 'content',
+  id: 'browse',
+  nav: {
     to: '/browse',
     label: m['app.nav.browse'],
     icon: StorefrontIcon,
     match: ['/browse'],
   },
-  {
+});
+registerPage({
+  plugin: 'instances',
+  id: 'instances',
+  nav: {
     to: '/instances',
     label: m['app.nav.instances'],
     icon: CubeIcon,
     match: ['/instances'],
   },
-  {
+});
+registerPage({
+  plugin: 'servers',
+  id: 'servers',
+  nav: {
     to: '/servers',
     label: m['app.nav.servers'],
     icon: HardDrivesIcon,
     match: ['/servers'],
   },
-  {
+});
+registerPage({
+  plugin: 'instances',
+  id: 'screenshots',
+  nav: {
     to: '/screenshots',
     label: m['app.nav.screenshots'],
     icon: ImagesIcon,
     match: ['/screenshots'],
   },
-  {
-    to: '/skins',
-    label: m['app.nav.skins'],
-    icon: TShirtIcon,
-    match: ['/skins'],
-  },
-  {
-    to: '/plugins',
-    label: m['app.nav.plugins'],
-    icon: PlugsIcon,
-    match: ['/plugins'],
-  },
-];
+});
 
 export const settingsItem: NavItem = {
   to: '/settings',
@@ -82,10 +106,11 @@ export function isActive(
 }
 
 export function NavLink({ item, active }: { item: NavItem; active: boolean }) {
-  const { icon: Icon, to, label } = item;
+  const { icon: Icon, to, label, iconUrl, ariaLabel } = item;
   return (
     <Link
       to={to}
+      aria-label={ariaLabel}
       aria-current={active ? 'page' : undefined}
       className={cn(
         'relative flex items-center gap-2.5 px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset',
@@ -101,7 +126,11 @@ export function NavLink({ item, active }: { item: NavItem; active: boolean }) {
           className="absolute top-1/2 left-0 -mt-2.5 h-5 w-0.5 bg-ember"
         />
       )}
-      <Icon weight={active ? 'fill' : 'regular'} className="size-4.5" />
+      {iconUrl ? (
+        <img src={iconUrl} alt="" className="size-4.5 object-contain" />
+      ) : (
+        <Icon weight={active ? 'fill' : 'regular'} className="size-4.5" />
+      )}
       {label()}
     </Link>
   );

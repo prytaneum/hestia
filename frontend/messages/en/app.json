@@ -207,6 +207,7 @@
     "nav": {
       "back": "Back",
       "browse": "Browse content",
+      "contributed": "{page} ({plugin})",
       "forward": "Forward",
       "instances": "Instances",
       "library": "Library",

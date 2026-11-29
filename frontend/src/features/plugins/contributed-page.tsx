@@ -1,9 +1,10 @@
 import { PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { useQuery } from '@tanstack/react-query';
 import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
 import { Bone } from '@/components/skeleton';
 import { m } from '@/paraglide/messages.js';
-import { usePluginNamer, usePlugins } from '@/queries/plugin';
+import { pluginQueries, usePluginNamer } from '@/queries/plugin';
 import { PageBody } from './components';
 import { useContributions, usePluginIcon } from './hooks';
 
@@ -14,7 +15,7 @@ export function ContributedPage({
   plugin: string;
   page: string;
 }) {
-  const { list } = usePlugins();
+  const { data: list, isPending } = useQuery(pluginQueries.list());
   const { pages } = useContributions();
   const nameOf = usePluginNamer();
   const icon = usePluginIcon(
@@ -23,11 +24,12 @@ export function ContributedPage({
   const found = pages.find(
     (candidate) =>
       candidate.slot === 'nav' &&
+      !candidate.nav &&
       candidate.plugin === plugin &&
       candidate.id === page,
   );
 
-  if (!list) return <Bone className="m-6 h-40" />;
+  if (isPending) return <Bone className="m-6 h-40" />;
   if (!found) {
     return (
       <Empty className="h-full" icon={WarningCircleIcon}>

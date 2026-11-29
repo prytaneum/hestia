@@ -7,7 +7,6 @@ import type { PageContribution } from '../registry';
 
 export function PageBody({ page }: { page: PageContribution }) {
   const nameOf = usePluginNamer();
-  if (page.component) return <page.component />;
   return (
     <Empty icon={PlugsIcon}>
       {m['plugin.page.pending']({ plugin: nameOf(page.plugin) })}
