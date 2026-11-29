@@ -212,17 +212,22 @@ interface content-install {
         entry-name: string,
     }
 
+    /// @long
     add: func(entry: entry, kind: content-kind, source: string, items: list<add-item>) -> result<installed, plugin-error>;
     remove: func(entry: entry, kind: content-kind, items: list<string>) -> result<_, plugin-error>;
     enable: func(entry: entry, kind: content-kind, item: string, enabled: bool) -> result<_, plugin-error>;
     hold: func(entry: entry, kind: content-kind, item: string, held: bool) -> result<_, plugin-error>;
+    /// @long
     set-version: func(entry: entry, kind: content-kind, item: string, version: string) -> result<installed, plugin-error>;
     /// `items` empty updates every item of the kind that came from a source.
+    /// @long
     update: func(entry: entry, kind: content-kind, items: list<string>) -> result<installed, plugin-error>;
     /// A server created from a pack needs the EULA accepted by the user:
     /// `eula` is that confirmation.
+    /// @long
     install-pack: func(side: entry-kind, pack: pack-ref, target: pack-target, eula: bool) -> result<pack-installed, plugin-error>;
     /// An empty `version` takes the newest.
+    /// @long
     update-pack: func(entry: entry, version: string, allow-downgrade: bool) -> result<pack-installed, plugin-error>;
 }
 

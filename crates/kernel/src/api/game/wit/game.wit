@@ -169,6 +169,7 @@ interface java-install {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{java-runtime};
 
+    /// @long
     install: func(major: s32, force: bool, provider: option<string>) -> result<java-runtime, plugin-error>;
 }
 

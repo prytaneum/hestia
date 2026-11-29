@@ -91,6 +91,7 @@ interface instance-manage {
     config-get: func(instance: string, key: string) -> result<string, plugin-error>;
     config-set: func(instance: string, key: string, value: string) -> result<_, plugin-error>;
     /// Waits for the job; a downgrade is refused unless `allow-downgrade`.
+    /// @long
     update: func(instance: string, version: string, loader-version: option<string>, allow-downgrade: bool) -> result<instance, plugin-error>;
 }
 
@@ -100,6 +101,7 @@ interface instance-launch {
     use types.{session};
 
     /// Waits for the launch job; the session is running when it answers.
+    /// @long
     launch: func(instance: string, account: option<string>, new-session: bool) -> result<session, plugin-error>;
     /// One session, or all of them.
     stop: func(instance: string, session: option<string>) -> result<_, plugin-error>;

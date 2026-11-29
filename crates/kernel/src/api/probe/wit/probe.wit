@@ -15,6 +15,7 @@ interface work {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use read.{echoed};
 
+    /// @long
     shout: func(text: string) -> result<echoed, plugin-error>;
 }
 
@@ -23,6 +24,7 @@ interface entries {
 
     open: func(id: string) -> result<string, plugin-error>;
     create: func(id: string) -> result<string, plugin-error>;
+    /// @long
     build: func(id: string) -> result<string, plugin-error>;
 }
 

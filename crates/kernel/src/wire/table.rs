@@ -1,0 +1,95 @@
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// A WIT type as the wire sees it. Generated from the WIT, never written by hand.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Type {
+    Bool,
+    U8,
+    U16,
+    U32,
+    U64,
+    S8,
+    S16,
+    S32,
+    S64,
+    F32,
+    F64,
+    Char,
+    String,
+    List(Box<Type>),
+    Option(Box<Type>),
+    Tuple(Vec<Type>),
+    Result {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ok: Option<Box<Type>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        err: Option<Box<Type>>,
+    },
+    Named(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Field {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub ty: Type,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Case {
+    pub name: String,
+    #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
+    pub ty: Option<Type>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Def {
+    Record(Vec<Field>),
+    Variant(Vec<Case>),
+    Enum(Vec<String>),
+}
+
+/// A function a module may call. `result` is what a success carries; a failure is the
+/// `plugin-error`, which is never part of the value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Function {
+    pub interface: String,
+    pub name: String,
+    pub params: Vec<Field>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<Type>,
+    pub long: bool,
+}
+
+/// An exported `on-*` interface: the event a subscription delivers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Topic {
+    pub interface: String,
+    pub event: Type,
+}
+
+/// What the generator reads out of the WIT and both ends of the bridge interpret: the named
+/// types (keyed `<interface>.<name>`), the callable functions and the topics.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Table {
+    pub types: BTreeMap<String, Def>,
+    pub functions: Vec<Function>,
+    pub topics: Vec<Topic>,
+}
+
+impl Table {
+    pub fn function(&self, interface: &str, name: &str) -> Option<&Function> {
+        self.functions
+            .iter()
+            .find(|function| function.interface == interface && function.name == name)
+    }
+}

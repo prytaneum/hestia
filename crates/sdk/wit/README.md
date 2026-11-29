@@ -39,3 +39,11 @@ package version, record the new hash (the failing test prints it) as a line of
 `snapshot.txt`. Keep `KERNEL_VERSION` in `crates/kernel/src/grant/table.rs` equal to the
 package version, and give an interface with `@since`, `@unstable` or `@deprecated` the
 same stability in its package's `Table`; the test checks both ways.
+
+## The `@long` tag
+
+A function whose host adapter waits for a job (`link.run_job`) says so on its own line of the doc comment: `/// @long`.
+The generator reads it into the wire table, where it marks a call that a UI module makes on its long-call pool, and
+`crates/kernel/tests/wire.rs` fails a waiting adapter without the tag and a tag on an adapter that never waits. A comment
+changes no snapshot line, so adding the tag needs no version bump. See
+[decision 0012](../../../docs/decisions/0012-wire-json-from-the-wit-table.md).

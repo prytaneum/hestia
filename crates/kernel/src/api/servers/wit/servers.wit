@@ -115,9 +115,11 @@ interface server-manage {
     use types.{server, new-server};
 
     /// Waits for the create job. The server joins the plugin's entries scope.
+    /// @long
     create: func(spec: new-server) -> result<server, plugin-error>;
     /// Waits for the update job. A downgrade needs `allow-downgrade`; `restart`
     /// stops a running server for the update and starts it again.
+    /// @long
     change-version: func(server: string, version: string, loader-version: option<string>, allow-downgrade: bool, restart: bool) -> result<server, plugin-error>;
     rename: func(server: string, name: string) -> result<_, plugin-error>;
     /// Refused while the server runs.
@@ -175,6 +177,7 @@ interface server-backup {
     use types.{backup};
 
     /// Waits for the backup job and returns its record.
+    /// @long
     create: func(server: string) -> result<backup, plugin-error>;
 }
 
@@ -183,6 +186,7 @@ interface server-restore {
     use hestia:kernel/types@0.1.0.{plugin-error};
     use types.{backup};
 
+    /// @long
     restore: func(server: string, backup: string) -> result<backup, plugin-error>;
     remove: func(server: string, backup: string) -> result<_, plugin-error>;
 }

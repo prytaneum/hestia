@@ -1,0 +1,57 @@
+package test:shapes@0.1.0;
+
+interface types {
+    enum color { red, dark-blue }
+
+    record point { x: s32, y: s32 }
+
+    variant shape {
+        empty,
+        circle(point),
+        label(string),
+        outline(list<point>),
+        pair(tuple<u64, string>),
+    }
+
+    record sample {
+        small: u8,
+        wide: u64,
+        signed: s64,
+        negative: s32,
+        ratio: f64,
+        letter: char,
+        flag: bool,
+        payload: list<u8>,
+        maybe: option<string>,
+        maybe-wide: option<u64>,
+        pair: tuple<string, u16>,
+        color: color,
+        shape: shape,
+        shapes: list<shape>,
+        outcome: result<u64, string>,
+        done: result<_, string>,
+        no-error: result<string>,
+    }
+}
+
+interface calls {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+    use types.{sample};
+
+    echo: func(value: sample, again: option<sample>) -> result<sample, plugin-error>;
+    size: func(payload: list<u8>) -> result<u64, plugin-error>;
+    /// @long
+    build: func(name: string) -> result<_, plugin-error>;
+}
+
+interface on-sample-changed {
+    use hestia:kernel/types@0.1.0.{plugin-error};
+
+    record changed { id: u64 }
+    handle: func(event: changed) -> result<_, plugin-error>;
+}
+
+world host {
+    import calls;
+    export on-sample-changed;
+}
