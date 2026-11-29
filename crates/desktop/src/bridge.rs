@@ -19,6 +19,8 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex;
 
+use crate::commands::splash;
+
 /// The webview event carrying every daemon push: `{ topic, payload }`.
 pub const EVENT_CHANNEL: &str = "hestia:event";
 /// The webview event carrying connection-state transitions.
@@ -177,14 +179,22 @@ pub fn watch(app: AppHandle) {
 
 /// Bring the daemon up at shell start: opening the desktop is a deliberate
 /// launch, so it spawns `hestiad` when none is running. `ipc_call` still never
-/// spawns.
+/// spawns. Each step is reported to the launch splash.
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let bridge = app.state::<Bridge>();
         let mut state = bridge.state.lock().await;
-        if let Err(error) = ensure_started(&app, &mut state).await {
+        let outcome = match connect(&app).await {
+            Ok(client) => adopt(&app, &mut state, Ok(client)).map(|_| ()),
+            Err(_) => {
+                splash::daemon(&app, splash::Daemon::Starting);
+                ensure_started(&app, &mut state).await
+            }
+        };
+        if let Err(error) = outcome {
             tracing::warn!(?error, "could not start the daemon at shell start");
         }
+        splash::daemon(&app, splash::Daemon::Done);
     });
 }
 

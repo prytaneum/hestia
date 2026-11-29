@@ -34,6 +34,12 @@ const config = defineConfig({
 
   build: {
     rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        splashscreen: fileURLToPath(
+          new URL('./splashscreen.html', import.meta.url),
+        ),
+      },
       output: {
         codeSplitting: {
           groups: [

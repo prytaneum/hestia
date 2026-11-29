@@ -126,8 +126,15 @@ Everything else in `commands/` is there because only the shell process can do it
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch` bytes: `u=<url>` and `s=`, or `r=` and `p=`  |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
-| `ready` (`splash.rs`)                    | the webview reports it has painted, which reveals the window                                  |
+| `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
 | `start_daemon`, `relaunch_daemon`        | the `Client::start()` spawn path behind the offline overlay and after a restart or home move  |
+
+**The launch splash** (`splash.rs`, `frontend/splashscreen.html`) shows the real boot, with no minimum time. Both windows
+start hidden. The main window is revealed once three stages have finished: the daemon is serving (the bridge reports
+whether it is connecting to one or starting one, and a failed start still settles it so the app opens on its offline
+view), the first route has rendered (`onRendered`), and the queries that route mounted have settled. The splash appears
+only when boot outlasts 300 ms, so reopening the app on a running daemon opens straight into it. It renders each
+`hestia:boot` push and pulls `splash_state` on load. A 10 s backstop reveals the app if the webview never reports.
 
 ## The frontend
 

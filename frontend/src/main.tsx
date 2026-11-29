@@ -11,7 +11,7 @@ import { installCrashHandlers } from './lib/crash';
 import { initDesktopShell } from './lib/desktop';
 import { watchFileDrops } from './lib/file-drop';
 import { log } from './lib/log';
-import { reportReady } from './lib/splash';
+import { reportBoot } from './lib/splash';
 import { queryClient, startInvalidation, startJobs } from './queries';
 import { startUpdateNotices } from './queries/content-updates';
 import { startSessionTracking } from './queries/sessions';
@@ -32,6 +32,7 @@ watchFileDrops();
 startSessionTracking();
 startUpdateNotices();
 const router = getRouter();
+reportBoot(router, queryClient);
 
 const rootElement = document.getElementById('app');
 if (rootElement && !rootElement.innerHTML) {
@@ -48,5 +49,4 @@ if (rootElement && !rootElement.innerHTML) {
       </ErrorBoundary>
     </StrictMode>,
   );
-  reportReady();
 }

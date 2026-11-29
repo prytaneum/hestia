@@ -100,7 +100,8 @@ pub fn run() {
             commands::open::pending_archive,
             commands::opener::open_path,
             commands::opener::open_url,
-            commands::splash::ready,
+            commands::splash::splash_state,
+            commands::splash::splash_stage,
             commands::diagnostics::log_write,
             commands::diagnostics::crash_report
         ])

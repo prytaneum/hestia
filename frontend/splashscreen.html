@@ -57,20 +57,26 @@
         animation: fade 260ms ease-out 560ms both;
       }
       .bar {
-        position: relative;
         width: 104px;
         height: 2px;
         overflow: hidden;
         background: oklch(1 0 0 / 10%);
         animation: fade 260ms ease-out 660ms both;
       }
-      .bar::after {
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 35%;
+      .bar > span {
+        display: block;
+        height: 100%;
         background: #f57c12;
-        animation: sweep 0.9s ease-in-out infinite;
-        content: '';
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 240ms ease-out;
+      }
+      .status {
+        min-height: 1em;
+        margin-top: -8px;
+        color: oklch(0.708 0 0);
+        font-size: 11px;
+        animation: fade 260ms ease-out 660ms both;
       }
       @keyframes outline {
         to {
@@ -88,14 +94,6 @@
         }
         to {
           opacity: 1;
-        }
-      }
-      @keyframes sweep {
-        0% {
-          transform: translateX(-100%);
-        }
-        100% {
-          transform: translateX(300%);
         }
       }
     </style>
@@ -150,6 +148,8 @@
       </g>
     </svg>
     <span class="word">Hestia</span>
-    <span class="bar"></span>
+    <span class="bar"><span id="progress"></span></span>
+    <span class="status" id="status" aria-live="polite"></span>
+    <script type="module" src="/src/splash.ts"></script>
   </body>
 </html>

@@ -273,6 +273,12 @@
       "servers": "Pesquisar servidores",
       "targets": "Pesquisar servidores e instâncias"
     },
+    "splash": {
+      "daemon_connecting": "Conectando ao daemon",
+      "daemon_starting": "Iniciando o daemon",
+      "interface": "Carregando a interface",
+      "library": "Carregando sua biblioteca"
+    },
     "status": {
       "copied": "Copiado",
       "idle": "Ocioso",

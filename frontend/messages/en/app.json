@@ -273,6 +273,12 @@
       "servers": "Search servers",
       "targets": "Search servers and instances"
     },
+    "splash": {
+      "daemon_connecting": "Connecting to the daemon",
+      "daemon_starting": "Starting the daemon",
+      "interface": "Loading the interface",
+      "library": "Loading your library"
+    },
     "status": {
       "copied": "Copied",
       "idle": "Idle",
