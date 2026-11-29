@@ -3,9 +3,7 @@
 
 const MAX_BYTES: usize = 64;
 
-// The first four are names Windows reserves in any directory, with or without an extension; the
-// others are the plugin manager's routes under `/plugins/`, where a plugin's own pages also live
-// (the test below ties them to `frontend/src/routes/_app/plugins/`).
+// Windows reserves the first four; the rest are plugin manager routes under `/plugins/`, which plugin pages share.
 const RESERVED: [&str; 8] = [
     "con",
     "nul",

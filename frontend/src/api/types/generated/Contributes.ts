@@ -4,7 +4,6 @@ import type { PageSpec } from "./PageSpec";
 import type { WidgetSpec } from "./WidgetSpec";
 
 /**
- * Read from `plugin.toml` (`[[contributes.pages]]`, `actions`, `widgets`), so a front-end lists them without
- * starting plugin code. The manifest parses these types directly.
+ * Read from `plugin.toml`; a front-end lists these without starting plugin code.
  */
 export type Contributes = { pages: Array<PageSpec>, actions: Array<ActionSpec>, widgets: Array<WidgetSpec>, };

@@ -28,7 +28,7 @@ export interface Contributions {
 
 const builtinPages = new Map<string, PageContribution>();
 
-// Built-in pages are Hestia's own trusted code and mount in-process; a plugin's come from its manifest.
+// Only Hestia's trusted in-process code registers a component; plugin pages come from their manifest.
 export function registerPage(
   page: PageContribution & { component: ComponentType },
 ): void {
@@ -39,8 +39,6 @@ function inScope(plugin: PluginInfo, entry: EntryRef): boolean {
   return Boolean(plugin.entries?.all || plugin.entries?.ids.includes(entry.id));
 }
 
-// `entry` is the entry the view shows, or none for the library. A point bound to an entry kind appears only
-// beside an entry of that kind the plugin may see; a library action or widget only where there is no entry.
 export function contributions(
   plugins: readonly PluginInfo[] | undefined,
   entry?: EntryRef,

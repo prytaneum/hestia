@@ -23,7 +23,6 @@ pub enum ContributeError {
     Command { action: String, command: String },
 }
 
-/// Whether a component serves a declared command is [`crate::grant::derive`]'s check.
 pub(crate) fn validate(
     contributes: &Contributes,
     commands: &[CommandDecl],

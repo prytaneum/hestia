@@ -18,10 +18,9 @@ const PROGRAM_ARGS_MAX: usize = 32;
 const DEPENDENCIES_MAX: usize = 16;
 const FILE_KEY_MAX: usize = 255;
 
-/// Permissions come from the component (or a UI bundle's `ui/hestia.json`), never from here, so
-/// the manifest cannot ask for less or more than the code uses. Contributions are declared here
-/// (`[[contributes.pages]]`, `actions`, `widgets`), so a front-end lists them without starting any
-/// code; an action that names a `command` is served by a component exporting `hestia:kernel/commands`.
+/// Permissions come from the component (or `ui/hestia.json`), never from here, so the manifest
+/// cannot ask for less or more than the code uses. An action naming a `command` is served by a
+/// component exporting `hestia:kernel/commands`.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {

@@ -5,7 +5,6 @@ import { usePluginNamer } from '@/queries/plugin';
 import { useContributions } from '../hooks';
 import type { PageContribution } from '../registry';
 
-// A plugin page has no module to mount yet, so the host draws only this placeholder.
 export function PageBody({ page }: { page: PageContribution }) {
   const nameOf = usePluginNamer();
   if (page.component) return <page.component />;

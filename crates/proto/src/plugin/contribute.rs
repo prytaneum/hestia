@@ -2,8 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::EntryKind;
 
-/// Read from `plugin.toml` (`[[contributes.pages]]`, `actions`, `widgets`), so a front-end lists them without
-/// starting plugin code. The manifest parses these types directly.
+/// Read from `plugin.toml`; a front-end lists these without starting plugin code.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
