@@ -24,8 +24,6 @@ fn wire_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/wire")
 }
 
-/// Reads the WIT into the table both ends of the bridge interpret. A type the wire cannot carry
-/// panics here, so a package that grows one fails its generation, not a call.
 struct Generator<'a> {
     resolve: &'a Resolve,
     table: Table,
@@ -292,7 +290,6 @@ fn fixture() -> Table {
     generator.table
 }
 
-/// `HESTIA_GEN_WIRE=1 cargo test the_fixture_table` rewrites the checked-in table; otherwise a stale one fails.
 #[test]
 fn the_fixture_table_is_the_wit_it_was_generated_from() {
     let path = wire_dir().join("shapes.json");
@@ -307,7 +304,6 @@ fn the_fixture_table_is_the_wit_it_was_generated_from() {
     );
 }
 
-/// Every adapter function of a built-in package that waits on a job, as `<interface>.<function>`.
 fn waiting_adapters() -> BTreeSet<String> {
     let mut waiting = BTreeSet::new();
     for package in ["content", "game", "instances", "probe", "servers"] {
@@ -395,8 +391,6 @@ fn vectors() -> Value {
         .unwrap()
 }
 
-/// The dispatch a generated arm performs: decode the arguments off the wire into the bindings'
-/// own types, hand them to the host function, encode what it answers.
 #[test]
 fn every_type_family_round_trips_through_the_generated_bindings() {
     let table = fixture();

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// A WIT type as the wire sees it. Generated from the WIT, never written by hand.
+/// A WIT type as the wire sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Type {
@@ -55,8 +55,8 @@ pub enum Def {
     Enum(Vec<String>),
 }
 
-/// A function a module may call. `result` is what a success carries; a failure is the
-/// `plugin-error`, which is never part of the value.
+/// A function a module may call. `result` is a success's value; a failure is the
+/// `plugin-error`, never part of the value.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Function {
@@ -76,8 +76,7 @@ pub struct Topic {
     pub event: Type,
 }
 
-/// What the generator reads out of the WIT and both ends of the bridge interpret: the named
-/// types (keyed `<interface>.<name>`), the callable functions and the topics.
+/// The named types (keyed `<interface>.<name>`), callable functions and topics read from the WIT.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table {

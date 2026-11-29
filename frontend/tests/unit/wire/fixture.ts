@@ -16,7 +16,7 @@ const WIRE = join(
 
 const read = (name: string) => JSON.parse(readFileSync(join(WIRE, name), 'utf8'));
 
-/** The table the kernel generated from `shapes.wit`, and the vectors its Rust tests also run. */
+/** Shared with the kernel's Rust tests: the same wire table and vectors. */
 export const table: Table = read('shapes.json');
 
 export const vectors: {

@@ -1,9 +1,7 @@
 import { camel, type Table, type WireType } from './codec';
 
 export interface Imports {
-  /** Where the generated modules import `invoke` and `subscribe` from. */
   client: string;
-  /** Where they import the `Table` type from. */
   codec: string;
 }
 
@@ -86,7 +84,6 @@ function definitions(table: Table, owner: string, uses: Set<string>): string[] {
 const relative = (from: string, to: string) =>
   packageOf(from) === packageOf(to) ? `./${interfaceOf(to)}` : `../${path(to)}`;
 
-/** The client of a table: `table.ts` and one module per WIT interface, `<package>/<interface>.ts`. */
 export function generate(
   table: Table,
   imports: Imports,

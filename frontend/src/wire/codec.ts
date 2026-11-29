@@ -109,10 +109,9 @@ const isList = (value: unknown, length?: number): value is unknown[] =>
   Array.isArray(value) && (length === undefined || value.length === length);
 
 /**
- * A value of a WIT type, as the module writes it, becomes its JSON on the wire and back:
- * `u64` and `s64` are `bigint` in a module and a canonical decimal string on the wire,
- * `list<u8>` is a `Uint8Array` and padded base64. Everything else is the same on both sides.
- * Strict both ways; an error names the path and the expectation, never the value.
+ * Converts a WIT value between a module and wire JSON. `u64` and `s64` are a `bigint` in a module
+ * and a canonical decimal string on the wire; `list<u8>` is a `Uint8Array` and padded base64.
+ * An error names the path, never the value.
  */
 export const encode = (table: Table, type: WireType, value: unknown): unknown =>
   walk(table, type, value, 'encode');

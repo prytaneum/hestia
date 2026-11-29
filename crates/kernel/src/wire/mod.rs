@@ -15,9 +15,8 @@
 //! A function's own `result<T, plugin-error>` is not a value on the wire: success is `T` and
 //! failure is the `plugin-error`. `resource`, `flags`, `stream` and `future` do not cross.
 //!
-//! The daemon holds each value in serde's own shape of the generated bindings (the sandbox
-//! derives `Serialize` and `Deserialize` on them); this module converts between that shape and
-//! the one above, driven by a [`Table`] generated from the WIT.
+//! Values are held in serde's shape of the generated bindings; this module converts between that
+//! shape and the JSON above.
 
 mod codec;
 mod table;

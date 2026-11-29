@@ -4,8 +4,7 @@ use serde_json::{Map, Number, Value};
 
 use super::table::{Def, Function, Table, Type};
 
-/// Why a value does not fit its type. Names the path and the expectation, never the value:
-/// a value can be user data or a secret.
+/// Names the path and the expectation, never the value: a value can be user data or a secret.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub struct WireError {
     path: Vec<String>,
@@ -40,9 +39,7 @@ impl<T> At<T> for Result<T, WireError> {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Direction {
-    /// A module's JSON becomes serde's own shape of the generated bindings.
     In,
-    /// The other way.
     Out,
 }
 

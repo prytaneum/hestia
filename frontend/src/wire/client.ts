@@ -1,6 +1,6 @@
 import { decode, encode, type Table } from './codec';
 
-/** What the generated modules stand on: the bridge to the daemon, in wire JSON. */
+/** The bridge to the daemon, in wire JSON. */
 export interface Host {
   call(interfaceName: string, name: string, args: unknown[]): Promise<unknown>;
   subscribe(
