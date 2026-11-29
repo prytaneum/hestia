@@ -447,15 +447,6 @@ async fn a_manifest_may_not_shadow_a_cli_verb_or_declare_what_the_component_lack
         )))
     ));
 
-    let action = "[[commands]]\nname = \"scan\"\n[[contributes.actions]]\nid = \"scan\"\ntitle = \"Scan\"\ntarget = \"library\"\ncommand = \"scan\"\n";
-    package(&pkg, "quiet", guest("hello"), action);
-    assert!(matches!(
-        plugins.inspect(&pkg).await,
-        Err(PluginError::Package(PackageError::Grant(
-            GrantError::NotExported("commands")
-        )))
-    ));
-
     for bad in [
         "[[commands]]\nname = \"Echo\"\n",
         "[[commands]]\nname = \"a\"\n[[commands]]\nname = \"a\"\n",

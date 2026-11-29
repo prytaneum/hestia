@@ -468,9 +468,9 @@ preopen and holds the plugin's own files (`<data_home>/sandbox/<id>/`); settings
 `<data_home>/plugins/<id>/`, apart from `/data` so no link in it reaches them, read once and kept in memory per plugin
 (`secrets.json` owner-only, a file that is not a valid document set aside, one that cannot be read failing the call
 rather than reading as empty; the same holds for `plugins.json` and `repositories.json`). On Windows owner-only is a
-protected DACL for the current user and SYSTEM (`common::fsys`). An id is lowercase letters, digits and `-`, never a name
-Windows reserves or a route of the plugin manager (`kernel::id`). The grant, not `secrets`, refuses a plugin the user did not grant it. `data.try-lock`
-takes a named lock that lasts until `unlock` or the end of the call, however it ends. `messages` renders at most 16
+protected DACL for the current user and SYSTEM (`common::fsys`). An id is lowercase letters, digits and `-`, never a
+name Windows reserves, and a plugin id never a route of the plugin manager (`kernel::id`). The grant, not `secrets`,
+refuses a plugin the user did not grant it. `data.try-lock` takes a named lock that lasts until `unlock` or the end of the call, however it ends. `messages` renders at most 16
 arguments into 4 KiB. `notify`, `confirm` and `open-url` never draw anything themselves: the daemon publishes
 `plugin.notice`, `plugin.question` (answered by `plugin.answer`, which names the plugin, and withdrawn by
 `plugin.question.closed`) and `plugin.link`, and the desktop draws each with the plugin's name. A call allows five

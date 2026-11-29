@@ -57,7 +57,7 @@ other-plugin = "^1.2"
 
 | Key       | Rule                                                                                            |
 |-----------|-------------------------------------------------------------------------------------------------|
-| `id`      | 1-64 lowercase letters, digits or `-`, not starting with `-`, not a Windows device name (`con`), not `installed`, `catalogue`, `updates` or `repositories` (the plugin manager's routes) |
+| `id`      | 1-64 lowercase letters, digits or `-`, not starting with `-`, not a Windows device name (`con`) |
 | `name`    | 1-64 characters, no control or direction characters                                             |
 | `version` | 1-32 letters, digits or `.+-`; the update check compares it                                     |
 | `api`     | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
@@ -66,7 +66,8 @@ other-plugin = "^1.2"
 | `readme`  | optional: a Markdown file about the project, as a relative path such as `README.md`             |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),
-so `hestia <id> <command>` is never ambiguous. If `api` is set it must be the version the component imports; without it
+so `hestia <id> <command>` is never ambiguous, nor a route of the plugin manager (`installed`, `catalogue`, `updates`,
+`repositories`), since a plugin's pages live under `/plugins/<id>/`. If `api` is set it must be the version the component imports; without it
 only the imports are checked.
 
 ## The icon
@@ -117,22 +118,22 @@ arguments) and 8 schedules. Names are 1-32 lowercase letters, digits or `-`. No 
 desktop app. They grant nothing. Each has an `id` (1-32 lowercase letters, digits or `-`, unique among its kind) and a
 `title` of 1-64 plain characters; at most 16 pages, 32 actions and 8 widgets.
 
-| Point            | Keys                                          | Appears                                                                         |
-|------------------|-----------------------------------------------|---------------------------------------------------------------------------------|
-| Page, `nav`      | `slot = "nav"`                                | a sidebar item opening `/plugins/<id>/<page>`                                   |
-| Page, `entry`    | `slot = "entry"`, `kind = "server"` or `"instance"` | a tab on a server or instance                                            |
-| Page, `detail`   | `slot = "detail"`                             | a section at the end of the plugin's own page                                   |
-| Action           | `target`, optional `icon`, optional `command` | a button on an entry or the library                                             |
-| Widget           | `target`                                      | a card on the library or an entry overview                                      |
+| Point          | Keys                                                | Appears                                       |
+|----------------|-----------------------------------------------------|-----------------------------------------------|
+| Page, `nav`    | `slot = "nav"`                                      | a sidebar item opening `/plugins/<id>/<page>` |
+| Page, `entry`  | `slot = "entry"`, `kind = "server"` or `"instance"` | a tab on a server or instance                 |
+| Page, `detail` | `slot = "detail"`                                   | a section at the end of the plugin's own page |
+| Action         | `target`, optional `icon`, optional `command`       | a button on an entry or the library           |
+| Widget         | `target`                                            | a card on the library or an entry overview    |
 
 `kind` is given exactly when the slot is `entry`. `target` is `library`, `server` or `instance`. An action's `icon` is a
-plain name (lowercase letters, digits or `-`). An action's `command` must be one the manifest declares in `[[commands]]`,
-which in turn needs the component to export `hestia:kernel/commands`; an action with no `command` is served by a module
+plain name (lowercase letters, digits or `-`). An action's `command` must be one the manifest declares in
+`[[commands]]`, which in turn needs the component to export `hestia:kernel/commands`; an action with no `command` is served by a module
 of the plugin's own.
 
 The desktop shows a point on an entry only for an entry inside the plugin's [entries scope](permissions.md), never
-while the plugin or the entry's built-in (`servers`, `instances`) is off. A page or widget that nothing serves yet draws
-as a placeholder.
+while the plugin or the entry's built-in (`servers`, `instances`) is off. A `nav` page draws a placeholder and a
+`detail` page an empty section until plugin modules can be mounted; entry pages, actions and widgets are not drawn yet.
 
 ## Dependencies
 
