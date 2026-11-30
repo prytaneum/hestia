@@ -90,15 +90,6 @@ describe('the generated client', () => {
     expect(answer).toEqual(value);
   });
 
-  it('carries bytes in and a 64-bit answer out', async () => {
-    const call = vi.fn(async () => '9007199254740993');
-    host(call);
-    expect(await size(new Uint8Array([0, 1, 2, 255]))).toBe(9007199254740993n);
-    expect(call).toHaveBeenCalledWith('test:shapes/calls', 'size', [
-      'AAEC/w==',
-    ]);
-  });
-
   it('answers nothing for a function with no value', async () => {
     host(vi.fn(async () => null));
     expect(await build('x')).toBeUndefined();

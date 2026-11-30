@@ -1,8 +1,13 @@
 import '@remote-dom/core/polyfill';
 
-// react-dom reads these when it loads; the polyfill defines neither.
+// react-dom reads `style` when it loads and `HTMLIFrameElement` when it commits; the polyfill defines neither.
 Object.defineProperty(Element.prototype, 'style', {
   configurable: true,
   get: () => ({}),
 });
-window.HTMLIFrameElement ??= class HTMLIFrameElement {} as never;
+if (!('HTMLIFrameElement' in window)) {
+  Object.defineProperty(window, 'HTMLIFrameElement', {
+    configurable: true,
+    value: class HTMLIFrameElement {},
+  });
+}

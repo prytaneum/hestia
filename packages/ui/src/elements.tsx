@@ -3,7 +3,13 @@ import {
   createRemoteElement,
   RemoteRootElement,
 } from '@remote-dom/core/elements';
-import { createElement, type ReactNode, useEffect, useRef } from 'react';
+import {
+  createElement,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { type Definition, definitions, handlerOf, tagOf } from './definitions';
 import type { Infer, Shape, TypeOf } from './schema';
 
@@ -50,16 +56,17 @@ function Remote({ tag, events, props }: RemoteProps) {
   const { children, ...rest } = props;
   const node = useRef<HTMLElement>(null);
   const latest = useRef(rest);
-  latest.current = rest;
-  const handled = events.filter(
-    (e) => typeof rest[handlerOf(e)] === 'function',
-  );
+  useLayoutEffect(() => {
+    latest.current = rest;
+  });
+  const handled = events
+    .filter((e) => typeof rest[handlerOf(e)] === 'function')
+    .join(' ');
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `handled` is the dependency; the handlers are read through `latest`
   useEffect(() => {
     const element = node.current;
-    if (!element) return;
-    const added = handled.map((event) => {
+    if (!element || !handled) return;
+    const added = handled.split(' ').map((event) => {
       const listener = (e: Event) =>
         (latest.current[handlerOf(event)] as Listener | undefined)?.(
           (e as CustomEvent).detail,
@@ -72,7 +79,7 @@ function Remote({ tag, events, props }: RemoteProps) {
         element.removeEventListener(event, listener);
       }
     };
-  }, [handled.join()]);
+  }, [handled]);
 
   const properties = Object.fromEntries(
     Object.entries(rest).filter(

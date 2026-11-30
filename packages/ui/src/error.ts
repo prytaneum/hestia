@@ -1,6 +1,6 @@
 import type { PluginErrorWire } from './protocol';
 
-const TAGS = [
+export const TAGS = [
   'not-found',
   'invalid',
   'denied',
