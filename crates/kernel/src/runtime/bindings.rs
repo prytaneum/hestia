@@ -17,4 +17,5 @@ wasmtime::component::bindgen!({
         "hestia:kernel/ipc.connection": super::ipc::Connection,
     },
     exports: { default: async },
+    additional_derives: [serde::Serialize, serde::Deserialize],
 });

@@ -335,7 +335,7 @@ export it, hold its permission and have the entry it is about in their `entries`
 through the caller's `Chain`, each seeing the result of the one before; a plugin that fails, traps, is already in the
 chain or times out is skipped, and only an explicit veto stops the rest. `instances:patch`, `servers:patch` and
 `content:guard` take the entries scope for that reason, and a hook that can veto has a permission of its own, never the
-package's read permission. The test built-in defines the topics `entry-opened` (`probe:entries`) and `echoed`
+package's read permission. The test built-in defines the topics `on-entry-opened` (`probe:entries`) and `on-echoed`
 (`probe:read`) and the hook `before-echo` (`tests/events.rs`).
 
 The servers hook runs before a Java server starts, restarts (before the stop, so a veto leaves it running) or comes back

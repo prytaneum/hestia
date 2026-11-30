@@ -66,8 +66,19 @@ impl Inbox {
     }
 }
 
+/// The wire table lists an exported interface as a topic exactly when it is named `on-*`.
+fn is_topic(point: &dyn Point) -> bool {
+    let name = point.interface().rsplit('/').next().unwrap_or_default();
+    name.starts_with("on-")
+}
+
 impl Plugins {
     pub(crate) fn publish(self: &Arc<Self>, event: Arc<dyn Point>) {
+        debug_assert!(
+            is_topic(&*event),
+            "{}: a topic is named on-*",
+            event.interface()
+        );
         for guest in self.exporters(&*event) {
             guest.inbox.push(event.clone(), &guest.id);
             if guest.inbox.schedule() {
@@ -98,6 +109,11 @@ impl Plugins {
     }
 
     pub(crate) async fn fold(&self, hook: &dyn Hook, chain: &Chain) -> Option<String> {
+        debug_assert!(
+            !is_topic(hook),
+            "{}: a hook is not named on-*",
+            hook.interface()
+        );
         let mut guests = self.exporters(hook);
         guests.sort_by(|a, b| a.id.cmp(&b.id));
         let sandbox = self.sandbox().ok()?;

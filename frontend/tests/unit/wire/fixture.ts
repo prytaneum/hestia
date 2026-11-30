@@ -22,6 +22,7 @@ export const vectors: {
   valid: Record<string, unknown>[];
   invalid: {
     pointer: string;
+    at?: string;
     value?: unknown;
     remove?: boolean;
     why: string;

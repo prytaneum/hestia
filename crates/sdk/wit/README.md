@@ -42,9 +42,9 @@ same stability in its package's `Table`; the test checks both ways.
 
 ## The `@long` tag
 
-A function whose host adapter waits for a job (`link.run_job`) says so on its own line of
-the doc comment: `/// @long`. The generator reads it into the wire table, where it marks a
-call that a UI module makes on its long-call pool, and `crates/kernel/tests/wire.rs` fails
-a waiting adapter without the tag and a tag on an adapter that never waits. A comment
-changes no snapshot line, so adding the tag needs no version bump. See
-[decision 0012](../../../docs/decisions/0012-wire-json-from-the-wit-table.md).
+A function whose host adapter waits for a job (it takes `State::link_long`, the only link
+that can `run_job`) says so on its own line of the doc comment: `/// @long`. The generator
+reads it into the wire table, where it marks a call that a UI module makes on its long-call
+pool, and `crates/kernel/tests/wire.rs` fails a `link_long` adapter without the tag and a
+tag on an adapter that never takes it. A comment changes no snapshot line, so adding the
+tag needs no version bump. See [decision 0012](../../../docs/decisions/0012-wire-json-from-the-wit-table.md).

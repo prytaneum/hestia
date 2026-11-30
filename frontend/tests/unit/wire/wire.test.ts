@@ -41,7 +41,17 @@ describe('a value that does not fit its type is refused', () => {
     for (const step of rest) parent = parent[step] as Record<string, unknown>;
     if (c.remove) delete parent[key];
     else parent[key] = c.value;
-    expect(() => decode(table, sample, wire)).toThrow(WireError);
+    const error = (() => {
+      try {
+        decode(table, sample, wire);
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(error).toBeInstanceOf(WireError);
+    const path = (error as WireError).path.join('.');
+    const expected = c.at ?? c.pointer.slice(1);
+    expect(path === expected || path.startsWith(`${expected}.`)).toBe(true);
   });
 
   it.each([

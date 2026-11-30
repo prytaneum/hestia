@@ -1,26 +1,11 @@
-use std::path::{Path, PathBuf};
-
 use kernel::{table, Gate, Stability};
 use sha2::{Digest, Sha256};
 use wit_parser::Resolve;
 
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
+#[path = "fixture/packages.rs"]
+mod packages;
 
-fn packages() -> [(&'static str, PathBuf); 6] {
-    [
-        ("hestia:kernel", root().join("sdk/wit/kernel")),
-        ("hestia:game", root().join("kernel/src/api/game/wit")),
-        ("hestia:probe", root().join("kernel/src/api/probe/wit")),
-        (
-            "hestia:instances",
-            root().join("kernel/src/api/instances/wit"),
-        ),
-        ("hestia:servers", root().join("kernel/src/api/servers/wit")),
-        ("hestia:content", root().join("kernel/src/api/content/wit")),
-    ]
-}
+use packages::{crates as root, packages};
 
 fn described(stability: &wit_parser::Stability) -> String {
     match stability {

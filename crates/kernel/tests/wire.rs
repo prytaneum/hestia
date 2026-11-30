@@ -1,13 +1,18 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use kernel::probe::WitEchoed;
 use kernel::wire::{Case, Def, Field, Function, Table, Topic, Type};
 use serde_json::{json, Value};
 use wit_parser::{
     FunctionKind, InterfaceId, Resolve, Type as WitType, TypeDefKind, TypeId, TypeOwner, WorldItem,
 };
 
-#[allow(dead_code)]
+#[path = "fixture/packages.rs"]
+mod packages;
+
+use packages::{crates, packages};
+
 mod shapes {
     wasmtime::component::bindgen!({
         path: ["../sdk/wit/kernel", "tests/wire/shapes"],
@@ -16,12 +21,43 @@ mod shapes {
     });
 }
 
-fn crates() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
 fn wire_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/wire")
+}
+
+const FIELD_KEYWORDS: &[&str] = &[
+    "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate",
+    "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl",
+    "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref",
+    "return", "self", "static", "struct", "super", "trait", "true", "try", "type", "typeof",
+    "unsafe", "unsized", "use", "virtual", "where", "while", "yield",
+];
+
+/// The names wasmtime renames in the Rust it generates for a record field, a variant or enum case
+/// (`Self`) and a type (`Host`, the trait of its interface).
+const CASE_KEYWORDS: &[&str] = &["self"];
+const TYPE_KEYWORDS: &[&str] = &["host"];
+
+fn refused_name(name: &str, reserved: &[&str]) -> Option<&'static str> {
+    let segments_ok = name.split('-').all(|segment| {
+        let mut chars = segment.chars();
+        chars.next().is_some_and(|c| c.is_ascii_lowercase())
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    });
+    if !segments_ok {
+        return Some("a name is lowercase words that start with a letter");
+    }
+    if reserved.contains(&name) {
+        return Some("wasmtime renames it in the bindings");
+    }
+    None
+}
+
+fn named(context: &str, name: &str, reserved: &[&str]) -> String {
+    if let Some(reason) = refused_name(name, reserved) {
+        panic!("{context}: `{name}` cannot cross the wire: {reason}");
+    }
+    name.to_owned()
 }
 
 struct Generator<'a> {
@@ -167,11 +203,13 @@ impl<'a> Generator<'a> {
         let TypeOwner::Interface(owner) = def.owner else {
             panic!("a named type belongs to an interface")
         };
-        format!(
-            "{}.{}",
-            self.interface_name(owner),
-            def.name.as_deref().expect("a named type")
-        )
+        let interface = self.interface_name(owner);
+        let name = named(
+            &interface,
+            def.name.as_deref().expect("a named type"),
+            TYPE_KEYWORDS,
+        );
+        format!("{interface}.{name}")
     }
 
     fn ty(&mut self, ty: &WitType) -> Type {
@@ -205,7 +243,7 @@ impl<'a> Generator<'a> {
                     .fields
                     .iter()
                     .map(|f| Field {
-                        name: f.name.clone(),
+                        name: named(&key, &f.name, FIELD_KEYWORDS),
                         ty: self.ty(&f.ty),
                     })
                     .collect();
@@ -218,7 +256,7 @@ impl<'a> Generator<'a> {
                     .cases
                     .iter()
                     .map(|c| Case {
-                        name: c.name.clone(),
+                        name: named(&key, &c.name, CASE_KEYWORDS),
                         ty: c.ty.as_ref().map(|ty| self.ty(ty)),
                     })
                     .collect();
@@ -227,7 +265,11 @@ impl<'a> Generator<'a> {
             }
             TypeDefKind::Enum(found) => {
                 let key = self.key(WitType::Id(id));
-                let names = found.cases.iter().map(|c| c.name.clone()).collect();
+                let names = found
+                    .cases
+                    .iter()
+                    .map(|c| named(&key, &c.name, CASE_KEYWORDS))
+                    .collect();
                 self.table.types.insert(key.clone(), Def::Enum(names));
                 Type::Named(key)
             }
@@ -263,23 +305,14 @@ fn resolve(dirs: &[PathBuf]) -> Resolve {
     resolve
 }
 
-const PACKAGES: [(&str, &str); 4] = [
-    ("hestia:game", "kernel/src/api/game/wit"),
-    ("hestia:instances", "kernel/src/api/instances/wit"),
-    ("hestia:servers", "kernel/src/api/servers/wit"),
-    ("hestia:content", "kernel/src/api/content/wit"),
-];
-
 fn real() -> Table {
-    let mut dirs = vec![crates().join("sdk/wit/kernel")];
-    dirs.extend(PACKAGES.iter().map(|(_, dir)| crates().join(dir)));
-    dirs.push(crates().join("kernel/src/api/probe/wit"));
+    let packages = packages();
+    let dirs: Vec<_> = packages.iter().map(|(_, dir)| dir.clone()).collect();
     let resolve = resolve(&dirs);
     let mut generator = Generator::new(&resolve);
-    for (name, _) in PACKAGES {
+    for (name, _) in packages.iter().filter(|(name, _)| *name != "hestia:kernel") {
         generator.package(name);
     }
-    generator.package("hestia:probe");
     generator.table
 }
 
@@ -306,25 +339,20 @@ fn the_fixture_table_is_the_wit_it_was_generated_from() {
 
 fn waiting_adapters() -> BTreeSet<String> {
     let mut waiting = BTreeSet::new();
-    for package in ["content", "game", "instances", "probe", "servers"] {
-        let path = crates().join(format!("kernel/src/api/{package}/host.rs"));
-        let source = std::fs::read_to_string(path).unwrap();
-        let (mut interface, mut function) = (None::<String>, None::<String>);
-        for line in source.lines() {
-            if let Some(module) = line
-                .strip_prefix("impl ")
-                .and_then(|rest| rest.strip_suffix("::Host for State {"))
-            {
-                interface = Some(module.replace('_', "-"));
-            } else if let Some(rest) = line.strip_prefix("    async fn ") {
-                function = rest.split('(').next().map(|name| name.replace('_', "-"));
-            } else if line.starts_with('}') {
-                (interface, function) = (None, None);
-            } else if line.contains("run_job") || line.contains("job_by_side!(") {
-                if let (Some(interface), Some(function)) = (&interface, &function) {
-                    waiting.insert(format!("hestia:{package}/{interface}.{function}"));
-                }
-            }
+    for (name, dir) in packages()
+        .iter()
+        .filter(|(name, _)| *name != "hestia:kernel")
+    {
+        let source = std::fs::read_to_string(dir.join("../host.rs")).unwrap();
+        for call in source.split("link_long(").skip(1) {
+            let call = call.split(';').next().unwrap();
+            let site = call
+                .split_once("(\"")
+                .unwrap_or_else(|| panic!("{name}: link_long takes its site as a literal tuple"))
+                .1;
+            let mut quoted = site.split('"');
+            let (interface, function) = (quoted.next().unwrap(), quoted.nth(1).unwrap());
+            waiting.insert(format!("{interface}.{function}"));
         }
     }
     waiting
@@ -358,20 +386,15 @@ fn a_function_is_long_exactly_when_its_adapter_waits_on_a_job() {
 #[test]
 fn only_topics_are_subscribable_and_hooks_and_providers_stay_wasm() {
     let table = real();
-    let topics: BTreeSet<&str> = table.topics.iter().map(|t| t.interface.as_str()).collect();
-    assert_eq!(
-        topics,
-        BTreeSet::from([
-            "hestia:content/on-content-changed",
-            "hestia:instances/on-instance-changed",
-            "hestia:instances/on-instance-exited",
-            "hestia:instances/on-instance-launched",
-            "hestia:servers/on-server-changed",
-            "hestia:servers/on-server-ready",
-            "hestia:servers/on-server-started",
-            "hestia:servers/on-server-stopped",
-        ])
-    );
+    assert!(!table.topics.is_empty());
+    for topic in &table.topics {
+        let name = topic.interface.rsplit('/').next().unwrap();
+        assert!(
+            name.starts_with("on-"),
+            "{}: a topic is `on-*`",
+            topic.interface
+        );
+    }
     for function in &table.functions {
         let name = function.interface.rsplit('/').next().unwrap();
         assert!(
@@ -428,14 +451,45 @@ fn a_value_that_does_not_fit_its_type_is_refused() {
         } else {
             object.insert(key.to_owned(), case["value"].clone());
         }
+        let error = table
+            .args_from_wire(function, &json!([sample, null]))
+            .expect_err(&format!("{pointer}: {}", case["why"]))
+            .to_string();
+        let at = case["at"].as_str().unwrap_or(&pointer[1..]);
+        let expected = std::iter::once("value").chain(Some(at).filter(|at| !at.is_empty()));
+        let expected = expected.collect::<Vec<_>>().join(".");
+        let path = error.split(':').next().unwrap();
         assert!(
-            table
-                .args_from_wire(function, &json!([sample, null]))
-                .is_err(),
-            "{pointer}: {}",
+            path == expected || path.starts_with(&format!("{expected}.")),
+            "{pointer}: the error is at `{path}`, not under `{expected}`: {}",
             case["why"]
         );
     }
+}
+
+#[test]
+fn a_name_the_bindings_would_rename_or_merge_is_refused() {
+    for name in ["a-BC", "A", "a-1b", "1a", "a--b", "", "a_b"] {
+        assert!(refused_name(name, &[]).is_some(), "{name}");
+    }
+    assert!(refused_name("type", FIELD_KEYWORDS).is_some());
+    assert!(refused_name("self", CASE_KEYWORDS).is_some());
+    assert!(refused_name("host", TYPE_KEYWORDS).is_some());
+    for name in ["a", "maybe-wide", "x2", "a1-b2", "dark-blue", "host"] {
+        assert!(refused_name(name, FIELD_KEYWORDS).is_none(), "{name}");
+    }
+}
+
+#[test]
+fn the_production_bindings_have_the_serde_shape_the_codec_converts() {
+    let table = real();
+    let echo = table.function("hestia:probe/read", "echo").unwrap();
+    let ty = echo.result.as_ref().unwrap();
+    let wire = json!({ "text": "hi", "length": 2 });
+    let value: WitEchoed = serde_json::from_value(table.from_wire(ty, &wire).unwrap()).unwrap();
+    assert_eq!((value.text.as_str(), value.length), ("hi", 2));
+    let again = table.to_wire(ty, &serde_json::to_value(&value).unwrap());
+    assert_eq!(again.unwrap(), wire);
 }
 
 #[test]

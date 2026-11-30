@@ -9,6 +9,8 @@ mod table;
 
 use crate::builtin::{Builtin, Descriptor};
 
+/// The generated type behind `echo`, so a test can pin its serde shape against the wire codec.
+pub use bindings::hestia::probe::read::Echoed as WitEchoed;
 pub use calls::{ProbeCalls, Recorded};
 pub use contract::{Build, Create, Echo, EchoParams, Echoed, EntryRef, Open, Shout};
 pub use events::{Hooked, Vetoed};

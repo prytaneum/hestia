@@ -61,6 +61,7 @@ impl Table {
             .collect()
     }
 
+    /// A call's success value as wire JSON; `null` for a function with no result.
     pub fn result_to_wire(&self, function: &Function, value: &Value) -> Result<Value, WireError> {
         match &function.result {
             Some(ty) => self.to_wire(ty, value),
@@ -68,10 +69,12 @@ impl Table {
         }
     }
 
+    /// Wire JSON of `ty` as serde's shape of the generated bindings.
     pub fn from_wire(&self, ty: &Type, value: &Value) -> Result<Value, WireError> {
         self.walk(ty, value, Direction::In)
     }
 
+    /// A value of `ty` in serde's shape of the generated bindings as wire JSON.
     pub fn to_wire(&self, ty: &Type, value: &Value) -> Result<Value, WireError> {
         self.walk(ty, value, Direction::Out)
     }

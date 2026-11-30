@@ -31,6 +31,7 @@ pub enum Type {
     Named(String),
 }
 
+/// A record field or a function parameter, named as in the WIT.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Field {
@@ -39,6 +40,7 @@ pub struct Field {
     pub ty: Type,
 }
 
+/// A variant case; `ty` is its payload, absent for a unit case.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Case {
@@ -47,6 +49,7 @@ pub struct Case {
     pub ty: Option<Type>,
 }
 
+/// What a named type is made of.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Def {
@@ -86,6 +89,7 @@ pub struct Table {
 }
 
 impl Table {
+    /// The function `name` of `interface` (`hestia:pkg/iface`), if the table lists it.
     pub fn function(&self, interface: &str, name: &str) -> Option<&Function> {
         self.functions
             .iter()

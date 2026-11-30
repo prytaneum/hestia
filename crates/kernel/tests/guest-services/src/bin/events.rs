@@ -10,7 +10,7 @@
 use std::io::Write;
 
 use crate::exports::hestia::probe::before_echo::{self, Verdict};
-use crate::exports::hestia::probe::{echoed, entry_opened};
+use crate::exports::hestia::probe::{on_echoed, on_entry_opened};
 use crate::hestia::kernel::types::PluginError;
 
 struct Events;
@@ -24,14 +24,14 @@ fn note(file: &str, line: &str) -> Result<(), PluginError> {
     writeln!(file, "{line}").map_err(|e| PluginError::Other(e.to_string()))
 }
 
-impl entry_opened::Guest for Events {
-    fn heard(entry: String) -> Result<(), PluginError> {
+impl on_entry_opened::Guest for Events {
+    fn handle(entry: String) -> Result<(), PluginError> {
         note("heard", &entry)
     }
 }
 
-impl echoed::Guest for Events {
-    fn heard(text: String) -> Result<(), PluginError> {
+impl on_echoed::Guest for Events {
+    fn handle(text: String) -> Result<(), PluginError> {
         note("heard-echoed", &text)
     }
 }

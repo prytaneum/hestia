@@ -21,6 +21,7 @@ mod runtime;
 mod shape;
 mod trust;
 pub mod vetting;
+#[cfg(feature = "sandbox")]
 pub mod wire;
 
 pub use api::content;

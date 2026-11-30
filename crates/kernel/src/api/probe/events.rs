@@ -3,15 +3,15 @@ use std::sync::{Arc, Mutex, PoisonError};
 use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
 
-use super::bindings::exports::hestia::probe::{before_echo, echoed, entry_opened};
+use super::bindings::exports::hestia::probe::{before_echo, on_echoed, on_entry_opened};
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
 use crate::runtime::extension::{Budget, Extension, Outcome};
 use crate::runtime::State;
 use crate::Plugins;
 
-pub const ENTRY_OPENED: &str = "hestia:probe/entry-opened@0.1.0";
-pub const ECHOED: &str = "hestia:probe/echoed@0.1.0";
+pub const ENTRY_OPENED: &str = "hestia:probe/on-entry-opened@0.1.0";
+pub const ECHOED: &str = "hestia:probe/on-echoed@0.1.0";
 pub const BEFORE_ECHO: &str = "hestia:probe/before-echo@0.1.0";
 
 struct EntryOpened {
@@ -30,8 +30,8 @@ impl Extension for EntryOpened {
         pre: &'a InstancePre<State>,
     ) -> Outcome<'a> {
         Box::pin(async move {
-            let topic = entry_opened::GuestIndices::new(pre)?.load(&mut *store, instance)?;
-            topic.call_heard(&mut *store, &self.entry[0]).await
+            let topic = on_entry_opened::GuestIndices::new(pre)?.load(&mut *store, instance)?;
+            topic.call_handle(&mut *store, &self.entry[0]).await
         })
     }
 }
@@ -62,8 +62,8 @@ impl Extension for Echoed {
         pre: &'a InstancePre<State>,
     ) -> Outcome<'a> {
         Box::pin(async move {
-            let topic = echoed::GuestIndices::new(pre)?.load(&mut *store, instance)?;
-            topic.call_heard(&mut *store, &self.text).await
+            let topic = on_echoed::GuestIndices::new(pre)?.load(&mut *store, instance)?;
+            topic.call_handle(&mut *store, &self.text).await
         })
     }
 }

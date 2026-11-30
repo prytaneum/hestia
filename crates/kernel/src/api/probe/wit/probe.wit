@@ -34,17 +34,17 @@ interface filler {
     fill: func(text: string) -> result<string, plugin-error>;
 }
 
-interface entry-opened {
+interface on-entry-opened {
     use hestia:kernel/types@0.1.0.{plugin-error};
 
-    heard: func(entry: string) -> result<_, plugin-error>;
+    handle: func(entry: string) -> result<_, plugin-error>;
 }
 
-/// Gated by `probe:read`; `entry-opened` is gated by `probe:entries`.
-interface echoed {
+/// Gated by `probe:read`; `on-entry-opened` is gated by `probe:entries`.
+interface on-echoed {
     use hestia:kernel/types@0.1.0.{plugin-error};
 
-    heard: func(text: string) -> result<_, plugin-error>;
+    handle: func(text: string) -> result<_, plugin-error>;
 }
 
 /// Run in plugin id order, each seeing what the one before returned. Only `veto` stops the
@@ -79,8 +79,8 @@ world host {
 }
 
 world listener {
-    export entry-opened;
-    export echoed;
+    export on-entry-opened;
+    export on-echoed;
     export before-echo;
 }
 
