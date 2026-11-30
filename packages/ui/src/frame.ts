@@ -27,7 +27,7 @@ export interface FrameEnvironment {
   spawn(source: string, onError: (message: string) => void): WorkerHandle;
 }
 
-/** The frame side of the host's link: one `init` from the parent hands over the control port, and every later order arrives on it. */
+/** Takes the control port from the parent's first `init`; later orders arrive on it. */
 export function bootstrap({ window, entry, spawn }: FrameEnvironment) {
   const init = (event: Incoming) => {
     const { type } = (event.data ?? {}) as { type?: unknown };

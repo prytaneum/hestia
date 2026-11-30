@@ -110,7 +110,7 @@ function parse(data: unknown): FromWorker | undefined {
   return valid ? (data as unknown as FromWorker) : undefined;
 }
 
-/** The host end of a worker's bridge port; a message that is not one of the protocol's is dropped. */
+/** The host end of a worker's bridge port. */
 export function connectWorker(
   port: MessagePort,
   handlers: WorkerHandlers,

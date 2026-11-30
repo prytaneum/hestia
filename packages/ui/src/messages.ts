@@ -13,7 +13,7 @@ function lookup(catalogue: Catalogue, locale: string, key: string, args: Args) {
   );
 }
 
-/** The text for `key` in the user's locale, then the plugin's default locale, then the key. A numeric `count` picks `key.<plural category>`. */
+/** Falls back from the user's locale to the plugin's default locale, then to the key itself. */
 export function t(key: string, args: Args = {}): string {
   const { locale, messages, fallback } = environment();
   const template =
