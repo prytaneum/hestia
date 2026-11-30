@@ -40,8 +40,7 @@ pub enum BundleError {
     Catalogue(#[from] CatalogueError),
 }
 
-/// The members of a package under `ui/`, `assets/` and `messages/`, which the signature and the
-/// approved digest cover as one.
+/// Every member is covered by the package signature and the approved digest.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Bundle {
     members: BTreeMap<String, Vec<u8>>,
@@ -128,7 +127,6 @@ impl Bundle {
             .map_err(Into::into)
     }
 
-    /// Empty when there is no `messages/`; otherwise it must hold `default_locale`.
     pub fn catalogue(&self, default_locale: &str) -> Result<Catalogue, BundleError> {
         Catalogue::read(self, default_locale).map_err(Into::into)
     }

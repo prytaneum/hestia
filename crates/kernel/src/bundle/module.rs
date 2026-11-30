@@ -33,19 +33,15 @@ pub enum ModuleError {
     },
 }
 
-/// The file `ui/hestia.json`: what a module was built against and what it registers, so the
-/// grant and the manifest check need no module code to run. `@hestia/ui/vite` writes it.
+/// Written by `@hestia/ui/vite`; read without running module code, so grants and the manifest
+/// check stay static.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UiModule {
-    /// The `@hestia/ui` element-schema version, `0.y.z`.
     pub ui: String,
-    /// WIT package to version; always holds `hestia:kernel`, which the manifest `api` equals.
     pub packages: BTreeMap<String, String>,
-    /// Imported interfaces as `<package>/<interface>`.
     #[serde(default)]
     pub interfaces: Vec<String>,
-    /// Subscribed topics as `<package>/on-<name>`.
     #[serde(default)]
     pub topics: Vec<String>,
     #[serde(default)]
@@ -145,8 +141,6 @@ impl UiModule {
         Ok(())
     }
 
-    /// What the grant derives from, as the component's shape is: interfaces and topics with the
-    /// version of their package. A topic is an import here, since a module subscribes to it.
     pub fn shape(&self) -> Shape {
         Shape {
             imports: self
@@ -162,8 +156,6 @@ impl UiModule {
         }
     }
 
-    /// The manifest `api` and every `hestia:kernel` version the component names are the
-    /// version this module was built against.
     pub fn agree(
         &self,
         manifest_api: Option<&str>,

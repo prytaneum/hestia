@@ -12,7 +12,6 @@ pub enum CatalogueError {
     Malformed { file: String, detail: String },
 }
 
-/// Checks the form of a BCP 47 tag, not the registry.
 pub fn is_locale(tag: &str) -> bool {
     let mut parts = tag.split('-');
     let language = parts.next().unwrap_or_default();
@@ -24,8 +23,6 @@ pub fn is_locale(tag: &str) -> bool {
         })
 }
 
-/// `messages/<locale>.json` of a package: a flat object of key to template. Locales compare
-/// without regard to case.
 #[derive(Debug, Default, Clone)]
 pub struct Catalogue {
     default: String,
@@ -54,7 +51,6 @@ impl Catalogue {
         Ok(Catalogue { default, locales })
     }
 
-    /// The template of `key` in `locale`, else in the default locale; `None` when neither has it.
     pub fn text(&self, locale: Option<&str>, key: &str) -> Option<&str> {
         locale
             .and_then(|locale| self.locales.get(&locale.to_ascii_lowercase()))

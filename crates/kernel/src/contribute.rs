@@ -200,9 +200,6 @@ fn page_kind(slot: PageSlot) -> &'static str {
     }
 }
 
-/// A page, a widget and an action with no `command` are served only by a module, so the
-/// declared and the registered sets must be the same; an action with a `command` needs a
-/// component.
 #[cfg(feature = "sandbox")]
 pub(crate) fn served(
     contributes: &ContributeDecl,

@@ -51,7 +51,6 @@ pub struct Manifest {
     /// A Markdown file of the project, as a relative path; the package stores it as `README.md`.
     #[serde(default)]
     pub readme: Option<String>,
-    /// A BCP 47 tag: the locale of `messages/` a call falls back to.
     #[serde(default = "default_locale")]
     pub default_locale: String,
 }

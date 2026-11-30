@@ -13,8 +13,6 @@ pub struct Invocation {
     pub job: Option<String>,
     /// Raised when the user cancels the job; the plugin sees it through `progress.cancelled`.
     pub cancelled: Arc<AtomicBool>,
-    /// The front-end's locale, which `messages.text` reads first; none means the plugin's
-    /// `default_locale`.
     pub locale: Option<String>,
 }
 
