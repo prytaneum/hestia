@@ -234,6 +234,7 @@ Rust (edition 2021) under `rustfmt`, `clippy -D warnings` and `cargo-deny`.
 | `crates/daemon/tests/e2e.rs`           | a client-to-daemon round trip over a real socket                                          |
 | `crates/engine/tests/fixture/`         | the native flavor, content source and pack format the flow tests drive                    |
 | `frontend/tests/`                      | the message catalogue and a few pure conversions                                          |
+| `packages/ui/tests/`                   | the `@hestia/ui` allowlist, hello and worker link, the worker runtime and the frame bootstrap, the wire codec against the kernel's vectors |
 | `crates/desktop/isolation/`            | a sandboxed frame reaches no IPC or network, in both webviews (`isolation.yml`)           |
 
 ```bash
@@ -243,8 +244,8 @@ cargo test
 ```
 
 The frontend chain (`bun run generate:messages`, `check`, `typecheck`, `test`, `build`) is in
-[contributing.md](contributing.md). CI runs `check` (fmt, clippy, test and the production-feature checks, on Linux and Windows), `frontend`, `desktop`
-and `deny`; `isolation.yml` runs the real-webview frame check when `crates/desktop` or `frontend` changes
+[contributing.md](contributing.md). CI runs `check` (fmt, clippy, test and the production-feature checks, on Linux and
+Windows), `frontend`, `ui` (`check`, `typecheck`, `test` and `build` in `packages/ui`), `desktop` and `deny`; `isolation.yml` runs the real-webview frame check when `crates/desktop` or `frontend` changes
 ([0011](decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md)). See [packaging.md](packaging.md).
 
 ## Recording a decision

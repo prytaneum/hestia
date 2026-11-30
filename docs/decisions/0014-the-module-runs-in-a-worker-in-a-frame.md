@@ -6,8 +6,8 @@
 transfers two ports through the one window `init` it sends: a control port to the bootstrap (`start`, `terminate`) and,
 inside `start`, a bridge port the bootstrap hands straight to the worker. The worker answers `ping` on the bridge; the
 bootstrap terminates the worker when told on control. The entry is one self-contained file carrying its own
-`@remote-dom/core/polyfill`, loaded before `react-dom` with two stand-ins (`Element.prototype.style`,
-`HTMLIFrameElement`) that `react-dom` reads at load and the polyfill lacks.
+`@remote-dom/core/polyfill`, loaded before `react-dom` with two stand-ins (`Element.prototype.style`, read when
+`react-dom` loads, and `HTMLIFrameElement`, read when it commits) that the polyfill lacks.
 
 **Why.** The frame gives the opaque origin and the CSP; the worker keeps a busy module off the thread that can kill it.
 A looping worker cannot answer, but the bootstrap shares no thread with it, so termination needs no cooperation. Keeping
