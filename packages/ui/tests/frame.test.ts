@@ -1,0 +1,108 @@
+import { expect, it, vi } from 'vitest';
+import { bootstrap, type WorkerHandle } from '../src/frame';
+import { connectWorker, type WorkerHandlers } from '../src/host';
+import { definePlugin } from '../src/plugin';
+import type { FromFrame, ToFrame } from '../src/protocol';
+import { serve } from '../src/runtime';
+import { environment, until } from './support';
+
+type Listener = Parameters<
+  Parameters<typeof bootstrap>[0]['window']['addEventListener']
+>[1];
+
+function frame() {
+  const parent = {};
+  let listeners: Listener[] = [];
+  const spawned: { terminated: boolean; fail(message: string): void }[] = [];
+  const plugin = definePlugin({ pages: { home: () => null } });
+  bootstrap({
+    window: {
+      parent,
+      addEventListener: (_, listener) => void listeners.push(listener),
+      removeEventListener: (_, listener) => {
+        listeners = listeners.filter((known) => known !== listener);
+      },
+    },
+    entry: 'the entry source',
+    spawn(source, onError) {
+      expect(source).toBe('the entry source');
+      let deliver: Listener = () => {};
+      serve(plugin, {
+        addEventListener: (_, listener) => {
+          deliver = listener as unknown as Listener;
+        },
+      });
+      const worker = { terminated: false, fail: onError };
+      spawned.push(worker);
+      const handle: WorkerHandle = {
+        postMessage: (data, ports) =>
+          deliver({ data, source: null, ports: ports as MessagePort[] }),
+        terminate: () => {
+          worker.terminated = true;
+        },
+      };
+      return handle;
+    },
+  });
+  const init = (source: unknown, port: MessagePort) =>
+    listeners.forEach((listener) => {
+      listener({ data: { type: 'init' }, source, ports: [port] });
+    });
+  return { parent, spawned, init, listening: () => listeners.length };
+}
+
+it('hands the host a worker it can start, restart, hear from and terminate', async () => {
+  const { parent, spawned, init, listening } = frame();
+
+  const ignored = new MessageChannel();
+  init({}, ignored.port2);
+  expect(listening()).toBe(1);
+  ignored.port1.postMessage({ type: 'start', environment } satisfies ToFrame, [
+    new MessageChannel().port1,
+  ]);
+
+  const control = new MessageChannel();
+  init(parent, control.port2);
+  expect(listening()).toBe(0);
+
+  const crashes: string[] = [];
+  control.port1.onmessage = ({ data }: MessageEvent<FromFrame>) =>
+    crashes.push(data.message);
+
+  const start = async () => {
+    const bridge = new MessageChannel();
+    const hellos: unknown[] = [];
+    const handlers = {
+      hello: (hello: unknown) => hellos.push(hello),
+      pong: vi.fn(),
+    } as unknown as WorkerHandlers;
+    const link = connectWorker(bridge.port1, handlers);
+    control.port1.postMessage(
+      { type: 'start', environment } satisfies ToFrame,
+      [bridge.port2],
+    );
+    await until(() => expect(hellos).toHaveLength(1));
+    link.ping();
+    await until(() => expect(handlers.pong).toHaveBeenCalledTimes(1));
+    return link;
+  };
+
+  const first = await start();
+  expect(spawned).toHaveLength(1);
+
+  const second = await start();
+  expect(spawned).toHaveLength(2);
+  expect(spawned[0].terminated).toBe(true);
+  expect(spawned[1].terminated).toBe(false);
+
+  spawned[1].fail('the module threw');
+  await until(() => expect(crashes).toEqual(['the module threw']));
+
+  control.port1.postMessage({ type: 'terminate' } satisfies ToFrame);
+  await until(() => expect(spawned[1].terminated).toBe(true));
+
+  first.close();
+  second.close();
+  control.port1.close();
+  ignored.port1.close();
+});
