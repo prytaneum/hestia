@@ -14,7 +14,8 @@ const WIRE = join(
   'wire',
 );
 
-const read = (name: string) => JSON.parse(readFileSync(join(WIRE, name), 'utf8'));
+const read = (name: string) =>
+  JSON.parse(readFileSync(join(WIRE, name), 'utf8'));
 
 export const table: Table = read('shapes.json');
 

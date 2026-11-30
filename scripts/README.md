@@ -25,7 +25,7 @@ having.
 | `sidecars.sh`   | build + stage `hestia`/`hestiad`/`tray` as Tauri sidecars for bundling |
 | `package.sh`    | release artifacts: Tauri installers + portable archive (`all`/`bundle`/`portable`) |
 | `gen-types.sh`  | regenerate the TypeScript bindings for the `proto` wire types (ts-rs) |
-| `gen-wire.sh`   | regenerate the WIT wire table fixture (`crates/kernel/tests/wire/`)  |
+| `gen-wire.sh`   | regenerate the WIT wire table fixture (`crates/kernel/tests/wire/`) and the TypeScript client over it (`packages/ui/tests/wire/generated`) |
 | `gen-icons.sh`  | regenerate every shipped icon from `assets/icons/ember.svg`           |
 
 | Helper             | Used by                                                          |

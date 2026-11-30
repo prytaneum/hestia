@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bind, type Host } from '#/wire/client';
 import { decode, encode, WireError } from '#/wire/codec';
+import { table, vectors } from './fixture';
 import { build, echo, size } from './generated/shapes/calls';
 import { onSampleChanged } from './generated/shapes/on-sample-changed';
 import type { Sample } from './generated/shapes/types';
-import { table, vectors } from './fixture';
 
 const sample = { named: 'test:shapes/types.sample' } as const;
 
@@ -83,7 +83,10 @@ describe('the generated client', () => {
     host(call);
     const value = decode(table, sample, wire) as Sample;
     const answer = await echo(value, null);
-    expect(call).toHaveBeenCalledWith('test:shapes/calls', 'echo', [wire, null]);
+    expect(call).toHaveBeenCalledWith('test:shapes/calls', 'echo', [
+      wire,
+      null,
+    ]);
     expect(answer).toEqual(value);
   });
 
@@ -91,7 +94,9 @@ describe('the generated client', () => {
     const call = vi.fn(async () => '9007199254740993');
     host(call);
     expect(await size(new Uint8Array([0, 1, 2, 255]))).toBe(9007199254740993n);
-    expect(call).toHaveBeenCalledWith('test:shapes/calls', 'size', ['AAEC/w==']);
+    expect(call).toHaveBeenCalledWith('test:shapes/calls', 'size', [
+      'AAEC/w==',
+    ]);
   });
 
   it('answers nothing for a function with no value', async () => {
@@ -102,7 +107,9 @@ describe('the generated client', () => {
   it('refuses an argument that does not fit before calling', async () => {
     const call = vi.fn();
     host(call);
-    await expect(size([1, 2] as unknown as Uint8Array)).rejects.toThrow(WireError);
+    await expect(size([1, 2] as unknown as Uint8Array)).rejects.toThrow(
+      WireError,
+    );
     expect(call).not.toHaveBeenCalled();
   });
 

@@ -1,0 +1,40 @@
+{
+  "name": "@hestia/ui",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./host": "./src/host.ts",
+    "./frame": "./src/frame.ts",
+    "./wire": "./src/wire/codec.ts",
+    "./wire/generate": "./src/wire/generate.ts"
+  },
+  "scripts": {
+    "build": "bun build src/boot.ts --outfile dist/boot.js --minify",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "biome check"
+  },
+  "dependencies": {
+    "@remote-dom/core": "1.12.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.6",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}
