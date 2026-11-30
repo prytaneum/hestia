@@ -1,5 +1,8 @@
 import './shim';
-import { BatchingRemoteConnection } from '@remote-dom/core/elements';
+import {
+  BatchingRemoteConnection,
+  type RemoteRootElement,
+} from '@remote-dom/core/elements';
 import { type ComponentType, createElement, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createBridge } from './bridge';
@@ -12,19 +15,14 @@ import {
   watchEnvironment,
 } from './environment';
 import { hello } from './hello';
+import { createListeners, type Tree } from './listeners';
 import type { Plugin } from './plugin';
-import {
-  type Entry,
-  type Environment,
-  type FromWorker,
-  mapListeners,
-  type ToWorker,
-} from './protocol';
+import type { Entry, Environment, FromWorker, ToWorker } from './protocol';
 import { bind } from './wire/client';
 
 interface Mounted {
   root: Root;
-  listeners: Set<number>;
+  tree: Tree;
 }
 
 function Contribution(props: {
@@ -47,16 +45,14 @@ export function run(plugin: Plugin, port: MessagePort, initial: Environment) {
   bind(bridge.host);
 
   const mounted = new Map<string, Mounted>();
-  const listeners = new Map<number, (...args: never[]) => unknown>();
-  const ids = new WeakMap<object, number>();
-  let nextListener = 0;
+  const listeners = createListeners();
 
   const unmount = (root: string) => {
     const found = mounted.get(root);
     if (!found) return;
     mounted.delete(root);
     found.root.unmount();
-    for (const id of found.listeners) listeners.delete(id);
+    found.tree.dispose();
   };
 
   function mount(message: Extract<ToWorker, { type: 'render' }>) {
@@ -67,32 +63,21 @@ export function run(plugin: Plugin, port: MessagePort, initial: Environment) {
       return;
     }
     unmount(root);
-    const owned = new Set<number>();
-    const element = document.createElement(ROOT_TAG) as HTMLElement & {
-      connect(connection: BatchingRemoteConnection): void;
-    };
+    const tree = listeners.tree();
+    const element = document.createElement(ROOT_TAG) as RemoteRootElement;
     element.connect(
       new BatchingRemoteConnection({
-        mutate: (records) =>
-          post({
-            type: 'mutate',
-            root,
-            records: mapListeners(records, (listener) => {
-              const fn = listener as (...args: never[]) => unknown;
-              const known = ids.get(fn) ?? nextListener++;
-              ids.set(fn, known);
-              listeners.set(known, fn);
-              owned.add(known);
-              return known;
-            }),
-          }),
+        mutate(records) {
+          if (mounted.get(root)?.tree !== tree) return;
+          post({ type: 'mutate', root, records: tree.translate(records) });
+        },
         call: () => {
           throw new Error('remote methods are not used');
         },
       }),
     );
     const reactRoot = createRoot(element);
-    mounted.set(root, { root: reactRoot, listeners: owned });
+    mounted.set(root, { root: reactRoot, tree });
     reactRoot.render(createElement(Contribution, { component, entry }));
   }
 
@@ -135,7 +120,7 @@ export function run(plugin: Plugin, port: MessagePort, initial: Environment) {
         act(data);
         break;
       case 'fn':
-        listeners.get(data.id)?.(...(data.args as never[]));
+        listeners.invoke(data.id, data.args);
         break;
       default:
         bridge.receive(data);
