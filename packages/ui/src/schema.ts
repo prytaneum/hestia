@@ -6,7 +6,7 @@ export interface Issue {
 export interface Schema<T, Optional extends boolean = false> {
   readonly optional: Optional;
   readonly check: (value: unknown) => Issue | undefined;
-  readonly type: T;
+  readonly type?: T;
 }
 
 type Any = Schema<unknown, boolean>;
@@ -22,8 +22,10 @@ export type Infer<S extends Shape> = {
 
 const issue = (reason: string, path = ''): Issue => ({ path, reason });
 
-const make = <T>(check: (value: unknown) => Issue | undefined) =>
-  ({ optional: false, check }) as Schema<T>;
+const make = <T>(check: (value: unknown) => Issue | undefined): Schema<T> => ({
+  optional: false,
+  check,
+});
 
 const prefixed = (segment: string, found: Issue | undefined) =>
   found &&
@@ -83,7 +85,7 @@ export const shape = <S extends Shape>(fields: S) =>
   make<Infer<S>>((v) => {
     if (!isRecord(v)) return issue('expected an object');
     for (const key of Object.keys(v)) {
-      if (!(key in fields)) return issue('an unknown property', key);
+      if (!Object.hasOwn(fields, key)) return issue('an unknown property', key);
     }
     for (const [key, schema] of Object.entries(fields)) {
       if (v[key] === undefined && !schema.optional) {

@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { expect, it } from 'vitest';
 import { Button, Image, Table } from '../src';
-import { acceptHello, checkElement, elements } from '../src/host';
+import { acceptHello, checkElement } from '../src/host';
 
 it('refuses a tree that lacks an accessible name, in the types and in the schema', () => {
   // @ts-expect-error
@@ -11,8 +11,31 @@ it('refuses a tree that lacks an accessible name, in the types and in the schema
   // @ts-expect-error
   createElement(Table, { rows: [], rowKey: 'id', columns: [] });
   createElement(Image, { src: 'assets/a.png', alt: '' });
+  createElement(Button, { label: 'Go' });
+  createElement(Table, {
+    label: 'Servers',
+    rows: [],
+    rowKey: 'id',
+    columns: [],
+  });
 
+  const ownProto = structuredClone(
+    Object.defineProperty({ src: 'a', alt: '' }, '__proto__', {
+      value: { polluted: true },
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    }),
+  );
   const refused: [string, Record<string, unknown>, string][] = [
+    ...['constructor', 'toString', 'valueOf', 'hasOwnProperty'].map(
+      (key): [string, Record<string, unknown>, string] => [
+        'hestia-image',
+        { src: 'a', alt: '', [key]: 'x' },
+        key,
+      ],
+    ),
+    ['hestia-image', ownProto, '__proto__'],
     ['hestia-image', { src: 'assets/a.png' }, 'alt'],
     ['hestia-button', { label: ' ' }, 'label'],
     ['hestia-table', { rows: [], rowKey: 'id', columns: [] }, 'label'],
@@ -30,9 +53,6 @@ it('refuses a tree that lacks an accessible name, in the types and in the schema
   }
   expect(checkElement('hestia-image', { src: 'a', alt: '' })).toBeUndefined();
   expect(checkElement('script', {})?.reason).toBe('not an allowed element');
-  expect(Object.keys(elements).every((tag) => tag.startsWith('hestia-'))).toBe(
-    true,
-  );
 });
 
 it('accepts a bundle only from the same 0.y line at or below the host patch', () => {
@@ -52,6 +72,7 @@ it('accepts a bundle only from the same 0.y line at or below the host patch', ()
   expect(built('0.2.0', { 'hestia:kernel': '0.1.5' })).toBe(false);
   expect(built('0.2.0', { 'hestia:kernel': '0.2.0' })).toBe(false);
   expect(built('0.2.0', { 'hestia:content': '0.1.0' })).toBe(false);
+  expect(built('0.2.0', {})).toBe(false);
   expect(built('0.2.0', { 'hestia:kernel': 'latest' })).toBe(false);
   expect(
     acceptHello({ ui: '0.0.1', packages: {} }, { ui: '0.0.2', packages: {} })

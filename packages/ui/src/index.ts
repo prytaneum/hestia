@@ -24,7 +24,6 @@ export {
   Text,
 } from './elements';
 export { HestiaError } from './error';
-export { declarePackage } from './hello';
 export { type Args, t } from './messages';
 export { definePlugin, type Invocation, type Plugin } from './plugin';
 export type { Entry } from './protocol';

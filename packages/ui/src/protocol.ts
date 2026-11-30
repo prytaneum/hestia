@@ -74,9 +74,11 @@ export type ToFrame =
 
 export type FromFrame = { type: 'crashed'; message: string };
 
+type Convert = (listener: unknown, node: string, event: string) => unknown;
+
 function mapNode(
   node: RemoteNodeSerialization,
-  convert: (listener: unknown) => unknown,
+  convert: Convert,
 ): RemoteNodeSerialization {
   if (node.type !== NODE_TYPE_ELEMENT) return node;
   const { eventListeners, children } = node;
@@ -85,33 +87,39 @@ function mapNode(
     eventListeners:
       eventListeners &&
       (Object.fromEntries(
-        Object.entries(eventListeners).map(([name, fn]) => [name, convert(fn)]),
+        Object.entries(eventListeners).map(([event, fn]) => [
+          event,
+          convert(fn, node.id, event),
+        ]),
       ) as typeof eventListeners),
     children: children.map((child) => mapNode(child, convert)),
   };
 }
 
-export function mapListeners(
-  records: readonly RemoteMutationRecord[],
-  convert: (listener: unknown) => unknown,
-): RemoteMutationRecord[] {
-  return records.map((record): RemoteMutationRecord => {
-    if (record[0] === MUTATION_TYPE_INSERT_CHILD) {
-      return [record[0], record[1], mapNode(record[2], convert), record[3]];
-    }
-    if (
-      record[0] === MUTATION_TYPE_UPDATE_PROPERTY &&
-      record[4] === UPDATE_PROPERTY_TYPE_EVENT_LISTENER
-    ) {
-      const [type, id, name, listener, kind] = record;
-      return [
-        type,
-        id,
-        name,
-        listener == null ? listener : convert(listener),
-        kind,
-      ];
-    }
-    return record;
-  });
+export function mapRecord(
+  record: RemoteMutationRecord,
+  convert: Convert,
+): RemoteMutationRecord {
+  if (record[0] === MUTATION_TYPE_INSERT_CHILD) {
+    return [record[0], record[1], mapNode(record[2], convert), record[3]];
+  }
+  if (
+    record[0] === MUTATION_TYPE_UPDATE_PROPERTY &&
+    record[4] === UPDATE_PROPERTY_TYPE_EVENT_LISTENER
+  ) {
+    const [type, id, event, listener, kind] = record;
+    return [
+      type,
+      id,
+      event,
+      listener == null ? listener : convert(listener, id, event),
+      kind,
+    ];
+  }
+  return record;
 }
+
+export const mapListeners = (
+  records: readonly RemoteMutationRecord[],
+  convert: Convert,
+) => records.map((record) => mapRecord(record, convert));

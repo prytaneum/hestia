@@ -1,6 +1,7 @@
 import type { RemoteMutationRecord } from '@remote-dom/core';
 import { type Definition, definitions, tagOf } from './definitions';
 import { toWire } from './error';
+import { isId, parse } from './inbound';
 import {
   type Entry,
   type Environment,
@@ -11,7 +12,7 @@ import {
 } from './protocol';
 import { type Issue, shape } from './schema';
 
-export { accept as acceptHello, hello as helloOfHost } from './hello';
+export { accept as acceptHello } from './hello';
 export type {
   Catalogue,
   Contribution,
@@ -65,51 +66,6 @@ export interface WorkerLink {
   close(): void;
 }
 
-type Loose = Record<string, unknown>;
-const isObject = (v: unknown): v is Loose =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isText = (v: unknown): v is string => typeof v === 'string';
-const isId = (v: unknown): v is number => Number.isSafeInteger(v);
-
-function parse(data: unknown): FromWorker | undefined {
-  if (!isObject(data)) return undefined;
-  const valid = (() => {
-    switch (data.type) {
-      case 'hello':
-        return (
-          isObject(data.hello) &&
-          isText(data.hello.ui) &&
-          isObject(data.hello.packages) &&
-          Object.values(data.hello.packages).every(isText)
-        );
-      case 'mutate':
-        return isText(data.root) && Array.isArray(data.records);
-      case 'call':
-        return (
-          isId(data.call) &&
-          isText(data.interface) &&
-          isText(data.function) &&
-          Array.isArray(data.args)
-        );
-      case 'subscribe':
-        return isId(data.sub) && isText(data.interface);
-      case 'unsubscribe':
-        return isId(data.sub);
-      case 'done':
-        return (
-          isId(data.call) && (data.error === undefined || isText(data.error))
-        );
-      case 'failed':
-        return isText(data.root) && isText(data.reason);
-      case 'pong':
-        return true;
-      default:
-        return false;
-    }
-  })();
-  return valid ? (data as unknown as FromWorker) : undefined;
-}
-
 /** The host end of a worker's bridge port. */
 export function connectWorker(
   port: MessagePort,
@@ -117,12 +73,18 @@ export function connectWorker(
 ): WorkerLink {
   const send = (message: ToWorker) => port.postMessage(message);
   const subscriptions = new Map<number, () => void>();
+  const roots = new Set<string>();
+  const calls = new Set<number>();
+  let greeted = false;
 
   const receive = (message: FromWorker) => {
     switch (message.type) {
       case 'hello':
+        if (greeted) return;
+        greeted = true;
         return handlers.hello(message.hello);
       case 'mutate':
+        if (!roots.has(message.root)) return;
         return handlers.mutate(
           message.root,
           mapListeners(message.records, (id) =>
@@ -157,8 +119,10 @@ export function connectWorker(
         subscriptions.get(message.sub)?.();
         return void subscriptions.delete(message.sub);
       case 'done':
+        if (!calls.delete(message.call)) return;
         return handlers.done(message.call, message.error);
       case 'failed':
+        if (!roots.has(message.root)) return;
         return handlers.failed(message.root, message.reason);
       case 'pong':
         return handlers.pong();
@@ -171,10 +135,18 @@ export function connectWorker(
   };
 
   return {
-    render: (root, kind, id, entry) =>
-      send({ type: 'render', root, kind, id, entry }),
-    unmount: (root) => send({ type: 'unmount', root }),
-    action: (call, id, entry) => send({ type: 'action', call, id, entry }),
+    render(root, kind, id, entry) {
+      roots.add(root);
+      send({ type: 'render', root, kind, id, entry });
+    },
+    unmount(root) {
+      roots.delete(root);
+      send({ type: 'unmount', root });
+    },
+    action(call, id, entry) {
+      calls.add(call);
+      send({ type: 'action', call, id, entry });
+    },
     environment: (environment) => send({ type: 'environment', environment }),
     ping: () => send({ type: 'ping' }),
     close() {

@@ -1,15 +1,9 @@
 import type { Hello } from './protocol';
 import { KERNEL_VERSION, UI_VERSION } from './version';
 
-const packages: Record<string, string> = { 'hestia:kernel': KERNEL_VERSION };
-
-export function declarePackage(name: string, version: string) {
-  packages[name] = version;
-}
-
 export const hello = (): Hello => ({
   ui: UI_VERSION,
-  packages: { ...packages },
+  packages: { 'hestia:kernel': KERNEL_VERSION },
 });
 
 export type Verdict = { ok: true } | { ok: false; reason: string };
@@ -31,6 +25,13 @@ export function accept(bundle: Hello, host: Hello): Verdict {
     return {
       ok: false,
       reason: `the module was built for @hestia/ui ${bundle.ui} and this Hestia serves ${host.ui}: rebuild it or update Hestia`,
+    };
+  }
+  if (!Object.hasOwn(bundle.packages, 'hestia:kernel')) {
+    return {
+      ok: false,
+      reason:
+        'the module does not name the hestia:kernel version it was built for',
     };
   }
   for (const [name, version] of Object.entries(bundle.packages)) {
