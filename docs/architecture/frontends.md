@@ -381,6 +381,42 @@ until its package is confirmed. When it is, install it in `worker.js`, build a t
 and record the violated directives. A polyfill that needs `eval` or `new Function` is rejected or patched, never allowed
 `'unsafe-eval'`; any other directive is added to the frame CSP with its reason in the decision record.
 
+## The UI package
+
+`packages/ui` is `@hestia/ui` (`MIT OR Apache-2.0`, its own `bun.lock`, the `ui` job in `ci.yml`; it moves with the SDK to
+the plugin SDK repository). A plugin module and the desktop import the same definitions, so the allowlist cannot drift
+from the author's types. [Decision 0013](../decisions/0013-plugin-ui-is-remote-rendering.md) is the model and
+[0014](../decisions/0014-the-module-runs-in-a-worker-in-a-frame.md) the frame.
+
+| Entry                | For         | Holds                                                                                          |
+|----------------------|-------------|------------------------------------------------------------------------------------------------|
+| `@hestia/ui`         | the module  | `definePlugin`, the elements as React components, `t`, `useContext`, `HestiaError`             |
+| `@hestia/ui/host`    | the desktop | `elements` and `checkElement` (the allowlist and its schemas), `acceptHello`, `connectWorker`  |
+| `@hestia/ui/frame`   | the frame   | `bootstrap`; `src/boot.ts` builds it to `dist/boot.js`, which `frame-host` inlines             |
+| `@hestia/ui/wire`    | both        | the wire codec and, as `wire/generate`, the TypeScript client generator ([0012](../decisions/0012-wire-json-from-the-wit-table.md)) |
+
+**Elements.** `src/definitions.ts` names each element, its properties as schemas (`src/schema.ts`: accessible names are
+`name()`, a non-empty string) and its events. The React props type is inferred from it, so a tree missing `alt`, `label`
+or `title` fails `tsc` and `checkElement` alike. Properties are plain data and an event carries one detail object, never
+a function. `src/elements.tsx` registers a Remote DOM element per definition and wraps it in a React component; the
+bindings are our own, not `@remote-dom/react@1.2.3`, which peers React 17 and 18 (React 19 sets properties and attaches
+listeners on custom elements itself).
+
+**The worker.** `definePlugin` registers the module and, inside a worker, waits for the bootstrap's `start`, which
+transfers the bridge port; `src/runtime.tsx` then sends the hello (`{ ui, packages }`, the versions table), renders each
+`render` order into a Remote DOM root with `react-dom`, and relays calls, subscriptions and listener invocations over the
+port. The polyfill (`@remote-dom/core/polyfill`, pinned `1.12.1`) is loaded first by `src/shim.ts`, which also defines
+`Element.prototype.style` and `HTMLIFrameElement`, both read by `react-dom` at load and absent from the polyfill.
+
+**The frame.** The host sends `init` once through the window (accepted only from `window.parent`), transferring a control
+port; `start` (with a fresh bridge port) and `terminate` travel on it, so a looping worker is killed from the frame's own
+thread and a restart is another `start`. The worker answers `ping` with `pong` on the bridge; the policy that reads the
+silence is the host's.
+
+**Calls and events.** A listener crosses as an id in the record that would carry the function; the host turns it back
+into a function that posts `fn`. A call or a subscription answers with a `reply` or an `event`; a failure reaches the
+module only as a `plugin-error` case (`HestiaError`), never as the host's own error text.
+
 ## Notifications and saves
 
 Every piece of feedback has one surface and one owner:

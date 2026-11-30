@@ -528,7 +528,9 @@ bun run test
 bun run build
 ```
 
-`generate:routes` regenerates the committed `routeTree.gen.ts`; run it after adding a route. See
+`generate:routes` regenerates the committed `routeTree.gen.ts`; run it after adding a route. The plugin UI package
+(`packages/ui`, [the UI package](architecture/frontends.md#the-ui-package)) has its own `bun install` and the same
+`check`, `typecheck`, `test` and `build` scripts; `scripts/gen-wire.sh` regenerates the wire client its tests pin. See
 [packaging.md](packaging.md) for installers.
 
 ## Git hooks
