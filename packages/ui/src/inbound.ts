@@ -107,7 +107,6 @@ function isMessage(data: Loose): boolean {
   }
 }
 
-/** A worker's message, or `undefined` when it is not exactly one the protocol defines. */
 export function parse(data: unknown): FromWorker | undefined {
   return isObject(data) && isMessage(data) ? (data as FromWorker) : undefined;
 }

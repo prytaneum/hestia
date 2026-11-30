@@ -13,7 +13,6 @@ type Listener = (...args: unknown[]) => unknown;
 
 export type Tree = ReturnType<ReturnType<typeof createListeners>['tree']>;
 
-/** The listeners a module's trees hold, by the id the host calls them with. */
 export function createListeners() {
   const functions = new Map<number, Listener>();
   let next = 0;
@@ -21,7 +20,6 @@ export function createListeners() {
   return {
     invoke: (id: number, args: unknown[]) => void functions.get(id)?.(...args),
 
-    /** Follows one rendered tree as the host's receiver does, so an id lives only as long as its node. */
     tree() {
       const owned = new Map<string, Map<string, number>>();
       const children = new Map<string, string[]>();
