@@ -135,7 +135,7 @@ impl Plugins {
         }
     }
 
-    fn guest(&self, plugin: &str) -> Option<Arc<Guest>> {
+    pub(super) fn guest(&self, plugin: &str) -> Option<Arc<Guest>> {
         self.slots().iter().find_map(|slot| match &slot.kind {
             Kind::Guest(guest) if guest.id == plugin => Some(guest.clone()),
             _ => None,

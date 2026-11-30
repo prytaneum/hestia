@@ -61,6 +61,7 @@ pub(super) struct Call {
     pub person: bool,
     pub job: Option<String>,
     pub cancelled: Arc<AtomicBool>,
+    pub locale: Option<String>,
     pub pause: Arc<Pause>,
     pub chain: Chain,
 }

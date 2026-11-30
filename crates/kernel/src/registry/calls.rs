@@ -149,6 +149,9 @@ impl Plugins {
                 command: command.to_owned(),
             });
         };
+        if guest.componentless {
+            return Err(PluginError::NoComponent(id.to_owned()));
+        }
         let loaded = match (&guest.loaded, slot.state) {
             (Some(loaded), PluginState::Enabled) => loaded.clone(),
             _ => return Err(PluginError::NotEnabled(id.to_owned())),

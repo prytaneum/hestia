@@ -9,7 +9,7 @@ use proto::plugin::{
 };
 use tokio::sync::{oneshot, watch};
 
-use super::{EventHub, Runtime};
+use super::{EventHub, PluginCommand, Runtime};
 
 struct Waiting {
     plugin: String,
@@ -145,6 +145,14 @@ impl Services for Surface {
         Self::dir(&self.state_root, plugin)
     }
 
+    fn message(&self, plugin: &str, locale: Option<&str>, key: &str) -> Option<String> {
+        self.runtime
+            .get()
+            .and_then(Weak::upgrade)?
+            .plugins()
+            .message(plugin, locale, key)
+    }
+
     fn notify(&self, plugin: &str, job: Option<&str>, level: Level, message: &str) {
         if !self.watched(plugin, job, "notice") {
             return;
@@ -228,8 +236,16 @@ impl Services for Surface {
         let jobs = runtime
             .admitted::<proto::plugin::PluginRun>()
             .map_err(|error| GuestError::Failed(error.to_string()))?;
+        let command = PluginCommand {
+            id: String::new(),
+            plugin: plugin.to_owned(),
+            command: command.to_owned(),
+            args: args.to_owned(),
+            person: false,
+            locale: None,
+        };
         runtime
-            .start_plugin_command(&jobs, plugin, command, args, false, String::new())
+            .start_plugin_command(&jobs, command)
             .map_err(|error| match error {
                 ErrorInfo::PluginInvalid { detail } => GuestError::Invalid(detail),
                 ErrorInfo::PluginNotFound { plugin } => GuestError::NotFound(plugin),

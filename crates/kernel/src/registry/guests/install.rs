@@ -258,7 +258,8 @@ impl Plugins {
             approval_digest: grant::approval_digest(
                 &manifest.id,
                 &package.manifest_bytes,
-                &package.wasm,
+                package.wasm.as_deref(),
+                &package.bundle,
                 &grant,
                 source.signer(),
             ),

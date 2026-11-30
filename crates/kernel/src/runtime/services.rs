@@ -21,7 +21,8 @@ pub trait Services: Send + Sync {
         None
     }
 
-    fn message(&self, _plugin: &str, _key: &str) -> Option<String> {
+    /// `locale` is the one of the front-end that started the call, if any.
+    fn message(&self, _plugin: &str, _locale: Option<&str>, _key: &str) -> Option<String> {
         None
     }
 

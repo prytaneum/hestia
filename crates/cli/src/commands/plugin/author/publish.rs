@@ -90,7 +90,10 @@ fn author_key(text: &str) -> Result<Signer> {
 }
 
 fn described(archive: &Hplugin) -> Result<Analysis> {
-    let analysis = analyze(&kernel::table(), &archive.manifest, &archive.wasm, false);
+    let Some(wasm) = &archive.wasm else {
+        bail!("a package without plugin.wasm cannot be published by this command yet");
+    };
+    let analysis = analyze(&kernel::table(), &archive.manifest, wasm, false);
     if !analysis.errors.is_empty() {
         bail!("the package is not valid: {}", analysis.errors.join("; "));
     }

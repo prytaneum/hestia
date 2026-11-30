@@ -3,7 +3,7 @@ use clap::error::{ContextKind, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use client::proto::plugin::{
     ArgKind, CommandSpec, PluginInfo, PluginLink, PluginNotice, PluginQuestion,
-    PluginQuestionClosed, PluginState,
+    PluginQuestionClosed, PluginRunParams, PluginState,
 };
 use client::proto::Topic;
 use client::Event;
@@ -54,6 +54,18 @@ fn arguments(spec: &CommandSpec, given: &ArgMatches) -> String {
         }
     }
     Value::Object(args).to_string()
+}
+
+fn locale() -> Option<String> {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .map(|value| {
+            let tag = value.split(['.', '@']).next().unwrap_or_default();
+            tag.replace('_', "-")
+        })
+        .filter(|tag| kernel::is_locale(tag))
 }
 
 fn unrecognised(cli: &Command, word: &str) -> clap::Error {
@@ -113,11 +125,15 @@ pub async fn run(words: Vec<String>, cli: Command) -> Result<()> {
     let id = client::job_id(&format!("plugin-{name}"));
     let (seen, mut drawn) = unbounded_channel::<Event>();
     let plugins = client.plugin();
+    let params = PluginRunParams {
+        id: id.clone(),
+        plugin: name.clone(),
+        command: command.to_owned(),
+        args,
+        locale: locale(),
+    };
     let job = plugins.run(
-        &id,
-        &name,
-        command,
-        &args,
+        &params,
         |_| {},
         move |event| {
             let _ = seen.send(event.clone());

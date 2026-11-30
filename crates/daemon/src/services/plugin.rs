@@ -12,7 +12,7 @@ use proto::plugin::{
 use proto::Empty;
 
 use crate::runtime::entries::resolve_scope;
-use crate::runtime::{Caller, Channels, HandlerContext};
+use crate::runtime::{Caller, Channels, HandlerContext, PluginCommand};
 
 /// A relative path would resolve against the daemon's working directory, which
 /// is not the client's.
@@ -43,13 +43,21 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
     on.handle::<PluginRun, _, _>(|p, ctx| async move {
         let person = matches!(ctx.caller, Caller::Client);
+        if let Some(locale) = p.locale.as_deref().filter(|tag| !kernel::is_locale(tag)) {
+            return Err(ErrorInfo::MalformedRequest {
+                detail: format!("'{locale}' is not a BCP 47 locale"),
+            });
+        }
         let id = ctx.runtime.start_plugin_command(
             &ctx.jobs(),
-            &p.plugin,
-            &p.command,
-            &p.args,
-            person,
-            p.id,
+            PluginCommand {
+                id: p.id,
+                plugin: p.plugin,
+                command: p.command,
+                args: p.args,
+                person,
+                locale: p.locale,
+            },
         )?;
         Ok(JobStarted { id })
     });

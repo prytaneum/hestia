@@ -15,7 +15,7 @@ impl messages::Host for State {
         let template = self
             .shared
             .services
-            .message(&self.plugin, key)
+            .message(&self.plugin, self.call.locale.as_deref(), key)
             .unwrap_or_else(|| key.to_owned());
         let args: HashMap<&str, &str> = args
             .iter()

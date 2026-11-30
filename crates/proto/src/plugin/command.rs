@@ -52,6 +52,9 @@ pub struct PluginRunParams {
     pub command: String,
     /// A JSON object.
     pub args: String,
+    /// The front-end's BCP 47 locale, which the plugin's `messages.text` reads first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]

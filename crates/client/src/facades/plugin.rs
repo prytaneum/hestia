@@ -165,21 +165,12 @@ impl Plugin<'_> {
     /// Blocks until the job settles.
     pub async fn run(
         &self,
-        id: &str,
-        plugin: &str,
-        command: &str,
-        args: &str,
+        params: &proto::plugin::PluginRunParams,
         on_progress: impl Fn(&proto::plugin::PluginRunProgress) + Send + Sync + 'static,
         on_plugin: impl Fn(&ipc::protocol::Event) + Send + Sync + 'static,
     ) -> Result<(), IpcError> {
-        let params = proto::plugin::PluginRunParams {
-            id: id.into(),
-            plugin: plugin.into(),
-            command: command.into(),
-            args: args.into(),
-        };
         self.session
-            .run_job_drawing::<proto::plugin::PluginRun>(id, &params, on_progress, on_plugin)
+            .run_job_drawing::<proto::plugin::PluginRun>(&params.id, params, on_progress, on_plugin)
             .await
             .map(|_| ())
     }

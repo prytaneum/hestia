@@ -543,7 +543,8 @@ pub(super) mod tests {
             [here]
         );
 
-        let digest = |grant: &Grant| approval_digest("t", b"m", b"w", grant, None);
+        let none = crate::bundle::Bundle::default();
+        let digest = |grant: &Grant| approval_digest("t", b"m", Some(b"w"), &none, grant, None);
         let mut pinned = spawning.clone();
         pinned.permissions[0].scope.as_mut().unwrap().programs[0].sha256 = "1".repeat(64);
         type Change = fn(&mut PermissionScope);

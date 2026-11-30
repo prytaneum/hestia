@@ -8,4 +8,8 @@ id: string, plugin: string, command: string,
 /**
  * A JSON object.
  */
-args: string, };
+args: string, 
+/**
+ * The front-end's BCP 47 locale, which the plugin's `messages.text` reads first.
+ */
+locale?: string, };

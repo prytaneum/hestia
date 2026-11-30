@@ -589,6 +589,16 @@ use publisher::{sign, Publisher};
 
 use base64::Engine as _;
 
+fn run_of(id: &str, plugin: &str, command: &str) -> client::proto::plugin::PluginRunParams {
+    client::proto::plugin::PluginRunParams {
+        id: id.into(),
+        plugin: plugin.into(),
+        command: command.into(),
+        args: "{}".into(),
+        locale: None,
+    }
+}
+
 async fn set_developer(client: &Client, on: bool) {
     client
         .config()
@@ -651,6 +661,17 @@ async fn a_plugin_installed_from_a_directory_runs_only_while_developer_mode_is_o
 }
 
 async fn install_tour(daemon: &Daemon, client: &Client, id: &str, commands: &[&str]) -> PathBuf {
+    install_tour_with(daemon, client, id, commands, "", &[]).await
+}
+
+async fn install_tour_with(
+    daemon: &Daemon,
+    client: &Client,
+    id: &str,
+    commands: &[&str],
+    extra: &str,
+    members: &[(&str, &str)],
+) -> PathBuf {
     let package = daemon.home.join(format!("pkg-{id}"));
     std::fs::create_dir_all(&package).unwrap();
     let declared: String = commands
@@ -659,9 +680,14 @@ async fn install_tour(daemon: &Daemon, client: &Client, id: &str, commands: &[&s
         .collect();
     std::fs::write(
         package.join("plugin.toml"),
-        format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\n{declared}"),
+        format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\n{extra}{declared}"),
     )
     .unwrap();
+    for (name, text) in members {
+        let path = package.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
     std::fs::copy(service_guest("tour"), package.join("plugin.wasm")).unwrap();
     let data = kernel::sandbox_root(&daemon.home).join(id);
     std::fs::create_dir_all(&data).unwrap();
@@ -677,6 +703,101 @@ async fn install_tour(daemon: &Daemon, client: &Client, id: &str, commands: &[&s
 }
 
 #[tokio::test]
+async fn a_plugins_text_comes_from_its_catalogue_in_the_locale_plugin_run_sent() {
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    let data = install_tour_with(
+        &daemon,
+        &client,
+        "tour",
+        &["say"],
+        "default_locale = \"en\"\n",
+        &[
+            (
+                "messages/en.json",
+                r#"{"greeting":"Hello","only-default":"Only"}"#,
+            ),
+            ("messages/fr.json", r#"{"greeting":"Bonjour"}"#),
+        ],
+    )
+    .await;
+
+    for (n, locale) in [Some("fr"), Some("de"), None].into_iter().enumerate() {
+        let mut params = run_of(&format!("e2e-say-{n}"), "tour", "say");
+        params.locale = locale.map(str::to_owned);
+        client
+            .plugin()
+            .run(&params, |_| {}, |_| {})
+            .await
+            .expect("say");
+    }
+    let said = std::fs::read_to_string(data.join("said")).unwrap();
+    assert_eq!(
+        said.lines().collect::<Vec<_>>(),
+        [
+            "Bonjour|Only|absent",
+            "Hello|Only|absent",
+            "Hello|Only|absent"
+        ],
+        "the locale first, then the default locale, then the key"
+    );
+
+    let mut malformed = run_of("e2e-say-bad", "tour", "say");
+    malformed.locale = Some("not a locale".into());
+    let refused = client
+        .plugin()
+        .run(&malformed, |_| {}, |_| {})
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&refused),
+            ErrorInfo::MalformedRequest { .. }
+        ),
+        "{refused}"
+    );
+
+    for (case, files) in [
+        (
+            "a catalogue without the default locale",
+            vec![("messages/fr.json", "{}")],
+        ),
+        (
+            "a catalogue file that is not a locale",
+            vec![
+                ("messages/en.json", "{}"),
+                ("messages/not a tag.json", "{}"),
+            ],
+        ),
+    ] {
+        let package = daemon.home.join("pkg-catalogue");
+        let _ = std::fs::remove_dir_all(&package);
+        std::fs::create_dir_all(package.join("messages")).unwrap();
+        std::fs::write(
+            package.join("plugin.toml"),
+            "id = \"cat\"\nname = \"cat\"\nversion = \"0.1.0\"\n",
+        )
+        .unwrap();
+        std::fs::copy(service_guest("tour"), package.join("plugin.wasm")).unwrap();
+        for (name, text) in files {
+            std::fs::write(package.join(name), text).unwrap();
+        }
+        let refused = client
+            .plugin()
+            .inspect(&package.to_string_lossy())
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(
+                client::error_info(&refused),
+                ErrorInfo::PluginInvalid { .. }
+            ),
+            "{case}: {refused}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_own() {
     use client::proto::plugin::PluginQuestion;
 
@@ -687,7 +808,7 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
 
     let refused = client
         .plugin()
-        .run("e2e-nope", "tour", "nope", "{}", |_| {}, |_| {})
+        .run(&run_of("e2e-nope", "tour", "nope"), |_| {}, |_| {})
         .await
         .unwrap_err();
     assert!(
@@ -700,11 +821,9 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
 
     let (seen, mut drawn) = tokio::sync::mpsc::unbounded_channel();
     let plugin = client.plugin();
+    let ask = run_of("e2e-ask", "tour", "ask");
     let asking = plugin.run(
-        "e2e-ask",
-        "tour",
-        "ask",
-        "{}",
+        &ask,
         |_| {},
         move |event| {
             let _ = seen.send(event.clone());
@@ -732,7 +851,7 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
     let mut events = client.session().listen_drawing_plugins().await.unwrap();
     client
         .plugin()
-        .run("e2e-spawn", "tour", "spawn", "{}", |_| {}, |_| {})
+        .run(&run_of("e2e-spawn", "tour", "spawn"), |_| {}, |_| {})
         .await
         .expect("spawn");
     let child = std::fs::read_to_string(data.join("spawned")).unwrap();
@@ -749,7 +868,7 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
 
     let started = client
         .plugin()
-        .run("e2e-other", "other", "spawn", "{}", |_| {}, |_| {})
+        .run(&run_of("e2e-other", "other", "spawn"), |_| {}, |_| {})
         .await
         .unwrap_err();
     assert!(
@@ -760,7 +879,8 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
 
     let mut waiting = client.session().listen_drawing_plugins().await.unwrap();
     let plugin = client.plugin();
-    let running = plugin.run("e2e-wait", "tour", "wait", "{}", |_| {}, |_| {});
+    let wait = run_of("e2e-wait", "tour", "wait");
+    let running = plugin.run(&wait, |_| {}, |_| {});
     let interrupting = async {
         loop {
             let event = waiting.recv().await.expect("daemon events");
@@ -1049,7 +1169,7 @@ async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
         std::fs::write(data.join("target"), server).unwrap();
         client
             .plugin()
-            .run("e2e-status", "watcher", "status", "{}", |_| {}, |_| {})
+            .run(&run_of("e2e-status", "watcher", "status"), |_| {}, |_| {})
             .await
             .expect("status");
         assert_eq!(
@@ -1348,7 +1468,7 @@ async fn an_update_a_plugin_asked_for_does_not_ask_that_plugin_to_flag_the_resta
     std::fs::remove_file(&argv_file).unwrap();
     client
         .plugin()
-        .run("e2e-update", "watcher", "update", "{}", |_| {}, |_| {})
+        .run(&run_of("e2e-update", "watcher", "update"), |_| {}, |_| {})
         .await
         .expect("update");
     assert_ne!(
@@ -1483,11 +1603,26 @@ impl Repo {
         ] {
             let manifest =
                 format!("id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}");
-            let statement =
-                kernel::statement("quiet", version, manifest.as_bytes(), &wasm, None, None);
+            let bundle = kernel::Bundle::default();
+            let statement = kernel::statement(
+                "quiet",
+                version,
+                manifest.as_bytes(),
+                Some(&wasm),
+                None,
+                None,
+                &bundle,
+            );
             let signature = sign(&author, &statement, "hestia-hplugin");
-            let archive =
-                kernel::Hplugin::pack(manifest.as_bytes(), &wasm, None, None, &signature).unwrap();
+            let archive = kernel::Hplugin::pack(
+                manifest.as_bytes(),
+                Some(&wasm),
+                None,
+                None,
+                &bundle,
+                &signature,
+            )
+            .unwrap();
             publisher.list("quiet", &key, version, archive, None);
         }
         publisher.plugins[0]["name"] = serde_json::json!("Quiet");

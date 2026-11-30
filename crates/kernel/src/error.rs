@@ -1,5 +1,6 @@
 use proto::error::{ErrorInfo, IoOp};
 
+use crate::bundle::{BundleError, ModuleError};
 use crate::grant::GrantError;
 use crate::icon::IconError;
 use crate::manifest::ManifestError;
@@ -71,6 +72,8 @@ pub enum PluginError {
     NotEnabled(String),
     #[error("plugin '{plugin}' has no command '{command}'")]
     NoCommand { plugin: String, command: String },
+    #[error("plugin '{0}' has no component, so it runs no commands")]
+    NoComponent(String),
     #[error("{0}")]
     Arguments(String),
     #[error("plugin '{plugin}': {source}")]
@@ -118,6 +121,12 @@ pub enum PackageError {
     Icon(#[from] IconError),
     #[error(transparent)]
     Readme(#[from] ReadmeError),
+    #[error(transparent)]
+    Bundle(#[from] BundleError),
+    #[error("it holds neither plugin.wasm nor ui/hestia.json")]
+    Empty,
+    #[error(transparent)]
+    Module(#[from] ModuleError),
 }
 
 impl PluginError {
@@ -159,6 +168,9 @@ impl From<PluginError> for ErrorInfo {
             PluginError::NotEnabled(plugin) => ErrorInfo::PluginDisabled { plugin },
             PluginError::NoCommand { plugin, command } => ErrorInfo::PluginInvalid {
                 detail: format!("plugin '{plugin}' has no command '{command}'"),
+            },
+            PluginError::NoComponent(plugin) => ErrorInfo::PluginInvalid {
+                detail: format!("plugin '{plugin}' has no component, so it runs no commands"),
             },
             PluginError::Arguments(detail) => ErrorInfo::PluginInvalid { detail },
             PluginError::Call { plugin, source } => ErrorInfo::PluginFailed {

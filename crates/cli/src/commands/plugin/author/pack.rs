@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
-use kernel::{Hplugin, Icon, Readme, Table};
+use kernel::{Bundle, Hplugin, Icon, Readme, Table};
 use minisign::SecretKey;
 
 use super::check::report;
@@ -62,23 +62,26 @@ pub fn package(table: &Table, source: &Source, author: &SecretKey) -> Result<Pac
         (None, Some(api)) => with_api(&source.manifest, &api)?,
         _ => source.manifest.clone(),
     };
+    let bundle = Bundle::default();
     let signature = key::sign(
         author,
         &kernel::statement(
             &manifest.id,
             &manifest.version,
             &bytes,
-            &source.wasm,
+            Some(&source.wasm),
             source.icon.as_ref().map(Icon::bytes),
             source.readme.as_ref().map(Readme::bytes),
+            &bundle,
         ),
         "hestia-hplugin",
     )?;
     let archive = Hplugin::pack(
         &bytes,
-        &source.wasm,
+        Some(&source.wasm),
         source.icon.as_ref(),
         source.readme.as_ref(),
+        &bundle,
         &signature,
     )?;
     Hplugin::read(&archive)?

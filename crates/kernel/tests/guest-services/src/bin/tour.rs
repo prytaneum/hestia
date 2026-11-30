@@ -143,6 +143,13 @@ impl Commands for Tour {
                     std::hint::spin_loop();
                 }
             }
+            "say" => {
+                let said: Vec<String> = ["greeting", "only-default", "absent"]
+                    .iter()
+                    .map(|key| messages::text(key, &[]))
+                    .collect();
+                note("said", &said.join("|"))
+            }
             "trap" => panic!("trapped on purpose"),
             "spawn" => note("spawned", &jobs::start("echo", "{}")?),
             "flood" => {

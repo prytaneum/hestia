@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "ui": "0.1.0",
+  "packages": {
+    "hestia:kernel": "0.1.0",
+    "hestia:servers": "0.1.0"
+  },
+  "interfaces": [
+    "hestia:kernel/secrets",
+    "hestia:servers/server-read"
+  ],
+  "topics": [
+    "hestia:servers/on-server-changed"
+  ],
+  "contributions": {
+    "pages": {
+      "nav": ["overview"],
+      "entry": ["health"],
+      "detail": []
+    },
+    "actions": ["rescan"],
+    "widgets": ["status"]
+  }
+}

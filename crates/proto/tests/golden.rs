@@ -23,7 +23,9 @@ use proto::instance::{InstanceInfo, InstanceLaunchParams, RecentPlay, ServerEntr
 use proto::java::{JavaInstallProgress, JavaRuntime};
 use proto::job::{JobEvent, JobInfo};
 use proto::minecraft::ProvisionProgress;
-use proto::plugin::{Catalogue, InstalledGrant, PluginIcon, PluginInfo, UpdateInspection};
+use proto::plugin::{
+    Catalogue, InstalledGrant, PluginIcon, PluginInfo, PluginRunParams, UpdateInspection,
+};
 use proto::process::{
     ProcessExitEvent, ProcessInfo, ProcessMetricsEvent, ProcessOutputEvent, ProcessSpec,
 };
@@ -172,6 +174,7 @@ golden!(
     "image_fetch_params.json"
 );
 golden!(plugin_info, PluginInfo, "plugin_info.json");
+golden!(plugin_run_params, PluginRunParams, "plugin_run_params.json");
 golden!(
     process_metrics_event,
     ProcessMetricsEvent,

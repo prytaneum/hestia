@@ -1,6 +1,7 @@
 mod api;
 #[cfg(feature = "sandbox")]
 mod builtin;
+mod bundle;
 mod commands;
 mod contribute;
 #[cfg(feature = "sandbox")]
@@ -35,6 +36,11 @@ pub use api::servers;
 pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
 #[cfg(feature = "sandbox")]
 pub use builtin::{Builtin, Descriptor};
+pub use bundle::{
+    is_locale, Bundle, BundleError, Catalogue, CatalogueError, ModuleError, Registered, Slotted,
+    UiModule, BUNDLE_MAX, MEMBERS_MAX as BUNDLE_MEMBERS_MAX,
+};
+pub use contribute::ContributeError;
 #[cfg(feature = "sandbox")]
 pub use error::{PackageError, PluginError};
 pub use grant::{

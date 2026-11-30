@@ -6,18 +6,21 @@ use sha2::{Digest, Sha256};
 
 #[cfg(feature = "sandbox")]
 use super::GrantError;
+#[cfg(feature = "sandbox")]
+use crate::bundle::Bundle;
 use crate::commands;
 
 #[cfg(feature = "sandbox")]
-/// Covers the id, the exact manifest and component bytes, every permission with its scope,
-/// requirements, optionality and, for a repository's package, the repository and author key.
-/// Hestia's own properties (prompt text, tiers, which permissions take the entries scope) are
-/// left out, so changing them never invalidates an approval: a permission that gains the
-/// entries scope reaches none until the user picks.
+/// Covers the id, the exact manifest and component bytes (`-` for no component), the bundle
+/// digest, every permission with its scope, requirements, optionality and, for a repository's
+/// package, the repository and author key. Hestia's own properties (prompt text, tiers, which
+/// permissions take the entries scope) are left out, so changing them never invalidates an
+/// approval: a permission that gains the entries scope reaches none until the user picks.
 pub fn approval_digest(
     id: &str,
     manifest: &[u8],
-    wasm: &[u8],
+    wasm: Option<&[u8]>,
+    bundle: &Bundle,
     grant: &Grant,
     signer: Option<(&str, &str)>,
 ) -> String {
@@ -29,7 +32,11 @@ pub fn approval_digest(
     field(b"hestia-approval-v1");
     field(id.as_bytes());
     field(&Sha256::digest(manifest));
-    field(&Sha256::digest(wasm));
+    match wasm {
+        Some(wasm) => field(&Sha256::digest(wasm)),
+        None => field(b"-"),
+    }
+    field(bundle.digest().as_bytes());
     let mut permissions: Vec<_> = grant.permissions.iter().collect();
     permissions.sort_by(|a, b| a.permission.cmp(&b.permission));
     field(&(permissions.len() as u64).to_le_bytes());
@@ -255,10 +262,14 @@ mod tests {
     #[test]
     fn rewording_the_prompt_or_tier_keeps_an_approval() {
         let mut grant = derived(&["hestia:kernel/secrets@0.1.0"], "").unwrap();
-        let before = approval_digest("t", b"m", b"w", &grant, None);
+        let none = crate::bundle::Bundle::default();
+        let before = approval_digest("t", b"m", Some(b"w"), &none, &grant, None);
         grant.permissions[0].prompt = "Hestia's new wording".into();
         grant.permissions[0].tier = proto::plugin::Tier::Unrestricted;
-        assert_eq!(before, approval_digest("t", b"m", b"w", &grant, None));
+        assert_eq!(
+            before,
+            approval_digest("t", b"m", Some(b"w"), &none, &grant, None)
+        );
     }
 
     #[test]
@@ -632,9 +643,10 @@ mod tests {
             !widens(&wrapping, &before),
             "a program that stops wrapping never widens"
         );
+        let none = crate::bundle::Bundle::default();
         assert_ne!(
-            approval_digest("t", b"m", b"w", &before, None),
-            approval_digest("t", b"m", b"w", &wrapping, None),
+            approval_digest("t", b"m", Some(b"w"), &none, &before, None),
+            approval_digest("t", b"m", Some(b"w"), &none, &wrapping, None),
             "the wrapper flag is part of the approval"
         );
         let mut slower = before.clone();

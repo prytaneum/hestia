@@ -429,24 +429,11 @@ impl Runtime {
     pub fn start_plugin_command(
         &self,
         jobs: &Admitted<'_>,
-        plugin: &str,
-        command: &str,
-        args: &str,
-        person: bool,
-        id: String,
+        command: PluginCommand,
     ) -> Result<String, ErrorInfo> {
-        self.plugins.check_command(plugin, command, args)?;
-        Ok(jobs.start_plugin_command(
-            self.plugins.clone(),
-            self.surface.clone(),
-            PluginCommand {
-                id,
-                plugin: plugin.to_owned(),
-                command: command.to_owned(),
-                args: args.to_owned(),
-                person,
-            },
-        ))
+        self.plugins
+            .check_command(&command.plugin, &command.command, &command.args)?;
+        Ok(jobs.start_plugin_command(self.plugins.clone(), self.surface.clone(), command))
     }
 
     /// Missing when the sandbox could not start; WASM plugins then never run.

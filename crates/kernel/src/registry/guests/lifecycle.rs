@@ -199,7 +199,7 @@ impl Plugins {
                     }
                     self.running.halt(&guest.id);
                 }
-                (true, PluginState::Failed) if guest.loaded.is_some() => {
+                (true, PluginState::Failed) if guest.loaded.is_some() || guest.componentless => {
                     if let Err(error) = self.start_guest(&guest).await {
                         tracing::warn!(plugin = guest.id, %error, "plugin did not start");
                     }
@@ -318,6 +318,7 @@ impl Plugins {
                 Ok(()) => self.describe(sandbox, guest, loaded).await,
                 failed => failed,
             },
+            (None, _) if guest.componentless => Ok(()),
             _ => {
                 return Err(PluginError::Failed {
                     plugin: guest.id.clone(),

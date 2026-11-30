@@ -7,9 +7,11 @@ use proto::error::IoOp;
 use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
+use crate::bundle::{Bundle, Catalogue};
+use crate::contribute;
 use crate::error::{PackageError, PluginError};
 use crate::icon::{Icon, FILE_NAMES};
-use crate::manifest::{Manifest, COMPONENT_MAX, MANIFEST_MAX};
+use crate::manifest::{Manifest, ManifestError, COMPONENT_MAX, MANIFEST_MAX};
 use crate::readme::{Readme, FILE_NAME as README};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
@@ -22,9 +24,11 @@ const PREVIOUS: &str = ".previous";
 pub(crate) struct Package {
     pub manifest: Manifest,
     pub manifest_bytes: Vec<u8>,
-    pub wasm: Vec<u8>,
+    pub wasm: Option<Vec<u8>>,
     pub icon: Option<Icon>,
     pub readme: Option<Readme>,
+    pub bundle: Bundle,
+    pub catalogue: Catalogue,
     pub shape: Shape,
 }
 
@@ -41,39 +45,71 @@ impl Package {
         let readme = Readme::project(dir, &manifest)?;
         Package::new(
             manifest_bytes,
-            read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
+            read_component(dir)?,
             icon,
             readme,
+            Bundle::read_dir(dir)?,
         )
     }
 
     pub fn installed(dir: &Path) -> Result<Self, PackageError> {
         Package::new(
             read_bounded(&dir.join(MANIFEST), MANIFEST_MAX)?,
-            read_bounded(&dir.join(COMPONENT), COMPONENT_MAX)?,
+            read_component(dir)?,
             Icon::installed(dir)?,
             Readme::installed(dir)?,
+            Bundle::read_dir(dir)?,
         )
     }
 
     pub fn new(
         manifest_bytes: Vec<u8>,
-        wasm: Vec<u8>,
+        wasm: Option<Vec<u8>>,
         icon: Option<Icon>,
         readme: Option<Readme>,
+        bundle: Bundle,
     ) -> Result<Self, PackageError> {
         let manifest = parse(&manifest_bytes)?;
         Icon::agree(&manifest, icon.as_ref())?;
         Readme::agree(&manifest, readme.as_ref())?;
-        let shape = Shape::read(&wasm)?;
+        let component = wasm.as_deref().map(Shape::read).transpose()?;
+        let module = bundle.module()?;
+        if component.is_none() && module.is_none() {
+            return Err(PackageError::Empty);
+        }
+        contribute::served(&manifest.contributes, module.as_ref(), component.is_some())
+            .map_err(ManifestError::Contribution)?;
+        let catalogue = bundle.catalogue(&manifest.default_locale)?;
+        let mut shape = Shape::default();
+        if let Some(module) = &module {
+            module.agree(manifest.api.as_deref(), component.as_ref())?;
+            shape = module.shape();
+        }
+        if let Some(component) = component {
+            shape.imports.extend(component.imports);
+            shape.exports.extend(component.exports);
+        }
         Ok(Package {
             manifest,
             manifest_bytes,
             wasm,
             icon,
             readme,
+            bundle,
+            catalogue,
             shape,
         })
+    }
+}
+
+fn read_component(dir: &Path) -> Result<Option<Vec<u8>>, PackageError> {
+    match dir.join(COMPONENT).symlink_metadata() {
+        Ok(_) => read_bounded(&dir.join(COMPONENT), COMPONENT_MAX).map(Some),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(PackageError::Unreadable {
+            file: dir.join(COMPONENT).display().to_string(),
+            detail: error.to_string(),
+        }),
     }
 }
 
@@ -352,12 +388,21 @@ impl Store {
             std::fs::write(staging.join(name), bytes).map_err(|e| PluginError::io(IoOp::Write, e))
         };
         write(MANIFEST, &package.manifest_bytes)?;
-        write(COMPONENT, &package.wasm)?;
+        if let Some(wasm) = &package.wasm {
+            write(COMPONENT, wasm)?;
+        }
         if let Some(icon) = &package.icon {
             write(icon.file_name(), icon.bytes())?;
         }
         if let Some(readme) = &package.readme {
             write(README, readme.bytes())?;
+        }
+        for (name, bytes) in package.bundle.members() {
+            let path = staging.join(name);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| PluginError::io(IoOp::Create, e))?;
+            }
+            std::fs::write(path, bytes).map_err(|e| PluginError::io(IoOp::Write, e))?;
         }
         schema::save(&staging.join(Approval::NAME), record).map_err(PluginError::Save)?;
         self.carry_state(id, &staging)?;

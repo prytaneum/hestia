@@ -9,6 +9,7 @@ use proto::error::IoOp;
 use proto::plugin::{Contributes, Dependency, Grant, SignerInfo};
 
 use super::providers::Offers;
+use crate::bundle::Catalogue;
 use crate::commands::{CommandDecl, ScheduleDecl};
 use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
@@ -39,6 +40,8 @@ pub(crate) struct Guest {
     pub has_readme: bool,
     pub entries: Entries,
     pub loaded: Option<Loaded>,
+    pub componentless: bool,
+    pub catalogue: Catalogue,
     pub inbox: super::events::Inbox,
     offers: Mutex<Offers>,
 }
@@ -87,6 +90,8 @@ impl Guest {
             has_readme: false,
             entries: Entries::new(record.choice.entries),
             loaded: None,
+            componentless: false,
+            catalogue: Catalogue::default(),
             inbox: Default::default(),
             offers: Mutex::default(),
         }

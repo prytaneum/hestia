@@ -647,8 +647,8 @@ exports. It holds the programs (with the `os` each is written for) and the endpo
 same on every machine. Hestia never reads it; `check`, `pack` and `publish` fail with a diff when the build asks for
 something else, and `check --update-grant` rewrites it. `publish` compares it with `<project>/plugin.grant`, the current
 directory unless `--project` says otherwise. `pack` always signs: the author's minisign key signs `hestia-hplugin-v1`,
-the id, the version and the SHA-256 of `plugin.toml`, `plugin.wasm` and the icon (`-` when the manifest names none), and
-an `@unstable` import is refused, as `check` refuses it. `check` and `pack` also read the file the manifest's
+the id, the version and the SHA-256 of `plugin.toml`, `plugin.wasm` and the icon (`-` when the manifest names none; `-`
+for the bundle too, which `pack` does not add yet), and an `@unstable` import is refused, as `check` refuses it. `check` and `pack` also read the file the manifest's
 [`icon`](plugins/manifest.md#the-icon) names and refuse one that is missing, a link, not square, outside 32 to 512
 pixels, over 256 KiB or not the format its extension says.
 

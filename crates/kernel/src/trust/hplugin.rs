@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 
 use super::error::TrustError;
 use super::signature::Signer;
+use crate::bundle::{Bundle, BundleError, BUNDLE_MAX, MEMBERS_MAX as BUNDLE_MEMBERS_MAX, MODULE};
 use crate::icon::{Icon, FILE_NAMES};
 use crate::manifest::{COMPONENT_MAX, MANIFEST_MAX};
 use crate::readme::{Readme, FILE_NAME as README, MAX_BYTES as README_MAX};
@@ -19,19 +20,27 @@ const SIGNATURE: &str = "plugin.minisig";
 const SIGNATURE_MAX: u64 = 4 << 10;
 const SYMLINK: u32 = 0o120000;
 const FILE_TYPE: u32 = 0o170000;
+const MEMBERS_MAX: usize = 5 + BUNDLE_MEMBERS_MAX;
 
-pub(crate) const ARCHIVE_MAX: u64 = COMPONENT_MAX + (1 << 20);
+pub(crate) const ARCHIVE_MAX: u64 = COMPONENT_MAX + BUNDLE_MAX + (1 << 20);
 
 pub struct Hplugin {
     pub manifest: Vec<u8>,
-    pub wasm: Vec<u8>,
+    pub wasm: Option<Vec<u8>>,
     pub icon: Option<Icon>,
     pub readme: Option<Readme>,
+    pub bundle: Bundle,
     signature: String,
 }
 
 fn refused(reason: impl Into<String>) -> TrustError {
     TrustError::Archive(reason.into())
+}
+
+impl From<BundleError> for TrustError {
+    fn from(error: BundleError) -> Self {
+        refused(error.to_string())
+    }
 }
 
 fn optional_digest(bytes: Option<&[u8]>) -> String {
@@ -42,21 +51,23 @@ fn optional_digest(bytes: Option<&[u8]>) -> String {
 }
 
 /// The id and version are the manifest's, so a signature cannot be moved to another plugin or
-/// release. A package without an icon or a readme signs `-` in its place.
+/// release. A package without a component, an icon, a readme or a bundle signs `-` in its place.
 pub fn statement(
     id: &str,
     version: &str,
     manifest: &[u8],
-    wasm: &[u8],
+    wasm: Option<&[u8]>,
     icon: Option<&[u8]>,
     readme: Option<&[u8]>,
+    bundle: &Bundle,
 ) -> Vec<u8> {
     format!(
-        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n{}\n",
+        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n{}\n{}\n",
         hex::encode(Sha256::digest(manifest)),
-        hex::encode(Sha256::digest(wasm)),
+        optional_digest(wasm),
         optional_digest(icon),
         optional_digest(readme),
+        bundle.digest(),
     )
     .into_bytes()
 }
@@ -74,24 +85,23 @@ fn read_entry(entry: impl Read, name: &str, max: u64) -> Result<Vec<u8>, TrustEr
 }
 
 impl Hplugin {
-    /// Exactly the entries [`Hplugin::read`] accepts: the three, and the icon and readme when
-    /// there are.
+    /// Exactly the entries [`Hplugin::read`] accepts: the manifest and the signature, and the
+    /// component, icon, readme and bundle members when there are.
     pub fn pack(
         manifest: &[u8],
-        wasm: &[u8],
+        wasm: Option<&[u8]>,
         icon: Option<&Icon>,
         readme: Option<&Readme>,
+        bundle: &Bundle,
         signature: &str,
     ) -> Result<Vec<u8>, TrustError> {
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
-        let mut entries = vec![
-            (MANIFEST, manifest),
-            (COMPONENT, wasm),
-            (SIGNATURE, signature.as_bytes()),
-        ];
+        let mut entries = vec![(MANIFEST, manifest), (SIGNATURE, signature.as_bytes())];
+        entries.extend(wasm.map(|wasm| (COMPONENT, wasm)));
         entries.extend(icon.map(|icon| (icon.file_name(), icon.bytes())));
         entries.extend(readme.map(|readme| (README, readme.bytes())));
+        entries.extend(bundle.members());
         for (name, bytes) in entries {
             zip.start_file(name, options)
                 .map_err(|error| refused(format!("{name} cannot be written: {error}")))?;
@@ -110,14 +120,14 @@ impl Hplugin {
         }
         let mut zip = zip::ZipArchive::new(Cursor::new(archive))
             .map_err(|error| refused(format!("it is not a zip: {error}")))?;
-        if !(3..=5).contains(&zip.len()) {
+        if zip.len() > MEMBERS_MAX {
             return Err(refused(format!(
-                "it holds {} entries, not 3 to 5",
+                "it holds {} entries, more than {MEMBERS_MAX}",
                 zip.len()
             )));
         }
         let (mut manifest, mut wasm, mut signature, mut icon) = (None, None, None, None);
-        let mut readme = None;
+        let (mut readme, mut bundle) = (None, Bundle::default());
         let mut seen = HashSet::new();
         for index in 0..zip.len() {
             let entry = zip
@@ -156,22 +166,28 @@ impl Hplugin {
                     }
                     icon = Some(found);
                 }
+                _ if Bundle::is_member(&name) => {
+                    let bytes = read_entry(entry, &name, bundle.remaining())?;
+                    bundle.insert(&name, bytes)?;
+                }
                 _ => return Err(refused(format!("{name} is not part of a package"))),
             }
         }
-        match (manifest, wasm, signature) {
-            (Some(manifest), Some(wasm), Some(signature)) => Ok(Hplugin {
-                manifest,
-                wasm,
-                icon,
-                readme,
-                signature: String::from_utf8(signature)
-                    .map_err(|_| refused("plugin.minisig is not text"))?,
-            }),
-            _ => Err(refused(
-                "it lacks plugin.toml, plugin.wasm or plugin.minisig",
-            )),
+        let (Some(manifest), Some(signature)) = (manifest, signature) else {
+            return Err(refused("it lacks plugin.toml or plugin.minisig"));
+        };
+        if wasm.is_none() && bundle.get(MODULE).is_none() {
+            return Err(refused("it holds neither plugin.wasm nor ui/hestia.json"));
         }
+        Ok(Hplugin {
+            manifest,
+            wasm,
+            icon,
+            readme,
+            bundle,
+            signature: String::from_utf8(signature)
+                .map_err(|_| refused("plugin.minisig is not text"))?,
+        })
     }
 
     pub fn verify(&self, author: &Signer, id: &str, version: &str) -> Result<(), TrustError> {
@@ -179,9 +195,10 @@ impl Hplugin {
             id,
             version,
             &self.manifest,
-            &self.wasm,
+            self.wasm.as_deref(),
             self.icon.as_ref().map(Icon::bytes),
             self.readme.as_ref().map(Readme::bytes),
+            &self.bundle,
         );
         author
             .verify(&statement, &self.signature)

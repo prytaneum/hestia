@@ -4,6 +4,8 @@ use proto::error::EntryKind;
 use proto::plugin::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
 use serde::Deserialize;
 
+#[cfg(feature = "sandbox")]
+use crate::bundle::UiModule;
 use crate::commands::{name_ok, CommandDecl, NAME_MAX as ID_MAX};
 use crate::manifest::{is_plain, NAME_MAX};
 
@@ -65,6 +67,12 @@ pub enum ContributeError {
     Icon(String),
     #[error("action '{action}' runs the command '{command}', which plugin.toml does not declare")]
     Command { action: String, command: String },
+    #[error("action '{0}' runs a command, but the package has no component to run it")]
+    NoComponent(String),
+    #[error("{kind} '{id}' is declared in plugin.toml, but ui/hestia.json does not register it")]
+    Unserved { kind: &'static str, id: String },
+    #[error("ui/hestia.json registers {kind} '{id}', which plugin.toml does not declare")]
+    Unlisted { kind: &'static str, id: String },
 }
 
 fn check<'a>(
@@ -181,4 +189,76 @@ pub(crate) fn validate(
         }
     }
     Ok(())
+}
+
+#[cfg(feature = "sandbox")]
+fn page_kind(slot: PageSlot) -> &'static str {
+    match slot {
+        PageSlot::Nav => "nav page",
+        PageSlot::Entry => "entry page",
+        PageSlot::Detail => "detail page",
+    }
+}
+
+/// A page, a widget and an action with no `command` are served only by a module, so the
+/// declared and the registered sets must be the same; an action with a `command` needs a
+/// component.
+#[cfg(feature = "sandbox")]
+pub(crate) fn served(
+    contributes: &ContributeDecl,
+    module: Option<&UiModule>,
+    component: bool,
+) -> Result<(), ContributeError> {
+    if !component {
+        if let Some(action) = contributes.actions.iter().find(|a| a.command.is_some()) {
+            return Err(ContributeError::NoComponent(action.id.clone()));
+        }
+    }
+    let declared: Vec<(&'static str, &str)> = contributes
+        .pages
+        .iter()
+        .map(|page| (page_kind(page.slot), page.id.as_str()))
+        .chain(
+            contributes
+                .widgets
+                .iter()
+                .map(|w| ("widget", w.id.as_str())),
+        )
+        .chain(
+            contributes
+                .actions
+                .iter()
+                .filter(|action| action.command.is_none())
+                .map(|action| ("action", action.id.as_str())),
+        )
+        .collect();
+    let registered: Vec<(&'static str, &str)> = module
+        .map(|module| {
+            let registered = &module.contributions;
+            let pages = [
+                (PageSlot::Nav, &registered.pages.nav),
+                (PageSlot::Entry, &registered.pages.entry),
+                (PageSlot::Detail, &registered.pages.detail),
+            ];
+            pages
+                .into_iter()
+                .flat_map(|(slot, ids)| ids.iter().map(move |id| (page_kind(slot), id.as_str())))
+                .chain(registered.widgets.iter().map(|id| ("widget", id.as_str())))
+                .chain(registered.actions.iter().map(|id| ("action", id.as_str())))
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Some((kind, id)) = declared.iter().find(|one| !registered.contains(one)) {
+        return Err(ContributeError::Unserved {
+            kind,
+            id: (*id).to_owned(),
+        });
+    }
+    match registered.iter().find(|one| !declared.contains(one)) {
+        Some((kind, id)) => Err(ContributeError::Unlisted {
+            kind,
+            id: (*id).to_owned(),
+        }),
+        None => Ok(()),
+    }
 }

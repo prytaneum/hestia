@@ -281,7 +281,7 @@ impl Services for Host {
         Some(self.state(plugin))
     }
 
-    fn message(&self, _plugin: &str, key: &str) -> Option<String> {
+    fn message(&self, _plugin: &str, _locale: Option<&str>, key: &str) -> Option<String> {
         (key == "greeting").then(|| "Hello {name}".to_owned())
     }
 

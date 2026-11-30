@@ -1,3 +1,4 @@
+import { getLocale } from '@/paraglide/runtime.js';
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type {
@@ -74,7 +75,11 @@ export function run(
   args: string,
   job: JobRun,
 ): Promise<PluginRunDone> {
-  return runJob('plugin.run', { plugin, command, args }, job);
+  return runJob(
+    'plugin.run',
+    { plugin, command, args, locale: getLocale() },
+    job,
+  );
 }
 
 export function repositories(): Promise<RepositoryInfo[]> {

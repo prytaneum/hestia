@@ -64,11 +64,49 @@ other-plugin = "^1.2"
 | `summary` | optional: 1-200 characters on one line, no control or direction characters                      |
 | `icon`    | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
 | `readme`  | optional: a Markdown file about the project, as a relative path such as `README.md`             |
+| `default_locale` | optional, default `en`: a BCP 47 tag, the [catalogue](#the-message-catalogue) a text falls back to |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),
 so `hestia <id> <command>` is never ambiguous, nor a route of the plugin manager (`installed`, `catalogue`, `updates`,
-`repositories`), since a plugin's pages live under `/plugins/<id>/`. If `api` is set it must be the version the component imports; without it
-only the imports are checked.
+`repositories`), since a plugin's pages live under `/plugins/<id>/`. If `api` is set it must be the version the component
+imports and the `hestia:kernel` version `ui/hestia.json` was built against; without it only those are compared with each
+other.
+
+## The bundle
+
+A package may carry `ui/`, `assets/` and `messages/` beside the component, and `plugin.wasm` may be left out when
+`ui/hestia.json` is there. A package needs `plugin.toml`, `plugin.minisig` and at least one of `plugin.wasm` and
+`ui/hestia.json`.
+
+- **The members** are plain names under the three folders (no `..`, no root, no `\`, no link, no name that differs
+  from another only in case), at most 256 of them and 4 MiB unpacked. The signature and the approved digest cover every
+  one, so a changed, added or removed file is a different release.
+- **`ui/hestia.json`** says what a UI module was built against and registers. It carries a `schemaVersion`, and a key it
+  does not know is an error.
+
+  | Field           | Content                                                                                      |
+  |-----------------|----------------------------------------------------------------------------------------------|
+  | `ui`            | the `@hestia/ui` element-schema version, `0.y.z`                                             |
+  | `packages`      | WIT package to version; always holds `hestia:kernel`, which is the manifest `api`            |
+  | `interfaces`    | the interfaces the module imports, `<package>/<interface>`                                   |
+  | `topics`        | the `on-` interfaces it subscribes to, `<package>/on-<name>`                                 |
+  | `contributions` | the ids it registers: `pages` as `{ nav, entry, detail }`, `actions` and `widgets`           |
+
+- **The grant** of a package with no component comes from `interfaces` and `topics` alone; with both, from the union of
+  the component's imports and exports and the module's, in one grant and one approval. `api` must be the same in the
+  component, the manifest and `hestia.json`.
+- **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
+  `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
+  component, so it is refused in a package without one.
+- **No component** means no command, schedule or `request`: `plugin.run` answers that the plugin runs no commands.
+
+## The message catalogue
+
+`messages/<locale>.json` is a flat object of key to template, `{name}` substituted as `messages.text` does, with a BCP 47
+tag for a file name. A package with any `messages/` file must hold `messages/<default_locale>.json`. A plugin's text is
+read in the locale of the front-end that started the call (`hestia` fills it from `LC_ALL`, `LC_MESSAGES` or `LANG`, the
+desktop from its language), else in `default_locale` (a schedule or an event has no front-end); a key missing from the
+locale falls back to `default_locale`, then to the key.
 
 ## The icon
 
@@ -146,4 +184,5 @@ plugin the install would bring with its signer and grant.
 
 ## Limits
 
-The manifest is read as a regular file of at most 64 KiB and `plugin.wasm` of at most 64 MiB.
+The manifest is read as a regular file of at most 64 KiB, `plugin.wasm` of at most 64 MiB and the bundle of at most 4 MiB
+unpacked in at most 256 members.

@@ -28,6 +28,7 @@ pub struct PluginCommand {
     /// Otherwise the plugin started it itself through `jobs.start`, and only it
     /// hears when its own job ends.
     pub person: bool,
+    pub locale: Option<String>,
 }
 
 impl Admitted<'_> {
@@ -57,6 +58,7 @@ impl Admitted<'_> {
             command,
             args,
             person,
+            locale,
             ..
         } = command;
 
@@ -67,6 +69,7 @@ impl Admitted<'_> {
                     person,
                     job: Some(id.clone()),
                     cancelled: reporter.cancel().flag(),
+                    locale,
                 };
                 let report = reporter.checked();
                 let result = {

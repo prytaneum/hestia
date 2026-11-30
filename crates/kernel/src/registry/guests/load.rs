@@ -97,14 +97,26 @@ impl Plugins {
         let signer = self.signer_info(&source);
         let has_icon = package.icon.is_some();
         let has_readme = package.readme.is_some();
-        let Package { manifest, wasm, .. } = package;
-        let opened = sandbox
-            .open(&manifest.id, wasm)
-            .await
-            .map_err(PackageError::from)?;
-        let loaded = sandbox
-            .link(&opened, &denials, &effective, entries.clone())
-            .map_err(PackageError::from)?;
+        let Package {
+            manifest,
+            wasm,
+            catalogue,
+            ..
+        } = package;
+        let loaded = match wasm {
+            Some(wasm) => {
+                let opened = sandbox
+                    .open(&manifest.id, wasm)
+                    .await
+                    .map_err(PackageError::from)?;
+                Some(
+                    sandbox
+                        .link(&opened, &denials, &effective, entries.clone())
+                        .map_err(PackageError::from)?,
+                )
+            }
+            None => None,
+        };
         Ok(Guest {
             id: manifest.id,
             name: manifest.name.trim().to_owned(),
@@ -134,7 +146,9 @@ impl Plugins {
             has_icon,
             has_readme,
             entries,
-            loaded: Some(loaded),
+            componentless: loaded.is_none(),
+            loaded,
+            catalogue,
             inbox: Default::default(),
             offers: Default::default(),
         })

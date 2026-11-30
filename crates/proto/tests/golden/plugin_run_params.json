@@ -1,0 +1,7 @@
+{
+  "id": "plugin-tour-1",
+  "plugin": "tour",
+  "command": "say",
+  "args": "{}",
+  "locale": "pt-BR"
+}

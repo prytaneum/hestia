@@ -27,6 +27,13 @@ impl Plugins {
         })
     }
 
+    /// The template of `key` for a plugin's `messages.text`; `None` when its catalogue lacks the
+    /// key in `locale` and in its default locale.
+    pub fn message(&self, plugin: &str, locale: Option<&str>, key: &str) -> Option<String> {
+        let guest = self.guest(plugin)?;
+        guest.catalogue.text(locale, key).map(str::to_owned)
+    }
+
     pub async fn installed_icon(&self, id: &str) -> Result<PluginIcon, PluginError> {
         let icon = match self.origin(id, |guest| guest.has_icon)? {
             Origin::Builtin(descriptor) => descriptor

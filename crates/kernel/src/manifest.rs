@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use proto::plugin::ScopeKind;
 use serde::Deserialize;
 
+use crate::bundle::is_locale;
 use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
 use crate::contribute::{self, ContributeDecl, ContributeError};
 use crate::grant::is_plain_name;
@@ -27,7 +28,8 @@ pub struct Manifest {
     pub id: String,
     pub name: String,
     pub version: String,
-    /// Must be the version the component imports; without it only the imports are checked.
+    /// Must be the version the component imports and `ui/hestia.json` was built against; without
+    /// it only those are compared with each other.
     #[serde(default)]
     pub api: Option<String>,
     #[serde(default)]
@@ -49,6 +51,13 @@ pub struct Manifest {
     /// A Markdown file of the project, as a relative path; the package stores it as `README.md`.
     #[serde(default)]
     pub readme: Option<String>,
+    /// A BCP 47 tag: the locale of `messages/` a call falls back to.
+    #[serde(default = "default_locale")]
+    pub default_locale: String,
+}
+
+fn default_locale() -> String {
+    "en".to_owned()
 }
 
 #[derive(Deserialize, Default, Debug, Clone)]
@@ -181,6 +190,8 @@ pub enum ManifestError {
     Readme(String),
     #[error("plugin summary must be 1-{SUMMARY_MAX} characters on one line with no control or direction characters")]
     Summary,
+    #[error("plugin.toml default_locale '{0}' must be a BCP 47 tag such as en or pt-BR")]
+    Locale(String),
 }
 
 pub(crate) const ICON_EXTENSIONS: &[&str] = &[".png", ".webp"];
@@ -277,6 +288,9 @@ impl Manifest {
             .is_some_and(|summary| !is_plain(summary.trim(), SUMMARY_MAX))
         {
             return Err(ManifestError::Summary);
+        }
+        if !is_locale(&manifest.default_locale) {
+            return Err(ManifestError::Locale(manifest.default_locale));
         }
         Ok(manifest)
     }

@@ -475,7 +475,13 @@ pub(super) async fn download(
     blocking(IoOp::Read, move || {
         let archive = Hplugin::read(&bytes)?;
         archive.verify(&author, &id, &version)?;
-        let package = Package::new(archive.manifest, archive.wasm, archive.icon, archive.readme)?;
+        let package = Package::new(
+            archive.manifest,
+            archive.wasm,
+            archive.icon,
+            archive.readme,
+            archive.bundle,
+        )?;
         if package.manifest.id != id || package.manifest.version != version {
             return Err(PluginError::Trust(TrustError::Malformed(format!(
                 "the package says it is '{}' {}, the index lists '{id}' {version}",
