@@ -158,7 +158,7 @@ impl instance_manage::Host for State {
         loader_version: Option<String>,
         allow_downgrade: bool,
     ) -> Result<types::Instance, GuestError> {
-        let link = self.link(Some(MANAGE), ("hestia:instances/instance-manage", "update"))?;
+        let link = self.link_long(Some(MANAGE), ("hestia:instances/instance-manage", "update"))?;
         let done = link
             .run_job::<InstanceUpdate>(&InstanceUpdateParams {
                 instance: named(&instance)?.instance,
@@ -180,7 +180,7 @@ impl instance_launch::Host for State {
         account: Option<String>,
         new_session: bool,
     ) -> Result<types::Session, GuestError> {
-        let link = self.link(Some(LAUNCH), ("hestia:instances/instance-launch", "launch"))?;
+        let link = self.link_long(Some(LAUNCH), ("hestia:instances/instance-launch", "launch"))?;
         let done = link
             .run_job::<InstanceLaunch>(&InstanceLaunchParams {
                 instance: named(&instance)?.instance,

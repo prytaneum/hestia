@@ -123,7 +123,7 @@ impl server_read::Host for State {
 
 impl server_manage::Host for State {
     async fn create(&mut self, spec: types::NewServer) -> Result<types::Server, GuestError> {
-        let link = self.link(Some(MANAGE), ("hestia:servers/server-manage", "create"))?;
+        let link = self.link_long(Some(MANAGE), ("hestia:servers/server-manage", "create"))?;
         let done = link.run_job::<ServerCreate>(&spec.into()).await?;
         Ok(done.server.into())
     }
@@ -136,7 +136,7 @@ impl server_manage::Host for State {
         allow_downgrade: bool,
         restart: bool,
     ) -> Result<types::Server, GuestError> {
-        let link = self.link(
+        let link = self.link_long(
             Some(MANAGE),
             ("hestia:servers/server-manage", "change-version"),
         )?;
@@ -331,7 +331,7 @@ impl server_files::Host for State {
 
 impl server_backup::Host for State {
     async fn create(&mut self, server: String) -> Result<types::Backup, GuestError> {
-        let link = self.link(Some(BACKUP), ("hestia:servers/server-backup", "create"))?;
+        let link = self.link_long(Some(BACKUP), ("hestia:servers/server-backup", "create"))?;
         let done = link
             .run_job::<ServerBackupCreate>(&ServerBackupCreateParams {
                 server,
@@ -348,7 +348,7 @@ impl server_restore::Host for State {
         server: String,
         backup: String,
     ) -> Result<types::Backup, GuestError> {
-        let link = self.link(Some(RESTORE), ("hestia:servers/server-restore", "restore"))?;
+        let link = self.link_long(Some(RESTORE), ("hestia:servers/server-restore", "restore"))?;
         let done = link
             .run_job::<ServerBackupRestore>(&ServerBackupRestoreParams {
                 server,

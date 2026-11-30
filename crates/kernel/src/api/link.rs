@@ -46,21 +46,36 @@ impl Link {
         self.calls.created(&self.chain, &C::creates(&result)).await;
         Ok(result)
     }
+}
 
+/// A link whose adapter waits for a job. Only it can `run_job`, so `State::link_long` is where an
+/// adapter's `@long` tag in the WIT is stated and checked.
+pub(crate) struct Long(pub(crate) Link);
+
+impl std::ops::Deref for Long {
+    type Target = Link;
+
+    fn deref(&self) -> &Link {
+        &self.0
+    }
+}
+
+impl Long {
     pub async fn run_job<C: JobAccess>(&self, params: &C::Params) -> Result<C::Done, GuestError> {
-        let reply = self
+        let link = &self.0;
+        let reply = link
             .calls
             .run_job(
-                &self.chain,
+                &link.chain,
                 C::CHANNEL,
                 encode(params)?,
                 &C::touches(params),
             )
             .await
-            .map_err(|info| self.refused(info))?;
+            .map_err(|info| link.refused(info))?;
         let done: C::Done = decode(reply)?;
-        self.calls
-            .created(&self.chain, &C::creates_done(&done))
+        link.calls
+            .created(&link.chain, &C::creates_done(&done))
             .await;
         Ok(done)
     }

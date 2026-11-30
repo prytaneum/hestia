@@ -98,7 +98,7 @@ impl java_install::Host for State {
         force: bool,
         provider: Option<String>,
     ) -> Result<types::JavaRuntime, GuestError> {
-        let link = self.link(Some(JAVA_INSTALL), ("hestia:game/java-install", "install"))?;
+        let link = self.link_long(Some(JAVA_INSTALL), ("hestia:game/java-install", "install"))?;
         let done = link
             .run_job::<JavaInstall>(&JavaInstallParams {
                 major,

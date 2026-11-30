@@ -14,7 +14,7 @@ impl read::Host for State {
 
 impl work::Host for State {
     async fn shout(&mut self, text: String) -> Result<read::Echoed, GuestError> {
-        let link = self.link(None, ("hestia:probe/work", "shout"))?;
+        let link = self.link_long(None, ("hestia:probe/work", "shout"))?;
         Ok(link.run_job::<Shout>(&EchoParams { text }).await?.into())
     }
 }
@@ -31,7 +31,7 @@ impl entries::Host for State {
     }
 
     async fn build(&mut self, id: String) -> Result<String, GuestError> {
-        let link = self.link(Some(ENTRIES), ("hestia:probe/entries", "build"))?;
+        let link = self.link_long(Some(ENTRIES), ("hestia:probe/entries", "build"))?;
         Ok(link.run_job::<Build>(&EntryRef { id }).await?.id)
     }
 }

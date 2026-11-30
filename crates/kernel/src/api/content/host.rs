@@ -20,7 +20,6 @@ use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::content::{content_install, content_read, types};
 use super::table::{INSTALL, READ};
-use crate::api::Link;
 use crate::runtime::{GuestError, SandboxError, State};
 
 fn target(entry: types::Entry) -> EntryTarget {
@@ -123,10 +122,6 @@ impl content_read::Host for State {
     }
 }
 
-fn gate(state: &State, function: &'static str) -> Result<Link, GuestError> {
-    state.link(Some(INSTALL), ("hestia:content/content-install", function))
-}
-
 fn installed_pack(done: ModpackDone) -> content_install::PackInstalled {
     content_install::PackInstalled {
         entry: done.entry,
@@ -142,7 +137,7 @@ impl content_install::Host for State {
         source: String,
         items: Vec<types::AddItem>,
     ) -> Result<types::Installed, GuestError> {
-        let link = gate(self, "add")?;
+        let link = self.link_long(Some(INSTALL), ("hestia:content/content-install", "add"))?;
         let params = EntryContentAddParams {
             target: target(entry),
             spec: proto::content::ContentAddSpec {
@@ -163,7 +158,7 @@ impl content_install::Host for State {
         kind: types::ContentKind,
         items: Vec<String>,
     ) -> Result<(), GuestError> {
-        let link = gate(self, "remove")?;
+        let link = self.link(Some(INSTALL), ("hestia:content/content-install", "remove"))?;
         let params = EntryContentRemoveParams {
             target: target(entry),
             kind: kind.into(),
@@ -181,7 +176,7 @@ impl content_install::Host for State {
         item: String,
         enabled: bool,
     ) -> Result<(), GuestError> {
-        let link = gate(self, "enable")?;
+        let link = self.link(Some(INSTALL), ("hestia:content/content-install", "enable"))?;
         let params = EntryContentEnableParams {
             target: target(entry),
             kind: kind.into(),
@@ -200,7 +195,7 @@ impl content_install::Host for State {
         item: String,
         held: bool,
     ) -> Result<(), GuestError> {
-        let link = gate(self, "hold")?;
+        let link = self.link(Some(INSTALL), ("hestia:content/content-install", "hold"))?;
         let params = EntryContentHoldParams {
             target: target(entry),
             kind: kind.into(),
@@ -218,7 +213,10 @@ impl content_install::Host for State {
         item: String,
         version: String,
     ) -> Result<types::Installed, GuestError> {
-        let link = gate(self, "set-version")?;
+        let link = self.link_long(
+            Some(INSTALL),
+            ("hestia:content/content-install", "set-version"),
+        )?;
         let params = EntryContentSetVersionParams {
             target: target(entry),
             kind: kind.into(),
@@ -241,7 +239,7 @@ impl content_install::Host for State {
         kind: types::ContentKind,
         items: Vec<String>,
     ) -> Result<types::Installed, GuestError> {
-        let link = gate(self, "update")?;
+        let link = self.link_long(Some(INSTALL), ("hestia:content/content-install", "update"))?;
         let params = EntryContentUpdateParams {
             target: target(entry),
             kind: kind.into(),
@@ -260,7 +258,10 @@ impl content_install::Host for State {
         target: content_install::PackTarget,
         eula: bool,
     ) -> Result<content_install::PackInstalled, GuestError> {
-        let link = gate(self, "install-pack")?;
+        let link = self.link_long(
+            Some(INSTALL),
+            ("hestia:content/content-install", "install-pack"),
+        )?;
         let pack = ModpackRef {
             source: pack.source,
             project: pack.project,
@@ -301,7 +302,10 @@ impl content_install::Host for State {
         version: String,
         allow_downgrade: bool,
     ) -> Result<content_install::PackInstalled, GuestError> {
-        let link = gate(self, "update-pack")?;
+        let link = self.link_long(
+            Some(INSTALL),
+            ("hestia:content/content-install", "update-pack"),
+        )?;
         let params = EntryModpackUpdateParams {
             target: target(entry),
             to: ModpackMove {

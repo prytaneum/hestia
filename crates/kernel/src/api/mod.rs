@@ -24,7 +24,7 @@ pub use calls::{HostCalls, Reply, Settled};
 #[cfg(feature = "sandbox")]
 pub use chain::{Chain, ChainError};
 #[cfg(feature = "sandbox")]
-pub(crate) use link::Link;
+pub(crate) use link::{Link, Long};
 
 #[cfg(feature = "sandbox")]
 use crate::runtime::{SandboxError, State};

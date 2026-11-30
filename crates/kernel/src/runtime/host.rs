@@ -148,6 +148,14 @@ impl State {
             entries: self.reach.entries.clone(),
         })
     }
+
+    pub(crate) fn link_long(
+        &self,
+        permission: Option<&'static str>,
+        site: (&'static str, &'static str),
+    ) -> Result<crate::api::Long, types::PluginError> {
+        self.link(permission, site).map(crate::api::Long)
+    }
 }
 
 fn prepare(shared: &Shared, plugin: &str, dir: &std::path::Path) -> wasmtime::Result<()> {
