@@ -52,7 +52,7 @@ pub fn statement(
     readme: Option<&[u8]>,
 ) -> Vec<u8> {
     format!(
-        "hestia-hplugin-v2\n{id}\n{version}\n{}\n{}\n{}\n{}\n",
+        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n{}\n",
         hex::encode(Sha256::digest(manifest)),
         hex::encode(Sha256::digest(wasm)),
         optional_digest(icon),

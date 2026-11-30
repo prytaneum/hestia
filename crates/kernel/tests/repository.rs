@@ -85,7 +85,7 @@ impl Author {
 
 fn statement(id: &str, version: &str, manifest: &[u8], wasm: &[u8], icon: Option<&[u8]>) -> String {
     format!(
-        "hestia-hplugin-v2\n{id}\n{version}\n{}\n{}\n{}\n-\n",
+        "hestia-hplugin-v1\n{id}\n{version}\n{}\n{}\n{}\n-\n",
         hex::encode(Sha256::digest(manifest)),
         hex::encode(Sha256::digest(wasm)),
         icon.map_or("-".to_owned(), |icon| hex::encode(Sha256::digest(icon)))

@@ -20,7 +20,7 @@ Builds the component, runs the same checks as [`check`](grant.md) (it fails on a
 import), writes `api = "<version>"` into `plugin.toml` when it has none (the version the component imports) and writes
 `<id>-<version>.hplugin`. The package is a zip of exactly `plugin.toml`, `plugin.wasm` and `plugin.minisig`, an
 `icon.png` or `icon.webp` when the manifest names an [icon](manifest.md#the-icon), and a `README.md` when it names a
-[readme](manifest.md#the-readme). The signature covers `hestia-hplugin-v2`, the id, the version and the SHA-256 of the
+[readme](manifest.md#the-readme). The signature covers `hestia-hplugin-v1`, the id, the version and the SHA-256 of the
 manifest, the component, the icon and the readme (`-` for each that is absent), never the archive bytes.
 
 ## `hestia plugin publish`

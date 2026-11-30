@@ -138,7 +138,7 @@ Index and package fetches go through `vetting` on the repository's host and the 
 
 A release is a `.hplugin`: a zip of `plugin.toml`, `plugin.wasm` and `plugin.minisig`, and optionally an `icon.png` or
 `icon.webp` and a `README.md`. The author signs, with their own key,
-`hestia-hplugin-v2\n<id>\n<version>\n<sha256 plugin.toml>\n<sha256 plugin.wasm>\n<sha256 icon, or ->\n<sha256 readme, or ->\n`
+`hestia-hplugin-v1\n<id>\n<version>\n<sha256 plugin.toml>\n<sha256 plugin.wasm>\n<sha256 icon, or ->\n<sha256 readme, or ->\n`
 (the manifest's id and version), never the archive bytes. It is accepted only when the index verified under the repository key, the file
 matches the index's digest and size, and the signature verifies under the author key the index lists for that id. An
 entry beyond those, a second icon, a directory, a path with `/`, `\` or `..`, a symlink or a duplicate is refused, and
