@@ -123,6 +123,13 @@ Everything else in `commands/` is there because only the shell process can do it
 | `prefs_list\|set\|remove` (`prefs.rs`)   | UI state in `<data_home>/prefs.json`, never crossing the socket                               |
 | `icons_allow`, `screenshots_allow`       | widen the asset protocol's scope to entry icons and an instance's screenshots folder          |
 | `crash_report`, `log_write`              | a webview error kills the UI without touching the Rust stack                                  |
+
+**Diagnostics.** `lib/log.ts` forwards warnings and errors to the desktop's `latest.log` (target `ui`). `lib/crash.ts`
+writes a crash report for every error a React boundary catches or misses (the root's `onCaughtError` and
+`onUncaughtError`, so router boundaries count), every uncaught error and rejection, and logs a route module that failed
+once and was reloaded. A dev build on Linux pipes each webview's console to the terminal (`console.rs`), the one place
+WebKitGTK names a resource that failed to load, and the dev server logs failed and aborted requests
+(`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch` bytes: `u=<url>` and `s=`, or `r=` and `p=`  |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |

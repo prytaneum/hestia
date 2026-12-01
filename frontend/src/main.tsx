@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './components/error-boundary';
 import { watchOpenedArchives } from './features/instances/hooks';
 import { LocaleProvider } from './hooks/locale';
-import { installCrashHandlers } from './lib/crash';
+import { installCrashHandlers, rootErrorHandlers } from './lib/crash';
 import { initDesktopShell } from './lib/desktop';
 import { watchFileDrops } from './lib/file-drop';
 import { log } from './lib/log';
@@ -36,7 +36,7 @@ reportBoot(router, queryClient);
 
 const rootElement = document.getElementById('app');
 if (rootElement && !rootElement.innerHTML) {
-  createRoot(rootElement).render(
+  createRoot(rootElement, rootErrorHandlers).render(
     <StrictMode>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>

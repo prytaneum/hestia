@@ -1,7 +1,6 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { report } from '@/lib/crash';
 import { m } from '@/paraglide/messages.js';
 
 interface Props {
@@ -25,10 +24,6 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    report('ui-render', error, info.componentStack ?? '');
   }
 
   render() {
