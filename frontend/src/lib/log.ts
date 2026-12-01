@@ -17,10 +17,25 @@ function forward(level: string, logEvent: pino.LogEvent) {
   }).catch(() => {});
 }
 
+function write(entry: object) {
+  const { time, level, msg, feature, ...fields } = entry as Record<
+    string,
+    unknown
+  >;
+  const scope = feature ? `[${feature}] ` : '';
+  const rest = Object.keys(fields).length ? ` ${JSON.stringify(fields)}` : '';
+  const line = `${scope}${msg ?? ''}${rest}`;
+  const severity = Number(level);
+  if (severity >= 50) console.error(line);
+  else if (severity >= 40) console.warn(line);
+  else if (severity >= 30) console.info(line);
+  else console.debug(line);
+}
+
 export const log = pino({
   level: testing ? 'silent' : dev ? 'debug' : FORWARD_FROM,
   browser: {
-    asObject: false,
+    write,
     transmit: { level: FORWARD_FROM, send: forward },
   },
 });
