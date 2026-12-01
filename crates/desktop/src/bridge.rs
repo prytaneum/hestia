@@ -85,6 +85,10 @@ impl CallError {
         }
     }
 
+    pub(crate) fn daemon_answered(&self) -> bool {
+        !self.info.is_null()
+    }
+
     /// Answered without touching the socket while the daemon is known down.
     fn offline() -> Self {
         CallError {

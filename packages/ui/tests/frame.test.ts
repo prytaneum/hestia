@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { bootstrap, type WorkerHandle } from '../src/frame';
+import { bootstrap, decodeEntry, type WorkerHandle } from '../src/frame';
 import { connectWorker, type WorkerHandlers } from '../src/host';
 import { definePlugin } from '../src/plugin';
 import type { FromFrame, ToFrame } from '../src/protocol';
@@ -105,4 +105,10 @@ it('hands the host a worker it can start, restart, hear from and terminate', asy
   second.close();
   control.port1.close();
   ignored.port1.close();
+});
+
+it('reads back an entry byte for byte, whatever it holds', () => {
+  const source = 'a = /<!--/u; b = String.raw`</script`; c = "\0é€😀";';
+  const bytes = new TextEncoder().encode(source);
+  expect(decodeEntry(btoa(String.fromCharCode(...bytes)))).toBe(source);
 });

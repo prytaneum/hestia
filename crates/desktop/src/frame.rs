@@ -4,11 +4,13 @@
 //! before it hands over the module's entry script, so a package altered at rest gets no frame.
 //!
 //! The document carries its own CSP header rather than inheriting the app's, and the entry
-//! rides in it as inert text: the frame's bootstrap starts it as a blob worker, which the
-//! frame's `script-src` nonce also governs.
+//! rides in it as base64 of its UTF-8, so nothing in it can end the element or change on the
+//! way: the frame's bootstrap decodes it and starts it as a blob worker, which the frame's
+//! `script-src` nonce also governs. A refusal carries the same lockdown and is never cached.
 
+use base64::Engine as _;
 use client::proto::plugin::{PluginUiFrame, PluginUiFrameParams};
-use tauri::http::{header, Request, Response, StatusCode};
+use tauri::http::{header, HeaderValue, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
 
 use crate::bridge::{self, Bridge, CallError};
@@ -35,17 +37,20 @@ pub fn serve(
 
 async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
     let Some((plugin, digest)) = frame_of(uri) else {
-        return status(StatusCode::BAD_REQUEST);
+        return refused(StatusCode::BAD_REQUEST);
     };
     let entry = match entry(app, &plugin, &digest).await {
         Ok(entry) => entry,
         Err(error) => {
             tracing::warn!(plugin, ?error, "plugin frame refused");
-            return status(StatusCode::NOT_FOUND);
+            return refused(match error.daemon_answered() {
+                true => StatusCode::NOT_FOUND,
+                false => StatusCode::BAD_GATEWAY,
+            });
         }
     };
     let Some(nonce) = nonce() else {
-        return status(StatusCode::INTERNAL_SERVER_ERROR);
+        return refused(StatusCode::INTERNAL_SERVER_ERROR);
     };
     tracing::debug!(plugin, "plugin frame served");
     Response::builder()
@@ -55,7 +60,18 @@ async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
         .header(header::CACHE_CONTROL, "no-store")
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         .body(document(&entry, &nonce).into_bytes())
-        .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
+        .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
+}
+
+fn refused(code: StatusCode) -> Response<Vec<u8>> {
+    let mut response = status(code);
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("default-src 'none'"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 fn frame_of(uri: &str) -> Option<(String, String)> {
@@ -83,7 +99,6 @@ async fn entry(app: &AppHandle, plugin: &str, digest: &str) -> Result<String, Ca
     Ok(client.session().call::<PluginUiFrame>(&params).await?.entry)
 }
 
-/// The directives that hold a plugin frame; `connect` is the only one a caller may widen.
 pub(crate) fn policy(nonce: &str, connect: &str) -> String {
     format!(
         "default-src 'none'; script-src 'nonce-{nonce}'; worker-src blob:; connect-src {connect}; \
@@ -97,36 +112,8 @@ fn document(entry: &str, nonce: &str) -> String {
         "<!doctype html><meta charset=\"utf-8\"><title>plugin</title>\
          <script id=\"hestia-entry\" type=\"text/plain\">{}</script>\
          <script nonce=\"{nonce}\">{BOOTSTRAP}</script>",
-        inert(entry)
+        base64::engine::general_purpose::STANDARD.encode(entry)
     )
-}
-
-/// A plugin's script must not end its own element or open an HTML comment; in a string or a
-/// regular expression the backslash changes nothing.
-fn inert(script: &str) -> String {
-    let mut text = String::with_capacity(script.len());
-    let mut rest = script;
-    while let Some(at) = rest.find('<') {
-        text.push_str(&rest[..at]);
-        let tail = &rest[at..];
-        let closes = tail
-            .as_bytes()
-            .get(..8)
-            .is_some_and(|head| head.eq_ignore_ascii_case(b"</script"));
-        if closes {
-            text.push_str("<\\/");
-            text.push_str(&tail[2..8]);
-            rest = &tail[8..];
-        } else if let Some(after) = tail.strip_prefix("<!--") {
-            text.push_str("<\\!--");
-            rest = after;
-        } else {
-            text.push('<');
-            rest = &tail[1..];
-        }
-    }
-    text.push_str(rest);
-    text
 }
 
 pub(crate) fn nonce() -> Option<String> {
@@ -141,13 +128,24 @@ mod tests {
 
     #[test]
     fn a_module_cannot_end_its_own_element_or_open_a_comment() {
-        let page = document(
-            "a = '</SCRIPT><script>x</script>'; b = '<!-- <script>';",
-            "n0nce",
-        );
+        let entry = "a = '</SCRIPT><script>x</script>'; b = '<!-- <script>'; c = /<!--/u; \0";
+        let page = document(entry, "n0nce");
         assert_eq!(page.matches("</script").count(), 2, "{page}");
         assert!(!page.contains("<!--"), "{page}");
+        let encoded = base64::engine::general_purpose::STANDARD.encode(entry);
+        assert!(page.contains(&format!(">{encoded}</script>")), "{page}");
         assert!(page.find("hestia-entry") < page.find("nonce=\"n0nce\""));
+    }
+
+    #[test]
+    fn a_refusal_holds_no_script_and_is_never_cached() {
+        let response = refused(StatusCode::BAD_GATEWAY);
+        assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(
+            response.headers()[header::CONTENT_SECURITY_POLICY],
+            "default-src 'none'"
+        );
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
     }
 
     #[test]

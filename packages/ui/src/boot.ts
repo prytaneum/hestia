@@ -1,8 +1,10 @@
-import { bootstrap } from './frame';
+import { bootstrap, decodeEntry } from './frame';
 
 bootstrap({
   window,
-  entry: document.getElementById('hestia-entry')?.textContent ?? '',
+  entry: decodeEntry(
+    document.getElementById('hestia-entry')?.textContent ?? '',
+  ),
   spawn(source, onError) {
     const url = URL.createObjectURL(
       new Blob([source], { type: 'text/javascript' }),
