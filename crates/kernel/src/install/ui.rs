@@ -30,20 +30,30 @@ impl Store {
         if !dir.is_dir() {
             return Err(PluginError::NotFound(id.to_owned()));
         }
-        let mut state = self.ui_state(id);
+        let path = dir.join(Saved::NAME);
+        let mut state = schema::try_load::<Saved>(&path)
+            .map_err(PluginError::Load)?
+            .map(|saved| saved.0)
+            .unwrap_or_default();
         change(&mut state);
-        schema::save_private(&dir.join(Saved::NAME), &Saved(state.clone()))
-            .map_err(PluginError::Save)?;
+        schema::save_private(&path, &Saved(state.clone())).map_err(PluginError::Save)?;
         Ok(state)
     }
 
-    pub fn clear_pause(&self, id: &str) {
-        if !self.ui_state(id).paused {
+    /// Clears the pause and drops `keep_live` ids the plugin no longer declares; `None` keeps them all.
+    pub fn reset_ui(&self, id: &str, declared: Option<&[String]>) {
+        let keeps = |widget: &String| declared.is_none_or(|ids| ids.contains(widget));
+        let state = self.ui_state(id);
+        if !state.paused && state.keep_live.iter().all(keeps) {
             return;
         }
-        match self.amend_ui(id, |state| state.paused = false) {
-            Ok(_) => tracing::info!(plugin = id, "plugin UI resumed"),
-            Err(error) => tracing::warn!(plugin = id, %error, "cannot clear the UI pause"),
+        let amended = self.amend_ui(id, |state| {
+            state.paused = false;
+            state.keep_live.retain(keeps);
+        });
+        match amended {
+            Ok(_) => tracing::info!(plugin = id, "plugin UI reset"),
+            Err(error) => tracing::warn!(plugin = id, %error, "cannot reset the plugin UI state"),
         }
     }
 }

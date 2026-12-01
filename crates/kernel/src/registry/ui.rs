@@ -7,11 +7,26 @@ use super::{find, Kind, Plugins};
 use crate::error::PluginError;
 
 impl Plugins {
-    pub fn ui_state(&self, id: &str) -> Result<PluginUiState, PluginError> {
-        let slots = self.slots();
-        match slots[find(&slots, id)?].kind {
-            Kind::Builtin(_) => Ok(PluginUiState::default()),
-            Kind::Guest(_) => Ok(self.store.ui_state(id)),
+    pub async fn ui_state(&self, id: &str) -> Result<PluginUiState, PluginError> {
+        let guest = {
+            let slots = self.slots();
+            matches!(slots[find(&slots, id)?].kind, Kind::Guest(_))
+        };
+        if !guest {
+            return Ok(PluginUiState::default());
+        }
+        let (store, owned) = (self.store.clone(), id.to_owned());
+        tokio::task::spawn_blocking(move || store.ui_state(&owned))
+            .await
+            .map_err(|error| PluginError::io(IoOp::Read, error))
+    }
+
+    pub(in crate::registry) async fn reset_ui(&self, id: &str, declared: Option<Vec<String>>) {
+        let (store, owned) = (self.store.clone(), id.to_owned());
+        if let Err(error) =
+            tokio::task::spawn_blocking(move || store.reset_ui(&owned, declared.as_deref())).await
+        {
+            tracing::warn!(plugin = id, %error, "cannot reset the plugin UI state");
         }
     }
 
@@ -21,6 +36,7 @@ impl Plugins {
         paused: Option<bool>,
         keep_live: Option<Vec<String>>,
     ) -> Result<PluginUiState, PluginError> {
+        let _changing = self.changing().await;
         let keep_live = {
             let slots = self.slots();
             match &slots[find(&slots, id)?].kind {

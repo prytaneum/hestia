@@ -1623,19 +1623,34 @@ impl Repo {
         let author = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let wasm = std::fs::read(service_guest("tour")).unwrap();
         let key = author.pk.to_base64();
-        for (version, schedule) in [
-            ("1.0.0", ""),
-            ("1.1.0", "[[schedules]]\nid = \"nightly\"\nevery = \"1h\"\n"),
+        for (version, schedule, widgets) in [
+            ("1.0.0", "", &["status", "legacy"][..]),
+            (
+                "1.1.0",
+                "[[schedules]]\nid = \"nightly\"\nevery = \"1h\"\n",
+                &["status"][..],
+            ),
         ] {
+            let declared: String = widgets
+                .iter()
+                .map(|id| {
+                    format!(
+                        "[[contributes.widgets]]\nid = \"{id}\"\ntitle = \"{id}\"\ntarget = \"library\"\n"
+                    )
+                })
+                .collect();
             let manifest = format!(
-                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}\
-                 [[contributes.widgets]]\nid = \"status\"\ntitle = \"Status\"\ntarget = \"library\"\n"
+                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}{declared}"
             );
             let mut bundle = kernel::Bundle::default();
             bundle
                 .insert(
                     "ui/hestia.json",
-                    br#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"},"contributions":{"widgets":["status"]}}"#.to_vec(),
+                    format!(
+                        r#"{{"schemaVersion":1,"ui":"0.1.0","packages":{{"hestia:kernel":"0.1.0"}},"contributions":{{"widgets":{}}}}}"#,
+                        serde_json::json!(widgets)
+                    )
+                    .into_bytes(),
                 )
                 .unwrap();
             bundle
@@ -2050,11 +2065,11 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
         .expect("events.subscribe");
     changed_before_marker(&client, &mut events, "-Xmx1G").await;
     let stored = plugin
-        .set_ui_state(&set(Some(true), Some(&["status", "status"])))
+        .set_ui_state(&set(Some(true), Some(&["status", "legacy", "status"])))
         .await
         .expect("set-state");
     assert!(stored.paused);
-    assert_eq!(stored.keep_live, ["status"]);
+    assert_eq!(stored.keep_live, ["status", "legacy"]);
     let seen = changed_before_marker(&client, &mut events, "-Xmx2G").await;
     assert_eq!(
         seen.iter().filter(|p| p["scope"] == "plugins").count(),
@@ -2062,14 +2077,17 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
         "{seen:?}"
     );
     let resumed = plugin.set_ui_state(&set(Some(false), None)).await.unwrap();
-    assert!(!resumed.paused && resumed.keep_live == ["status"]);
+    assert!(!resumed.paused && resumed.keep_live == ["status", "legacy"]);
     plugin.set_ui_state(&set(Some(true), None)).await.unwrap();
 
     client.daemon().stop(false).await.expect("daemon.stop");
     daemon.wait_exit();
     let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
     let kept = client.plugin().ui_state("quiet").await.unwrap();
-    assert!(kept.paused && kept.keep_live == ["status"], "{kept:?}");
+    assert!(
+        kept.paused && kept.keep_live == ["status", "legacy"],
+        "{kept:?}"
+    );
 
     let inspected = client
         .plugin()
@@ -2084,9 +2102,14 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
     let updated = client.plugin().ui_state("quiet").await.unwrap();
     assert!(
         !updated.paused && updated.keep_live == ["status"],
-        "an update clears the pause and keeps the choices: {updated:?}"
+        "an update clears the pause and drops a widget the new version no longer declares: {updated:?}"
     );
     assert!(document.is_file(), "the swap carried the document");
+    client
+        .plugin()
+        .set_ui_state(&set(None, Some(&["status"])))
+        .await
+        .expect("the stored list can be written back");
 
     client
         .plugin()

@@ -248,6 +248,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .plugins()
             .ui_state(&p.id)
+            .await
             .map_err(ErrorInfo::from)
     });
 

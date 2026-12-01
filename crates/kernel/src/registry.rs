@@ -332,10 +332,22 @@ impl Plugins {
     /// stop has work running. With `cascade` the enabled dependents are disabled first.
     pub async fn disable(&self, id: &str, cascade: bool) -> Result<PluginInfo, PluginError> {
         let _changing = self.changing().await;
+        let (disabled, guests) = self.stop_slots(id, cascade)?;
+        for id in guests {
+            self.reset_ui(&id, None).await;
+        }
+        Ok(disabled)
+    }
+
+    fn stop_slots(
+        &self,
+        id: &str,
+        cascade: bool,
+    ) -> Result<(PluginInfo, Vec<String>), PluginError> {
         let mut slots = self.slots();
         let index = find(&slots, id)?;
         if slots[index].state == PluginState::Disabled {
-            return Ok(info(&slots[index]));
+            return Ok((info(&slots[index]), Vec::new()));
         }
         let mut stopping = Vec::new();
         if slots[index].state == PluginState::Enabled {
@@ -359,17 +371,18 @@ impl Plugins {
             stopping.push(index);
         }
         self.save_stopping(&slots, &stopping)?;
+        let mut guests = Vec::new();
         for stopped in stopping {
             if slots[stopped].state == PluginState::Enabled {
                 slots[stopped].stop();
             }
             slots[stopped].state = PluginState::Disabled;
             if matches!(slots[stopped].kind, Kind::Guest(_)) {
-                self.store.clear_pause(slots[stopped].id());
+                guests.push(slots[stopped].id().to_owned());
             }
             tracing::info!(plugin = slots[stopped].id(), "plugin disabled");
         }
-        Ok(info(&slots[index]))
+        Ok((info(&slots[index]), guests))
     }
 
     async fn changing(&self) -> Changing<'_> {
