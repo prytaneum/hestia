@@ -50,6 +50,8 @@ export interface Table {
   types: Record<string, Def>;
   functions: WireFunction[];
   topics: Topic[];
+  /** The version of each package the table lists. */
+  versions?: Record<string, string>;
 }
 
 export class WireError extends Error {

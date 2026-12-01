@@ -6,7 +6,7 @@ import {
 import { type ComponentType, createElement, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createBridge } from './bridge';
-import { ContextProvider } from './context';
+import { ContextProvider, claim } from './context';
 import { ROOT_TAG } from './elements';
 import {
   environment,
@@ -18,7 +18,7 @@ import { hello } from './hello';
 import { createListeners, type Tree } from './listeners';
 import type { Plugin } from './plugin';
 import type { Entry, Environment, FromWorker, ToWorker } from './protocol';
-import { bind } from './wire/client';
+import { bind, usedPackages } from './wire/client';
 
 interface Mounted {
   root: Root;
@@ -28,12 +28,18 @@ interface Mounted {
 function Contribution(props: {
   component: ComponentType;
   entry: Entry | null;
+  root: string;
 }) {
   useSyncExternalStore(watchEnvironment, environmentVersion);
   const { appearance, locale, direction } = environment();
   return createElement(
     ContextProvider.Provider,
-    { value: { appearance, locale, direction, entry: props.entry } },
+    {
+      value: claim(
+        { appearance, locale, direction, entry: props.entry },
+        props.root,
+      ),
+    },
     createElement(props.component),
   );
 }
@@ -78,7 +84,7 @@ export function run(plugin: Plugin, port: MessagePort, initial: Environment) {
     );
     const reactRoot = createRoot(element);
     mounted.set(root, { root: reactRoot, tree });
-    reactRoot.render(createElement(Contribution, { component, entry }));
+    reactRoot.render(createElement(Contribution, { component, entry, root }));
   }
 
   function act(message: Extract<ToWorker, { type: 'action' }>) {
@@ -127,7 +133,7 @@ export function run(plugin: Plugin, port: MessagePort, initial: Environment) {
     }
   };
 
-  post({ type: 'hello', hello: hello() });
+  post({ type: 'hello', hello: hello(usedPackages()) });
 
   return () => {
     for (const root of [...mounted.keys()]) unmount(root);

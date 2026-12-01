@@ -75,7 +75,12 @@ describe('a value that does not fit its type is refused', () => {
 
 describe('the generated client', () => {
   const host = (call: Host['call'], subscribe?: Host['subscribe']) =>
-    bind({ call, subscribe: subscribe ?? vi.fn(() => () => {}) });
+    bind({
+      call,
+      subscribe: subscribe ?? vi.fn(() => () => {}),
+      request: vi.fn(),
+      run: vi.fn(),
+    });
 
   it('sends wire JSON and answers module types', async () => {
     const wire = vectors.valid[0];

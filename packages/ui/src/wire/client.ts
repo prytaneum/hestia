@@ -7,7 +7,21 @@ export interface Host {
     interfaceName: string,
     deliver: (event: unknown) => void,
   ): () => void;
+  request(root: string | null, name: string, args: unknown): Promise<unknown>;
+  run(command: string, args: unknown): Promise<void>;
 }
+
+const used = new Map<string, string>();
+
+/** A generated module records the package version it was built against when it loads. */
+export function uses(table: Table, pkg: string) {
+  const version = table.versions?.[pkg];
+  if (version !== undefined) used.set(pkg, version);
+}
+
+/** The packages the loaded API modules were built against, for the hello. */
+export const usedPackages = (): Record<string, string> =>
+  Object.fromEntries(used);
 
 let bound: Host | undefined;
 
@@ -15,7 +29,7 @@ export function bind(host: Host | undefined) {
   bound = host;
 }
 
-const host = (): Host => {
+export const host = (): Host => {
   if (!bound) throw new Error('no host is bound to the wire client');
   return bound;
 };

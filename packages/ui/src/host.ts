@@ -53,6 +53,8 @@ export interface WorkerHandlers {
   hello(hello: Hello, verdict: Verdict): void;
   mutate(root: string, records: RemoteMutationRecord[]): void;
   call(interfaceName: string, name: string, args: unknown[]): Promise<unknown>;
+  request(root: string | null, name: string, args: unknown): Promise<unknown>;
+  run(command: string, args: unknown): Promise<unknown>;
   subscribe(
     interfaceName: string,
     deliver: (event: unknown) => void,
@@ -83,6 +85,12 @@ export function connectWorker(
   ours: Hello = hostHello(),
 ): WorkerLink {
   const send = (message: ToWorker) => port.postMessage(message);
+  const answer = (call: number, outcome: Promise<unknown>) =>
+    void outcome.then(
+      (value) => send({ type: 'reply', call, ok: true, value }),
+      (failure) =>
+        send({ type: 'reply', call, ok: false, error: toWire(failure) }),
+    );
   const subscriptions = new Map<number, () => void>();
   const roots = new Set<string>();
   const calls = new Set<number>();
@@ -105,19 +113,20 @@ export function connectWorker(
           ),
         );
       case 'call':
-        return void handlers
-          .call(message.interface, message.function, message.args)
-          .then(
-            (value) =>
-              send({ type: 'reply', call: message.call, ok: true, value }),
-            (failure) =>
-              send({
-                type: 'reply',
-                call: message.call,
-                ok: false,
-                error: toWire(failure),
-              }),
-          );
+        return answer(
+          message.call,
+          handlers.call(message.interface, message.function, message.args),
+        );
+      case 'request':
+        return answer(
+          message.call,
+          handlers.request(message.root, message.name, message.args),
+        );
+      case 'run':
+        return answer(
+          message.call,
+          handlers.run(message.command, message.args),
+        );
       case 'subscribe':
         if (subscriptions.has(message.sub)) return;
         return void subscriptions.set(

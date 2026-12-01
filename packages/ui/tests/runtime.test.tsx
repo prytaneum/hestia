@@ -1,7 +1,17 @@
 import { RemoteReceiver } from '@remote-dom/core/receivers';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
-import { HestiaError, Page, Table, Text, t, useContext } from '../src';
+import {
+  type Context,
+  HestiaError,
+  Page,
+  request,
+  run as runCommand,
+  Table,
+  Text,
+  t,
+  useContext,
+} from '../src';
 import { connectWorker, type WorkerHandlers } from '../src/host';
 import type { Plugin } from '../src/plugin';
 import type { Entry, Hello } from '../src/protocol';
@@ -50,6 +60,8 @@ function harness(plugin: Plugin, overrides: Partial<WorkerHandlers> = {}) {
       receiver.connection.mutate(records);
     },
     call: vi.fn(async () => undefined),
+    request: vi.fn(async () => undefined),
+    run: vi.fn(async () => undefined),
     subscribe: vi.fn(() => () => {}),
     failed: (_, reason) => failures.push(reason),
     done: (call, error) => done.push({ call, error }),
@@ -200,6 +212,32 @@ it('turns a call into a typed result or a thrown HestiaError and delivers topic 
   await until(() => expect(events).toEqual([{ id: 9007199254740993n }]));
   unsubscribe();
   await until(() => expect(stopped).toHaveBeenCalledTimes(1));
+  host.end();
+});
+
+let view: Context | undefined;
+
+function Capture() {
+  view = useContext();
+  return <Text>captured</Text>;
+}
+
+it('names the root of a request, never an entry, and starts a command', async () => {
+  const asked = vi.fn(async () => ({ answer: 1 }));
+  const started = vi.fn(async () => undefined);
+  const host = harness(
+    { widgets: { capture: Capture } },
+    { request: asked, run: started },
+  );
+  host.link.render('w1', 'widget', 'capture', entry);
+  await until(() => expect(view).toBeDefined());
+
+  await expect(request('list', { a: 1 }, view)).resolves.toEqual({ answer: 1 });
+  expect(asked).toHaveBeenLastCalledWith('w1', 'list', { a: 1 });
+  await request('list');
+  expect(asked).toHaveBeenLastCalledWith(null, 'list', {});
+  await runCommand('say', { text: 'hi' });
+  expect(started).toHaveBeenCalledWith('say', { text: 'hi' });
   host.end();
 });
 

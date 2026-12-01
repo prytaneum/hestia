@@ -94,6 +94,14 @@ function isMessage(data: Loose): boolean {
       return isId(data.sub) && isText(data.interface);
     case 'unsubscribe':
       return isId(data.sub);
+    case 'request':
+      return (
+        isId(data.call) &&
+        (data.root === null || isText(data.root)) &&
+        isText(data.name)
+      );
+    case 'run':
+      return isId(data.call) && isText(data.command);
     case 'done':
       return (
         isId(data.call) && (data.error === undefined || isText(data.error))

@@ -33,6 +33,18 @@ export function createBridge(post: (message: FromWorker) => void) {
         if (subscriptions.delete(sub)) post({ type: 'unsubscribe', sub });
       };
     },
+    request: (root, name, args) =>
+      new Promise((resolve, reject) => {
+        const call = next++;
+        calls.set(call, { resolve, reject });
+        post({ type: 'request', call, root, name, args });
+      }),
+    run: (command, args) =>
+      new Promise<unknown>((resolve, reject) => {
+        const call = next++;
+        calls.set(call, { resolve, reject });
+        post({ type: 'run', call, command, args });
+      }).then(() => undefined),
   };
 
   function receive(message: ToWorker) {

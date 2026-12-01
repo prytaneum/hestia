@@ -1,6 +1,8 @@
 // Generated from the WIT by scripts/gen-wire.sh. Do not edit.
-import { subscribe } from '#/wire/client';
+import { subscribe, uses } from '#/wire/client';
 import { table } from '../table';
+
+uses(table, 'test:shapes');
 
 export interface Changed {
   id: bigint;

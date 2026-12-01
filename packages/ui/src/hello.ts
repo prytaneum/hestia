@@ -1,9 +1,12 @@
 import type { Hello } from './protocol';
 import { KERNEL_VERSION, UI_VERSION } from './version';
 
-export const hello = (): Hello => ({
+/** The versions table: this side's element schema and `hestia:kernel`, plus `packages`. */
+export const hello = (
+  packages: Readonly<Record<string, string>> = {},
+): Hello => ({
   ui: UI_VERSION,
-  packages: { 'hestia:kernel': KERNEL_VERSION },
+  packages: { ...packages, 'hestia:kernel': KERNEL_VERSION },
 });
 
 export type Verdict = { ok: true } | { ok: false; reason: string };

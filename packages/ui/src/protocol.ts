@@ -64,6 +64,15 @@ export type FromWorker =
     }
   | { type: 'subscribe'; sub: number; interface: string }
   | { type: 'unsubscribe'; sub: number }
+  | {
+      type: 'request';
+      call: number;
+      /** The root whose view the request is about, which the host maps to that view's entry. */
+      root: string | null;
+      name: string;
+      args: unknown;
+    }
+  | { type: 'run'; call: number; command: string; args: unknown }
   | { type: 'done'; call: number; error?: string }
   | { type: 'failed'; root: string; reason: string }
   | { type: 'pong' };

@@ -3,7 +3,13 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["src/**", "tests/**", "*.ts", "!tests/wire/generated"]
+    "includes": [
+      "src/**",
+      "tests/**",
+      "*.ts",
+      "!src/api",
+      "!tests/wire/generated"
+    ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },

@@ -120,6 +120,7 @@ export function generate(
       '// Generated from the WIT by scripts/gen-wire.sh. Do not edit.',
     ];
     if (runtime.size > 0) {
+      runtime.add('uses');
       head.push(
         `import { ${[...runtime].sort().join(', ')} } from '${imports.client}';`,
         `import { table } from '../table';`,
@@ -134,9 +135,14 @@ export function generate(
       ]);
     }
     for (const [owner, names] of [...foreign].sort()) {
+      const list = [...new Set(names)].sort().join(', ');
       head.push(
-        `import type { ${[...new Set(names)].sort().join(', ')} } from '${relative(iface, owner)}';`,
+        `import type { ${list} } from '${relative(iface, owner)}';`,
+        `export type { ${list} } from '${relative(iface, owner)}';`,
       );
+    }
+    if (runtime.size > 0) {
+      body.unshift(`uses(table, '${iface.slice(0, iface.indexOf('/'))}');`);
     }
     files[`${path(iface)}.ts`] = `${head.join('\n')}\n\n${body.join('\n\n')}\n`;
   }

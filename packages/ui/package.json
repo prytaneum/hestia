@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./host": "./src/host.ts",
     "./frame": "./src/frame.ts",
+    "./api/*": "./src/api/*.ts",
     "./wire": "./src/wire/codec.ts",
     "./wire/generate": "./src/wire/generate.ts"
   },
