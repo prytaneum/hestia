@@ -110,6 +110,7 @@ async fn serve_connection(
 ) {
     let (mut reader, mut writer) = conn.into_split();
     let (out_tx, mut out_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    runtime.hub().attach(conn_id, out_tx.clone());
 
     let writer_task = tokio::spawn(async move {
         while let Some(frame) = out_rx.recv().await {
@@ -155,6 +156,7 @@ async fn serve_connection(
     }
 
     runtime.hub().unsubscribe(conn_id);
+    runtime.plugins().ui_drop_owner(conn_id);
     drop(out_tx);
     let _ = writer_task.await;
 }

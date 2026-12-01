@@ -5,6 +5,7 @@
 
 mod accounts;
 mod backup;
+mod bridge;
 mod cache;
 mod config;
 mod content;
@@ -40,6 +41,7 @@ pub fn make_router() -> Router {
     net::register(&mut on);
     host::register(&mut on);
     plugin::register(&mut on);
+    bridge::register(&mut on);
     image::register(&mut on);
     accounts::register(&mut on);
     skins::register(&mut on);

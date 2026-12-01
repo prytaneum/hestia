@@ -2,6 +2,7 @@
 //! `events.subscribe` channel). Each subscriber holds the sender for its
 //! connection's writer task; a closed connection is pruned on the next publish.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -25,6 +26,7 @@ type Listener = Arc<dyn Fn(&str, &Value) + Send + Sync>;
 #[derive(Default)]
 pub struct EventHub {
     subs: Mutex<Vec<Sub>>,
+    links: Mutex<HashMap<u64, UnboundedSender<String>>>,
     listeners: Mutex<Vec<(String, Listener)>>,
     last_subscriber_id: AtomicU64,
 }
@@ -92,7 +94,22 @@ impl EventHub {
         })
     }
 
+    /// Makes the connection addressable by [`send_to`](Self::send_to), subscribed or not.
+    pub fn attach(&self, conn_id: u64, out: UnboundedSender<String>) {
+        self.links.lock().unwrap().insert(conn_id, out);
+    }
+
+    /// Delivers `event` to one connection and no other; `false` when it has gone away.
+    pub fn send_to(&self, conn_id: u64, event: &Event) -> bool {
+        self.links
+            .lock()
+            .unwrap()
+            .get(&conn_id)
+            .is_some_and(|out| out.send(encode_event(event)).is_ok())
+    }
+
     pub fn unsubscribe(&self, conn_id: u64) {
+        self.links.lock().unwrap().remove(&conn_id);
         let mut subs = self.subs.lock().unwrap();
         let before = subs.len();
         subs.retain(|s| s.conn_id != conn_id);
