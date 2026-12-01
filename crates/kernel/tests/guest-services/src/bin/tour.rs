@@ -2,7 +2,7 @@
 
 use hestia::notify::Level;
 use hestia::{data, jobs, messages, notify, progress, secrets, settings};
-use hestia::{Commands, Error, Lifecycle, OnJobDone, OnSchedule, SettingsChanged};
+use hestia::{Commands, Error, Lifecycle, OnJobDone, OnSchedule, SettingsChanged, UiRequests};
 
 struct Tour;
 
@@ -175,6 +175,15 @@ impl OnJobDone for Tour {
     fn finished(job: String, outcome: hestia::JobOutcome) -> Result<(), Error> {
         note("done", &format!("{job} {outcome:?}"))?;
         notify::notify(Level::Info, "job ended")
+    }
+}
+
+impl UiRequests for Tour {
+    fn request(entry: Option<String>, name: String, args: String) -> Result<String, Error> {
+        match name.as_str() {
+            "fail" => Err(Error::Invalid(args)),
+            _ => Ok(format!("{}|{name}|{args}", entry.unwrap_or_default())),
+        }
     }
 }
 

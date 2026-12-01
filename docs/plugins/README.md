@@ -60,8 +60,8 @@ hestia::export!(Plugin);
 ```
 
 Each export is a cargo feature of `hestia-sdk` (`lifecycle`, `commands`, `settings-changed`, `on-schedule`,
-`on-job-done`). `hestia::export!` exports exactly the ones enabled, so a plugin that does not need `commands` does not
-carry it and is not asked to approve it.
+`on-job-done`, `ui-requests`). `hestia::export!` exports exactly the ones enabled, so a plugin that does not need
+`commands` does not carry it and is not asked to approve it.
 
 To run it for real, turn on developer mode and let `dev` install and reload it:
 

@@ -28,6 +28,7 @@ pub fn table() -> Table {
             ("hestia:kernel/commands", None),
             ("hestia:kernel/on-schedule", None),
             ("hestia:kernel/on-job-done", None),
+            ("hestia:kernel/ui-requests", None),
         ],
         vec![
             Permission {
@@ -63,6 +64,7 @@ pub fn table() -> Table {
         "hestia:kernel/commands",
         "hestia:kernel/on-schedule",
         "hestia:kernel/on-job-done",
+        "hestia:kernel/ui-requests",
     ])
     .wasm_only(&[
         "hestia:kernel/secrets",

@@ -52,6 +52,11 @@ world on-job-done-plugin {
     export on-job-done;
 }
 
+world ui-requests-plugin {
+    include base;
+    export ui-requests;
+}
+
 world host {
     include everything;
     export lifecycle;
@@ -59,4 +64,5 @@ world host {
     export commands;
     export on-schedule;
     export on-job-done;
+    export ui-requests;
 }

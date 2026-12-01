@@ -10,6 +10,7 @@ use super::host::State;
 pub(crate) enum Budget {
     Event,
     Hook,
+    Request,
 }
 
 pub(crate) type Outcome<'a> =

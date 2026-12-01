@@ -32,7 +32,7 @@ registered through the same model) and **WASM** plugins (sandboxed, signed, appr
   the platform package `hestia:game`, and each built-in adds its own ([below](#built-in-packages)).
 - **Extension points** are export interfaces defined in the package of the plugin that consumes them. A plugin fills one
   by exporting it; exports are found per interface, so one added later reads as not provided. The kernel's own:
-  `lifecycle`, `commands`, `settings-changed`, `on-schedule`, `on-job-done`.
+  `lifecycle`, `commands`, `settings-changed`, `on-schedule`, `on-job-done`, `ui-requests`.
 - **Dependencies** are a package a component imports (provided by a plugin) or a `[dependencies]` entry in the manifest.
   They resolve at inspect, before any code runs, and one prompt covers the plugin and everything it brings.
 
@@ -241,8 +241,8 @@ hosts in `engine::net::hosts`.
 
 The kernel also holds the WASM sandbox (`runtime/`): one wasmtime engine for the daemon, a fresh store and instance per
 call, run as async calls that yield on every 10 ms epoch tick, so each call's wall-clock budget (`init` 10 s, an event
-such as `settings-changed` 5 s, a hook 2 s) also bounds a guest waiting inside a host call, and dropping the call stops
-the guest. Memory is capped at 256 MiB across all of a call's memories under the pooling allocator, which also caps a component at
+such as `settings-changed` 5 s, a hook 2 s, a UI request 10 s) also bounds a guest waiting inside a host call, and
+dropping the call stops the guest. Memory is capped at 256 MiB across all of a call's memories under the pooling allocator, which also caps a component at
 2 memories, 2 tables and 4 core instances so one plugin cannot take the pool. A full pool (16 instance slots, `Limits::with_pool_slots`) answers `Exhausted`, which is
 the host's capacity and never counts as a trap. At most 4 calls per plugin and 16 overall run at
 once; the rest wait for a slot within their budget. The third trap in ten minutes is reported as `TrapLimit`, and the
@@ -252,8 +252,8 @@ per plugin, each tagged with HMAC-SHA256 under a per-install key kept outside `m
 its source, the engine and its bytes is recompiled, never loaded. The API is `hestia:kernel@0.1.0` (`types`, `log`,
 `app`, `data`, `settings`, `secrets`, `messages`, `progress`, `notify`, `jobs`, and `download`, `programs` and `ipc` in
 a world of their own, `reach`, which a toolchain that keeps every world import, such as `jco`, leaves out of a plugin
-that does not use them; exports `lifecycle`, `settings-changed`, `commands`, `on-schedule` and `on-job-done`) in
-`crates/sdk/wit/kernel/`. `crates/sdk` (`hestia-sdk`, MIT OR Apache-2.0, a default member, built natively for its mock
+that does not use them; exports `lifecycle`, `settings-changed`, `commands`, `on-schedule`, `on-job-done` and
+`ui-requests`) in `crates/sdk/wit/kernel/`. `crates/sdk` (`hestia-sdk`, MIT OR Apache-2.0, a default member, built natively for its mock
 and for `wasm32-wasip2` by plugins) always carries the imports and enables one export per cargo feature;
 `hestia::export!` exports the enabled ones. A component's exports are found per interface, a missing one meaning not
 provided. In developer mode a trap logs the guest backtrace (function names from the component's name section, file and

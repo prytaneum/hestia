@@ -20,6 +20,7 @@ mod programs;
 mod progress;
 mod quota;
 mod reach;
+mod request;
 mod services;
 mod settings;
 mod shared;
@@ -53,7 +54,7 @@ use crate::grant::Reserved;
 use crate::vetting::Policy;
 use admission::Admission;
 use bindings::exports::hestia::kernel::{
-    commands, lifecycle, on_job_done, on_schedule, settings_changed,
+    commands, lifecycle, on_job_done, on_schedule, settings_changed, ui_requests,
 };
 use cache::Cache;
 pub use error::{GuestError, SandboxError};
@@ -78,6 +79,7 @@ const SETTINGS_CHANGED: &str = "hestia:kernel/settings-changed@0.1.0";
 const COMMANDS: &str = "hestia:kernel/commands@0.1.0";
 const ON_SCHEDULE: &str = "hestia:kernel/on-schedule@0.1.0";
 const ON_JOB_DONE: &str = "hestia:kernel/on-job-done@0.1.0";
+const UI_REQUESTS: &str = "hestia:kernel/ui-requests@0.1.0";
 
 enum Entry<'a> {
     Init(&'a lifecycle::GuestIndices),
@@ -110,6 +112,7 @@ pub struct Loaded {
     commands: Option<commands::GuestIndices>,
     on_schedule: Option<on_schedule::GuestIndices>,
     on_job_done: Option<on_job_done::GuestIndices>,
+    ui_requests: Option<ui_requests::GuestIndices>,
 }
 
 pub struct Opened {
@@ -286,6 +289,12 @@ impl Sandbox {
             &pre,
             on_job_done::GuestIndices::new,
         )?;
+        let ui_requests = guest_export(
+            &opened.component,
+            UI_REQUESTS,
+            &pre,
+            ui_requests::GuestIndices::new,
+        )?;
         tracing::info!(
             plugin = opened.plugin,
             lifecycle = lifecycle.is_some(),
@@ -293,6 +302,7 @@ impl Sandbox {
             commands = commands.is_some(),
             on_schedule = on_schedule.is_some(),
             on_job_done = on_job_done.is_some(),
+            ui_requests = ui_requests.is_some(),
             denied = denials.len(),
             "component loaded"
         );
@@ -307,6 +317,7 @@ impl Sandbox {
             commands,
             on_schedule,
             on_job_done,
+            ui_requests,
         })
     }
 
@@ -377,6 +388,7 @@ impl Sandbox {
         let budget = match extension.budget() {
             Budget::Event => self.limits.event_timeout,
             Budget::Hook => self.limits.hook_timeout,
+            Budget::Request => self.limits.request_timeout,
         };
         self.run(loaded, budget, call, Entry::Extension(extension))
             .await

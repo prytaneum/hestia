@@ -168,6 +168,34 @@ pub use on_job_done::exports::hestia::kernel::on_job_done::{
     Guest as OnJobDone, Outcome as JobOutcome,
 };
 
+#[doc(hidden)]
+#[cfg(feature = "ui-requests")]
+pub mod ui_requests {
+    wit_bindgen::generate!({
+        path: "wit/kernel",
+        world: "ui-requests-plugin",
+        with: {
+            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
+            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
+            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
+            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
+            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
+            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
+            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
+            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
+            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
+        },
+        pub_export_macro: true,
+        export_macro_name: "export_ui_requests",
+        default_bindings_module: "hestia::ui_requests",
+    });
+}
+
+/// Answers a request of the plugin's own UI module; the answer is JSON.
+#[cfg(feature = "ui-requests")]
+pub use ui_requests::exports::hestia::kernel::ui_requests::Guest as UiRequests;
+
 /// Exports `$plugin`, which must implement the trait of every enabled export feature.
 #[macro_export]
 macro_rules! export {
@@ -177,6 +205,7 @@ macro_rules! export {
         $crate::__export_commands!($plugin);
         $crate::__export_on_schedule!($plugin);
         $crate::__export_on_job_done!($plugin);
+        $crate::__export_ui_requests!($plugin);
     };
 }
 
@@ -257,5 +286,21 @@ macro_rules! __export_on_job_done {
 #[cfg(not(feature = "on-job-done"))]
 #[macro_export]
 macro_rules! __export_on_job_done {
+    ($plugin:ident) => {};
+}
+
+#[doc(hidden)]
+#[cfg(feature = "ui-requests")]
+#[macro_export]
+macro_rules! __export_ui_requests {
+    ($plugin:ident) => {
+        $crate::ui_requests::export_ui_requests!($plugin);
+    };
+}
+
+#[doc(hidden)]
+#[cfg(not(feature = "ui-requests"))]
+#[macro_export]
+macro_rules! __export_ui_requests {
     ($plugin:ident) => {};
 }

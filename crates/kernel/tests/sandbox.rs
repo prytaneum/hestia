@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::future::join_all;
-use kernel::{Answer, Limits, NoticeLevel, Sandbox, SandboxError, Services};
+use kernel::{Answer, GuestError, Limits, NoticeLevel, Sandbox, SandboxError, Services};
 use tokio::sync::Notify;
 
 mod fixture {
@@ -597,4 +597,29 @@ async fn a_plugin_over_its_data_quota_gets_no_ticks_but_runs_on_to_free_the_spac
             "an alternate data stream counts: {refused:?}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_ui_request_reaches_the_export_with_its_entry_and_a_plugin_without_one_is_unsupported() {
+    let sandbox = sandbox(Limits::default());
+    let tour = sandbox
+        .load("tour", wasm(service_guest("tour")))
+        .await
+        .unwrap();
+    let answer = |entry, name, args| sandbox.request(&tour, None, entry, name, args);
+
+    assert_eq!(
+        answer(Some("srv-1"), "list", r#"{"a":1}"#).await.unwrap(),
+        r#"srv-1|list|{"a":1}"#
+    );
+    assert!(matches!(
+        answer(None, "fail", "why").await,
+        Err(SandboxError::Guest(GuestError::Invalid(why))) if why == "why"
+    ));
+
+    let bare = sandbox.load("bare", wasm(guest("bare"))).await.unwrap();
+    assert!(matches!(
+        sandbox.request(&bare, None, None, "list", "{}").await,
+        Err(SandboxError::Unprovided("ui-requests"))
+    ));
 }

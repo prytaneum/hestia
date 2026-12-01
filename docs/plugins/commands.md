@@ -7,13 +7,14 @@ The host calls an export when something happens, and each call has a wall-clock 
 
 ## Exports
 
-| Export (SDK feature, trait)                     | Called when                              | Budget |
-|-------------------------------------------------|------------------------------------------|--------|
-| `lifecycle` (`Lifecycle::init`)                 | the plugin is enabled or loaded          | 10 s   |
-| `commands` (`Commands::run`)                    | a person or `jobs::start` runs a command | 1 h    |
-| `on-schedule` (`OnSchedule::tick`)              | a declared schedule ticks                | 5 s    |
-| `on-job-done` (`OnJobDone::finished`)           | a job the plugin started ends            | 5 s    |
-| `settings-changed` (`SettingsChanged::changed`) | the user changes one of its settings     | 5 s    |
+| Export (SDK feature, trait)                     | Called when                               | Budget |
+|-------------------------------------------------|-------------------------------------------|--------|
+| `lifecycle` (`Lifecycle::init`)                 | the plugin is enabled or loaded           | 10 s   |
+| `commands` (`Commands::run`)                    | a person or `jobs::start` runs a command  | 1 h    |
+| `on-schedule` (`OnSchedule::tick`)              | a declared schedule ticks                 | 5 s    |
+| `on-job-done` (`OnJobDone::finished`)           | a job the plugin started ends             | 5 s    |
+| `settings-changed` (`SettingsChanged::changed`) | the user changes one of its settings      | 5 s    |
+| `ui-requests` (`UiRequests::request`)           | its UI module asks, with the view's entry | 10 s   |
 
 Enable the feature in `Cargo.toml` (`features = ["lifecycle", "commands"]`), implement the trait and call
 `hestia::export!(Plugin)` once. A budget also bounds a call that waits inside a host function, and a call that is
@@ -84,6 +85,13 @@ hour, and returns its id. It cannot start another plugin's command. When the job
 outcome)` runs with `Succeeded`, `Failed(message)`, `Cancelled` or `Other`. Each `jobs::start` and each schedule tick
 spends one wake-up: 30 in a burst, one more each second, per plugin; a call finding none fails with `busy`, a tick
 finding none is skipped.
+
+## UI requests
+
+`UiRequests::request(entry, name, args)` answers a question from the plugin's UI module. `entry` is the stable id of
+the entry the view shows, or none; `args` and the returned answer are JSON strings. A request has 10 s and is not a job.
+`notify::confirm` answers `unsupported` inside it, since no person started the call. A plugin without the export
+answers `unsupported`.
 
 ## Talking to the user
 

@@ -1,7 +1,7 @@
 #![no_main]
 
 use hestia::{download, ipc, programs};
-use hestia::{Commands, Error, Lifecycle, OnJobDone, OnSchedule, SettingsChanged};
+use hestia::{Commands, Error, Lifecycle, OnJobDone, OnSchedule, SettingsChanged, UiRequests};
 
 struct Reach;
 
@@ -70,6 +70,12 @@ impl OnSchedule for Reach {
 impl OnJobDone for Reach {
     fn finished(_job: String, _outcome: hestia::JobOutcome) -> Result<(), Error> {
         Ok(())
+    }
+}
+
+impl UiRequests for Reach {
+    fn request(_entry: Option<String>, _name: String, _args: String) -> Result<String, Error> {
+        Ok(String::new())
     }
 }
 

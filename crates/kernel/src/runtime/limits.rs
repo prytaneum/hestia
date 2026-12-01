@@ -15,6 +15,7 @@ pub struct Limits {
     pub(super) event_timeout: Duration,
     pub(super) hook_timeout: Duration,
     pub(super) command_timeout: Duration,
+    pub(super) request_timeout: Duration,
     pub(super) event_burst: f64,
     pub(super) event_refill_per_second: f64,
     pub(super) cancel_grace: Duration,
@@ -30,15 +31,16 @@ pub struct Limits {
 }
 
 impl Default for Limits {
-    /// `init` 10 s, an event 5 s, a hook 2 s, a command an hour plus 5 s after its job is
-    /// cancelled; 256 MiB per call; 4 calls per plugin, 16 overall; 8 GiB of data per plugin;
-    /// three traps in ten minutes disable it.
+    /// `init` 10 s, an event 5 s, a hook 2 s, a UI request 10 s, a command an hour plus 5 s after its job is cancelled;
+    /// 256 MiB per call; 4 calls per plugin, 16 overall; 8 GiB of data per plugin; three traps in ten minutes disable
+    /// it.
     fn default() -> Self {
         Limits {
             init_timeout: Duration::from_secs(10),
             event_timeout: Duration::from_secs(5),
             hook_timeout: Duration::from_secs(2),
             command_timeout: Duration::from_secs(60 * 60),
+            request_timeout: Duration::from_secs(10),
             event_burst: super::wakeups::BURST,
             event_refill_per_second: super::wakeups::REFILL_PER_SECOND,
             cancel_grace: Duration::from_secs(5),
@@ -63,6 +65,7 @@ impl Limits {
             event_timeout: budget,
             hook_timeout: budget,
             command_timeout: budget,
+            request_timeout: budget,
             ..self
         }
     }

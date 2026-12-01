@@ -1,0 +1,10 @@
+package hestia:kernel@0.1.0;
+
+/// Answers a request of the plugin's own UI module, within 10 s and as no job.
+/// `entry` is the stable id of the entry the view is about, if any; `args` and the
+/// answer are JSON.
+interface ui-requests {
+    use types.{plugin-error};
+
+    request: func(entry: option<string>, name: string, args: string) -> result<string, plugin-error>;
+}
