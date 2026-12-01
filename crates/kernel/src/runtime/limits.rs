@@ -31,9 +31,6 @@ pub struct Limits {
 }
 
 impl Default for Limits {
-    /// `init` 10 s, an event 5 s, a hook 2 s, a UI request 10 s, a command an hour plus 5 s after its job is cancelled;
-    /// 256 MiB per call; 4 calls per plugin, 16 overall; 8 GiB of data per plugin; three traps in ten minutes disable
-    /// it.
     fn default() -> Self {
         Limits {
             init_timeout: Duration::from_secs(10),
