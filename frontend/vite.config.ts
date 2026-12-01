@@ -25,6 +25,9 @@ const config = defineConfig({
       project: './project.inlang',
       outdir: './src/paraglide',
       strategy: ['localStorage', 'baseLocale'],
+      // One module per message puts ~1300 imports into the dev graph, and one
+      // failed fetch among them fails the whole lazy route in WebKitGTK.
+      outputStructure: 'locale-modules',
     }),
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     viteReact(),
