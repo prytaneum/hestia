@@ -10,7 +10,6 @@ export const KILL_LIMIT = 3;
 export const KILL_WINDOW_MS = 10 * 60_000;
 export type Phase = 'live' | 'unresponsive' | 'paused' | 'stopped';
 
-/** Kept outside the watchdog so the count survives a frame being closed and made again. */
 export class KillHistory {
   #times: number[] = [];
 
@@ -28,18 +27,11 @@ export class KillHistory {
 export interface WatchdogOptions {
   plugin: string;
   digest: string;
-  /** Persists the pause; the watchdog starts nothing more until `start` is called again. A rejection stops it instead. */
   onPause: () => Promise<unknown>;
-  /** A fresh worker replaced a killed one, so the roots it drew are gone. */
   onFresh?: () => void;
   kills?: KillHistory;
 }
 
-/**
- * Pings the worker each second and kills it when a ping has gone unanswered for five seconds.
- * The first kill of a streak brings up one fresh worker by itself; after that the user decides
- * (Restart). Three kills in ten minutes pause the plugin's UI.
- */
 export class Watchdog {
   phase: Phase = 'stopped';
   readonly #listeners = new Set<() => void>();
@@ -72,7 +64,6 @@ export class Watchdog {
         if (type === 'hello') this.#greeted = true;
         else if (type === 'pong') this.#answered();
       }),
-      this.host.onSilence(() => this.#kill('frame went silent')),
     ];
     this.#launch();
     this.#set('live');

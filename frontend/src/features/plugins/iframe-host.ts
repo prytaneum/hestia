@@ -74,11 +74,6 @@ export class IframeHost implements FrameHost {
     return () => void this.#messages.delete(listener);
   }
 
-  /** A frame's own report of a crash is only logged: silence is the watchdog's, from unanswered pings. */
-  onSilence(): Unsubscribe {
-    return () => {};
-  }
-
   #loaded(frame: HTMLIFrameElement) {
     if (frame !== this.#frame || !frame.contentWindow) return;
     const control = new MessageChannel();

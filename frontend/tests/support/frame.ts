@@ -7,12 +7,10 @@ export interface FakeFrame extends FrameHost {
   terminated: boolean;
   send(message: FromWorker | unknown): void;
   loop(): void;
-  silence(): void;
 }
 
 export function fakeFrame(): FakeFrame {
   const messages = new Set<(message: unknown) => void>();
-  const silences = new Set<() => void>();
   let answering = false;
   let greeted = false;
 
@@ -45,18 +43,11 @@ export function fakeFrame(): FakeFrame {
       messages.add(listener);
       return () => void messages.delete(listener);
     },
-    onSilence(listener) {
-      silences.add(listener);
-      return () => void silences.delete(listener);
-    },
     send(message) {
       for (const listener of messages) listener(message);
     },
     loop() {
       answering = false;
-    },
-    silence() {
-      for (const listener of silences) listener();
     },
   };
   return frame;

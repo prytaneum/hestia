@@ -8,5 +8,4 @@ export interface FrameHost {
   post(message: ToWorker): void;
   terminate(): void;
   onMessage(listener: (message: unknown) => void): Unsubscribe;
-  onSilence(listener: () => void): Unsubscribe;
 }

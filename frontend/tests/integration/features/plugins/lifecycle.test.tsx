@@ -14,9 +14,10 @@ import { renderWithProviders, resetQueryCache } from '../../../support';
 import { type FakeFrame, fakeFrame } from '../../../support/frame';
 
 const PLUGIN = 'restart-guard';
+let digest = '';
 
 function Harness({ frame, receiver }: { frame: FakeFrame; receiver: Receiver }) {
-  const { phase, restart, resume } = useWatchdog(frame, PLUGIN, 'digest', () =>
+  const { phase, restart, resume } = useWatchdog(frame, PLUGIN, digest, () =>
     receiver.remount(),
   );
   return (
@@ -57,6 +58,7 @@ function open() {
 const stored = () => channels['plugin.ui.state']?.({ id: PLUGIN });
 
 beforeEach(() => {
+  digest = crypto.randomUUID();
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
 });
 
@@ -114,16 +116,6 @@ describe('a plugin module that stops answering', () => {
     await until(() => restarted.frame.started.length === 1);
     expect(stored()?.paused).toBe(false);
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('is replaced at once when its frame reports silence', async () => {
-    const { frame } = open();
-    await until(() => frame.started.length === 1);
-
-    act(() => frame.silence());
-
-    expect(frame.started).toHaveLength(2);
-    expect(renders(frame)).toBe(2);
   });
 
   it('is not killed for a clock that jumped, nor credited with a pong from before its hello', async () => {

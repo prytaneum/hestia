@@ -425,11 +425,11 @@ scheme, `hestia-plugin` (`crates/desktop/src/frame.rs`, modelled on `hestia-imag
 `IframeHost` (`features/plugins/iframe-host.ts`) implements `FrameHost` over a hidden
 `<iframe sandbox="allow-scripts">`. When the frame loads it transfers a control port in `init`, then a bridge port with
 `start` (carrying the environment: appearance, locale, direction and the catalogue with the plugin's default locale as
-fallback); `post` and `onMessage` ride the bridge, and a message posted before the worker starts waits for it. The host reads no window message at all:
-the frame is known by the port it holds, never by `event.origin`, which an opaque origin reports as `null`. A frame's
-report that its worker crashed is only logged: any uncaught error raises it, so silence is read from missing pongs,
-which is the watchdog's alone (`onSilence` never fires on this host). `terminate()` removes the frame, and `start` again
-loads a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
+fallback); `post` and `onMessage` ride the bridge, and a message posted before the worker starts waits for it. The
+host reads no window message at all: the frame is known by the port it holds, never by `event.origin`, which an opaque
+origin reports as `null`. A frame's report that its worker crashed is only logged: any uncaught error raises it, so a
+hung worker is found by the watchdog's unanswered pings alone. `terminate()` removes the frame, and `start` again loads
+a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
 
 `launchFrame` (`features/plugins/launch.ts`) starts nothing: it answers an `IframeHost` and a promise of the digest and
 environment from `plugin.ui.bundle`. The `Watchdog` is the one caller of `start` and `terminate`, at that digest, and
@@ -493,7 +493,7 @@ the one gate the desktop's receiver uses too.
 **The receiver.** The desktop reads `@hestia/ui` from source (`@hestia/ui/*` is an alias in `vite.config.ts` and a path
 in `tsconfig.json`, and `@remote-dom/core` is resolved from the desktop's own install), so a front-end build needs no
 second `bun install`. Everything the desktop does with a frame goes through `FrameHost`
-(`features/plugins/frame-host.ts`: `start(plugin, digest)`, `post`, `terminate`, `onMessage`, `onSilence`), whose
+(`features/plugins/frame-host.ts`: `start(plugin, digest)`, `post`, `terminate`, `onMessage`), whose
 messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 
 - `Receiver` parses what the frame sends and keeps one `Tree` per root behind `gateWorker`: a module that is refused,
@@ -515,7 +515,7 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 `frontend/tests/support/frame.ts` is the scripted `FrameHost` the tests drive.
 
 **The watchdog.** `Watchdog` (`features/plugins/watchdog.ts`) is the host's policy over a `FrameHost`: it pings each
-second and, when a ping has gone unanswered for 5 s (or the frame reports silence), terminates the worker. A `pong` only
+second and, when a ping has gone unanswered for 5 s, terminates the worker. A `pong` only
 counts after the worker's `hello`, so a stale worker's queued answers are not credited to a fresh one. The first kill of
 a streak starts one fresh worker by itself (`onFresh`, where the receiver's `remount()` has the new worker draw its roots
 again) and shows "not responding" with Restart until it answers; a second kill leaves the choice to the user. Three
