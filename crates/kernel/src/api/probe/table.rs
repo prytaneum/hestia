@@ -34,6 +34,9 @@ pub fn table() -> Table {
         ],
     )
     .versioned("hestia:probe", "0.1.0")
+    .providers(&["hestia:probe/filler"])
+    .hooks(&["hestia:probe/before-echo"])
+    .topics(&["hestia:probe/on-entry-opened", "hestia:probe/on-echoed"])
     .stability(
         "hestia:probe/preview",
         Stability::Unstable { feature: "preview" },

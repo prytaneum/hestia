@@ -31,7 +31,7 @@ pub(crate) use pin::{hash, open};
 pub use pin::{pin, Reserved};
 #[cfg(feature = "sandbox")]
 pub(crate) use plan::plan_digest;
-pub use table::{Gate, Permission, Stability, Table};
+pub use table::{Export, Gate, Permission, Stability, Table};
 pub use versions::check_versions;
 pub(crate) use versions::release;
 

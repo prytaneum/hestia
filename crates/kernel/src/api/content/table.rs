@@ -59,4 +59,10 @@ pub fn table() -> Table {
         ],
     )
     .versioned(PACKAGE, VERSION)
+    .providers(&[
+        "hestia:content/content-provider",
+        "hestia:content/pack-provider",
+    ])
+    .hooks(&["hestia:content/before-content-install"])
+    .topics(&["hestia:content/on-content-changed"])
 }

@@ -53,4 +53,10 @@ pub fn table() -> Table {
     )
     .versioned(PACKAGE, VERSION)
     .entries_too(&[PATCH])
+    .hooks(&["hestia:instances/before-launch"])
+    .topics(&[
+        "hestia:instances/on-instance-launched",
+        "hestia:instances/on-instance-exited",
+        "hestia:instances/on-instance-changed",
+    ])
 }

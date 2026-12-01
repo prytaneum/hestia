@@ -5,13 +5,11 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::commands::name_ok;
-use crate::grant::{release, KERNEL_PACKAGE};
+use crate::grant::{release, Export, KERNEL_PACKAGE};
 use crate::shape::Shape;
 
 const PACKAGES_MAX: usize = 16;
 const INTERFACES_MAX: usize = 256;
-const KERNEL_WASM_ONLY: [&str; 6] = ["secrets", "programs", "ipc", "download", "data", "jobs"];
-const HOOK_PREFIX: &str = "before-";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModuleError {
@@ -29,9 +27,17 @@ pub enum ModuleError {
     TooManyInterfaces,
     #[error("ui/hestia.json '{0}' must be `<package>/<interface>` of a package it lists, once")]
     Interface(String),
-    #[error("ui/hestia.json '{0}' is WASM-only or a hook, which a UI module cannot import")]
+    #[error("ui/hestia.json '{0}' is not an interface Hestia provides")]
+    Unknown(String),
+    #[error("ui/hestia.json '{0}' is a hook, which only WASM code can implement")]
+    Hook(String),
+    #[error("ui/hestia.json '{0}' is a provider, which only WASM code can implement")]
+    Provider(String),
+    #[error("ui/hestia.json '{0}' is WASM-only: reach it through `request` or `run`")]
     WasmOnly(String),
-    #[error("ui/hestia.json topic '{0}' is not an `on-` interface")]
+    #[error("ui/hestia.json '{0}' is a topic, which `topics` lists, not `interfaces`")]
+    TopicAsInterface(String),
+    #[error("ui/hestia.json topic '{0}' is not an `on-` topic of a package")]
     Topic(String),
     #[error("ui/hestia.json registers '{0}' twice, or under an id that is not a plain name")]
     Registration(String),
@@ -85,13 +91,6 @@ fn kebab(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn wasm_only(interface: &str) -> bool {
-    let Some((package, name)) = interface.split_once('/') else {
-        return false;
-    };
-    name.starts_with(HOOK_PREFIX) || (package == KERNEL_PACKAGE && KERNEL_WASM_ONLY.contains(&name))
-}
-
 impl UiModule {
     pub fn parse(bytes: &[u8]) -> Result<Self, ModuleError> {
         let value = serde_json::from_slice(bytes).map_err(|source| SchemaError::Malformed {
@@ -125,24 +124,36 @@ impl UiModule {
         if self.interfaces.len() + self.topics.len() > INTERFACES_MAX {
             return Err(ModuleError::TooManyInterfaces);
         }
+        let table = crate::table();
         let mut seen = HashSet::new();
-        for name in self.interfaces.iter().chain(&self.topics) {
+        let named = self
+            .interfaces
+            .iter()
+            .map(|name| (name, false))
+            .chain(self.topics.iter().map(|name| (name, true)));
+        for (name, topic) in named {
             let listed = name.split_once('/').is_some_and(|(package, interface)| {
                 self.packages.contains_key(package) && kebab(interface)
             });
             if !listed || !seen.insert(name) {
                 return Err(ModuleError::Interface(name.clone()));
             }
-            if wasm_only(name) {
-                return Err(ModuleError::WasmOnly(name.clone()));
+            if !table.interfaces().any(|known| known == name) {
+                return Err(ModuleError::Unknown(name.clone()));
             }
-        }
-        if let Some(name) = self.topics.iter().find(|name| {
-            !name
-                .split_once('/')
-                .is_some_and(|(_, interface)| interface.starts_with("on-"))
-        }) {
-            return Err(ModuleError::Topic(name.clone()));
+            let own = name.clone();
+            let refused = match (topic, table.export_of(name)) {
+                (true, Some(Export::Topic)) => None,
+                (true, _) => Some(ModuleError::Topic(own)),
+                (false, Some(Export::Hook)) => Some(ModuleError::Hook(own)),
+                (false, Some(Export::Provider)) => Some(ModuleError::Provider(own)),
+                (false, Some(Export::Topic)) => Some(ModuleError::TopicAsInterface(own)),
+                (false, None) if table.is_wasm_only(name) => Some(ModuleError::WasmOnly(own)),
+                (false, None) => None,
+            };
+            if let Some(error) = refused {
+                return Err(error);
+            }
         }
         let pages = &self.contributions.pages;
         for ids in [

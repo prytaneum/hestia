@@ -122,6 +122,61 @@ fn the_tables_state_the_version_and_stability_the_wit_declares() {
     }
 }
 
+#[test]
+fn the_tables_mark_as_exports_what_the_wit_exports() {
+    let mut resolve = Resolve {
+        all_features: true,
+        ..Resolve::default()
+    };
+    for (_, dir) in packages() {
+        resolve.push_dir(dir).unwrap();
+    }
+    let table = table();
+    for (name, _) in packages() {
+        let package = resolve
+            .packages
+            .iter()
+            .find(|(_, p)| format!("{}:{}", p.name.namespace, p.name.name) == name)
+            .map(|(_, package)| package)
+            .unwrap();
+        let world = ["full", "host"]
+            .iter()
+            .find_map(|world| package.worlds.get(*world))
+            .unwrap_or_else(|| panic!("{name} has neither a full nor a host world"));
+        let mut exported: Vec<String> = resolve.worlds[*world]
+            .exports
+            .iter()
+            .filter_map(|(_, item)| match item {
+                wit_parser::WorldItem::Interface { id, .. } => {
+                    Some(format!("{name}/{}", resolve.interfaces[*id].name.as_ref()?))
+                }
+                _ => None,
+            })
+            .collect();
+        let mut marked: Vec<String> = table
+            .exports()
+            .map(|(interface, _)| interface.to_owned())
+            .filter(|interface| interface.starts_with(&format!("{name}/")))
+            .collect();
+        exported.sort();
+        marked.sort();
+        assert_eq!(
+            marked, exported,
+            "{name}: the table's exports, the WIT's exports"
+        );
+    }
+    for interface in table.wasm_only_interfaces() {
+        assert!(
+            table.interfaces().any(|row| row == interface),
+            "{interface} is WASM-only but not in the table"
+        );
+        assert!(
+            table.export_of(interface).is_none(),
+            "{interface} is both WASM-only and an export"
+        );
+    }
+}
+
 // Comments and layout do not change what a guest links against; every attribute and name does.
 fn tokens(wit: &str) -> String {
     let mut tokens: Vec<String> = Vec::new();

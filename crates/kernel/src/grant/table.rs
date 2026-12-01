@@ -27,6 +27,17 @@ pub enum Gate<'a> {
     Unknown,
 }
 
+/// What a plugin exports for the host to call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Export {
+    /// Runs inside the host's start path and answers with a verdict.
+    Hook,
+    /// Answers the host's call or does work the host asks for.
+    Provider,
+    /// Hears an event the registry publishes; its name starts `on-`.
+    Topic,
+}
+
 /// A function with no interface here is unreachable, so there is no denied list.
 #[derive(Debug, Clone, Default)]
 pub struct Table {
@@ -35,6 +46,8 @@ pub struct Table {
     versions: Vec<(&'static str, &'static str)>,
     stability: Vec<(&'static str, Stability)>,
     entry_scoped: Vec<&'static str>,
+    exports: Vec<(&'static str, Export)>,
+    wasm_only: Vec<&'static str>,
 }
 
 impl Table {
@@ -71,6 +84,49 @@ impl Table {
     pub fn stability(mut self, interface: &'static str, stability: Stability) -> Self {
         self.stability.push((interface, stability));
         self
+    }
+
+    pub fn hooks(self, interfaces: &[&'static str]) -> Self {
+        self.exporting(Export::Hook, interfaces)
+    }
+
+    pub fn providers(self, interfaces: &[&'static str]) -> Self {
+        self.exporting(Export::Provider, interfaces)
+    }
+
+    pub fn topics(self, interfaces: &[&'static str]) -> Self {
+        self.exporting(Export::Topic, interfaces)
+    }
+
+    fn exporting(mut self, kind: Export, interfaces: &[&'static str]) -> Self {
+        self.exports
+            .extend(interfaces.iter().map(|name| (*name, kind)));
+        self
+    }
+
+    /// Imports that only WASM code may use: a UI module reaches them through `request` and `run`.
+    pub fn wasm_only(mut self, interfaces: &[&'static str]) -> Self {
+        self.wasm_only.extend_from_slice(interfaces);
+        self
+    }
+
+    pub fn export_of(&self, interface: &str) -> Option<Export> {
+        self.exports
+            .iter()
+            .find(|(name, _)| *name == interface)
+            .map(|(_, kind)| *kind)
+    }
+
+    pub fn is_wasm_only(&self, interface: &str) -> bool {
+        self.wasm_only.contains(&interface)
+    }
+
+    pub fn wasm_only_interfaces(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.wasm_only.iter().copied()
+    }
+
+    pub fn exports(&self) -> impl Iterator<Item = (&'static str, Export)> + '_ {
+        self.exports.iter().copied()
     }
 
     pub fn version(&self, package: &str) -> Option<&'static str> {
@@ -158,7 +214,29 @@ impl Table {
         {
             return Err(format!("'{name}' is not a permission of {package}"));
         }
+        let named = |name: &str| other.interfaces.iter().any(|(held, _)| *held == name);
+        if let Some((name, _)) = other.exports.iter().find(|(name, _)| !named(name)) {
+            return Err(format!("'{name}' is not an interface of {package}"));
+        }
+        if let Some((name, _)) = other.exports.iter().find(|(name, kind)| {
+            *kind == Export::Topic
+                && !name
+                    .rsplit('/')
+                    .next()
+                    .is_some_and(|n| n.starts_with("on-"))
+        }) {
+            return Err(format!("topic '{name}' is not named on-*"));
+        }
+        if let Some(name) = other
+            .wasm_only
+            .iter()
+            .find(|name| !named(name) || other.export_of(name).is_some())
+        {
+            return Err(format!("'{name}' cannot be WASM-only in {package}"));
+        }
         self.interfaces.extend(other.interfaces);
+        self.exports.extend(other.exports);
+        self.wasm_only.extend(other.wasm_only);
         self.permissions.extend(other.permissions);
         self.versions.extend(other.versions);
         self.stability.extend(other.stability);
@@ -237,6 +315,34 @@ mod tests {
                     },
                 ),
                 "a since that is not a version",
+            ),
+        ] {
+            assert!(
+                crate::grant::kernel_table()
+                    .merge("hestia:probe", other)
+                    .is_err(),
+                "{case}"
+            );
+        }
+        let read = || read().versioned("hestia:probe", "0.1.0");
+        for (other, case) in [
+            (
+                read().topics(&["hestia:probe/read"]),
+                "a topic not named on-*",
+            ),
+            (
+                read().providers(&["hestia:probe/ghost"]),
+                "an export it lacks",
+            ),
+            (
+                read().wasm_only(&["hestia:probe/ghost"]),
+                "WASM-only it lacks",
+            ),
+            (
+                read()
+                    .providers(&["hestia:probe/read"])
+                    .wasm_only(&["hestia:probe/read"]),
+                "an export that is WASM-only",
             ),
         ] {
             assert!(

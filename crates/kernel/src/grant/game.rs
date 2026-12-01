@@ -80,6 +80,7 @@ pub(super) fn table() -> Table {
         ],
     )
     .versioned(PACKAGE, VERSION)
+    .providers(&["hestia:game/flavor-provider", "hestia:game/java-provider"])
 }
 
 #[cfg(test)]

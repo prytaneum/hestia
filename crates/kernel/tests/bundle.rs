@@ -325,10 +325,6 @@ fn hestia_json_parses_round_trips_and_refuses_what_it_cannot_read() {
             edit(&|v| v["interfaces"] = json!(["hestia:other/x"])),
         ),
         (
-            "a topic that is no on- interface",
-            edit(&|v| v["topics"] = json!(["hestia:servers/server-read"])),
-        ),
-        (
             "a page registered twice",
             edit(&|v| v["contributions"]["pages"]["nav"] = json!(["a", "a"])),
         ),
@@ -340,20 +336,57 @@ fn hestia_json_parses_round_trips_and_refuses_what_it_cannot_read() {
     for (case, outcome) in refused {
         assert!(outcome.is_err(), "{case}");
     }
-    for interface in [
-        "hestia:kernel/secrets",
-        "hestia:kernel/programs",
-        "hestia:kernel/ipc",
-        "hestia:kernel/download",
-        "hestia:kernel/data",
-        "hestia:kernel/jobs",
-        "hestia:servers/before-server-start",
-    ] {
-        let outcome = edit(&|v| v["interfaces"] = json!([interface]));
-        assert!(
-            matches!(outcome, Err(ModuleError::WasmOnly(_))),
-            "{interface}: {outcome:?}"
-        );
+    type Check = fn(&ModuleError) -> bool;
+    let hook: Check = |e| matches!(e, ModuleError::Hook(_));
+    let provider: Check = |e| matches!(e, ModuleError::Provider(_));
+    let wasm_only: Check = |e| matches!(e, ModuleError::WasmOnly(_));
+    let unknown: Check = |e| matches!(e, ModuleError::Unknown(_));
+    let topic_listed: Check = |e| matches!(e, ModuleError::TopicAsInterface(_));
+    let not_a_topic: Check = |e| matches!(e, ModuleError::Topic(_));
+    let mut cases: Vec<(&str, &str, String, Check)> = [
+        ("a hook", "interfaces", "servers/before-server-start", hook),
+        ("a provider", "interfaces", "kernel/lifecycle", provider),
+        (
+            "an unknown interface",
+            "interfaces",
+            "servers/nope",
+            unknown,
+        ),
+        (
+            "a topic in interfaces",
+            "interfaces",
+            "servers/on-server-changed",
+            topic_listed,
+        ),
+        ("an unknown topic", "topics", "servers/on-nope", unknown),
+        (
+            "a hook in topics",
+            "topics",
+            "servers/before-server-start",
+            not_a_topic,
+        ),
+        (
+            "an import in topics",
+            "topics",
+            "servers/server-manage",
+            not_a_topic,
+        ),
+    ]
+    .into_iter()
+    .map(|(case, field, name, check)| (case, field, format!("hestia:{name}"), check))
+    .collect();
+    for name in ["secrets", "programs", "ipc", "download", "data", "jobs"] {
+        cases.push((
+            "a WASM-only import",
+            "interfaces",
+            format!("hestia:kernel/{name}"),
+            wasm_only,
+        ));
+    }
+    for (case, field, name, check) in cases {
+        let outcome = edit(&|v| v[field] = json!([name]));
+        let error = outcome.expect_err(case);
+        assert!(check(&error), "{case} {name}: {error:?}");
     }
 }
 

@@ -104,4 +104,11 @@ pub fn table() -> Table {
     )
     .versioned(PACKAGE, VERSION)
     .entries_too(&[FILES_READ, FILES, PATCH])
+    .hooks(&["hestia:servers/before-server-start"])
+    .topics(&[
+        "hestia:servers/on-server-started",
+        "hestia:servers/on-server-ready",
+        "hestia:servers/on-server-stopped",
+        "hestia:servers/on-server-changed",
+    ])
 }

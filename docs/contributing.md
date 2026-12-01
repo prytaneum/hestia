@@ -416,7 +416,10 @@ A package is what lets a WASM plugin call a built-in. It lives in the kernel cra
    `None`, with each `Permission`'s tier (`Sandboxed`, or `Unrestricted` for what reaches native code or deletes data),
    its scope kind (`ScopeKind::Entries` takes the user's entries scope; `.entries_too(&[...])` gives the same to a
    permission whose scope is another kind, or to a hook) and prompt text, closed by
-   `.versioned("hestia:<name>", "<version>")`. Mark `@unstable`/`@deprecated` interfaces with `.stability(...)`. A hook
+   `.versioned("hestia:<name>", "<version>")`. Mark `@unstable`/`@deprecated` interfaces with `.stability(...)`, each
+   export with `.hooks(...)`, `.providers(...)` or `.topics(...)` (an `on-` event) and each import only WASM code may
+   call with `.wasm_only(...)`; `crates/kernel/tests/wit.rs` checks the exports against the WIT, and a UI module's
+   `hestia.json` may list only what is neither. A hook
    (`registry::Hook`) is asked only for the entry its `Point::entries()` names, so its permission takes the entries
    scope. List the table in `api::tables()`: `Plugins::new` merges it for the built-in that `provides` the package, and
    `kernel::table()`, which the CLI's author tooling derives against, holds every package in that list.

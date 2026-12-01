@@ -57,4 +57,19 @@ pub fn table() -> Table {
         ],
     )
     .versioned(KERNEL_PACKAGE, KERNEL_VERSION)
+    .providers(&[
+        "hestia:kernel/lifecycle",
+        "hestia:kernel/settings-changed",
+        "hestia:kernel/commands",
+        "hestia:kernel/on-schedule",
+        "hestia:kernel/on-job-done",
+    ])
+    .wasm_only(&[
+        "hestia:kernel/secrets",
+        "hestia:kernel/programs",
+        "hestia:kernel/ipc",
+        "hestia:kernel/download",
+        "hestia:kernel/data",
+        "hestia:kernel/jobs",
+    ])
 }

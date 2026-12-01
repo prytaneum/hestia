@@ -44,8 +44,8 @@ pub use contribute::ContributeError;
 #[cfg(feature = "sandbox")]
 pub use error::{PackageError, PluginError};
 pub use grant::{
-    check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, widens, Denials, Gate,
-    GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
+    check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, widens, Denials,
+    Export, Gate, GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
 };
 pub use icon::{Icon, IconError};
 #[cfg(feature = "sandbox")]
