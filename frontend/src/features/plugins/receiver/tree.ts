@@ -45,10 +45,6 @@ const NAME_BY_TAG = new Map(
 
 const encoder = new TextEncoder();
 
-/**
- * Walks the batch against the byte budget without recursing or serializing. A value JSON cannot carry (bigint,
- * function, symbol) is over budget, and a cyclic value spends the budget until it is.
- */
 function withinBatch(records: readonly RemoteMutationRecord[]) {
   let left = MAX_BATCH_BYTES;
   const pending: unknown[] = [records];
@@ -104,9 +100,8 @@ const drawable = (node: ElementNode) =>
   node.name !== undefined && !checkElement(tagOf(node.name), node.props);
 
 /**
- * Host mirror of one remote root. Plugin records are untrusted: anything off the
- * allowlist is dropped. Indices count every node sent, drawn or not, because
- * later records address that order.
+ * Plugin records are untrusted: anything off the allowlist is dropped. Indices count every node sent, drawn or not,
+ * because later records address that order.
  */
 export class Tree {
   readonly children: RemoteChild[] = [];

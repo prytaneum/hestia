@@ -47,8 +47,7 @@ export function accept(bundle: Hello, host: Hello): Verdict {
 }
 
 /**
- * The one gate a worker's messages pass: a single hello is judged, and `admits` holds until an accepted hello has
- * arrived and only for roots the host rendered.
+ * A single hello is judged; `admits` holds only after an accepted hello, and only for roots the host rendered.
  */
 export function gate(host: Hello, rendered: (root: string) => boolean) {
   let verdict: Verdict | undefined;

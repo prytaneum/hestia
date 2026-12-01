@@ -20,7 +20,6 @@ export interface RemoteRoot {
   failure: Failure | undefined;
 }
 
-/** Keeps one tree per root from what one plugin's frame sends, behind one verdict on the frame's hello. */
 export class Receiver {
   refused = false;
   version = 0;

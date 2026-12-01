@@ -210,7 +210,6 @@ export function List({ label, items, onSelect, anchor }: Drawn<'List'>) {
   );
 }
 
-/** Writes the clipboard only from a press on this button; no message from the plugin reaches it. */
 export function Copy({ label, value, onCopied, anchor }: Drawn<'Copy'>) {
   return (
     <Button

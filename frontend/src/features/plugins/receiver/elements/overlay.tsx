@@ -29,7 +29,6 @@ export function Dialog({
   );
 }
 
-/** The bar naming the plugin is host chrome the plugin cannot cover. */
 export function Frame({ title, anchor }: Drawn<'Frame'>) {
   const source = useContext(Source);
   return (

@@ -56,7 +56,6 @@ const anchors = () => [
   ...document.querySelectorAll<HTMLElement>('[data-remote]'),
 ];
 
-/** The plugin's name is host chrome wherever the plugin could imitate Hestia. */
 export function RemoteRootView({
   receiver,
   root,
