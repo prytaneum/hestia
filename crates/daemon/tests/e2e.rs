@@ -541,6 +541,13 @@ async fn a_disabled_built_in_closes_its_channels_and_only_those() {
         .to_string(),
     )
     .unwrap();
+    // An update check holds the three plugins while it runs, and the daemon starts one at launch
+    // and again when the network comes up; offline mode keeps both from starting.
+    std::fs::write(
+        home.path().join("config.json"),
+        serde_json::json!({ "network": { "offline": true } }).to_string(),
+    )
+    .unwrap();
     let (_daemon, client) = spawn_daemon_at(home.path().to_path_buf(), Some(home)).await;
     for disabled in ["servers", "instances", "content"] {
         client
@@ -1422,21 +1429,35 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
         "a vetoed restart leaves the server running"
     );
 
-    for id in ["beta", "veto", "ok"] {
-        client.entry().stop(&server(id), None).await.expect("stop");
-    }
-    let mut heard = Vec::new();
-    while heard.last().map(String::as_str) != Some("noted:stopped ok false None") {
-        let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
-            .await
-            .expect("the plugin heard the stop in time")
-            .expect("daemon events");
+    fn hear(heard: &mut Vec<String>, event: &client::Event) {
         let message = event.payload["message"].as_str().unwrap_or_default();
         if event.topic == "plugin.notice"
             && (message.starts_with("noted:started") || message.starts_with("noted:stopped"))
         {
             heard.push(message.to_owned());
         }
+    }
+    let mut heard = Vec::new();
+    for id in ["beta", "veto", "ok"] {
+        client.entry().stop(&server(id), None).await.expect("stop");
+        let exited = format!("server-{id}");
+        loop {
+            let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
+                .await
+                .expect("the process exited in time")
+                .expect("daemon events");
+            if event.topic == "process.exit" && event.payload["id"] == exited {
+                break;
+            }
+            hear(&mut heard, &event);
+        }
+    }
+    while heard.last().map(String::as_str) != Some("noted:stopped ok false None") {
+        let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
+            .await
+            .expect("the plugin heard the stop in time")
+            .expect("daemon events");
+        hear(&mut heard, &event);
     }
     assert_eq!(
         heard,
