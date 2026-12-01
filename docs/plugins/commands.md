@@ -90,8 +90,7 @@ finding none is skipped.
 
 `UiRequests::request(entry, name, args)` answers a question from the plugin's UI module. `entry` is the stable id of
 the entry the view shows, or none; `args` and the returned answer are JSON strings. A request has 10 s and is not a job.
-`notify::confirm` answers `unsupported` inside it, since no person started the call. A plugin without the export
-answers `unsupported`.
+`notify::confirm` answers `unsupported` inside it. A plugin without the export answers `unsupported`.
 
 ## Talking to the user
 
