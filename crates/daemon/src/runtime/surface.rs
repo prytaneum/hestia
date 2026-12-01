@@ -249,6 +249,7 @@ impl Services for Surface {
             .map_err(|error| match error {
                 ErrorInfo::PluginInvalid { detail } => GuestError::Invalid(detail),
                 ErrorInfo::PluginNotFound { plugin } => GuestError::NotFound(plugin),
+                ErrorInfo::UnsupportedOperation { .. } => GuestError::Unsupported,
                 other => GuestError::Failed(other.to_string()),
             })
     }

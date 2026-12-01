@@ -198,6 +198,7 @@
       "outside_entry": "it is outside the server's folder",
       "path": "file",
       "plugin": "plugin",
+      "plugin_has_no_component": "this plugin has no component, so it runs no code",
       "provider": "{name}",
       "process_id": "process id",
       "process_id_charset": "a process id may only contain letters, digits, '-', '_' and '.'",

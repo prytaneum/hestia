@@ -1,4 +1,4 @@
-use proto::error::{ErrorInfo, IoOp};
+use proto::error::{ErrorInfo, IoOp, Unsupported};
 
 use crate::bundle::{BundleError, ModuleError};
 use crate::grant::GrantError;
@@ -169,8 +169,8 @@ impl From<PluginError> for ErrorInfo {
             PluginError::NoCommand { plugin, command } => ErrorInfo::PluginInvalid {
                 detail: format!("plugin '{plugin}' has no command '{command}'"),
             },
-            PluginError::NoComponent(plugin) => ErrorInfo::PluginInvalid {
-                detail: format!("plugin '{plugin}' has no component, so it runs no commands"),
+            PluginError::NoComponent(_) => ErrorInfo::UnsupportedOperation {
+                reason: Unsupported::PluginHasNoComponent,
             },
             PluginError::Arguments(detail) => ErrorInfo::PluginInvalid { detail },
             PluginError::Call { plugin, source } => ErrorInfo::PluginFailed {

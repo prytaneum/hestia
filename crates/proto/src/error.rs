@@ -193,6 +193,7 @@ pub enum Unsupported {
     FileUpdatesLocalOnly,
     BedrockHost,
     WorldImportBedrockOnly,
+    PluginHasNoComponent,
 }
 
 impl fmt::Display for Unsupported {
@@ -214,6 +215,7 @@ impl fmt::Display for Unsupported {
                 "Bedrock Dedicated Server is published for x86_64 Linux and Windows only"
             }
             Unsupported::WorldImportBedrockOnly => "only a Bedrock server imports a .mcworld",
+            Unsupported::PluginHasNoComponent => "this plugin has no component, so it runs no code",
         })
     }
 }

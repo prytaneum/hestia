@@ -198,6 +198,7 @@
       "outside_entry": "está fora da pasta do servidor",
       "path": "arquivo",
       "plugin": "plugin",
+      "plugin_has_no_component": "este plugin não tem componente, então não executa código",
       "provider": "{name}",
       "process_id": "id do processo",
       "process_id_charset": "um id de processo só pode conter letras, dígitos, '-', '_' e '.'",
