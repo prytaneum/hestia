@@ -5,6 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Thumbnail } from '@/components/ui/thumbnail';
 import { m } from '@/paraglide/messages.js';
 
+export const listingLink =
+  'absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-ring';
+
 export function ListingCard({
   icon,
   image,
@@ -16,6 +19,7 @@ export function ListingCard({
   problem,
   meta,
   action,
+  link,
 }: {
   icon: Icon;
   image?: string;
@@ -27,9 +31,14 @@ export function ListingCard({
   problem?: string;
   meta?: ReactNode;
   action?: ReactNode;
+  link?: ReactNode;
 }) {
   return (
-    <Card size="sm" className="h-24 transition-colors group-hover:bg-muted/40">
+    <Card
+      size="sm"
+      className="relative h-24 transition-colors group-hover:bg-muted/40 has-[a:hover]:bg-muted/40"
+    >
+      {link}
       <div className="flex min-h-0 flex-1 gap-3 px-3">
         <Thumbnail
           src={image}
@@ -64,7 +73,7 @@ export function ListingCard({
           )}
           <div className="mt-auto flex min-h-6 items-center gap-3 text-[11px] text-muted-foreground">
             {meta}
-            <span className="ml-auto flex shrink-0 items-center gap-2">
+            <span className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
               {action}
             </span>
           </div>

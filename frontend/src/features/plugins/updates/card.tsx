@@ -8,13 +8,12 @@ import {
   type PluginUpdate,
   type UpdateInspection,
 } from '@/api';
-import { ListingCard } from '@/components/listing-card';
+import { ListingCard, listingLink } from '@/components/listing-card';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
-import { CardAction } from '../components';
 import { usePluginIcon } from '../hooks';
 import { GrantReview } from '../review';
 
@@ -51,48 +50,48 @@ export function UpdateCard({
 
   return (
     <>
-      <Link
-        to="/plugins/installed/$id"
-        params={{ id: update.id }}
-        search={{}}
-        className="group block outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <ListingCard
-          icon={PlugsIcon}
-          image={icon}
-          title={name}
-          description={plugin?.summary || update.id}
-          problem={fault ? errorMessage(fault) : undefined}
-          meta={
-            <>
-              <span className="font-mono">
-                {m['plugin.manager.updates.versions']({
-                  installed: update.installed,
-                  available: update.available,
-                })}
-              </span>
-              <span className="truncate">{update.repository}</span>
-            </>
-          }
-          action={
-            <CardAction>
-              <Button
-                size="xs"
-                variant="outline"
-                data-icon="inline-start"
-                disabled={busy || offline}
-                onClick={() => {
-                  apply.reset();
-                  inspect.mutate(update.id, { onSuccess: setFound });
-                }}
-              >
-                {busy ? <Spinner /> : <ArrowCircleUpIcon />}
-                {m['plugin.manager.updates.action']()}
-              </Button>
-            </CardAction>
-          }
-        />
-      </Link>
+      <ListingCard
+        icon={PlugsIcon}
+        image={icon}
+        title={name}
+        link={
+          <Link
+            to="/plugins/installed/$id"
+            params={{ id: update.id }}
+            search={{}}
+            aria-label={name}
+            className={listingLink}
+          />
+        }
+        description={plugin?.summary || update.id}
+        problem={fault ? errorMessage(fault) : undefined}
+        meta={
+          <>
+            <span className="font-mono">
+              {m['plugin.manager.updates.versions']({
+                installed: update.installed,
+                available: update.available,
+              })}
+            </span>
+            <span className="truncate">{update.repository}</span>
+          </>
+        }
+        action={
+          <Button
+            size="xs"
+            variant="outline"
+            data-icon="inline-start"
+            disabled={busy || offline}
+            onClick={() => {
+              apply.reset();
+              inspect.mutate(update.id, { onSuccess: setFound });
+            }}
+          >
+            {busy ? <Spinner /> : <ArrowCircleUpIcon />}
+            {m['plugin.manager.updates.action']()}
+          </Button>
+        }
+      />
       {found && !found.widened && (
         <ConfirmDialog
           open

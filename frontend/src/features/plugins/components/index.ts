@@ -5,7 +5,6 @@ export {
   PluginBadges,
   PluginStateBadge,
 } from './badges';
-export { CardAction } from './card-action';
 export { PluginCommands } from './commands';
 export { DetailSections, PageBody } from './contribution';
 export { PluginEntries } from './entries';

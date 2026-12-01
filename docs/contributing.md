@@ -419,9 +419,8 @@ A package is what lets a WASM plugin call a built-in. It lives in the kernel cra
    `.versioned("hestia:<name>", "<version>")`. Mark `@unstable`/`@deprecated` interfaces with `.stability(...)`, each
    export with `.hooks(...)`, `.providers(...)` or `.topics(...)` (an `on-` event) and each import only WASM code may
    call with `.wasm_only(...)`; `crates/kernel/tests/wit.rs` checks the exports against the WIT, and a UI module's
-   `hestia.json` may list only what is neither. A hook
-   (`registry::Hook`) is asked only for the entry its `Point::entries()` names, so its permission takes the entries
-   scope. List the table in `api::tables()`: `Plugins::new` merges it for the built-in that `provides` the package, and
+   `hestia.json` may list only what is neither. A hook (`registry::Hook`) is asked only for the entry its
+   `Point::entries()` names, so its permission takes the entries scope. List the table in `api::tables()`: `Plugins::new` merges it for the built-in that `provides` the package, and
    `kernel::table()`, which the CLI's author tooling derives against, holds every package in that list.
 3. **The adapter**, `host.rs` and `convert.rs`: implement the generated `Host` trait of each interface on `State`. Each
    function takes a link (`self.link(Some(PERMISSION), (interface, function))`), converts the arguments to the
