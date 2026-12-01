@@ -7,8 +7,8 @@ use proto::plugin::{
     PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList,
     PluginListingReadme, PluginPermission, PluginReadmeRead, PluginRemove, PluginRepoAdd,
     PluginRepoBrowse, PluginRepoInspect, PluginRepoList, PluginRepoRemove, PluginRun,
-    PluginSecretSet, PluginUiStateRead, PluginUiStateWrite, PluginUpdateApply, PluginUpdateInspect,
-    PluginUpdates,
+    PluginSecretSet, PluginUiBundle, PluginUiFrame, PluginUiFrameResult, PluginUiStateRead,
+    PluginUiStateWrite, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
 };
 use proto::Empty;
 
@@ -85,6 +85,24 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .installed_readme(&p.id)
             .await
             .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginUiBundle, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .ui_bundle(&p.plugin, p.locale.as_deref())
+            .await
+            .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginUiFrame, _, _>(|p, ctx| async move {
+        let entry = ctx
+            .runtime
+            .plugins()
+            .ui_entry(&p.plugin, &p.digest)
+            .await
+            .map_err(ErrorInfo::from)?;
+        Ok(PluginUiFrameResult { entry })
     });
 
     on.handle::<PluginEnable, _, _>(|p, ctx| async move {

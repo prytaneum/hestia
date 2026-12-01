@@ -23,6 +23,15 @@ pub fn is_locale(tag: &str) -> bool {
         })
 }
 
+fn truncations(locale: &str) -> impl Iterator<Item = &str> {
+    let mut rest = Some(locale);
+    std::iter::from_fn(move || {
+        let tag = rest?;
+        rest = tag.rsplit_once('-').map(|(head, _)| head);
+        Some(tag)
+    })
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct Catalogue {
     default: String,
@@ -55,15 +64,26 @@ impl Catalogue {
     /// (`de-DE` finds `de`), then the default locale.
     pub fn text(&self, locale: Option<&str>, key: &str) -> Option<&str> {
         let locale = locale.unwrap_or_default().to_ascii_lowercase();
-        let mut rest = Some(locale.as_str());
-        let tags = std::iter::from_fn(|| {
-            let tag = rest?;
-            rest = tag.rsplit_once('-').map(|(head, _)| head);
-            Some(tag)
-        });
-        let found = tags
+        let found = truncations(&locale)
             .chain([self.default.as_str()])
             .find_map(|tag| self.locales.get(tag)?.get(key));
         found.map(String::as_str)
+    }
+
+    pub fn default_locale(&self) -> &str {
+        &self.default
+    }
+
+    /// The tag `locale` resolves to by the rule of `text`, with its texts; the default locale
+    /// when nothing closer exists.
+    pub fn texts(&self, locale: &str) -> (&str, Option<&HashMap<String, String>>) {
+        let locale = locale.to_ascii_lowercase();
+        let found = truncations(&locale)
+            .find_map(|tag| self.locales.get_key_value(tag))
+            .or_else(|| self.locales.get_key_value(&self.default));
+        match found {
+            Some((tag, texts)) => (tag, Some(texts)),
+            None => (&self.default, None),
+        }
     }
 }

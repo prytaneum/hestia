@@ -1,6 +1,7 @@
 mod choice;
 mod command;
 mod contribute;
+mod frame;
 mod grant;
 mod registry;
 mod repository;
@@ -16,6 +17,10 @@ pub use command::{
     ArgKind, ArgSpec, CommandSpec, PluginRun, PluginRunDone, PluginRunParams, PluginRunProgress,
 };
 pub use contribute::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
+pub use frame::{
+    PluginUiBundle, PluginUiBundleParams, PluginUiBundleResult, PluginUiFrame, PluginUiFrameParams,
+    PluginUiFrameResult, UiMessages,
+};
 pub use grant::{
     Dependency, Grant, GrantedPermission, GrantedSchedule, Inspection, PermissionScope,
     PluginInspect, PluginInstall, PluginInstallParams, PluginPackage, Program, ScopeKind,

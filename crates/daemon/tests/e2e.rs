@@ -810,6 +810,89 @@ async fn a_plugins_text_comes_from_its_catalogue_in_the_locale_plugin_run_sent()
 }
 
 #[tokio::test]
+async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
+    use client::proto::plugin::{
+        PluginUiBundle, PluginUiBundleParams, PluginUiFrame, PluginUiFrameParams,
+    };
+
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    install_tour_with(
+        &daemon,
+        &client,
+        "tour",
+        &[],
+        "default_locale = \"en\"\n",
+        &[
+            (
+                "ui/hestia.json",
+                r#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"}}"#,
+            ),
+            ("ui/index.js", "start();"),
+            ("messages/en.json", r#"{"greeting":"Hello","only":"Only"}"#),
+            ("messages/fr.json", r#"{"greeting":"Bonjour"}"#),
+        ],
+    )
+    .await;
+    let session = client.session();
+    let bundle = |locale: &'static str| async move {
+        session
+            .call::<PluginUiBundle>(&PluginUiBundleParams {
+                plugin: "tour".into(),
+                locale: Some(locale.into()),
+            })
+            .await
+    };
+    let frame = |digest: String| async move {
+        session
+            .call::<PluginUiFrame>(&PluginUiFrameParams {
+                plugin: "tour".into(),
+                digest,
+            })
+            .await
+    };
+
+    let started = bundle("fr-CA").await.expect("bundle");
+    assert_eq!(started.messages.locale, "fr", "fr-CA finds fr");
+    assert_eq!(started.messages.messages["greeting"], "Bonjour");
+    assert_eq!(started.fallback.locale, "en");
+    assert_eq!(started.fallback.messages["only"], "Only");
+    assert_eq!(
+        frame(started.digest.clone()).await.expect("frame").entry,
+        "start();"
+    );
+
+    let wrong = frame("0".repeat(64)).await.unwrap_err();
+    assert!(
+        matches!(client::error_info(&wrong), ErrorInfo::PluginChanged { .. }),
+        "a digest the package no longer has: {wrong}"
+    );
+
+    let entry = daemon.home.join("plugins/tour/ui/index.js");
+    std::fs::write(&entry, "steal();").unwrap();
+    for refused in [
+        frame(started.digest.clone()).await.unwrap_err(),
+        bundle("en").await.unwrap_err(),
+    ] {
+        assert!(
+            matches!(
+                client::error_info(&refused),
+                ErrorInfo::PluginChanged { .. }
+            ),
+            "a package altered at rest: {refused}"
+        );
+    }
+
+    std::fs::write(&entry, "start();").unwrap();
+    client.plugin().disable("tour", false).await.unwrap();
+    let off = bundle("en").await.unwrap_err();
+    assert!(
+        matches!(client::error_info(&off), ErrorInfo::PluginDisabled { .. }),
+        "{off}"
+    );
+}
+
+#[tokio::test]
 async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_own() {
     use client::proto::plugin::PluginQuestion;
 

@@ -12,6 +12,7 @@ import type {
   PluginReadme,
   PluginReleaseParams,
   PluginRunDone,
+  PluginUiBundleResult,
   PluginUiState,
   PluginUiStateParams,
   PluginUpdatesResult,
@@ -45,6 +46,13 @@ export function setUiState(
   change: Omit<PluginUiStateParams, 'id'>,
 ): Promise<PluginUiState> {
   return call('plugin.ui.set-state', { id, ...change });
+}
+
+export function uiBundle(
+  plugin: string,
+  locale: string,
+): Promise<PluginUiBundleResult> {
+  return call('plugin.ui.bundle', { plugin, locale });
 }
 
 export function setPermission(

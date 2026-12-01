@@ -12,6 +12,7 @@ pub use module::{ModuleError, Registered, Slotted, UiModule};
 use crate::grant::is_plain_name;
 
 pub const MODULE: &str = "ui/hestia.json";
+pub const ENTRY: &str = "ui/index.js";
 pub const BUNDLE_MAX: u64 = 4 << 20;
 pub const BUNDLE_MEMBERS_MAX: usize = 256;
 const PATH_MAX: usize = 255;
