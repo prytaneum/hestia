@@ -34,9 +34,10 @@ export function checkElement(
   tag: string,
   properties: Record<string, unknown>,
 ): Issue | undefined {
-  const definition = elements[tag];
-  if (!definition) return { path: '', reason: 'not an allowed element' };
-  return shape(definition.props).check(properties);
+  if (!Object.hasOwn(elements, tag)) {
+    return { path: '', reason: 'not an allowed element' };
+  }
+  return shape(elements[tag].props).check(properties);
 }
 
 export interface WorkerHandlers {

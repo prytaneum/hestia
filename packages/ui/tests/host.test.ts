@@ -52,7 +52,9 @@ it('refuses a tree that lacks an accessible name, in the types and in the schema
     expect(checkElement(tag, properties)?.path, tag).toBe(path);
   }
   expect(checkElement('hestia-image', { src: 'a', alt: '' })).toBeUndefined();
-  expect(checkElement('script', {})?.reason).toBe('not an allowed element');
+  for (const tag of ['script', 'constructor', 'toString']) {
+    expect(checkElement(tag, {})?.reason).toBe('not an allowed element');
+  }
 });
 
 it('accepts a bundle only from the same 0.y line at or below the host patch', () => {
