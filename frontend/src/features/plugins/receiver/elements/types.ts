@@ -1,0 +1,17 @@
+import type { definitions, Handlers, Infer, Name } from '@hestia/ui/host';
+import { createContext, type ReactNode } from 'react';
+
+type Definitions = typeof definitions;
+
+export interface Anchor {
+  'data-remote': string;
+}
+
+export type Drawn<N extends Name> = Infer<Definitions[N]['props']> &
+  Handlers<Definitions[N]['events']> &
+  (Definitions[N]['children'] extends true
+    ? { children?: ReactNode }
+    : unknown) & { anchor: Anchor };
+
+/** The plugin's name, which host chrome shows wherever the plugin's own words could pass for Hestia's. */
+export const Source = createContext('');

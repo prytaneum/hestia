@@ -261,6 +261,12 @@
       "accept": "Yes",
       "decline": "No",
       "title": "{plugin} asks"
+    },
+    "ui": {
+      "closed": "{plugin} drew more than Hestia allows, so this view was closed.",
+      "failed": "{plugin} stopped working, so this view was closed.",
+      "from": "From {plugin}",
+      "refused": "{plugin} cannot run on this version of Hestia."
     }
   }
 }

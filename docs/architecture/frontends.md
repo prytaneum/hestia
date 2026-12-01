@@ -198,6 +198,9 @@ features/<name>/
   `getRootProps()` and `isDragActive`. The drop goes to the innermost accepting zone under the pointer. Bootstrap starts
   the one window-wide drag-drop listener (only it carries a real path, and the daemon takes paths, not bytes) and the
   pipeline hit-tests by hand.
+- **Reduced motion is one app-wide rule** (`styles.css`): under `prefers-reduced-motion: reduce` every animation and
+  transition collapses to an instant, so the host's own screens and every element a plugin draws honour it without each
+  component remembering to.
 
 ## Editions in the desktop
 
@@ -398,12 +401,14 @@ to the plugin SDK repository). A plugin module and the desktop import the same d
 drift from the author's types. [Decision 0013](../decisions/0013-plugin-ui-is-remote-rendering.md) is the model and
 [0014](../decisions/0014-the-module-runs-in-a-worker-in-a-frame.md) the frame.
 
-| Entry                | For         | Holds                                                                                          |
-|----------------------|-------------|------------------------------------------------------------------------------------------------|
-| `@hestia/ui`         | the module  | `definePlugin`, the elements as React components, `t`, `useContext`, `HestiaError`             |
-| `@hestia/ui/host`    | the desktop | `elements` and `checkElement` (the allowlist and its schemas), `acceptHello`, `connectWorker`  |
-| `@hestia/ui/frame`   | the frame   | `bootstrap`; `src/boot.ts` builds it to `dist/boot.js`, which `frame-host` inlines             |
-| `@hestia/ui/wire`    | both        | the wire codec and, as `wire/generate`, the TypeScript client generator ([0012](../decisions/0012-wire-json-from-the-wit-table.md)) |
+| Entry              | For         | Holds                                                                             |
+|--------------------|-------------|-----------------------------------------------------------------------------------|
+| `@hestia/ui`       | the module  | `definePlugin`, the elements as components, `t`, `useContext`, `HestiaError`      |
+| `@hestia/ui/host`  | the desktop | allowlist and schemas, hello gate, worker link, protocol types                    |
+| `@hestia/ui/frame` | the frame   | `bootstrap`; `src/boot.ts` builds `dist/boot.js`, which `frame-host` inlines      |
+| `@hestia/ui/wire`  | both        | the wire codec and client generator ([0012])                                      |
+
+[0012]: ../decisions/0012-wire-json-from-the-wit-table.md
 
 **Elements.** `src/definitions.ts` names each element, its properties as schemas (`src/schema.ts`: accessible names are
 `name()`, a non-empty string) and its events. The React props type is inferred from it, so a tree missing `alt`, `label`
@@ -429,8 +434,33 @@ that reads the silence is the host's.
 event and released with the element; the host turns it back into a function that posts `fn`. A call or a subscription
 answers with a `reply` or an `event`; a failure reaches the module only as a `plugin-error` case (`HestiaError`), never
 as the host's own error text. `connectWorker` treats the worker as untrusted: a message that is not exactly one the
-protocol defines, a tree deeper than 64 levels, a `mutate` or `failed` for a root it did not render, a `done` for an
-action it did not issue and a second `hello` are dropped.
+protocol defines, a tree deeper than 64 levels, a `mutate` or `failed` before an accepted hello or for a root it did not
+render, a `done` for an action it did not issue and a second `hello` are dropped. The hello is judged by `gateWorker`,
+the one gate the desktop's receiver uses too.
+
+**The receiver.** The desktop reads `@hestia/ui` from source (`@hestia/ui/*` is an alias in `vite.config.ts` and a path
+in `tsconfig.json`, and `@remote-dom/core` is resolved from the desktop's own install), so a front-end build needs no
+second `bun install`. Everything the desktop does with a frame goes through `FrameHost`
+(`features/plugins/frame-host.ts`: `start(plugin, digest)`, `post`, `terminate`, `onMessage`, `onSilence`), whose
+messages arrive unparsed. `features/plugins/receiver/` holds the rest:
+
+- `Receiver` parses what the frame sends and keeps one `Tree` per root behind `gateWorker`: a module that is refused,
+  or has not greeted, draws nothing. The refusal reason is logged, never shown.
+- `Tree` mirrors a root from Remote DOM records and is the only place a plugin's data is judged. An element, event or
+  property off the allowlist is dropped, an attribute never crosses, and a property failing its schema is dropped; an
+  element still missing a required property (a name) is not drawn. Dropped nodes keep their place so the plugin's
+  indices stay true. At most 5 000 nodes per root and 256 KiB per batch, measured by walking the values (one JSON cannot
+  carry, or that refers to itself, is a breach): a breach, or a module's own failure, unmounts that root alone, shows
+  a host-drawn notice (an `alert`) and tells the frame to unmount it.
+- `receiver/elements/` draws each element with the desktop's own components from the same definitions as the author's
+  types. A `Dialog` and a confirmation name the plugin in host chrome, a plugin that ignores `close` cannot hold the
+  window (Escape dismisses it locally), and `Copy` writes the clipboard only from a press on its own button.
+  `Image` and `Frame` draw placeholders until the image proxy and the frame scheme exist. `Button` does not draw `icon`
+  or `iconOnly` yet. A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
+- `RemoteRootView` keeps React keys on node ids, so focus survives an update, and hands focus to the nearest ancestor
+  still drawn when its node is removed or stops being drawn.
+
+`frontend/tests/support/frame.ts` is the scripted `FrameHost` the tests drive.
 
 ## Notifications and saves
 

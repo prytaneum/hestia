@@ -81,7 +81,14 @@ const config = defineConfig({
   // A string `find` matches only itself or `find + '/'` in the dev server, so
   // it never carries its own trailing slash. Mirrors the tsconfig paths.
   resolve: {
+    dedupe: ['@remote-dom/core'],
     alias: [
+      {
+        find: '@hestia/ui',
+        replacement: fileURLToPath(
+          new URL('../packages/ui/src', import.meta.url),
+        ),
+      },
       {
         find: '@/assets',
         replacement: fileURLToPath(new URL('./assets', import.meta.url)),
