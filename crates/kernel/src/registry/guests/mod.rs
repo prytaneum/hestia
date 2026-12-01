@@ -26,7 +26,6 @@ pub(crate) enum Component {
     Unloaded,
 }
 
-/// What the package held when it was loaded against its approval.
 #[derive(Clone)]
 pub(crate) struct Ui {
     pub entry: String,

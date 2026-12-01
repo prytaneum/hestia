@@ -63,7 +63,6 @@ fn valid_path(name: &str) -> bool {
         && (dir != MESSAGES || rest.strip_suffix(".json").is_some_and(is_locale))
 }
 
-/// A script the bundle may hold, as `plugin.toml` names a UI entry.
 pub fn is_script(name: &str) -> bool {
     name.ends_with(".js") && valid_path(name)
 }
