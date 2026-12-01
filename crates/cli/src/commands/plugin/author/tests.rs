@@ -149,6 +149,27 @@ fn a_package_is_signed_for_the_kernel_and_refuses_unstable_imports() {
 }
 
 #[test]
+fn pack_refuses_a_project_with_a_bundle_rather_than_drop_it_from_the_package() {
+    let home = tempfile::tempdir().expect("a directory");
+    let project = source(home.path(), "1.0.0", &[]);
+    review(&kernel::table(), &project, false, true);
+    let secret = super::key::load(&key_file(home.path(), "author.key", &keys())).expect("key");
+    package(&kernel::table(), &project, &secret).expect("a package without a bundle");
+
+    for member in ["ui/hestia.json", "assets/logo.svg", "messages/en.json"] {
+        let path = home.path().join(member);
+        std::fs::create_dir_all(path.parent().expect("a folder")).expect("a directory");
+        std::fs::write(&path, "{}").expect("write");
+        let error = package(&kernel::table(), &project, &secret).expect_err(member);
+        assert!(
+            format!("{error:#}").contains("not supported yet"),
+            "{member}"
+        );
+        std::fs::remove_dir_all(path.parent().expect("a folder")).expect("clean");
+    }
+}
+
+#[test]
 fn pack_signs_the_icon_the_manifest_names_and_check_refuses_one_that_does_not_fit() {
     let home = tempfile::tempdir().expect("a directory");
     let dir = home.path();

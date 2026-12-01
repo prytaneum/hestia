@@ -53,6 +53,9 @@ fn with_api(manifest: &[u8], api: &str) -> Result<Vec<u8>> {
 }
 
 pub fn package(table: &Table, source: &Source, author: &SecretKey) -> Result<Packed> {
+    if !Bundle::read_dir(&source.dir)?.is_empty() {
+        bail!("packing a UI bundle or a message catalogue is not supported yet");
+    }
     let analysis = review(table, source, false, false);
     report(&analysis)?;
     let (Some(manifest), Some(shape)) = (&analysis.manifest, &analysis.shape) else {
