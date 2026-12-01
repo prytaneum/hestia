@@ -1,0 +1,6 @@
+{
+  "plugin": "panel",
+  "interface": "hestia:servers/server-read",
+  "function": "details",
+  "args": ["alpha"]
+}

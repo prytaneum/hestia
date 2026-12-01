@@ -1,0 +1,4 @@
+{
+  "value": null,
+  "error": { "tag": "denied", "val": "servers:read" }
+}

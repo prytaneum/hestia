@@ -1,3 +1,4 @@
+mod bridge;
 mod choice;
 mod command;
 mod contribute;
@@ -9,6 +10,11 @@ mod surface;
 mod ui;
 mod update;
 
+pub use bridge::{
+    PluginFault, PluginUiCall, PluginUiCallParams, PluginUiEvent, PluginUiPackages,
+    PluginUiPackagesResult, PluginUiReply, PluginUiRequest, PluginUiRequestParams,
+    PluginUiSubscribe, PluginUiSubscribeParams, PluginUiUnsubscribe, PluginUiUnsubscribeParams,
+};
 pub use choice::{
     Choice, EntryScope, PluginEntries, PluginEntriesParams, PluginPermission,
     PluginPermissionParams,

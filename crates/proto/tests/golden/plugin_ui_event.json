@@ -1,0 +1,6 @@
+{
+  "subscription": "3",
+  "plugin": "panel",
+  "interface": "hestia:servers/on-server-changed",
+  "event": { "server": "alpha" }
+}

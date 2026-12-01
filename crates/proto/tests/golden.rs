@@ -24,7 +24,8 @@ use proto::java::{JavaInstallProgress, JavaRuntime};
 use proto::job::{JobEvent, JobInfo};
 use proto::minecraft::ProvisionProgress;
 use proto::plugin::{
-    Catalogue, InstalledGrant, PluginIcon, PluginInfo, PluginRunParams, UpdateInspection,
+    Catalogue, InstalledGrant, PluginIcon, PluginInfo, PluginRunParams, PluginUiCallParams,
+    PluginUiEvent, PluginUiReply, UpdateInspection,
 };
 use proto::process::{
     ProcessExitEvent, ProcessInfo, ProcessMetricsEvent, ProcessOutputEvent, ProcessSpec,
@@ -175,6 +176,13 @@ golden!(
 );
 golden!(plugin_info, PluginInfo, "plugin_info.json");
 golden!(plugin_run_params, PluginRunParams, "plugin_run_params.json");
+golden!(
+    plugin_ui_call_params,
+    PluginUiCallParams,
+    "plugin_ui_call_params.json"
+);
+golden!(plugin_ui_reply, PluginUiReply, "plugin_ui_reply.json");
+golden!(plugin_ui_event, PluginUiEvent, "plugin_ui_event.json");
 golden!(
     process_metrics_event,
     ProcessMetricsEvent,

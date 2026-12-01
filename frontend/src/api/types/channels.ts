@@ -148,10 +148,17 @@ import type { PluginSecretParams } from "./generated/PluginSecretParams";
 import type { PluginTarget } from "./generated/PluginTarget";
 import type { PluginUiBundleParams } from "./generated/PluginUiBundleParams";
 import type { PluginUiBundleResult } from "./generated/PluginUiBundleResult";
+import type { PluginUiCallParams } from "./generated/PluginUiCallParams";
+import type { PluginUiEvent } from "./generated/PluginUiEvent";
 import type { PluginUiFrameParams } from "./generated/PluginUiFrameParams";
 import type { PluginUiFrameResult } from "./generated/PluginUiFrameResult";
+import type { PluginUiPackagesResult } from "./generated/PluginUiPackagesResult";
+import type { PluginUiReply } from "./generated/PluginUiReply";
+import type { PluginUiRequestParams } from "./generated/PluginUiRequestParams";
 import type { PluginUiState } from "./generated/PluginUiState";
 import type { PluginUiStateParams } from "./generated/PluginUiStateParams";
+import type { PluginUiSubscribeParams } from "./generated/PluginUiSubscribeParams";
+import type { PluginUiUnsubscribeParams } from "./generated/PluginUiUnsubscribeParams";
 import type { PluginUpdateApplyParams } from "./generated/PluginUpdateApplyParams";
 import type { PluginUpdatesResult } from "./generated/PluginUpdatesResult";
 import type { ProcessExitEvent } from "./generated/ProcessExitEvent";
@@ -332,9 +339,14 @@ export interface Channels {
   "plugin.run": { params: Partial<PluginRunParams>; result: JobStarted };
   "plugin.secret.set": { params: Partial<PluginSecretParams>; result: Empty };
   "plugin.ui.bundle": { params: Partial<PluginUiBundleParams>; result: PluginUiBundleResult };
+  "plugin.ui.call": { params: Partial<PluginUiCallParams>; result: PluginUiReply };
   "plugin.ui.frame": { params: Partial<PluginUiFrameParams>; result: PluginUiFrameResult };
+  "plugin.ui.packages": { params: Empty; result: PluginUiPackagesResult };
+  "plugin.ui.request": { params: Partial<PluginUiRequestParams>; result: PluginUiReply };
   "plugin.ui.set-state": { params: Partial<PluginUiStateParams>; result: PluginUiState };
   "plugin.ui.state": { params: Partial<PluginTarget>; result: PluginUiState };
+  "plugin.ui.subscribe": { params: Partial<PluginUiSubscribeParams>; result: PluginUiReply };
+  "plugin.ui.unsubscribe": { params: Partial<PluginUiUnsubscribeParams>; result: Empty };
   "plugin.update": { params: Omit<Partial<PluginUpdateApplyParams>, "entries"> & { "entries"?: Partial<EntryScope> }; result: PluginInfo };
   "plugin.update.inspect": { params: Partial<PluginTarget>; result: UpdateInspection };
   "plugin.updates": { params: Empty; result: PluginUpdatesResult };
@@ -457,6 +469,7 @@ export interface Topics {
   "plugin.notice": PluginNotice;
   "plugin.question": PluginQuestion;
   "plugin.question.closed": PluginQuestionClosed;
+  "plugin.ui.event": PluginUiEvent;
   "process.exit": ProcessExitEvent;
   "process.metrics": ProcessMetricsEvent;
   "process.output": ProcessOutputEvent;
@@ -485,6 +498,7 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "plugin.repo.add": 60000,
   "plugin.repo.browse": 300000,
   "plugin.repo.inspect": 60000,
+  "plugin.ui.call": 3600000,
   "plugin.update": 300000,
   "plugin.update.inspect": 300000,
   "plugin.updates": 300000,
