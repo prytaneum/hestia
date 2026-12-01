@@ -10,8 +10,14 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
-import { type Definition, definitions, handlerOf, tagOf } from './definitions';
-import type { Infer, Shape, TypeOf } from './schema';
+import {
+  type Definition,
+  definitions,
+  type Handlers,
+  handlerOf,
+  tagOf,
+} from './definitions';
+import type { Infer } from './schema';
 
 export const ROOT_TAG = 'hestia-root';
 
@@ -29,12 +35,6 @@ for (const [name, definition] of Object.entries(definitions)) {
     }),
   );
 }
-
-type Handlers<E extends Shape> = {
-  [K in keyof E & string as `on${Capitalize<K>}`]?: (
-    detail: TypeOf<E[K]>,
-  ) => void;
-};
 
 export type Props<D extends Definition> =
   D extends Definition<infer P, infer E>

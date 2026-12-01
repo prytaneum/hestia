@@ -45,3 +45,19 @@ export function accept(bundle: Hello, host: Hello): Verdict {
   }
   return { ok: true };
 }
+
+/**
+ * The one gate a worker's messages pass: a single hello is judged, and `admits` holds until an accepted hello has
+ * arrived and only for roots the host rendered.
+ */
+export function gate(host: Hello, rendered: (root: string) => boolean) {
+  let verdict: Verdict | undefined;
+  return {
+    hello(bundle: Hello): Verdict | undefined {
+      if (verdict) return;
+      verdict = accept(bundle, host);
+      return verdict;
+    },
+    admits: (root: string) => verdict?.ok === true && rendered(root),
+  };
+}

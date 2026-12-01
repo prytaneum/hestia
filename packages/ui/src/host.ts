@@ -1,6 +1,7 @@
 import type { RemoteMutationRecord } from '@remote-dom/core';
 import { type Definition, definitions, tagOf } from './definitions';
 import { toWire } from './error';
+import { gate, hello as hostHello, type Verdict } from './hello';
 import { isId, parse } from './inbound';
 import {
   type Entry,
@@ -12,15 +13,21 @@ import {
 } from './protocol';
 import { type Issue, shape } from './schema';
 
-export { accept as acceptHello } from './hello';
+export type { Handlers, Name } from './definitions';
+export { definitions, handlerOf, tagOf } from './definitions';
+export type { Verdict } from './hello';
+export { gate as gateWorker, hello as hostHello } from './hello';
+export { parse as parseWorkerMessage } from './inbound';
 export type {
   Catalogue,
   Contribution,
   Entry,
   Environment,
+  FromWorker,
   Hello,
+  ToWorker,
 } from './protocol';
-export type { Issue } from './schema';
+export type { Infer, Issue } from './schema';
 
 export const elements: Readonly<Record<string, Definition>> =
   Object.fromEntries(
@@ -41,7 +48,7 @@ export function checkElement(
 }
 
 export interface WorkerHandlers {
-  hello(hello: Hello): void;
+  hello(hello: Hello, verdict: Verdict): void;
   mutate(root: string, records: RemoteMutationRecord[]): void;
   call(interfaceName: string, name: string, args: unknown[]): Promise<unknown>;
   subscribe(
@@ -71,21 +78,22 @@ export interface WorkerLink {
 export function connectWorker(
   port: MessagePort,
   handlers: WorkerHandlers,
+  ours: Hello = hostHello(),
 ): WorkerLink {
   const send = (message: ToWorker) => port.postMessage(message);
   const subscriptions = new Map<number, () => void>();
   const roots = new Set<string>();
   const calls = new Set<number>();
-  let greeted = false;
+  const admitted = gate(ours, (root) => roots.has(root));
 
   const receive = (message: FromWorker) => {
     switch (message.type) {
-      case 'hello':
-        if (greeted) return;
-        greeted = true;
-        return handlers.hello(message.hello);
+      case 'hello': {
+        const verdict = admitted.hello(message.hello);
+        return verdict && handlers.hello(message.hello, verdict);
+      }
       case 'mutate':
-        if (!roots.has(message.root)) return;
+        if (!admitted.admits(message.root)) return;
         return handlers.mutate(
           message.root,
           mapListeners(message.records, (id) =>
@@ -123,7 +131,7 @@ export function connectWorker(
         if (!calls.delete(message.call)) return;
         return handlers.done(message.call, message.error);
       case 'failed':
-        if (!roots.has(message.root)) return;
+        if (!admitted.admits(message.root)) return;
         return handlers.failed(message.root, message.reason);
       case 'pong':
         return handlers.pong();

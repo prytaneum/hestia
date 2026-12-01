@@ -8,6 +8,7 @@ import {
   rows,
   type Shape,
   shape,
+  type TypeOf,
   text,
 } from './schema';
 
@@ -165,6 +166,12 @@ export const definitions = {
 } as const;
 
 export type Name = keyof typeof definitions;
+
+export type Handlers<E extends Shape> = {
+  [K in keyof E & string as `on${Capitalize<K>}`]?: (
+    detail: TypeOf<E[K]>,
+  ) => void;
+};
 
 export const tagOf = (element: string) =>
   `hestia-${element.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())}`;

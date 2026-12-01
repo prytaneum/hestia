@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { connectWorker, type WorkerHandlers } from '../src/host';
+import { connectWorker, hostHello, type WorkerHandlers } from '../src/host';
 import { until } from './support';
 
 const element = (id: string, children: unknown[] = []) => ({
@@ -36,8 +36,9 @@ it('forwards only what this link asked for and well-formed, and drops the rest',
   link.render('mine', 'page', 'home', null);
   link.action(7, 'start', null);
 
-  const hello = { type: 'hello', hello: { ui: '0.1.0', packages: {} } };
+  const hello = { type: 'hello', hello: hostHello() };
   for (const message of [
+    insert('mine', element('before-hello')),
     hello,
     { ...hello, hello: { ui: '9.9.9', packages: {} } },
     insert('mine', element('ok')),
@@ -61,7 +62,7 @@ it('forwards only what this link asked for and well-formed, and drops the rest',
   await until(() => expect(handlers.pong).toHaveBeenCalledTimes(1));
 
   expect(handlers.hello).toHaveBeenCalledTimes(1);
-  expect(handlers.hello).toHaveBeenCalledWith(hello.hello);
+  expect(handlers.hello).toHaveBeenCalledWith(hello.hello, { ok: true });
   expect(handlers.mutate.mock.calls.map(([root]) => root)).toEqual([
     'mine',
     'mine',
