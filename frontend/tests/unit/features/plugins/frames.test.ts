@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FRAME_LIMIT, Frames, IDLE_MS } from '@/features/plugins/frames';
+import { Frame } from '@/features/plugins/frame';
 import { SILENCE_MS, Watchdog } from '@/features/plugins/watchdog';
 import { type FakeFrame, fakeFrame } from '../../../support/frame';
 
@@ -8,9 +9,9 @@ const MINUTE = 60 * 1000;
 function setup() {
   const made = new Map<string, FakeFrame>();
   const frames = new Frames((plugin) => {
-    const frame = fakeFrame();
-    made.set(plugin, frame);
-    return frame;
+    const host = fakeFrame();
+    made.set(plugin, host);
+    return new Frame(host, new Watchdog(host, plugin));
   });
   const closed: [string, string][] = [];
   frames.onClose((plugin, reason) => closed.push([plugin, reason]));
@@ -70,7 +71,7 @@ describe('frame lifecycle', () => {
     expect(frames.plugins()).toHaveLength(FRAME_LIMIT);
 
     frames.hide('plugin-3', 'page');
-    expect(frames.show('late', 'page')).toBe(made.get('late'));
+    expect(frames.show('late', 'page')?.host).toBe(made.get('late'));
     expect(closed).toEqual([['plugin-3', 'evicted']]);
   });
 
@@ -120,19 +121,16 @@ describe('frame lifecycle', () => {
 
   it('stops the watchdog of a frame that closes, so nothing starts the frame again past the cap', () => {
     const { frames, made } = setup();
-    const host = frames.show('tour', 'page') as FakeFrame;
-    const watchdog = new Watchdog(host, {
-      plugin: 'tour',
-      digest: 'abc',
-      onPause: async () => {},
-    });
-    frames.watch('tour', watchdog);
-    watchdog.start();
+    const { watchdog } = frames.show('tour', 'page') as Frame;
+    watchdog.bind('abc');
+    watchdog.start({ onPause: async () => {} });
 
     frames.close('tour');
     expect(watchdog.phase).toBe('stopped');
 
+    watchdog.start({ onPause: async () => {} });
     vi.advanceTimersByTime(SILENCE_MS * 2);
     expect(made.get('tour')?.started).toHaveLength(1);
+    expect(watchdog.phase).toBe('stopped');
   });
 });

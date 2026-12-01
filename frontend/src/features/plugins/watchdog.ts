@@ -24,39 +24,63 @@ export class KillHistory {
   }
 }
 
-export interface WatchdogOptions {
-  plugin: string;
-  digest: string;
+export interface WatchdogHandlers {
   onPause: () => Promise<unknown>;
   onFresh?: () => void;
-  kills?: KillHistory;
 }
 
+const histories = new Map<string, KillHistory>();
+
+function historyOf(plugin: string, digest: string): KillHistory {
+  const key = `${plugin}:${digest}`;
+  let found = histories.get(key);
+  if (!found) {
+    found = new KillHistory();
+    histories.set(key, found);
+  }
+  return found;
+}
+
+/**
+ * The only caller of `host.start` and `host.terminate`. It starts nothing until `bind` has said
+ * which bundle to run, and nothing at all once `close` was called.
+ */
 export class Watchdog {
   phase: Phase = 'stopped';
   readonly #listeners = new Set<() => void>();
-  readonly #kills: KillHistory;
+  #bundle: { digest: string; kills: KillHistory } | undefined;
+  #handlers: WatchdogHandlers | undefined;
   #stops: Unsubscribe[] = [];
   #timer: ReturnType<typeof setInterval> | undefined;
   #pinged: number | undefined;
   #greeted = false;
   #retried = false;
   #running = false;
+  #waiting = false;
+  #closed = false;
 
   constructor(
     private readonly host: FrameHost,
-    private readonly options: WatchdogOptions,
-  ) {
-    this.#kills = options.kills ?? new KillHistory();
-  }
+    readonly plugin: string,
+  ) {}
 
   subscribe = (listener: () => void) => {
     this.#listeners.add(listener);
     return () => void this.#listeners.delete(listener);
   };
 
-  start() {
+  bind(digest: string) {
+    if (this.#bundle) return;
+    this.#bundle = { digest, kills: historyOf(this.plugin, digest) };
+    if (!this.#waiting) return;
+    this.#waiting = false;
+    this.#launch();
+  }
+
+  start(handlers: WatchdogHandlers) {
+    if (this.#closed) return;
     if (this.phase === 'live' || this.phase === 'unresponsive') return;
+    this.#handlers = handlers;
     this.#retried = false;
     this.#stops = [
       this.host.onMessage((raw) => {
@@ -71,11 +95,11 @@ export class Watchdog {
 
   restart() {
     if (this.phase !== 'unresponsive') return;
-    log.info({ plugin: this.options.plugin }, 'worker restarted by the user');
+    log.info({ plugin: this.plugin }, 'worker restarted by the user');
     this.host.terminate();
     this.#retried = true;
     this.#launch();
-    this.options.onFresh?.();
+    this.#handlers?.onFresh?.();
   }
 
   stop() {
@@ -84,15 +108,25 @@ export class Watchdog {
     this.#set('stopped');
   }
 
+  close() {
+    this.#closed = true;
+    this.stop();
+  }
+
   #launch() {
+    if (!this.#bundle) {
+      this.#waiting = true;
+      return;
+    }
     this.#pinged = undefined;
     this.#greeted = false;
     this.#running = true;
-    this.host.start(this.options.plugin, this.options.digest);
+    this.host.start(this.plugin, this.#bundle.digest);
     this.#timer ??= setInterval(() => this.#ping(), PING_MS);
   }
 
   #halt() {
+    this.#waiting = false;
     this.#running = false;
     clearInterval(this.#timer);
     this.#timer = undefined;
@@ -116,19 +150,21 @@ export class Watchdog {
   }
 
   #kill(reason: string) {
-    if (!this.#running) return;
+    const handlers = this.#handlers;
+    const bundle = this.#bundle;
+    if (!this.#running || !handlers || !bundle) return;
     this.#running = false;
     clearInterval(this.#timer);
     this.#timer = undefined;
     this.host.terminate();
-    const { plugin } = this.options;
-    const recent = this.#kills.record(Date.now());
+    const { plugin } = this;
+    const recent = bundle.kills.record(Date.now());
     log.warn({ plugin, reason, recent }, 'worker killed');
     if (recent >= KILL_LIMIT) {
-      this.#kills.clear();
+      bundle.kills.clear();
       this.#halt();
       this.#set('paused');
-      this.options.onPause().catch(() => {
+      handlers.onPause().catch(() => {
         log.warn({ plugin }, 'pause was not stored');
         this.stop();
       });
@@ -138,7 +174,7 @@ export class Watchdog {
     if (this.#retried) return;
     this.#retried = true;
     this.#launch();
-    this.options.onFresh?.();
+    handlers.onFresh?.();
   }
 
   #set(phase: Phase) {

@@ -1,5 +1,6 @@
 import { logger } from '@/lib/log';
-import type { FrameHost, Unsubscribe } from './frame-host';
+import type { Frame } from './frame';
+import type { Unsubscribe } from './frame-host';
 
 export const FRAME_LIMIT = 6;
 export const IDLE_MS = 5 * 60 * 1000;
@@ -9,8 +10,7 @@ const log = logger('plugin-ui');
 export type CloseReason = 'idle' | 'evicted' | 'closed';
 
 interface Live {
-  host: FrameHost;
-  watchdogs: Set<{ stop(): void }>;
+  frame: Frame;
   roots: Set<string>;
   shown: number;
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -31,7 +31,7 @@ export class Frames {
   #tick = 0;
 
   constructor(
-    private readonly create: (plugin: string) => FrameHost,
+    private readonly create: (plugin: string) => Frame,
     private readonly limit = FRAME_LIMIT,
     private readonly idle = IDLE_MS,
   ) {}
@@ -45,20 +45,20 @@ export class Frames {
     for (const [plugin, live] of this.#live) this.#settle(plugin, live);
   }
 
-  show(plugin: string, root: string): FrameHost | null {
+  show(plugin: string, root: string): Frame | null {
     const live = this.#live.get(plugin) ?? this.#admit(plugin, true);
     if (!live) return null;
     live.roots.add(root);
     live.shown = ++this.#tick;
     this.#settle(plugin, live);
-    return live.host;
+    return live.frame;
   }
 
-  start(plugin: string): FrameHost | null {
+  start(plugin: string): Frame | null {
     const live = this.#live.get(plugin) ?? this.#admit(plugin, false);
     if (!live) return null;
     this.#settle(plugin, live);
-    return live.host;
+    return live.frame;
   }
 
   hide(plugin: string, root: string) {
@@ -69,10 +69,6 @@ export class Frames {
 
   close(plugin: string) {
     this.#close(plugin, 'closed');
-  }
-
-  watch(plugin: string, watchdog: { stop(): void }) {
-    this.#live.get(plugin)?.watchdogs.add(watchdog);
   }
 
   onClose(
@@ -88,8 +84,7 @@ export class Frames {
       return undefined;
     }
     const live: Live = {
-      host: this.create(plugin),
-      watchdogs: new Set(),
+      frame: this.create(plugin),
       roots: new Set(),
       shown: ++this.#tick,
       timer: undefined,
@@ -123,8 +118,7 @@ export class Frames {
     if (!live) return;
     clearTimeout(live.timer);
     this.#live.delete(plugin);
-    for (const watchdog of live.watchdogs) watchdog.stop();
-    live.host.terminate();
+    live.frame.close();
     log.info({ plugin, reason }, 'plugin frame closed');
     for (const listener of this.#listeners) listener(plugin, reason);
   }

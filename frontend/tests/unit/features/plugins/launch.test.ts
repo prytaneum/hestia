@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IframeHost } from '@/features/plugins/iframe-host';
 import { launchFrame } from '@/features/plugins/launch';
 
 const uiBundle = vi.hoisted(() => vi.fn());
@@ -13,26 +14,48 @@ vi.mock('@/lib/log', () => ({
   logger: () => ({ warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
 
+const digest = 'ab'.repeat(32);
+const bundle = {
+  digest,
+  messages: { locale: 'ar', messages: { greeting: 'مرحبا' } },
+  fallback: { locale: 'en', messages: { greeting: 'Hello' } },
+};
+
+const handlers = { onPause: async () => {} };
+
+function answerLater() {
+  let answer = () => {};
+  uiBundle.mockReturnValue(
+    new Promise((resolve) => {
+      answer = () => resolve(bundle);
+    }),
+  );
+  return () => answer();
+}
+
 afterEach(() => {
   document.body.replaceChildren();
   uiBundle.mockReset();
+  vi.restoreAllMocks();
 });
 
 describe('launchFrame', () => {
-  it('resolves what the frame is started with, and starts nothing itself', async () => {
-    const digest = 'ab'.repeat(32);
-    uiBundle.mockResolvedValue({
-      digest,
-      messages: { locale: 'ar', messages: { greeting: 'مرحبا' } },
-      fallback: { locale: 'en', messages: { greeting: 'Hello' } },
-    });
-
-    const { host, ready } = launchFrame('tour');
-    const launch = await ready;
+  it('starts the frame once the bundle answers, at its digest, and hands it the environment', async () => {
+    const post = vi.spyOn(IframeHost.prototype, 'post');
+    const answer = answerLater();
+    const frame = launchFrame('tour');
+    frame.watchdog.start(handlers);
 
     expect(uiBundle).toHaveBeenCalledWith('tour', 'ar');
-    expect(launch).toEqual({
-      digest,
+    expect(document.querySelector('iframe')).toBeNull();
+
+    answer();
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('iframe')).toHaveLength(1),
+    );
+    expect(document.querySelector('iframe')?.src).toContain(`/tour/${digest}/`);
+    expect(post).toHaveBeenCalledWith({
+      type: 'environment',
       environment: {
         appearance: 'light',
         locale: 'ar',
@@ -41,20 +64,23 @@ describe('launchFrame', () => {
         fallback: { locale: 'en', messages: { greeting: 'Hello' } },
       },
     });
-    expect(document.querySelector('iframe')).toBeNull();
 
-    host.start('tour', launch.digest);
-    expect(document.querySelectorAll('iframe')).toHaveLength(1);
-    host.terminate();
+    frame.close();
     expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('leaves the caller a rejection when the daemon names no bundle', async () => {
-    uiBundle.mockRejectedValue(new Error('plugin_disabled'));
+  it('starts nothing when it is closed before the bundle answers', async () => {
+    const post = vi.spyOn(IframeHost.prototype, 'post');
+    const answer = answerLater();
+    const frame = launchFrame('tour');
+    frame.watchdog.start(handlers);
 
-    const { ready } = launchFrame('tour');
+    frame.close();
+    answer();
+    await vi.waitFor(() => expect(post).toHaveBeenCalled());
 
-    await expect(ready).rejects.toThrow('plugin_disabled');
+    frame.watchdog.start(handlers);
     expect(document.querySelector('iframe')).toBeNull();
+    expect(frame.watchdog.phase).toBe('stopped');
   });
 });

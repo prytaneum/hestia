@@ -431,11 +431,13 @@ origin reports as `null`. A frame's report that its worker crashed is only logge
 hung worker is found by the watchdog's unanswered pings alone. `terminate()` removes the frame, and `start` again loads
 a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
 
-`launchFrame` (`features/plugins/launch.ts`) starts nothing: it answers an `IframeHost` and a promise of the digest and
-environment from `plugin.ui.bundle`. The `Watchdog` is the one caller of `start` and `terminate`, at that digest, and
-`Frames.watch` stops it when its frame closes, so it cannot bring the frame back outside the cap.
+A `Frame` (`features/plugins/frame.ts`) is one plugin's `host` and the `Watchdog` that is the only caller of the host's
+`start` and `terminate`; `close()` closes the watchdog for good, so nothing brings the frame back. `launchFrame`
+(`features/plugins/launch.ts`) is the production factory: it creates the `IframeHost` and its watchdog, fetches
+`plugin.ui.bundle`, posts the environment to the host and tells the watchdog the bundle's digest, which is what the
+frame starts at. A watchdog started before the bundle answers waits for it; one closed before then never starts.
 
-`Frames` (`features/plugins/frames.ts`) is the lifecycle, over a factory of hosts (`launchFrame` builds the real one):
+`Frames` (`features/plugins/frames.ts`) is the lifecycle, over a factory of frames (`launchFrame` is the real one):
 
 - One frame per plugin, created when a root is first shown, removed five minutes after its last root closes, never
   while the plugin is kept live (the caller names those plugins; the choice is the UI state document's).
@@ -521,8 +523,8 @@ a streak starts one fresh worker by itself (`onFresh`, where the receiver's `rem
 again) and shows "not responding" with Restart until it answers; a second kill leaves the choice to the user. Three
 kills in ten minutes, counted per plugin bundle (plugin and digest) by a `KillHistory` that outlives the frame, pause
 the plugin's UI; if the daemon refuses to store the pause, the watchdog stops and the failure is toasted. `useWatchdog`
-runs one over the daemon's UI state: while `plugin.ui.state` says `paused` no worker starts, and Resume (here, through
-`WorkerNotice`, and on the plugin's page) writes `paused: false`, which starts one.
+takes the frame's watchdog and runs it over the daemon's UI state: while `plugin.ui.state` says `paused` no worker
+starts, and Resume (here, through `WorkerNotice`, and on the plugin's page) writes `paused: false`, which starts one.
 
 ## Notifications and saves
 

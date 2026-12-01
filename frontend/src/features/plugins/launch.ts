@@ -1,9 +1,13 @@
 import type { Environment } from '@hestia/ui/host';
 import type { PluginUiBundleResult } from '@/api';
 import * as api from '@/api';
+import { logger } from '@/lib/log';
 import { getLocale } from '@/paraglide/runtime.js';
+import { Frame } from './frame';
 import { IframeHost } from './iframe-host';
+import { Watchdog } from './watchdog';
 
+const log = logger('plugin-ui');
 const RIGHT_TO_LEFT = new Set(['ar', 'dv', 'fa', 'he', 'ps', 'sd', 'ur', 'yi']);
 
 export function environmentOf(
@@ -21,19 +25,19 @@ export function environmentOf(
   };
 }
 
-export interface Launch {
-  digest: string;
-  environment: Environment;
-}
-
-export function launchFrame(plugin: string): {
-  host: IframeHost;
-  ready: Promise<Launch>;
-} {
+export function launchFrame(plugin: string): Frame {
   const locale = getLocale();
-  const ready = api.plugin.uiBundle(plugin, locale).then((bundle) => ({
-    digest: bundle.digest,
-    environment: environmentOf(bundle, locale),
-  }));
-  return { host: new IframeHost(), ready };
+  const host = new IframeHost();
+  const watchdog = new Watchdog(host, plugin);
+  api.plugin.uiBundle(plugin, locale).then(
+    (bundle) => {
+      host.post({
+        type: 'environment',
+        environment: environmentOf(bundle, locale),
+      });
+      watchdog.bind(bundle.digest);
+    },
+    (error) => log.warn({ plugin, error: String(error) }, 'no plugin bundle'),
+  );
+  return new Frame(host, watchdog);
 }

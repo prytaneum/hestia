@@ -1,20 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
-import type { FrameHost } from '../frame-host';
-import { KillHistory, type Phase, Watchdog } from '../watchdog';
-
-const histories = new Map<string, KillHistory>();
-
-function historyOf(plugin: string, digest: string): KillHistory {
-  const key = `${plugin}:${digest}`;
-  let found = histories.get(key);
-  if (!found) {
-    found = new KillHistory();
-    histories.set(key, found);
-  }
-  return found;
-}
+import type { Phase, Watchdog } from '../watchdog';
 
 export function usePluginPause(plugin: string) {
   const { data } = useQuery(pluginQueries.ui(plugin));
@@ -28,30 +15,20 @@ export function usePluginPause(plugin: string) {
 }
 
 export function useWatchdog(
-  host: FrameHost,
-  plugin: string,
-  digest: string,
+  watchdog: Watchdog,
   onFresh?: () => void,
 ): { phase: Phase; restart: () => void; resume: () => void } {
-  const ui = usePluginPause(plugin);
+  const ui = usePluginPause(watchdog.plugin);
   const latest = useRef({ pause: ui.pause, onFresh });
   latest.current = { pause: ui.pause, onFresh };
-  const watchdog = useMemo(
-    () =>
-      new Watchdog(host, {
-        plugin,
-        digest,
-        kills: historyOf(plugin, digest),
-        onPause: () => latest.current.pause(),
-        onFresh: () => latest.current.onFresh?.(),
-      }),
-    [host, plugin, digest],
-  );
   const phase = useSyncExternalStore(watchdog.subscribe, () => watchdog.phase);
   const mayRun = ui.loaded && !ui.paused;
   useEffect(() => {
     if (!mayRun) return;
-    watchdog.start();
+    watchdog.start({
+      onPause: () => latest.current.pause(),
+      onFresh: () => latest.current.onFresh?.(),
+    });
     return () => watchdog.stop();
   }, [watchdog, mayRun]);
   return {

@@ -7,6 +7,7 @@ import {
   KILL_WINDOW_MS,
   PING_MS,
   SILENCE_MS,
+  Watchdog,
 } from '@/features/plugins/watchdog';
 import { channels } from '@/mock/channels';
 import { m } from '@/paraglide/messages.js';
@@ -16,8 +17,14 @@ import { type FakeFrame, fakeFrame } from '../../../support/frame';
 const PLUGIN = 'restart-guard';
 let digest = '';
 
-function Harness({ frame, receiver }: { frame: FakeFrame; receiver: Receiver }) {
-  const { phase, restart, resume } = useWatchdog(frame, PLUGIN, digest, () =>
+function Harness({
+  watchdog,
+  receiver,
+}: {
+  watchdog: Watchdog;
+  receiver: Receiver;
+}) {
+  const { phase, restart, resume } = useWatchdog(watchdog, () =>
     receiver.remount(),
   );
   return (
@@ -51,7 +58,11 @@ function open() {
   const frame = fakeFrame();
   const receiver = new Receiver(frame, 'Restart Guard');
   receiver.mount('r1', 'page', 'home', null);
-  const view = renderWithProviders(<Harness frame={frame} receiver={receiver} />);
+  const watchdog = new Watchdog(frame, PLUGIN);
+  watchdog.bind(digest);
+  const view = renderWithProviders(
+    <Harness watchdog={watchdog} receiver={receiver} />,
+  );
   return { frame, view };
 }
 
