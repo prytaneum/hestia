@@ -1,74 +1,69 @@
+use std::sync::Arc;
+
+use proto::error::IoOp;
 use proto::plugin::{PluginState, PluginUiBundleResult, UiMessages};
 
 use super::super::{find, Kind, Plugins};
-use super::read;
-use crate::bundle::{Catalogue, ENTRY};
-use crate::error::{PackageError, PluginError};
-use crate::install::Package;
+use super::{Guest, Ui};
+use crate::bundle::Catalogue;
+use crate::error::PluginError;
 
 impl Plugins {
-    /// The package as it lies on disk, once it derives the digest the user approved.
-    async fn verified_ui(&self, id: &str) -> Result<Package, PluginError> {
-        let enabled = {
-            let slots = self.slots();
-            let slot = &slots[find(&slots, id)?];
-            match slot.kind {
-                Kind::Builtin(_) => return Err(PluginError::Builtin(id.to_owned())),
-                Kind::Guest(_) => slot.state == PluginState::Enabled,
-            }
+    fn enabled_ui(&self, id: &str) -> Result<(Arc<Guest>, Ui), PluginError> {
+        let slots = self.slots();
+        let slot = &slots[find(&slots, id)?];
+        let Kind::Guest(guest) = &slot.kind else {
+            return Err(PluginError::NoUi(id.to_owned()));
         };
-        if !enabled {
+        if slot.state != PluginState::Enabled {
             return Err(PluginError::NotEnabled(id.to_owned()));
         }
-        let package = read(&self.store.dir(id), Package::installed).await?;
-        if package.manifest.id != id {
-            return Err(PackageError::Renamed(package.manifest.id).into());
-        }
-        let record = self.store.record(id).unwrap_or_default();
-        let inspection = self.inspection(&package, &record.source).await?;
-        if record.digest != inspection.approval_digest {
-            tracing::warn!(plugin = id, "stored package no longer matches its approval");
-            return Err(PluginError::Changed(id.to_owned()));
-        }
-        if package
-            .bundle
-            .module()
-            .map_err(PackageError::from)?
-            .is_none()
-        {
-            return Err(PluginError::Arguments(format!(
-                "plugin '{id}' has no UI module"
-            )));
-        }
-        Ok(package)
+        let ui = guest
+            .ui
+            .clone()
+            .ok_or_else(|| PluginError::NoUi(id.to_owned()))?;
+        Ok((guest.clone(), ui))
     }
 
-    pub async fn ui_bundle(
+    pub fn ui_bundle(
         &self,
         id: &str,
         locale: Option<&str>,
     ) -> Result<PluginUiBundleResult, PluginError> {
-        let package = self.verified_ui(id).await?;
-        let catalogue = &package.catalogue;
+        let (guest, ui) = self.enabled_ui(id)?;
+        let catalogue = &guest.catalogue;
         Ok(PluginUiBundleResult {
-            digest: package.bundle.digest(),
+            digest: ui.digest,
             messages: messages(catalogue, locale.unwrap_or_default()),
             fallback: messages(catalogue, catalogue.default_locale()),
         })
     }
 
-    /// The module's entry script, when the package still has the digest the frame was asked at.
+    /// The entry script, once the bundle on disk hashes to the digest the plugin was loaded with
+    /// and the frame was asked at.
     pub async fn ui_entry(&self, id: &str, digest: &str) -> Result<String, PluginError> {
-        let package = self.verified_ui(id).await?;
-        if package.bundle.digest() != digest {
+        let (_, ui) = self.enabled_ui(id)?;
+        if ui.digest != digest {
             return Err(PluginError::Changed(id.to_owned()));
         }
-        let entry = package
-            .bundle
-            .get(ENTRY)
-            .ok_or_else(|| PluginError::Arguments(format!("plugin '{id}' has no {ENTRY}")))?;
-        String::from_utf8(entry.to_vec())
-            .map_err(|_| PluginError::Arguments(format!("{ENTRY} of '{id}' is not UTF-8 text")))
+        let (store, owned) = (self.store.clone(), id.to_owned());
+        tokio::task::spawn_blocking(move || {
+            let bundle = store.read_bundle(&owned)?;
+            if bundle.digest() != ui.digest {
+                tracing::warn!(
+                    plugin = owned,
+                    "stored UI bundle no longer matches its approval"
+                );
+                return Err(PluginError::Changed(owned));
+            }
+            bundle
+                .get(&ui.entry)
+                .and_then(|bytes| std::str::from_utf8(bytes).ok())
+                .map(str::to_owned)
+                .ok_or(PluginError::Changed(owned))
+        })
+        .await
+        .map_err(|error| PluginError::io(IoOp::Read, error))?
     }
 }
 

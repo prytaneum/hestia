@@ -74,6 +74,8 @@ pub enum PluginError {
     NoCommand { plugin: String, command: String },
     #[error("plugin '{0}' has no component, so it runs no commands")]
     NoComponent(String),
+    #[error("plugin '{0}' has no UI module")]
+    NoUi(String),
     #[error("{0}")]
     Arguments(String),
     #[error("plugin '{plugin}': {source}")]
@@ -125,6 +127,8 @@ pub enum PackageError {
     Bundle(#[from] BundleError),
     #[error("it holds neither plugin.wasm nor ui/hestia.json")]
     Empty,
+    #[error("the UI entry '{0}' must be a UTF-8 text file of the bundle, beside ui/hestia.json")]
+    UiEntry(String),
     #[error(transparent)]
     Module(#[from] ModuleError),
 }
@@ -171,6 +175,9 @@ impl From<PluginError> for ErrorInfo {
             },
             PluginError::NoComponent(_) => ErrorInfo::UnsupportedOperation {
                 reason: Unsupported::PluginHasNoComponent,
+            },
+            PluginError::NoUi(_) => ErrorInfo::UnsupportedOperation {
+                reason: Unsupported::PluginHasNoUi,
             },
             PluginError::Arguments(detail) => ErrorInfo::PluginInvalid { detail },
             PluginError::Call { plugin, source } => ErrorInfo::PluginFailed {

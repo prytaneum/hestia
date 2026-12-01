@@ -101,8 +101,14 @@ impl Plugins {
             manifest,
             wasm,
             catalogue,
+            bundle,
+            ui_entry,
             ..
         } = package;
+        let ui = ui_entry.map(|entry| Ui {
+            entry,
+            digest: bundle.digest(),
+        });
         let component = match wasm {
             Some(wasm) => {
                 let opened = sandbox
@@ -148,6 +154,7 @@ impl Plugins {
             entries,
             component,
             catalogue,
+            ui,
             inbox: Default::default(),
             offers: Default::default(),
         })

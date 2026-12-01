@@ -26,6 +26,13 @@ pub(crate) enum Component {
     Unloaded,
 }
 
+/// What the package held when it was loaded against its approval.
+#[derive(Clone)]
+pub(crate) struct Ui {
+    pub entry: String,
+    pub digest: String,
+}
+
 pub(crate) struct Guest {
     pub id: String,
     pub name: String,
@@ -48,6 +55,7 @@ pub(crate) struct Guest {
     pub entries: Entries,
     pub component: Component,
     pub catalogue: Catalogue,
+    pub ui: Option<Ui>,
     pub inbox: super::events::Inbox,
     offers: Mutex<Offers>,
 }
@@ -108,6 +116,7 @@ impl Guest {
             entries: Entries::new(record.choice.entries),
             component: Component::Unloaded,
             catalogue: Catalogue::default(),
+            ui: None,
             inbox: Default::default(),
             offers: Mutex::default(),
         }

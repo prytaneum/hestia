@@ -60,6 +60,7 @@ other-plugin = "^1.2"
 | `icon`           | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
 | `readme`         | optional: a Markdown file about the project, as a relative path such as `README.md`             |
 | `default_locale` | optional, default `en`: a BCP 47 tag, the [catalogue](#the-message-catalogue) fallback          |
+| `ui_entry`       | optional, default `ui/index.js`: the UI module's entry, a path in the [bundle](#the-bundle)     |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),
 so `hestia <id> <command>` is never ambiguous, nor a route of the plugin manager (`installed`, `catalogue`, `updates`,
@@ -89,6 +90,10 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   | `topics`        | the `on-` interfaces it subscribes to, `<package>/on-<name>`                                 |
   | `contributions` | the ids it registers: `pages` as `{ nav, entry, detail }`, `actions` and `widgets`           |
 
+- **The entry** is the script a UI module's frame runs: `ui/index.js`, or the `ui_entry` of `plugin.toml`. It is a
+  relative path of plain names to a `.js` file under `ui/` or `assets/` (no `..`, root, drive or `\`). A package with a
+  `hestia.json` is refused unless the bundle holds that file as UTF-8 text, and so is one that names a `ui_entry` with no
+  `hestia.json`.
 - **The grant** of a package with no component comes from `interfaces` and `topics` alone; with both, from the union of
   the component's imports and exports and the module's, in one grant and one approval. `api` must be the same in the
   component, the manifest and `hestia.json`.

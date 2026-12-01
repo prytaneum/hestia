@@ -7,7 +7,7 @@ use proto::error::IoOp;
 use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
-use crate::bundle::{Bundle, Catalogue};
+use crate::bundle::{Bundle, Catalogue, DEFAULT_ENTRY};
 use crate::contribute;
 use crate::error::{PackageError, PluginError};
 use crate::icon::{Icon, FILE_NAMES};
@@ -30,6 +30,7 @@ pub(crate) struct Package {
     pub icon: Option<Icon>,
     pub readme: Option<Readme>,
     pub bundle: Bundle,
+    pub ui_entry: Option<String>,
     pub catalogue: Catalogue,
     pub shape: Shape,
 }
@@ -91,6 +92,19 @@ impl Package {
             shape.imports.extend(component.imports);
             shape.exports.extend(component.exports);
         }
+        let ui_entry = (module.is_some() || manifest.ui_entry.is_some())
+            .then(|| {
+                let entry = manifest.ui_entry.as_deref().unwrap_or(DEFAULT_ENTRY);
+                let served = module.is_some()
+                    && bundle
+                        .get(entry)
+                        .is_some_and(|bytes| std::str::from_utf8(bytes).is_ok());
+                match served {
+                    true => Ok(entry.to_owned()),
+                    false => Err(PackageError::UiEntry(entry.to_owned())),
+                }
+            })
+            .transpose()?;
         Ok(Package {
             manifest,
             manifest_bytes,
@@ -98,6 +112,7 @@ impl Package {
             icon,
             readme,
             bundle,
+            ui_entry,
             catalogue,
             shape,
         })
@@ -323,6 +338,12 @@ impl Store {
             .map_err(|error| read(&error))?;
         let value = serde_json::from_str(&text).map_err(|error| read(&error))?;
         schema::decode(value).map_err(|error| read(&error))
+    }
+
+    /// Read under the lock an update swaps the directory with, so it never sees half of each.
+    pub fn read_bundle(&self, id: &str) -> Result<Bundle, PackageError> {
+        let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
+        Ok(Bundle::read_dir(&self.dir(id))?)
     }
 
     pub fn save(&self, package: &Package, record: &Approval) -> Result<(), PluginError> {

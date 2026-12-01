@@ -194,6 +194,7 @@ pub enum Unsupported {
     BedrockHost,
     WorldImportBedrockOnly,
     PluginHasNoComponent,
+    PluginHasNoUi,
 }
 
 impl fmt::Display for Unsupported {
@@ -216,6 +217,7 @@ impl fmt::Display for Unsupported {
             }
             Unsupported::WorldImportBedrockOnly => "only a Bedrock server imports a .mcworld",
             Unsupported::PluginHasNoComponent => "this plugin has no component, so it runs no code",
+            Unsupported::PluginHasNoUi => "this plugin has no UI module, so it draws no frame",
         })
     }
 }

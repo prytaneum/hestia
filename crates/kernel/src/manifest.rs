@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use proto::plugin::ScopeKind;
 use serde::Deserialize;
 
-use crate::bundle::is_locale;
+use crate::bundle::{is_locale, is_script};
 use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
 use crate::contribute::{self, ContributeDecl, ContributeError};
 use crate::grant::is_plain_name;
@@ -53,6 +53,9 @@ pub struct Manifest {
     pub readme: Option<String>,
     #[serde(default = "default_locale")]
     pub default_locale: String,
+    /// The UI module's entry script, as a path inside the package; `ui/index.js` when absent.
+    #[serde(default)]
+    pub ui_entry: Option<String>,
 }
 
 fn default_locale() -> String {
@@ -191,6 +194,8 @@ pub enum ManifestError {
     Summary,
     #[error("plugin.toml default_locale '{0}' must be a BCP 47 tag such as en or pt-BR")]
     Locale(String),
+    #[error("plugin.toml ui_entry '{0}' must be a relative path of plain names to a .js file under ui/ or assets/")]
+    UiEntry(String),
 }
 
 pub(crate) const ICON_EXTENSIONS: &[&str] = &[".png", ".webp"];
@@ -291,6 +296,9 @@ impl Manifest {
         if !is_locale(&manifest.default_locale) {
             return Err(ManifestError::Locale(manifest.default_locale));
         }
+        if let Some(path) = manifest.ui_entry.as_ref().filter(|path| !is_script(path)) {
+            return Err(ManifestError::UiEntry(path.clone()));
+        }
         Ok(manifest)
     }
 }
@@ -312,6 +320,25 @@ mod tests {
     use crate::contribute::ContributeError;
 
     const HEAD: &str = "id = \"t\"\nname = \"t\"\nversion = \"1\"\n";
+
+    #[test]
+    fn a_ui_entry_is_a_script_inside_the_bundle() {
+        for (entry, accepted) in [
+            ("ui/main.js", true),
+            ("assets/app/main.js", true),
+            ("../ui/main.js", false),
+            ("ui/../main.js", false),
+            ("/ui/main.js", false),
+            ("ui\\main.js", false),
+            ("C:/ui/main.js", false),
+            ("ui/main.txt", false),
+            ("main.js", false),
+            ("messages/en.js", false),
+        ] {
+            let parsed = Manifest::parse(&format!("{HEAD}ui_entry = {entry:?}\n"));
+            assert_eq!(parsed.is_ok(), accepted, "{entry}: {parsed:?}");
+        }
+    }
 
     #[test]
     fn contributions_are_checked_where_they_are_declared() {

@@ -199,6 +199,7 @@
       "path": "file",
       "plugin": "plugin",
       "plugin_has_no_component": "this plugin has no component, so it runs no code",
+      "plugin_has_no_ui": "this plugin has no UI module, so it draws no frame",
       "provider": "{name}",
       "process_id": "process id",
       "process_id_charset": "a process id may only contain letters, digits, '-', '_' and '.'",

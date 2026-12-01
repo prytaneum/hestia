@@ -88,10 +88,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<PluginUiBundle, _, _>(|p, ctx| async move {
+        if let Some(locale) = p.locale.as_deref().filter(|tag| !kernel::is_locale(tag)) {
+            return Err(ErrorInfo::MalformedRequest {
+                detail: format!("'{locale}' is not a BCP 47 locale"),
+            });
+        }
         ctx.runtime
             .plugins()
             .ui_bundle(&p.plugin, p.locale.as_deref())
-            .await
             .map_err(ErrorInfo::from)
     });
 

@@ -477,6 +477,20 @@ async fn a_component_less_package_installs_from_its_module_and_runs_no_command()
     );
     assert_eq!(plugins.message("ui", None, "absent"), None);
 
+    let started = plugins.ui_bundle("ui", Some("fr")).unwrap();
+    assert_eq!(started.messages.messages["greeting"], "Bonjour");
+    assert_eq!(
+        plugins.ui_entry("ui", &started.digest).await.unwrap(),
+        MEMBERS[1].1,
+        "ui/index.js unless the manifest names another"
+    );
+    assert!(matches!(
+        ErrorInfo::from(plugins.ui_bundle("servers", None).unwrap_err()),
+        ErrorInfo::UnsupportedOperation {
+            reason: Unsupported::PluginHasNoUi
+        }
+    ));
+
     let ran = plugins
         .run_command("ui", "any", "{}", Invocation::default())
         .await;
@@ -613,7 +627,10 @@ async fn a_bundle_and_a_component_derive_one_grant_and_a_package_is_refused_for_
     let mixed = package(
         home.path(),
         &format!("id = \"mix\"\nname = \"mix\"\nversion = \"1.0.0\"\n{hosts}"),
-        &[("ui/hestia.json", nothing.as_str())],
+        &[
+            ("ui/hestia.json", nothing.as_str()),
+            ("ui/index.js", "export default {}"),
+        ],
         net(),
     );
     let one = plugins.inspect(&mixed).await.unwrap();
@@ -656,6 +673,7 @@ async fn a_bundle_and_a_component_derive_one_grant_and_a_package_is_refused_for_
     let module = ("ui/hestia.json", MODULE);
     let api = manifest("api = \"0.1.1\"\n");
     let german = manifest("default_locale = \"de\"\n");
+    let main_js = manifest("ui_entry = \"ui/main.js\"\n");
     let plain = manifest("");
     let unserved = |e: &PackageError| {
         matches!(
@@ -774,6 +792,20 @@ async fn a_bundle_and_a_component_derive_one_grant_and_a_package_is_refused_for_
                     PackageError::Bundle(BundleError::Catalogue(CatalogueError::MissingDefault(_)))
                 )
             },
+        ),
+        (
+            "a module with no entry script",
+            &plain,
+            vec![module],
+            None,
+            &|e| matches!(e, PackageError::UiEntry(entry) if entry == "ui/index.js"),
+        ),
+        (
+            "an entry the manifest names and the bundle lacks",
+            &main_js,
+            MEMBERS.to_vec(),
+            None,
+            &|e| matches!(e, PackageError::UiEntry(entry) if entry == "ui/main.js"),
         ),
         (
             "a catalogue named for no locale",

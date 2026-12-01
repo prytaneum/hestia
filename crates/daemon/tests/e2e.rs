@@ -822,13 +822,13 @@ async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
         &client,
         "tour",
         &[],
-        "default_locale = \"en\"\n",
+        "default_locale = \"en\"\nui_entry = \"ui/main.js\"\n",
         &[
             (
                 "ui/hestia.json",
                 r#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"}}"#,
             ),
-            ("ui/index.js", "start();"),
+            ("ui/main.js", "start();"),
             ("messages/en.json", r#"{"greeting":"Hello","only":"Only"}"#),
             ("messages/fr.json", r#"{"greeting":"Bonjour"}"#),
         ],
@@ -868,20 +868,25 @@ async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
         "a digest the package no longer has: {wrong}"
     );
 
-    let entry = daemon.home.join("plugins/tour/ui/index.js");
+    let badly_tagged = bundle("not a locale").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&badly_tagged),
+            ErrorInfo::MalformedRequest { .. }
+        ),
+        "{badly_tagged}"
+    );
+
+    let entry = daemon.home.join("plugins/tour/ui/main.js");
     std::fs::write(&entry, "steal();").unwrap();
-    for refused in [
-        frame(started.digest.clone()).await.unwrap_err(),
-        bundle("en").await.unwrap_err(),
-    ] {
-        assert!(
-            matches!(
-                client::error_info(&refused),
-                ErrorInfo::PluginChanged { .. }
-            ),
-            "a package altered at rest: {refused}"
-        );
-    }
+    let altered = frame(started.digest.clone()).await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&altered),
+            ErrorInfo::PluginChanged { .. }
+        ),
+        "a package altered at rest: {altered}"
+    );
 
     std::fs::write(&entry, "start();").unwrap();
     client.plugin().disable("tour", false).await.unwrap();
