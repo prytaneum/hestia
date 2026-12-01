@@ -61,7 +61,6 @@ export class Receiver {
     this.#draw(id);
   }
 
-  /** A fresh worker knows no roots: ask it to draw each of them again. */
   remount() {
     for (const id of this.#renders.keys()) this.#draw(id);
   }

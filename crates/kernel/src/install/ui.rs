@@ -40,7 +40,6 @@ impl Store {
         Ok(state)
     }
 
-    /// Clears the pause and drops `keep_live` ids the plugin no longer declares; `None` keeps them all.
     pub fn reset_ui(&self, id: &str, declared: Option<&[String]>) {
         let keeps = |widget: &String| declared.is_none_or(|ids| ids.contains(widget));
         let state = self.ui_state(id);

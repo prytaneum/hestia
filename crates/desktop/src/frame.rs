@@ -106,7 +106,6 @@ pub(crate) fn policy(nonce: &str, connect: &str) -> String {
     )
 }
 
-/// The entry comes first: the bootstrap reads it when it runs.
 fn document(entry: &str, nonce: &str) -> String {
     format!(
         "<!doctype html><meta charset=\"utf-8\"><title>plugin</title>\

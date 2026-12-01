@@ -27,7 +27,6 @@ export function usePluginPause(plugin: string) {
   };
 }
 
-/** No worker runs while the plugin's UI is paused in the daemon; resuming starts one. */
 export function useWatchdog(
   host: FrameHost,
   plugin: string,

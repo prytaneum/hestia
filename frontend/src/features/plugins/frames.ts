@@ -40,13 +40,11 @@ export class Frames {
     return [...this.#live.keys()];
   }
 
-  /** The plugins whose frames outlive their last root, as the user's keep-live choices name them. */
   keepLive(plugins: Iterable<string>) {
     this.#keepLive = new Set(plugins);
     for (const [plugin, live] of this.#live) this.#settle(plugin, live);
   }
 
-  /** A frame for a root about to be drawn, closing an idle one if the cap needs the room. */
   show(plugin: string, root: string): FrameHost | null {
     const live = this.#live.get(plugin) ?? this.#admit(plugin, true);
     if (!live) return null;
@@ -56,7 +54,6 @@ export class Frames {
     return live.host;
   }
 
-  /** A frame with no root, as a keep-live widget wants at launch; never closes another. */
   start(plugin: string): FrameHost | null {
     const live = this.#live.get(plugin) ?? this.#admit(plugin, false);
     if (!live) return null;
@@ -74,7 +71,6 @@ export class Frames {
     this.#close(plugin, 'closed');
   }
 
-  /** Stops `watchdog` when the plugin's frame closes, so it cannot start the frame again outside the cap. */
   watch(plugin: string, watchdog: { stop(): void }) {
     this.#live.get(plugin)?.watchdogs.add(watchdog);
   }

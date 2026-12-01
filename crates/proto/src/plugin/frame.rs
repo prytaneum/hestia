@@ -17,7 +17,6 @@ pub struct PluginUiFrameParams {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginUiFrameResult {
-    /// The module's built entry script.
     pub entry: String,
 }
 
@@ -52,7 +51,6 @@ pub struct UiMessages {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
 pub struct PluginUiBundleResult {
-    /// The bundle digest a frame of this package is loaded at.
     pub digest: String,
     pub messages: UiMessages,
     /// The plugin's default locale, where a key missing from `messages` is found.

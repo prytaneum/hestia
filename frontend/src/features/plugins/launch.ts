@@ -26,10 +26,6 @@ export interface Launch {
   environment: Environment;
 }
 
-/**
- * An unstarted frame host for `plugin` and what it is started with. The caller owns the host:
- * the watchdog it is given to is the only one to `start` it, at `digest`, after `ready` settles.
- */
 export function launchFrame(plugin: string): {
   host: IframeHost;
   ready: Promise<Launch>;
