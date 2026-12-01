@@ -9,6 +9,8 @@ import type {
   PluginReleaseParams,
   PluginRunDone,
   PluginRunProgress,
+  PluginUiState,
+  PluginUiStateParams,
   PluginUpdatesResult,
   RepositoryInfo,
   RepositoryPreview,
@@ -43,6 +45,11 @@ export const pluginQueries = {
       queryKey: keys.plugins.readme(id),
       queryFn: () => api.readme(id),
       staleTime: Number.POSITIVE_INFINITY,
+    }),
+  ui: (id: string) =>
+    queryOptions({
+      queryKey: keys.plugins.ui(id),
+      queryFn: () => api.uiState(id),
     }),
   repositories: () =>
     queryOptions({
@@ -135,6 +142,12 @@ export const pluginMutations = {
       mutationKey: [...keys.plugins.detail(id), 'entries'],
       mutationFn: (entries) => api.setEntries(id, entries),
       onSuccess: awaitPluginsRefetch,
+    }),
+  setUi: (id: string) =>
+    mutation<PluginUiState, Omit<PluginUiStateParams, 'id'>>({
+      mutationKey: [...keys.plugins.ui(id), 'set'],
+      mutationFn: (change) => api.setUiState(id, change),
+      invalidates: () => [keys.plugins.ui(id)],
     }),
   setSecret: (id: string) =>
     mutation<void, { key: string; value: string }>({

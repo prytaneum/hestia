@@ -12,6 +12,7 @@ export { EntryPicker } from './entry-picker';
 export { PluginFault } from './fault';
 export { Fingerprint } from './fingerprint';
 export { PLUGIN_GRID, PluginManager } from './manager';
+export { PluginPaused } from './paused';
 export { PermissionRow } from './permission';
 export { PluginPermissions } from './permissions';
 export { PluginSecrets } from './secrets';

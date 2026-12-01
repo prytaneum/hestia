@@ -462,6 +462,14 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 
 `frontend/tests/support/frame.ts` is the scripted `FrameHost` the tests drive.
 
+**The watchdog.** `Watchdog` (`features/plugins/watchdog.ts`) is the host's policy over a `FrameHost`: it pings each
+second and, after 5 s without a `pong` (or when the frame reports silence), terminates the worker. The first kill of a
+streak starts one fresh worker by itself (`onFresh`, where the receiver's `remount()` has the new worker draw its roots
+again) and shows "not responding" with Restart until it answers; a second kill leaves the choice to the user. Three kills
+in ten minutes, counted per plugin by a `KillHistory` that outlives the frame, pause the plugin's UI. `useWatchdog` runs
+one over the daemon's UI state: while `plugin.ui.state` says `paused` no worker starts, and Resume (here, through
+`WorkerNotice`, and on the plugin's page) writes `paused: false`, which starts one.
+
 ## Notifications and saves
 
 Every piece of feedback has one surface and one owner:

@@ -266,7 +266,11 @@
       "closed": "{plugin} drew more than Hestia allows, so this view was closed.",
       "failed": "{plugin} stopped working, so this view was closed.",
       "from": "From {plugin}",
-      "refused": "{plugin} cannot run on this version of Hestia."
+      "paused": "{plugin}'s interface is paused because it stopped responding several times.",
+      "refused": "{plugin} cannot run on this version of Hestia.",
+      "restart": "Restart",
+      "resume": "Resume",
+      "unresponsive": "{plugin} is not responding."
     }
   }
 }

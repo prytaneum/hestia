@@ -12,6 +12,8 @@ import type {
   PluginReadme,
   PluginReleaseParams,
   PluginRunDone,
+  PluginUiState,
+  PluginUiStateParams,
   PluginUpdatesResult,
   RepositoryInfo,
   RepositoryPreview,
@@ -32,6 +34,17 @@ export function icon(id: string): Promise<PluginIcon> {
 
 export function readme(id: string): Promise<PluginReadme> {
   return call('plugin.readme', { id });
+}
+
+export function uiState(id: string): Promise<PluginUiState> {
+  return call('plugin.ui.state', { id });
+}
+
+export function setUiState(
+  id: string,
+  change: Omit<PluginUiStateParams, 'id'>,
+): Promise<PluginUiState> {
+  return call('plugin.ui.set-state', { id, ...change });
 }
 
 export function setPermission(

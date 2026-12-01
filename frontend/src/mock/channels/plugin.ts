@@ -10,6 +10,7 @@ import type {
   PluginIcon,
   PluginInfo,
   PluginReadme,
+  PluginUiState,
   PluginUpdatesResult,
   RepositoryInfo,
   RepositoryPreview,
@@ -212,6 +213,11 @@ const guestOf = (id: string): PluginInfo => {
   }
   return plugin;
 };
+
+const uiStates: Record<string, PluginUiState> = {};
+
+const uiStateOf = (id: string): PluginUiState =>
+  uiStates[find(id).id] ?? { paused: false, keepLive: [] };
 
 const amend = (id: string, change: Partial<PluginInfo>): PluginInfo => {
   const next = { ...find(id), ...change };
@@ -659,6 +665,7 @@ export const channels: ChannelHandlers = {
     approved(inspection, str(p, 'approvalDigest'));
     outdated = outdated.filter((held) => held !== id);
     grants[id] = inspection.grant.permissions;
+    if (uiStates[id]) uiStates[id].paused = false;
     return amend(id, { version: inspection.version });
   },
   'plugin.release.inspect': (p) => release(str(p, 'repository'), str(p, 'id')),
@@ -770,8 +777,21 @@ export const channels: ChannelHandlers = {
     const id = str(p, 'id');
     const dependents = dependentsOf(id);
     if (dependents.length > 0 && !bool(p, 'cascade')) required(id, dependents);
+    for (const dependent of [id, ...dependents]) {
+      if (uiStates[dependent]) uiStates[dependent].paused = false;
+    }
     for (const dependent of dependents) set(dependent, 'disabled');
     return set(id, 'disabled');
+  },
+  'plugin.ui.state': (p) => ({ ...uiStateOf(str(p, 'id')) }),
+  'plugin.ui.set-state': (p) => {
+    const id = guestOf(str(p, 'id')).id;
+    const state = uiStateOf(id);
+    uiStates[id] = {
+      paused: typeof p.paused === 'boolean' ? p.paused : state.paused,
+      keepLive: p.keepLive ? strings(p, 'keepLive') : state.keepLive,
+    };
+    return { ...uiStates[id] };
   },
   'plugin.remove': (p) => {
     const id = guestOf(str(p, 'id')).id;
@@ -780,6 +800,7 @@ export const channels: ChannelHandlers = {
       .map((plugin) => plugin.id);
     if (dependents.length > 0) required(id, dependents);
     plugins = plugins.filter((plugin) => plugin.id !== id);
+    delete uiStates[id];
     return ok();
   },
 };

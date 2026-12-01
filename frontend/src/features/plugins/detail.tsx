@@ -24,6 +24,7 @@ import {
   PluginCommands,
   PluginEntries,
   PluginFault,
+  PluginPaused,
   PluginPermissions,
   PluginSecrets,
   PluginSwitch,
@@ -215,6 +216,7 @@ function PluginDetail({
 
         <TabsContent value="overview" className="space-y-4 overflow-y-auto p-5">
           <PluginFault error={state.error ?? remove.error} id={state.errorId} />
+          {plugin.kind === 'wasm' && <PluginPaused plugin={plugin} />}
           <AboutLayout
             main={
               <Readme

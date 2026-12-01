@@ -24,6 +24,10 @@ export class Receiver {
   refused = false;
   version = 0;
   readonly #roots = new Map<string, RemoteRoot>();
+  readonly #renders = new Map<
+    string,
+    { kind: Contribution; contribution: string; entry: Entry | null }
+  >();
   readonly #listeners = new Set<() => void>();
   readonly #stop: Unsubscribe;
   readonly #gate: ReturnType<typeof gateWorker>;
@@ -53,14 +57,17 @@ export class Receiver {
     entry: Entry | null,
   ) {
     this.unmount(id);
-    const root: RemoteRoot = { tree: new Tree(), failure: undefined };
-    root.tree.subscribe(() => this.#changed());
-    this.#roots.set(id, root);
-    this.host.post({ type: 'render', root: id, kind, id: contribution, entry });
-    this.#changed();
+    this.#renders.set(id, { kind, contribution, entry });
+    this.#draw(id);
+  }
+
+  /** A fresh worker knows no roots: ask it to draw each of them again. */
+  remount() {
+    for (const id of this.#renders.keys()) this.#draw(id);
   }
 
   unmount(id: string) {
+    this.#renders.delete(id);
     if (!this.#roots.delete(id)) return;
     this.host.post({ type: 'unmount', root: id });
     this.#changed();
@@ -77,7 +84,24 @@ export class Receiver {
   close() {
     this.#stop();
     this.#roots.clear();
+    this.#renders.clear();
     this.#listeners.clear();
+  }
+
+  #draw(id: string) {
+    const render = this.#renders.get(id);
+    if (!render) return;
+    const root: RemoteRoot = { tree: new Tree(), failure: undefined };
+    root.tree.subscribe(() => this.#changed());
+    this.#roots.set(id, root);
+    this.host.post({
+      type: 'render',
+      root: id,
+      kind: render.kind,
+      id: render.contribution,
+      entry: render.entry,
+    });
+    this.#changed();
   }
 
   #changed() {
