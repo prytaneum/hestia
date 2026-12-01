@@ -11,9 +11,10 @@ message catalogue is `messages/<locale>.json`, in the bundle, read by the daemon
 `plugin.run` carries, else the manifest's `default_locale`. The locale is matched by RFC 4647 lookup, ignoring case:
 the exact tag, then the tag with its last subtag dropped one at a time (`de-DE` finds `de`), then `default_locale`,
 then the key. `hestia.json` may list only interfaces the package tables say a UI module can call: not an unknown one,
-an export (hook, provider) or a WASM-only import (`secrets`, `programs`, `ipc`, `download`, `data`, `jobs`), so a UI-only
-plugin never asks for a permission its code cannot use. The tables carry that mark and `crates/kernel/tests/wit.rs`
-checks their exports against the WIT. A package with no component answers `plugin.run` with `unsupported`.
+an export (hook, provider) or a WASM-only import (`secrets`, `programs`, `ipc`, `download`, `data`, `jobs` and
+`wasi:http`, since a module fetches through the host's proxy), so a UI-only plugin never asks for a permission its code
+cannot use. The tables carry that mark and `crates/kernel/tests/wit.rs` checks their exports against the WIT. A package
+with no component answers `plugin.run` with `unsupported`.
 
 **Why.** A bundle outside the signature is code the author never vouched for, and two grants for one plugin are two
 approvals for one set of code. The reader of `hestia.json` owns its format, so the tool that writes it cannot drift.
@@ -27,6 +28,6 @@ turn a missing component into a runtime error. Separate grants for the component
 one plugin twice, and the halves could drift apart. Defining the file in the Vite plugin and reading it by convention:
 the format would live in the tool that writes it, and a reader could not refuse what it did not define. A catalogue
 under `ui/`, which a WASM-only plugin could not ship. A daemon-wide or OS locale: one process serves several front-ends
-in different languages. Telling hooks and WASM-only imports apart by name: a rename would let one through, where a table row is checked
-against the WIT. An exact-tag-only locale match: it fails on every regional tag. Matching on the language alone
-(dropping the region first): it would never let a plugin ship `pt-BR` apart from `pt`.
+in different languages. Telling hooks and WASM-only imports apart by name: a rename would let one through, where a
+table row is checked against the WIT. An exact-tag-only locale match: it fails on every regional tag. Matching on the
+language alone (dropping the region first): it would never let a plugin ship `pt-BR` apart from `pt`.

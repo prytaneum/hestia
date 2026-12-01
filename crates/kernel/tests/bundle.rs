@@ -375,16 +375,21 @@ fn hestia_json_parses_round_trips_and_refuses_what_it_cannot_read() {
     .into_iter()
     .map(|(case, field, name, check)| (case, field, format!("hestia:{name}"), check))
     .collect();
-    for name in ["secrets", "programs", "ipc", "download", "data", "jobs"] {
-        cases.push((
-            "a WASM-only import",
-            "interfaces",
-            format!("hestia:kernel/{name}"),
-            wasm_only,
-        ));
+    let wasm_only_imports = ["secrets", "programs", "ipc", "download", "data", "jobs"]
+        .map(|name| format!("hestia:kernel/{name}"))
+        .into_iter()
+        .chain(["wasi:http/types", "wasi:http/outgoing-handler"].map(String::from));
+    for name in wasm_only_imports {
+        cases.push(("a WASM-only import", "interfaces", name, wasm_only));
     }
     for (case, field, name, check) in cases {
-        let outcome = edit(&|v| v[field] = json!([name]));
+        let outcome = edit(&|v| {
+            let package = name.split_once('/').map_or("", |(package, _)| package);
+            if v["packages"].get(package).is_none() {
+                v["packages"][package] = json!("0.2.0");
+            }
+            v[field] = json!([name]);
+        });
         let error = outcome.expect_err(case);
         assert!(check(&error), "{case} {name}: {error:?}");
     }

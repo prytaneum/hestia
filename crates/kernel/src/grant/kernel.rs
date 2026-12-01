@@ -71,5 +71,7 @@ pub fn table() -> Table {
         "hestia:kernel/download",
         "hestia:kernel/data",
         "hestia:kernel/jobs",
+        "wasi:http/types",
+        "wasi:http/outgoing-handler",
     ])
 }

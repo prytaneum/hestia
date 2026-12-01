@@ -95,7 +95,8 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
 - **What `interfaces` may list.** Only an interface Hestia provides that a UI module can call. The package tables mark
   the rest, and the package is refused for each: an unknown interface, a hook or a provider (exports only WASM code
   implements), a topic (list it in `topics`), and the WASM-only imports `hestia:kernel/secrets`, `programs`, `ipc`,
-  `download`, `data` and `jobs`, which stay behind `request` and `run`. `topics` lists only `on-` topics.
+  `download`, `data` and `jobs`, which stay behind `request` and `run`, and `wasi:http/types` and
+  `wasi:http/outgoing-handler` (a module's `fetch` goes through Hestia's proxy). `topics` lists only `on-` topics.
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.
