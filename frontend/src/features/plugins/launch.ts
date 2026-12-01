@@ -1,13 +1,10 @@
 import type { Environment } from '@hestia/ui/host';
 import type { PluginUiBundleResult } from '@/api';
 import * as api from '@/api';
-import { logger } from '@/lib/log';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { FrameHost } from './frame-host';
 import { IframeHost } from './iframe-host';
 
 const RIGHT_TO_LEFT = new Set(['ar', 'dv', 'fa', 'he', 'ps', 'sd', 'ur', 'yi']);
-const log = logger('plugin-ui');
 
 export function environmentOf(
   bundle: PluginUiBundleResult,
@@ -24,23 +21,23 @@ export function environmentOf(
   };
 }
 
+export interface Launch {
+  digest: string;
+  environment: Environment;
+}
+
 /**
- * A frame for `plugin` that starts once the daemon names its bundle. A frame that cannot start
- * stays silent, which the watchdog reads like any other.
+ * An unstarted frame host for `plugin` and what it is started with. The caller owns the host:
+ * the watchdog it is given to is the only one to `start` it, at `digest`, after `ready` settles.
  */
-export function launchFrame(plugin: string): FrameHost {
-  const host = new IframeHost();
+export function launchFrame(plugin: string): {
+  host: IframeHost;
+  ready: Promise<Launch>;
+} {
   const locale = getLocale();
-  api.plugin.uiBundle(plugin, locale).then(
-    (bundle) => {
-      if (host.terminated) return;
-      host.start(plugin, bundle.digest);
-      host.post({
-        type: 'environment',
-        environment: environmentOf(bundle, locale),
-      });
-    },
-    (error) => log.warn({ plugin, error: String(error) }, 'frame not started'),
-  );
-  return host;
+  const ready = api.plugin.uiBundle(plugin, locale).then((bundle) => ({
+    digest: bundle.digest,
+    environment: environmentOf(bundle, locale),
+  }));
+  return { host: new IframeHost(), ready };
 }

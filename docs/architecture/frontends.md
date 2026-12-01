@@ -132,6 +132,7 @@ WebKitGTK names a resource that failed to load, and the dev server logs failed a
 (`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch` bytes: `u=<url>` and `s=`, or `r=` and `p=`  |
+| `hestia-plugin` scheme (`frame.rs`)      | an asynchronous URI scheme serving a plugin's frame document (`plugin.ui.frame`, below)       |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
 | `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
 | `start_daemon`, `relaunch_daemon`        | the `Client::start()` spawn path behind the offline overlay and after a restart or home move  |
@@ -401,28 +402,38 @@ A srcdoc frame would inherit the app's CSP, which blocks the bootstrap, so the f
 scheme, `hestia-plugin` (`crates/desktop/src/frame.rs`, modelled on `hestia-image`):
 `hestia-plugin://localhost/<plugin>/<digest>/frame.html`, `http://hestia-plugin.localhost/…` on WebView2.
 
-- **The handler** asks the daemon for `plugin.ui.frame { plugin, digest }`. The daemon re-reads the stored package,
-  derives its approval digest again and compares it with the one the user approved, then checks that the bundle digest is
-  the one in the URL, so a package altered at rest or replaced by an update since the URL was made gets no frame (404,
-  logged). Only an enabled plugin with a UI module has one. It answers the entry script (`ui/index.js`) and nothing else
-  of the package; the handler serves no other path.
-- **The document** holds the entry as inert text (`<script type="text/plain">`, with `</script` and `<!--` escaped
-  by a backslash, which changes nothing in a string or a regular expression) followed by the bootstrap
-  (`@hestia/ui`'s `boot.ts`, bundled by `crates/desktop/build.rs` with `bun build`) under a per-response nonce. Every
-  response carries the CSP above as its own header and `no-store`.
+- **The handler** asks the daemon for `plugin.ui.frame { plugin, digest }`. The daemon keeps the bundle digest the
+  plugin was loaded with, after the load checked its approval. It reads only the bundle from the store, under the lock
+  an update swaps the directory with, and hashes it off the executor. The digest must be the one in the URL and the one
+  the plugin was loaded with, so a package altered at rest or replaced by an update since the URL was made gets no
+  frame (404, logged). Only an enabled plugin with a UI module has one (`unsupported`: the plugin has no UI module). It
+  answers the entry script and nothing else of the package, and the handler serves no other path. The entry is
+  `ui/index.js` unless `plugin.toml` names another with `ui_entry` (a `.js` path under `ui/` or `assets/`); a package
+  whose bundle lacks it is refused when it is installed. A refusal answers 404 when the daemon said no and 502 when it
+  could not be asked, with `default-src 'none'` and `no-store`.
+- **The document** holds the entry as base64 of its UTF-8 (`<script type="text/plain">`), so nothing in it can end the
+  element or change on the way, followed by the bootstrap (`@hestia/ui`'s `boot.ts`, bundled by
+  `crates/desktop/build.rs` with `bun build`), which decodes it, under a per-response nonce. Every response carries the
+  CSP above as its own header and `no-store`.
 - **The main window** gains `frame-src hestia-plugin: http://hestia-plugin.localhost` in `csp` and `devCsp`; nothing
   else widens. A dev build on Linux loads the app from `http://localhost:1420`, which WebKitGTK refuses a custom-scheme
   load from, so `trust_dev_page` adds `hestia-plugin` to the webview's CORS allowlist beside `hestia-image` and `asset`.
 - **The digest** is the bundle digest (`Bundle::digest`). A host learns it, with the catalogue for its locale, from
-  `plugin.ui.bundle { plugin, locale }`, which reads the same verified package.
+  `plugin.ui.bundle { plugin, locale }`, which answers from what the plugin was loaded with and reads no file. A locale
+  that is not a BCP 47 tag is a bad request.
 
-`IframeHost` (`features/plugins/iframe-host.ts`) implements `FrameHost` over a hidden `<iframe sandbox="allow-scripts">`.
-When the frame loads it transfers a control port in `init`, then a bridge port with `start` (carrying the environment:
-appearance, locale, direction and the catalogue with the plugin's default locale as fallback); `post` and `onMessage` ride
-the bridge, and a message posted before the worker starts waits for it. The host reads no window message at all: the frame
-is known by the port it holds, never by `event.origin`, which an opaque origin reports as `null`. `onSilence` fires when
-the frame reports its worker crashed; reading silence from missing pongs is the watchdog's. `terminate()` removes the
-frame, and `start` again loads a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
+`IframeHost` (`features/plugins/iframe-host.ts`) implements `FrameHost` over a hidden
+`<iframe sandbox="allow-scripts">`. When the frame loads it transfers a control port in `init`, then a bridge port with
+`start` (carrying the environment: appearance, locale, direction and the catalogue with the plugin's default locale as
+fallback); `post` and `onMessage` ride the bridge, and a message posted before the worker starts waits for it. The host reads no window message at all:
+the frame is known by the port it holds, never by `event.origin`, which an opaque origin reports as `null`. A frame's
+report that its worker crashed is only logged: any uncaught error raises it, so silence is read from missing pongs,
+which is the watchdog's alone (`onSilence` never fires on this host). `terminate()` removes the frame, and `start` again
+loads a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
+
+`launchFrame` (`features/plugins/launch.ts`) starts nothing: it answers an `IframeHost` and a promise of the digest and
+environment from `plugin.ui.bundle`. The `Watchdog` is the one caller of `start` and `terminate`, at that digest, and
+`Frames.watch` stops it when its frame closes, so it cannot bring the frame back outside the cap.
 
 `Frames` (`features/plugins/frames.ts`) is the lifecycle, over a factory of hosts (`launchFrame` builds the real one):
 
@@ -496,8 +507,8 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 - `receiver/elements/` draws each element with the desktop's own components from the same definitions as the author's
   types. A `Dialog` and a confirmation name the plugin in host chrome, a plugin that ignores `close` cannot hold the
   window (Escape dismisses it locally), and `Copy` writes the clipboard only from a press on its own button.
-  `Image` and `Frame` draw placeholders until the image proxy and the frame scheme exist. `Button` does not draw `icon`
-  or `iconOnly` yet. A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
+  `Image` and `Frame` draw placeholders: neither `hestia-image` nor `hestia-plugin` serves a plugin's `assets/` yet.
+  `Button` does not draw `icon` or `iconOnly` yet. A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
 - `RemoteRootView` keeps React keys on node ids, so focus survives an update, and hands focus to the nearest ancestor
   still drawn when its node is removed or stops being drawn.
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FRAME_LIMIT, Frames, IDLE_MS } from '@/features/plugins/frames';
+import { SILENCE_MS, Watchdog } from '@/features/plugins/watchdog';
 import { type FakeFrame, fakeFrame } from '../../../support/frame';
 
 const MINUTE = 60 * 1000;
@@ -115,5 +116,23 @@ describe('frame lifecycle', () => {
 
     expect(made.get('tour')?.terminated).toBe(true);
     expect(closed).toEqual([['tour', 'closed']]);
+  });
+
+  it('stops the watchdog of a frame that closes, so nothing starts the frame again past the cap', () => {
+    const { frames, made } = setup();
+    const host = frames.show('tour', 'page') as FakeFrame;
+    const watchdog = new Watchdog(host, {
+      plugin: 'tour',
+      digest: 'abc',
+      onPause: async () => {},
+    });
+    frames.watch('tour', watchdog);
+    watchdog.start();
+
+    frames.close('tour');
+    expect(watchdog.phase).toBe('stopped');
+
+    vi.advanceTimersByTime(SILENCE_MS * 2);
+    expect(made.get('tour')?.started).toHaveLength(1);
   });
 });

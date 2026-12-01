@@ -10,6 +10,7 @@ export type CloseReason = 'idle' | 'evicted' | 'closed';
 
 interface Live {
   host: FrameHost;
+  watchdogs: Set<{ stop(): void }>;
   roots: Set<string>;
   shown: number;
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,6 +74,11 @@ export class Frames {
     this.#close(plugin, 'closed');
   }
 
+  /** Stops `watchdog` when the plugin's frame closes, so it cannot start the frame again outside the cap. */
+  watch(plugin: string, watchdog: { stop(): void }) {
+    this.#live.get(plugin)?.watchdogs.add(watchdog);
+  }
+
   onClose(
     listener: (plugin: string, reason: CloseReason) => void,
   ): Unsubscribe {
@@ -87,6 +93,7 @@ export class Frames {
     }
     const live: Live = {
       host: this.create(plugin),
+      watchdogs: new Set(),
       roots: new Set(),
       shown: ++this.#tick,
       timer: undefined,
@@ -95,7 +102,6 @@ export class Frames {
     return live;
   }
 
-  /** The idle frame shown least recently; a kept-live one goes only after every other. */
   #evict(): boolean {
     const idle = [...this.#live].filter(([, live]) => live.roots.size === 0);
     idle.sort(
@@ -121,6 +127,7 @@ export class Frames {
     if (!live) return;
     clearTimeout(live.timer);
     this.#live.delete(plugin);
+    for (const watchdog of live.watchdogs) watchdog.stop();
     live.host.terminate();
     log.info({ plugin, reason }, 'plugin frame closed');
     for (const listener of this.#listeners) listener(plugin, reason);

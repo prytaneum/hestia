@@ -7,8 +7,10 @@ vi.mock('@tauri-apps/api/core', () => ({
     `${scheme}://localhost/${path}`,
 }));
 
+const warn = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/log', () => ({
-  logger: () => ({ warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
+  logger: () => ({ warn, info: vi.fn(), debug: vi.fn() }),
 }));
 
 const environment: Environment = {
@@ -27,7 +29,6 @@ const render: ToWorker = {
   entry: null,
 };
 
-/** The frame's side of the handshake: the ports the host transfers, in order. */
 function frameOf(host: IframeHost, digest: string) {
   host.start('tour', digest);
   const element = document.querySelector('iframe');
@@ -44,9 +45,7 @@ describe('IframeHost', () => {
   it('hands the frame two ports and speaks only over them, whoever else posts to the window', async () => {
     const host = new IframeHost();
     const heard = vi.fn();
-    const silent = vi.fn();
     host.onMessage(heard);
-    host.onSilence(silent);
     const digest = 'ab'.repeat(32);
     const { element, posted } = frameOf(host, digest);
 
@@ -98,10 +97,14 @@ describe('IframeHost', () => {
     expect(heard).toHaveBeenCalledTimes(1);
 
     control.postMessage({ type: 'crashed', message: 'boom' });
-    await vi.waitFor(() => expect(silent).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        { plugin: 'tour', message: 'boom' },
+        'worker crashed',
+      ),
+    );
 
     host.terminate();
-    expect(host.terminated).toBe(true);
     expect(document.querySelector('iframe')).toBeNull();
   });
 });

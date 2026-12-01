@@ -24,25 +24,17 @@ export function frameUrl(plugin: string, digest: string): string {
  */
 export class IframeHost implements FrameHost {
   readonly #messages = new Set<(message: unknown) => void>();
-  readonly #silences = new Set<() => void>();
   #plugin = '';
   #frame: HTMLIFrameElement | undefined;
   #control: MessagePort | undefined;
   #bridge: MessagePort | undefined;
   #environment: Environment | undefined;
   #queued: ToWorker[] = [];
-  #terminated = false;
 
   constructor(private readonly parent: HTMLElement = document.body) {}
 
-  /** Whether `terminate` was called since the last `start`. */
-  get terminated() {
-    return this.#terminated;
-  }
-
   start(plugin: string, digest: string) {
     this.#teardown();
-    this.#terminated = false;
     this.#plugin = plugin;
     const frame = document.createElement('iframe');
     frame.hidden = true;
@@ -66,7 +58,6 @@ export class IframeHost implements FrameHost {
   }
 
   terminate() {
-    this.#terminated = true;
     this.#teardown();
   }
 
@@ -83,9 +74,9 @@ export class IframeHost implements FrameHost {
     return () => void this.#messages.delete(listener);
   }
 
-  onSilence(listener: () => void): Unsubscribe {
-    this.#silences.add(listener);
-    return () => void this.#silences.delete(listener);
+  /** A frame's own report of a crash is only logged: silence is the watchdog's, from unanswered pings. */
+  onSilence(): Unsubscribe {
+    return () => {};
   }
 
   #loaded(frame: HTMLIFrameElement) {
@@ -120,6 +111,5 @@ export class IframeHost implements FrameHost {
       },
       'worker crashed',
     );
-    for (const listener of this.#silences) listener();
   }
 }
