@@ -14,6 +14,8 @@ use tauri::http::{header, HeaderValue, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
 
 use crate::bridge::{self, Bridge, CallError};
+#[cfg(feature = "isolation")]
+use crate::probe::variant_for;
 use crate::proxy::status;
 
 pub const SCHEME: &str = "hestia-plugin";
@@ -22,6 +24,19 @@ const BOOTSTRAP: &str = include_str!(concat!(env!("OUT_DIR"), "/boot.js"));
 const DIGEST_LEN: usize = 64;
 const PLUGIN_MAX: usize = 64;
 pub(crate) const NO_NETWORK: &str = "'none'";
+
+pub(crate) struct Variant {
+    pub connect: &'static str,
+    pub probe: Option<&'static str>,
+}
+
+#[cfg(not(feature = "isolation"))]
+fn variant_for(_: &str) -> Variant {
+    Variant {
+        connect: NO_NETWORK,
+        probe: None,
+    }
+}
 
 pub fn serve(
     ctx: UriSchemeContext<'_, tauri::Wry>,
@@ -53,13 +68,17 @@ async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
         return refused(StatusCode::INTERNAL_SERVER_ERROR);
     };
     tracing::debug!(plugin, "plugin frame served");
+    let variant = variant_for(uri);
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
-        .header(header::CONTENT_SECURITY_POLICY, policy(&nonce, NO_NETWORK))
+        .header(
+            header::CONTENT_SECURITY_POLICY,
+            policy(&nonce, variant.connect),
+        )
         .header(header::CACHE_CONTROL, "no-store")
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
-        .body(document(&entry, &nonce).into_bytes())
+        .body(document(&entry, &nonce, variant.probe).into_bytes())
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
@@ -99,23 +118,26 @@ async fn entry(app: &AppHandle, plugin: &str, digest: &str) -> Result<String, Ca
     Ok(client.session().call::<PluginUiFrame>(&params).await?.entry)
 }
 
-pub(crate) fn policy(nonce: &str, connect: &str) -> String {
+fn policy(nonce: &str, connect: &str) -> String {
     format!(
         "default-src 'none'; script-src 'nonce-{nonce}'; worker-src blob:; connect-src {connect}; \
          frame-src 'none'; form-action 'none'; base-uri 'none'"
     )
 }
 
-fn document(entry: &str, nonce: &str) -> String {
+fn document(entry: &str, nonce: &str, probe: Option<&str>) -> String {
+    let probe = probe.map_or_else(String::new, |script| {
+        format!("<script nonce=\"{nonce}\">{script}</script>")
+    });
     format!(
         "<!doctype html><meta charset=\"utf-8\"><title>plugin</title>\
          <script id=\"hestia-entry\" type=\"text/plain\">{}</script>\
-         <script nonce=\"{nonce}\">{BOOTSTRAP}</script>",
+         <script nonce=\"{nonce}\">{BOOTSTRAP}</script>{probe}",
         base64::engine::general_purpose::STANDARD.encode(entry)
     )
 }
 
-pub(crate) fn nonce() -> Option<String> {
+fn nonce() -> Option<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).ok()?;
     Some(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
@@ -128,7 +150,7 @@ mod tests {
     #[test]
     fn a_module_cannot_end_its_own_element_or_open_a_comment() {
         let entry = "a = '</SCRIPT><script>x</script>'; b = '<!-- <script>'; c = /<!--/u; \0";
-        let page = document(entry, "n0nce");
+        let page = document(entry, "n0nce", None);
         assert_eq!(page.matches("</script").count(), 2, "{page}");
         assert!(!page.contains("<!--"), "{page}");
         let encoded = base64::engine::general_purpose::STANDARD.encode(entry);

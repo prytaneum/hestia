@@ -5,6 +5,14 @@ on:
     branches: [main, develop]
     paths:
       - crates/desktop/**
+      - crates/daemon/**
+      - crates/engine/**
+      - crates/kernel/**
+      - crates/proto/**
+      - crates/client/**
+      - crates/ipc/**
+      - crates/common/**
+      - packages/ui/**
       - frontend/**
       - Cargo.lock
       - .github/workflows/isolation.yml
@@ -12,6 +20,14 @@ on:
     branches: [main, develop]
     paths:
       - crates/desktop/**
+      - crates/daemon/**
+      - crates/engine/**
+      - crates/kernel/**
+      - crates/proto/**
+      - crates/client/**
+      - crates/ipc/**
+      - crates/common/**
+      - packages/ui/**
       - frontend/**
       - Cargo.lock
       - .github/workflows/isolation.yml
@@ -20,6 +36,9 @@ env:
   CARGO_TERM_COLOR: always
   NO_HUSKY_HOOKS: 1
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # tauri-build asserts every `externalBin` exists, though only the bundler reads them. The app finds
+  # `hestiad` beside itself in target/debug, which the build step below compiles.
+  TAURI_CONFIG: '{"bundle":{"externalBin":[],"resources":[]}}'
 
 jobs:
   isolation:
@@ -32,9 +51,9 @@ jobs:
         origin: [release, dev]
         include:
           - origin: release
-            features: isolation,custom-protocol
+            features: desktop/isolation,desktop/custom-protocol
           - origin: dev
-            features: isolation
+            features: desktop/isolation
           - os: ubuntu-latest
             wrap: xvfb-run -a
     runs-on: ${{ matrix.os }}
@@ -68,13 +87,15 @@ jobs:
       - name: Build the frontend
         working-directory: frontend
         run: bun install --frozen-lockfile && bun run build
+      - name: Install the UI package (the fixture module imports react and remote-dom)
+        working-directory: packages/ui
+        run: bun install --frozen-lockfile
       - name: Typecheck the harness
         run: frontend/node_modules/.bin/tsc -p crates/desktop/isolation
-      - name: Allow the fixture scheme as a frame source
-        run: echo "TAURI_CONFIG=$(bun crates/desktop/isolation/config.ts)" >> "$GITHUB_ENV"
-      - name: Build the desktop with the fixture
-        run: cargo build -p desktop --features ${{ matrix.features }}
+      - name: Build the desktop with the probe and the daemon it starts
+        run: cargo build -p desktop -p daemon --features ${{ matrix.features }}
       - name: Check isolation
+        id: check
         run: >
           ${{ matrix.wrap }} bun crates/desktop/isolation/run.ts
           --app target/debug/hestia-desktop${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -84,4 +105,10 @@ jobs:
         with:
           name: isolation-${{ matrix.os }}-${{ matrix.origin }}
           path: isolation-*.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: isolation-logs-${{ matrix.os }}-${{ matrix.origin }}
+          path: ${{ steps.check.outputs.home }}/logs
           if-no-files-found: ignore

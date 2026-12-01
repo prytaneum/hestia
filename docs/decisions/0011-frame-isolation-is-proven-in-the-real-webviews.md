@@ -4,10 +4,10 @@
 
 **Decision.** A workflow of its own (`isolation.yml`: `ubuntu-latest` and `windows-latest`, each from the release origin
 and the dev page) drives the real desktop binary through `tauri-driver`. The binary is built with an `isolation` feature
-that adds a bare fixture frame, its `hestia-fixture` scheme and a `canary` command; it cannot be built in release
-(`compile_error!`) and no script enables it. A sandboxed frame without the invoke key must have an opaque origin, no
-`__TAURI_INTERNALS__`, no network and no way to run `canary`; a trusted-page control shows the count can rise. What a
-frame can do with a lent key is recorded, not gated
+that adds a probe to the real `hestia-plugin` frame of a fixture plugin and a `canary` command; it cannot be built in
+release (`compile_error!`) and no script enables it. A sandboxed frame and its worker without the invoke key must have an
+opaque origin, no `__TAURI_INTERNALS__`, no network and no way to run `canary`; a trusted-page control shows the count
+can rise. What a frame can do with a lent key is recorded, not gated
 ([the mechanism](../architecture/frontends.md#plugin-frame-isolation)).
 
 **Why.** CVE-2024-35222 was an iframe reaching IPC, and WebView2 and WebKitGTK differ on blob workers in an opaque

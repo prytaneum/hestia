@@ -139,7 +139,7 @@ jobs:
         run: bun install --frozen-lockfile && bun run build
       - name: clippy
         run: cargo clippy -p desktop --all-targets -- -D warnings
-      - name: clippy (isolation fixture)
+      - name: clippy (isolation probe)
         run: cargo clippy -p desktop --all-targets --features isolation -- -D warnings
       - name: test
         run: cargo test -p desktop

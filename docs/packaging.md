@@ -172,12 +172,14 @@ image around the original's runtime.
   them, so the job empties both through `TAURI_CONFIG` instead of compiling sidecars it never ships. `deny` runs `cargo-deny`. The workflow also declares
   `workflow_call`, so the release can reuse it verbatim.
 - [`isolation.yml`](../.github/workflows/isolation.yml) — a workflow of its own, on pushes and pull requests that touch
-  `crates/desktop`, `frontend`, `Cargo.lock` or the workflow itself, and not part of the release gate. Four builds
-  (Linux and Windows, each from the release origin and the dev page) of the desktop with the `isolation` feature, each
-  driven through `tauri-driver` (pinned; Windows also installs the matching Edge driver) to check that a sandboxed
-  plugin frame reaches no Tauri IPC or network
-  ([decision 0011](decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md)). Each leg also type-checks the
-  harness and uploads `isolation-<os>-<origin>.json`.
+  the crates it builds and runs (`desktop`, `daemon`, `engine`, `kernel`, `proto`, `client`, `ipc`, `common`),
+  `packages/ui`, `frontend`, `Cargo.lock` or the workflow itself, and not part of the release gate. Four builds (Linux
+  and Windows, each from the release origin and the dev page) of the desktop with the `isolation` feature and the daemon
+  it starts, each driven through `tauri-driver` (pinned; Windows also installs the matching Edge driver) to check that
+  the real plugin frame of a fixture plugin and its worker reach no Tauri IPC or network, and that the fixture module
+  draws a page ([decision 0011](decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md)). Each leg also
+  type-checks the harness and uploads `isolation-<os>-<origin>.json`, which records the first-render time and, on
+  WebView2, the worker's heap; a failed leg also uploads the throwaway home's `logs/`.
 - [`release.yml`](../.github/workflows/release.yml) — on a `v*` tag: `preflight`, then `gate` and `package` side by
   side, then `publish`.
   `preflight` refuses the release before anything is compiled if the tag, `Cargo.toml` and `tauri.conf.json` disagree on

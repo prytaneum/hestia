@@ -43,7 +43,7 @@ async (options, attemptIpc) => {
   const frame = document.createElement('iframe');
   frame.hidden = true;
   frame.setAttribute('sandbox', options.sandbox);
-  const result = await new Promise((resolve, reject) => {
+  const probed = new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new Error('the frame never answered: is its scheme in the CSP frame-src?')),
       options.timeout,
@@ -64,10 +64,72 @@ async (options, attemptIpc) => {
         resolve(event.data.result);
       }
     });
-    frame.src = options.url;
-    document.body.append(frame);
   });
-  frame.remove();
+  const loaded = new Promise((resolve) => frame.addEventListener('load', () => resolve(performance.now()), { once: true }));
+  const created = performance.now();
+  frame.src = options.url;
+  document.body.append(frame);
+  const result = await probed;
+  const loadMs = (await loaded) - created;
 
-  return { pageOrigin: location.origin, lent: key !== null, control, steps, result };
+  const drawn = { hello: null, crashed: null, failed: null, elements: [], texts: [] };
+  const visit = (node) => {
+    if (node.type === 1) {
+      drawn.elements.push(node.element);
+      node.children?.forEach(visit);
+    } else if (node.type === 3) {
+      drawn.texts.push(node.data);
+    }
+  };
+  const toFrame = new MessageChannel();
+  const toWorker = new MessageChannel();
+  let started = 0;
+  let firstRenderMs = null;
+  const settled = new Promise((resolve) => {
+    const timer = setTimeout(resolve, options.render);
+    toFrame.port1.onmessage = ({ data }) => {
+      if (data?.type !== 'crashed') return;
+      drawn.crashed = data.message;
+      clearTimeout(timer);
+      resolve();
+    };
+    toWorker.port1.onmessage = ({ data }) => {
+      if (data.type === 'hello') {
+        drawn.hello = data.hello;
+        toWorker.port1.postMessage({ type: 'render', root: 'smoke', kind: 'page', id: 'smoke', entry: null });
+      } else if (data.type === 'failed') {
+        drawn.failed = data.reason;
+      } else if (data.type === 'mutate') {
+        firstRenderMs ??= performance.now() - started;
+        for (const record of data.records) {
+          if (record[0] === 0) visit(record[2]);
+          else if (record[0] === 2) drawn.texts.push(record[2]);
+        }
+        if (drawn.texts.some((text) => text.startsWith('{'))) {
+          clearTimeout(timer);
+          resolve();
+        }
+      }
+    };
+  });
+  frame.contentWindow.postMessage({ type: 'init' }, '*', [toFrame.port2]);
+  started = performance.now();
+  toFrame.port1.postMessage({ type: 'start', environment: options.environment }, [toWorker.port2]);
+  await settled;
+  window.__isolationFinish = async () => {
+    toFrame.port1.postMessage({ type: 'terminate' });
+    toWorker.port1.close();
+    const ran = await rose();
+    frame.remove();
+    return ran;
+  };
+
+  return {
+    pageOrigin: location.origin,
+    lent: key !== null,
+    control,
+    steps,
+    result,
+    worker: { ...drawn, ran: false, loadMs, firstRenderMs },
+  };
 }

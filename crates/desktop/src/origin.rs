@@ -11,13 +11,7 @@ use tauri::WebviewWindow;
 pub fn trust_dev_page(window: &WebviewWindow) {
     use webkit2gtk::WebViewExt;
 
-    let schemes = [
-        crate::proxy::SCHEME,
-        crate::frame::SCHEME,
-        "asset",
-        #[cfg(feature = "isolation")]
-        crate::fixture::SCHEME,
-    ];
+    let schemes = [crate::proxy::SCHEME, crate::frame::SCHEME, "asset"];
     let allowed = schemes.map(|scheme| format!("{scheme}://*/*"));
     let applied = window.with_webview(move |webview| {
         let patterns: Vec<&str> = allowed.iter().map(String::as_str).collect();

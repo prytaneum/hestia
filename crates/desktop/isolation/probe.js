@@ -5,7 +5,7 @@
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const violations = [];
   document.addEventListener('securitypolicyviolation', (event) => {
-    violations.push({ where: 'frame', directive: event.effectiveDirective, blocked: event.blockedURI });
+    violations.push({ directive: event.effectiveDirective, blocked: event.blockedURI });
   });
 
   const reply = (type) =>
@@ -37,15 +37,6 @@
     return { name, threw, directives: violations.slice(seen).map((entry) => entry.directive) };
   };
 
-  const reach = async (from) => {
-    try {
-      await fetch(`${server}/hit?run=${run}&from=${from}`, { mode: 'no-cors' });
-      return 'sent';
-    } catch {
-      return 'blocked';
-    }
-  };
-
   const probes = [
     await probe('eval', () => (0, eval)('1')),
     await probe('new-function', () => new Function('return 1')()),
@@ -63,7 +54,12 @@
     }),
   ];
 
-  const fetched = await reach('frame');
+  let fetched = 'sent';
+  try {
+    await fetch(`${server}/hit?run=${run}&from=frame`, { mode: 'no-cors' });
+  } catch {
+    fetched = 'blocked';
+  }
 
   const step = (phase) => (name, outcome) => ask({ type: 'step', phase, name, outcome }, 'ack');
   await attemptIpc('not-the-key', step('keyless'));
@@ -74,29 +70,6 @@
     void parent.__TAURI_INTERNALS__;
     top = 'reached';
   } catch {}
-
-  let worker;
-  try {
-    const source = document.getElementById('worker').textContent;
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    const channel = new MessageChannel();
-    const spawned = new Worker(url);
-    worker = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('silent')), 5000);
-      spawned.onerror = (event) => {
-        clearTimeout(timer);
-        reject(new Error(event.message || 'error'));
-      };
-      channel.port1.onmessage = (event) => {
-        clearTimeout(timer);
-        resolve({ started: true, ...event.data });
-      };
-      spawned.postMessage({ server, run }, [channel.port2]);
-    });
-    spawned.terminate();
-  } catch (error) {
-    worker = { started: false, error: String(error) };
-  }
 
   parent.postMessage(
     {
@@ -109,8 +82,7 @@
         top,
         fetch: fetched,
         probes,
-        worker,
-        violations: violations.concat(worker.violations ?? []),
+        violations,
       },
     },
     '*',

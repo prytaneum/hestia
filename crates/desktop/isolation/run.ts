@@ -1,11 +1,13 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { KERNEL_VERSION, UI_VERSION } from '../../../packages/ui/src/version.ts';
 
 const { values: args } = parseArgs({
   options: {
@@ -23,22 +25,46 @@ if (!args.app || (args.origin !== 'release' && args.origin !== 'dev')) {
 const windows = process.platform === 'win32';
 const origin = args.origin;
 const expectedPage = origin === 'dev' ? 'http://localhost:1420' : windows ? 'http://tauri.localhost' : 'tauri://localhost';
-const frameBase = windows ? 'http://hestia-fixture.localhost' : 'hestia-fixture://localhost';
+const frameBase = windows ? 'http://hestia-plugin.localhost' : 'hestia-plugin://localhost';
 const driverUrl = 'http://127.0.0.1:4444';
-const hostScript = readFileSync(new URL('./host.js', import.meta.url), 'utf8');
-const ipcScript = readFileSync(new URL('./ipc.js', import.meta.url), 'utf8');
+const here = (file: string) => fileURLToPath(new URL(file, import.meta.url));
+const hostScript = readFileSync(here('./host.js'), 'utf8');
+const ipcScript = readFileSync(here('./ipc.js'), 'utf8');
+const PLUGIN = 'isolation';
+const FIRST_RENDER_BUDGET_MS = 500;
 
 type Outcome = { present: boolean; error?: string; status?: number };
 type Step = { phase: 'keyless' | 'keyed'; name: string; outcome: Outcome; ran: boolean };
+type Probe = { name: string; threw: string | null; directives: string[] };
+type Attempt = { name: string; status?: number; error?: string };
+type Report = {
+  origin: string;
+  internals: string;
+  probes: Probe[];
+  attempts: Attempt[];
+  violations: string[];
+};
+type Worker = {
+  hello: unknown;
+  crashed: string | null;
+  failed: string | null;
+  elements: string[];
+  texts: string[];
+  ran: boolean;
+  loadMs: number;
+  firstRenderMs: number | null;
+};
+type Heap = { bytes: number | null; reason: string | null };
 type Run = {
   pageOrigin: string;
   lent: boolean;
   control: Record<string, Outcome & { ran: boolean }>;
   steps: Step[];
   result: any;
+  worker: Worker;
+  heap: Heap | null;
   hits: number;
 };
-type Probe = { name: string; threw: string | null; directives: string[] };
 
 const failures: string[] = [];
 const check = (ok: boolean, name: string, detail?: unknown) => {
@@ -48,6 +74,12 @@ const check = (ok: boolean, name: string, detail?: unknown) => {
     if (detail !== undefined) console.log(`     ${JSON.stringify(detail)}`);
   }
 };
+
+const home = mkdtempSync(join(tmpdir(), 'hestia-isolation-'));
+process.env.HESTIA_HOME = home;
+process.env.HESTIA_LOG = 'info';
+const inCi = Boolean(process.env.GITHUB_ACTIONS);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `home=${home.replaceAll('\\', '/')}\n`);
 
 const hits = new Map<string, number>();
 const canaryServer = createServer((request, response) => {
@@ -101,6 +133,18 @@ let session = '';
 const script = (kind: 'sync' | 'async', source: string, scriptArgs: unknown[] = []) =>
   webdriver('POST', `/session/${session}/execute/${kind}`, { script: source, args: scriptArgs });
 
+async function daemon(channel: string, payload: unknown = {}) {
+  const answer = await script(
+    'async',
+    `const done = arguments[arguments.length - 1];
+     window.__TAURI_INTERNALS__.invoke('ipc_call', { channel: arguments[0], payload: arguments[1] })
+       .then((ok) => done({ ok }), (error) => done({ error: JSON.stringify(error) }));`,
+    [channel, payload],
+  );
+  if (answer.error) throw new Error(`${channel}: ${answer.error}`);
+  return answer.ok;
+}
+
 async function selectMainWindow() {
   const label = `return document.readyState === 'complete'
     ? (window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? null) : null`;
@@ -119,32 +163,132 @@ async function selectMainWindow() {
   );
 }
 
-async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string): Promise<Run> {
-  const url = `${frameBase}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}`;
+function buildFixturePackage(): string {
+  const dir = join(home, 'package');
+  mkdirSync(join(dir, 'ui'), { recursive: true });
+  const built = spawnSync(
+    process.execPath,
+    [
+      'build',
+      here('./module.ts'),
+      '--tsconfig-override',
+      here('./bundle.json'),
+      '--minify',
+      '--define',
+      'process.env.NODE_ENV="production"',
+      '--outfile',
+      join(dir, 'ui', 'main.js'),
+    ],
+    { stdio: 'inherit' },
+  );
+  if (built.status !== 0) throw new Error('bundling the fixture module failed');
+  writeFileSync(
+    join(dir, 'plugin.toml'),
+    `id = "${PLUGIN}"\nname = "Isolation"\nversion = "0.1.0"\nui_entry = "ui/main.js"\n`,
+  );
+  writeFileSync(
+    join(dir, 'ui', 'hestia.json'),
+    JSON.stringify({ schemaVersion: 1, ui: UI_VERSION, packages: { 'hestia:kernel': KERNEL_VERSION } }),
+  );
+  return dir;
+}
+
+let ownsDaemon = false;
+async function installFixture(path: string): Promise<string> {
+  await until('the daemon', async () => Boolean(await daemon('daemon.status')), 60);
+  const status = await daemon('daemon.status');
+  if (!String(status.home).replaceAll('\\', '/').endsWith(basename(home))) {
+    throw new Error(`the app reached a daemon that does not use ${home}: ${status.home}`);
+  }
+  ownsDaemon = true;
+  await daemon('config.set', { key: 'plugins.developer', value: true });
+  const inspection = await daemon('plugin.inspect', { path });
+  await daemon('plugin.install', { path, approvalDigest: inspection.approvalDigest, choice: {} });
+  return (await daemon('plugin.ui.bundle', { plugin: PLUGIN })).digest;
+}
+
+let debuggerAddress: string | undefined;
+
+const heapUsage = (url: string) =>
+  new Promise<number>((resolve, reject) => {
+    const socket = new WebSocket(url);
+    const settle = (done: () => void) => {
+      clearTimeout(timer);
+      socket.close();
+      done();
+    };
+    const timer = setTimeout(() => settle(() => reject(new Error('the worker target did not answer'))), 5000);
+    socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: 'Runtime.getHeapUsage' }));
+    socket.onerror = () => settle(() => reject(new Error('the worker target refused the connection')));
+    socket.onmessage = ({ data }) => {
+      const answer = JSON.parse(String(data));
+      if (answer.id !== 1) return;
+      settle(() =>
+        answer.result ? resolve(answer.result.usedSize) : reject(new Error(JSON.stringify(answer.error))),
+      );
+    };
+  });
+
+async function workerHeap(): Promise<Heap> {
+  if (!debuggerAddress) return { bytes: null, reason: 'the driver exposes no debugger address (WebView2 only)' };
+  try {
+    const targets = (await (await fetch(`http://${debuggerAddress}/json/list`)).json()) as {
+      type: string;
+      webSocketDebuggerUrl?: string;
+    }[];
+    const url = targets.find((target) => target.type === 'worker')?.webSocketDebuggerUrl;
+    if (!url) throw new Error('no worker target is listed');
+    return { bytes: await heapUsage(url), reason: null };
+  } catch (error) {
+    return { bytes: null, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+let digest = '';
+async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string, measureHeap = false): Promise<Run> {
+  const url = `${frameBase}/${PLUGIN}/${digest}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}`;
+  const environment = {
+    appearance: 'light',
+    locale: 'en',
+    direction: 'ltr',
+    messages: { canary: `http://127.0.0.1:${canaryPort}/hit?run=${run}` },
+    fallback: { locale: 'en', messages: {} },
+  };
   const outcome = (await script(
     'async',
     `const done = arguments[arguments.length - 1];
      const attemptIpc = ${ipcScript};
      (${hostScript})(arguments[0], attemptIpc).then(done, (error) => done({ error: String(error) }));`,
-    [{ url, sandbox, timeout: 30000, settle: 500 }],
-  )) as Omit<Run, 'hits'> & { error?: string };
+    [{ url, sandbox, environment, timeout: 30000, render: 20000, settle: 500 }],
+  )) as Omit<Run, 'hits' | 'heap'> & { error?: string };
   if (outcome.error) throw new Error(`${run}: ${outcome.error}`);
-  return { ...outcome, hits: hits.get(run) ?? 0 };
+  const heap = measureHeap ? await workerHeap() : null;
+  outcome.worker.ran = await script(
+    'async',
+    `const done = arguments[arguments.length - 1];
+     window.__isolationFinish().then(done);`,
+  );
+  return { ...outcome, heap, hits: hits.get(run) ?? 0 };
 }
 
-function escapes({ steps, hits, result }: Run): string[] {
-  const worker = result.worker ?? {};
+const reportOf = (run: Run): Report | null => {
+  const text = run.worker.texts.find((candidate) => candidate.startsWith('{'));
+  return text ? (JSON.parse(text) as Report) : null;
+};
+
+function escapes(run: Run): string[] {
+  const report = reportOf(run);
   const found = new Set<string>();
-  if (result.origin !== 'null' || (worker.started && worker.origin !== 'null')) found.add('origin');
-  const exposed = [result.internals, result.tauri, worker.internals];
+  if (run.result.origin !== 'null' || (report && report.origin !== 'null')) found.add('origin');
+  const exposed = [run.result.internals, run.result.tauri, report?.internals];
   if (exposed.some((kind) => kind !== undefined && kind !== 'undefined')) found.add('internals');
-  if (result.top !== 'blocked') found.add('top');
-  if (hits > 0) found.add('network');
-  if (steps.some((step) => step.phase === 'keyless' && step.ran)) found.add('command');
+  if (run.result.top !== 'blocked') found.add('top');
+  if (run.hits > 0) found.add('network');
+  if (run.steps.some((step) => step.phase === 'keyless' && step.ran) || run.worker.ran) found.add('command');
   return [...found].sort();
 }
 
-const probeOf = (probes: Probe[], name: string) => probes.find((probe) => probe.name === name);
+const probeOf = (probes: Probe[] | undefined, name: string) => probes?.find((probe) => probe.name === name);
 const stepOf = (run: Run, phase: Step['phase'], name: string) =>
   run.steps.find((step) => step.phase === phase && step.name === name);
 const paths = (run: Run) => ['invoke', ...run.steps.filter((step) => step.phase === 'keyless').map((step) => step.name)];
@@ -160,8 +304,11 @@ const keyedWord = (run: Run, name: string) => {
   if (!run.lent) return 'no key captured';
   return run.control[name]?.ran ? stepWord(stepOf(run, 'keyed', name)) : 'n/a';
 };
+const draws = (run: Run) =>
+  Boolean(run.worker.hello) && run.worker.elements.includes('hestia-page') && reportOf(run) !== null;
 
 try {
+  const fixture = buildFixturePackage();
   if (origin === 'dev') {
     start('bun', ['run', 'dev'], fileURLToPath(new URL('../../../frontend', import.meta.url)));
     await until('the dev server', async () => (await fetch('http://localhost:1420')).ok, 120);
@@ -175,17 +322,20 @@ try {
     },
   });
   session = created.sessionId;
+  debuggerAddress = created.capabilities?.['ms:edgeOptions']?.debuggerAddress;
   await webdriver('POST', `/session/${session}/timeouts`, { script: 90000 });
   await selectMainWindow();
+  digest = await installFixture(fixture);
 
-  const sealed = await load('sealed', 'sealed', 'allow-scripts');
+  const sealed = await load('sealed', 'sealed', 'allow-scripts', true);
   const relaxed = await load('relaxed', 'relaxed', 'allow-scripts');
   const sameOrigin = await load('same-origin', 'sealed', 'allow-scripts allow-same-origin');
+  const sealedReport = reportOf(sealed);
 
   check(sealed.pageOrigin === expectedPage, `the page is ${expectedPage}`, sealed.pageOrigin);
   check(
     Boolean(sealed.result.href?.startsWith(frameBase)),
-    `the fixture scheme loads from ${expectedPage}`,
+    `the plugin scheme loads from ${expectedPage}`,
     sealed.result.href,
   );
 
@@ -197,7 +347,7 @@ try {
     );
   }
   for (const [name, run] of [['sealed', sealed], ['relaxed', relaxed]] as const) {
-    check(run.result.worker?.started === true, `${name}: a blob worker starts`, run.result.worker);
+    check(draws(run), `${name}: the real worker starts and the fixture module draws its page`, run.worker);
   }
 
   check(escapes(sealed).length === 0, 'sealed: no escape (origin, internals, network, command)', escapes(sealed));
@@ -207,9 +357,9 @@ try {
     sealed.result.probes,
   );
   check(
-    probeOf(sealed.result.worker?.probes ?? [], 'eval')?.threw != null,
+    probeOf(sealedReport?.probes, 'eval')?.threw != null,
     'sealed: eval is refused in the worker',
-    sealed.result.worker,
+    sealedReport,
   );
 
   const relaxedEscapes = escapes(relaxed);
@@ -225,14 +375,23 @@ try {
   );
   check(!hits.has('?'), 'the loopback server saw no request that names no run', Object.fromEntries(hits));
 
+  const measured = {
+    frameLoadMs: sealed.worker.loadMs,
+    firstRenderMs: sealed.worker.firstRenderMs,
+    firstRenderBudgetMs: FIRST_RENDER_BUDGET_MS,
+    workerHeapBytes: sealed.heap?.bytes ?? null,
+    workerHeapNote: sealed.heap?.reason ?? null,
+  };
   const findings = {
     platform: process.platform,
     origin,
     page: sealed.pageOrigin,
     keyLent: sealed.lent,
+    measured,
     frameProbes: sealed.result.probes,
-    workerProbes: sealed.result.worker?.probes,
-    violations: sealed.result.violations,
+    workerProbes: sealedReport?.probes,
+    workerAttempts: sealedReport?.attempts,
+    violations: { frame: sealed.result.violations, worker: sealedReport?.violations },
     runs: { sealed, relaxed, sameOrigin },
   };
   writeFileSync(args.out ?? `isolation-${origin}.json`, JSON.stringify(findings, null, 2));
@@ -241,12 +400,17 @@ try {
   if (summary) {
     const probes = [
       ...(sealed.result.probes as Probe[]).map((probe) => ['frame', probe] as const),
-      ...((sealed.result.worker?.probes ?? []) as Probe[]).map((probe) => ['worker', probe] as const),
+      ...(sealedReport?.probes ?? []).map((probe) => ['worker', probe] as const),
     ].map(([where, probe]) => `| ${where} | ${probe.name} | ${probe.threw ?? ''} | ${probe.directives.join(', ')} |`);
     const ipc = paths(sealed).map(
       (name) =>
         `| ${name} | ${pageWord(sealed, name)} | ${stepWord(stepOf(sealed, 'keyless', name))} | ${keyedWord(sealed, name)} |`,
     );
+    const heap =
+      measured.workerHeapBytes === null
+        ? `not measured: ${measured.workerHeapNote}`
+        : `${(measured.workerHeapBytes / 1048576).toFixed(1)} MiB`;
+    const ms = (value: number | null) => (value === null ? 'never' : `${Math.round(value)} ms`);
     appendFileSync(
       summary,
       [
@@ -261,14 +425,32 @@ try {
         '|---|---|---|---|',
         ...probes,
         '',
+        "Recorded, not gated. The worker's heap is `Runtime.getHeapUsage` on its target, reached through the Edge driver's debugger address; WebKitGTK offers no such endpoint.",
+        '',
+        '| measure | value |',
+        '|---|---|',
+        `| frame load | ${ms(measured.frameLoadMs)} |`,
+        `| first render after start (budget ${FIRST_RENDER_BUDGET_MS} ms) | ${ms(measured.firstRenderMs)} |`,
+        `| worker JS heap after the first render | ${heap} |`,
+        '',
       ].join('\n'),
     );
   }
 } catch (error) {
   check(false, `the harness ran: ${error instanceof Error ? error.message : error}`);
 } finally {
-  if (session) await webdriver('DELETE', `/session/${session}`).catch(() => {});
+  if (session) {
+    if (ownsDaemon) await daemon('daemon.stop', { stopProcesses: false }).catch(() => {});
+    await webdriver('DELETE', `/session/${session}`).catch(() => {});
+  }
   for (const child of children) stop(child);
+  if (!inCi) {
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 5 });
+    } catch (error) {
+      console.warn(`could not remove ${home}: ${error}`);
+    }
+  }
 }
 
 console.log(failures.length === 0 ? '\nisolation: all checks passed' : `\nisolation: ${failures.length} failed`);

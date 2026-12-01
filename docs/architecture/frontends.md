@@ -360,15 +360,28 @@ base-uri 'none'`, so `style-src` and `img-src` fall to `'none'`.
 [How the frame is delivered](#frame-delivery-and-lifecycle) follows the isolation findings below.
 [Decision 0011](../decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md) proves it in the real webviews:
 `crates/desktop/isolation/` drives the binary built with the test-only `isolation` feature through `tauri-driver`, in
-its own workflow (`isolation.yml`, filtered to `crates/desktop`, `frontend` and `Cargo.lock`, not part of the release
-gate).
+its own workflow, `isolation.yml`, which is not part of the release gate. The workflow runs when the sources of any
+crate it builds and runs change: `desktop`, `daemon`, `engine`, `kernel`, `proto`, `client`, `ipc` and `common`. It also
+runs for `packages/ui`, `frontend` and `Cargo.lock`. It attacks the real frame, not a stand-in: the harness points the
+daemon the app starts at a throwaway data home, installs a component-less fixture plugin whose module is
+`isolation/module.ts` (built with `@hestia/ui`, one self-contained file), and loads
+`hestia-plugin://localhost/isolation/<digest>/frame.html`, so the scheme handler, its CSP and nonce, the bootstrap and
+the worker are the shipped ones. The `isolation` feature adds only a probe script to the frame document, under the
+frame's own nonce, a `?csp=relaxed` switch that widens `connect-src` for one control run, and the `canary` commands.
 
 **What the job gates.** A frame without the invoke key must have an opaque origin, no `__TAURI_INTERNALS__`, no network
 (a loopback server counts any hit), no parent access, and no way to run the `canary` command by any path (`ipc:` and
-`http://ipc.localhost` fetches, `window.ipc`, `window.webkit.messageHandlers`, `chrome.webview`), and a blob worker must
-start in it. A trusted-page control runs the same attempts with the real key, so "no command ran" cannot be vacuous. The
-frame is then lent the key and tries again; that outcome is recorded in the job summary and the
-`isolation-<os>-<origin>.json` artifact, never gated.
+`http://ipc.localhost` fetches, `window.ipc`, `window.webkit.messageHandlers`, `chrome.webview`). The same holds for the
+worker the module runs in: its origin, `__TAURI_INTERNALS__`, loopback hits and `ipc:` fetches are probed by the module
+and read back from the page it draws. The real worker must start and that module must draw its page through the shipped
+bridge. A trusted-page control runs the same attempts with the real key, so "no command ran" cannot be vacuous; a run
+with `allow-same-origin` and a run with a relaxed CSP must each be detected as the escape they open. The frame is then
+lent the key and tries again; that outcome is recorded in the job summary and the `isolation-<os>-<origin>.json`
+artifact, never gated, together with the frame's load time, the time from the start order to the first render (budget
+500 ms) and the worker's own JS heap after that first render. The heap is read on WebView2 only: the harness takes the
+Edge driver's `debuggerAddress`, finds the worker target in its target list and asks it `Runtime.getHeapUsage`
+(`usedSize`). WebKitGTK offers no such endpoint, and any failure along the way (no address, no worker target, no
+answer) is recorded as "not measured" with its reason, never as a failure of the job.
 
 **Why the key is the boundary.** On WebKitGTK wry builds an IPC request from the top-level page's URL, and Tauri treats
 every registered custom scheme as local, so a frame's origin never reaches the origin check. Keeping IPC from a frame
@@ -376,8 +389,8 @@ rests on the invoke key staying secret: the frame cannot read it (opaque origin,
 `Origin: null` refusal of `ipc:` is Tauri failing to parse `"null"`, not a policy, and `allow-same-origin` on a
 registered scheme would mean full IPC. `frame-host` must never hand the key, or anything that carries it, to a frame.
 
-Probes seen in Chromium (the fixture's scripts over http with the same header; WebView2 shares the engine). Each runs in
-the frame and in its blob worker, and the job lists what threw and which directive was violated per webview:
+Probes seen in Chromium (the job's probe and module over http with the same header; WebView2 shares the engine). Each
+runs in the frame and in its blob worker, and the job lists what threw and which directive was violated per webview:
 
 | Probe                                  | Result                                                             |
 |----------------------------------------|--------------------------------------------------------------------|
