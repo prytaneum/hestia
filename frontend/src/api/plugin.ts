@@ -13,6 +13,7 @@ import type {
   PluginReleaseParams,
   PluginRunDone,
   PluginUiBundleResult,
+  PluginUiReply,
   PluginUiState,
   PluginUiStateParams,
   PluginUpdatesResult,
@@ -53,6 +54,50 @@ export function uiBundle(
   locale: string,
 ): Promise<PluginUiBundleResult> {
   return call('plugin.ui.bundle', { plugin, locale });
+}
+
+export function uiPackages(): Promise<Record<string, string>> {
+  return call('plugin.ui.packages').then(({ packages }) => packages ?? {});
+}
+
+export function uiCall(
+  plugin: string,
+  interfaceName: string,
+  name: string,
+  args: unknown[],
+): Promise<PluginUiReply> {
+  return call('plugin.ui.call', {
+    plugin,
+    interface: interfaceName,
+    function: name,
+    args,
+  });
+}
+
+export function uiSubscribe(
+  plugin: string,
+  interfaceName: string,
+): Promise<PluginUiReply> {
+  return call('plugin.ui.subscribe', { plugin, interface: interfaceName });
+}
+
+export function uiUnsubscribe(id: string): Promise<unknown> {
+  return call('plugin.ui.unsubscribe', { id });
+}
+
+export function uiRequest(
+  plugin: string,
+  entry: string | null,
+  name: string,
+  args: string,
+): Promise<PluginUiReply> {
+  return call('plugin.ui.request', {
+    plugin,
+    name,
+    args,
+    locale: getLocale(),
+    ...(entry === null ? {} : { entry }),
+  });
 }
 
 export function setPermission(

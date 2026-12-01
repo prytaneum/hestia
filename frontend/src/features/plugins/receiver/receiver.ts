@@ -8,6 +8,8 @@ import {
   parseWorkerMessage,
 } from '@hestia/ui/host';
 import { logger } from '@/lib/log';
+import { Bridge } from '../bridge';
+import { liveDaemon, type PluginDaemon } from '../daemon';
 import type { FrameHost, Unsubscribe } from '../frame-host';
 import { type Breach, Tree } from './tree';
 
@@ -31,13 +33,22 @@ export class Receiver {
   readonly #listeners = new Set<() => void>();
   readonly #stop: Unsubscribe;
   readonly #gate: ReturnType<typeof gateWorker>;
+  readonly #bridge: Bridge;
+  #welcomed = false;
 
   constructor(
     private readonly host: FrameHost,
     private readonly plugin: string,
     ours: Hello = hostHello(),
+    daemon: PluginDaemon = liveDaemon,
   ) {
     this.#gate = gateWorker(ours, (root) => this.#roots.has(root));
+    this.#bridge = new Bridge(
+      host,
+      plugin,
+      daemon,
+      (root) => this.#renders.get(root)?.entry?.id ?? null,
+    );
     this.#stop = host.onMessage((raw) => this.#receive(raw));
   }
 
@@ -82,6 +93,7 @@ export class Receiver {
 
   close() {
     this.#stop();
+    this.#bridge.close();
     this.#roots.clear();
     this.#renders.clear();
     this.#listeners.clear();
@@ -118,9 +130,11 @@ export class Receiver {
   #receive(raw: unknown) {
     const message = parseWorkerMessage(raw);
     if (!message) return;
+    if (this.#welcomed && this.#bridge.handle(message)) return;
     switch (message.type) {
       case 'hello': {
         const verdict = this.#gate.hello(message.hello);
+        if (verdict?.ok) this.#welcomed = true;
         if (!verdict || verdict.ok) return;
         log.warn(
           { plugin: this.plugin, reason: verdict.reason },

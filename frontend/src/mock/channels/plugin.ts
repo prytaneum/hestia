@@ -783,6 +783,7 @@ export const channels: ChannelHandlers = {
     for (const dependent of dependents) set(dependent, 'disabled');
     return set(id, 'disabled');
   },
+  'plugin.ui.packages': () => ({ packages: { 'hestia:kernel': '0.1.0' } }),
   'plugin.ui.state': (p) => ({ ...uiStateOf(str(p, 'id')) }),
   'plugin.ui.set-state': (p) => {
     const id = guestOf(str(p, 'id')).id;
