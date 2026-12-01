@@ -3,6 +3,7 @@ compile_error!("the `isolation` fixture is test-only and must not be built in re
 
 mod bridge;
 mod commands;
+mod console;
 #[cfg(feature = "isolation")]
 mod fixture;
 mod origin;
@@ -83,6 +84,7 @@ pub fn run() {
             if let Some(main) = app.get_webview_window("main") {
                 origin::trust_dev_page(&main);
             }
+            console::pipe_to_terminal(app.handle());
             commands::splash::arm(app.handle().clone());
             // A file the app was *launched* with arrives before the webview
             // can listen, so it waits until the webview asks for it.
