@@ -41,6 +41,8 @@ async function until(done: () => boolean) {
 
 const elapse = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
+const UNTIL_KILLED = SILENCE_MS + PING_MS;
+
 const renders = (frame: FakeFrame) =>
   frame.posted.filter((message) => message.type === 'render').length;
 
@@ -70,7 +72,7 @@ describe('a plugin module that stops answering', () => {
     await until(() => frame.started.length === 1);
 
     frame.loop();
-    elapse(SILENCE_MS);
+    elapse(UNTIL_KILLED);
     expect(frame.terminated).toBe(false);
     expect(frame.started).toHaveLength(2);
     expect(renders(frame)).toBe(2);
@@ -79,7 +81,7 @@ describe('a plugin module that stops answering', () => {
     ).toBeDefined();
 
     frame.loop();
-    elapse(SILENCE_MS);
+    elapse(UNTIL_KILLED);
     expect(frame.terminated).toBe(true);
     expect(frame.started).toHaveLength(2);
     elapse(60_000);
@@ -91,10 +93,11 @@ describe('a plugin module that stops answering', () => {
     expect(frame.started).toHaveLength(3);
     expect(frame.terminated).toBe(false);
     elapse(PING_MS);
+    await settle();
     expect(screen.queryByRole('alert')).toBeNull();
 
     frame.loop();
-    elapse(SILENCE_MS);
+    elapse(UNTIL_KILLED);
     expect(frame.terminated).toBe(true);
     await until(() => stored()?.paused === true);
     await screen.findByRole('button', { name: m['plugin.ui.resume']() });
@@ -123,13 +126,35 @@ describe('a plugin module that stops answering', () => {
     expect(renders(frame)).toBe(2);
   });
 
+  it('is not killed for a clock that jumped, nor credited with a pong from before its hello', async () => {
+    const { frame } = open();
+    await until(() => frame.started.length === 1);
+    elapse(PING_MS);
+    await settle();
+
+    vi.setSystemTime(Date.now() + 10 * SILENCE_MS);
+    elapse(PING_MS);
+    await settle();
+    expect(frame.terminated).toBe(false);
+    expect(frame.started).toHaveLength(1);
+
+    frame.loop();
+    elapse(UNTIL_KILLED);
+    expect(frame.started).toHaveLength(2);
+    frame.loop();
+    act(() => frame.send({ type: 'pong' }));
+    elapse(UNTIL_KILLED);
+    expect(frame.terminated).toBe(true);
+    expect(frame.started).toHaveLength(2);
+  });
+
   it('is not paused by kills spread over more than ten minutes', async () => {
     const { frame } = open();
     await until(() => frame.started.length === 1);
 
     for (let kills = 0; kills < 4; kills++) {
       frame.loop();
-      elapse(SILENCE_MS);
+      elapse(UNTIL_KILLED);
       elapse(KILL_WINDOW_MS);
     }
     await settle();

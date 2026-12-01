@@ -28,26 +28,26 @@ export class KillHistory {
 export interface WatchdogOptions {
   plugin: string;
   digest: string;
-  /** Persists the pause; the watchdog starts nothing more until `start` is called again. */
-  onPause: () => void;
+  /** Persists the pause; the watchdog starts nothing more until `start` is called again. A rejection stops it instead. */
+  onPause: () => Promise<unknown>;
   /** A fresh worker replaced a killed one, so the roots it drew are gone. */
   onFresh?: () => void;
   kills?: KillHistory;
 }
 
 /**
- * Pings the worker each second and kills it after five seconds of silence. The first kill
- * of a streak brings up one fresh worker by itself; after that the user decides (Restart).
- * Three kills in ten minutes pause the plugin's UI.
+ * Pings the worker each second and kills it when a ping has gone unanswered for five seconds.
+ * The first kill of a streak brings up one fresh worker by itself; after that the user decides
+ * (Restart). Three kills in ten minutes pause the plugin's UI.
  */
 export class Watchdog {
   phase: Phase = 'stopped';
-  version = 0;
   readonly #listeners = new Set<() => void>();
   readonly #kills: KillHistory;
   #stops: Unsubscribe[] = [];
   #timer: ReturnType<typeof setInterval> | undefined;
-  #heard = 0;
+  #pinged: number | undefined;
+  #greeted = false;
   #retried = false;
   #running = false;
 
@@ -68,7 +68,9 @@ export class Watchdog {
     this.#retried = false;
     this.#stops = [
       this.host.onMessage((raw) => {
-        if (parseWorkerMessage(raw)?.type === 'pong') this.#answered();
+        const type = parseWorkerMessage(raw)?.type;
+        if (type === 'hello') this.#greeted = true;
+        else if (type === 'pong') this.#answered();
       }),
       this.host.onSilence(() => this.#kill('frame went silent')),
     ];
@@ -92,7 +94,8 @@ export class Watchdog {
   }
 
   #launch() {
-    this.#heard = Date.now();
+    this.#pinged = undefined;
+    this.#greeted = false;
     this.#running = true;
     this.host.start(this.options.plugin, this.options.digest);
     this.#timer ??= setInterval(() => this.#ping(), PING_MS);
@@ -107,14 +110,16 @@ export class Watchdog {
   }
 
   #ping() {
+    const now = Date.now();
+    if (this.#pinged !== undefined && now - this.#pinged >= SILENCE_MS)
+      return this.#kill('no answer to pings');
+    this.#pinged ??= now;
     this.host.post({ type: 'ping' });
-    if (Date.now() - this.#heard >= SILENCE_MS)
-      this.#kill('no answer to pings');
   }
 
   #answered() {
-    if (!this.#running) return;
-    this.#heard = Date.now();
+    if (!this.#running || !this.#greeted) return;
+    this.#pinged = undefined;
     this.#retried = false;
     if (this.phase === 'unresponsive') this.#set('live');
   }
@@ -132,7 +137,10 @@ export class Watchdog {
       this.#kills.clear();
       this.#halt();
       this.#set('paused');
-      this.options.onPause();
+      this.options.onPause().catch(() => {
+        log.warn({ plugin }, 'pause was not stored');
+        this.stop();
+      });
       return;
     }
     this.#set('unresponsive');
@@ -144,7 +152,6 @@ export class Watchdog {
 
   #set(phase: Phase) {
     this.phase = phase;
-    this.version++;
     for (const listener of this.#listeners) listener();
   }
 }

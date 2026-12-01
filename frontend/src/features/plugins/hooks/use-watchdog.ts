@@ -6,25 +6,23 @@ import { KillHistory, type Phase, Watchdog } from '../watchdog';
 
 const histories = new Map<string, KillHistory>();
 
-function historyOf(plugin: string): KillHistory {
-  let found = histories.get(plugin);
+function historyOf(plugin: string, digest: string): KillHistory {
+  const key = `${plugin}:${digest}`;
+  let found = histories.get(key);
   if (!found) {
     found = new KillHistory();
-    histories.set(plugin, found);
+    histories.set(key, found);
   }
   return found;
 }
 
 export function usePluginPause(plugin: string) {
   const { data } = useQuery(pluginQueries.ui(plugin));
-  const set = useMutation({
-    ...pluginMutations.setUi(plugin),
-    meta: { notify: false },
-  });
+  const set = useMutation(pluginMutations.setUi(plugin));
   return {
     loaded: data !== undefined,
     paused: data?.paused === true,
-    pause: () => set.mutate({ paused: true }),
+    pause: () => set.mutateAsync({ paused: true }),
     resume: () => set.mutate({ paused: false }),
   };
 }
@@ -44,7 +42,7 @@ export function useWatchdog(
       new Watchdog(host, {
         plugin,
         digest,
-        kills: historyOf(plugin),
+        kills: historyOf(plugin, digest),
         onPause: () => latest.current.pause(),
         onFresh: () => latest.current.onFresh?.(),
       }),

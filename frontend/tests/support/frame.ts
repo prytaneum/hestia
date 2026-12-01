@@ -1,4 +1,4 @@
-import type { FromWorker, ToWorker } from '@hestia/ui/host';
+import { type FromWorker, hostHello, type ToWorker } from '@hestia/ui/host';
 import type { FrameHost } from '@/features/plugins/frame-host';
 
 export interface FakeFrame extends FrameHost {
@@ -14,6 +14,7 @@ export function fakeFrame(): FakeFrame {
   const messages = new Set<(message: unknown) => void>();
   const silences = new Set<() => void>();
   let answering = false;
+  let greeted = false;
 
   const frame: FakeFrame = {
     started: [],
@@ -23,12 +24,19 @@ export function fakeFrame(): FakeFrame {
       frame.started.push({ plugin, digest });
       frame.terminated = false;
       answering = true;
+      greeted = false;
     },
     post(message) {
       frame.posted.push(message);
-      if (message.type === 'ping' && answering && !frame.terminated) {
+      if (message.type !== 'ping') return;
+      queueMicrotask(() => {
+        if (!answering || frame.terminated) return;
+        if (!greeted) {
+          greeted = true;
+          frame.send({ type: 'hello', hello: hostHello() });
+        }
         frame.send({ type: 'pong' });
-      }
+      });
     },
     terminate() {
       frame.terminated = true;
