@@ -57,6 +57,7 @@
         animation: fade 260ms ease-out 560ms both;
       }
       .bar {
+        position: relative;
         width: 104px;
         height: 2px;
         overflow: hidden;
@@ -70,6 +71,32 @@
         transform: scaleX(0);
         transform-origin: left;
         transition: transform 240ms ease-out;
+      }
+      .bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          oklch(1 0 0 / 55%),
+          transparent
+        );
+        animation: sweep 1.2s ease-in-out 900ms infinite both;
+      }
+      @keyframes sweep {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bar::after {
+          animation: none;
+        }
       }
       .status {
         min-height: 1em;
