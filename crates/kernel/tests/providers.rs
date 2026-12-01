@@ -14,6 +14,7 @@ use proto::plugin::{Choice, EntryScope, PluginState};
 use proto::process::ProcessInfo;
 use reqwest::Url;
 use serde_json::Value;
+use tokio::sync::Notify;
 
 mod fixture {
     #[path = "files.rs"]
@@ -215,8 +216,10 @@ async fn a_changed_optional_grant_reaches_the_policy_the_host_holds() {
     assert!(offered[1].0.versions("loom").await.is_ok());
 }
 
+#[derive(Default)]
 struct Scripted {
     hold: Arc<AtomicBool>,
+    held: Arc<Notify>,
 }
 
 impl Scripted {
@@ -249,6 +252,7 @@ impl HostCalls for Scripted {
     ) -> Reply<'a> {
         Box::pin(async move {
             if self.hold.swap(false, Ordering::SeqCst) {
+                self.held.notify_one();
                 std::future::pending::<()>().await;
             }
             match channel {
@@ -278,12 +282,7 @@ impl HostCalls for Scripted {
 #[tokio::test]
 async fn a_plugin_sees_only_the_processes_of_the_entries_in_its_scope() {
     let home = tempfile::tempdir().unwrap();
-    let (plugins, seen) = plugins_over(
-        home.path(),
-        Some(Arc::new(Scripted {
-            hold: Arc::default(),
-        })),
-    );
+    let (plugins, seen) = plugins_over(home.path(), Some(Arc::new(Scripted::default())));
     install_with(&plugins, home.path(), "tracked", "tracked", "").await;
     let provider = seen.flavors.lock().unwrap()[0].0.clone();
     let tracked = || async {
@@ -321,16 +320,17 @@ async fn a_provider_call_counts_as_running_and_calls_on_one_plugin_may_overlap()
     let home = tempfile::tempdir().unwrap();
     let calls = Scripted {
         hold: Arc::new(AtomicBool::new(true)),
+        ..Scripted::default()
     };
+    let held = calls.held.clone();
     let (plugins, seen) = plugins_over(home.path(), Some(Arc::new(calls)));
     install_with(&plugins, home.path(), "tracked", "tracked", "").await;
     let provider = seen.flavors.lock().unwrap()[0].0.clone();
 
     let mut slow = Box::pin(provider.versions("t"));
     tokio::select! {
-        biased;
         _ = &mut slow => panic!("it waits on the host"),
-        () = async {} => {}
+        () = held.notified() => {}
     }
     provider
         .versions("t")
