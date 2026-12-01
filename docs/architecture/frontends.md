@@ -376,10 +376,13 @@ the frame and in its blob worker, and the job lists what threw and which directi
 | an `Image` from the loopback server    | refused, `img-src`                                                 |
 | a blob worker from an opaque frame     | starts                                                             |
 
-Open after merge: the same table on WebKitGTK and WebView2 from the job, and the DOM polyfill, which the fixture lacks
-until its package is confirmed. When it is, install it in `worker.js`, build a tree with an inline style and an image,
-and record the violated directives. A polyfill that needs `eval` or `new Function` is rejected or patched, never allowed
-`'unsafe-eval'`; any other directive is added to the frame CSP with its reason in the decision record.
+The DOM polyfill needs no directive, seen in Chromium: a blob worker in an opaque frame under the CSP above, running
+`@hestia/ui`'s shim (`@remote-dom/core/polyfill` 1.12.1) and `react-dom`, built a tree with an inline style and an
+image both by hand and through React. Nothing was violated, no image was requested, and the bundle holds no `eval` or
+`new Function`; a control `eval` in the same worker was refused under `script-src`. In the worker the style and the
+image are data on a polyfilled node; only the host's components draw them. A polyfill that needs `eval` or
+`new Function` would be rejected or patched, never allowed `'unsafe-eval'`. Open: the same table on WebKitGTK and
+WebView2 from the job.
 
 ## The UI package
 
