@@ -9,6 +9,7 @@ import viteReact from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 import { acyclicChunks } from './build/acyclic-chunks.ts';
+import { requestLog } from './build/request-log.ts';
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -25,14 +26,13 @@ const config = defineConfig({
       project: './project.inlang',
       outdir: './src/paraglide',
       strategy: ['localStorage', 'baseLocale'],
-      // One module per message puts ~1300 imports into the dev graph, and one
-      // failed fetch among them fails the whole lazy route in WebKitGTK.
       outputStructure: 'locale-modules',
     }),
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     viteReact(),
     tailwindcss(),
     acyclicChunks(),
+    requestLog(),
   ],
 
   build: {
