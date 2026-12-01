@@ -23,8 +23,10 @@ export type {
   Contribution,
   Entry,
   Environment,
+  FromFrame,
   FromWorker,
   Hello,
+  ToFrame,
   ToWorker,
 } from './protocol';
 export type { Infer, Issue } from './schema';

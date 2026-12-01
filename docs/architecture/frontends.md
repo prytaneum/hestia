@@ -353,9 +353,10 @@ front-end never re-derives what widens; the daemon's `added` is the one source.
 
 ## Plugin frame isolation
 
-A plugin's UI will run in a sandboxed frame (`allow-scripts`, never `allow-same-origin`) under a CSP of
+A plugin's UI runs in a sandboxed frame (`allow-scripts`, never `allow-same-origin`) under a CSP of
 `default-src 'none'; script-src 'nonce-<n>'; worker-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none';
 base-uri 'none'`, so `style-src` and `img-src` fall to `'none'`.
+[How the frame is delivered](#frame-delivery-and-lifecycle) follows the isolation findings below.
 [Decision 0011](../decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md) proves it in the real webviews:
 `crates/desktop/isolation/` drives the binary built with the test-only `isolation` feature through `tauri-driver`, in
 its own workflow (`isolation.yml`, filtered to `crates/desktop`, `frontend` and `Cargo.lock`, not part of the release
@@ -394,6 +395,46 @@ image are data on a polyfilled node; only the host's components draw them. A pol
 `new Function` would be rejected or patched, never allowed `'unsafe-eval'`. Open: the same table on WebKitGTK and
 WebView2 from the job.
 
+### Frame delivery and lifecycle
+
+A srcdoc frame would inherit the app's CSP, which blocks the bootstrap, so the frame's document comes from its own
+scheme, `hestia-plugin` (`crates/desktop/src/frame.rs`, modelled on `hestia-image`):
+`hestia-plugin://localhost/<plugin>/<digest>/frame.html`, `http://hestia-plugin.localhost/…` on WebView2.
+
+- **The handler** asks the daemon for `plugin.ui.frame { plugin, digest }`. The daemon re-reads the stored package,
+  derives its approval digest again and compares it with the one the user approved, then checks that the bundle digest is
+  the one in the URL, so a package altered at rest or replaced by an update since the URL was made gets no frame (404,
+  logged). Only an enabled plugin with a UI module has one. It answers the entry script (`ui/index.js`) and nothing else
+  of the package; the handler serves no other path.
+- **The document** holds the entry as inert text (`<script type="text/plain">`, with `</script` and `<!--` escaped
+  by a backslash, which changes nothing in a string or a regular expression) followed by the bootstrap
+  (`@hestia/ui`'s `boot.ts`, bundled by `crates/desktop/build.rs` with `bun build`) under a per-response nonce. Every
+  response carries the CSP above as its own header and `no-store`.
+- **The main window** gains `frame-src hestia-plugin: http://hestia-plugin.localhost` in `csp` and `devCsp`; nothing
+  else widens. A dev build on Linux loads the app from `http://localhost:1420`, which WebKitGTK refuses a custom-scheme
+  load from, so `trust_dev_page` adds `hestia-plugin` to the webview's CORS allowlist beside `hestia-image` and `asset`.
+- **The digest** is the bundle digest (`Bundle::digest`). A host learns it, with the catalogue for its locale, from
+  `plugin.ui.bundle { plugin, locale }`, which reads the same verified package.
+
+`IframeHost` (`features/plugins/iframe-host.ts`) implements `FrameHost` over a hidden `<iframe sandbox="allow-scripts">`.
+When the frame loads it transfers a control port in `init`, then a bridge port with `start` (carrying the environment:
+appearance, locale, direction and the catalogue with the plugin's default locale as fallback); `post` and `onMessage` ride
+the bridge, and a message posted before the worker starts waits for it. The host reads no window message at all: the frame
+is known by the port it holds, never by `event.origin`, which an opaque origin reports as `null`. `onSilence` fires when
+the frame reports its worker crashed; reading silence from missing pongs is the watchdog's. `terminate()` removes the
+frame, and `start` again loads a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
+
+`Frames` (`features/plugins/frames.ts`) is the lifecycle, over a factory of hosts (`launchFrame` builds the real one):
+
+- One frame per plugin, created when a root is first shown, removed five minutes after its last root closes, never
+  while the plugin is kept live (the caller names those plugins; the choice is the UI state document's).
+- At most 6 frames are live. A frame with a visible root is never closed to make room: the idle frame shown least
+  recently goes first, a kept-live one only after every other idle frame, and when none can go `show` answers `null`
+  and the caller draws the placeholder. `onClose` says which frame closed and why, so a widget whose kept-live frame was
+  evicted reverts to its placeholder.
+- `start` brings up a root-less frame (a kept-live widget at launch) only into a free slot, so launching in library
+  order fills six and leaves the rest as placeholders.
+
 ## The UI package
 
 `packages/ui` is `@hestia/ui` (`MIT OR Apache-2.0`, its own `bun.lock`, the `ui` job in `ci.yml`; it moves with the SDK
@@ -405,7 +446,7 @@ drift from the author's types. [Decision 0013](../decisions/0013-plugin-ui-is-re
 |--------------------|-------------|-----------------------------------------------------------------------------------|
 | `@hestia/ui`       | the module  | `definePlugin`, the elements as components, `t`, `useContext`, `HestiaError`      |
 | `@hestia/ui/host`  | the desktop | allowlist and schemas, hello gate, worker link, protocol types                    |
-| `@hestia/ui/frame` | the frame   | `bootstrap`; `src/boot.ts` builds `dist/boot.js`, which `frame-host` inlines      |
+| `@hestia/ui/frame` | the frame   | `bootstrap`; `src/boot.ts`, which the desktop's `build.rs` bundles into the frame |
 | `@hestia/ui/wire`  | both        | the wire codec and client generator ([0012])                                      |
 
 [0012]: ../decisions/0012-wire-json-from-the-wit-table.md
