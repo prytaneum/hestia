@@ -3,7 +3,7 @@ use std::sync::Arc;
 use proto::plugin::PluginState;
 use tokio::task::JoinSet;
 
-use super::guests::Guest;
+use super::guests::{Component, Guest};
 use super::{find, Kind, Plugins};
 use crate::commands::CommandDecl;
 use crate::error::PluginError;
@@ -110,9 +110,10 @@ impl Plugins {
     pub(super) fn running(&self, id: &str) -> Option<(Arc<Guest>, Loaded)> {
         let slots = self.slots();
         slots.iter().find_map(|slot| match &slot.kind {
-            Kind::Guest(guest) if guest.id == id && slot.state == PluginState::Enabled => {
-                guest.loaded.clone().map(|loaded| (guest.clone(), loaded))
-            }
+            Kind::Guest(guest) if guest.id == id && slot.state == PluginState::Enabled => guest
+                .loaded()
+                .cloned()
+                .map(|loaded| (guest.clone(), loaded)),
             _ => None,
         })
     }
@@ -124,10 +125,7 @@ impl Plugins {
             .filter_map(|slot| match &slot.kind {
                 Kind::Guest(guest)
                     if slot.state == PluginState::Enabled
-                        && guest
-                            .loaded
-                            .as_ref()
-                            .is_some_and(Loaded::provides_on_schedule) =>
+                        && guest.loaded().is_some_and(Loaded::provides_on_schedule) =>
                 {
                     Some(guest.clone())
                 }
@@ -149,11 +147,9 @@ impl Plugins {
                 command: command.to_owned(),
             });
         };
-        if guest.componentless {
-            return Err(PluginError::NoComponent(id.to_owned()));
-        }
-        let loaded = match (&guest.loaded, slot.state) {
-            (Some(loaded), PluginState::Enabled) => loaded.clone(),
+        let loaded = match (&guest.component, slot.state) {
+            (Component::Absent, _) => return Err(PluginError::NoComponent(id.to_owned())),
+            (Component::Loaded(loaded), PluginState::Enabled) => loaded.clone(),
             _ => return Err(PluginError::NotEnabled(id.to_owned())),
         };
         let decl = guest

@@ -18,13 +18,14 @@ hestia plugin pack [dir] --key <author.key> [--out <file>] [--wasm <file>]
 
 Builds the component, runs the same checks as [`check`](grant.md) (it fails on a lockfile mismatch or an `@unstable`
 import), writes `api = "<version>"` into `plugin.toml` when it has none (the version the component imports) and writes
-`<id>-<version>.hplugin`. The package is a zip of `plugin.toml`, `plugin.wasm` and `plugin.minisig` and nothing else but an
-`icon.png` or `icon.webp` when the manifest names an [icon](manifest.md#the-icon), and a `README.md` when it names a
-[readme](manifest.md#the-readme). The signature covers `hestia-hplugin-v1`, the id, the version and the SHA-256 of the
+`<id>-<version>.hplugin`. The package is a zip of `plugin.toml`, `plugin.wasm` and `plugin.minisig` and nothing else
+but an `icon.png` or `icon.webp` when the manifest names an [icon](manifest.md#the-icon), and a `README.md` when it
+names a [readme](manifest.md#the-readme). The signature covers `hestia-hplugin-v1`, the id, the version and the SHA-256 of the
 manifest, the component, the icon, the readme and the [bundle](manifest.md#the-bundle) (`-` for each that is absent),
 never the archive bytes. The bundle's digest is the SHA-256 of the sorted lines `<path> NUL <SHA-256 of the member>`
 over every member under `ui/`, `assets/` and `messages/`. A package may leave `plugin.wasm` out when it carries
-`ui/hestia.json`. `pack` writes the component only for now; it does not yet add the bundle of a project.
+`ui/hestia.json`. `pack` writes the component only for now: it refuses a project that holds `ui/`, `assets/` or
+`messages/` rather than leave them out of the package.
 
 ## `hestia plugin publish`
 

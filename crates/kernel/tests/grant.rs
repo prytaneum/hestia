@@ -6,9 +6,10 @@ use kernel::{
     PackageError, PluginError, Plugins, ReadmeError, Sandbox, SandboxError, Shape, ShapeError,
 };
 use proto::plugin::{PluginKind, PluginState, ScopeKind, Tier};
-use sha2::{Digest, Sha256};
 
 mod fixture {
+    #[path = "cache.rs"]
+    pub mod cache;
     #[path = "files.rs"]
     pub mod files;
     #[path = "guest.rs"]
@@ -23,7 +24,8 @@ mod fixture {
     pub mod workspace;
 }
 use fixture::{
-    files::Files, guest::guest, png::png, service::service_guest, wasm::wasm, workspace::scratch,
+    cache::cache_entry, files::Files, guest::guest, png::png, service::service_guest, wasm::wasm,
+    workspace::scratch,
 };
 
 fn sandbox(home: &Path) -> Arc<Sandbox> {
@@ -65,11 +67,6 @@ fn state(plugins: &Plugins, id: &str) -> Option<PluginState> {
         .into_iter()
         .find(|p| p.id == id)
         .map(|p| p.state)
-}
-
-fn cache_entry(plugin: &str) -> PathBuf {
-    let name: String = hex::encode(Sha256::digest(plugin));
-    scratch().join("plugin-cache").join(format!("{name}.cwasm"))
 }
 
 fn refusal(result: Result<proto::plugin::Inspection, PluginError>) -> PackageError {

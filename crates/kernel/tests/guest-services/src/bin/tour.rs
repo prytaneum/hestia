@@ -166,7 +166,8 @@ impl Commands for Tour {
 
 impl OnSchedule for Tour {
     fn tick(schedule: String) -> Result<(), Error> {
-        note("ticks", &schedule)
+        note("ticks", &schedule)?;
+        note("greeted", &messages::text("greeting", &[]))
     }
 }
 

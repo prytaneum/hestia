@@ -103,19 +103,19 @@ impl Plugins {
             catalogue,
             ..
         } = package;
-        let loaded = match wasm {
+        let component = match wasm {
             Some(wasm) => {
                 let opened = sandbox
                     .open(&manifest.id, wasm)
                     .await
                     .map_err(PackageError::from)?;
-                Some(
+                Component::Loaded(
                     sandbox
                         .link(&opened, &denials, &effective, entries.clone())
                         .map_err(PackageError::from)?,
                 )
             }
-            None => None,
+            None => Component::Absent,
         };
         Ok(Guest {
             id: manifest.id,
@@ -146,8 +146,7 @@ impl Plugins {
             has_icon,
             has_readme,
             entries,
-            componentless: loaded.is_none(),
-            loaded,
+            component,
             catalogue,
             inbox: Default::default(),
             offers: Default::default(),

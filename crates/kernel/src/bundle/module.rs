@@ -5,11 +5,13 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::commands::name_ok;
-use crate::grant::KERNEL_PACKAGE;
+use crate::grant::{release, KERNEL_PACKAGE};
 use crate::shape::Shape;
 
 const PACKAGES_MAX: usize = 16;
 const INTERFACES_MAX: usize = 256;
+const KERNEL_WASM_ONLY: [&str; 6] = ["secrets", "programs", "ipc", "download", "data", "jobs"];
+const HOOK_PREFIX: &str = "before-";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModuleError {
@@ -17,10 +19,18 @@ pub enum ModuleError {
     Schema(#[from] SchemaError),
     #[error("ui/hestia.json ui '{0}' must be a version 0.y.z")]
     Ui(String),
-    #[error("ui/hestia.json packages must name {KERNEL_PACKAGE} and at most {PACKAGES_MAX} packages as `namespace:name` with a version: '{0}'")]
+    #[error("ui/hestia.json packages must name {KERNEL_PACKAGE} with a version")]
+    NoKernel,
+    #[error("ui/hestia.json lists more than {PACKAGES_MAX} packages")]
+    TooManyPackages,
+    #[error("ui/hestia.json package '{0}' must be `namespace:name` with a version x.y.z")]
     Package(String),
-    #[error("ui/hestia.json '{0}' must be `<package>/<interface>` of a package it lists, at most {INTERFACES_MAX} in all")]
+    #[error("ui/hestia.json lists more than {INTERFACES_MAX} interfaces and topics")]
+    TooManyInterfaces,
+    #[error("ui/hestia.json '{0}' must be `<package>/<interface>` of a package it lists, once")]
     Interface(String),
+    #[error("ui/hestia.json '{0}' is WASM-only or a hook, which a UI module cannot import")]
+    WasmOnly(String),
     #[error("ui/hestia.json topic '{0}' is not an `on-` interface")]
     Topic(String),
     #[error("ui/hestia.json registers '{0}' twice, or under an id that is not a plain name")]
@@ -75,8 +85,11 @@ fn kebab(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn release(version: &Version) -> (u64, u64, u64) {
-    (version.major, version.minor, version.patch)
+fn wasm_only(interface: &str) -> bool {
+    let Some((package, name)) = interface.split_once('/') else {
+        return false;
+    };
+    name.starts_with(HOOK_PREFIX) || (package == KERNEL_PACKAGE && KERNEL_WASM_ONLY.contains(&name))
 }
 
 impl UiModule {
@@ -100,14 +113,17 @@ impl UiModule {
                 .is_some_and(|(space, name)| kebab(space) && kebab(name))
                 && plain(version)
         };
-        if !self.packages.contains_key(KERNEL_PACKAGE) || self.packages.len() > PACKAGES_MAX {
-            return Err(ModuleError::Package(KERNEL_PACKAGE.to_owned()));
+        if !self.packages.contains_key(KERNEL_PACKAGE) {
+            return Err(ModuleError::NoKernel);
+        }
+        if self.packages.len() > PACKAGES_MAX {
+            return Err(ModuleError::TooManyPackages);
         }
         if let Some((name, _)) = self.packages.iter().find(|entry| !package_ok(*entry)) {
             return Err(ModuleError::Package(name.clone()));
         }
         if self.interfaces.len() + self.topics.len() > INTERFACES_MAX {
-            return Err(ModuleError::Interface("too many".to_owned()));
+            return Err(ModuleError::TooManyInterfaces);
         }
         let mut seen = HashSet::new();
         for name in self.interfaces.iter().chain(&self.topics) {
@@ -116,6 +132,9 @@ impl UiModule {
             });
             if !listed || !seen.insert(name) {
                 return Err(ModuleError::Interface(name.clone()));
+            }
+            if wasm_only(name) {
+                return Err(ModuleError::WasmOnly(name.clone()));
             }
         }
         if let Some(name) = self.topics.iter().find(|name| {
@@ -161,7 +180,10 @@ impl UiModule {
         manifest_api: Option<&str>,
         component: Option<&Shape>,
     ) -> Result<(), ModuleError> {
-        let built = &self.packages[KERNEL_PACKAGE];
+        let built = self
+            .packages
+            .get(KERNEL_PACKAGE)
+            .ok_or(ModuleError::NoKernel)?;
         let Ok(built_version) = Version::parse(built) else {
             return Err(ModuleError::Package(KERNEL_PACKAGE.to_owned()));
         };

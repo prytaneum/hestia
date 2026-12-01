@@ -82,8 +82,8 @@ it: each `hestia:kernel` interface maps, through the package's table, to a permi
 ask for less or more than the code uses. Another `hestia:` package is a requirement an enabled built-in must provide,
 except the platform package `hestia:game`, which the host provides; anything else but `wasi:` is refused, and a `wasi:`
 package the table lists (`wasi:http`) goes through it like any other without becoming a requirement. The
-`approval_digest` covers the id, the exact manifest and component bytes (or none), the bundle's digest, each permission with its scope (its unhashed
-hosts and, for each program, its arguments, pinned digest and `wrapper` mark), and the requirements, never Hestia's
+`approval_digest` covers the id, the exact manifest and component bytes (or none), the bundle's digest, each permission
+with its scope (its unhashed hosts and, for each program, its arguments, pinned digest and `wrapper` mark), and the requirements, never Hestia's
 prompt text; `plugin.install` refuses a package that no longer derives it, and start-up recomputes it and lists a
 changed package `failed` without running it. A permission the grant lacks links as a stub
 whose functions answer `denied(<permission>)`; an interface with a function that has no error to answer with cannot be
@@ -145,8 +145,10 @@ most 256 members and 4 MiB unpacked). The author signs, with their own key,
 grant from `ui/hestia.json` and compiles nothing; with both, one grant comes from the union of the two. It is accepted
 only when the index verified under the repository key, the file
 matches the index's digest and size, and the signature verifies under the author key the index lists for that id. An
-entry beyond those, a second icon, a directory, a path with `/`, `\` or `..` outside the bundle's own, a symlink or a duplicate is refused, and
-each entry is read under the caps of a loose package, counted as it decompresses. The icon is at most 256 KiB and
+entry beyond those, a second icon, a directory, a path with `\` or `..`, a path with `/` that is not a bundle member
+(plain names under `ui/`, `assets/` or `messages/`, no Windows 8.3 alias), a symlink or a duplicate (for a bundle member,
+a name equal to another under NTFS case folding) is refused, and each entry is read under the caps of a loose package,
+counted as it decompresses. The icon is at most 256 KiB and
 checked by its header only (`common::raster`: a PNG or non-animated WebP, square, 32 to 512 pixels a side); it must be
 the format its entry name says (APNG and animated WebP are refused), and the manifest names an `icon` exactly when the
 package carries one, with a matching extension. A package is installed with the icon under `plugins/<id>/icon.png` or

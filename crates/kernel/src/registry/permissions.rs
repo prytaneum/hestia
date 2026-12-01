@@ -71,7 +71,7 @@ impl Plugins {
 
     pub async fn installed_grant(&self, id: &str) -> Result<InstalledGrant, PluginError> {
         let guest = self.listed(id)?;
-        if guest.loaded.is_some() {
+        if !guest.is_unloaded() {
             return Ok(InstalledGrant {
                 grant: guest.grant.clone(),
                 granted: guest.granted.clone(),

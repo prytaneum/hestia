@@ -37,8 +37,8 @@ pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
 #[cfg(feature = "sandbox")]
 pub use builtin::{Builtin, Descriptor};
 pub use bundle::{
-    is_locale, Bundle, BundleError, Catalogue, CatalogueError, ModuleError, Registered, Slotted,
-    UiModule, BUNDLE_MAX, MEMBERS_MAX as BUNDLE_MEMBERS_MAX,
+    is_locale, Bundle, BundleError, CatalogueError, ModuleError, Registered, Slotted, UiModule,
+    BUNDLE_MAX, BUNDLE_MEMBERS_MAX,
 };
 pub use contribute::ContributeError;
 #[cfg(feature = "sandbox")]

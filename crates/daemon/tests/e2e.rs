@@ -718,11 +718,15 @@ async fn a_plugins_text_comes_from_its_catalogue_in_the_locale_plugin_run_sent()
                 r#"{"greeting":"Hello","only-default":"Only"}"#,
             ),
             ("messages/fr.json", r#"{"greeting":"Bonjour"}"#),
+            ("messages/de.json", r#"{"greeting":"Hallo"}"#),
         ],
     )
     .await;
 
-    for (n, locale) in [Some("fr"), Some("de"), None].into_iter().enumerate() {
+    for (n, locale) in [Some("fr"), Some("de-DE"), Some("es"), None]
+        .into_iter()
+        .enumerate()
+    {
         let mut params = run_of(&format!("e2e-say-{n}"), "tour", "say");
         params.locale = locale.map(str::to_owned);
         client
@@ -736,10 +740,11 @@ async fn a_plugins_text_comes_from_its_catalogue_in_the_locale_plugin_run_sent()
         said.lines().collect::<Vec<_>>(),
         [
             "Bonjour|Only|absent",
+            "Hallo|Only|absent",
             "Hello|Only|absent",
             "Hello|Only|absent"
         ],
-        "the locale first, then the default locale, then the key"
+        "the locale, then its language (de-DE finds de), then the default locale, then the key"
     );
 
     let mut malformed = run_of("e2e-say-bad", "tour", "say");

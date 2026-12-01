@@ -13,7 +13,7 @@ use crate::grant::is_plain_name;
 
 pub const MODULE: &str = "ui/hestia.json";
 pub const BUNDLE_MAX: u64 = 4 << 20;
-pub const MEMBERS_MAX: usize = 256;
+pub const BUNDLE_MEMBERS_MAX: usize = 256;
 const PATH_MAX: usize = 255;
 const DIRS: [&str; 3] = ["ui", "assets", "messages"];
 const MESSAGES: &str = "messages";
@@ -24,7 +24,7 @@ pub enum BundleError {
     Path(String),
     #[error("'{0}' is a second member of the same name, or differs from one only in case")]
     Duplicate(String),
-    #[error("the bundle holds more than {MEMBERS_MAX} members")]
+    #[error("the bundle holds more than {BUNDLE_MEMBERS_MAX} members")]
     TooMany,
     #[error("the bundle is larger than {BUNDLE_MAX} bytes unpacked")]
     TooLarge,
@@ -34,8 +34,6 @@ pub enum BundleError {
     NotAFile(String),
     #[error("cannot read {file}: {detail}")]
     Unreadable { file: String, detail: String },
-    #[error(transparent)]
-    Module(#[from] ModuleError),
     #[error(transparent)]
     Catalogue(#[from] CatalogueError),
 }
@@ -48,15 +46,19 @@ pub struct Bundle {
     size: u64,
 }
 
+fn plain_path(name: &str) -> bool {
+    name.len() <= PATH_MAX
+        && name
+            .split('/')
+            .all(|part| is_plain_name(part) && !part.chars().any(char::is_control))
+}
+
 fn valid_path(name: &str) -> bool {
     let Some((dir, rest)) = name.split_once('/') else {
         return false;
     };
-    name.len() <= PATH_MAX
-        && DIRS.contains(&dir)
-        && name
-            .split('/')
-            .all(|part| is_plain_name(part) && !part.chars().any(char::is_control))
+    DIRS.contains(&dir)
+        && plain_path(name)
         && (dir != MESSAGES || rest.strip_suffix(".json").is_some_and(is_locale))
 }
 
@@ -73,13 +75,13 @@ impl Bundle {
                 false => BundleError::Path(name.to_owned()),
             });
         }
-        if self.members.len() >= MEMBERS_MAX {
+        if self.members.len() >= BUNDLE_MEMBERS_MAX {
             return Err(BundleError::TooMany);
         }
         if self.size + bytes.len() as u64 > BUNDLE_MAX {
             return Err(BundleError::TooLarge);
         }
-        if !self.folded.insert(name.to_lowercase()) {
+        if !self.folded.insert(name.to_uppercase()) {
             return Err(BundleError::Duplicate(name.to_owned()));
         }
         self.size += bytes.len() as u64;
@@ -120,11 +122,8 @@ impl Bundle {
         hex::encode(hash.finalize())
     }
 
-    pub fn module(&self) -> Result<Option<UiModule>, BundleError> {
-        self.get(MODULE)
-            .map(UiModule::parse)
-            .transpose()
-            .map_err(Into::into)
+    pub fn module(&self) -> Result<Option<UiModule>, ModuleError> {
+        self.get(MODULE).map(UiModule::parse).transpose()
     }
 
     pub fn catalogue(&self, default_locale: &str) -> Result<Catalogue, BundleError> {
@@ -145,6 +144,9 @@ impl Bundle {
     }
 
     fn read_tree(&mut self, root: &Path, name: &str) -> Result<(), BundleError> {
+        if !plain_path(name) {
+            return Err(BundleError::Path(name.to_owned()));
+        }
         let path = root.join(name);
         let kind = path
             .symlink_metadata()
@@ -161,6 +163,9 @@ impl Bundle {
         }
         let mut children = Vec::new();
         for entry in std::fs::read_dir(&path).map_err(|error| unreadable(name, error))? {
+            if self.members.len() + children.len() >= BUNDLE_MEMBERS_MAX {
+                return Err(BundleError::TooMany);
+            }
             let entry = entry.map_err(|error| unreadable(name, error))?;
             children.push(
                 entry

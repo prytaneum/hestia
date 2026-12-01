@@ -3,8 +3,8 @@
 *[← Writing a plugin](README.md)*
 
 `plugin.toml` holds what the component cannot say about itself. Permissions and exports are never declared here: Hestia
-reads them from the component's imports and exports, so the manifest cannot ask for less or more than the code uses.
-What the plugin offers the user (commands, schedules, pages, actions and widgets) is declared here, so Hestia lists it
+reads them from the component's imports and exports (and from `ui/hestia.json` for a UI module), so the manifest cannot
+ask for less or more than the code uses. What the plugin offers the user (commands, schedules, pages, actions and widgets) is declared here, so Hestia lists it
 without starting any code. Keys it does not know are an error.
 
 ```toml
@@ -38,11 +38,6 @@ args = [{ name = "keep", kind = "integer", required = true }, { name = "dry-run"
 id = "nightly"
 every = "1d"
 
-[[contributes.pages]]
-id = "overview"
-title = "Overview"
-slot = "nav"
-
 [[contributes.actions]]
 id = "clean"
 title = "Clean now"
@@ -55,16 +50,16 @@ other-plugin = "^1.2"
 
 ## Identity
 
-| Key       | Rule                                                                                            |
-|-----------|-------------------------------------------------------------------------------------------------|
-| `id`      | 1-64 lowercase letters, digits or `-`, not starting with `-`, not a Windows device name (`con`) |
-| `name`    | 1-64 characters, no control or direction characters                                             |
-| `version` | 1-32 letters, digits or `.+-`; the update check compares it                                     |
-| `api`     | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
-| `summary` | optional: 1-200 characters on one line, no control or direction characters                      |
-| `icon`    | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
-| `readme`  | optional: a Markdown file about the project, as a relative path such as `README.md`             |
-| `default_locale` | optional, default `en`: a BCP 47 tag, the [catalogue](#the-message-catalogue) a text falls back to |
+| Key              | Rule                                                                                            |
+|------------------|-------------------------------------------------------------------------------------------------|
+| `id`             | 1-64 lowercase letters, digits or `-`, not starting with `-`, not a Windows device name (`con`) |
+| `name`           | 1-64 characters, no control or direction characters                                             |
+| `version`        | 1-32 letters, digits or `.+-`; the update check compares it                                     |
+| `api`            | optional: the `hestia:kernel` version it was built against; `pack` writes it                    |
+| `summary`        | optional: 1-200 characters on one line, no control or direction characters                      |
+| `icon`           | optional: a PNG or WebP of the project, as a relative path such as `art/icon.png`               |
+| `readme`         | optional: a Markdown file about the project, as a relative path such as `README.md`             |
+| `default_locale` | optional, default `en`: a BCP 47 tag, the [catalogue](#the-message-catalogue) fallback          |
 
 An `id` is one namespace with the built-in plugins, and it may not equal a `hestia` command (`server`, `plugin`, ...),
 so `hestia <id> <command>` is never ambiguous, nor a route of the plugin manager (`installed`, `catalogue`, `updates`,
@@ -78,9 +73,11 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
 `ui/hestia.json` is there. A package needs `plugin.toml`, `plugin.minisig` and at least one of `plugin.wasm` and
 `ui/hestia.json`.
 
-- **The members** are plain names under the three folders (no `..`, no root, no `\`, no link, no name that differs
-  from another only in case), at most 256 of them and 4 MiB unpacked. The signature and the approved digest cover every
-  one, so a changed, added or removed file is a different release.
+- **The members** are plain names under the three folders (no `..`, no root, no `\`, no link, no Windows 8.3 alias such
+  as `hestia~1.jso`, no name that differs from another only in case as NTFS folds it), at most 256 of them and 4 MiB
+  unpacked. The signature and the approved digest cover every one, so a changed, added or removed file is a different
+  release. A project folder holding `ui/`, `assets/` or `messages/` is read whole by a developer install, so keep build
+  output and `node_modules` out of them.
 - **`ui/hestia.json`** says what a UI module was built against and registers. It carries a `schemaVersion`, and a key it
   does not know is an error.
 
@@ -88,25 +85,29 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   |-----------------|----------------------------------------------------------------------------------------------|
   | `ui`            | the `@hestia/ui` element-schema version, `0.y.z`                                             |
   | `packages`      | WIT package to version; always holds `hestia:kernel`, which is the manifest `api`            |
-  | `interfaces`    | the interfaces the module imports, `<package>/<interface>`                                   |
+  | `interfaces`    | the interfaces the module imports, `<package>/<interface>`; never a WASM-only one            |
   | `topics`        | the `on-` interfaces it subscribes to, `<package>/on-<name>`                                 |
   | `contributions` | the ids it registers: `pages` as `{ nav, entry, detail }`, `actions` and `widgets`           |
 
 - **The grant** of a package with no component comes from `interfaces` and `topics` alone; with both, from the union of
   the component's imports and exports and the module's, in one grant and one approval. `api` must be the same in the
   component, the manifest and `hestia.json`.
+- **WASM-only interfaces** stay behind `request` and `run`: `hestia.json` may not list `hestia:kernel/secrets`,
+  `programs`, `ipc`, `download`, `data` or `jobs`, nor a hook (`before-*`), and the package is refused if it does.
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.
-- **No component** means no command, schedule or `request`: `plugin.run` answers that the plugin runs no commands.
+- **No component** means no command, schedule or `request`: `plugin.run` answers `unsupported` (the plugin has no
+  component).
 
 ## The message catalogue
 
 `messages/<locale>.json` is a flat object of key to template, `{name}` substituted as `messages.text` does, with a BCP 47
 tag for a file name. A package with any `messages/` file must hold `messages/<default_locale>.json`. A plugin's text is
 read in the locale of the front-end that started the call (`hestia` fills it from `LC_ALL`, `LC_MESSAGES` or `LANG`, the
-desktop from its language), else in `default_locale` (a schedule or an event has no front-end); a key missing from the
-locale falls back to `default_locale`, then to the key.
+desktop from its language), else in `default_locale` (a schedule or an event has no front-end). The match is RFC 4647
+lookup, ignoring case: the exact tag, then the tag with its last subtag dropped, one at a time (`de-DE` finds
+`de.json`), then `default_locale`, then the key. A key missing from a file is looked up in the next one.
 
 ## The icon
 
@@ -166,8 +167,8 @@ desktop app. They grant nothing. Each has an `id` (1-32 lowercase letters, digit
 
 `kind` is given exactly when the slot is `entry`. `target` is `library`, `server` or `instance`. An action's `icon` is a
 plain name (lowercase letters, digits or `-`). An action's `command` must be one the manifest declares in
-`[[commands]]`, which in turn needs the component to export `hestia:kernel/commands`; an action with no `command` is served by a module
-of the plugin's own.
+`[[commands]]`, which in turn needs the component to export `hestia:kernel/commands`; an action with no `command` is
+served by a module of the plugin's own.
 
 The desktop shows a point on an entry only for an entry inside the plugin's [entries scope](permissions.md), never
 while the plugin or the entry's built-in (`servers`, `instances`) is off. A `nav` page draws a placeholder and a

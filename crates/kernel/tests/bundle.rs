@@ -1,28 +1,36 @@
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, Weak};
 
 use kernel::{
     Bundle, BundleError, CatalogueError, ContributeError, Hplugin, Invocation, Limits,
-    ManifestError, ModuleError, PackageError, PluginError, Plugins, Sandbox, Signer, TrustError,
-    UiModule,
+    ManifestError, ModuleError, PackageError, PluginError, Plugins, Sandbox, Services, Signer,
+    TrustError, UiModule,
 };
+use proto::error::{ErrorInfo, Unsupported};
 use proto::plugin::PluginState;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
 
 mod fixture {
+    #[path = "cache.rs"]
+    pub mod cache;
     #[path = "files.rs"]
     pub mod files;
     #[path = "guest.rs"]
     pub mod guest;
     #[path = "package.rs"]
     pub mod package;
+    #[path = "service.rs"]
+    pub mod service;
     #[path = "workspace.rs"]
     pub mod workspace;
 }
-use fixture::{files::Files, guest::guest, package::Package, workspace::scratch};
+use fixture::{
+    cache::cache_entry, files::Files, guest::guest, package::Package, service::service_guest,
+    workspace::scratch,
+};
 
 const MODULE: &str = include_str!("fixture/hestia.json");
 const SERVERS: Package = Package {
@@ -179,6 +187,18 @@ fn the_signature_covers_the_bundle_and_a_component_less_package_signs_a_dash_for
             .ends_with("\n-\n-\n-\n"),
         "no bundle signs a dash"
     );
+
+    let catalogue = bundle_of(&MEMBERS[3..]);
+    let statement = kernel::statement("ui", "1.0.0", manifest, Some(wasm), None, None, &catalogue);
+    let signature = sign(&keys, &statement);
+    let packed = Hplugin::pack(manifest, Some(wasm), None, None, &catalogue, &signature).unwrap();
+    let read = Hplugin::read(&packed).unwrap();
+    read.verify(&author, "ui", "1.0.0").unwrap();
+    assert_eq!(
+        read.bundle.members().count(),
+        2,
+        "a component with a catalogue and no ui/"
+    );
 }
 
 #[test]
@@ -200,6 +220,7 @@ fn an_archive_with_a_bundle_is_read_under_path_size_and_member_rules() {
     assert!(Hplugin::read(&head(&[("ui/hestia.json", module, None)])).is_ok());
 
     let big = vec![0u8; (kernel::BUNDLE_MAX + 1) as usize];
+    let half = vec![0u8; (kernel::BUNDLE_MAX / 4 * 3) as usize];
     let names: Vec<String> = (0..=kernel::BUNDLE_MEMBERS_MAX)
         .map(|n| format!("assets/{n}.txt"))
         .collect();
@@ -223,6 +244,11 @@ fn an_archive_with_a_bundle_is_read_under_path_size_and_member_rules() {
             with_module(&[("ui/A.js", x, None), ("ui/a.js", x, None)]),
         ),
         (
+            "names NTFS folds together",
+            with_module(&[("ui/\u{3c2}.js", x, None), ("ui/\u{3c3}.js", x, None)]),
+        ),
+        ("an 8.3 alias", with_module(&[("ui/hestia~1.jso", x, None)])),
+        (
             "a member the package has no place for",
             with_module(&[("src/x.rs", x, None)]),
         ),
@@ -237,6 +263,13 @@ fn an_archive_with_a_bundle_is_read_under_path_size_and_member_rules() {
         (
             "an oversize bundle",
             with_module(&[("assets/big.bin", big.as_slice(), None)]),
+        ),
+        (
+            "members that are small alone and oversize together",
+            with_module(&[
+                ("assets/a.bin", half.as_slice(), None),
+                ("assets/b.bin", half.as_slice(), None),
+            ]),
         ),
         ("too many members", with_module(&many)),
     ];
@@ -307,6 +340,21 @@ fn hestia_json_parses_round_trips_and_refuses_what_it_cannot_read() {
     for (case, outcome) in refused {
         assert!(outcome.is_err(), "{case}");
     }
+    for interface in [
+        "hestia:kernel/secrets",
+        "hestia:kernel/programs",
+        "hestia:kernel/ipc",
+        "hestia:kernel/download",
+        "hestia:kernel/data",
+        "hestia:kernel/jobs",
+        "hestia:servers/before-server-start",
+    ] {
+        let outcome = edit(&|v| v["interfaces"] = json!([interface]));
+        assert!(
+            matches!(outcome, Err(ModuleError::WasmOnly(_))),
+            "{interface}: {outcome:?}"
+        );
+    }
 }
 
 fn sandbox(home: &Path) -> Arc<Sandbox> {
@@ -348,11 +396,6 @@ fn package(
     dir
 }
 
-fn cache_entry(plugin: &str) -> PathBuf {
-    let name = hex::encode(Sha256::digest(plugin));
-    scratch().join("plugin-cache").join(format!("{name}.cwasm"))
-}
-
 #[tokio::test]
 async fn a_component_less_package_installs_from_its_module_and_runs_no_command() {
     let home = tempfile::tempdir().unwrap();
@@ -366,7 +409,7 @@ async fn a_component_less_package_installs_from_its_module_and_runs_no_command()
         .iter()
         .map(|p| p.permission.as_str())
         .collect();
-    assert_eq!(names, ["secrets", "servers:read"]);
+    assert_eq!(names, ["servers:control", "servers:read"]);
     assert_eq!(inspection.grant.requires, ["hestia:servers"]);
     assert!(inspection.grant.contributes.is_empty());
 
@@ -400,6 +443,24 @@ async fn a_component_less_package_installs_from_its_module_and_runs_no_command()
         .run_command("ui", "any", "{}", Invocation::default())
         .await;
     assert!(matches!(ran, Err(PluginError::NoComponent(_))), "{ran:?}");
+    assert!(matches!(
+        ErrorInfo::from(ran.unwrap_err()),
+        ErrorInfo::UnsupportedOperation {
+            reason: Unsupported::PluginHasNoComponent
+        }
+    ));
+
+    std::fs::write(dir.join("messages/fr.json"), r#"{"greeting":"Salut"}"#).unwrap();
+    let revised = plugins.inspect(&dir).await.unwrap();
+    let info = plugins
+        .install(&dir, &revised.approval_digest, Default::default())
+        .await
+        .unwrap();
+    assert_eq!(info.state, PluginState::Enabled, "an update");
+    assert_eq!(
+        plugins.message("ui", Some("fr"), "greeting").as_deref(),
+        Some("Salut")
+    );
 
     let stored = home.path().join("plugins/ui");
     assert!(stored.join("ui/hestia.json").is_file());
@@ -410,6 +471,83 @@ async fn a_component_less_package_installs_from_its_module_and_runs_no_command()
         listed.state,
         PluginState::Enabled,
         "it loads again from disk"
+    );
+
+    again.remove("ui").await.unwrap();
+    assert!(again.list().iter().all(|p| p.id != "ui"));
+    assert!(!stored.exists(), "removed with its bundle");
+}
+
+struct Catalogued {
+    files: Files,
+    plugins: OnceLock<Weak<Plugins>>,
+}
+
+impl Services for Catalogued {
+    fn data_dir(&self, plugin: &str) -> Option<PathBuf> {
+        self.files.data_dir(plugin)
+    }
+
+    fn state_dir(&self, plugin: &str) -> Option<PathBuf> {
+        self.files.state_dir(plugin)
+    }
+
+    fn message(&self, plugin: &str, locale: Option<&str>, key: &str) -> Option<String> {
+        self.plugins.get()?.upgrade()?.message(plugin, locale, key)
+    }
+}
+
+#[tokio::test]
+async fn a_scheduled_call_names_no_locale_so_it_reads_the_default_one() {
+    let home = tempfile::tempdir().unwrap();
+    let services = Arc::new(Catalogued {
+        files: Files(home.path().to_owned()),
+        plugins: OnceLock::new(),
+    });
+    let sandbox = Sandbox::new(
+        scratch().join("plugin-cache"),
+        &scratch().join("plugin-cache.key"),
+        Limits::default(),
+    )
+    .expect("sandbox")
+    .with_services(services.clone());
+    let plugins = Arc::new(
+        Plugins::new(home.path(), Vec::new(), Some(Arc::new(sandbox)))
+            .unwrap()
+            .with_developer(true),
+    );
+    services.plugins.set(Arc::downgrade(&plugins)).ok();
+
+    let manifest = "id = \"tick\"\nname = \"tick\"\nversion = \"1.0.0\"\ndefault_locale = \"fr\"\n\
+        [[schedules]]\nid = \"nightly\"\nevery = \"1m\"\n";
+    let dir = package(
+        home.path(),
+        manifest,
+        &MEMBERS[3..],
+        Some(service_guest("tour")),
+    );
+    let data = kernel::sandbox_root(home.path()).join("tick");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("mode"), "free").unwrap();
+    let approved = plugins.inspect(&dir).await.unwrap().approval_digest;
+    plugins
+        .install(&dir, &approved, Default::default())
+        .await
+        .unwrap();
+
+    let start = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        - 3600;
+    plugins.run_due(start).await;
+    plugins.run_due(start + 61).await;
+    assert_eq!(
+        std::fs::read_to_string(data.join("greeted"))
+            .unwrap()
+            .trim(),
+        "Bonjour",
+        "the schedule fired, in the plugin's default locale"
     );
 }
 
@@ -447,10 +585,26 @@ async fn a_bundle_and_a_component_derive_one_grant_and_a_package_is_refused_for_
         .iter()
         .map(|p| p.permission.as_str())
         .collect();
-    assert_eq!(names, ["network:connect", "secrets", "servers:read"]);
+    assert_eq!(
+        names,
+        [
+            "network:connect",
+            "secrets",
+            "servers:control",
+            "servers:read"
+        ]
+    );
     assert_eq!(one.grant.requires, ["hestia:servers"]);
 
     let extra_widget = module_with(&|v| v["contributions"]["widgets"] = json!(["status", "ghost"]));
+    let no_widget = module_with(&|v| v["contributions"]["widgets"] = json!([]));
+    let no_action = module_with(&|v| v["contributions"]["actions"] = json!([]));
+    let command_registered =
+        module_with(&|v| v["contributions"]["actions"] = json!(["rescan", "scan"]));
+    let with_component_command = format!(
+        "{}[[commands]]\nname = \"scan\"\n[[contributes.actions]]\nid = \"scan\"\ntitle = \"Scan\"\ntarget = \"server\"\ncommand = \"scan\"\n",
+        manifest(hosts)
+    );
     let newer_kernel = module_with(&|v| v["packages"]["hestia:kernel"] = json!("0.1.1"));
     let with_command = format!(
         "{}[[commands]]\nname = \"scan\"\n[[contributes.actions]]\nid = \"scan\"\ntitle = \"Scan\"\ntarget = \"server\"\ncommand = \"scan\"\n",
@@ -506,6 +660,27 @@ async fn a_bundle_and_a_component_derive_one_grant_and_a_package_is_refused_for_
             &plain,
             vec![("ui/hestia.json", extra_widget.as_str())],
             None,
+            &unlisted,
+        ),
+        (
+            "a declared widget no module registers",
+            &plain,
+            vec![("ui/hestia.json", no_widget.as_str())],
+            None,
+            &unserved,
+        ),
+        (
+            "a declared handler action no module registers",
+            &plain,
+            vec![("ui/hestia.json", no_action.as_str())],
+            None,
+            &unserved,
+        ),
+        (
+            "a command action the module registers as its own",
+            &with_component_command,
+            vec![("ui/hestia.json", command_registered.as_str())],
+            net(),
             &unlisted,
         ),
         (

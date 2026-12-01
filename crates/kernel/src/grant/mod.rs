@@ -33,6 +33,7 @@ pub use pin::{pin, Reserved};
 pub(crate) use plan::plan_digest;
 pub use table::{Gate, Permission, Stability, Table};
 pub use versions::check_versions;
+pub(crate) use versions::release;
 
 pub(crate) fn kernel_table() -> Table {
     let mut table = kernel::table();

@@ -5,10 +5,11 @@ use std::time::{Duration, Instant};
 
 use futures_util::future::join_all;
 use kernel::{Answer, Limits, NoticeLevel, Sandbox, SandboxError, Services};
-use sha2::{Digest, Sha256};
 use tokio::sync::Notify;
 
 mod fixture {
+    #[path = "cache.rs"]
+    pub mod cache;
     #[path = "guest.rs"]
     pub mod guest;
     #[path = "service.rs"]
@@ -18,7 +19,9 @@ mod fixture {
     #[path = "workspace.rs"]
     pub mod workspace;
 }
-use fixture::{guest::guest, service::service_guest, wasm::wasm, workspace::scratch};
+use fixture::{
+    cache::cache_entry, guest::guest, service::service_guest, wasm::wasm, workspace::scratch,
+};
 
 static LOG: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
@@ -81,11 +84,6 @@ fn sandbox_services(limits: Limits, host: Arc<Host>) -> Sandbox {
 
 fn quick() -> Limits {
     Limits::default().with_timeout(Duration::from_millis(200))
-}
-
-fn cache_entry(plugin: &str) -> PathBuf {
-    let name: String = hex::encode(Sha256::digest(plugin));
-    cache_dir().join(format!("{name}.cwasm"))
 }
 
 #[tokio::test]

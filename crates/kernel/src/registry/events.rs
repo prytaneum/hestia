@@ -196,7 +196,7 @@ impl Plugins {
             Gate::Open => None,
             Gate::Unknown => return false,
         };
-        guest.loaded.as_ref().is_some_and(|loaded| {
+        guest.loaded().is_some_and(|loaded| {
             loaded.exports(interface) && permission.is_none_or(|name| loaded.holds(name))
         }) && guest.entries.refused(point.entries()).is_none()
     }

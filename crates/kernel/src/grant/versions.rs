@@ -6,7 +6,7 @@ use super::{package_of, unversioned, GrantError, Table, KERNEL_PACKAGE};
 use crate::manifest::Manifest;
 use crate::shape::Shape;
 
-fn release(version: &Version) -> (u64, u64, u64) {
+pub(crate) fn release(version: &Version) -> (u64, u64, u64) {
     (version.major, version.minor, version.patch)
 }
 

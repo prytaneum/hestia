@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use super::error::TrustError;
 use super::signature::Signer;
-use crate::bundle::{Bundle, BundleError, BUNDLE_MAX, MEMBERS_MAX as BUNDLE_MEMBERS_MAX, MODULE};
+use crate::bundle::{Bundle, BundleError, BUNDLE_MAX, BUNDLE_MEMBERS_MAX, MODULE};
 use crate::icon::{Icon, FILE_NAMES};
 use crate::manifest::{COMPONENT_MAX, MANIFEST_MAX};
 use crate::readme::{Readme, FILE_NAME as README, MAX_BYTES as README_MAX};
@@ -20,7 +20,8 @@ const SIGNATURE: &str = "plugin.minisig";
 const SIGNATURE_MAX: u64 = 4 << 10;
 const SYMLINK: u32 = 0o120000;
 const FILE_TYPE: u32 = 0o170000;
-const MEMBERS_MAX: usize = 5 + BUNDLE_MEMBERS_MAX;
+const FIXED_MEMBERS: usize = 5;
+const MEMBERS_MAX: usize = FIXED_MEMBERS + BUNDLE_MEMBERS_MAX;
 
 pub(crate) const ARCHIVE_MAX: u64 = COMPONENT_MAX + BUNDLE_MAX + (1 << 20);
 

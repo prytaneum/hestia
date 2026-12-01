@@ -51,11 +51,19 @@ impl Catalogue {
         Ok(Catalogue { default, locales })
     }
 
+    /// RFC 4647 lookup: the exact tag, then the tag with trailing subtags dropped one at a time
+    /// (`de-DE` finds `de`), then the default locale.
     pub fn text(&self, locale: Option<&str>, key: &str) -> Option<&str> {
-        locale
-            .and_then(|locale| self.locales.get(&locale.to_ascii_lowercase()))
-            .and_then(|texts| texts.get(key))
-            .or_else(|| self.locales.get(&self.default)?.get(key))
-            .map(String::as_str)
+        let locale = locale.unwrap_or_default().to_ascii_lowercase();
+        let mut rest = Some(locale.as_str());
+        let tags = std::iter::from_fn(|| {
+            let tag = rest?;
+            rest = tag.rsplit_once('-').map(|(head, _)| head);
+            Some(tag)
+        });
+        let found = tags
+            .chain([self.default.as_str()])
+            .find_map(|tag| self.locales.get(tag)?.get(key));
+        found.map(String::as_str)
     }
 }

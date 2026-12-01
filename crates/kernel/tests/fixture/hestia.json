@@ -6,7 +6,7 @@
     "hestia:servers": "0.1.0"
   },
   "interfaces": [
-    "hestia:kernel/secrets",
+    "hestia:servers/server-control",
     "hestia:servers/server-read"
   ],
   "topics": [

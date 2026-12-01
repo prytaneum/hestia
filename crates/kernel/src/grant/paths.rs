@@ -56,9 +56,11 @@ fn device(segment: &str) -> bool {
 }
 
 /// One file name that is safe to create on every OS: no separator, colon, quote or NUL, no
-/// leading dot, no trailing dot or space (NTFS drops them), and not a name Windows reserves.
+/// leading dot, no trailing dot or space (NTFS drops them), and not a name Windows reserves or
+/// aliases (8.3).
 pub fn is_plain_name(name: &str) -> bool {
     !name.is_empty()
+        && !short_name(name)
         && !name.starts_with('.')
         && !name.ends_with(['.', ' '])
         && !name.contains(['/', '\\', ':', '"', '\0'])
@@ -170,8 +172,18 @@ mod tests {
             assert!(is_plain_name(name), "{name}");
         }
         for name in [
-            "", ".hidden", "a/b", r"a\b", "a:stream", "a\"b", "NUL.jar", "con", "Lpt1.txt",
-            "mod.jar.", "mod.jar ",
+            "",
+            ".hidden",
+            "a/b",
+            r"a\b",
+            "a:stream",
+            "a\"b",
+            "NUL.jar",
+            "con",
+            "Lpt1.txt",
+            "mod.jar.",
+            "mod.jar ",
+            "HESTIA~1.JSO",
         ] {
             assert!(!is_plain_name(name), "{name:?}");
         }

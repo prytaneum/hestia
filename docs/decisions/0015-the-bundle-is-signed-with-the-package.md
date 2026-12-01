@@ -8,12 +8,23 @@ missing component as it does for a missing icon. `ui/hestia.json` is a Rust type
 with no component the grant derives from it, with both from the union of the two shapes, one approval and one `api`.
 The manifest's pages, widgets and handler actions must match what `hestia.json` registers, in both directions. The
 message catalogue is `messages/<locale>.json`, in the bundle, read by the daemon for `messages.text` in the locale
-`plugin.run` carries, else the manifest's `default_locale`.
+`plugin.run` carries, else the manifest's `default_locale`. The locale is matched by RFC 4647 lookup, ignoring case:
+the exact tag, then the tag with its last subtag dropped one at a time (`de-DE` finds `de`), then `default_locale`,
+then the key. `hestia.json` may not name a WASM-only interface (`secrets`, `programs`, `ipc`, `download`, `data`,
+`jobs`) or a hook, so a UI-only plugin never asks for a permission its code cannot use. A package with no component
+answers `plugin.run` with `unsupported`.
 
 **Why.** A bundle outside the signature is code the author never vouched for, and two grants for one plugin are two
 approvals for one set of code. The reader of `hestia.json` owns its format, so the tool that writes it cannot drift.
-A call that runs in the daemon has no locale of its own; the front-end that started it does.
+A call that runs in the daemon has no locale of its own; the front-end that started it does. The front-ends send what
+the platform has (`de-DE`, `pt-BR`), and a plugin ships the languages it has translated (`de`), so an exact-only match
+would never show a plugin's German to a German user.
 
-**Rejected.** An unsigned bundle, a separate UI package and a stub component for a UI-only plugin. Separate grants for
-the component and the bundle. Defining the file in the Vite plugin and reading it by convention. A catalogue under
-`ui/`, which a WASM-only plugin could not ship. A daemon-wide or OS locale.
+**Rejected.** An unsigned bundle: it is code nobody vouched for. A separate UI package: a second signature and a second
+approval for one plugin. A stub component for a UI-only plugin: it would compile and link code that does nothing, and
+turn a missing component into a runtime error. Separate grants for the component and the bundle: the user would approve
+one plugin twice, and the halves could drift apart. Defining the file in the Vite plugin and reading it by convention:
+the format would live in the tool that writes it, and a reader could not refuse what it did not define. A catalogue
+under `ui/`, which a WASM-only plugin could not ship. A daemon-wide or OS locale: one process serves several front-ends
+in different languages. An exact-tag-only locale match: it fails on every regional tag. Matching on the language alone
+(dropping the region first): it would never let a plugin ship `pt-BR` apart from `pt`.

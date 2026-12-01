@@ -19,6 +19,12 @@ use crate::trust::TrustError;
 
 const SECRETS: &str = "secrets";
 
+pub(crate) enum Component {
+    Loaded(Loaded),
+    Absent,
+    Unloaded,
+}
+
 pub(crate) struct Guest {
     pub id: String,
     pub name: String,
@@ -39,14 +45,24 @@ pub(crate) struct Guest {
     pub has_icon: bool,
     pub has_readme: bool,
     pub entries: Entries,
-    pub loaded: Option<Loaded>,
-    pub componentless: bool,
+    pub component: Component,
     pub catalogue: Catalogue,
     pub inbox: super::events::Inbox,
     offers: Mutex<Offers>,
 }
 
 impl Guest {
+    pub fn loaded(&self) -> Option<&Loaded> {
+        match &self.component {
+            Component::Loaded(loaded) => Some(loaded),
+            _ => None,
+        }
+    }
+
+    pub fn is_unloaded(&self) -> bool {
+        matches!(self.component, Component::Unloaded)
+    }
+
     pub(in crate::registry) fn offers(&self) -> Offers {
         self.offers
             .lock()
@@ -89,8 +105,7 @@ impl Guest {
             has_icon: false,
             has_readme: false,
             entries: Entries::new(record.choice.entries),
-            loaded: None,
-            componentless: false,
+            component: Component::Unloaded,
             catalogue: Catalogue::default(),
             inbox: Default::default(),
             offers: Mutex::default(),

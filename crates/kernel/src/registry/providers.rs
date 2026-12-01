@@ -312,7 +312,7 @@ impl Plugins {
             if told.contains_key(&guest.id) {
                 continue;
             }
-            let Some(loaded) = guest.loaded.as_ref() else {
+            let Some(loaded) = guest.loaded() else {
                 continue;
             };
             let provider = Provider {
@@ -394,11 +394,9 @@ impl Plugins {
     }
 
     pub(super) async fn redescribe(&self, guest: &Guest) {
-        if let (Some(_), Some(loaded), Ok(sandbox)) = (
-            self.running(&guest.id),
-            guest.loaded.as_ref(),
-            self.sandbox(),
-        ) {
+        if let (Some(_), Some(loaded), Ok(sandbox)) =
+            (self.running(&guest.id), guest.loaded(), self.sandbox())
+        {
             if let Err(error) = self.describe(sandbox, guest, loaded).await {
                 self.failed(&guest.id, error);
             }

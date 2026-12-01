@@ -199,7 +199,7 @@ impl Plugins {
                     }
                     self.running.halt(&guest.id);
                 }
-                (true, PluginState::Failed) if guest.loaded.is_some() || guest.componentless => {
+                (true, PluginState::Failed) if !guest.is_unloaded() => {
                     if let Err(error) = self.start_guest(&guest).await {
                         tracing::warn!(plugin = guest.id, %error, "plugin did not start");
                     }
@@ -313,12 +313,12 @@ impl Plugins {
             };
             return Err(error);
         }
-        let outcome = match (&guest.loaded, self.sandbox()) {
-            (Some(loaded), Ok(sandbox)) => match sandbox.init(loaded).await {
+        let outcome = match (&guest.component, self.sandbox()) {
+            (Component::Loaded(loaded), Ok(sandbox)) => match sandbox.init(loaded).await {
                 Ok(()) => self.describe(sandbox, guest, loaded).await,
                 failed => failed,
             },
-            (None, _) if guest.componentless => Ok(()),
+            (Component::Absent, _) => Ok(()),
             _ => {
                 return Err(PluginError::Failed {
                     plugin: guest.id.clone(),
