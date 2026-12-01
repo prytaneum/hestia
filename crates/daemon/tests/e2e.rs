@@ -1627,9 +1627,20 @@ impl Repo {
             ("1.0.0", ""),
             ("1.1.0", "[[schedules]]\nid = \"nightly\"\nevery = \"1h\"\n"),
         ] {
-            let manifest =
-                format!("id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}");
-            let bundle = kernel::Bundle::default();
+            let manifest = format!(
+                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}\
+                 [[contributes.widgets]]\nid = \"status\"\ntitle = \"Status\"\ntarget = \"library\"\n"
+            );
+            let mut bundle = kernel::Bundle::default();
+            bundle
+                .insert(
+                    "ui/hestia.json",
+                    br#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"},"contributions":{"widgets":["status"]}}"#.to_vec(),
+                )
+                .unwrap();
+            bundle
+                .insert("ui/index.js", b"export default {}".to_vec())
+                .unwrap();
             let statement = kernel::statement(
                 "quiet",
                 version,
@@ -1981,6 +1992,124 @@ async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_s
         .await
         .expect("update");
     assert_eq!(applied.version, "1.1.0");
+}
+
+#[tokio::test]
+async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_or_a_removal() {
+    use client::proto::plugin::{PluginReleaseParams, PluginUiStateParams};
+
+    let home = temp_home();
+    let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    let mut main = Repo::new("main").await;
+    main.publish(&[]);
+    let plugin = client.plugin();
+    plugin
+        .add_repository(&main.link(), &main.signer())
+        .await
+        .expect("add");
+    Repo::prepare_install(&daemon);
+    let release = PluginReleaseParams {
+        repository: "main".into(),
+        id: "quiet".into(),
+        version: Some("1.0.0".into()),
+    };
+    let inspection = plugin.inspect_release(&release).await.expect("inspect");
+    plugin
+        .install_release(release, &inspection.approval_digest, Default::default())
+        .await
+        .expect("install");
+    let document = home.path().join("plugins/quiet/ui.json");
+    assert!(plugin.ui_state("quiet").await.unwrap().keep_live.is_empty());
+    assert!(!document.exists(), "reading writes nothing");
+
+    let set = |paused, keep_live: Option<&[&str]>| PluginUiStateParams {
+        id: "quiet".into(),
+        paused,
+        keep_live: keep_live.map(|ids| ids.iter().map(|id| id.to_string()).collect()),
+    };
+    for refused in [
+        PluginUiStateParams {
+            id: "servers".into(),
+            paused: Some(true),
+            ..Default::default()
+        },
+        set(None, Some(&["nothing"])),
+    ] {
+        plugin
+            .set_ui_state(&refused)
+            .await
+            .expect_err("a built-in, or a widget the plugin does not declare, is refused");
+    }
+    assert!(!document.exists(), "a refusal writes nothing");
+
+    let mut events = client.session().listen(None);
+    client
+        .session()
+        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .await
+        .expect("events.subscribe");
+    changed_before_marker(&client, &mut events, "-Xmx1G").await;
+    let stored = plugin
+        .set_ui_state(&set(Some(true), Some(&["status", "status"])))
+        .await
+        .expect("set-state");
+    assert!(stored.paused);
+    assert_eq!(stored.keep_live, ["status"]);
+    let seen = changed_before_marker(&client, &mut events, "-Xmx2G").await;
+    assert_eq!(
+        seen.iter().filter(|p| p["scope"] == "plugins").count(),
+        1,
+        "{seen:?}"
+    );
+    let resumed = plugin.set_ui_state(&set(Some(false), None)).await.unwrap();
+    assert!(!resumed.paused && resumed.keep_live == ["status"]);
+    plugin.set_ui_state(&set(Some(true), None)).await.unwrap();
+
+    client.daemon().stop(false).await.expect("daemon.stop");
+    daemon.wait_exit();
+    let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    let kept = client.plugin().ui_state("quiet").await.unwrap();
+    assert!(kept.paused && kept.keep_live == ["status"], "{kept:?}");
+
+    let inspected = client
+        .plugin()
+        .inspect_update("quiet")
+        .await
+        .expect("inspect");
+    client
+        .plugin()
+        .update("quiet", &inspected.inspection.approval_digest, None)
+        .await
+        .expect("update");
+    let updated = client.plugin().ui_state("quiet").await.unwrap();
+    assert!(
+        !updated.paused && updated.keep_live == ["status"],
+        "an update clears the pause and keeps the choices: {updated:?}"
+    );
+    assert!(document.is_file(), "the swap carried the document");
+
+    client
+        .plugin()
+        .set_ui_state(&set(Some(true), None))
+        .await
+        .unwrap();
+    client
+        .plugin()
+        .disable("quiet", false)
+        .await
+        .expect("disable");
+    let disabled = client.plugin().ui_state("quiet").await.unwrap();
+    assert!(!disabled.paused && disabled.keep_live == ["status"]);
+
+    client.plugin().remove("quiet").await.expect("remove");
+    assert!(!document.exists() && !home.path().join("plugins/quiet").exists());
+    let gone = client.plugin().ui_state("quiet").await.unwrap_err();
+    assert!(matches!(
+        client::error_info(&gone),
+        ErrorInfo::PluginNotFound { .. }
+    ));
+    client.daemon().stop(false).await.expect("daemon.stop");
+    daemon.wait_exit();
 }
 
 #[tokio::test]

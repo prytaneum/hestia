@@ -16,6 +16,8 @@ use crate::readme::{Readme, FILE_NAME as README};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
 
+mod ui;
+
 const MANIFEST: &str = "plugin.toml";
 const COMPONENT: &str = "plugin.wasm";
 const STAGING: &str = ".staging";

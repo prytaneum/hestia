@@ -146,6 +146,7 @@ impl Plugins {
             guest.entries.set(scope);
         }
         self.store.commit(id);
+        self.store.clear_pause(id);
         tracing::info!(plugin = id, version = guest.version, "plugin updated");
         let slots = self.slots();
         Ok(info(&slots[find(&slots, id)?]))

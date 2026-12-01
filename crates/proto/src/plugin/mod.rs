@@ -5,6 +5,7 @@ mod grant;
 mod registry;
 mod repository;
 mod surface;
+mod ui;
 mod update;
 
 pub use choice::{
@@ -35,6 +36,7 @@ pub use surface::{
     NoticeLevel, PluginAnswer, PluginAnswerParams, PluginLink, PluginNotice, PluginQuestion,
     PluginQuestionClosed,
 };
+pub use ui::{PluginUiState, PluginUiStateParams, PluginUiStateRead, PluginUiStateWrite};
 pub use update::{
     GrantAdditions, PluginRevoked, PluginUpdate, PluginUpdateApply, PluginUpdateApplyParams,
     PluginUpdateInspect, PluginUpdates, PluginUpdatesResult, RepositoryFailure, UpdateInspection,

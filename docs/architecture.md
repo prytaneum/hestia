@@ -99,7 +99,7 @@ What is yours sits at the top level. What the launcher can regenerate sits under
 ├── plugins.json         the plugins you turned off
 ├── repositories.json    plugin repositories: pinned key, highest sequence seen
 ├── plugins.key          the key that vouches for the compiled plugin cache (owner-only)
-├── plugins/<id>/        an installed plugin: package, approved digest, settings, secrets (owner-only)
+├── plugins/<id>/        an installed plugin: package, approved digest, settings, secrets, UI state (owner-only)
 │                        (<id>.previous and <id>.staging exist only mid-update)
 ├── plugins/pending.json the plugins an install is bringing, only while it runs (owner-only)
 ├── sandbox/<id>/        the plugin's own files, its `/data`

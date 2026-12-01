@@ -36,6 +36,7 @@ mod providers;
 mod releases;
 mod running;
 mod schedules;
+mod ui;
 
 const FILE: &str = "plugins.json";
 
@@ -363,6 +364,9 @@ impl Plugins {
                 slots[stopped].stop();
             }
             slots[stopped].state = PluginState::Disabled;
+            if matches!(slots[stopped].kind, Kind::Guest(_)) {
+                self.store.clear_pause(slots[stopped].id());
+            }
             tracing::info!(plugin = slots[stopped].id(), "plugin disabled");
         }
         Ok(info(&slots[index]))

@@ -146,6 +146,8 @@ import type { PluginRunParams } from "./generated/PluginRunParams";
 import type { PluginRunProgress } from "./generated/PluginRunProgress";
 import type { PluginSecretParams } from "./generated/PluginSecretParams";
 import type { PluginTarget } from "./generated/PluginTarget";
+import type { PluginUiState } from "./generated/PluginUiState";
+import type { PluginUiStateParams } from "./generated/PluginUiStateParams";
 import type { PluginUpdateApplyParams } from "./generated/PluginUpdateApplyParams";
 import type { PluginUpdatesResult } from "./generated/PluginUpdatesResult";
 import type { ProcessExitEvent } from "./generated/ProcessExitEvent";
@@ -325,6 +327,8 @@ export interface Channels {
   "plugin.repo.remove": { params: Partial<PluginTarget>; result: Empty };
   "plugin.run": { params: Partial<PluginRunParams>; result: JobStarted };
   "plugin.secret.set": { params: Partial<PluginSecretParams>; result: Empty };
+  "plugin.ui.set-state": { params: Partial<PluginUiStateParams>; result: PluginUiState };
+  "plugin.ui.state": { params: Partial<PluginTarget>; result: PluginUiState };
   "plugin.update": { params: Omit<Partial<PluginUpdateApplyParams>, "entries"> & { "entries"?: Partial<EntryScope> }; result: PluginInfo };
   "plugin.update.inspect": { params: Partial<PluginTarget>; result: UpdateInspection };
   "plugin.updates": { params: Empty; result: PluginUpdatesResult };

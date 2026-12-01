@@ -7,7 +7,8 @@ use proto::plugin::{
     PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList,
     PluginListingReadme, PluginPermission, PluginReadmeRead, PluginRemove, PluginRepoAdd,
     PluginRepoBrowse, PluginRepoInspect, PluginRepoList, PluginRepoRemove, PluginRun,
-    PluginSecretSet, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
+    PluginSecretSet, PluginUiStateRead, PluginUiStateWrite, PluginUpdateApply, PluginUpdateInspect,
+    PluginUpdates,
 };
 use proto::Empty;
 
@@ -240,6 +241,21 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .remove(&p.id)
             .await
             .map(|()| Empty {})
+            .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginUiStateRead, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .ui_state(&p.id)
+            .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginUiStateWrite, _, _>(|p, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .set_ui_state(&p.id, p.paused, p.keep_live)
+            .await
             .map_err(ErrorInfo::from)
     });
 

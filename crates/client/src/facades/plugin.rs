@@ -31,6 +31,23 @@ impl Plugin<'_> {
             .await
     }
 
+    pub async fn ui_state(&self, id: &str) -> Result<proto::plugin::PluginUiState, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginUiStateRead>(&proto::plugin::PluginTarget {
+                id: id.into(),
+            })
+            .await
+    }
+
+    pub async fn set_ui_state(
+        &self,
+        params: &proto::plugin::PluginUiStateParams,
+    ) -> Result<proto::plugin::PluginUiState, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginUiStateWrite>(params)
+            .await
+    }
+
     pub async fn enable(&self, id: &str) -> Result<proto::plugin::PluginInfo, IpcError> {
         self.session
             .call::<proto::plugin::PluginEnable>(&proto::plugin::PluginTarget { id: id.into() })

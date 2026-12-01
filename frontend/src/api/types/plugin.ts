@@ -47,6 +47,8 @@ export type { PluginSecretParams } from "./generated/PluginSecretParams";
 export type { PluginSource } from "./generated/PluginSource";
 export type { PluginState } from "./generated/PluginState";
 export type { PluginTarget } from "./generated/PluginTarget";
+export type { PluginUiState } from "./generated/PluginUiState";
+export type { PluginUiStateParams } from "./generated/PluginUiStateParams";
 export type { PluginUpdate } from "./generated/PluginUpdate";
 export type { PluginUpdateApplyParams } from "./generated/PluginUpdateApplyParams";
 export type { PluginUpdatesResult } from "./generated/PluginUpdatesResult";

@@ -196,6 +196,12 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
 - **`plugin.readme`** answers a plugin's readme as `{ text }`, from the same places, `text` absent when it has none.
 - **`plugin.listing.readme`** answers a catalogue listing's readme before install: the file the accepted index lists
   (or, after a restart, the stored copy), fetched under the repository's policy and held to its size and digest.
+- **`plugin.ui.state`** and **`plugin.ui.set-state`** read and write what the user chose about a plugin's UI:
+  `paused` (set by the desktop after repeated watchdog kills) and `keepLive` (widget ids). It is a
+  `schema::Document` at `plugins/<id>/ui.json` (owner-only), carried through an update with the other files of the
+  directory and deleted with it on removal. A write merges the fields it names, refuses a built-in and a `keepLive`
+  id the manifest does not declare as a widget, and publishes `changed { plugins }`. An update and a disable (cascade
+  included) clear `paused` and keep `keepLive`; a rollback restores the directory as it was.
 - **`plugin.repo.browse`** answers the `Catalogue` of every added repository: `entries`, `revoked`, `failed` and
   `stale`.
 
