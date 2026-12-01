@@ -8,7 +8,7 @@ use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
 use crate::grant;
 use crate::install::{Package, Source};
-use crate::runtime::Sandbox;
+use crate::runtime::{Reach, Sandbox};
 
 impl Plugins {
     pub(in crate::registry) fn sandbox(&self) -> Result<&Arc<Sandbox>, PluginError> {
@@ -109,6 +109,8 @@ impl Plugins {
             entry,
             digest: bundle.digest(),
         });
+        let mut reach = Reach::of(&effective);
+        reach.entries = entries.clone();
         let component = match wasm {
             Some(wasm) => {
                 let opened = sandbox
@@ -152,6 +154,7 @@ impl Plugins {
             has_icon,
             has_readme,
             entries,
+            reach: Arc::new(reach),
             component,
             catalogue,
             ui,

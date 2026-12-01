@@ -67,6 +67,8 @@ pub fn table() -> Table {
         "hestia:kernel/ui-requests",
     ])
     .wasm_only(&[
+        "hestia:kernel/log",
+        "hestia:kernel/progress",
         "hestia:kernel/secrets",
         "hestia:kernel/programs",
         "hestia:kernel/ipc",

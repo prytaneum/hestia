@@ -42,7 +42,7 @@ pub use bundle::{
 };
 pub use contribute::ContributeError;
 #[cfg(feature = "sandbox")]
-pub use error::{PackageError, PluginError};
+pub use error::{PackageError, PluginError, UiFailure};
 pub use grant::{
     check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, widens, Denials,
     Export, Gate, GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
@@ -53,7 +53,7 @@ pub use install::sandbox_root;
 pub use manifest::{Manifest, ManifestError, Os, ProgramEntry};
 pub use readme::{Readme, ReadmeError};
 #[cfg(feature = "sandbox")]
-pub use registry::{Admission, HostWork, ListedFile, Plugins, Provider, Providers};
+pub use registry::{Admission, HostWork, ListedFile, Plugins, Provider, Providers, UiSubscription};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
     Answer, GuestError, HeldProgram, Invocation, JobOutcome, Limits, Loaded, NoticeLevel, Opened,

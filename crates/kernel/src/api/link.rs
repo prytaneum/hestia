@@ -16,6 +16,8 @@ pub(crate) struct Link {
     pub log: PluginLog,
     pub site: (&'static str, &'static str),
     pub entries: Entries,
+    /// A UI module's call waits at most its contract's `TIMEOUT`; a WASM call has its own budget.
+    pub limited: bool,
 }
 
 impl Link {
@@ -32,16 +34,17 @@ impl Link {
     }
 
     pub async fn call<C: EntryAccess>(&self, params: &C::Params) -> Result<C::Result, GuestError> {
+        let touched = C::touches(params);
         let reply = self
             .calls
-            .call(
-                &self.chain,
-                C::CHANNEL,
-                encode(params)?,
-                &C::touches(params),
-            )
-            .await
-            .map_err(|info| self.refused(info))?;
+            .call(&self.chain, C::CHANNEL, encode(params)?, &touched);
+        let reply = match self.limited {
+            true => tokio::time::timeout(C::TIMEOUT, reply)
+                .await
+                .map_err(|_| GuestError::Failed(format!("{} timed out", C::CHANNEL)))?,
+            false => reply.await,
+        }
+        .map_err(|info| self.refused(info))?;
         let result: C::Result = decode(reply)?;
         self.calls.created(&self.chain, &C::creates(&result)).await;
         Ok(result)

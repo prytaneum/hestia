@@ -217,3 +217,37 @@ impl From<PluginError> for ErrorInfo {
         }
     }
 }
+
+/// Why a UI module's call, subscription or request did not succeed: the plugin's own refusal,
+/// which its module sees as a `plugin-error`, or a failure of the request itself.
+#[derive(Debug, thiserror::Error)]
+pub enum UiFailure {
+    #[error("refused: {0:?}")]
+    Refused(proto::plugin::PluginFault),
+    #[error(transparent)]
+    Plugin(#[from] PluginError),
+}
+
+impl From<proto::plugin::PluginFault> for UiFailure {
+    fn from(fault: proto::plugin::PluginFault) -> Self {
+        UiFailure::Refused(fault)
+    }
+}
+
+impl From<crate::runtime::GuestError> for UiFailure {
+    fn from(error: crate::runtime::GuestError) -> Self {
+        use crate::runtime::GuestError as E;
+        use proto::plugin::PluginFault as F;
+        UiFailure::Refused(match error {
+            E::NotFound(text) => F::NotFound(text),
+            E::Invalid(text) => F::Invalid(text),
+            E::Denied(permission) => F::Denied(permission),
+            E::Unsupported => F::Unsupported,
+            E::Offline => F::Offline,
+            E::Upstream(text) => F::Upstream(text),
+            E::Busy => F::Busy,
+            E::Failed(text) => F::Failed(text),
+            E::Other(text) => F::Other(text),
+        })
+    }
+}

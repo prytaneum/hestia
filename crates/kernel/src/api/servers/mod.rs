@@ -1,5 +1,5 @@
 #[cfg(feature = "sandbox")]
-mod bindings;
+pub(super) mod bindings;
 #[cfg(feature = "sandbox")]
 mod convert;
 #[cfg(feature = "sandbox")]

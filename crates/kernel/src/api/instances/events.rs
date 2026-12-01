@@ -88,6 +88,26 @@ impl Point for Event {
     fn entries(&self) -> &[String] {
         &self.instance
     }
+
+    fn payload(&self) -> Option<serde_json::Value> {
+        let instance = self.instance[0].clone();
+        let event = match &self.occurred {
+            Occurred::Launched { session } => serde_json::to_value(launched::Launched {
+                instance,
+                session: session.clone(),
+            }),
+            Occurred::Exited {
+                session,
+                played_seconds,
+            } => serde_json::to_value(exited::Exited {
+                instance,
+                session: session.clone(),
+                played_seconds: *played_seconds,
+            }),
+            Occurred::Changed => serde_json::to_value(changed::Changed { instance }),
+        };
+        event.ok()
+    }
 }
 
 impl Plugins {

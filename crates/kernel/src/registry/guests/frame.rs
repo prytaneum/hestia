@@ -9,7 +9,10 @@ use crate::bundle::Catalogue;
 use crate::error::PluginError;
 
 impl Plugins {
-    fn enabled_ui(&self, id: &str) -> Result<(Arc<Guest>, Ui), PluginError> {
+    pub(in crate::registry) fn enabled_ui(
+        &self,
+        id: &str,
+    ) -> Result<(Arc<Guest>, Ui), PluginError> {
         let slots = self.slots();
         let slot = &slots[find(&slots, id)?];
         let Kind::Guest(guest) = &slot.kind else {

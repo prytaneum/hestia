@@ -20,6 +20,12 @@ pub(crate) trait Point: Extension {
     fn entries(&self) -> &[String] {
         &[]
     }
+
+    /// The event in serde's shape of the bindings, for a UI subscription; a point with none is not
+    /// offered to one.
+    fn payload(&self) -> Option<serde_json::Value> {
+        None
+    }
 }
 
 pub(crate) trait Hook: Point {
@@ -86,6 +92,7 @@ impl Plugins {
                 tokio::spawn(async move { plugins.drain(guest).await });
             }
         }
+        self.offer_ui(&*event);
     }
 
     pub async fn settle(&self) {

@@ -1,7 +1,7 @@
 //! The host provides this package, so it has no built-in: an import of it is always satisfied
 //! and it can never be disabled. A provider must not depend on servers or instances alone.
 
-mod bindings;
+pub(super) mod bindings;
 mod convert;
 mod exports;
 mod host;

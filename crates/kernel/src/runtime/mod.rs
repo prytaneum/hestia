@@ -27,6 +27,7 @@ mod shared;
 mod stub;
 mod ticker;
 mod tree;
+mod ui;
 mod wakeups;
 
 #[cfg(test)]
@@ -68,7 +69,7 @@ pub use limits::Limits;
 use limits::MemoryCap;
 pub(crate) use programs::{verified, PERMISSION as SPAWN};
 use quota::Quota;
-use reach::Reach;
+pub(crate) use reach::Reach;
 pub use services::{Answer, NoticeLevel, Services};
 use shared::Shared;
 use ticker::Ticker;
@@ -100,6 +101,7 @@ pub struct Sandbox {
     limits: Limits,
     online: Arc<AtomicBool>,
     shared: Shared,
+    ui: ui::UiCalls,
 }
 
 #[derive(Clone)]
@@ -187,6 +189,7 @@ impl Sandbox {
             limits,
             online: Arc::new(AtomicBool::new(true)),
             shared,
+            ui: ui::UiCalls::default(),
         })
     }
 

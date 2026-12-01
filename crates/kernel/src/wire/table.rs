@@ -86,9 +86,19 @@ pub struct Table {
     pub types: BTreeMap<String, Def>,
     pub functions: Vec<Function>,
     pub topics: Vec<Topic>,
+    /// The version of each package the table lists, as its WIT states it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub versions: BTreeMap<String, String>,
 }
 
 impl Table {
+    /// The topic `interface` (`hestia:pkg/on-event`), if the table lists it.
+    pub fn topic(&self, interface: &str) -> Option<&Topic> {
+        self.topics
+            .iter()
+            .find(|topic| topic.interface == interface)
+    }
+
     /// The function `name` of `interface` (`hestia:pkg/iface`), if the table lists it.
     pub fn function(&self, interface: &str, name: &str) -> Option<&Function> {
         self.functions

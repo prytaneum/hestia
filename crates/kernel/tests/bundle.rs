@@ -375,10 +375,12 @@ fn hestia_json_parses_round_trips_and_refuses_what_it_cannot_read() {
     .into_iter()
     .map(|(case, field, name, check)| (case, field, format!("hestia:{name}"), check))
     .collect();
-    let wasm_only_imports = ["secrets", "programs", "ipc", "download", "data", "jobs"]
-        .map(|name| format!("hestia:kernel/{name}"))
-        .into_iter()
-        .chain(["wasi:http/types", "wasi:http/outgoing-handler"].map(String::from));
+    let wasm_only_imports = [
+        "secrets", "programs", "ipc", "download", "data", "jobs", "log", "progress",
+    ]
+    .map(|name| format!("hestia:kernel/{name}"))
+    .into_iter()
+    .chain(["wasi:http/types", "wasi:http/outgoing-handler"].map(String::from));
     for name in wasm_only_imports {
         cases.push(("a WASM-only import", "interfaces", name, wasm_only));
     }
@@ -432,6 +434,131 @@ fn package(
         std::fs::copy(component, dir.join("plugin.wasm")).unwrap();
     }
     dir
+}
+
+async fn install_ui_plugin(home: &Path) -> Arc<Plugins> {
+    let plugins = Arc::new(plugins(home));
+    let dir = package(home, &manifest(""), &MEMBERS, None);
+    let inspection = plugins.inspect(&dir).await.unwrap();
+    let choice = proto::plugin::Choice {
+        entries: proto::plugin::EntryScope {
+            all: true,
+            ids: Vec::new(),
+        },
+        ..Default::default()
+    };
+    plugins
+        .install(&dir, &inspection.approval_digest, choice)
+        .await
+        .unwrap();
+    plugins
+}
+
+#[tokio::test]
+async fn a_ui_subscription_ends_with_its_unsubscribe_or_its_owner_and_only_its_owner_may_end_it() {
+    let home = tempfile::tempdir().unwrap();
+    let plugins = install_ui_plugin(home.path()).await;
+    let topic = "hestia:servers/on-server-changed";
+
+    let mut sub = plugins.ui_subscribe(7, "ui", topic).unwrap();
+    plugins.server_changed("alpha");
+    assert_eq!(sub.events.try_recv().unwrap(), json!({ "server": "alpha" }));
+    assert!(sub.events.try_recv().is_err(), "one event, one delivery");
+
+    plugins.ui_unsubscribe(8, sub.id);
+    plugins.server_changed("alpha");
+    assert!(sub.events.try_recv().is_ok(), "another owner cannot end it");
+    plugins.ui_unsubscribe(7, sub.id);
+    plugins.server_changed("alpha");
+    assert!(
+        matches!(
+            sub.events.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected)
+        ),
+        "unsubscribed"
+    );
+
+    let mut sub = plugins.ui_subscribe(7, "ui", topic).unwrap();
+    plugins.ui_drop_owner(7);
+    plugins.server_changed("alpha");
+    assert!(
+        matches!(
+            sub.events.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected)
+        ),
+        "a closed session drops what it held"
+    );
+}
+
+#[derive(Clone, Default)]
+struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl Write for Captured {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Captured;
+
+    fn make_writer(&'a self) -> Captured {
+        self.clone()
+    }
+}
+
+#[tokio::test]
+async fn a_ui_call_never_logs_its_arguments_or_its_answer() {
+    let home = tempfile::tempdir().unwrap();
+    let plugins = install_ui_plugin(home.path()).await;
+    let captured = Captured::default();
+    let _logging = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::TRACE)
+            .with_writer(captured.clone())
+            .finish(),
+    );
+
+    let answer = plugins
+        .ui_call(
+            "ui",
+            "hestia:kernel/messages",
+            "text",
+            vec![json!("sentinel-key"), json!([["name", "sentinel-value"]])],
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        answer,
+        json!("sentinel-key"),
+        "the key answers when no text does"
+    );
+    for (interface, function, args) in [
+        ("hestia:kernel/secrets", "get", vec![json!("sentinel-key")]),
+        ("hestia:servers/server-read", "details", vec![json!(7)]),
+        (
+            "hestia:servers/server-read",
+            "details",
+            vec![json!("sentinel-key"), json!("sentinel-extra")],
+        ),
+    ] {
+        let refused = plugins.ui_call("ui", interface, function, args).await;
+        assert!(matches!(refused, Err(kernel::UiFailure::Refused(_))));
+    }
+    let big = json!("x".repeat(300 << 10));
+    assert!(plugins
+        .ui_call("ui", "hestia:kernel/messages", "text", vec![big, json!([])])
+        .await
+        .is_err());
+
+    let logged = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+    assert!(logged.contains("UI call"), "something was logged: {logged}");
+    assert!(!logged.contains("sentinel"), "{logged}");
 }
 
 #[tokio::test]

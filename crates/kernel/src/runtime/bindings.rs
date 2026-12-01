@@ -2,6 +2,12 @@ wasmtime::component::bindgen!({
     path: "../sdk/wit/kernel",
     world: "host",
     imports: {
+        "hestia:kernel/app.info": async,
+        "hestia:kernel/permissions.granted": async,
+        "hestia:kernel/permissions.entries": async,
+        "hestia:kernel/messages.text": async,
+        "hestia:kernel/notify.notify": async,
+        "hestia:kernel/notify.open-url": async,
         "hestia:kernel/notify.confirm": async,
         "hestia:kernel/download.fetch": async,
         "hestia:kernel/settings.get": async,

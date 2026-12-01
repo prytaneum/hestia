@@ -1,8 +1,12 @@
 #[cfg(feature = "sandbox")]
+mod call;
+#[cfg(feature = "sandbox")]
 mod calls;
 #[cfg(feature = "sandbox")]
 mod chain;
 pub mod content;
+#[cfg(feature = "sandbox")]
+mod dispatch;
 #[cfg(feature = "sandbox")]
 mod error;
 #[cfg(feature = "sandbox")]
@@ -23,6 +27,10 @@ use wasmtime::component::{Component, InstancePre, Linker};
 pub use calls::{HostCalls, Reply, Settled};
 #[cfg(feature = "sandbox")]
 pub use chain::{Chain, ChainError};
+#[cfg(feature = "sandbox")]
+pub(crate) use dispatch::dispatch;
+#[cfg(feature = "sandbox")]
+pub use dispatch::dispatches;
 #[cfg(feature = "sandbox")]
 pub(crate) use link::{Link, Long};
 

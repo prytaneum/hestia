@@ -38,7 +38,7 @@ fn vetted(url: &str) -> Result<String, PluginError> {
 }
 
 impl notify::Host for State {
-    fn notify(&mut self, level: Level, message: String) -> Result<(), PluginError> {
+    async fn notify(&mut self, level: Level, message: String) -> Result<(), PluginError> {
         if self.drawn.notices >= NOTICES_PER_CALL {
             return Err(PluginError::Busy);
         }
@@ -73,7 +73,7 @@ impl notify::Host for State {
             .unwrap_or(false))
     }
 
-    fn open_url(&mut self, url: String) -> Result<(), PluginError> {
+    async fn open_url(&mut self, url: String) -> Result<(), PluginError> {
         let url = vetted(&url)?;
         if self.drawn.urls >= 1 {
             return Err(PluginError::Busy);

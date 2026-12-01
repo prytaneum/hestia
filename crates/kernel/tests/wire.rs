@@ -60,9 +60,17 @@ fn named(context: &str, name: &str, reserved: &[&str]) -> String {
     name.to_owned()
 }
 
+struct Arm {
+    interface: String,
+    function: String,
+    params: usize,
+    fallible: bool,
+}
+
 struct Generator<'a> {
     resolve: &'a Resolve,
     table: Table,
+    arms: Vec<Arm>,
 }
 
 impl<'a> Generator<'a> {
@@ -70,11 +78,13 @@ impl<'a> Generator<'a> {
         Generator {
             resolve,
             table: Table::default(),
+            arms: Vec::new(),
         }
     }
 
     fn package(&mut self, name: &str) {
         let resolve = self.resolve;
+        let kernel = kernel::table();
         let (_, package) = resolve
             .packages
             .iter()
@@ -98,17 +108,19 @@ impl<'a> Generator<'a> {
         for id in package.interfaces.values().copied() {
             let interface = &resolve.interfaces[id];
             let name = self.interface_name(id);
-            if imported.contains(&id) {
+            if imported.contains(&id) && !kernel.is_wasm_only(&name) {
                 for function in interface.functions.values() {
                     self.function(&name, function);
                 }
             }
-            if exported.contains(&id)
-                && name
+            let topic = match kernel.export_of(&name) {
+                Some(export) => export == kernel::Export::Topic,
+                None => name
                     .rsplit('/')
                     .next()
-                    .is_some_and(|n| n.starts_with("on-"))
-            {
+                    .is_some_and(|n| n.starts_with("on-")),
+            };
+            if exported.contains(&id) && topic {
                 self.topic(&name, interface);
             }
         }
@@ -139,7 +151,13 @@ impl<'a> Generator<'a> {
                 ty: self.ty(&param.ty),
             })
             .collect();
-        let result = self.outcome(interface, function);
+        let (result, fallible) = self.outcome(interface, function);
+        self.arms.push(Arm {
+            interface: interface.to_owned(),
+            function: function.name.clone(),
+            params: function.params.len(),
+            fallible,
+        });
         let long = function
             .docs
             .contents
@@ -154,22 +172,35 @@ impl<'a> Generator<'a> {
         });
     }
 
-    fn outcome(&mut self, interface: &str, function: &wit_parser::Function) -> Option<Type> {
-        let failure = format!(
-            "{interface}.{} must return result<_, plugin-error>",
-            function.name
-        );
-        let Some(WitType::Id(id)) = function.result.map(|ty| self.follow(ty)) else {
-            panic!("{failure}");
+    /// The success value, and whether the function can fail with a `plugin-error`; a function that
+    /// cannot fail returns its value as it is.
+    fn outcome(
+        &mut self,
+        interface: &str,
+        function: &wit_parser::Function,
+    ) -> (Option<Type>, bool) {
+        let Some(returned) = function.result else {
+            return (None, false);
         };
-        let TypeDefKind::Result(result) = &self.resolve.types[id].kind else {
-            panic!("{failure}");
+        let failing = match self.follow(returned) {
+            WitType::Id(id) => match &self.resolve.types[id].kind {
+                TypeDefKind::Result(result) => Some(result.clone()),
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some(result) = failing else {
+            return (Some(self.ty(&returned)), false);
         };
         let plugin_error = result.err.map(|err| self.follow(err)).is_some_and(|err| {
             matches!(err, WitType::Id(_)) && self.key(err) == "hestia:kernel/types.plugin-error"
         });
-        assert!(plugin_error, "{failure}");
-        result.ok.map(|ok| self.ty(&ok))
+        assert!(
+            plugin_error,
+            "{interface}.{} must fail with plugin-error",
+            function.name
+        );
+        (result.ok.map(|ok| self.ty(&ok)), true)
     }
 
     fn topic(&mut self, interface: &str, found: &wit_parser::Interface) {
@@ -305,15 +336,184 @@ fn resolve(dirs: &[PathBuf]) -> Resolve {
     resolve
 }
 
-fn real() -> Table {
+fn generate(skip: &[&str]) -> (Table, Vec<Arm>) {
     let packages = packages();
     let dirs: Vec<_> = packages.iter().map(|(_, dir)| dir.clone()).collect();
     let resolve = resolve(&dirs);
     let mut generator = Generator::new(&resolve);
-    for (name, _) in packages.iter().filter(|(name, _)| *name != "hestia:kernel") {
+    for (name, _) in packages.iter().filter(|(name, _)| !skip.contains(name)) {
         generator.package(name);
     }
-    generator.table
+    let kernel = kernel::table();
+    let Generator {
+        mut table, arms, ..
+    } = generator;
+    let listed: BTreeSet<&str> = table
+        .functions
+        .iter()
+        .map(|function| function.interface.as_str())
+        .chain(table.topics.iter().map(|topic| topic.interface.as_str()))
+        .filter_map(|interface| interface.split_once('/').map(|(package, _)| package))
+        .collect();
+    let versions = listed
+        .into_iter()
+        .map(|package| {
+            let version = kernel
+                .version(package)
+                .unwrap_or_else(|| panic!("{package} states no version"));
+            (package.to_owned(), version.to_owned())
+        })
+        .collect();
+    table.versions = versions;
+    (table, arms)
+}
+
+fn real() -> Table {
+    generate(&[]).0
+}
+
+fn production() -> (Table, Vec<Arm>) {
+    generate(&["hestia:probe"])
+}
+
+fn bindings_path(arm: &Arm) -> &'static str {
+    let package = arm
+        .interface
+        .split_once('/')
+        .map_or("", |(package, _)| package);
+    match package {
+        "hestia:kernel" => "crate::runtime::bindings::hestia::kernel",
+        "hestia:game" => "super::game::bindings::hestia::game",
+        "hestia:instances" => "super::instances::bindings::hestia::instances",
+        "hestia:servers" => "super::servers::bindings::hestia::servers",
+        "hestia:content" => "super::content::bindings::hestia::content",
+        _ => panic!(
+            "{}.{} has no dispatch: give package {package} its bindings path",
+            arm.interface, arm.function
+        ),
+    }
+}
+
+fn dispatch_source(arms: &[Arm]) -> String {
+    let rust = |name: &str| {
+        let name = name.replace('-', "_");
+        match FIELD_KEYWORDS.contains(&name.as_str()) {
+            true => format!("{name}_"),
+            false => name,
+        }
+    };
+    let key = |arm: &Arm| format!("(\"{}\", \"{}\")", arm.interface, arm.function);
+    let keys: Vec<String> = arms.iter().map(key).collect();
+    let calls: Vec<String> = arms
+        .iter()
+        .map(|arm| {
+            let interface = rust(arm.interface.rsplit('/').next().unwrap());
+            let args: String = (0..arm.params).map(|_| ", arg(&mut args)?").collect();
+            let call = format!(
+                "{}::{interface}::Host::{}(state{args}).await",
+                bindings_path(arm),
+                rust(&arm.function)
+            );
+            let wrapped = match arm.fallible {
+                true => format!("answer({call})"),
+                false => format!("plain({call})"),
+            };
+            format!("{} => {wrapped},", key(arm))
+        })
+        .collect();
+    format!(
+        "// Generated by crates/kernel/tests/wire.rs: run scripts/gen-wire.sh. Do not edit.\n\
+         use serde_json::Value;\n\n\
+         use super::call::{{answer, arg, plain}};\n\
+         use crate::runtime::{{GuestError, State}};\n\n\
+         pub fn dispatches(interface: &str, function: &str) -> bool {{\n\
+         matches!((interface, function), {})\n}}\n\n\
+         pub(crate) async fn dispatch(\n\
+         state: &mut State,\n\
+         interface: &str,\n\
+         function: &str,\n\
+         args: Vec<Value>,\n\
+         ) -> Result<Value, GuestError> {{\n\
+         let mut args = args.into_iter();\n\
+         match (interface, function) {{\n{}\n_ => Err(GuestError::Unsupported),\n}}\n}}\n",
+        keys.join(" | "),
+        calls.join("\n")
+    )
+}
+
+fn rustfmt(source: &str) -> String {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new("rustfmt")
+        .args(["--edition", "2021", "--emit", "stdout"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("rustfmt formats the generated dispatch");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(source.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "rustfmt refused the dispatch");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn generated_file(path: &Path, generated: &str, what: &str) {
+    if std::env::var_os("HESTIA_GEN_WIRE").is_some() {
+        std::fs::write(path, generated).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(path).unwrap(),
+        generated,
+        "{what} is stale: run scripts/gen-wire.sh"
+    );
+}
+
+#[test]
+fn the_ui_table_and_its_dispatch_are_the_wit_they_were_generated_from() {
+    let (table, arms) = production();
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    generated_file(
+        &src.join("wire/ui.json"),
+        &(serde_json::to_string_pretty(&table).unwrap() + "\n"),
+        "ui.json",
+    );
+    generated_file(
+        &src.join("api/dispatch.rs"),
+        &rustfmt(&dispatch_source(&arms)),
+        "dispatch.rs",
+    );
+}
+
+#[test]
+fn every_function_a_ui_module_may_call_has_a_dispatch_and_no_hook_is_listed() {
+    let table = kernel::wire::ui();
+    assert!(!table.functions.is_empty());
+    for function in &table.functions {
+        assert!(
+            kernel::wire::dispatches(&function.interface, &function.name),
+            "{}.{} has no dispatch",
+            function.interface,
+            function.name
+        );
+        let name = function.interface.rsplit('/').next().unwrap();
+        assert!(!name.starts_with("before-"), "{}", function.interface);
+    }
+    for secret in [
+        "hestia:kernel/secrets",
+        "hestia:kernel/programs",
+        "hestia:kernel/data",
+    ] {
+        assert!(
+            table.functions.iter().all(|f| f.interface != secret),
+            "{secret} is WASM-only"
+        );
+    }
 }
 
 fn fixture() -> Table {

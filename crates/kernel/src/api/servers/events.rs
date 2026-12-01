@@ -98,6 +98,23 @@ impl Point for ServerEvent {
     fn entries(&self) -> &[String] {
         &self.server
     }
+
+    fn payload(&self) -> Option<serde_json::Value> {
+        let server = self.server[0].clone();
+        let event = match &self.told {
+            Told::Started => serde_json::to_value(on_server_started::Started { server }),
+            Told::Ready => serde_json::to_value(on_server_ready::Ready { server }),
+            Told::Stopped { success, exit_code } => {
+                serde_json::to_value(on_server_stopped::Stopped {
+                    server,
+                    success: *success,
+                    exit_code: *exit_code,
+                })
+            }
+            Told::Changed => serde_json::to_value(on_server_changed::Changed { server }),
+        };
+        event.ok()
+    }
 }
 
 impl Plugins {

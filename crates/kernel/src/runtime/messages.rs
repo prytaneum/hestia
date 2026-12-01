@@ -10,7 +10,7 @@ const ARG_VALUE_BYTES: usize = 1024;
 const TEXT_BYTES: usize = 4096;
 
 impl messages::Host for State {
-    fn text(&mut self, key: String, args: Vec<(String, String)>) -> String {
+    async fn text(&mut self, key: String, args: Vec<(String, String)>) -> String {
         let key = clip(&key, KEY_BYTES);
         let template = self
             .shared

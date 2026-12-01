@@ -59,6 +59,7 @@ impl PluginLog {
 #[derive(Default)]
 pub(super) struct Call {
     pub person: bool,
+    pub ui: bool,
     pub job: Option<String>,
     pub cancelled: Arc<AtomicBool>,
     pub locale: Option<String>,
@@ -147,6 +148,7 @@ impl State {
             log: self.log.clone(),
             site,
             entries: self.reach.entries.clone(),
+            limited: self.call.ui,
         })
     }
 
@@ -223,7 +225,7 @@ impl log::Host for State {
 }
 
 impl app::Host for State {
-    fn info(&mut self) -> app::AppInfo {
+    async fn info(&mut self) -> app::AppInfo {
         app::AppInfo {
             name: common::app::NAME.to_owned(),
             version: common::app::VERSION.to_owned(),

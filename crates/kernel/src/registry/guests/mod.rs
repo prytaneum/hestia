@@ -4,7 +4,7 @@ mod lifecycle;
 mod load;
 
 use std::path::Path;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use proto::error::IoOp;
 use proto::plugin::{Contributes, Dependency, Grant, SignerInfo};
@@ -15,7 +15,7 @@ use crate::commands::{CommandDecl, ScheduleDecl};
 use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
 use crate::install::{Approval, Package, Source};
-use crate::runtime::Loaded;
+use crate::runtime::{Loaded, Reach};
 use crate::trust::TrustError;
 
 const SECRETS: &str = "secrets";
@@ -52,6 +52,8 @@ pub(crate) struct Guest {
     pub has_icon: bool,
     pub has_readme: bool,
     pub entries: Entries,
+    /// What a UI module's calls run under; a component carries its own.
+    pub reach: Arc<Reach>,
     pub component: Component,
     pub catalogue: Catalogue,
     pub ui: Option<Ui>,
@@ -113,6 +115,7 @@ impl Guest {
             has_icon: false,
             has_readme: false,
             entries: Entries::new(record.choice.entries),
+            reach: Arc::default(),
             component: Component::Unloaded,
             catalogue: Catalogue::default(),
             ui: None,

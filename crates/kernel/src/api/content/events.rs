@@ -48,6 +48,14 @@ impl Point for ContentChanged {
     fn entries(&self) -> &[String] {
         &self.entry
     }
+
+    fn payload(&self) -> Option<serde_json::Value> {
+        serde_json::to_value(wit::Entry {
+            kind: self.kind.into(),
+            id: self.entry[0].clone(),
+        })
+        .ok()
+    }
 }
 
 impl Plugins {

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use proto::plugin::{PluginInfo, PluginKind, PluginSource, PluginState};
@@ -24,6 +24,7 @@ pub use running::Admission;
 use running::Running;
 
 mod about;
+mod bridge;
 mod calls;
 mod catalogue;
 mod dependencies;
@@ -37,6 +38,8 @@ mod releases;
 mod running;
 mod schedules;
 mod ui;
+mod watch;
+pub use watch::UiSubscription;
 
 const FILE: &str = "plugins.json";
 
@@ -130,6 +133,8 @@ pub struct Plugins {
     running: Arc<Running>,
     host_work: HostWork,
     hosted: OnceLock<providers::Hosted>,
+    watching: Mutex<Vec<watch::Watch>>,
+    watch_ids: AtomicU64,
 }
 
 /// Runs under the registry lock, so it answers from memory and never reaches the registry.
@@ -208,6 +213,8 @@ impl Plugins {
             running: Running::new(),
             host_work: Arc::new(|_| false),
             hosted: OnceLock::new(),
+            watching: Mutex::default(),
+            watch_ids: AtomicU64::new(0),
         })
     }
 

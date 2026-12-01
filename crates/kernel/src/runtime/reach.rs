@@ -3,7 +3,7 @@ use proto::plugin::{Grant, Program, ScopeKind};
 use crate::entries::Entries;
 use crate::vetting::{Hosts, Policy};
 
-pub(super) struct Reach {
+pub(crate) struct Reach {
     pub policy: Policy,
     pub programs: Vec<Program>,
     pub endpoints: Vec<String>,
