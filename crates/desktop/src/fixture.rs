@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::UriSchemeContext;
 
+use crate::frame::{self, nonce};
 use crate::proxy::status;
 
 pub const SCHEME: &str = "hestia-fixture";
@@ -53,18 +54,9 @@ fn policy(relaxed: bool, nonce: &str) -> String {
     let connect = if relaxed {
         "http://127.0.0.1:* ipc: http://ipc.localhost"
     } else {
-        "'none'"
+        frame::NO_NETWORK
     };
-    format!(
-        "default-src 'none'; script-src 'nonce-{nonce}'; worker-src blob:; connect-src {connect}; \
-         frame-src 'none'; form-action 'none'; base-uri 'none'"
-    )
-}
-
-fn nonce() -> Option<String> {
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).ok()?;
-    Some(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    frame::policy(nonce, connect)
 }
 
 #[tauri::command]

@@ -6,6 +6,7 @@ mod commands;
 mod console;
 #[cfg(feature = "isolation")]
 mod fixture;
+mod frame;
 mod origin;
 mod proxy;
 
@@ -70,7 +71,8 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
-        .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, proxy::serve);
+        .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, proxy::serve)
+        .register_asynchronous_uri_scheme_protocol(frame::SCHEME, frame::serve);
     #[cfg(feature = "isolation")]
     let builder = builder.register_uri_scheme_protocol(fixture::SCHEME, fixture::serve);
     builder

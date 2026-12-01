@@ -13,6 +13,7 @@ pub fn trust_dev_page(window: &WebviewWindow) {
 
     let schemes = [
         crate::proxy::SCHEME,
+        crate::frame::SCHEME,
         "asset",
         #[cfg(feature = "isolation")]
         crate::fixture::SCHEME,

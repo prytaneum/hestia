@@ -25,7 +25,7 @@ portable = ["common/portable"]
 # Serve the embedded frontend, not `devUrl`. `cargo tauri build` sets it.
 custom-protocol = ["tauri/custom-protocol"]
 # Test-only: must never ship; lib.rs refuses it in release.
-isolation = ["dep:getrandom"]
+isolation = []
 
 [build-dependencies]
 tauri-build = { version = "2.6.3", features = [] }
@@ -45,7 +45,7 @@ base64 = { workspace = true }
 reqwest = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
-getrandom = { workspace = true, optional = true }
+getrandom = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Already in the graph through wry; named here to reach the WebKit context.
