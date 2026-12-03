@@ -496,16 +496,22 @@ it commits; the polyfill defines neither.
 table (`crates/kernel/src/wire/ui.json`, [0016](../decisions/0016-a-ui-module-calls-what-the-package-tables-leave-to-it.md)):
 one async function per WIT function, an `on<Name>` per topic that returns its `Unsubscribe`, no hook and nothing
 WASM-only, and the types an interface uses re-exported beside it. Each module records the package version it was built
-against when it loads, and the hello lists those beside `hestia:kernel`. `request(name, args, useContext())` asks the
-plugin's own WASM and `run(command, args)` runs one of its commands; a request names the root of its view and the host
-turns that into the view's entry.
+against when it loads, and the hello lists those beside `hestia:kernel`. `request(name, args)` asks the plugin's own
+WASM about no entry and `run(command, args)` runs one of its commands. In a view, `useRequest()` returns `request`
+bound to that view: the worker sends the view's root and the host maps it to the entry of the view it drew for that
+root (an undrawn root answers `invalid`); nothing in a message can name an entry.
 
 **The bridge.** `features/plugins/bridge.ts` answers a frame's module for the daemon once its hello is accepted. The
-plugin is the frame's own and a request's entry is the one of the view the host drew, whatever a message names. A call
-or request answers on the frame's port, a refusal as the `plugin-error` the module throws and anything else as
-`failed`. A subscription is opened with `plugin.ui.subscribe`; each `plugin.ui.event` is routed by its subscription id
-to the frame's port, and an unsubscribe, or the receiver closing, ends the daemon's subscription. When the daemon
-connection comes back the live subscriptions are opened again under new ids. The host's hello is built from
+plugin is the frame's own and a request's entry is the one of the view the host drew for the root it names, whatever
+else a message names. A call or request answers on the frame's port, a refusal as the `plugin-error` the module throws
+(a plugin that is off as `denied`, a command of a plugin with no component as `unsupported`) and anything else as
+`failed`. A call waits as long as its function's `timeout` in the generated table, plus a margin. A subscription is
+opened with
+`plugin.ui.subscribe`; each `plugin.ui.event` is routed by its subscription id to the frame's port, and an
+unsubscribe, or the receiver closing, ends the daemon's subscription. When the daemon connection comes back the live
+subscriptions are opened again under new ids. When the watchdog replaces a worker, the receiver ends every
+subscription, drops the replies the old worker was owed and waits for the new worker's hello before it answers
+anything. The host's hello is built from
 `plugin.ui.packages` (`servedHello()`), the daemon's tables and not what the module loaded. The `Receiver` owns the
 bridge, so mounting (`ui-mount`) is what creates one per frame.
 

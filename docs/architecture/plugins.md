@@ -209,17 +209,22 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
   interface must be on the UI list, its permission granted, and every entry it touches in the `entries` scope (the
   router's gate, as for WASM). Arguments are capped at 256 KiB; a plugin has 8 calls in flight, 50 calls a second (a
   token bucket) and, for a function marked `@long`, 2 in a pool of their own, and a call over any of them answers
-  `busy`. A call waits at most its contract's `TIMEOUT`, and a long call waits for its job. The answer is a
-  `PluginUiReply`: `value`, or `error` for a `plugin-error` case; only a missing or disabled plugin fails the channel.
-  `subscribe` admits a topic under the same grant and answers a subscription id; the registry offers each event of
-  that topic to the subscription when the plugin is enabled, holds the permission and has every entry the event is
-  about in scope (`registry/watch.rs`), through a bounded inbox that drops an event when it is full. Each admitted
-  event is pushed as `plugin.ui.event { subscription, plugin, interface, event }` to the subscribing connection alone
-  (`EventHub::send_to`); `unsubscribe` ends one subscription (only its connection may), and a closed connection drops
-  all of its own. `request` asks the plugin's own `ui-requests` export with the view's entry, which must be in the
-  scope; a plugin with no component or no export answers `unsupported`. `plugin.ui.packages` lists the WIT package
-  versions this daemon's tables serve a module, which is what a module's hello is judged against. None of them logs an
-  argument or an answer: the log names the plugin, interface, function, size, duration and outcome.
+  `busy`. A call waits as long as its function's `timeout` in the generated table: the contracts its adapter calls, or
+  an hour for a long call, which waits for its job; the desktop waits the same plus a margin. The answer is a
+  `PluginUiReply`: `value`, or `error` for a `plugin-error` case, which is also how a plugin that is off (`denied`) and
+  a request with no free slot (`busy`) answer. Only an unknown plugin, one with no UI module, a malformed `locale` and a
+  request that times out or traps fail the channel.
+  `subscribe` admits a topic under the same grant and answers a subscription id; a plugin holds at most 64 per
+  connection and each spends a token of the same 50 calls a second, `busy` over either. The registry offers each
+  event of that topic to the subscription when the plugin is enabled, holds the permission and has every entry the
+  event is about in scope (`registry/watch.rs`), through a bounded inbox that drops an event when it is full. Each
+  admitted event is pushed as `plugin.ui.event { subscription, plugin, interface, event }` to the subscribing
+  connection alone (`EventHub::send_to`); `unsubscribe` ends one subscription (only its connection may), and a closed
+  connection drops all of its own. `request` asks the plugin's own `ui-requests` export, with the entry of the view the
+  module asked from (`useRequest()`; the desktop maps the view's root to the entry it drew) or none, and an entry must
+  be in the scope; a plugin with no component or no export answers `unsupported`. `plugin.ui.packages` lists the WIT
+  package versions this daemon's tables serve a module, which is what a module's hello is judged against. None of them
+  logs an argument or an answer: the log names the plugin, interface, function, size, duration and outcome.
 - **`plugin.repo.browse`** answers the `Catalogue` of every added repository: `entries`, `revoked`, `failed` and
   `stale`.
 
