@@ -27,7 +27,6 @@ impl Plugins {
             .collect()
     }
 
-    /// The permission `interface` needs held by the plugin, or the refusal a UI module sees.
     pub(super) fn ui_permitted(&self, guest: &Guest, interface: &str) -> Result<(), PluginFault> {
         match self.table.gate(interface) {
             Gate::Open => Ok(()),
@@ -151,6 +150,7 @@ impl Plugins {
         match answer {
             Ok(text) => Ok(text),
             Err(SandboxError::Unprovided(_)) => Err(PluginFault::Unsupported.into()),
+            Err(SandboxError::Saturated(_)) => Err(PluginFault::Busy.into()),
             Err(SandboxError::Guest(error)) => Err(error.into()),
             Err(other) => Err(self.failed(&guest.id, other).into()),
         }

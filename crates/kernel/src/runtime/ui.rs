@@ -15,14 +15,13 @@ use crate::api::Chain;
 const SHORT_CALLS: usize = 8;
 const LONG_CALLS: usize = 2;
 const CALLS_PER_SECOND: f64 = 50.0;
+pub(crate) const SUBSCRIPTIONS_PER_CONNECTION: usize = 64;
 
 struct Pools {
     short: Arc<Semaphore>,
     long: Arc<Semaphore>,
 }
 
-/// The calls a plugin's UI module has in flight: a pool for each kind, so a create or a backup
-/// never starves a read, and a rate over both.
 pub(super) struct UiCalls {
     rate: Wakeups,
     pools: Mutex<HashMap<String, Arc<Pools>>>,
@@ -52,7 +51,6 @@ impl UiCalls {
             .clone()
     }
 
-    /// A slot in the plugin's short or long pool and a token of its rate, or `None`.
     fn admit(&self, plugin: &str, long: bool) -> Option<OwnedSemaphorePermit> {
         let pools = self.pools(plugin);
         let pool = if long { &pools.long } else { &pools.short };
@@ -62,9 +60,11 @@ impl UiCalls {
 }
 
 impl Sandbox {
-    /// Runs one function of a UI interface as the plugin, on the adapter a WASM import uses. `long`
-    /// is the function's `@long` mark; a call over its pool or over the rate answers `Busy`.
-    /// `args` and the answer are in serde's shape of the bindings.
+    pub(crate) fn spend_ui_call(&self, plugin: &str) -> bool {
+        self.ui.rate.spend(plugin)
+    }
+
+    /// `args` and the answer are in serde's shape of the bindings, not the wire's.
     pub(crate) async fn call_ui(
         &self,
         plugin: &str,
@@ -95,27 +95,5 @@ impl Sandbox {
             reach,
         );
         crate::api::dispatch(&mut state, site.0, site.1, args).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_long_call_never_takes_a_short_slot_nor_a_short_call_a_long_one() {
-        let calls = UiCalls::default();
-        let short: Vec<_> = (0..SHORT_CALLS)
-            .map(|_| calls.admit("p", false).expect("a short slot"))
-            .collect();
-        assert!(calls.admit("p", false).is_none(), "the short pool is full");
-        let long: Vec<_> = (0..LONG_CALLS)
-            .map(|_| calls.admit("p", true).expect("a long slot"))
-            .collect();
-        assert!(calls.admit("p", true).is_none(), "the long pool is full");
-        drop(short);
-        assert!(calls.admit("p", false).is_some());
-        assert!(calls.admit("q", true).is_some(), "another plugin's pools");
-        drop(long);
     }
 }

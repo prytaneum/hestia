@@ -52,7 +52,6 @@ pub(crate) struct Guest {
     pub has_icon: bool,
     pub has_readme: bool,
     pub entries: Entries,
-    /// What a UI module's calls run under; a component carries its own.
     pub reach: Arc<Reach>,
     pub component: Component,
     pub catalogue: Catalogue,

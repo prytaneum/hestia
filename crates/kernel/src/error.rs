@@ -225,7 +225,18 @@ pub enum UiFailure {
     #[error("refused: {0:?}")]
     Refused(proto::plugin::PluginFault),
     #[error(transparent)]
-    Plugin(#[from] PluginError),
+    Plugin(PluginError),
+}
+
+impl From<PluginError> for UiFailure {
+    fn from(error: PluginError) -> Self {
+        match error {
+            PluginError::NotEnabled(plugin) => {
+                UiFailure::Refused(proto::plugin::PluginFault::Denied(plugin))
+            }
+            other => UiFailure::Plugin(other),
+        }
+    }
 }
 
 impl From<proto::plugin::PluginFault> for UiFailure {

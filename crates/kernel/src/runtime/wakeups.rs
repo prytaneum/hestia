@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use tokio::time::Instant;
 
 pub(super) const BURST: f64 = 30.0;
 pub(super) const REFILL_PER_SECOND: f64 = 1.0;

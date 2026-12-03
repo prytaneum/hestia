@@ -10,6 +10,7 @@ use super::guests::Guest;
 use super::{find, Kind, Plugins};
 use crate::error::UiFailure;
 use crate::grant::unversioned;
+use crate::runtime::SUBSCRIPTIONS_PER_CONNECTION;
 use crate::wire;
 
 const INBOX: usize = 256;
@@ -35,7 +36,8 @@ impl Plugins {
     }
 
     /// Admitted under the plugin's grant like a WASM export of the same topic. `owner` is whoever
-    /// holds the subscription, so a closed connection can drop all of its own.
+    /// holds the subscription, so a closed connection can drop all of its own. A plugin holds at
+    /// most 64 per owner and each spends a token of its call rate; `busy` over either.
     pub fn ui_subscribe(
         &self,
         owner: u64,
@@ -47,15 +49,31 @@ impl Plugins {
             return Err(PluginFault::Denied(interface.to_owned()).into());
         };
         self.ui_permitted(&guest, interface)?;
+        let sandbox = self.sandbox()?;
+        let mut watching = self.watching();
+        let held = watching
+            .iter()
+            .filter(|watch| watch.owner == owner && watch.plugin == guest.id)
+            .count();
+        if held >= SUBSCRIPTIONS_PER_CONNECTION || !sandbox.spend_ui_call(&guest.id) {
+            tracing::warn!(
+                plugin,
+                interface,
+                held,
+                "a UI subscription over its cap or rate"
+            );
+            return Err(PluginFault::Busy.into());
+        }
         let (events, receiver) = mpsc::channel(INBOX);
         let id = self.watch_ids.fetch_add(1, Ordering::Relaxed) + 1;
-        self.watching().push(Watch {
+        watching.push(Watch {
             id,
             owner,
             plugin: guest.id.clone(),
             interface: topic.interface.clone(),
             events,
         });
+        drop(watching);
         tracing::debug!(
             plugin,
             interface,
@@ -79,7 +97,11 @@ impl Plugins {
         let before = watching.len();
         watching.retain(|watch| watch.owner != owner);
         if watching.len() < before {
-            tracing::debug!(owner, "UI subscriptions dropped with their connection");
+            tracing::info!(
+                owner,
+                dropped = before - watching.len(),
+                "UI subscriptions dropped with their connection"
+            );
         }
     }
 
@@ -88,8 +110,6 @@ impl Plugins {
             && guest.entries.refused(point.entries()).is_none()
     }
 
-    /// Offers a topic to each UI subscription whose plugin is enabled, holds the topic's
-    /// permission and has every entry the event is about in scope. A full inbox drops the event.
     pub(super) fn offer_ui(&self, point: &dyn Point) {
         let interface = unversioned(point.interface());
         let table = wire::ui();

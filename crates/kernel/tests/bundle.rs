@@ -441,7 +441,13 @@ async fn install_ui_plugin(home: &Path) -> Arc<Plugins> {
 }
 
 async fn install_ui_into(plugins: Arc<Plugins>, home: &Path) -> Arc<Plugins> {
-    let dir = package(home, &manifest(""), &MEMBERS, None);
+    install_module(plugins, home, MODULE).await
+}
+
+async fn install_module(plugins: Arc<Plugins>, home: &Path, module: &str) -> Arc<Plugins> {
+    let mut members = MEMBERS;
+    members[0].1 = module;
+    let dir = package(home, &manifest(""), &members, None);
     let inspection = plugins.inspect(&dir).await.unwrap();
     let choice = proto::plugin::Choice {
         entries: proto::plugin::EntryScope {
@@ -546,6 +552,96 @@ async fn a_ui_call_waits_at_most_its_contracts_timeout() {
                 if why.contains("timed out")
         ),
         "{answer:?}"
+    );
+}
+
+fn is_busy<T>(outcome: Result<T, kernel::UiFailure>) -> bool {
+    matches!(
+        outcome,
+        Err(kernel::UiFailure::Refused(proto::plugin::PluginFault::Busy))
+    )
+}
+
+#[tokio::test]
+async fn a_long_ui_call_has_a_pool_of_two_of_its_own_and_never_costs_a_short_call_its_slot() {
+    let home = tempfile::tempdir().unwrap();
+    let sandbox = sandbox(home.path());
+    sandbox.set_calls(Arc::new(Hanging));
+    let plugins = Plugins::new(home.path(), vec![Arc::new(SERVERS)], Some(sandbox))
+        .unwrap()
+        .with_developer(true);
+    let mut module: Value = serde_json::from_str(MODULE).unwrap();
+    module["interfaces"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("hestia:servers/server-backup"));
+    let plugins = install_module(Arc::new(plugins), home.path(), &module.to_string()).await;
+
+    let backup = |server: &'static str| {
+        let plugins = plugins.clone();
+        async move {
+            plugins
+                .ui_call(
+                    "ui",
+                    "hestia:servers/server-backup",
+                    "create",
+                    vec![json!(server)],
+                )
+                .await
+        }
+    };
+    let hanging = [tokio::spawn(backup("a")), tokio::spawn(backup("b"))];
+    tokio::task::yield_now().await;
+    assert!(hanging.iter().all(|call| !call.is_finished()));
+
+    let third = tokio::time::timeout(std::time::Duration::from_secs(5), backup("c")).await;
+    assert!(is_busy(third.expect("a third long call answers at once")));
+    let short = plugins
+        .ui_call(
+            "ui",
+            "hestia:kernel/messages",
+            "text",
+            vec![json!("key"), json!([])],
+        )
+        .await;
+    assert_eq!(short.unwrap(), json!("key"), "a short call still answers");
+}
+
+#[tokio::test]
+async fn a_plugin_holds_at_most_64_ui_subscriptions_per_connection_and_each_spends_a_call_token() {
+    let home = tempfile::tempdir().unwrap();
+    let plugins = install_ui_plugin(home.path()).await;
+    let topic = "hestia:servers/on-server-changed";
+    let subscribe = |owner| plugins.ui_subscribe(owner, "ui", topic);
+
+    tokio::time::pause();
+    let refill = std::time::Duration::from_millis(20);
+    let mut held = Vec::new();
+    while held.len() < 64 {
+        match subscribe(1) {
+            Ok(sub) => held.push(sub),
+            Err(refused) => {
+                assert!(is_busy::<()>(Err(refused)));
+                tokio::time::advance(refill).await;
+            }
+        }
+    }
+    tokio::time::advance(std::time::Duration::from_secs(1)).await;
+    assert!(is_busy(subscribe(1)), "the cap, with every token spare");
+    let other = subscribe(2).expect("another connection has its own cap");
+    plugins.ui_unsubscribe(2, other.id);
+    plugins.ui_unsubscribe(1, held.pop().unwrap().id);
+
+    let drained = (0..64).any(|_| match subscribe(3) {
+        Ok(sub) => {
+            plugins.ui_unsubscribe(3, sub.id);
+            false
+        }
+        Err(refused) => is_busy::<()>(Err(refused)),
+    });
+    assert!(
+        drained,
+        "a subscribe spends a token even when it is ended at once"
     );
 }
 
