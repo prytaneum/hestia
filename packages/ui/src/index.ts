@@ -27,5 +27,5 @@ export { HestiaError } from './error';
 export { type Args, t } from './messages';
 export { definePlugin, type Invocation, type Plugin } from './plugin';
 export type { Entry } from './protocol';
-export { request, run } from './requests';
+export { request, run, useRequest } from './requests';
 export { KERNEL_VERSION, UI_VERSION } from './version';

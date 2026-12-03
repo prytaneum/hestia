@@ -1,5 +1,6 @@
 import { hostHello } from '@hestia/ui/host';
 import { describe, expect, it, vi } from 'vitest';
+import { HestiaError } from '@/api';
 import { Receiver } from '@/features/plugins/receiver';
 import { fakeFrame } from '../../../support/frame';
 import { fakePluginDaemon } from '../../../support/plugin-daemon';
@@ -60,10 +61,11 @@ describe('a module reaching the daemon', () => {
     ]);
   });
 
-  it('asks about the entry of the view the host drew, never one a message names', async () => {
+  it('asks about the entry of the view the host drew for the root named, never one a message names', async () => {
     const { daemon, send, receiver, replies } = module();
     receiver.mount('r1', 'page', 'home', { kind: 'server', id: 'srv-1' });
-    receiver.mount('r2', 'widget', 'card', null);
+    receiver.mount('r2', 'page', 'home', { kind: 'server', id: 'srv-2' });
+    receiver.mount('r3', 'widget', 'card', null);
 
     send({
       type: 'request',
@@ -75,22 +77,55 @@ describe('a module reaching the daemon', () => {
       plugin: 'someone-else',
     });
     send({ type: 'request', call: 2, root: 'r2', name: 'list', args: {} });
-    send({ type: 'request', call: 3, root: 'not-mine', name: 'list', args: {} });
+    send({ type: 'request', call: 3, root: 'r3', name: 'list', args: {} });
     send({ type: 'request', call: 4, root: null, name: 'list', args: {} });
-    await vi.waitFor(() => expect(replies()).toHaveLength(4));
+    send({ type: 'request', call: 5, root: 'srv-9', name: 'list', args: {} });
+    await vi.waitFor(() => expect(replies()).toHaveLength(5));
 
     expect(daemon.requests).toEqual([
       ['Watcher', 'srv-1', 'list', '{"a":1}'],
-      ['Watcher', null, 'list', '{}'],
+      ['Watcher', 'srv-2', 'list', '{}'],
       ['Watcher', null, 'list', '{}'],
       ['Watcher', null, 'list', '{}'],
     ]);
-    expect(replies()[0]).toMatchObject({ ok: true, value: { answer: 1 } });
+    const reply = (call: number) => replies().find((r) => r.call === call);
+    expect(reply(1)).toMatchObject({ ok: true, value: { answer: 1 } });
+    expect(reply(5)).toMatchObject({ ok: false, error: { tag: 'invalid' } });
 
-    send({ type: 'run', call: 5, command: 'say', args: { text: 'hi' } });
-    await vi.waitFor(() => expect(replies()).toHaveLength(5));
+    send({ type: 'run', call: 6, command: 'say', args: { text: 'hi' } });
+    await vi.waitFor(() => expect(replies()).toHaveLength(6));
     expect(daemon.runs).toEqual([['Watcher', 'say', '{"text":"hi"}']]);
-    expect(replies()[4]).toMatchObject({ call: 5, ok: true, value: null });
+    expect(reply(6)).toMatchObject({ ok: true, value: null });
+  });
+
+  it('shows the module the case the daemon refused with, whichever channel said it', async () => {
+    const { daemon, send, replies } = module();
+    const refusals: [HestiaError, unknown][] = [
+      [
+        new HestiaError('x', 'x', { kind: 'plugin_disabled', plugin: 'Watcher' }),
+        { tag: 'denied', val: 'Watcher' },
+      ],
+      [
+        new HestiaError('x', 'x', {
+          kind: 'unsupported_operation',
+          reason: 'plugin_has_no_component',
+        }),
+        { tag: 'unsupported' },
+      ],
+      [
+        new HestiaError('x', 'x', { kind: 'plugin_busy', plugin: 'Watcher' }),
+        { tag: 'busy' },
+      ],
+      [new HestiaError('x', 'x'), { tag: 'failed' }],
+    ];
+    for (const [call, [error]] of refusals.entries()) {
+      daemon.run = () => Promise.reject(error);
+      send({ type: 'run', call, command: 'say', args: {} });
+    }
+    await vi.waitFor(() => expect(replies()).toHaveLength(refusals.length));
+    expect(replies().map((reply) => !reply.ok && reply.error)).toEqual(
+      refusals.map(([, fault]) => fault),
+    );
   });
 
   it('asks nothing of the daemon before its hello is accepted or after it is refused', async () => {
@@ -140,6 +175,38 @@ describe('a module subscribing to a topic', () => {
 
     receiver.close();
     expect(daemon.unsubscribed).toEqual(['sub-1', 'sub-2']);
+  });
+
+  it('owes a replaced worker nothing: its late reply is dropped, its subscriptions end and its successor starts clean', async () => {
+    const { daemon, send, frame, receiver, replies } = module();
+    let finish: (reply: { value: unknown }) => void = () => {};
+    daemon.answer = () => new Promise((resolve) => (finish = resolve));
+    send({ type: 'call', call: 0, interface: 'a/b', function: 'c', args: [] });
+    send({ type: 'subscribe', sub: 0, interface: topic });
+    await vi.waitFor(() => expect(daemon.subscribed).toHaveLength(1));
+    await Promise.resolve();
+
+    receiver.remount();
+    expect(daemon.unsubscribed).toEqual(['sub-1']);
+    finish({ value: 'stale' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(replies()).toEqual([]);
+
+    send({ type: 'call', call: 1, interface: 'a/b', function: 'c', args: [] });
+    send({ type: 'subscribe', sub: 0, interface: topic });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(daemon.calls).toHaveLength(1);
+    expect(daemon.subscribed).toHaveLength(1);
+
+    send({ type: 'hello', hello: served });
+    send({ type: 'subscribe', sub: 0, interface: topic });
+    await vi.waitFor(() => expect(daemon.subscribed).toHaveLength(2));
+    await Promise.resolve();
+    daemon.push({ subscription: 'sub-1', event: 'old' });
+    daemon.push({ subscription: 'sub-2', event: 'new' });
+    expect(frame.posted.filter((m) => m.type === 'event')).toEqual([
+      { type: 'event', sub: 0, event: 'new' },
+    ]);
   });
 
   it('subscribes again, under new ids, when the daemon connection comes back', async () => {

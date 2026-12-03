@@ -32,23 +32,21 @@ export class Receiver {
   >();
   readonly #listeners = new Set<() => void>();
   readonly #stop: Unsubscribe;
-  readonly #gate: ReturnType<typeof gateWorker>;
   readonly #bridge: Bridge;
+  #gate: ReturnType<typeof gateWorker>;
   #welcomed = false;
 
   constructor(
     private readonly host: FrameHost,
     private readonly plugin: string,
-    ours: Hello = hostHello(),
+    private readonly ours: Hello = hostHello(),
     daemon: PluginDaemon = liveDaemon,
   ) {
-    this.#gate = gateWorker(ours, (root) => this.#roots.has(root));
-    this.#bridge = new Bridge(
-      host,
-      plugin,
-      daemon,
-      (root) => this.#renders.get(root)?.entry?.id ?? null,
-    );
+    this.#gate = this.#newGate();
+    this.#bridge = new Bridge(host, plugin, daemon, (root) => {
+      const render = this.#renders.get(root);
+      return render && (render.entry?.id ?? null);
+    });
     this.#stop = host.onMessage((raw) => this.#receive(raw));
   }
 
@@ -73,6 +71,9 @@ export class Receiver {
   }
 
   remount() {
+    this.#bridge.reset();
+    this.#welcomed = false;
+    this.#gate = this.#newGate();
     for (const id of this.#renders.keys()) this.#draw(id);
   }
 
@@ -97,6 +98,10 @@ export class Receiver {
     this.#roots.clear();
     this.#renders.clear();
     this.#listeners.clear();
+  }
+
+  #newGate() {
+    return gateWorker(this.ours, (root) => this.#roots.has(root));
   }
 
   #draw(id: string) {

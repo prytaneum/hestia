@@ -1,5 +1,5 @@
 import type { FromWorker } from '@hestia/ui/host';
-import type { PluginUiEvent, PluginUiReply } from '@/api';
+import { HestiaError, type PluginUiEvent, type PluginUiReply } from '@/api';
 import { logger } from '@/lib/log';
 import type { PluginDaemon } from './daemon';
 import type { FrameHost, Unsubscribe } from './frame-host';
@@ -11,21 +11,28 @@ interface Watch {
   id: string | null;
 }
 
-const failed = { tag: 'failed' } as const;
+interface Fault {
+  tag: string;
+  val?: string;
+}
+
+const failed: Fault = { tag: 'failed' };
+const undrawn: Fault = { tag: 'invalid', val: 'the view is not shown' };
 
 /**
  * Answers a frame's module for the daemon. The plugin is the frame's own and a request's entry is
- * the one of the view the host drew, whatever a message names.
+ * the one of the view the host drew for the root it names, whatever else a message names.
  */
 export class Bridge {
   readonly #watches = new Map<number, Watch>();
   #stops: Unsubscribe[] = [];
+  #generation = 0;
 
   constructor(
     private readonly host: FrameHost,
     private readonly plugin: string,
     private readonly daemon: PluginDaemon,
-    private readonly entryOf: (root: string) => string | null,
+    private readonly entryOf: (root: string) => string | null | undefined,
   ) {}
 
   /** `true` when the message was a module's call on the daemon. */
@@ -42,18 +49,22 @@ export class Bridge {
           ),
         );
         return true;
-      case 'request':
+      case 'request': {
+        const entry = message.root === null ? null : this.entryOf(message.root);
         this.#settle(
           message.call,
-          this.daemon.request(
-            this.plugin,
-            message.root === null ? null : this.entryOf(message.root),
-            message.name,
-            JSON.stringify(message.args ?? {}),
-          ),
+          entry === undefined
+            ? Promise.reject(undrawn)
+            : this.daemon.request(
+                this.plugin,
+                entry,
+                message.name,
+                JSON.stringify(message.args ?? {}),
+              ),
           (value) => JSON.parse(String(value)),
         );
         return true;
+      }
       case 'run':
         this.#settle(
           message.call,
@@ -84,9 +95,19 @@ export class Bridge {
     }
   }
 
+  /** For a worker that was replaced: its calls go unanswered and its subscriptions end. */
+  reset() {
+    this.#generation++;
+    this.#endAll();
+  }
+
   close() {
     for (const stop of this.#stops) stop();
     this.#stops = [];
+    this.#endAll();
+  }
+
+  #endAll() {
     for (const watch of this.#watches.values()) {
       if (watch.id) this.#end(watch.id);
     }
@@ -98,20 +119,19 @@ export class Bridge {
     answer: Promise<PluginUiReply | { value: null; error?: undefined }>,
     read: (value: unknown) => unknown = (value) => value,
   ) {
+    const generation = this.#generation;
+    const post = (message: Parameters<FrameHost['post']>[0]) => {
+      if (generation === this.#generation) this.host.post(message);
+    };
     answer
       .then((reply) => {
         if (reply.error) throw reply.error;
         return read(reply.value);
       })
       .then(
-        (value) => this.host.post({ type: 'reply', call, ok: true, value }),
+        (value) => post({ type: 'reply', call, ok: true, value }),
         (failure) =>
-          this.host.post({
-            type: 'reply',
-            call,
-            ok: false,
-            error: isFault(failure) ? failure : failed,
-          }),
+          post({ type: 'reply', call, ok: false, error: faultOf(failure) }),
       );
   }
 
@@ -172,7 +192,20 @@ export class Bridge {
   }
 }
 
-const isFault = (value: unknown): value is { tag: string; val?: string } =>
+const isFault = (value: unknown): value is Fault =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as { tag?: unknown }).tag === 'string';
+
+function faultOf(failure: unknown): Fault {
+  if (isFault(failure)) return failure;
+  if (failure instanceof HestiaError) {
+    const { info } = failure;
+    if (info?.kind === 'unsupported_operation') return { tag: 'unsupported' };
+    if (info?.kind === 'plugin_disabled') {
+      return { tag: 'denied', val: info.plugin };
+    }
+    if (info?.kind === 'plugin_busy') return { tag: 'busy' };
+  }
+  return failed;
+}

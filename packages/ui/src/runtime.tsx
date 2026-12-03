@@ -6,7 +6,7 @@ import {
 import { type ComponentType, createElement, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createBridge } from './bridge';
-import { ContextProvider, claim } from './context';
+import { ContextProvider, RootContext } from './context';
 import { ROOT_TAG } from './elements';
 import {
   environment,
@@ -33,14 +33,13 @@ function Contribution(props: {
   useSyncExternalStore(watchEnvironment, environmentVersion);
   const { appearance, locale, direction } = environment();
   return createElement(
-    ContextProvider.Provider,
-    {
-      value: claim(
-        { appearance, locale, direction, entry: props.entry },
-        props.root,
-      ),
-    },
-    createElement(props.component),
+    RootContext.Provider,
+    { value: props.root },
+    createElement(
+      ContextProvider.Provider,
+      { value: { appearance, locale, direction, entry: props.entry } },
+      createElement(props.component),
+    ),
   );
 }
 

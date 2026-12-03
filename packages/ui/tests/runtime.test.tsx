@@ -2,7 +2,6 @@ import { RemoteReceiver } from '@remote-dom/core/receivers';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import {
-  type Context,
   HestiaError,
   Page,
   request,
@@ -11,6 +10,7 @@ import {
   Text,
   t,
   useContext,
+  useRequest,
 } from '../src';
 import { connectWorker, type WorkerHandlers } from '../src/host';
 import type { Plugin } from '../src/plugin';
@@ -215,24 +215,24 @@ it('turns a call into a typed result or a thrown HestiaError and delivers topic 
   host.end();
 });
 
-let view: Context | undefined;
+let ask: ReturnType<typeof useRequest> | undefined;
 
-function Capture() {
-  view = useContext();
-  return <Text>captured</Text>;
+function Asker() {
+  ask = useRequest();
+  return <Text>asker</Text>;
 }
 
-it('names the root of a request, never an entry, and starts a command', async () => {
+it('names the root of a view that asks, none for a plain request, and starts a command', async () => {
   const asked = vi.fn(async () => ({ answer: 1 }));
   const started = vi.fn(async () => undefined);
   const host = harness(
-    { widgets: { capture: Capture } },
+    { widgets: { asker: Asker } },
     { request: asked, run: started },
   );
-  host.link.render('w1', 'widget', 'capture', entry);
-  await until(() => expect(view).toBeDefined());
+  host.link.render('w1', 'widget', 'asker', entry);
+  await until(() => expect(ask).toBeDefined());
 
-  await expect(request('list', { a: 1 }, view)).resolves.toEqual({ answer: 1 });
+  await expect(ask?.('list', { a: 1 })).resolves.toEqual({ answer: 1 });
   expect(asked).toHaveBeenLastCalledWith('w1', 'list', { a: 1 });
   await request('list');
   expect(asked).toHaveBeenLastCalledWith(null, 'list', {});
