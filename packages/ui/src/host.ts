@@ -1,4 +1,5 @@
 import type { RemoteMutationRecord } from '@remote-dom/core';
+import { table } from './api/table';
 import { type Definition, definitions, tagOf } from './definitions';
 import { toWire } from './error';
 import { gate, hello as hostHello, type Verdict } from './hello';
@@ -30,6 +31,15 @@ export type {
   ToWorker,
 } from './protocol';
 export type { Infer, Issue } from './schema';
+
+/** Seconds a call of a generated function may take: what the daemon's table says it waits. */
+export const callTimeout = (
+  interfaceName: string,
+  name: string,
+): number | undefined =>
+  table.functions.find(
+    (fn) => fn.interface === interfaceName && fn.name === name,
+  )?.timeout;
 
 export const elements: Readonly<Record<string, Definition>> =
   Object.fromEntries(

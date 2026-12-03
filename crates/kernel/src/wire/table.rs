@@ -69,6 +69,8 @@ pub struct Function {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<Type>,
     pub long: bool,
+    /// Seconds a call may take: the contracts it calls, or the longest wait for a `long` one.
+    pub timeout: u64,
 }
 
 /// An exported `on-*` interface: the event a subscription delivers.

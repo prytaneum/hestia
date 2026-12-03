@@ -190,7 +190,8 @@ export const table: Table = {
       "result": {
         "named": "test:shapes/types.sample"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "test:shapes/calls",
@@ -204,7 +205,8 @@ export const table: Table = {
         }
       ],
       "result": "u64",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "test:shapes/calls",
@@ -215,7 +217,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": true
+      "long": true,
+      "timeout": 3600
     }
   ],
   "topics": [

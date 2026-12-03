@@ -59,13 +59,14 @@ export function call<K extends keyof Channels>(
 export async function request<K extends keyof Channels>(
   channel: K,
   payload: object,
+  timeoutMs: number | undefined = TIMEOUTS[channel],
 ): Promise<Channels[K]['result']> {
   const started = performance.now();
   try {
     const result = await invoke<Channels[K]['result']>('ipc_call', {
       channel,
       payload,
-      timeoutMs: TIMEOUTS[channel],
+      timeoutMs,
     });
     log.debug({ channel, ms: elapsed(started) }, 'call ok');
     return result;

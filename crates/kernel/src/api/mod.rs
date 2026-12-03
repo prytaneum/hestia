@@ -30,8 +30,6 @@ pub use chain::{Chain, ChainError};
 #[cfg(feature = "sandbox")]
 pub(crate) use dispatch::dispatch;
 #[cfg(feature = "sandbox")]
-pub use dispatch::dispatches;
-#[cfg(feature = "sandbox")]
 pub(crate) use link::{Link, Long};
 
 #[cfg(feature = "sandbox")]

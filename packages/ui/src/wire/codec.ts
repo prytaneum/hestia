@@ -39,6 +39,8 @@ export interface WireFunction {
   params: Field[];
   result?: WireType;
   long: boolean;
+  /** Seconds a call may take. */
+  timeout: number;
 }
 
 export interface Topic {

@@ -23,7 +23,6 @@ mod table;
 
 use std::sync::OnceLock;
 
-pub use crate::api::dispatches;
 pub use codec::WireError;
 pub use table::{Case, Def, Field, Function, Table, Topic, Type};
 

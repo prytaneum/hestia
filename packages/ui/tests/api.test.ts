@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { onServerChanged } from '#/api/servers/on-server-changed';
 import { list } from '#/api/servers/server-read';
 import { accept, hello } from '#/hello';
+import { callTimeout } from '#/host';
 import { bind, usedPackages } from '#/wire/client';
 
 it('adds the package of every API module it loads to the hello, beside the kernel', () => {
@@ -18,6 +19,13 @@ it('is refused by a host whose own table lacks the package or serves another lin
   expect(none).toMatchObject({ ok: false });
   expect(none.ok === false && none.reason).toContain('hestia:servers');
   expect(accept(built, hello({ 'hestia:servers': '0.2.0' })).ok).toBe(false);
+});
+
+it('tells the host how long each function may take, from the table the daemon waits by', () => {
+  expect(callTimeout('hestia:servers/server-read', 'list')).toBe(10);
+  expect(callTimeout('hestia:servers/server-files', 'move')).toBe(600);
+  expect(callTimeout('hestia:servers/server-manage', 'create')).toBe(3600);
+  expect(callTimeout('hestia:servers/server-read', 'absent')).toBeUndefined();
 });
 
 it('calls a generated function with wire arguments and subscribes to a generated topic', async () => {

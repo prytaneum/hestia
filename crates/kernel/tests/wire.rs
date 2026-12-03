@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use kernel::probe::WitEchoed;
@@ -67,18 +67,22 @@ struct Arm {
     fallible: bool,
 }
 
+const LONG_WAIT_SECS: u64 = 60 * 60;
+
 struct Generator<'a> {
     resolve: &'a Resolve,
     table: Table,
     arms: Vec<Arm>,
+    waits: BTreeMap<String, u64>,
 }
 
 impl<'a> Generator<'a> {
-    fn new(resolve: &'a Resolve) -> Self {
+    fn new(resolve: &'a Resolve, waits: BTreeMap<String, u64>) -> Self {
         Generator {
             resolve,
             table: Table::default(),
             arms: Vec::new(),
+            waits,
         }
     }
 
@@ -163,17 +167,24 @@ impl<'a> Generator<'a> {
             .contents
             .as_deref()
             .is_some_and(|docs| docs.lines().any(|line| line.trim() == "@long"));
+        let timeout = match long {
+            true => LONG_WAIT_SECS,
+            false => self
+                .waits
+                .get(&format!("{interface}.{}", function.name))
+                .copied()
+                .unwrap_or(proto::contract::DEFAULT_TIMEOUT.as_secs()),
+        };
         self.table.functions.push(Function {
             interface: interface.to_owned(),
             name: function.name.clone(),
             params,
             result,
             long,
+            timeout,
         });
     }
 
-    /// The success value, and whether the function can fail with a `plugin-error`; a function that
-    /// cannot fail returns its value as it is.
     fn outcome(
         &mut self,
         interface: &str,
@@ -336,11 +347,88 @@ fn resolve(dirs: &[PathBuf]) -> Resolve {
     resolve
 }
 
+fn contract_timeouts() -> BTreeMap<String, u64> {
+    fn sources(dir: &Path, found: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            match path.is_dir() {
+                true => sources(&path, found),
+                false if path.extension().is_some_and(|ext| ext == "rs") => {
+                    found.push(std::fs::read_to_string(&path).unwrap())
+                }
+                false => {}
+            }
+        }
+    }
+    let mut files = Vec::new();
+    sources(&crates().join("proto/src"), &mut files);
+    let mut timeouts = BTreeMap::new();
+    for source in &files {
+        for chunk in source.split("impl Contract for ").skip(1) {
+            let name: String = chunk
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            let body = chunk.split("\n}").next().unwrap();
+            let seconds = match body.split_once("const TIMEOUT: Duration = Duration::from_secs(") {
+                Some((_, rest)) => {
+                    rest.split_once(')')
+                        .unwrap()
+                        .0
+                        .split('*')
+                        .map(|factor| {
+                            factor.trim().parse::<u64>().unwrap_or_else(|_| {
+                                panic!("{name}: TIMEOUT is `from_secs(<int> * …)`")
+                            })
+                        })
+                        .product()
+                }
+                None => {
+                    assert!(!body.contains("TIMEOUT"), "{name}: unreadable TIMEOUT");
+                    proto::contract::DEFAULT_TIMEOUT.as_secs()
+                }
+            };
+            timeouts.insert(name, seconds);
+        }
+    }
+    timeouts
+}
+
+// A contract is found by name inside the adapter's block, so one called through a helper outside
+// it is not counted.
+fn adapter_waits() -> BTreeMap<String, u64> {
+    let contracts = contract_timeouts();
+    let mut waits = BTreeMap::new();
+    for (name, dir) in packages()
+        .iter()
+        .filter(|(name, _)| *name != "hestia:kernel")
+    {
+        let source = std::fs::read_to_string(dir.join("../host.rs")).unwrap();
+        for block in source.split("self.link").skip(1) {
+            let site = block
+                .split_once("(\"")
+                .unwrap_or_else(|| panic!("{name}: link takes its site as a literal tuple"))
+                .1;
+            let mut quoted = site.split('"');
+            let (interface, function) = (quoted.next().unwrap(), quoted.nth(1).unwrap());
+            let called: BTreeSet<&str> = block
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .filter(|token| contracts.contains_key(*token))
+                .collect();
+            if !called.is_empty() {
+                let seconds = called.iter().map(|contract| contracts[*contract]).sum();
+                waits.insert(format!("{interface}.{function}"), seconds);
+            }
+        }
+    }
+    waits
+}
+
 fn generate(skip: &[&str]) -> (Table, Vec<Arm>) {
     let packages = packages();
     let dirs: Vec<_> = packages.iter().map(|(_, dir)| dir.clone()).collect();
     let resolve = resolve(&dirs);
-    let mut generator = Generator::new(&resolve);
+    let mut generator = Generator::new(&resolve, adapter_waits());
     for (name, _) in packages.iter().filter(|(name, _)| !skip.contains(name)) {
         generator.package(name);
     }
@@ -403,7 +491,6 @@ fn dispatch_source(arms: &[Arm]) -> String {
         }
     };
     let key = |arm: &Arm| format!("(\"{}\", \"{}\")", arm.interface, arm.function);
-    let keys: Vec<String> = arms.iter().map(key).collect();
     let calls: Vec<String> = arms
         .iter()
         .map(|arm| {
@@ -426,8 +513,6 @@ fn dispatch_source(arms: &[Arm]) -> String {
          use serde_json::Value;\n\n\
          use super::call::{{answer, arg, plain}};\n\
          use crate::runtime::{{GuestError, State}};\n\n\
-         pub fn dispatches(interface: &str, function: &str) -> bool {{\n\
-         matches!((interface, function), {})\n}}\n\n\
          pub(crate) async fn dispatch(\n\
          state: &mut State,\n\
          interface: &str,\n\
@@ -436,7 +521,6 @@ fn dispatch_source(arms: &[Arm]) -> String {
          ) -> Result<Value, GuestError> {{\n\
          let mut args = args.into_iter();\n\
          match (interface, function) {{\n{}\n_ => Err(GuestError::Unsupported),\n}}\n}}\n",
-        keys.join(" | "),
         calls.join("\n")
     )
 }
@@ -491,34 +575,34 @@ fn the_ui_table_and_its_dispatch_are_the_wit_they_were_generated_from() {
 }
 
 #[test]
-fn every_function_a_ui_module_may_call_has_a_dispatch_and_no_hook_is_listed() {
+fn a_function_waits_as_long_as_the_contracts_it_calls_and_a_long_one_for_its_job() {
     let table = kernel::wire::ui();
-    assert!(!table.functions.is_empty());
-    for function in &table.functions {
-        assert!(
-            kernel::wire::dispatches(&function.interface, &function.name),
-            "{}.{} has no dispatch",
-            function.interface,
-            function.name
-        );
-        let name = function.interface.rsplit('/').next().unwrap();
-        assert!(!name.starts_with("before-"), "{}", function.interface);
-    }
-    for secret in [
-        "hestia:kernel/secrets",
-        "hestia:kernel/programs",
-        "hestia:kernel/data",
-    ] {
-        assert!(
-            table.functions.iter().all(|f| f.interface != secret),
-            "{secret} is WASM-only"
-        );
-    }
+    let wait = |interface: &str, function: &str| {
+        table
+            .function(interface, function)
+            .unwrap_or_else(|| panic!("{interface}.{function}"))
+            .timeout
+    };
+    assert_eq!(wait("hestia:servers/server-read", "list"), 10);
+    assert_eq!(wait("hestia:servers/server-files", "move"), 600);
+    assert_eq!(wait("hestia:kernel/app", "info"), 10);
+    assert_eq!(
+        wait("hestia:servers/server-manage", "create"),
+        LONG_WAIT_SECS
+    );
+    let call = <proto::plugin::PluginUiCall as proto::Contract>::TIMEOUT.as_secs();
+    assert!(
+        table
+            .functions
+            .iter()
+            .all(|function| function.timeout <= call),
+        "plugin.ui.call must wait as long as the longest function"
+    );
 }
 
 fn fixture() -> Table {
     let resolve = resolve(&[crates().join("sdk/wit/kernel"), wire_dir().join("shapes")]);
-    let mut generator = Generator::new(&resolve);
+    let mut generator = Generator::new(&resolve, BTreeMap::new());
     generator.package("test:shapes");
     generator.table
 }

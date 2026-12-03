@@ -1,5 +1,5 @@
 import { getLocale } from '@/paraglide/runtime.js';
-import { call } from './core/ipc';
+import { call, request } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
 import type {
   Catalogue,
@@ -65,13 +65,13 @@ export function uiCall(
   interfaceName: string,
   name: string,
   args: unknown[],
+  timeoutMs?: number,
 ): Promise<PluginUiReply> {
-  return call('plugin.ui.call', {
-    plugin,
-    interface: interfaceName,
-    function: name,
-    args,
-  });
+  return request(
+    'plugin.ui.call',
+    { plugin, interface: interfaceName, function: name, args },
+    timeoutMs,
+  );
 }
 
 export function uiSubscribe(

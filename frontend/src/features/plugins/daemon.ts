@@ -1,4 +1,4 @@
-import { type Hello, hostHello } from '@hestia/ui/host';
+import { callTimeout, type Hello, hostHello } from '@hestia/ui/host';
 import type { PluginUiEvent, PluginUiReply } from '@/api';
 import * as api from '@/api';
 import type { Unsubscribe } from './frame-host';
@@ -29,8 +29,20 @@ const stopping = (stop: Promise<() => void>): Unsubscribe => {
   return () => void stop.then((end) => end());
 };
 
+const DEFAULT_WAIT_S = 10;
+const MARGIN_S = 5;
+
 export const liveDaemon: PluginDaemon = {
-  call: api.plugin.uiCall,
+  call: (plugin, interfaceName, name, args) =>
+    api.plugin.uiCall(
+      plugin,
+      interfaceName,
+      name,
+      args,
+      // The daemon enforces the table's wait itself and answers it as `failed`; the margin lets that
+      // answer arrive before the desktop gives up.
+      ((callTimeout(interfaceName, name) ?? DEFAULT_WAIT_S) + MARGIN_S) * 1000,
+    ),
   subscribe: api.plugin.uiSubscribe,
   unsubscribe: api.plugin.uiUnsubscribe,
   request: api.plugin.uiRequest,

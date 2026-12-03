@@ -1,4 +1,4 @@
-import type { Table } from '#/wire/codec';
+import type { Table } from '../wire/codec';
 
 export const table: Table = {
   "types": {
@@ -1291,7 +1291,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:kernel/app.app-info"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/messages",
@@ -1314,7 +1315,8 @@ export const table: Table = {
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/permissions",
@@ -1326,7 +1328,8 @@ export const table: Table = {
         }
       ],
       "result": "bool",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/permissions",
@@ -1335,7 +1338,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:kernel/permissions.entry-scope"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/notify",
@@ -1352,7 +1356,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/notify",
@@ -1364,7 +1369,8 @@ export const table: Table = {
         }
       ],
       "result": "bool",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/notify",
@@ -1375,7 +1381,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/settings",
@@ -1389,7 +1396,8 @@ export const table: Table = {
       "result": {
         "option": "string"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/settings",
@@ -1404,7 +1412,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/flavors",
@@ -1428,7 +1437,8 @@ export const table: Table = {
           "named": "hestia:game/types.flavor"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/flavors",
@@ -1456,7 +1466,8 @@ export const table: Table = {
           "named": "hestia:game/types.game-version"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/flavors",
@@ -1486,7 +1497,8 @@ export const table: Table = {
       "result": {
         "list": "string"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/java-read",
@@ -1497,7 +1509,8 @@ export const table: Table = {
           "named": "hestia:game/types.java-runtime"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/java-read",
@@ -1508,7 +1521,8 @@ export const table: Table = {
           "named": "hestia:game/types.java-release"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/java-install",
@@ -1532,7 +1546,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:game/types.java-runtime"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:game/java-uninstall",
@@ -1543,7 +1558,8 @@ export const table: Table = {
           "type": "s32"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/accounts",
@@ -1554,7 +1570,8 @@ export const table: Table = {
           "named": "hestia:game/types.account"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/processes",
@@ -1565,7 +1582,8 @@ export const table: Table = {
           "named": "hestia:game/types.process"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1576,7 +1594,8 @@ export const table: Table = {
           "named": "hestia:instances/types.instance"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1590,7 +1609,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:instances/types.instance"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1606,7 +1626,8 @@ export const table: Table = {
           "named": "hestia:instances/types.world-info"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1622,7 +1643,8 @@ export const table: Table = {
           "named": "hestia:instances/types.server-entry"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1638,7 +1660,8 @@ export const table: Table = {
           "named": "hestia:instances/types.screenshot"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1666,7 +1689,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:instances/types.instance"
       },
-      "long": false
+      "long": false,
+      "timeout": 60
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1682,7 +1706,8 @@ export const table: Table = {
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1693,7 +1718,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1709,7 +1735,8 @@ export const table: Table = {
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1728,7 +1755,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1756,7 +1784,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:instances/types.instance"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:instances/instance-launch",
@@ -1780,7 +1809,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:instances/types.session"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:instances/instance-launch",
@@ -1797,7 +1827,8 @@ export const table: Table = {
           }
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1808,7 +1839,8 @@ export const table: Table = {
           "named": "hestia:servers/types.server"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1822,7 +1854,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.server-details"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1836,7 +1869,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.server"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1850,7 +1884,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.ping-reply"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1866,7 +1901,8 @@ export const table: Table = {
           "named": "hestia:servers/types.world-info"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1882,7 +1918,8 @@ export const table: Table = {
           "named": "hestia:servers/types.backup"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1898,7 +1935,8 @@ export const table: Table = {
           "named": "hestia:servers/types.task"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1914,7 +1952,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.server"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1946,7 +1985,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.server"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1961,7 +2001,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1972,7 +2013,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1991,7 +2033,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-control",
@@ -2002,7 +2045,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 60
     },
     {
       "interface": "hestia:servers/server-control",
@@ -2013,7 +2057,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-control",
@@ -2024,7 +2069,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 150
     },
     {
       "interface": "hestia:servers/server-console",
@@ -2040,7 +2086,8 @@ export const table: Table = {
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files-read",
@@ -2060,7 +2107,8 @@ export const table: Table = {
           "named": "hestia:servers/types.file-entry"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files-read",
@@ -2076,7 +2124,8 @@ export const table: Table = {
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2095,7 +2144,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2110,7 +2160,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2129,7 +2180,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2148,7 +2200,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2165,7 +2218,8 @@ export const table: Table = {
           }
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2184,7 +2238,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-backup",
@@ -2198,7 +2253,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.backup"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-restore",
@@ -2216,7 +2272,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.backup"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-restore",
@@ -2231,7 +2288,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-tasks",
@@ -2251,7 +2309,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:servers/types.task"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-tasks",
@@ -2266,7 +2325,8 @@ export const table: Table = {
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2277,7 +2337,8 @@ export const table: Table = {
           "named": "hestia:content/types.source-decl"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2293,7 +2354,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/types.search-result"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2319,7 +2381,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/types.content-project"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2337,7 +2400,8 @@ export const table: Table = {
           "named": "hestia:content/types.content-version"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2361,7 +2425,8 @@ export const table: Table = {
           "named": "hestia:content/types.installed-content"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-read",
@@ -2389,7 +2454,8 @@ export const table: Table = {
           "named": "hestia:content/types.content-update"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 240
     },
     {
       "interface": "hestia:content/content-install",
@@ -2423,7 +2489,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/types.installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2448,7 +2515,8 @@ export const table: Table = {
           }
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-install",
@@ -2475,7 +2543,8 @@ export const table: Table = {
           "type": "bool"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-install",
@@ -2502,7 +2571,8 @@ export const table: Table = {
           "type": "bool"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-install",
@@ -2532,7 +2602,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/types.installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2560,7 +2631,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/types.installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2592,7 +2664,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/content-install.pack-installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2616,7 +2689,8 @@ export const table: Table = {
       "result": {
         "named": "hestia:content/content-install.pack-installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     }
   ],
   "topics": [

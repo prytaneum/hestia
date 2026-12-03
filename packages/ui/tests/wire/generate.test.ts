@@ -24,7 +24,7 @@ function matches(directory: string, files: Record<string, string>) {
 it('the checked-in API is what the generator makes of the daemon table, topics included and no hook', () => {
   const files = generate(uiTable, {
     client: '#/wire/client',
-    codec: '#/wire/codec',
+    codec: '../wire/codec',
   });
   matches(API, files);
   const modules = Object.keys(files).filter((name) => name !== 'table.ts');

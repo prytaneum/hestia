@@ -188,7 +188,8 @@
       "result": {
         "named": "test:shapes/types.sample"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "test:shapes/calls",
@@ -202,7 +203,8 @@
         }
       ],
       "result": "u64",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "test:shapes/calls",
@@ -213,7 +215,8 @@
           "type": "string"
         }
       ],
-      "long": true
+      "long": true,
+      "timeout": 3600
     }
   ],
   "topics": [

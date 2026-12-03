@@ -70,7 +70,8 @@ pub struct PluginUiCallParams {
 /// Runs as the plugin: the same adapter and gate as a WASM import, then the interface must be
 /// one a UI module may call and its package's permission must be granted. Arguments are capped at
 /// 256 KiB, a plugin has 8 calls in flight and 50 a second (`busy` over it) and a function marked
-/// `@long` waits in a pool of 2 of its own.
+/// `@long` waits in a pool of 2 of its own. A call waits as long as its function's `timeout` in the
+/// generated table, which is at most this contract's: the wait of a `@long` function.
 pub struct PluginUiCall;
 impl Contract for PluginUiCall {
     const CHANNEL: &'static str = "plugin.ui.call";

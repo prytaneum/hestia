@@ -1289,7 +1289,8 @@
       "result": {
         "named": "hestia:kernel/app.app-info"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/messages",
@@ -1312,7 +1313,8 @@
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/permissions",
@@ -1324,7 +1326,8 @@
         }
       ],
       "result": "bool",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/permissions",
@@ -1333,7 +1336,8 @@
       "result": {
         "named": "hestia:kernel/permissions.entry-scope"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/notify",
@@ -1350,7 +1354,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/notify",
@@ -1362,7 +1367,8 @@
         }
       ],
       "result": "bool",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/notify",
@@ -1373,7 +1379,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/settings",
@@ -1387,7 +1394,8 @@
       "result": {
         "option": "string"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:kernel/settings",
@@ -1402,7 +1410,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/flavors",
@@ -1426,7 +1435,8 @@
           "named": "hestia:game/types.flavor"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/flavors",
@@ -1454,7 +1464,8 @@
           "named": "hestia:game/types.game-version"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/flavors",
@@ -1484,7 +1495,8 @@
       "result": {
         "list": "string"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/java-read",
@@ -1495,7 +1507,8 @@
           "named": "hestia:game/types.java-runtime"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/java-read",
@@ -1506,7 +1519,8 @@
           "named": "hestia:game/types.java-release"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/java-install",
@@ -1530,7 +1544,8 @@
       "result": {
         "named": "hestia:game/types.java-runtime"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:game/java-uninstall",
@@ -1541,7 +1556,8 @@
           "type": "s32"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/accounts",
@@ -1552,7 +1568,8 @@
           "named": "hestia:game/types.account"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:game/processes",
@@ -1563,7 +1580,8 @@
           "named": "hestia:game/types.process"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1574,7 +1592,8 @@
           "named": "hestia:instances/types.instance"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1588,7 +1607,8 @@
       "result": {
         "named": "hestia:instances/types.instance"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1604,7 +1624,8 @@
           "named": "hestia:instances/types.world-info"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1620,7 +1641,8 @@
           "named": "hestia:instances/types.server-entry"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-read",
@@ -1636,7 +1658,8 @@
           "named": "hestia:instances/types.screenshot"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1664,7 +1687,8 @@
       "result": {
         "named": "hestia:instances/types.instance"
       },
-      "long": false
+      "long": false,
+      "timeout": 60
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1680,7 +1704,8 @@
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1691,7 +1716,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1707,7 +1733,8 @@
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1726,7 +1753,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:instances/instance-manage",
@@ -1754,7 +1782,8 @@
       "result": {
         "named": "hestia:instances/types.instance"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:instances/instance-launch",
@@ -1778,7 +1807,8 @@
       "result": {
         "named": "hestia:instances/types.session"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:instances/instance-launch",
@@ -1795,7 +1825,8 @@
           }
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1806,7 +1837,8 @@
           "named": "hestia:servers/types.server"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1820,7 +1852,8 @@
       "result": {
         "named": "hestia:servers/types.server-details"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1834,7 +1867,8 @@
       "result": {
         "named": "hestia:servers/types.server"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1848,7 +1882,8 @@
       "result": {
         "named": "hestia:servers/types.ping-reply"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1864,7 +1899,8 @@
           "named": "hestia:servers/types.world-info"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1880,7 +1916,8 @@
           "named": "hestia:servers/types.backup"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-read",
@@ -1896,7 +1933,8 @@
           "named": "hestia:servers/types.task"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1912,7 +1950,8 @@
       "result": {
         "named": "hestia:servers/types.server"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1944,7 +1983,8 @@
       "result": {
         "named": "hestia:servers/types.server"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1959,7 +1999,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1970,7 +2011,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-manage",
@@ -1989,7 +2031,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-control",
@@ -2000,7 +2043,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 60
     },
     {
       "interface": "hestia:servers/server-control",
@@ -2011,7 +2055,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-control",
@@ -2022,7 +2067,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 150
     },
     {
       "interface": "hestia:servers/server-console",
@@ -2038,7 +2084,8 @@
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files-read",
@@ -2058,7 +2105,8 @@
           "named": "hestia:servers/types.file-entry"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files-read",
@@ -2074,7 +2122,8 @@
         }
       ],
       "result": "string",
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2093,7 +2142,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2108,7 +2158,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2127,7 +2178,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2146,7 +2198,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2163,7 +2216,8 @@
           }
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-files",
@@ -2182,7 +2236,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 600
     },
     {
       "interface": "hestia:servers/server-backup",
@@ -2196,7 +2251,8 @@
       "result": {
         "named": "hestia:servers/types.backup"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-restore",
@@ -2214,7 +2270,8 @@
       "result": {
         "named": "hestia:servers/types.backup"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:servers/server-restore",
@@ -2229,7 +2286,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-tasks",
@@ -2249,7 +2307,8 @@
       "result": {
         "named": "hestia:servers/types.task"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:servers/server-tasks",
@@ -2264,7 +2323,8 @@
           "type": "string"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2275,7 +2335,8 @@
           "named": "hestia:content/types.source-decl"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2291,7 +2352,8 @@
       "result": {
         "named": "hestia:content/types.search-result"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2317,7 +2379,8 @@
       "result": {
         "named": "hestia:content/types.content-project"
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2335,7 +2398,8 @@
           "named": "hestia:content/types.content-version"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 10
     },
     {
       "interface": "hestia:content/content-read",
@@ -2359,7 +2423,8 @@
           "named": "hestia:content/types.installed-content"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-read",
@@ -2387,7 +2452,8 @@
           "named": "hestia:content/types.content-update"
         }
       },
-      "long": false
+      "long": false,
+      "timeout": 240
     },
     {
       "interface": "hestia:content/content-install",
@@ -2421,7 +2487,8 @@
       "result": {
         "named": "hestia:content/types.installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2446,7 +2513,8 @@
           }
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-install",
@@ -2473,7 +2541,8 @@
           "type": "bool"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-install",
@@ -2500,7 +2569,8 @@
           "type": "bool"
         }
       ],
-      "long": false
+      "long": false,
+      "timeout": 20
     },
     {
       "interface": "hestia:content/content-install",
@@ -2530,7 +2600,8 @@
       "result": {
         "named": "hestia:content/types.installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2558,7 +2629,8 @@
       "result": {
         "named": "hestia:content/types.installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2590,7 +2662,8 @@
       "result": {
         "named": "hestia:content/content-install.pack-installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     },
     {
       "interface": "hestia:content/content-install",
@@ -2614,7 +2687,8 @@
       "result": {
         "named": "hestia:content/content-install.pack-installed"
       },
-      "long": true
+      "long": true,
+      "timeout": 3600
     }
   ],
   "topics": [
