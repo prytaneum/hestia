@@ -27,6 +27,16 @@ fn package_dir(path: &str) -> Result<&Path, ErrorInfo> {
     }
 }
 
+/// The detail never carries the tag: it is client input and the router logs a refusal's detail.
+pub(super) fn checked_locale(locale: Option<&str>) -> Result<(), ErrorInfo> {
+    match locale.filter(|tag| !kernel::is_locale(tag)) {
+        Some(_) => Err(ErrorInfo::MalformedRequest {
+            detail: "the locale is not a BCP 47 tag".into(),
+        }),
+        None => Ok(()),
+    }
+}
+
 fn resolved(ctx: &HandlerContext, mut choice: Choice) -> Result<Choice, ErrorInfo> {
     choice.entries = resolve_scope(ctx.runtime.engine(), choice.entries)?;
     Ok(choice)
@@ -44,11 +54,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
     on.handle::<PluginRun, _, _>(|p, ctx| async move {
         let person = matches!(ctx.caller, Caller::Client);
-        if let Some(locale) = p.locale.as_deref().filter(|tag| !kernel::is_locale(tag)) {
-            return Err(ErrorInfo::MalformedRequest {
-                detail: format!("'{locale}' is not a BCP 47 locale"),
-            });
-        }
+        checked_locale(p.locale.as_deref())?;
         let id = ctx.runtime.start_plugin_command(
             &ctx.jobs(),
             PluginCommand {
@@ -88,11 +94,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<PluginUiBundle, _, _>(|p, ctx| async move {
-        if let Some(locale) = p.locale.as_deref().filter(|tag| !kernel::is_locale(tag)) {
-            return Err(ErrorInfo::MalformedRequest {
-                detail: format!("'{locale}' is not a BCP 47 locale"),
-            });
-        }
+        checked_locale(p.locale.as_deref())?;
         ctx.runtime
             .plugins()
             .ui_bundle(&p.plugin, p.locale.as_deref())

@@ -99,6 +99,10 @@ impl EventHub {
         self.links.lock().unwrap().insert(conn_id, out);
     }
 
+    pub fn is_attached(&self, conn_id: u64) -> bool {
+        self.links.lock().unwrap().contains_key(&conn_id)
+    }
+
     /// Delivers `event` to one connection and no other; `false` when it has gone away.
     pub fn send_to(&self, conn_id: u64, event: &Event) -> bool {
         self.links

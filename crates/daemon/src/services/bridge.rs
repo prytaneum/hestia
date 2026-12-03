@@ -10,6 +10,7 @@ use proto::plugin::{
 use proto::{Empty, Topic};
 use serde_json::Value;
 
+use super::plugin::checked_locale;
 use crate::runtime::{Channels, Runtime, ServiceResult};
 
 /// A plugin's own refusal is the answer; only a failure of the request itself is an error.
@@ -72,10 +73,15 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<PluginUiSubscribe, _, _>(|p, ctx| async move {
-        let subscribed = ctx
-            .runtime
-            .plugins()
-            .ui_subscribe(ctx.conn_id, &p.plugin, &p.interface);
+        let plugins = ctx.runtime.plugins();
+        let subscribed = plugins.ui_subscribe(ctx.conn_id, &p.plugin, &p.interface);
+        // The connection's teardown unlinks it before it drops its subscriptions, so a link
+        // that is gone here means the drop may already have run.
+        if let Ok(sub) = &subscribed {
+            if !ctx.runtime.hub().is_attached(ctx.conn_id) {
+                plugins.ui_unsubscribe(ctx.conn_id, sub.id);
+            }
+        }
         reply(subscribed.map(|sub| {
             let id = Value::String(sub.id.to_string());
             forward(ctx.runtime.clone(), ctx.conn_id, p.plugin, p.interface, sub);
@@ -91,11 +97,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<PluginUiRequest, _, _>(|p, ctx| async move {
-        if let Some(locale) = p.locale.as_deref().filter(|tag| !kernel::is_locale(tag)) {
-            return Err(ErrorInfo::MalformedRequest {
-                detail: format!("'{locale}' is not a BCP 47 locale"),
-            });
-        }
+        checked_locale(p.locale.as_deref())?;
         reply(
             ctx.runtime
                 .plugins()

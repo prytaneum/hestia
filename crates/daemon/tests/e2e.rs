@@ -2628,6 +2628,18 @@ async fn a_ui_call_runs_as_its_plugin_under_its_grant_scope_and_rate() {
         }
     }
     assert!(answered > 0 && busy > 0, "{answered} answered, {busy} busy");
+
+    client
+        .plugin()
+        .disable("panel", false)
+        .await
+        .expect("plugin.disable");
+    let off = ui_call(&client, "panel", "hestia:kernel/app", "info", vec![]).await;
+    assert_eq!(
+        off.error,
+        Some(PluginFault::Denied("panel".into())),
+        "a plugin that is off"
+    );
 }
 
 async fn subscribe(client: &Client, interface: &str) -> String {
@@ -2737,17 +2749,34 @@ async fn a_ui_subscription_hears_only_its_admitted_events_on_its_own_session_unt
         .await
         .expect("config.set");
     let mut seen = Vec::new();
-    while seen.last().is_none_or(|topic| topic != "changed") {
+    loop {
         let event = tokio::time::timeout(Duration::from_secs(10), bystander.recv())
             .await
             .expect("an event within the timeout")
             .expect("the stream is open");
+        let marker = event.topic == "changed" && event.payload["scope"] == "config";
         seen.push(event.topic);
+        if marker {
+            break;
+        }
     }
     assert!(
-        !seen.iter().any(|topic| topic == "plugin.ui.event"),
+        seen.len() > 1 && !seen.iter().any(|topic| topic == "plugin.ui.event"),
         "another session never hears it: {seen:?}"
     );
+
+    let leaving = Client::connect_to(&endpoint(&daemon.home)).await.unwrap();
+    subscribe(&leaving, "hestia:servers/on-server-changed").await;
+    drop(leaving);
+    let log = client.daemon().status().await.unwrap().log;
+    let dropped = "UI subscriptions dropped with their connection";
+    for _ in 0..200 {
+        if std::fs::read_to_string(&log).is_ok_and(|text| text.contains(dropped)) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("a closed session's subscriptions were not dropped: no `{dropped}` in {log:?}");
 }
 
 #[tokio::test]
