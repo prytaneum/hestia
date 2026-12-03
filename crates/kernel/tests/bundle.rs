@@ -437,7 +437,10 @@ fn package(
 }
 
 async fn install_ui_plugin(home: &Path) -> Arc<Plugins> {
-    let plugins = Arc::new(plugins(home));
+    install_ui_into(Arc::new(plugins(home)), home).await
+}
+
+async fn install_ui_into(plugins: Arc<Plugins>, home: &Path) -> Arc<Plugins> {
     let dir = package(home, &manifest(""), &MEMBERS, None);
     let inspection = plugins.inspect(&dir).await.unwrap();
     let choice = proto::plugin::Choice {
@@ -487,6 +490,62 @@ async fn a_ui_subscription_ends_with_its_unsubscribe_or_its_owner_and_only_its_o
             Err(tokio::sync::mpsc::error::TryRecvError::Disconnected)
         ),
         "a closed session drops what it held"
+    );
+}
+
+struct Hanging;
+
+impl kernel::HostCalls for Hanging {
+    fn call<'a>(
+        &'a self,
+        _: &'a kernel::Chain,
+        _: &'static str,
+        _: Value,
+        _: &'a [proto::error::EntryTarget],
+    ) -> kernel::Reply<'a> {
+        Box::pin(std::future::pending())
+    }
+
+    fn run_job<'a>(
+        &'a self,
+        chain: &'a kernel::Chain,
+        channel: &'static str,
+        params: Value,
+        touched: &'a [proto::error::EntryTarget],
+    ) -> kernel::Reply<'a> {
+        self.call(chain, channel, params, touched)
+    }
+
+    fn created<'a>(
+        &'a self,
+        _: &'a kernel::Chain,
+        _: &'a [proto::error::EntryTarget],
+    ) -> kernel::Settled<'a> {
+        Box::pin(async {})
+    }
+}
+
+#[tokio::test]
+async fn a_ui_call_waits_at_most_its_contracts_timeout() {
+    let home = tempfile::tempdir().unwrap();
+    let sandbox = sandbox(home.path());
+    sandbox.set_calls(Arc::new(Hanging));
+    let plugins = Plugins::new(home.path(), vec![Arc::new(SERVERS)], Some(sandbox))
+        .unwrap()
+        .with_developer(true);
+    let plugins = install_ui_into(Arc::new(plugins), home.path()).await;
+
+    tokio::time::pause();
+    let answer = plugins
+        .ui_call("ui", "hestia:servers/server-read", "list", vec![])
+        .await;
+    assert!(
+        matches!(
+            &answer,
+            Err(kernel::UiFailure::Refused(proto::plugin::PluginFault::Failed(why)))
+                if why.contains("timed out")
+        ),
+        "{answer:?}"
     );
 }
 
