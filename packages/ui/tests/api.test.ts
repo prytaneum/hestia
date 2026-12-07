@@ -42,6 +42,7 @@ it('calls a generated function with wire arguments and subscribes to a generated
     request: vi.fn(),
     run: vi.fn(),
     navigate: vi.fn(),
+    fetch: vi.fn(),
   });
 
   await expect(list()).resolves.toEqual([]);

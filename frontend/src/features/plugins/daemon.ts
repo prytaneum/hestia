@@ -1,4 +1,9 @@
-import { callTimeout, type Hello, hostHello } from '@hestia/ui/host';
+import {
+  callTimeout,
+  type FetchRequest,
+  type Hello,
+  hostHello,
+} from '@hestia/ui/host';
 import type { PluginUiEvent, PluginUiReply } from '@/api';
 import * as api from '@/api';
 import type { Unsubscribe } from './frame-host';
@@ -20,6 +25,7 @@ export interface PluginDaemon {
     args: string,
   ): Promise<PluginUiReply>;
   run(plugin: string, command: string, args: string): Promise<unknown>;
+  fetch(plugin: string, request: FetchRequest): Promise<PluginUiReply>;
   onEvent(handler: (event: PluginUiEvent) => void): Unsubscribe;
   /** Calls `handler` each time the daemon connection comes back after it was lost. */
   onReconnect(handler: () => void): Unsubscribe;
@@ -46,6 +52,8 @@ export const liveDaemon: PluginDaemon = {
   subscribe: api.plugin.uiSubscribe,
   unsubscribe: api.plugin.uiUnsubscribe,
   request: api.plugin.uiRequest,
+  fetch: (plugin, { method, url, headers, body }) =>
+    api.plugin.uiFetch({ plugin, method, url, headers, body }),
   run: (plugin, command, args) =>
     api.plugin.run(plugin, command, args, { id: api.jobId('plugin-ui') }),
   onEvent: (handler) => stopping(api.onTopic('plugin.ui.event', handler)),

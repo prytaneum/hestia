@@ -218,14 +218,17 @@ function bytes(value: unknown, dir: Direction): unknown {
       : fail('expected a Uint8Array');
   }
   if (typeof value !== 'string') return fail('expected base64');
-  try {
-    const raw = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-    if (toBase64(raw) === value) return raw;
-  } catch {}
-  return fail('expected padded standard base64');
+  return fromBase64(value) ?? fail('expected padded standard base64');
 }
 
-function toBase64(raw: Uint8Array): string {
+export function fromBase64(text: string): Uint8Array<ArrayBuffer> | undefined {
+  try {
+    const raw = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    if (toBase64(raw) === text) return raw;
+  } catch {}
+}
+
+export function toBase64(raw: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < raw.length; i += 0x8000) {
     binary += String.fromCharCode(...raw.subarray(i, i + 0x8000));

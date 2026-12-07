@@ -192,6 +192,16 @@ describe('a module reaching the daemon', () => {
     expect(reply(6)).toMatchObject({ ok: true, value: null });
   });
 
+  it('fetches as the frame\'s plugin whatever the message names, and drops a malformed fetch', async () => {
+    const { daemon, send, replies } = module();
+    const request = { method: 'GET', url: 'https://cdn.example/a', headers: [['accept', '*/*']], body: '' };
+    send({ type: 'fetch', call: 1, request: { ...request, plugin: 'someone-else' } });
+    send({ type: 'fetch', call: 2, request: { ...request, headers: [['accept']] } });
+    await vi.waitFor(() => expect(replies()).toHaveLength(1));
+    expect(daemon.fetches.map(([plugin]) => plugin)).toEqual(['Watcher']);
+    expect(replies()[0]).toMatchObject({ call: 1, ok: true, value: { status: 200 } });
+  });
+
   it('shows the module the case the daemon refused with, whichever channel said it', async () => {
     const { daemon, send, replies } = module();
     const refusals: [HestiaError, unknown][] = [

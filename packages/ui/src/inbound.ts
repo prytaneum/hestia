@@ -104,6 +104,19 @@ function isMessage(data: Loose): boolean {
       return isId(data.call) && isText(data.command);
     case 'navigate':
       return isId(data.call) && isText(data.path);
+    case 'fetch':
+      return (
+        isId(data.call) &&
+        isObject(data.request) &&
+        isText(data.request.method) &&
+        isText(data.request.url) &&
+        isText(data.request.body) &&
+        Array.isArray(data.request.headers) &&
+        data.request.headers.every(
+          (pair) =>
+            Array.isArray(pair) && pair.length === 2 && pair.every(isText),
+        )
+      );
     case 'done':
       return (
         isId(data.call) && (data.error === undefined || isText(data.error))

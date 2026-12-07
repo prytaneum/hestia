@@ -7,6 +7,7 @@ import { isId, parse } from './inbound';
 import {
   type Entry,
   type Environment,
+  type FetchRequest,
   type FromWorker,
   type Hello,
   mapListeners,
@@ -24,6 +25,8 @@ export type {
   Contribution,
   Entry,
   Environment,
+  Fetched,
+  FetchRequest,
   FromFrame,
   FromWorker,
   Hello,
@@ -66,6 +69,7 @@ export interface WorkerHandlers {
   request(root: string | null, name: string, args: unknown): Promise<unknown>;
   run(command: string, args: unknown): Promise<unknown>;
   navigate(path: string): Promise<unknown>;
+  fetch(request: FetchRequest): Promise<unknown>;
   subscribe(
     interfaceName: string,
     deliver: (event: unknown) => void,
@@ -140,6 +144,8 @@ export function connectWorker(
         );
       case 'navigate':
         return answer(message.call, handlers.navigate(message.path));
+      case 'fetch':
+        return answer(message.call, handlers.fetch(message.request));
       case 'subscribe':
         if (subscriptions.has(message.sub)) return;
         return void subscriptions.set(

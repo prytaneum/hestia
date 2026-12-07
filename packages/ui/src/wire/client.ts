@@ -1,7 +1,9 @@
+import type { Fetched, FetchRequest } from '../protocol';
 import { decode, encode, type Table } from './codec';
 
 /** The bridge to the daemon, in wire JSON. */
 export interface Host {
+  fetch(request: FetchRequest): Promise<Fetched>;
   call(interfaceName: string, name: string, args: unknown[]): Promise<unknown>;
   subscribe(
     interfaceName: string,

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import {
   HestiaError,
+  fetch as hestiaFetch,
   Page,
   request,
   run as runCommand,
@@ -14,7 +15,7 @@ import {
 } from '../src';
 import { connectWorker, type WorkerHandlers } from '../src/host';
 import type { Plugin } from '../src/plugin';
-import type { Entry, Hello } from '../src/protocol';
+import type { Entry, Fetched, Hello } from '../src/protocol';
 import { run } from '../src/runtime';
 import { environment, until } from './support';
 import { size } from './wire/generated/shapes/calls';
@@ -63,6 +64,7 @@ function harness(plugin: Plugin, overrides: Partial<WorkerHandlers> = {}) {
     request: vi.fn(async () => undefined),
     run: vi.fn(async () => undefined),
     navigate: vi.fn(async () => undefined),
+    fetch: vi.fn(async () => undefined),
     subscribe: vi.fn(() => () => {}),
     failed: (_, reason) => failures.push(reason),
     done: (call, error) => done.push({ call, error }),
@@ -239,6 +241,50 @@ it('names the root of a view that asks, none for a plain request, and starts a c
   expect(asked).toHaveBeenLastCalledWith(null, 'list', {});
   await runCommand('say', { text: 'hi' });
   expect(started).toHaveBeenCalledWith('say', { text: 'hi' });
+  host.end();
+});
+
+it('fetches through the host, follows a redirect as a request of its own and rejects a refusal', async () => {
+  const answers: Fetched[] = [
+    { status: 302, headers: [['location', '/b']], body: '' },
+    { status: 200, headers: [['content-type', 'text/plain']], body: 'aGk=' },
+  ];
+  const refusal = { tag: 'denied', val: 'network:connect' };
+  const fetched = vi
+    .fn<WorkerHandlers['fetch']>()
+    .mockImplementationOnce(async () => answers[0])
+    .mockImplementationOnce(async () => answers[1])
+    .mockRejectedValueOnce(refusal);
+  const host = harness({}, { fetch: fetched });
+
+  const response = await hestiaFetch('https://cdn.example/a', {
+    method: 'POST',
+    body: 'x',
+    headers: { authorization: 'token', 'content-type': 'text/plain' },
+  });
+  expect(response.status).toBe(200);
+  await expect(response.text()).resolves.toBe('hi');
+  expect(fetched.mock.calls.map(([sent]) => sent)).toEqual([
+    {
+      method: 'POST',
+      url: 'https://cdn.example/a',
+      headers: [
+        ['authorization', 'token'],
+        ['content-type', 'text/plain'],
+      ],
+      body: 'eA==',
+    },
+    {
+      method: 'GET',
+      url: 'https://cdn.example/b',
+      headers: [['authorization', 'token']],
+      body: '',
+    },
+  ]);
+
+  const denied = await hestiaFetch('https://evil.example/').catch((e) => e);
+  expect(denied).toBeInstanceOf(HestiaError);
+  expect(denied).toMatchObject({ tag: 'denied', detail: 'network:connect' });
   host.end();
 });
 

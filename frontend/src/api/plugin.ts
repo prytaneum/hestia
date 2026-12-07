@@ -13,6 +13,7 @@ import type {
   PluginReleaseParams,
   PluginRunDone,
   PluginUiBundleResult,
+  PluginUiFetchParams,
   PluginUiReply,
   PluginUiState,
   PluginUiStateParams,
@@ -83,6 +84,10 @@ export function uiSubscribe(
 
 export function uiUnsubscribe(id: string): Promise<unknown> {
   return call('plugin.ui.unsubscribe', { id });
+}
+
+export function uiFetch(params: PluginUiFetchParams): Promise<PluginUiReply> {
+  return call('plugin.ui.fetch', params);
 }
 
 export function uiRequest(

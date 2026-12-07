@@ -27,6 +27,22 @@ export interface Hello {
   packages: Readonly<Record<string, string>>;
 }
 
+type HeaderPairs = [name: string, value: string][];
+
+/** A `fetch` in wire form; `body` is padded base64. */
+export interface FetchRequest {
+  method: string;
+  url: string;
+  headers: HeaderPairs;
+  body: string;
+}
+
+export interface Fetched {
+  status: number;
+  headers: HeaderPairs;
+  body: string;
+}
+
 export interface PluginErrorWire {
   tag: string;
   val?: string;
@@ -74,6 +90,7 @@ export type FromWorker =
     }
   | { type: 'run'; call: number; command: string; args: unknown }
   | { type: 'navigate'; call: number; path: string }
+  | { type: 'fetch'; call: number; request: FetchRequest }
   | { type: 'done'; call: number; error?: string }
   | { type: 'failed'; root: string; reason: string }
   | { type: 'pong' };

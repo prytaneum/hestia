@@ -67,6 +67,12 @@ export class Bridge {
         );
         return true;
       }
+      case 'fetch':
+        this.#settle(
+          message.call,
+          this.daemon.fetch(this.plugin, message.request),
+        );
+        return true;
       case 'run':
         this.#settle(
           message.call,

@@ -24,6 +24,7 @@ export {
   Text,
 } from './elements';
 export { HestiaError } from './error';
+export { fetch } from './fetch';
 export { type Args, t } from './messages';
 export { definePlugin, type Invocation, type Plugin } from './plugin';
 export type { Entry } from './protocol';

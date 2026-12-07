@@ -5,6 +5,7 @@ export interface FakePluginDaemon extends PluginDaemon {
   readonly calls: unknown[][];
   readonly requests: unknown[][];
   readonly runs: unknown[][];
+  readonly fetches: unknown[][];
   readonly subscribed: string[];
   readonly unsubscribed: string[];
   answer: (() => Promise<PluginUiReply>) | undefined;
@@ -20,6 +21,7 @@ export function fakePluginDaemon(): FakePluginDaemon {
     calls: [],
     requests: [],
     runs: [],
+    fetches: [],
     subscribed: [],
     unsubscribed: [],
     answer: undefined,
@@ -40,6 +42,10 @@ export function fakePluginDaemon(): FakePluginDaemon {
     },
     async run(...args) {
       daemon.runs.push(args);
+    },
+    async fetch(...args) {
+      daemon.fetches.push(args);
+      return { value: { status: 200, headers: [], body: '' } };
     },
     onEvent(handler) {
       events.add(handler);

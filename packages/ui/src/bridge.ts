@@ -1,5 +1,5 @@
 import { HestiaError } from './error';
-import type { FromWorker, ToWorker } from './protocol';
+import type { Fetched, FromWorker, ToWorker } from './protocol';
 import type { Host } from './wire/client';
 
 interface Pending {
@@ -33,6 +33,15 @@ export function createBridge(post: (message: FromWorker) => void) {
         if (subscriptions.delete(sub)) post({ type: 'unsubscribe', sub });
       };
     },
+    fetch: (request) =>
+      new Promise((resolve, reject) => {
+        const call = next++;
+        calls.set(call, {
+          resolve: (value) => resolve(value as Fetched),
+          reject,
+        });
+        post({ type: 'fetch', call, request });
+      }),
     request: (root, name, args) =>
       new Promise((resolve, reject) => {
         const call = next++;
