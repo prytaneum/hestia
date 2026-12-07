@@ -134,6 +134,43 @@ impl Topic for PluginUiEvent {
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
+pub struct PluginUiFetchParams {
+    pub plugin: String,
+    pub method: String,
+    pub url: String,
+    /// A name may repeat; the order is kept.
+    pub headers: Vec<(String, String)>,
+    /// Padded base64, at most 256 KiB decoded.
+    pub body: String,
+}
+
+/// The `value` of the [`PluginUiReply`] a fetch answers.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PluginUiFetched {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    /// Padded base64, at most 10 MiB decoded.
+    pub body: String,
+}
+
+/// An http(s) request made as the plugin through the policy of `wasi:http`: https to the hosts of
+/// its `network:connect` grant, no address that is not public, no cookies and no credentials of
+/// its own, and a redirect answered as it is. It takes a slot of the plugin's long-call pool and
+/// waits 30 s at most; an answer over 10 MiB is refused, because it must fit one frame. The
+/// answer's `value` is a [`PluginUiFetched`]; a refusal is `denied` naming `network:connect`.
+pub struct PluginUiFetch;
+impl Contract for PluginUiFetch {
+    const CHANNEL: &'static str = "plugin.ui.fetch";
+    const TIMEOUT: Duration = Duration::from_secs(45);
+    type Params = PluginUiFetchParams;
+    type Result = PluginUiReply;
+}
+
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
 pub struct PluginUiRequestParams {
     pub plugin: String,
     /// The stable id of the entry the view is about; the plugin's `entries` scope must hold it.

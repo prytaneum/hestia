@@ -4,8 +4,8 @@ use ipc::protocol::Event;
 use kernel::{UiFailure, UiSubscription};
 use proto::error::ErrorInfo;
 use proto::plugin::{
-    PluginUiCall, PluginUiEvent, PluginUiPackages, PluginUiPackagesResult, PluginUiReply,
-    PluginUiRequest, PluginUiSubscribe, PluginUiUnsubscribe,
+    PluginUiCall, PluginUiEvent, PluginUiFetch, PluginUiPackages, PluginUiPackagesResult,
+    PluginUiReply, PluginUiRequest, PluginUiSubscribe, PluginUiUnsubscribe,
 };
 use proto::{Empty, Topic};
 use serde_json::Value;
@@ -94,6 +94,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
             ctx.runtime.plugins().ui_unsubscribe(ctx.conn_id, id);
         }
         Ok(Empty {})
+    });
+
+    on.handle::<PluginUiFetch, _, _>(|p, ctx| async move {
+        reply(ctx.runtime.plugins().ui_fetch(p).await)
     });
 
     on.handle::<PluginUiRequest, _, _>(|p, ctx| async move {

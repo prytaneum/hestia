@@ -52,6 +52,8 @@ export type { PluginUiBundleParams } from "./generated/PluginUiBundleParams";
 export type { PluginUiBundleResult } from "./generated/PluginUiBundleResult";
 export type { PluginUiCallParams } from "./generated/PluginUiCallParams";
 export type { PluginUiEvent } from "./generated/PluginUiEvent";
+export type { PluginUiFetchParams } from "./generated/PluginUiFetchParams";
+export type { PluginUiFetched } from "./generated/PluginUiFetched";
 export type { PluginUiFrameParams } from "./generated/PluginUiFrameParams";
 export type { PluginUiFrameResult } from "./generated/PluginUiFrameResult";
 export type { PluginUiPackagesResult } from "./generated/PluginUiPackagesResult";

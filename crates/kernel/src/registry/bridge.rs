@@ -2,14 +2,16 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
 
-use proto::plugin::PluginFault;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine as _;
+use proto::plugin::{PluginFault, PluginUiFetchParams, PluginUiFetched};
 use serde_json::Value;
 
 use super::guests::Guest;
 use super::Plugins;
 use crate::error::UiFailure;
 use crate::grant::Gate;
-use crate::runtime::SandboxError;
+use crate::runtime::{FetchRequest, SandboxError};
 use crate::wire;
 
 const ARGS_MAX: usize = 256 << 10;
@@ -110,6 +112,55 @@ impl Plugins {
         Ok(table
             .result_to_wire(function, &value)
             .map_err(|error| PluginFault::Failed(error.to_string()))?)
+    }
+
+    /// A request as the plugin, held to the policy `wasi:http` has. The answer is a
+    /// [`PluginUiFetched`] in wire JSON. Never logs the URL, the headers or either body.
+    pub async fn ui_fetch(&self, params: PluginUiFetchParams) -> Result<Value, UiFailure> {
+        let (guest, _) = self.enabled_ui(&params.plugin)?;
+        let body = (params.body.len() <= ARGS_MAX.div_ceil(3) * 4)
+            .then(|| BASE64.decode(&params.body).ok())
+            .flatten()
+            .filter(|body| body.len() <= ARGS_MAX)
+            .ok_or_else(|| PluginFault::Invalid("the body is not base64 within 256 KiB".into()))?;
+        let size = body.len();
+        let started = Instant::now();
+        let outcome = self
+            .sandbox()?
+            .fetch_ui(
+                &guest.id,
+                &guest.reach,
+                FetchRequest {
+                    method: params.method,
+                    url: params.url,
+                    headers: params.headers,
+                    body,
+                },
+            )
+            .await;
+        let ms = started.elapsed().as_millis() as u64;
+        let plugin = guest.id.as_str();
+        match &outcome {
+            Ok(answer) => tracing::debug!(
+                plugin,
+                size,
+                status = answer.status,
+                answered = answer.body.len(),
+                ms,
+                "UI fetch ok"
+            ),
+            Err(error) => tracing::debug!(plugin, size, ms, ?error, "UI fetch refused or failed"),
+        }
+        let answer = outcome?;
+        let fetched = PluginUiFetched {
+            status: answer.status,
+            headers: answer.headers,
+            body: BASE64.encode(answer.body),
+        };
+        Ok(
+            serde_json::to_value(fetched)
+                .map_err(|error| PluginFault::Failed(error.to_string()))?,
+        )
     }
 
     /// Asks the plugin's own WASM through `ui-requests`. `entry`, when given, must be in the

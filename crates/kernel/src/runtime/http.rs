@@ -6,8 +6,9 @@ use http_body::Body as _;
 use http_body_util::{BodyDataStream, BodyExt, LengthLimitError, Limited};
 use wasmtime_wasi_http::{Error, RequestOptions, WasiBody, WasiHttpHooks};
 
+use super::exchange::{exchange, Unsent};
 use super::reach::Reach;
-use crate::vetting::{was_refused, Limits, Refusal};
+use crate::vetting::{Limits, Refusal};
 
 type Sent = Box<dyn Future<Output = Result<(), Error>> + Send>;
 
@@ -48,31 +49,23 @@ async fn send(
     let limits = Limits::REQUEST;
     let (parts, body) = request.into_parts();
     let url = parts.uri.to_string();
-    let builder = reach
-        .policy
-        .granted_request(parts.method, &url, limits)
-        .map_err(|refusal| {
-            tracing::warn!(plugin, %refusal, "plugin request refused");
-            match refusal {
-                Refusal::BadUrl => Error::HttpRequestUriInvalid,
-                _ => Error::HttpRequestDenied,
-            }
-        })?;
-    let mut builder = builder.headers(parts.headers);
-    if !body.is_end_stream() {
-        builder = builder.body(reqwest::Body::wrap_stream(BodyDataStream::new(body)));
-    }
-    let response = builder.send().await.map_err(|error| {
-        if was_refused(&error) {
-            tracing::warn!(plugin, "plugin request resolved to a non-public address");
-            Error::DestinationIpProhibited
-        } else if error.is_timeout() {
-            Error::ConnectionTimeout
-        } else if error.is_connect() {
-            Error::ConnectionRefused
-        } else {
-            Error::HttpProtocolError
-        }
+    let body =
+        (!body.is_end_stream()).then(|| reqwest::Body::wrap_stream(BodyDataStream::new(body)));
+    let response = exchange(
+        plugin,
+        reach,
+        (parts.method, &url, parts.headers),
+        body,
+        limits,
+    )
+    .await
+    .map_err(|unsent| match unsent {
+        Unsent::Refused(Refusal::BadUrl) => Error::HttpRequestUriInvalid,
+        Unsent::Refused(_) => Error::HttpRequestDenied,
+        Unsent::NonPublic => Error::DestinationIpProhibited,
+        Unsent::Timeout => Error::ConnectionTimeout,
+        Unsent::Connect => Error::ConnectionRefused,
+        Unsent::Protocol => Error::HttpProtocolError,
     })?;
     if let Some(length) = response.content_length().filter(|n| *n > limits.bytes) {
         return Err(Error::HttpResponseBodySize(Some(length)));

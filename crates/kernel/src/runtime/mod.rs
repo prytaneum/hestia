@@ -4,6 +4,7 @@ mod cache;
 mod data;
 mod download;
 mod error;
+mod exchange;
 pub(crate) mod extension;
 mod host;
 mod http;
@@ -73,7 +74,7 @@ pub(crate) use reach::Reach;
 pub use services::{Answer, NoticeLevel, Services};
 use shared::Shared;
 use ticker::Ticker;
-pub(crate) use ui::SUBSCRIPTIONS_PER_CONNECTION;
+pub(crate) use ui::{FetchRequest, SUBSCRIPTIONS_PER_CONNECTION};
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
 const LIFECYCLE: &str = "hestia:kernel/lifecycle@0.1.0";

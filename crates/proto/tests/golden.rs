@@ -25,7 +25,7 @@ use proto::job::{JobEvent, JobInfo};
 use proto::minecraft::ProvisionProgress;
 use proto::plugin::{
     Catalogue, InstalledGrant, PluginIcon, PluginInfo, PluginRunParams, PluginUiCallParams,
-    PluginUiEvent, PluginUiReply, UpdateInspection,
+    PluginUiEvent, PluginUiFetchParams, PluginUiFetched, PluginUiReply, UpdateInspection,
 };
 use proto::process::{
     ProcessExitEvent, ProcessInfo, ProcessMetricsEvent, ProcessOutputEvent, ProcessSpec,
@@ -181,6 +181,12 @@ golden!(
     PluginUiCallParams,
     "plugin_ui_call_params.json"
 );
+golden!(
+    plugin_ui_fetch_params,
+    PluginUiFetchParams,
+    "plugin_ui_fetch_params.json"
+);
+golden!(plugin_ui_fetched, PluginUiFetched, "plugin_ui_fetched.json");
 golden!(plugin_ui_reply, PluginUiReply, "plugin_ui_reply.json");
 golden!(plugin_ui_event, PluginUiEvent, "plugin_ui_event.json");
 golden!(

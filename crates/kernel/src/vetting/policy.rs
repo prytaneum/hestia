@@ -21,6 +21,12 @@ impl Limits {
         time: Some(Duration::from_secs(30)),
         bytes: 32 * 1024 * 1024,
     };
+    /// A UI module's `fetch`: the answer travels in one 16 MiB frame as base64, so it is capped
+    /// below what the frame holds.
+    pub const UI_FETCH: Limits = Limits {
+        bytes: 10 * 1024 * 1024,
+        ..Limits::REQUEST
+    };
     /// A slow line is not a failure, so only the stall timeout and the size cap apply.
     pub const DOWNLOAD: Limits = Limits {
         time: None,

@@ -11,9 +11,10 @@ mod ui;
 mod update;
 
 pub use bridge::{
-    PluginFault, PluginUiCall, PluginUiCallParams, PluginUiEvent, PluginUiPackages,
-    PluginUiPackagesResult, PluginUiReply, PluginUiRequest, PluginUiRequestParams,
-    PluginUiSubscribe, PluginUiSubscribeParams, PluginUiUnsubscribe, PluginUiUnsubscribeParams,
+    PluginFault, PluginUiCall, PluginUiCallParams, PluginUiEvent, PluginUiFetch,
+    PluginUiFetchParams, PluginUiFetched, PluginUiPackages, PluginUiPackagesResult, PluginUiReply,
+    PluginUiRequest, PluginUiRequestParams, PluginUiSubscribe, PluginUiSubscribeParams,
+    PluginUiUnsubscribe, PluginUiUnsubscribeParams,
 };
 pub use choice::{
     Choice, EntryScope, PluginEntries, PluginEntriesParams, PluginPermission,

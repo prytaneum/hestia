@@ -2522,13 +2522,27 @@ async fn install_ui(
     ui: String,
     servers: Option<&[&str]>,
 ) {
+    install_ui_with(daemon, client, id, component, ui, servers, "").await
+}
+
+async fn install_ui_with(
+    daemon: &Daemon,
+    client: &Client,
+    id: &str,
+    component: Option<&str>,
+    ui: String,
+    servers: Option<&[&str]>,
+    manifest: &str,
+) {
     use client::proto::plugin::{Choice, EntryScope};
 
     let package = daemon.home.join(format!("pkg-{id}"));
     std::fs::create_dir_all(package.join("ui")).unwrap();
     std::fs::write(
         package.join("plugin.toml"),
-        format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\nui_entry = \"ui/main.js\"\n"),
+        format!(
+            "id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\nui_entry = \"ui/main.js\"\n{manifest}"
+        ),
     )
     .unwrap();
     std::fs::write(package.join("ui/hestia.json"), ui).unwrap();
@@ -2900,4 +2914,68 @@ async fn a_ui_request_reaches_the_plugins_own_wasm_within_its_entries_and_a_plug
         client::error_info(&bad_locale),
         ErrorInfo::MalformedRequest { .. }
     ));
+}
+
+#[tokio::test]
+async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network_policy() {
+    use client::proto::plugin::{PluginFault, PluginUiFetch, PluginUiFetchParams};
+
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    install_ui_with(
+        &daemon,
+        &client,
+        "granted",
+        Some("source"),
+        ui_json(&[], &[]),
+        None,
+        "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n",
+    )
+    .await;
+    install_ui(&daemon, &client, "bare", None, ui_json(&[], &[]), None).await;
+    let fetch = |plugin: &'static str, method: &'static str, url: &'static str| {
+        let client = &client;
+        async move {
+            client
+                .session()
+                .call::<PluginUiFetch>(&PluginUiFetchParams {
+                    plugin: plugin.into(),
+                    method: method.into(),
+                    url: url.into(),
+                    ..Default::default()
+                })
+                .await
+                .expect("plugin.ui.fetch")
+                .error
+        }
+    };
+
+    let denied = Some(PluginFault::Denied("network:connect".into()));
+    for (plugin, url) in [
+        ("granted", "https://evil.example/f"),
+        ("granted", "https://93.184.216.34/f"),
+        ("granted", "https://127.0.0.1/f"),
+        ("granted", "https://[::1]/f"),
+        ("granted", "https://localhost/f"),
+        ("granted", "http://127.0.0.1:9/f"),
+        ("granted", "http://cdn.example.test/f"),
+        ("granted", "https://user:pw@cdn.example.test/f"),
+        ("bare", "https://cdn.example.test/f"),
+    ] {
+        assert_eq!(fetch(plugin, "GET", url).await, denied, "{plugin} {url}");
+    }
+    assert!(matches!(
+        fetch("granted", "NOT A METHOD", "https://cdn.example.test/f").await,
+        Some(PluginFault::Invalid(_))
+    ));
+
+    client
+        .config()
+        .set("network.offline", serde_json::json!(true))
+        .await
+        .expect("config.set");
+    assert_eq!(
+        fetch("granted", "GET", "https://cdn.example.test/f").await,
+        Some(PluginFault::Offline)
+    );
 }

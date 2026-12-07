@@ -150,6 +150,7 @@ import type { PluginUiBundleParams } from "./generated/PluginUiBundleParams";
 import type { PluginUiBundleResult } from "./generated/PluginUiBundleResult";
 import type { PluginUiCallParams } from "./generated/PluginUiCallParams";
 import type { PluginUiEvent } from "./generated/PluginUiEvent";
+import type { PluginUiFetchParams } from "./generated/PluginUiFetchParams";
 import type { PluginUiFrameParams } from "./generated/PluginUiFrameParams";
 import type { PluginUiFrameResult } from "./generated/PluginUiFrameResult";
 import type { PluginUiPackagesResult } from "./generated/PluginUiPackagesResult";
@@ -340,6 +341,7 @@ export interface Channels {
   "plugin.secret.set": { params: Partial<PluginSecretParams>; result: Empty };
   "plugin.ui.bundle": { params: Partial<PluginUiBundleParams>; result: PluginUiBundleResult };
   "plugin.ui.call": { params: Partial<PluginUiCallParams>; result: PluginUiReply };
+  "plugin.ui.fetch": { params: Partial<PluginUiFetchParams>; result: PluginUiReply };
   "plugin.ui.frame": { params: Partial<PluginUiFrameParams>; result: PluginUiFrameResult };
   "plugin.ui.packages": { params: Empty; result: PluginUiPackagesResult };
   "plugin.ui.request": { params: Partial<PluginUiRequestParams>; result: PluginUiReply };
@@ -499,6 +501,7 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "plugin.repo.browse": 300000,
   "plugin.repo.inspect": 60000,
   "plugin.ui.call": 3600000,
+  "plugin.ui.fetch": 45000,
   "plugin.update": 300000,
   "plugin.update.inspect": 300000,
   "plugin.updates": 300000,

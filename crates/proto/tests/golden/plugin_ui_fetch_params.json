@@ -1,0 +1,7 @@
+{
+  "plugin": "panel",
+  "method": "POST",
+  "url": "https://cdn.example.test/api",
+  "headers": [["content-type", "application/json"], ["accept", "*/*"]],
+  "body": "e30="
+}

@@ -16,7 +16,8 @@ use super::limits::MemoryCap;
 use super::quota::Quota;
 use super::reach::Reach;
 use super::shared::Shared;
-use super::Services;
+use super::ui::FetchRequest;
+use super::{Limits, Sandbox, Services};
 use crate::grant::digest;
 #[cfg(unix)]
 use crate::grant::Reserved;
@@ -268,33 +269,75 @@ async fn send(reach: &Arc<Reach>, url: &str) -> Result<http::StatusCode, HttpErr
         .map(|(response, _)| response.status())
 }
 
+async fn fetch_ui(
+    sandbox: &Sandbox,
+    reach: &Reach,
+    url: &str,
+) -> Result<(u16, Vec<u8>), PluginError> {
+    let request = FetchRequest {
+        method: "GET".into(),
+        url: url.into(),
+        headers: Vec::new(),
+        body: Vec::new(),
+    };
+    let answer = sandbox.fetch_ui("tester", reach, request).await?;
+    Ok((answer.status, answer.body))
+}
+
 #[tokio::test]
-async fn wasi_http_reaches_any_granted_host_through_the_plugins_policy_and_leaves_redirects_to_the_guest(
+async fn wasi_http_and_a_ui_fetch_reach_any_granted_host_through_one_policy_and_leave_redirects_to_the_caller(
 ) {
     let port = serve().await;
+    let scratch = tempfile::tempdir().unwrap();
+    let sandbox = Sandbox::new(
+        scratch.path().join("cache"),
+        &scratch.path().join("key"),
+        Limits::default(),
+    )
+    .unwrap();
+    let granted = reaching(&["files.example"], false);
     let reach = Arc::new(reaching(&["files.example"], false));
+    let nothing = Reach::default();
+    let local = format!("http://127.0.0.1:{port}");
 
     for url in [
         "https://evil.example/f",
         "https://93.184.216.34/f",
         "https://user:pw@files.example/f",
         "http://files.example/f",
+        "https://[::1]/f",
+        "https://localhost/f",
     ] {
         let result = send(&reach, url).await;
         assert!(
             matches!(result, Err(HttpError::HttpRequestDenied)),
             "{url}: {result:?}"
         );
+        denied(fetch_ui(&sandbox, &granted, url).await, "network:connect");
     }
 
-    let local = format!("http://127.0.0.1:{port}");
     let redirected = send(&reach, &format!("{local}/away")).await.unwrap();
     assert_eq!(redirected, 302, "the guest follows it, and is vetted again");
+    let (status, _) = fetch_ui(&sandbox, &granted, &format!("{local}/away"))
+        .await
+        .unwrap();
+    assert_eq!(status, 302, "so does a module");
     assert_eq!(send(&reach, &format!("{local}/f")).await.unwrap(), 200);
+    let (status, body) = fetch_ui(&sandbox, &granted, &format!("{local}/f"))
+        .await
+        .unwrap();
+    assert_eq!((status, body.as_slice()), (200, b"payload".as_slice()));
 
-    let nothing = Arc::new(Reach::default());
-    let result = send(&nothing, &format!("{local}/f")).await;
+    let result = send(&Arc::new(Reach::default()), &format!("{local}/f")).await;
     assert!(matches!(result, Err(HttpError::HttpRequestDenied)));
+    denied(
+        fetch_ui(&sandbox, &nothing, &format!("{local}/f")).await,
+        "network:connect",
+    );
+
+    sandbox.set_online(false);
+    let offline = fetch_ui(&sandbox, &granted, &format!("{local}/f")).await;
+    assert!(matches!(offline, Err(PluginError::Offline)), "{offline:?}");
 }
 
 #[cfg(unix)]
