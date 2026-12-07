@@ -551,7 +551,10 @@ WASM-only, and the types an interface uses re-exported beside it. Each module re
 against when it loads, and the hello lists those beside `hestia:kernel`. `request(name, args)` asks the plugin's own
 WASM about no entry and `run(command, args)` runs one of its commands. In a view, `useRequest()` returns `request`
 bound to that view: the worker sends the view's root and the host maps it to the entry of the view it drew for that
-root (an undrawn root answers `invalid`); nothing in a message can name an entry.
+root (an undrawn root answers `invalid`); nothing in a message can name an entry. `fetch(url, init)` is the web API
+over `plugin.ui.fetch` ([0017](../decisions/0017-a-ui-modules-fetch-runs-in-the-daemon-under-the-wasm-network-policy.md)):
+a `Request` built from its arguments goes to the daemon as method, URL, header pairs and base64 body, an answer of any
+status resolves as a `Response`, and the module follows a redirect itself.
 
 **The bridge.** `features/plugins/bridge.ts` answers a frame's module for the daemon once its hello is accepted. The
 plugin is the frame's own and a request's entry is the one of the view the host drew for the root it names, whatever

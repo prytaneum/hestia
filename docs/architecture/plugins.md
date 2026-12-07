@@ -202,8 +202,8 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
   directory and deleted with it on removal. A write merges the fields it names, refuses a built-in and a `keepLive`
   id the manifest does not declare as a widget, and publishes `changed { plugins }`. An update and a disable (cascade
   included) clear `paused` and keep `keepLive`; a rollback restores the directory as it was.
-- **`plugin.ui.call`**, **`plugin.ui.subscribe`**, **`plugin.ui.unsubscribe`** and **`plugin.ui.request`** are what a
-  plugin's UI module reaches the daemon through; the desktop names the frame's own plugin and nothing else decides it
+- **`plugin.ui.call`**, **`plugin.ui.subscribe`**, **`plugin.ui.unsubscribe`**, **`plugin.ui.fetch`** and
+  **`plugin.ui.request`** are what a plugin's UI module reaches the daemon through; the desktop names the frame's own plugin and nothing else decides it
   (`Plugins::ui_call`, `registry/bridge.rs`). A call runs the interface's adapter as the plugin
   ([0016](../decisions/0016-a-ui-module-calls-what-the-package-tables-leave-to-it.md)): the
   interface must be on the UI list, its permission granted, and every entry it touches in the `entries` scope (the
@@ -220,7 +220,13 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
   event is about in scope (`registry/watch.rs`), through a bounded inbox that drops an event when it is full. Each
   admitted event is pushed as `plugin.ui.event { subscription, plugin, interface, event }` to the subscribing
   connection alone (`EventHub::send_to`); `unsubscribe` ends one subscription (only its connection may), and a closed
-  connection drops all of its own. `request` asks the plugin's own `ui-requests` export, with the entry of the view the
+  connection drops all of its own. `fetch` is the module's network
+  ([0017](../decisions/0017-a-ui-modules-fetch-runs-in-the-daemon-under-the-wasm-network-policy.md)): the request is
+  made in the daemon by the function `wasi:http` uses (`runtime/exchange.rs`), so it holds the same rules (https, the
+  `network:connect` hosts, no non-public address, no credentials in the URL, 30 s, a redirect answered as it is) and
+  answers a refusal as `denied("network:connect")`. It is a long call (the pool of 2), takes a request body of at most
+  256 KiB and answers at most 10 MiB, which must fit one frame as base64; the module's `fetch` follows redirects
+  itself, each hop vetted again. `request` asks the plugin's own `ui-requests` export, with the entry of the view the
   module asked from (`useRequest()`; the desktop maps the view's root to the entry it drew) or none, and an entry must
   be in the scope; a plugin with no component or no export answers `unsupported`. `plugin.ui.packages` lists the WIT
   package versions this daemon's tables serve a module, which is what a module's hello is judged against. None of them

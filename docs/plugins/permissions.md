@@ -34,7 +34,8 @@ through the interfaces above.
 `*.github.io` are refused). Every request, from `download` or `wasi:http`, is held to https, no IP literal, no
 credentials in the URL, a granted host, a resolver that refuses addresses inside the machine, 30 s and 32 MiB, and it is
 checked again on every redirect. A plugin that is offline reaches nothing (`download` answers `offline`; check
-`app::info().online`).
+`app::info().online`). A UI module's `fetch` from `@hestia/ui` is held to the same rules and the same `hosts`; it takes
+a request body of at most 256 KiB and answers at most 10 MiB, and a refusal rejects with `denied`.
 
 `download::fetch(url, path, sha256)` streams into `/data`: `path` is relative with no `..`, every name valid on Windows too (no `\`, `:`, `con`, `nul.txt`, trailing dot or space),
 directories are created, a fetch that would take `/data` past 8 GiB fails (so does one while your own writes have it over), the
