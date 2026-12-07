@@ -1711,12 +1711,13 @@ impl Repo {
         let author = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let wasm = std::fs::read(service_guest("tour")).unwrap();
         let key = author.pk.to_base64();
-        for (version, schedule, widgets) in [
-            ("1.0.0", "", &["status", "legacy"][..]),
+        for (version, schedule, widgets, interfaces) in [
+            ("1.0.0", "", &["status", "legacy"][..], &[][..]),
             (
                 "1.1.0",
                 "[[schedules]]\nid = \"nightly\"\nevery = \"1h\"\n",
                 &["status"][..],
+                &["hestia:servers/server-read"][..],
             ),
         ] {
             let declared: String = widgets
@@ -1734,10 +1735,14 @@ impl Repo {
             bundle
                 .insert(
                     "ui/hestia.json",
-                    format!(
-                        r#"{{"schemaVersion":1,"ui":"0.1.0","packages":{{"hestia:kernel":"0.1.0"}},"contributions":{{"widgets":{}}}}}"#,
-                        serde_json::json!(widgets)
-                    )
+                    serde_json::json!({
+                        "schemaVersion": 1,
+                        "ui": "0.1.0",
+                        "packages": { "hestia:kernel": "0.1.0", "hestia:servers": "0.1.0" },
+                        "interfaces": interfaces,
+                        "contributions": { "widgets": widgets },
+                    })
+                    .to_string()
                     .into_bytes(),
                 )
                 .unwrap();
@@ -2031,7 +2036,10 @@ async fn browsing_offline_answers_from_the_stored_index_unless_it_no_longer_veri
 
 #[tokio::test]
 async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_shown() {
-    use client::proto::plugin::{GrantAdditions, GrantedSchedule, PluginReleaseParams};
+    use client::proto::plugin::{
+        GrantAdditions, GrantedSchedule, PluginReleaseParams, PluginUiBundle, PluginUiBundleParams,
+        PluginUiFrame, PluginUiFrameParams,
+    };
 
     let (daemon, client) = spawn_daemon().await;
     let mut main = Repo::new("main").await;
@@ -2065,17 +2073,45 @@ async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_s
 
     let inspected = plugin.inspect_update("quiet").await.expect("inspect");
     assert!(inspected.widened);
+    let GrantAdditions {
+        permissions,
+        schedules,
+        ..
+    } = inspected.added.clone();
     assert_eq!(
-        inspected.added,
-        GrantAdditions {
-            schedules: vec![GrantedSchedule {
-                id: "nightly".into(),
-                every: "1h".into()
-            }],
-            ..GrantAdditions::default()
-        },
-        "only what the update gained"
+        permissions
+            .iter()
+            .map(|p| p.permission.as_str())
+            .collect::<Vec<_>>(),
+        ["servers:read"],
+        "what the new bundle imports"
     );
+    assert_eq!(
+        schedules,
+        vec![GrantedSchedule {
+            id: "nightly".into(),
+            every: "1h".into()
+        }]
+    );
+
+    let session = client.session();
+    let bundle = || async move {
+        session
+            .call::<PluginUiBundle>(&PluginUiBundleParams {
+                plugin: "quiet".into(),
+                locale: None,
+            })
+            .await
+    };
+    let frame = |digest: String| async move {
+        session
+            .call::<PluginUiFrame>(&PluginUiFrameParams {
+                plugin: "quiet".into(),
+                digest,
+            })
+            .await
+    };
+    let running = bundle().await.expect("bundle").digest;
 
     let stale = plugin.update("quiet", "stale", None).await.unwrap_err();
     assert_eq!(
@@ -2089,12 +2125,24 @@ async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_s
         still.iter().find(|p| p.id == "quiet").unwrap().version,
         "1.0.0"
     );
+    assert_eq!(
+        bundle().await.expect("bundle").digest,
+        running,
+        "the old bundle is still what a frame starts from"
+    );
+    frame(running.clone()).await.expect("the old frame runs");
 
     let applied = plugin
         .update("quiet", &inspected.inspection.approval_digest, None)
         .await
         .expect("update");
     assert_eq!(applied.version, "1.1.0");
+    assert_ne!(bundle().await.expect("bundle").digest, running);
+    let gone = frame(running).await.unwrap_err();
+    assert!(
+        matches!(client::error_info(&gone), ErrorInfo::PluginChanged { .. }),
+        "the old digest no longer starts: {gone}"
+    );
 }
 
 #[tokio::test]
