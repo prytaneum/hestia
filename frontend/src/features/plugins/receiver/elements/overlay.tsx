@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react';
 import { AppDialog, DialogBody } from '@/components/dialog';
 import { m } from '@/paraglide/messages.js';
-import { type Drawn, Source } from './types';
+import { PluginMark } from '../../components/mark';
+import { type Drawn, Source, SourceIcon } from './types';
 
 export function Dialog({
   title,
@@ -11,6 +12,7 @@ export function Dialog({
   anchor,
 }: Drawn<'Dialog'>) {
   const source = useContext(Source);
+  const icon = useContext(SourceIcon);
   const [dismissed, setDismissed] = useState(false);
   if (!open && dismissed) setDismissed(false);
   return (
@@ -22,7 +24,12 @@ export function Dialog({
         onClose?.({});
       }}
       title={title}
-      description={m['plugin.ui.from']({ plugin: source })}
+      description={
+        <PluginMark
+          name={m['plugin.ui.from']({ plugin: source })}
+          icon={icon}
+        />
+      }
     >
       <DialogBody {...anchor}>{children}</DialogBody>
     </AppDialog>

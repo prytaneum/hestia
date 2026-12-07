@@ -15,3 +15,5 @@ export type Drawn<N extends Name> = Infer<Definitions[N]['props']> &
 
 /** The plugin's name, which host chrome shows wherever the plugin's own words could pass for Hestia's. */
 export const Source = createContext('');
+
+export const SourceIcon = createContext<string | undefined>(undefined);

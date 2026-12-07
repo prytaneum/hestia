@@ -31,8 +31,14 @@ export class Receiver {
     { kind: Contribution; contribution: string; entry: Entry | null }
   >();
   readonly #listeners = new Set<() => void>();
+  readonly #actions = new Map<
+    number,
+    { resolve: () => void; reject: (failure: Error) => void }
+  >();
   readonly #stop: Unsubscribe;
   readonly #bridge: Bridge;
+  #queued: (() => void)[] = [];
+  #nextCall = 0;
   #gate: ReturnType<typeof gateWorker>;
   #welcomed = false;
 
@@ -41,12 +47,19 @@ export class Receiver {
     private readonly plugin: string,
     private readonly ours: Hello = hostHello(),
     daemon: PluginDaemon = liveDaemon,
+    navigate: (path: string) => boolean = () => false,
   ) {
     this.#gate = this.#newGate();
-    this.#bridge = new Bridge(host, plugin, daemon, (root) => {
-      const render = this.#renders.get(root);
-      return render && (render.entry?.id ?? null);
-    });
+    this.#bridge = new Bridge(
+      host,
+      plugin,
+      daemon,
+      (root) => {
+        const render = this.#renders.get(root);
+        return render && (render.entry?.id ?? null);
+      },
+      navigate,
+    );
     this.#stop = host.onMessage((raw) => this.#receive(raw));
   }
 
@@ -70,8 +83,20 @@ export class Receiver {
     this.#draw(id);
   }
 
+  /** Runs the module's handler for a contributed action once the module has said hello. */
+  act(id: string, entry: Entry | null): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const call = this.#nextCall++;
+      this.#actions.set(call, { resolve, reject });
+      const send = () => this.host.post({ type: 'action', call, id, entry });
+      if (this.#welcomed) send();
+      else this.#queued.push(send);
+    });
+  }
+
   remount() {
     this.#bridge.reset();
+    this.#abandonActions();
     this.#welcomed = false;
     this.#gate = this.#newGate();
     for (const id of this.#renders.keys()) this.#draw(id);
@@ -95,9 +120,18 @@ export class Receiver {
   close() {
     this.#stop();
     this.#bridge.close();
+    this.#abandonActions();
     this.#roots.clear();
     this.#renders.clear();
     this.#listeners.clear();
+  }
+
+  #abandonActions() {
+    this.#queued = [];
+    for (const pending of this.#actions.values()) {
+      pending.reject(new Error('the plugin was restarted'));
+    }
+    this.#actions.clear();
   }
 
   #newGate() {
@@ -139,13 +173,17 @@ export class Receiver {
     switch (message.type) {
       case 'hello': {
         const verdict = this.#gate.hello(message.hello);
-        if (verdict?.ok) this.#welcomed = true;
+        if (verdict?.ok) {
+          this.#welcomed = true;
+          for (const send of this.#queued.splice(0)) send();
+        }
         if (!verdict || verdict.ok) return;
         log.warn(
           { plugin: this.plugin, reason: verdict.reason },
           'hello refused',
         );
         this.refused = true;
+        this.#abandonActions();
         this.#changed();
         return;
       }
@@ -154,6 +192,13 @@ export class Receiver {
         if (!root || root.failure || !this.#gate.admits(message.root)) return;
         const breach = root.tree.apply(message.records);
         if (breach) this.#fail(message.root, root, { kind: 'limit', breach });
+        return;
+      }
+      case 'done': {
+        const pending = this.#actions.get(message.call);
+        this.#actions.delete(message.call);
+        if (message.error === undefined) pending?.resolve();
+        else pending?.reject(new Error(message.error));
         return;
       }
       case 'failed': {

@@ -6,7 +6,7 @@ import { Grid, Page, Section, Stack, Tabs } from './layout';
 import { Dialog, Frame } from './overlay';
 import type { Drawn } from './types';
 
-export { Source } from './types';
+export { Source, SourceIcon } from './types';
 
 export const DRAWN: { [N in Name]: (props: Drawn<N>) => ReactNode } = {
   Page,

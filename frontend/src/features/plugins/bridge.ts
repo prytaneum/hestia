@@ -18,6 +18,7 @@ interface Fault {
 
 const failed: Fault = { tag: 'failed' };
 const undrawn: Fault = { tag: 'invalid', val: 'the view is not shown' };
+const refused: Fault = { tag: 'denied' };
 
 /**
  * Answers a frame's module for the daemon. The plugin is the frame's own and a request's entry is
@@ -33,6 +34,7 @@ export class Bridge {
     private readonly plugin: string,
     private readonly daemon: PluginDaemon,
     private readonly entryOf: (root: string) => string | null | undefined,
+    private readonly navigate: (path: string) => boolean,
   ) {}
 
   /** `true` when the message was a module's call on the daemon. */
@@ -75,6 +77,14 @@ export class Bridge {
               JSON.stringify(message.args ?? {}),
             )
             .then(() => ({ value: null })),
+        );
+        return true;
+      case 'navigate':
+        this.#settle(
+          message.call,
+          this.navigate(message.path)
+            ? Promise.resolve({ value: null })
+            : Promise.reject(refused),
         );
         return true;
       case 'subscribe':

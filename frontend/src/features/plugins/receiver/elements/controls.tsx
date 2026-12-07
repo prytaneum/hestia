@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Slider as SliderControl } from '@/components/ui/slider';
 import { m } from '@/paraglide/messages.js';
+import { iconNamed } from '../../lib/icons';
 import { type Drawn, Source } from './types';
 
 const VARIANT = {
@@ -193,6 +194,8 @@ export function Slider({
 
 export function Button({
   label,
+  icon,
+  iconOnly,
   variant = 'primary',
   disabled,
   confirm,
@@ -201,15 +204,21 @@ export function Button({
 }: Drawn<'Button'>) {
   const source = useContext(Source);
   const [asking, setAsking] = useState(false);
+  const Glyph = iconNamed(icon);
+  const bare = Boolean(iconOnly && Glyph);
   return (
     <>
       <ButtonControl
         {...anchor}
         variant={VARIANT[variant]}
+        size={bare ? 'icon' : 'default'}
+        aria-label={bare ? label : undefined}
+        data-icon={Glyph && !bare ? 'inline-start' : undefined}
         disabled={disabled}
         onClick={() => (confirm ? setAsking(true) : onPress?.({}))}
       >
-        {label}
+        {Glyph && <Glyph weight="bold" aria-hidden />}
+        {!bare && label}
       </ButtonControl>
       {confirm && (
         <ConfirmDialog

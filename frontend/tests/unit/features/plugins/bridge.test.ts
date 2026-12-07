@@ -1,6 +1,7 @@
 import { hostHello } from '@hestia/ui/host';
 import { describe, expect, it, vi } from 'vitest';
 import { HestiaError } from '@/api';
+import { mayNavigate } from '@/features/plugins/lib';
 import { Receiver } from '@/features/plugins/receiver';
 import { fakeFrame } from '../../../support/frame';
 import { fakePluginDaemon } from '../../../support/plugin-daemon';
@@ -8,16 +9,69 @@ import { fakePluginDaemon } from '../../../support/plugin-daemon';
 const served = hostHello({ 'hestia:servers': '0.1.0' });
 const built = { ui: '0.1.0', packages: { 'hestia:kernel': '0.1.0' } };
 
-function module(hello: unknown = served) {
+function module(
+  hello: unknown = served,
+  navigate?: (path: string) => boolean,
+) {
   const frame = fakeFrame();
   const daemon = fakePluginDaemon();
-  const receiver = new Receiver(frame, 'Watcher', served, daemon);
+  const receiver = new Receiver(frame, 'Watcher', served, daemon, navigate);
   const send = (message: unknown) => frame.send(message);
   if (hello !== null) send({ type: 'hello', hello });
   const replies = () => frame.posted.filter((m) => m.type === 'reply');
   const settled = () => vi.waitFor(() => expect(replies().length).toBeGreaterThan(0));
   return { frame, daemon, receiver, send, replies, settled };
 }
+
+describe('a module asking to navigate', () => {
+  it('reaches its own pages, the library, settings and the entries in its scope, and nothing else', async () => {
+    const went: string[] = [];
+    const scope = { all: false, ids: ['smp'] };
+    const { send, replies } = module(served, (path) => {
+      if (!mayNavigate('watcher', path, scope)) return false;
+      went.push(path);
+      return true;
+    });
+    const allowed = [
+      '/plugins/watcher/health',
+      '/',
+      '/settings',
+      '/servers/smp',
+      '/instances/smp?tab=logs',
+      '/servers/smp?tab=plugin:watcher/health',
+    ];
+    const denied = [
+      '/plugins/installed',
+      '/plugins/installed/watcher',
+      '/plugins/catalogue',
+      '/plugins/updates',
+      '/plugins/repositories',
+      '/plugins/other/home',
+      '/plugins/watcher/health/../../installed',
+      '/servers/creative',
+      '/servers/..',
+      '/accounts',
+      '//evil.example',
+      'https://evil.example',
+    ];
+
+    [...allowed, ...denied].forEach((path, call) =>
+      send({ type: 'navigate', call, path }),
+    );
+    await vi.waitFor(() =>
+      expect(replies()).toHaveLength(allowed.length + denied.length),
+    );
+
+    expect(went).toEqual(allowed);
+    const refused = replies()
+      .filter((reply) => !reply.ok)
+      .map((reply) => reply.call);
+    expect(refused).toEqual(denied.map((_, at) => allowed.length + at));
+    expect(replies().find((reply) => !reply.ok)).toMatchObject({
+      error: { tag: 'denied' },
+    });
+  });
+});
 
 describe('a module reaching the daemon', () => {
   it('calls as the frame\'s plugin whatever a message names, and sees a refusal as a thrown error', async () => {

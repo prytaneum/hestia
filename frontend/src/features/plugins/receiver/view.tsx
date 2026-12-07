@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Empty } from '@/components/empty';
 import { m } from '@/paraglide/messages.js';
-import { DRAWN, Source } from './elements';
+import { DRAWN, Source, SourceIcon } from './elements';
 import type { Receiver } from './receiver';
 import { isElement, type RemoteChild } from './tree';
 
@@ -60,11 +60,13 @@ export function RemoteRootView({
   receiver,
   root,
   plugin,
+  icon,
   environment,
 }: {
   receiver: Receiver;
   root: string;
   plugin: string;
+  icon?: string;
   environment: Pick<Environment, 'direction' | 'locale'>;
 }) {
   useSyncExternalStore(receiver.subscribe, () => receiver.version);
@@ -131,16 +133,18 @@ export function RemoteRootView({
 
   return (
     <Source value={plugin}>
-      <div
-        ref={container}
-        dir={environment.direction}
-        lang={environment.locale}
-        className="outline-none"
-      >
-        {tree.children.map((child) => (
-          <Draw key={child.id} node={child} root={root} receiver={receiver} />
-        ))}
-      </div>
+      <SourceIcon value={icon}>
+        <div
+          ref={container}
+          dir={environment.direction}
+          lang={environment.locale}
+          className="outline-none"
+        >
+          {tree.children.map((child) => (
+            <Draw key={child.id} node={child} root={root} receiver={receiver} />
+          ))}
+        </div>
+      </SourceIcon>
     </Source>
   );
 }
