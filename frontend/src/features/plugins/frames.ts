@@ -27,6 +27,7 @@ export class Frames {
   readonly #listeners = new Set<
     (plugin: string, reason: CloseReason) => void
   >();
+  readonly #changes = new Set<() => void>();
   #keepLive = new Set<string>();
   #tick = 0;
 
@@ -36,13 +37,28 @@ export class Frames {
     private readonly idle = IDLE_MS,
   ) {}
 
+  subscribe = (listener: () => void) => {
+    this.#changes.add(listener);
+    return () => void this.#changes.delete(listener);
+  };
+
   plugins(): string[] {
     return [...this.#live.keys()];
+  }
+
+  get(plugin: string): Frame | undefined {
+    return this.#live.get(plugin)?.frame;
   }
 
   keepLive(plugins: Iterable<string>) {
     this.#keepLive = new Set(plugins);
     for (const [plugin, live] of this.#live) this.#settle(plugin, live);
+  }
+
+  /** Starts the kept-live plugins in the order given until the cap is reached. */
+  launch(plugins: readonly string[]) {
+    this.keepLive(plugins);
+    for (const plugin of plugins) if (!this.start(plugin)) break;
   }
 
   show(plugin: string, root: string): Frame | null {
@@ -71,6 +87,26 @@ export class Frames {
     this.#close(plugin, 'closed');
   }
 
+  /** Closes the frame when nothing of the plugin is visible and it is not kept live. */
+  release(plugin: string) {
+    const live = this.#live.get(plugin);
+    if (live && live.roots.size === 0 && !this.#keepLive.has(plugin)) {
+      this.#close(plugin, 'closed');
+    }
+  }
+
+  /** Swaps the frame for a fresh one, so each root that was shown on it is shown on the new one. */
+  replace(plugin: string) {
+    const live = this.#live.get(plugin);
+    if (!live) return;
+    this.#close(plugin, 'closed');
+    const next = this.#admit(plugin, false);
+    if (!next) return;
+    next.roots = live.roots;
+    this.#settle(plugin, next);
+    this.#changed();
+  }
+
   onClose(
     listener: (plugin: string, reason: CloseReason) => void,
   ): Unsubscribe {
@@ -90,7 +126,12 @@ export class Frames {
       timer: undefined,
     };
     this.#live.set(plugin, live);
+    this.#changed();
     return live;
+  }
+
+  #changed() {
+    for (const listener of this.#changes) listener();
   }
 
   #evict(): boolean {
@@ -121,5 +162,6 @@ export class Frames {
     live.frame.close();
     log.info({ plugin, reason }, 'plugin frame closed');
     for (const listener of this.#listeners) listener(plugin, reason);
+    this.#changed();
   }
 }

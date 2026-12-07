@@ -10,7 +10,7 @@ import { StatusBar } from '@/components/app-shell/status-bar';
 import { TopNav } from '@/components/app-shell/top-nav';
 import { TourProvider } from '@/features/onboarding';
 import { WelcomeDialog } from '@/features/onboarding/welcome';
-import { OwnerGuard, PluginSurface } from '@/features/plugins';
+import { OwnerGuard, PluginFrames, PluginSurface } from '@/features/plugins';
 
 export function AppLayout() {
   const { pathname } = useLocation();
@@ -19,30 +19,32 @@ export function AppLayout() {
   return (
     <SearchProvider>
       <TourProvider>
-        <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
-          <TopNav />
+        <PluginFrames>
+          <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
+            <TopNav />
 
-          <div className="flex min-h-0 flex-1">
-            <Sidebar />
+            <div className="flex min-h-0 flex-1">
+              <Sidebar />
 
-            <div className="flex min-w-0 flex-1 flex-col">
-              <main className="flex-1 overflow-y-auto">
-                <Outlet />
-              </main>
-              {launch ? (
-                <LaunchBar {...launch} />
-              ) : (
-                pathname === '/' && <PlayBar />
-              )}
-              <StatusBar />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <main className="flex-1 overflow-y-auto">
+                  <Outlet />
+                </main>
+                {launch ? (
+                  <LaunchBar {...launch} />
+                ) : (
+                  pathname === '/' && <PlayBar />
+                )}
+                <StatusBar />
+              </div>
             </div>
           </div>
-        </div>
-        <WelcomeDialog />
-        <FileDropOverlay />
-        <OfflineOverlay />
-        <PluginSurface />
-        <OwnerGuard />
+          <WelcomeDialog />
+          <FileDropOverlay />
+          <OfflineOverlay />
+          <PluginSurface />
+          <OwnerGuard />
+        </PluginFrames>
       </TourProvider>
     </SearchProvider>
   );

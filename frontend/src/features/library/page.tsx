@@ -18,7 +18,11 @@ import {
 import { ImportInstanceDialog } from '@/features/instances/dialogs';
 import { useOpenedArchive } from '@/features/instances/hooks';
 import { GettingStarted, useAutoTour } from '@/features/onboarding';
-import { DisabledKind } from '@/features/plugins';
+import {
+  DisabledKind,
+  PluginActionButtons,
+  PluginWidgets,
+} from '@/features/plugins';
 import { disabledKinds } from '@/features/plugins/owners';
 import {
   EntryCollection,
@@ -123,6 +127,7 @@ export function LibraryPage({
       actions={
         <>
           <ViewToggle view={view} onView={onViewChange} />
+          <PluginActionButtons />
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -242,6 +247,8 @@ export function LibraryPage({
             />
           )}
         </Section>
+
+        <PluginWidgets />
       </div>
 
       <CreateEntryDialog

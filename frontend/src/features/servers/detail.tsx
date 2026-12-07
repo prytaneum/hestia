@@ -24,6 +24,12 @@ import {
   useEntryInstall,
 } from '@/features/content/install';
 import { anchor, useAutoTour } from '@/features/onboarding';
+import {
+  PluginTabPanels,
+  PluginTabTriggers,
+  type PluginTabValue,
+  PluginWidgets,
+} from '@/features/plugins';
 import { ServerWorlds } from '@/features/servers/components';
 import { formatPorts } from '@/features/servers/lib';
 import {
@@ -63,7 +69,8 @@ export type ServerTab =
   | 'content'
   | 'files'
   | 'backups'
-  | 'settings';
+  | 'settings'
+  | PluginTabValue;
 
 function isRunning(server: ServerInfo): boolean {
   return server.process?.state === 'running';
@@ -262,6 +269,7 @@ function ServerDetail({
           <TabsTrigger value="backups" {...anchor('server-backups')}>
             {m['app.label.backups']()}
           </TabsTrigger>
+          <PluginTabTriggers entry={{ kind: 'server', id }} />
           <TabsTrigger value="settings">
             {m['app.label.settings']()}
           </TabsTrigger>
@@ -318,6 +326,7 @@ function ServerDetail({
                   }
                 />
               )}
+              <PluginWidgets entry={{ kind: 'server', id }} />
             </div>
 
             <div className="space-y-4">
@@ -402,6 +411,8 @@ function ServerDetail({
         <TabsContent value="backups" className="flex flex-col p-5">
           <ServerBackupsTab id={id} running={running} />
         </TabsContent>
+
+        <PluginTabPanels entry={{ kind: 'server', id }} />
 
         <TabsContent value="settings" className="p-5">
           <ServerSettingsTab

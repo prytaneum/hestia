@@ -176,11 +176,15 @@ desktop app. They grant nothing. Each has an `id` (1-32 lowercase letters, digit
 `kind` is given exactly when the slot is `entry`. `target` is `library`, `server` or `instance`. An action's `icon` is a
 plain name (lowercase letters, digits or `-`). An action's `command` must be one the manifest declares in
 `[[commands]]`, which in turn needs the component to export `hestia:kernel/commands`; an action with no `command` is
-served by a module of the plugin's own.
+served by a module of the plugin's own. An action's `icon` is drawn when Hestia knows the name (`check`, `copy`,
+`delete`, `download`, `edit`, `folder`, `info`, `link`, `play`, `plus`, `power`, `refresh`, `search`, `settings`, `stop`,
+`upload`, `warning`) and otherwise omitted.
 
 The desktop shows a point on an entry only for an entry inside the plugin's [entries scope](permissions.md), never
-while the plugin or the entry's built-in (`servers`, `instances`) is off. A `nav` page draws a placeholder and a
-`detail` page an empty section until plugin modules can be mounted; entry pages, actions and widgets are not drawn yet.
+while the plugin or the entry's built-in (`servers`, `instances`) is off. A module is started when the user first opens
+one of its points: a sidebar page or an entry tab when it opens, a widget when the user activates it. A widget the user
+marks "Keep live" starts with the app. At most 6 plugins run at a time; a point that cannot get a slot says so rather
+than closing a page in view.
 
 ## Dependencies
 

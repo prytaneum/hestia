@@ -238,11 +238,50 @@ plugin's pages, actions and widgets come from the `contributes` field of `plugin
 The sidebar draws from the registry alone: Library, Skins and Plugins belong to no plugin and stay fixed
 (`coreNav`), the registered built-in pages sit between them, and every `nav` page a plugin adds follows, with the
 plugin's icon and an accessible name that includes the plugin's name. It opens `/plugins/<plugin>/<page>`
-(`routes/_app/plugins/$plugin/$page.tsx`, `ContributedPage`: a `DetailHero` and the page's body). A plugin page has no
-module to mount yet, so its body is a host-drawn placeholder. A `detail` page is a section at the end of the plugin's
-Overview tab, below what the host draws from the plugin itself. The plugin manager's own routes are static segments
-under `/plugins/`, so `installed`, `catalogue`, `updates` and `repositories` are not valid plugin ids
-(`kernel::id::is_plugin`, checked against `routes/_app/plugins/` by a kernel test).
+(`routes/_app/plugins/$plugin/$page.tsx`, `ContributedPage`: a `DetailHero` naming the plugin with its icon, and the
+page's body). A `detail` page is a section at the end of the plugin's Overview tab, below what the host draws from the
+plugin itself. The plugin manager's own routes are static segments under `/plugins/`, so `installed`, `catalogue`,
+`updates` and `repositories` are not valid plugin ids (`kernel::id::is_plugin`, checked against `routes/_app/plugins/`
+by a kernel test).
+
+### Mounting
+
+Every point draws a `PluginRoot` (`kind` `page` or `widget`, the contribution's id and, beside an entry, the entry),
+which takes a seat on its plugin's frame in the `PluginFrames` pool the app shell holds, and draws what the module sends
+for that id through `RemoteRootView`. The pool owns one `Frames` (at most 6 frames, five idle minutes), one `Receiver` per
+live frame and one `useWatchdog` per live frame, so a frame nothing is drawn from, a kept-live widget's, is still pinged.
+
+| Point          | Drawn as                                                                                                     |
+|----------------|--------------------------------------------------------------------------------------------------------------|
+| `nav` page     | `ContributedPage`; a plugin that is turned off shows a "turned off" state with Turn on (an uninstalled one, the missing page) |
+| `entry` page   | a tab on the server or instance, `?tab=plugin:<plugin>/<page>`, after Backups or Logs, with the plugin's mark |
+| `detail` page  | a section on the plugin's own page                                                                           |
+| Action         | an outline button in the library header, or an item in an entry's "more" menu, with the action's `icon`      |
+| Widget         | a card on the library or the entry overview (`PluginWidgets`), headed by the plugin's name and icon          |
+
+- **Widgets start on a click.** The card is a host-drawn placeholder until the user activates it, or until the plugin's
+  frame is live for another reason. "Keep live" is a switch on the card kept in `keepLive` of the plugin's UI state
+  document (`plugin.ui.set-state`); at launch the pool reads every enabled plugin's state and `Frames.launch` starts the
+  kept plugins in library order until 6 frames are live. A kept widget the cap left out shows a note that the live
+  limit is reached and still starts on a click.
+- **The cap.** `Frames.show` never closes a frame with a visible root: it closes the idle frame shown least recently,
+  a kept-live one only after every other, and when none can go the root draws "Close a plugin page to open this one".
+- **An action** with a `command` runs it as a job (the entry's id goes in an argument named after its kind when the
+  command declares one); without one, the pool starts the frame and the receiver asks the module's handler
+  (`Receiver.act`, which waits for the hello), a failure toasting with the plugin's name.
+- **The plugin list drives the lifecycle.** When `plugin.list` changes, a plugin that is no longer enabled has its frame
+  closed (and its kill history forgotten, so turning it on again starts a fresh count); one whose entry changed (an
+  entries scope that shrank) has its frame closed when nothing of it is in view; and one still in view is asked for its
+  bundle digest, and a changed digest swaps the frame for a fresh one (`Frames.replace`) on which each visible root draws
+  again, with a toast saying it was updated. Until the daemon applies an update the old bundle keeps running under the
+  old grant.
+- **Names and icons.** Pages show the plugin in their hero or a mark above them; a `Dialog` or confirmation carries
+  the plugin's name and icon in host chrome (`PluginMark`). A manifest action's `icon` and a `Button`'s `icon` go through
+  one name-to-glyph map (`lib/icons.ts`); a name Hestia does not know draws nothing, and `iconOnly` draws only the glyph
+  with the label as its accessible name.
+- **`navigate`.** A module's `navigate(path)` is answered by `mayNavigate` (`lib/navigation.ts`): only the plugin's own
+  `/plugins/<id>/<page>`, `/`, `/settings` and `/servers/<id>` or `/instances/<id>` (with a `?tab=`) for an entry in the
+  plugin's scope. The manager's routes, accounts and other plugins' pages are refused as a thrown `denied`.
 
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
@@ -512,8 +551,8 @@ unsubscribe, or the receiver closing, ends the daemon's subscription. When the d
 subscriptions are opened again under new ids. When the watchdog replaces a worker, the receiver ends every
 subscription, drops the replies the old worker was owed and waits for the new worker's hello before it answers
 anything. The host's hello is built from
-`plugin.ui.packages` (`servedHello()`), the daemon's tables and not what the module loaded. The `Receiver` owns the
-bridge, so mounting (`ui-mount`) is what creates one per frame.
+`plugin.ui.packages`, the daemon's tables and not what the module loaded. The `Receiver` owns the bridge, and the
+`PluginFrames` pool creates one per frame ([Mounting](#mounting)).
 
 **The frame.** The host sends `init` once through the window (accepted only from `window.parent`), transferring a
 control port; `start` (with a fresh bridge port) and `terminate` travel on it, so a looping worker is killed from the
@@ -546,7 +585,7 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
   types. A `Dialog` and a confirmation name the plugin in host chrome, a plugin that ignores `close` cannot hold the
   window (Escape dismisses it locally), and `Copy` writes the clipboard only from a press on its own button.
   `Image` and `Frame` draw placeholders: neither `hestia-image` nor `hestia-plugin` serves a plugin's `assets/` yet.
-  `Button` does not draw `icon` or `iconOnly` yet. A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
+  A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
 - `RemoteRootView` keeps React keys on node ids, so focus survives an update, and hands focus to the nearest ancestor
   still drawn when its node is removed or stops being drawn.
 

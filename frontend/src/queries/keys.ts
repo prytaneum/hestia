@@ -58,6 +58,7 @@ export const keys = {
     icon: (id: string) => [...keys.plugins.detail(id), 'icon'] as const,
     readme: (id: string) => [...keys.plugins.detail(id), 'readme'] as const,
     ui: (id: string) => [...keys.plugins.detail(id), 'ui'] as const,
+    hello: () => [...keys.plugins.all, 'ui-hello'] as const,
     repositories: () => [...keys.plugins.all, 'repositories'] as const,
     updates: () => [...keys.plugins.all, 'updates'] as const,
     repositoryMutations: ['plugin-repository'] as const,

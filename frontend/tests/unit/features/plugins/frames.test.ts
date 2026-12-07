@@ -99,11 +99,10 @@ describe('frame lifecycle', () => {
   it('starts kept-live frames at launch in order until the cap and leaves the rest', () => {
     const { frames, closed } = setup();
     const widgets = names(FRAME_LIMIT + 2);
-    frames.keepLive(widgets);
 
-    const started = widgets.map((plugin) => frames.start(plugin) !== null);
+    frames.launch(widgets);
 
-    expect(started).toEqual(widgets.map((_, n) => n < FRAME_LIMIT));
+    expect(frames.plugins()).toEqual(widgets.slice(0, FRAME_LIMIT));
     expect(closed).toEqual([]);
     vi.advanceTimersByTime(10 * MINUTE);
     expect(frames.plugins()).toEqual(widgets.slice(0, FRAME_LIMIT));

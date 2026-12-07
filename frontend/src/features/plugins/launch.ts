@@ -10,6 +10,9 @@ import { Watchdog } from './watchdog';
 const log = logger('plugin-ui');
 const RIGHT_TO_LEFT = new Set(['ar', 'dv', 'fa', 'he', 'ps', 'sd', 'ur', 'yi']);
 
+export const directionOf = (locale: string): Environment['direction'] =>
+  RIGHT_TO_LEFT.has(locale.split('-')[0]) ? 'rtl' : 'ltr';
+
 export function environmentOf(
   bundle: PluginUiBundleResult,
   locale: string,
@@ -19,7 +22,7 @@ export function environmentOf(
       ? 'dark'
       : 'light',
     locale,
-    direction: RIGHT_TO_LEFT.has(locale.split('-')[0]) ? 'rtl' : 'ltr',
+    direction: directionOf(locale),
     messages: bundle.messages.messages,
     fallback: bundle.fallback,
   };

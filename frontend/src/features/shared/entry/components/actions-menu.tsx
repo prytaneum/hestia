@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { PluginActionItems } from '@/features/plugins';
 import { m } from '@/paraglide/messages.js';
 import { type EntryActionTarget, useEntryActions } from '../hooks';
 
@@ -59,6 +60,7 @@ export function EntryActionsMenu({ entry }: { entry: EntryActionTarget }) {
             <TrashIcon />
             {m['app.action.delete']()}
           </DropdownMenuItem>
+          <PluginActionItems entry={{ kind: entry.kind, id: entry.id }} />
         </DropdownMenuContent>
       </DropdownMenu>
       {actions.dialogs}

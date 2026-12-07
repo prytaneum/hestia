@@ -1,6 +1,9 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "plugin": {
+    "action": {
+      "failed": "{action} de {plugin} não terminou"
+    },
     "disabled": {
       "enable": "Ativar",
       "notice": {
@@ -255,7 +258,7 @@
     },
     "page": {
       "missing": "Esta página não existe, ou o plugin dela está desligado.",
-      "pending": "{plugin} oferece esta página. Páginas de plugins ainda não podem ser exibidas."
+      "off": "{plugin} está desligado."
     },
     "question": {
       "accept": "Sim",
@@ -263,6 +266,7 @@
       "title": "{plugin} pergunta"
     },
     "ui": {
+      "blocked": "Feche uma página de plugin para abrir esta.",
       "closed": "{plugin} desenhou mais do que o Hestia permite, então esta visualização foi fechada.",
       "failed": "{plugin} parou de funcionar, então esta visualização foi fechada.",
       "from": "De {plugin}",
@@ -270,7 +274,14 @@
       "refused": "{plugin} não pode ser executado nesta versão do Hestia.",
       "restart": "Reiniciar",
       "resume": "Retomar",
-      "unresponsive": "{plugin} não está respondendo."
+      "unresponsive": "{plugin} não está respondendo.",
+      "updated": "{plugin} foi atualizado."
+    },
+    "widget": {
+      "keep": "Manter ativo",
+      "limit": "Há plugins demais em execução, então este inicia quando você o abrir.",
+      "show": "Mostrar",
+      "title": "Widgets de plugins"
     }
   }
 }

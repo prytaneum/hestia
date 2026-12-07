@@ -31,6 +31,12 @@ export interface WatchdogHandlers {
 
 const histories = new Map<string, KillHistory>();
 
+export function forgetKills(plugin: string) {
+  for (const key of histories.keys()) {
+    if (key.startsWith(`${plugin}:`)) histories.delete(key);
+  }
+}
+
 function historyOf(plugin: string, digest: string): KillHistory {
   const key = `${plugin}:${digest}`;
   let found = histories.get(key);
@@ -68,6 +74,10 @@ export class Watchdog {
     this.#listeners.add(listener);
     return () => void this.#listeners.delete(listener);
   };
+
+  get digest(): string | undefined {
+    return this.#bundle?.digest;
+  }
 
   bind(digest: string) {
     if (this.#bundle) return;

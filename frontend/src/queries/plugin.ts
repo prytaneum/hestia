@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { servedHello } from '@/features/plugins/daemon';
 import { isShown } from '@/features/plugins/owners';
 import type {
   Choice,
@@ -50,6 +51,12 @@ export const pluginQueries = {
     queryOptions({
       queryKey: keys.plugins.ui(id),
       queryFn: () => api.uiState(id),
+    }),
+  hello: () =>
+    queryOptions({
+      queryKey: keys.plugins.hello(),
+      queryFn: servedHello,
+      staleTime: Number.POSITIVE_INFINITY,
     }),
   repositories: () =>
     queryOptions({

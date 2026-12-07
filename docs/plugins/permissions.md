@@ -139,11 +139,28 @@ unpacks loses its links.
 A task a plugin saves keeps running only while the plugin is enabled, still holds the permission its action uses and
 still has the server in its entries scope.
 
+## A UI module
+
+A plugin's UI module asks for permissions by what it imports, as a component does. The interfaces and topics listed in
+`ui/hestia.json` fold into the same grant as the component's imports and exports, so one list is approved for the whole
+plugin, and each interface needs exactly the permission its row above gives it. A topic a module subscribes to needs the
+permission of that topic's interface (`servers:read` for `on-server-changed`). A module reaches every package's
+permission interfaces and `app`, `permissions`, `settings`, `messages` and `notify`; `secrets`, `programs`, `ipc`,
+`download`, `data` and `jobs` stay with the component, which the module asks through `request` and `run`.
+
+The daemon decides every call a module makes, as it does an import of a component: a call to an interface the grant
+lacks answers `denied`, and an entry-scoped call outside the user's [entries](#entries) is refused. What a module's views
+do beyond calls is the host's to limit: a module cannot draw outside the elements Hestia allows, name an entry or a
+plugin of its own choosing, or send the user anywhere but its own pages, the library, settings and the entries in its
+scope (a refused `navigate` is a thrown `denied`).
+
 ## Approval and updates
 
 The prompt shows the plugin's permissions with their scopes, its schedules, its requirements and its signer, and the
 approval covers the exact package: one that changes between the prompt and the install is refused. An update asks again
 when it adds a required permission, a scope entry (a host, an endpoint, an unchecked host, a program with another path,
 arguments, digest or a new `wrapper` mark), a required package, an export or a schedule, or one that ticks more
-often. A grant that widened
-because a dependency changed is caught earlier by [the lockfile](grant.md).
+often. The interfaces a new UI bundle imports count like a component's. Until the user approves, the installed version
+and its bundle keep running under the grant they were approved with; the desktop starts a fresh frame on the new bundle
+once the update is applied. A grant that widened because a dependency changed is caught earlier by
+[the lockfile](grant.md).

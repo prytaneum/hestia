@@ -25,6 +25,12 @@ import {
 } from '@/features/instances/tabs';
 import { anchor, useAutoTour } from '@/features/onboarding';
 import {
+  PluginTabPanels,
+  PluginTabTriggers,
+  type PluginTabValue,
+  PluginWidgets,
+} from '@/features/plugins';
+import {
   busyReason,
   EntryActionsMenu,
   EntryIconMenu,
@@ -57,7 +63,8 @@ export type InstanceTab =
   | 'worlds'
   | 'servers'
   | 'logs'
-  | 'settings';
+  | 'settings'
+  | PluginTabValue;
 
 type Instance = NonNullable<ReturnType<typeof useInstance>['data']>;
 
@@ -223,6 +230,7 @@ function InstanceDetail({
           </TabsTrigger>
           <TabsTrigger value="servers">{m['app.label.servers']()}</TabsTrigger>
           <TabsTrigger value="logs">{m['app.label.logs']()}</TabsTrigger>
+          <PluginTabTriggers entry={{ kind: 'instance', id }} />
           <TabsTrigger value="settings">
             {m['app.label.settings']()}
           </TabsTrigger>
@@ -272,6 +280,7 @@ function InstanceDetail({
                   />
                 </section>
               )}
+              <PluginWidgets entry={{ kind: 'instance', id }} />
             </div>
 
             <div className="space-y-4">
@@ -393,6 +402,8 @@ function InstanceDetail({
             onSessionChange={setLogSession}
           />
         </TabsContent>
+
+        <PluginTabPanels entry={{ kind: 'instance', id }} />
 
         <TabsContent value="settings" className="p-5">
           <InstanceSettingsTab

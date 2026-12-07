@@ -1,16 +1,21 @@
-import { PlugsIcon } from '@phosphor-icons/react';
-import { Empty } from '@/components/empty';
-import { m } from '@/paraglide/messages.js';
-import { usePluginNamer } from '@/queries/plugin';
 import { useContributions } from '../hooks';
-import type { PageContribution } from '../registry';
+import type { EntryRef, PageContribution } from '../registry';
+import { PluginRoot } from './root';
 
-export function PageBody({ page }: { page: PageContribution }) {
-  const nameOf = usePluginNamer();
+export function PageBody({
+  page,
+  entry,
+}: {
+  page: PageContribution;
+  entry?: EntryRef;
+}) {
   return (
-    <Empty icon={PlugsIcon}>
-      {m['plugin.page.pending']({ plugin: nameOf(page.plugin) })}
-    </Empty>
+    <PluginRoot
+      plugin={page.plugin}
+      kind="page"
+      id={page.id}
+      entry={entry ?? null}
+    />
   );
 }
 
