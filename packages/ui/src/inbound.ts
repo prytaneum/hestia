@@ -102,6 +102,8 @@ function isMessage(data: Loose): boolean {
       );
     case 'run':
       return isId(data.call) && isText(data.command);
+    case 'navigate':
+      return isId(data.call) && isText(data.path);
     case 'done':
       return (
         isId(data.call) && (data.error === undefined || isText(data.error))

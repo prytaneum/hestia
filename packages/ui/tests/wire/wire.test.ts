@@ -80,6 +80,7 @@ describe('the generated client', () => {
       subscribe: subscribe ?? vi.fn(() => () => {}),
       request: vi.fn(),
       run: vi.fn(),
+      navigate: vi.fn(),
     });
 
   it('sends wire JSON and answers module types', async () => {

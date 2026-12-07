@@ -33,3 +33,11 @@ export function useRequest(): <T = unknown>(
 export function run(command: string, args: unknown = {}): Promise<void> {
   return host().run(command, args);
 }
+
+/**
+ * Opens one of the plugin's own pages (`/plugins/<id>/<page>`), the library, Hestia's settings or
+ * an entry in the plugin's scope. Any other path is refused with a thrown `denied`.
+ */
+export function navigate(path: string): Promise<void> {
+  return host().navigate(path);
+}

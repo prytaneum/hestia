@@ -73,6 +73,7 @@ export type FromWorker =
       args: unknown;
     }
   | { type: 'run'; call: number; command: string; args: unknown }
+  | { type: 'navigate'; call: number; path: string }
   | { type: 'done'; call: number; error?: string }
   | { type: 'failed'; root: string; reason: string }
   | { type: 'pong' };

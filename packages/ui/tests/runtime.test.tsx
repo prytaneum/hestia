@@ -62,6 +62,7 @@ function harness(plugin: Plugin, overrides: Partial<WorkerHandlers> = {}) {
     call: vi.fn(async () => undefined),
     request: vi.fn(async () => undefined),
     run: vi.fn(async () => undefined),
+    navigate: vi.fn(async () => undefined),
     subscribe: vi.fn(() => () => {}),
     failed: (_, reason) => failures.push(reason),
     done: (call, error) => done.push({ call, error }),

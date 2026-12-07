@@ -9,6 +9,7 @@ export interface Host {
   ): () => void;
   request(root: string | null, name: string, args: unknown): Promise<unknown>;
   run(command: string, args: unknown): Promise<void>;
+  navigate(path: string): Promise<void>;
 }
 
 const used = new Map<string, string>();

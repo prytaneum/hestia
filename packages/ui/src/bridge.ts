@@ -45,6 +45,12 @@ export function createBridge(post: (message: FromWorker) => void) {
         calls.set(call, { resolve, reject });
         post({ type: 'run', call, command, args });
       }).then(() => undefined),
+    navigate: (path) =>
+      new Promise<unknown>((resolve, reject) => {
+        const call = next++;
+        calls.set(call, { resolve, reject });
+        post({ type: 'navigate', call, path });
+      }).then(() => undefined),
   };
 
   function receive(message: ToWorker) {

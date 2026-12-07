@@ -65,6 +65,7 @@ export interface WorkerHandlers {
   call(interfaceName: string, name: string, args: unknown[]): Promise<unknown>;
   request(root: string | null, name: string, args: unknown): Promise<unknown>;
   run(command: string, args: unknown): Promise<unknown>;
+  navigate(path: string): Promise<unknown>;
   subscribe(
     interfaceName: string,
     deliver: (event: unknown) => void,
@@ -137,6 +138,8 @@ export function connectWorker(
           message.call,
           handlers.run(message.command, message.args),
         );
+      case 'navigate':
+        return answer(message.call, handlers.navigate(message.path));
       case 'subscribe':
         if (subscriptions.has(message.sub)) return;
         return void subscriptions.set(
