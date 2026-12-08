@@ -9,7 +9,8 @@ const NO_BODY = new Set([204, 205, 304]);
  * The web `fetch` over Hestia's proxy: https to the hosts of the plugin's `network:connect`
  * grant, no cookies, an answer of at most 10 MiB within 30 s. Any status resolves; a refusal or a
  * failed request rejects with a `HestiaError`. Each redirect is a request of its own, vetted
- * again by the daemon; `redirect: 'manual'` resolves with the 3xx itself.
+ * again by the daemon; `redirect: 'manual'` resolves with the 3xx itself. An aborted `signal`
+ * rejects at once; the daemon's request may still run to completion.
  */
 export async function fetch(
   input: RequestInfo | URL,
@@ -19,13 +20,18 @@ export async function fetch(
   let { method, url } = request;
   let headers = [...request.headers];
   let body = new Uint8Array(await request.arrayBuffer());
+  const { signal } = request;
+  const aborted = new Promise<never>((_, reject) =>
+    signal.addEventListener('abort', () => reject(signal.reason), {
+      once: true,
+    }),
+  );
   for (let hop = 0; ; hop++) {
-    const answer = await host().fetch({
-      method,
-      url,
-      headers,
-      body: toBase64(body),
-    });
+    signal.throwIfAborted();
+    const answer = await Promise.race([
+      host().fetch({ method, url, headers, body: toBase64(body) }),
+      aborted,
+    ]);
     const bytes = fromBase64(answer.body);
     if (bytes === undefined) throw new TypeError('the answer is malformed');
     const response = new Response(NO_BODY.has(answer.status) ? null : bytes, {

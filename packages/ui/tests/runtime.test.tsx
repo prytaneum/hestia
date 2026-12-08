@@ -248,11 +248,18 @@ it('fetches through the host, follows a redirect as a request of its own and rej
   const answers: Fetched[] = [
     { status: 302, headers: [['location', '/b']], body: '' },
     { status: 200, headers: [['content-type', 'text/plain']], body: 'aGk=' },
+    {
+      status: 302,
+      headers: [['location', 'https://other.example/c']],
+      body: '',
+    },
   ];
   const refusal = { tag: 'denied', val: 'network:connect' };
   const fetched = vi
     .fn<WorkerHandlers['fetch']>()
     .mockImplementationOnce(async () => answers[0])
+    .mockImplementationOnce(async () => answers[1])
+    .mockImplementationOnce(async () => answers[2])
     .mockImplementationOnce(async () => answers[1])
     .mockRejectedValueOnce(refusal);
   const host = harness({}, { fetch: fetched });
@@ -282,9 +289,44 @@ it('fetches through the host, follows a redirect as a request of its own and rej
     },
   ]);
 
+  await hestiaFetch('https://cdn.example/a', {
+    headers: { authorization: 'token', accept: 'text/plain' },
+  });
+  expect(fetched.mock.calls.slice(2).map(([sent]) => sent)).toMatchObject([
+    {
+      url: 'https://cdn.example/a',
+      headers: [
+        ['accept', 'text/plain'],
+        ['authorization', 'token'],
+      ],
+    },
+    { url: 'https://other.example/c', headers: [['accept', 'text/plain']] },
+  ]);
+
   const denied = await hestiaFetch('https://evil.example/').catch((e) => e);
   expect(denied).toBeInstanceOf(HestiaError);
   expect(denied).toMatchObject({ tag: 'denied', detail: 'network:connect' });
+  host.end();
+});
+
+it('stops waiting for a fetch whose signal aborts, before it starts or while it runs', async () => {
+  const fetched = vi
+    .fn<WorkerHandlers['fetch']>()
+    .mockImplementation(() => new Promise(() => {}));
+  const host = harness({}, { fetch: fetched });
+
+  const controller = new AbortController();
+  const running = hestiaFetch('https://cdn.example/a', {
+    signal: controller.signal,
+  });
+  await until(() => expect(fetched).toHaveBeenCalledTimes(1));
+  controller.abort();
+  await expect(running).rejects.toMatchObject({ name: 'AbortError' });
+
+  await expect(
+    hestiaFetch('https://cdn.example/a', { signal: AbortSignal.abort() }),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+  expect(fetched).toHaveBeenCalledTimes(1);
   host.end();
 });
 
