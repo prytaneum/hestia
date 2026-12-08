@@ -1,5 +1,6 @@
 mod check;
 mod dev;
+mod entry;
 mod inspect;
 mod key;
 mod lock;
@@ -10,6 +11,7 @@ mod publish;
 mod repo;
 mod scaffold;
 mod suite;
+mod ui;
 mod world;
 
 #[cfg(test)]

@@ -1,8 +1,9 @@
 use std::path::Path;
 
-use kernel::{Hplugin, Icon, Index, Manifest, Shape, Stability, Table};
+use kernel::{Bundle, Hplugin, Icon, Index, Manifest, Shape, Stability, Table};
 use sha2::{Digest, Sha256};
 
+use super::entry;
 use super::inspect::review;
 use super::lock::{quote, Lock};
 use super::pack::package;
@@ -51,9 +52,10 @@ fn source(dir: &Path, version: &str, imports: &[&str]) -> Source {
     Source {
         dir: dir.to_owned(),
         manifest: manifest(version),
-        wasm: component(imports, &[LIFECYCLE]),
+        wasm: Some(component(imports, &[LIFECYCLE])),
         icon: None,
         readme: None,
+        bundle: Bundle::default(),
     }
 }
 
@@ -96,7 +98,7 @@ fn check_holds_the_build_to_the_lockfile_and_shows_what_differs() {
 
     let broken = Source {
         manifest: b"id = 3".to_vec(),
-        wasm: b"not a component".to_vec(),
+        wasm: Some(b"not a component".to_vec()),
         ..source(home.path(), "1.0.0", &[])
     };
     assert_eq!(review(&table, &broken, false, false).errors.len(), 2);
@@ -148,24 +150,168 @@ fn a_package_is_signed_for_the_kernel_and_refuses_unstable_imports() {
     package(&preview, &unstable, &secret).expect_err("packing refuses it");
 }
 
-#[test]
-fn pack_refuses_a_project_with_a_bundle_rather_than_drop_it_from_the_package() {
-    let home = tempfile::tempdir().expect("a directory");
-    let project = source(home.path(), "1.0.0", &[]);
-    review(&kernel::table(), &project, false, true);
-    let secret = super::key::load(&key_file(home.path(), "author.key", &keys())).expect("key");
-    package(&kernel::table(), &project, &secret).expect("a package without a bundle");
+const PAGE: &str = "id = \"plug\"\nname = \"Plug\"\nversion = \"1.0.0\"\n\n[[contributes.pages]]\nid = \"home\"\ntitle = \"Plug\"\nslot = \"nav\"\n";
 
-    for member in ["ui/hestia.json", "assets/logo.svg", "messages/en.json"] {
-        let path = home.path().join(member);
+fn built_module(page: &str, interfaces: &[&str]) -> String {
+    let mut packages = serde_json::json!({ "hestia:kernel": "0.1.0" });
+    if !interfaces.is_empty() {
+        packages["hestia:servers"] = "0.1.0".into();
+    }
+    serde_json::json!({
+        "schemaVersion": 1,
+        "ui": "0.1.0",
+        "packages": packages,
+        "interfaces": interfaces,
+        "topics": [],
+        "contributions": {
+            "pages": { "nav": [page], "entry": [], "detail": [] },
+            "actions": [],
+            "widgets": []
+        }
+    })
+    .to_string()
+}
+
+fn ui_project(dir: &Path, manifest: &str, entry: &[u8], module: &str, wasm: bool) -> Source {
+    for (name, bytes) in [
+        ("plugin.toml", manifest.as_bytes()),
+        ("ui/index.js", entry),
+        ("ui/hestia.json", module.as_bytes()),
+        ("messages/en.json", br#"{"hello":"Hello"}"#),
+    ] {
+        let path = dir.join(name);
         std::fs::create_dir_all(path.parent().expect("a folder")).expect("a directory");
-        std::fs::write(&path, "{}").expect("write");
-        let error = package(&kernel::table(), &project, &secret).expect_err(member);
+        std::fs::write(path, bytes).expect("write");
+    }
+    Source {
+        dir: dir.to_owned(),
+        manifest: manifest.as_bytes().to_vec(),
+        wasm: wasm.then(|| component(&[], &[LIFECYCLE])),
+        icon: None,
+        readme: None,
+        bundle: Bundle::read_dir(dir).expect("a bundle"),
+    }
+}
+
+const ENTRY: &[u8] = b"var HestiaModule = {};";
+const SERVERS: &str = "hestia:servers/server-read";
+
+#[test]
+fn a_component_less_ui_module_is_locked_packed_signed_and_published() {
+    let hub = Hub::new();
+    let table = kernel::table();
+    let dir = hub.home.path();
+    let module = built_module("home", &[SERVERS]);
+    let project = ui_project(dir, PAGE, ENTRY, &module, false);
+
+    let unlocked = review(&table, &project, false, false);
+    assert!(unlocked.errors[0].contains(LOCK), "{:?}", unlocked.errors);
+    assert!(review(&table, &project, false, true).errors.is_empty());
+    let lock = std::fs::read_to_string(dir.join(LOCK)).expect("the lockfile");
+    assert!(lock.contains("\"servers:read\""), "{lock}");
+    assert!(review(&table, &project, false, false).errors.is_empty());
+
+    let stale = ui_project(dir, PAGE, ENTRY, &built_module("home", &[]), false);
+    let diff = review(&table, &stale, false, false).errors.join("\n");
+    assert!(diff.contains("- \"servers:read\""), "{diff}");
+    let project = ui_project(dir, PAGE, ENTRY, &module, false);
+
+    let file = hub.pack_source(&project);
+    let archive = Hplugin::read(&std::fs::read(&file).expect("the package")).expect("readable");
+    let signer = kernel::Signer::parse(&hub.author.pk.to_base64()).expect("a key");
+    archive.verify(&signer, "plug", "1.0.0").expect("signed");
+    assert!(archive.wasm.is_none());
+    assert_eq!(archive.bundle.digest(), project.bundle.digest());
+    assert!(archive.bundle.get("messages/en.json").is_some());
+    assert!(String::from_utf8_lossy(&archive.manifest).contains("api = \"0.1.0\""));
+
+    publish(&hub.args(Some(file), "1.0.0"), NOW).expect("a component-less package is published");
+    assert_eq!(hub.accepted(1).plugins[0].releases.len(), 1);
+}
+
+#[test]
+fn check_refuses_a_ui_module_the_frame_could_not_run() {
+    let noise: Vec<u8> = (0..(entry::GZIP_MAX as u64) * 2)
+        .scan(0x2545_f491_4f6c_dd1d_u64, |state, _| {
+            *state ^= *state << 13;
+            *state ^= *state >> 7;
+            *state ^= *state << 17;
+            Some(b' ' + ((*state >> 24) % 95) as u8)
+        })
+        .collect();
+    let good = built_module("home", &[]);
+    let cases: [(&str, &[u8], String, &str); 6] = [
+        (
+            "a dynamic import",
+            b"load(import('./chunk.js'))",
+            good.clone(),
+            "dynamic import",
+        ),
+        ("an eval", b"var x = eval('1');", good.clone(), "eval()"),
+        (
+            "a Function constructor",
+            b"new Function('return 1')",
+            good.clone(),
+            "Function constructor",
+        ),
+        ("an oversize entry", &noise, good.clone(), "bytes gzipped"),
+        (
+            "a page the module does not register",
+            ENTRY,
+            built_module("other", &[]),
+            "does not register",
+        ),
+        (
+            "a field hestia.json does not define",
+            ENTRY,
+            good.replace("\"ui\"", "\"extra\":1,\"ui\""),
+            "ui/hestia.json is not valid",
+        ),
+    ];
+    for (name, entry_bytes, module, expected) in cases {
+        let home = tempfile::tempdir().expect("a directory");
+        let project = ui_project(home.path(), PAGE, entry_bytes, &module, false);
+        let errors = review(&kernel::table(), &project, false, true).errors;
         assert!(
-            format!("{error:#}").contains("not supported yet"),
-            "{member}"
+            errors.iter().any(|error| error.contains(expected)),
+            "{name}: {errors:?}"
         );
-        std::fs::remove_dir_all(path.parent().expect("a folder")).expect("clean");
+    }
+    let home = tempfile::tempdir().expect("a directory");
+    let project = ui_project(home.path(), PAGE, ENTRY, &good, false);
+    assert!(review(&kernel::table(), &project, false, true)
+        .errors
+        .is_empty());
+}
+
+#[derive(clap::Parser)]
+struct Scaffold {
+    #[command(flatten)]
+    args: super::scaffold::NewArgs,
+}
+
+#[test]
+fn a_new_ui_project_holds_what_the_vite_plugin_writes_and_its_own_lockfile() {
+    use clap::Parser;
+    for (flag, component) in [("--ui-only", false), ("--ui", true)] {
+        let files =
+            super::scaffold::files(&Scaffold::parse_from(["new", "demo", flag]).args, "v1.0.0")
+                .expect("a project");
+        let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names.contains(&"Cargo.toml"), component, "{flag}");
+        assert!(names.contains(&"ui-src/src/index.tsx"), "{flag}");
+
+        let home = tempfile::tempdir().expect("a directory");
+        for (name, text) in &files {
+            let path = home.path().join(name);
+            std::fs::create_dir_all(path.parent().expect("a folder")).expect("a directory");
+            std::fs::write(path, text).expect("write");
+        }
+        let manifest = std::fs::read_to_string(home.path().join("plugin.toml")).expect("manifest");
+        let module = built_module("home", &[]);
+        let project = ui_project(home.path(), &manifest, ENTRY, &module, component);
+        let errors = review(&kernel::table(), &project, false, false).errors;
+        assert!(errors.is_empty(), "{flag}: {errors:?}");
     }
 }
 
@@ -599,7 +745,7 @@ base = "^0.1"
         .find(|p| p.permission == "ipc:connect")
         .expect("ipc")
         .entries = true;
-    let rendered = Lock::of(&manifest, &grant, &shape).render();
+    let rendered = Lock::of(&manifest, &grant, &shape, Some("0.1.0".to_owned())).render();
     let expected = r##"# plugin.grant - written by `hestia plugin check --update-grant`, committed, never edited by hand
 api = "0.1.0"
 requires = ["hestia:servers"]
@@ -622,7 +768,10 @@ exports = ["hestia:kernel/lifecycle@0.1.0", "hestia:kernel/on-schedule@0.1.0"]
 "##;
     assert_eq!(rendered, expected);
     let parsed: Lock = toml::from_str(&rendered).expect("the file is TOML");
-    assert_eq!(parsed, Lock::of(&manifest, &grant, &shape));
+    assert_eq!(
+        parsed,
+        Lock::of(&manifest, &grant, &shape, Some("0.1.0".to_owned()))
+    );
 }
 
 #[test]

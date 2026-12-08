@@ -36,6 +36,7 @@ notify = { workspace = true }
 toml = { workspace = true }
 sha2 = { workspace = true }
 semver = { workspace = true }
+flate2 = { workspace = true }
 
 [dev-dependencies]
 ipc = { workspace = true }

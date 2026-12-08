@@ -32,8 +32,10 @@ than the kernel's, so a diff shows a new one) and `[dependencies]` when the mani
 hestia plugin check [dir] [--wasm <file>] [--update-grant]
 ```
 
-Builds the component for `wasm32-wasip2` (or takes `--wasm`) and applies the rules the host applies at install: the
-manifest parse, the component's shape, the version gates and the grant derivation. It prints every warning, then every
+Builds the component for `wasm32-wasip2` (or takes `--wasm`) and the UI module, and applies the rules the host applies
+at install: the manifest parse, the component's shape, how the manifest, the component and `ui/hestia.json` fit
+together, the UI entry (at most 512 KiB gzipped, no dynamic `import()`, `eval()` or `Function` constructor), the version
+gates and the grant derivation, over the component's shape and the module's together. It prints every warning, then every
 problem, and fails on any. Each stage stops at its first problem, so a run shows at most one per stage, plus the
 lockfile's. Warnings include an import of a deprecated interface. An `@unstable` import is an error here.
 

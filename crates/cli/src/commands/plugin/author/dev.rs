@@ -10,12 +10,13 @@ use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 
 use super::super::{approve, choose, show_plan, state_name, ChoiceArgs};
 use super::log;
-use super::project::{build, Profile, COMPONENT, LOCK, MANIFEST};
+use super::project::{build_all, Profile, COMPONENT, LOCK, MANIFEST};
 use crate::commands::connect;
 use crate::ui::{self, View};
 
 const SETTLE: Duration = Duration::from_millis(300);
-const IGNORED_DIRS: [&str; 2] = ["target", ".git"];
+const IGNORED_DIRS: [&str; 3] = ["target", ".git", "node_modules"];
+const BUILT_DIR: &str = "ui";
 
 #[derive(Args)]
 pub struct DevArgs {
@@ -31,11 +32,16 @@ pub struct DevArgs {
 
 fn relevant(dir: &Path, path: &Path) -> bool {
     let inside = path.strip_prefix(dir).unwrap_or(path);
-    let ignored_dir = inside.components().any(|part| {
-        IGNORED_DIRS
-            .iter()
-            .any(|ignored| part.as_os_str() == *ignored)
-    });
+    let built = inside
+        .components()
+        .next()
+        .is_some_and(|top| top.as_os_str() == BUILT_DIR);
+    let ignored_dir = built
+        || inside.components().any(|part| {
+            IGNORED_DIRS
+                .iter()
+                .any(|ignored| part.as_os_str() == *ignored)
+        });
     let own_file = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -63,10 +69,9 @@ fn watch(dir: &Path) -> Result<(notify::RecommendedWatcher, UnboundedReceiver<()
         .watch(dir, RecursiveMode::NonRecursive)
         .map_err(|error| anyhow::anyhow!(watching(error)))?;
     for entry in std::fs::read_dir(dir)?.flatten() {
-        let ignored = entry
-            .file_name()
-            .to_str()
-            .is_none_or(|name| IGNORED_DIRS.contains(&name) || name.starts_with('.'));
+        let ignored = entry.file_name().to_str().is_none_or(|name| {
+            IGNORED_DIRS.contains(&name) || name == BUILT_DIR || name.starts_with('.')
+        });
         if entry.file_type().is_ok_and(|kind| kind.is_dir()) && !ignored {
             watcher
                 .watch(&entry.path(), RecursiveMode::Recursive)
@@ -83,7 +88,7 @@ async fn reload(
     approved: &mut Option<Grant>,
 ) -> Result<()> {
     let project = dir.to_owned();
-    tokio::task::spawn_blocking(move || build(&project, Profile::Dev))
+    tokio::task::spawn_blocking(move || build_all(&project, Profile::Dev))
         .await
         .context("the build stopped")??;
     let path = dir.to_string_lossy().into_owned();
@@ -171,6 +176,13 @@ mod tests {
         for (path, expected) in [
             ("/work/target/proj/src/lib.rs", true),
             ("/work/target/proj/plugin.toml", true),
+            ("/work/target/proj/ui-src/src/ui/index.tsx", true),
+            ("/work/target/proj/messages/en.json", true),
+            ("/work/target/proj/ui/index.js", false),
+            (
+                "/work/target/proj/ui-src/node_modules/react/index.js",
+                false,
+            ),
             (
                 "/work/target/proj/target/wasm32-wasip2/release/proj.wasm",
                 false,

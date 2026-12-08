@@ -9,7 +9,6 @@ use kernel::{Manifest, Shape, KERNEL_PACKAGE};
 use proto::plugin::{Grant, ScopeKind};
 use serde::Deserialize;
 
-use super::inspect::api_of;
 use super::project::LOCK;
 
 #[derive(Deserialize, Default, PartialEq, Eq, Debug)]
@@ -61,7 +60,7 @@ fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
 }
 
 impl Lock {
-    pub fn of(manifest: &Manifest, grant: &Grant, shape: &Shape) -> Lock {
+    pub fn of(manifest: &Manifest, grant: &Grant, shape: &Shape, api: Option<String>) -> Lock {
         let permissions = grant
             .permissions
             .iter()
@@ -111,7 +110,7 @@ impl Lock {
             .cloned()
             .collect();
         Lock {
-            api: api_of(shape),
+            api,
             requires: sorted(grant.requires.clone()),
             imports: sorted(imports),
             permissions,
@@ -278,7 +277,7 @@ pub fn mismatch(dir: &Path, built: &Lock) -> Option<String> {
     };
     (locked != *built).then(|| {
         format!(
-            "the built component asks for something other than {LOCK} (- locked, + built):\n{}\n{rewrite}",
+            "the built plugin asks for something other than {LOCK} (- locked, + built):\n{}\n{rewrite}",
             diff(&locked.render(), &built.render())
         )
     })

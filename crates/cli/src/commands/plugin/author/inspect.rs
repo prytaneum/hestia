@@ -1,19 +1,28 @@
-use kernel::{Manifest, Shape, Table, KERNEL_PACKAGE};
+use kernel::{Bundle, Manifest, Shape, Table, KERNEL_PACKAGE};
 use proto::plugin::Grant;
 
+use super::entry;
 use super::lock::{self, Lock};
 use super::project::Source;
 
 #[derive(Default)]
 pub struct Analysis {
     pub manifest: Option<Manifest>,
+    /// The component's and the bundle's together: the one grant derives from it.
     pub shape: Option<Shape>,
+    pub api: Option<String>,
     pub grant: Option<Grant>,
     pub errors: Vec<String>,
     pub warnings: Vec<String>,
 }
 
-pub fn analyze(table: &Table, manifest: &[u8], wasm: &[u8], dev: bool) -> Analysis {
+pub fn analyze(
+    table: &Table,
+    manifest: &[u8],
+    wasm: Option<&[u8]>,
+    bundle: &Bundle,
+    dev: bool,
+) -> Analysis {
     let mut analysis = Analysis::default();
     match std::str::from_utf8(manifest)
         .map_err(|_| "plugin.toml is not UTF-8 text".to_owned())
@@ -22,13 +31,42 @@ pub fn analyze(table: &Table, manifest: &[u8], wasm: &[u8], dev: bool) -> Analys
         Ok(parsed) => analysis.manifest = Some(parsed),
         Err(error) => analysis.errors.push(error),
     }
-    match Shape::read(wasm) {
-        Ok(shape) => analysis.shape = Some(shape),
-        Err(error) => analysis.errors.push(error.to_string()),
-    }
-    let (Some(manifest), Some(shape)) = (&analysis.manifest, &analysis.shape) else {
+    let component = match wasm.map(Shape::read).transpose() {
+        Ok(component) => Some(component),
+        Err(error) => {
+            analysis.errors.push(error.to_string());
+            None
+        }
+    };
+    let (Some(manifest), Some(component)) = (&analysis.manifest, component) else {
         return analysis;
     };
+    match kernel::assemble(manifest, component, bundle) {
+        Ok(assembled) => {
+            let entry = assembled
+                .ui_entry
+                .as_deref()
+                .and_then(|name| Some((name, bundle.get(name)?)));
+            if let Some((name, bytes)) = entry {
+                analysis.errors.extend(entry::problems(name, bytes));
+            }
+            analysis.shape = Some(assembled.shape);
+        }
+        Err(error) => {
+            analysis.errors.push(error.to_string());
+            return analysis;
+        }
+    }
+    let Some(shape) = &analysis.shape else {
+        return analysis;
+    };
+    analysis.api = api_of(shape).or_else(|| {
+        bundle
+            .module()
+            .ok()
+            .flatten()
+            .and_then(|module| module.packages.get(KERNEL_PACKAGE).cloned())
+    });
     match kernel::check_versions(table, manifest, shape, dev) {
         Ok(warnings) => {
             analysis.warnings = warnings
@@ -63,11 +101,17 @@ pub fn lock_of(analysis: &Analysis) -> Option<Lock> {
         analysis.grant.as_ref()?,
         analysis.shape.as_ref()?,
     );
-    Some(Lock::of(manifest, grant, shape))
+    Some(Lock::of(manifest, grant, shape, analysis.api.clone()))
 }
 
 pub fn review(table: &Table, source: &Source, dev: bool, update: bool) -> Analysis {
-    let mut analysis = analyze(table, &source.manifest, &source.wasm, dev);
+    let mut analysis = analyze(
+        table,
+        &source.manifest,
+        source.wasm.as_deref(),
+        &source.bundle,
+        dev,
+    );
     let Some(lock) = lock_of(&analysis) else {
         return analysis;
     };

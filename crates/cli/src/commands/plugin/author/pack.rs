@@ -2,11 +2,11 @@ use std::path::PathBuf;
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
-use kernel::{Bundle, Hplugin, Icon, Readme, Table};
+use kernel::{Hplugin, Icon, Readme, Table};
 use minisign::SecretKey;
 
 use super::check::report;
-use super::inspect::{api_of, review};
+use super::inspect::review;
 use super::key;
 use super::project::{Source, Where, MANIFEST};
 use crate::ui::{self, View};
@@ -53,38 +53,32 @@ fn with_api(manifest: &[u8], api: &str) -> Result<Vec<u8>> {
 }
 
 pub fn package(table: &Table, source: &Source, author: &SecretKey) -> Result<Packed> {
-    if !Bundle::read_dir(&source.dir)?.is_empty() {
-        bail!("packing a UI bundle or a message catalogue is not supported yet");
-    }
     let analysis = review(table, source, false, false);
     report(&analysis)?;
-    let (Some(manifest), Some(shape)) = (&analysis.manifest, &analysis.shape) else {
-        bail!("nothing to pack");
-    };
-    let bytes = match (&manifest.api, api_of(shape)) {
-        (None, Some(api)) => with_api(&source.manifest, &api)?,
+    let manifest = analysis.manifest.as_ref().context("nothing to pack")?;
+    let bytes = match (&manifest.api, &analysis.api) {
+        (None, Some(api)) => with_api(&source.manifest, api)?,
         _ => source.manifest.clone(),
     };
-    let bundle = Bundle::default();
     let signature = key::sign(
         author,
         &kernel::statement(
             &manifest.id,
             &manifest.version,
             &bytes,
-            Some(&source.wasm),
+            source.wasm.as_deref(),
             source.icon.as_ref().map(Icon::bytes),
             source.readme.as_ref().map(Readme::bytes),
-            &bundle,
+            &source.bundle,
         ),
         "hestia-hplugin",
     )?;
     let archive = Hplugin::pack(
         &bytes,
-        Some(&source.wasm),
+        source.wasm.as_deref(),
         source.icon.as_ref(),
         source.readme.as_ref(),
-        &bundle,
+        &source.bundle,
         &signature,
     )?;
     Hplugin::read(&archive)?

@@ -4,7 +4,9 @@ use std::process::{Command, Stdio};
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
-use kernel::{Icon, Manifest, Readme};
+use kernel::{Bundle, Icon, Manifest, Readme};
+
+use super::ui;
 
 pub const MANIFEST: &str = "plugin.toml";
 pub const COMPONENT: &str = "plugin.wasm";
@@ -24,12 +26,15 @@ pub struct Where {
 pub struct Source {
     pub dir: PathBuf,
     pub manifest: Vec<u8>,
-    pub wasm: Vec<u8>,
+    pub wasm: Option<Vec<u8>>,
     pub icon: Option<Icon>,
     pub readme: Option<Readme>,
+    pub bundle: Bundle,
 }
 
 impl Where {
+    /// A project has a component when it has a `Cargo.toml` (or `--wasm`) and a UI module when it
+    /// has a `ui-src/`; what it builds is what the package will hold.
     pub fn load(&self) -> Result<Source> {
         let dir = std::fs::canonicalize(&self.dir)
             .with_context(|| format!("cannot read {}", self.dir.display()))?;
@@ -45,10 +50,17 @@ impl Where {
             None => (None, None),
         };
         let wasm = match &self.wasm {
-            Some(file) => read(file)?,
-            None => read(&build(&dir, Profile::Release)?)?,
+            Some(file) => Some(read(file)?),
+            None if dir.join("Cargo.toml").is_file() => {
+                Some(read(&build(&dir, Profile::Release)?)?)
+            }
+            None => None,
         };
+        if ui::present(&dir) {
+            ui::build(&dir, Profile::Release)?;
+        }
         Ok(Source {
+            bundle: Bundle::read_dir(&dir)?,
             dir,
             manifest,
             wasm,
@@ -56,6 +68,16 @@ impl Where {
             readme,
         })
     }
+}
+
+pub fn build_all(dir: &Path, profile: Profile) -> Result<()> {
+    if dir.join("Cargo.toml").is_file() {
+        build(dir, profile)?;
+    }
+    if ui::present(dir) {
+        ui::build(dir, profile)?;
+    }
+    Ok(())
 }
 
 fn read(path: &Path) -> Result<Vec<u8>> {
