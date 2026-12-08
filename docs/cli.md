@@ -641,12 +641,12 @@ hestia plugin publish --repository <dir> --key <repository.key> --revoke <plugin
 installs `wasm32-wasip2` and a CI file that runs `plugin test` and `plugin check`. It pins `hestia-sdk`, and the
 `hestia` the CI installs, to the git tag `v<this version>` of this repository, which cargo resolves from `crates/sdk`;
 `--tag` names another release and `--sdk` a local checkout instead. `--ui` adds a UI module, a Bun, Vite, React and
-TypeScript project in `ui-src/` whose `vite.config.ts` uses `@hestia/ui/vite` and whose starter registers one `nav` page
-declared in `plugin.toml`; `--ui-only` is the same without the Rust crate, so the package holds no component. `@hestia/ui`
-is not distributed yet, so both need `--sdk <checkout>`, whose `packages/ui` the project depends on with a `file:` path,
-and refuse without it. The source lives in `ui-src/` because the packaged
-`ui/` is what the build writes (`hestia.json` and the entry, both git-ignored), and the package and a dev install read
-that folder. Keys come from `minisign -G`: one for the author and one for the repository.
+TypeScript project in `ui-src/` whose `vite.config.ts` uses `@hestia/ui/vite` and whose starter registers one `nav`
+page declared in `plugin.toml`; `--ui-only` is the same without the Rust crate, so the package holds no component.
+`@hestia/ui` is not distributed yet, so both need `--sdk <checkout>`, whose `packages/ui` the project depends on with a
+`file:` path, and refuse without it. The source lives in `ui-src/` because the packaged `ui/` is what the build writes
+(`hestia.json` and the entry, both git-ignored), and the package and a dev install read that folder. Keys come from
+`minisign -G`: one for the author and one for the repository.
 
 `plugin.grant` is the committed record of what the built plugin asks for: its permissions with their scopes, the
 required packages and plugins, the interfaces it imports from packages other than the kernel's (a UI module's imported
@@ -661,17 +661,18 @@ assembly of the parts: the contributions the manifest declares must be registere
 round, the `api` of the manifest, the component and `hestia.json` must agree, and `messages/` must hold the default
 locale. They also refuse a UI entry of more than 512 KiB gzipped, and warn when it seems to hold a dynamic `import()`,
 an `eval()` or a `Function` constructor, which the frame's script policy blocks (a textual hint, so the same words
-inside a string literal are reported too; it never fails them).
-`check` and `pack` also read the file the manifest's [`icon`](plugins/manifest.md#the-icon) names and refuse one that is
-missing, a link, not square, outside 32 to 512 pixels, over 256 KiB or not the format its extension says.
+inside a string literal are reported too; it never fails them). `check` and `pack` also read the file the manifest's
+[`icon`](plugins/manifest.md#the-icon) names and refuse one that is missing, a link, not square, outside 32 to 512
+pixels, over 256 KiB or not the format its extension says.
 
 `dev` needs developer mode and reads the daemon's debug log for the plugin's lines. It builds without LTO and keeps the
 symbols a backtrace needs; the module is built with `HESTIA_DEV=1`, so it stays minified and carries an inline source
-map with its sources. Every module build first removes the previous entry and `ui/hestia.json`. The first load asks for the plugin's permissions; each reload is an update of the dev install: its
-settings, secrets and schedule runs stay, the optional permissions you granted are carried, and it asks again only when
-a rebuild widens what it asks for. A rebuilt module is a new bundle digest, so the desktop closes the plugin's frame and
-remounts what was shown on a fresh one. A directory created inside the project after `dev` started is not watched until
-it is restarted; the built `ui/`, the file `ui_entry` names and `node_modules` are never watched.
+map with its sources. Every module build first removes the previous entry and `ui/hestia.json`. The first load asks
+for the plugin's permissions; each reload is an update of the dev install: its settings, secrets and schedule runs
+stay, the optional permissions you granted are carried, and it asks again only when a rebuild widens what it asks for.
+A rebuilt module is a new bundle digest, so the desktop closes the plugin's frame and remounts what was shown on a
+fresh one. A directory created inside the project after `dev` started is not watched until it is restarted; the built
+`ui/`, the file `ui_entry` names and `node_modules` are never watched.
 
 A repository is a directory a web server serves: `index.json`, `index.json.minisig` and the packages, each under the
 file name of its `--url`. Every `publish` first verifies the index in the directory under the repository key, so nothing
