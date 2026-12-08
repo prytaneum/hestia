@@ -234,8 +234,10 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
 - **`plugin.ui.console`** carries a line of a module's worker console to the plugin log (`Plugins::ui_console`,
   `registry/console.rs`), as `console: "<line>"` under the `plugin` target. It writes only in developer mode and only
   for an enabled plugin with a UI module, cuts a line at 2 KiB and passes at most 20 lines a second per plugin; the
-  lines over the rate are dropped and the next second's first line says how many (`N console lines dropped`). The
-  worker applies the same limits before it posts, so a runaway loop does not flood the bridge. It always answers.
+  lines over the rate are dropped and counted in one line (`N console lines dropped`), written by the next admitted
+  line or, when none comes, when the window ends. The worker applies the same limits before it posts and the desktop
+  forwards only in developer mode, clipping a line to 2 KiB, so a runaway loop does not flood the bridge. It always
+  answers.
 - **`plugin.repo.browse`** answers the `Catalogue` of every added repository: `entries`, `revoked`, `failed` and
   `stale`.
 

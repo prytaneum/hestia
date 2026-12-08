@@ -70,12 +70,24 @@ it('lists the servers', async () => {
 });
 ```
 
-`script.call`, `request` and `run` answer in wire values (the shapes of [the wire encoding](../decisions/0012-wire-json-from-the-wit-table.md));
-one that is not scripted fails the module's call. `mock.emit(interface, event)` delivers a topic event to the
-module's subscriptions, `mock.act(id, entry)` runs an action and `mock.issues` lists what the host would have refused.
-A view is live: `text()`, `find(element)` and `fire(element, event, detail)` read and press what the module last drew,
-and `changed()` resolves after its next update. It runs the module in Node with Remote DOM's polyfill; it does not
-draw, so layout and styling are the host's, and there is no browser-tab form of it.
+`script.call`, `request` and `run` answer in wire values (the shapes of
+[the wire encoding](../decisions/0012-wire-json-from-the-wit-table.md)); one that is not scripted fails the module's
+call. `mock.emit(interface, event)` delivers a topic event to the module's subscriptions, `mock.act(id, entry)` runs an
+action and `mock.issues` lists what the host would have refused. A view is live: `text()`, `find(element)` and
+`fire(element, event, detail)` read and press what the module last drew, and `changed()` resolves after its next update.
+A `render` of a page or widget the module does not register, or one that answers `failed`, rejects. It runs the module
+in Node or Bun with Remote DOM's polyfill; it does not draw, so layout and styling are the host's, and there is no
+browser-tab form of it.
+
+Two more hooks hold the module to the real host's rules:
+
+- `script.navigate(path)` says whether the host would honour a `navigate`. As in the host, none is honoured unless the
+  module's view was pressed (`fire`) within the last 5 seconds and a view is drawn without a failure; otherwise
+  `navigate` rejects with `denied`. `mock.navigations` lists the paths honoured.
+- `script.fetch(request)` answers a `fetch` with `{ status, headers, body }`, the body in padded base64 of at most
+  10 MiB; an answer that is not shaped so fails the module's call. A request body over 256 KiB is refused with
+  `invalid`, as the host does. The mock applies no host grant: the module's `hosts` are checked by `check` and the
+  daemon, not here.
 
 ## `hestia plugin test`
 
@@ -109,8 +121,9 @@ runs and granted optional permissions stay, and it asks again only when a rebuil
 created inside the project after `dev` started is not watched until it is restarted. `@unstable` imports link only here.
 
 With a UI module (`ui-src/`), `dev` also rebuilds it with `HESTIA_DEV=1` on every change, and the new bundle digest
-makes the desktop close the plugin's frame and mount the shown contributions on a fresh one. The built `ui/` and
-`node_modules` are not watched.
+makes the desktop close the plugin's frame and mount the shown contributions on a fresh one. The built `ui/` (and the
+file `ui_entry` names, wherever it is) and `node_modules` are not watched. Each build first removes the previous entry
+and `ui/hestia.json`, so a build that fails leaves none behind.
 
 Developer mode adds diagnostics the user never sees:
 
@@ -118,8 +131,11 @@ Developer mode adds diagnostics the user never sees:
 - A trap logs the guest backtrace with symbols when the component carries them.
 - The console of a UI module's worker (`console.log`, `info`, `warn`, `error`, `debug`) goes to the plugin log as
   `console: "..."`, at most 20 lines a second and 2 KiB a line; what is over is dropped and counted in one line
-  (`N console lines dropped`). With developer mode off the lines are discarded.
-- A module built by `dev` carries inline source maps, so the inspector shows its sources.
+  (`N console lines dropped`) when its second ends. Output from the module's top level, before the host starts it, is
+  held and sent once it has. With developer mode off the desktop does not forward the lines and the daemon discards
+  them.
+- A module built by `dev` is still minified, and carries an inline source map with its sources, so the inspector shows
+  them.
 - The plugin manager's page shows an **Inspect plugin UI** button that opens the webview inspector, where the plugin's
   frame and worker can be debugged. A debug build of the desktop always has it; a release build needs the desktop's
   `inspector` feature, and says so when it has not.

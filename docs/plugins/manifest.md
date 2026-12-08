@@ -77,8 +77,9 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
 - **The members** are plain names under the three folders (no `..`, no root, no `\`, no link, no Windows 8.3 alias such
   as `hestia~1.jso`, no name that differs from another only in case as NTFS folds it), at most 256 of them and 4 MiB
   unpacked. The signature and the approved digest cover every one, so a changed, added or removed file is a different
-  release. A project folder holding `ui/`, `assets/` or `messages/` is read whole by a developer install, so keep build
-  output and `node_modules` out of them.
+  release. A project folder holding `ui/`, `assets/` or `messages/` is read whole by a developer install; `ui/` is where
+  a UI module's build writes its entry and `hestia.json` (git-ignored), so keep `node_modules` and other build output
+  out of all three.
 - **`ui/hestia.json`** says what a UI module was built against and registers. It carries a `schemaVersion`, and a key it
   does not know is an error.
 
@@ -100,9 +101,10 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
 - **What `interfaces` may list.** Only an interface Hestia provides that a UI module can call. The package tables mark
   the rest, and the package is refused for each: an unknown interface, a hook or a provider (exports only WASM code
   implements), a topic (list it in `topics`), and the WASM-only imports `hestia:kernel/secrets`, `programs`, `ipc`,
-  `download`, `data` and `jobs`, which stay behind `request` and `run`, and `wasi:http/types`. A module asks for its
-  `fetch` by listing `wasi:http/outgoing-handler` (with `wasi:http` in `packages`); it derives `network:connect` with
-  the hosts of `plugin.toml`. `topics` lists only `on-` topics.
+  `download`, `data` and `jobs`, which stay behind `request` and `run`, and `wasi:http/types`. The Vite plugin lists
+  `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch`, and the API modules the
+  built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`. `topics` lists only `on-`
+  topics.
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.

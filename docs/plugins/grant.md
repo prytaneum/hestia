@@ -34,10 +34,12 @@ hestia plugin check [dir] [--wasm <file>] [--update-grant]
 
 Builds the component for `wasm32-wasip2` (or takes `--wasm`) and the UI module, and applies the rules the host applies
 at install: the manifest parse, the component's shape, how the manifest, the component and `ui/hestia.json` fit
-together, the UI entry (at most 512 KiB gzipped, no dynamic `import()`, `eval()` or `Function` constructor), the version
-gates and the grant derivation, over the component's shape and the module's together. It prints every warning, then every
-problem, and fails on any. Each stage stops at its first problem, so a run shows at most one per stage, plus the
-lockfile's. Warnings include an import of a deprecated interface. An `@unstable` import is an error here.
+together, the UI entry (at most 512 KiB gzipped), the version gates and the grant derivation, over the component's shape
+and the module's together. It prints every warning, then every problem, and fails on any. Each stage stops at its first
+problem, so a run shows at most one per stage, plus the lockfile's. Warnings include an import of a deprecated interface
+and a hint when the UI entry seems to hold a dynamic `import()`, `eval()` or `Function` constructor, which the frame's
+script policy blocks at run time; the scan is textual, so the same words inside a string literal are hinted too, and it
+never fails `check` or `pack`. An `@unstable` import is an error here.
 
 If the build asks for something other than `plugin.grant`, `check` fails with a diff (`-` locked, `+` built).
 `--update-grant` rewrites the file once you have reviewed the change; commit it with the code that caused it. `pack` and
