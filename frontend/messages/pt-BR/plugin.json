@@ -273,6 +273,7 @@
       "closed": "{plugin} desenhou mais do que o Hestia permite, então esta visualização foi fechada.",
       "failed": "{plugin} parou de funcionar, então esta visualização foi fechada.",
       "from": "De {plugin}",
+      "page": "{plugin} indicou uma página que o Hestia não pode mostrar.",
       "paused": "A interface de {plugin} foi pausada porque deixou de responder várias vezes.",
       "refused": "{plugin} não pode ser executado nesta versão do Hestia.",
       "restart": "Reiniciar",

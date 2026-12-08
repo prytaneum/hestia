@@ -30,7 +30,7 @@ export class Bridge {
   #generation = 0;
 
   constructor(
-    private readonly host: FrameHost,
+    private readonly host: Pick<FrameHost, 'post'>,
     private readonly plugin: string,
     private readonly daemon: PluginDaemon,
     private readonly entryOf: (root: string) => string | null | undefined,

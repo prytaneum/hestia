@@ -18,7 +18,7 @@ export const Source = createContext('');
 
 export const SourceIcon = createContext<string | undefined>(undefined);
 
-/** The plugin whose frame drew the tree and the bundle it runs, which is what its images are fetched as. */
+/** The plugin whose frame drew the tree and the bundle it runs, which is what its images and pages are fetched as. */
 export const PluginBundle = createContext<{
   readonly plugin: string;
   readonly digest: string;
