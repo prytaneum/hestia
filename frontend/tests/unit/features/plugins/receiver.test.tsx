@@ -21,6 +21,11 @@ import {
   text,
 } from '../../../support/frame';
 
+vi.mock('@tauri-apps/api/core', () => ({
+  convertFileSrc: (path: string, scheme: string) =>
+    `${scheme}://localhost/${path}`,
+}));
+
 const environment = { direction: 'ltr', locale: 'en' } as const;
 
 type Send = (message: unknown) => void;
@@ -330,6 +335,43 @@ describe('the receiver', () => {
     await vi.waitFor(() =>
       expect(frame.posted).toContainEqual({ type: 'fn', id: 5, args: [{}] }),
     );
+  });
+
+  it('asks the image proxy for a plugin image as the frame own plugin, and for nothing else', () => {
+    const { draw } = plugin();
+    const granted = 'https://cdn.example.test/a b.png';
+    const refused = [
+      'http://cdn.example.test/a.png',
+      'hestia-image://localhost/fetch?u=https%3A%2F%2Fcdn.example.test%2Fa.png',
+      'data:image/png;base64,AAAA',
+      '//cdn.example.test/a.png',
+      '../assets/a.png',
+      'ui/main.js',
+    ];
+    draw(
+      'r1',
+      insert(
+        ROOT,
+        element(
+          'stack',
+          tagOf('Stack'),
+          {},
+          [granted, 'assets/logo.png', ...refused].map((src, index) =>
+            element(`i${index}`, tagOf('Image'), { src, alt: `image ${index}` }),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      [...document.querySelectorAll('img')].map((img) =>
+        img.getAttribute('src'),
+      ),
+    ).toEqual([
+      `hestia-image://localhost/fetch?p=Watcher&u=${encodeURIComponent(granted)}`,
+      'hestia-image://localhost/fetch?p=Watcher&a=assets%2Flogo.png',
+    ]);
+    expect(screen.getAllByRole('img')).toHaveLength(2 + refused.length);
   });
 
   it('re-renders for a new locale and direction', () => {

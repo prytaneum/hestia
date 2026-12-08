@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Empty } from '@/components/empty';
 import { m } from '@/paraglide/messages.js';
-import { DRAWN, Source, SourceIcon } from './elements';
+import { DRAWN, PluginId, Source, SourceIcon } from './elements';
 import type { Receiver } from './receiver';
 import { isElement, type RemoteChild } from './tree';
 
@@ -132,19 +132,26 @@ export function RemoteRootView({
   if (!tree) return null;
 
   return (
-    <Source value={plugin}>
-      <SourceIcon value={icon}>
-        <div
-          ref={container}
-          dir={environment.direction}
-          lang={environment.locale}
-          className="outline-none"
-        >
-          {tree.children.map((child) => (
-            <Draw key={child.id} node={child} root={root} receiver={receiver} />
-          ))}
-        </div>
-      </SourceIcon>
-    </Source>
+    <PluginId value={receiver.plugin}>
+      <Source value={plugin}>
+        <SourceIcon value={icon}>
+          <div
+            ref={container}
+            dir={environment.direction}
+            lang={environment.locale}
+            className="outline-none"
+          >
+            {tree.children.map((child) => (
+              <Draw
+                key={child.id}
+                node={child}
+                root={root}
+                receiver={receiver}
+              />
+            ))}
+          </div>
+        </SourceIcon>
+      </Source>
+    </PluginId>
   );
 }

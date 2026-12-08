@@ -1,10 +1,12 @@
 import { ImageIcon } from '@phosphor-icons/react';
+import { useContext, useState } from 'react';
 import { Empty as EmptyState } from '@/components/empty';
 import { Badge as BadgeChip } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/log';
+import { pluginImage } from '@/lib/remote-image';
 import { cn } from '@/lib/utils';
-import type { Drawn } from './types';
+import { type Drawn, PluginId } from './types';
 
 const log = logger('plugin-ui');
 
@@ -75,7 +77,22 @@ export function Badge({ tone = 'neutral', children, anchor }: Drawn<'Badge'>) {
   );
 }
 
-export function Image({ alt, width, height, anchor }: Drawn<'Image'>) {
+export function Image({ src, alt, width, height, anchor }: Drawn<'Image'>) {
+  const plugin = useContext(PluginId);
+  const url = pluginImage(plugin, src);
+  const [failed, setFailed] = useState<string>();
+  if (url && failed !== url) {
+    return (
+      <img
+        {...anchor}
+        src={url}
+        alt={alt}
+        style={{ width, height }}
+        className="max-w-full object-contain"
+        onError={() => setFailed(url)}
+      />
+    );
+  }
   const frame = {
     ...anchor,
     style: { width, height },

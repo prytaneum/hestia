@@ -5,6 +5,11 @@
 //! `r=<repository>&p=<plugin>` replace `u`: the daemon looks that listing's icon up itself,
 //! so the webview never names its URL.
 //!
+//! `p=<plugin>` with `u` or `a=<assets/ path>` (and no `r` or `s`) is an image a plugin's UI
+//! draws: the daemon holds a `u` to that plugin's granted hosts and reads an `a` from its package.
+//! Only the receiver builds such a URL, from the plugin of the frame it drew; the frame's own CSP
+//! allows no images, so it cannot ask for one.
+//!
 //! Shell plumbing like the bridge: all policy (https only, public hosts, a
 //! plugin source's granted hosts, size, sniffing, caching) is the daemon's, so
 //! the webview never contacts an image host itself.
@@ -22,6 +27,8 @@ pub(crate) const SVG: &str = "image/svg+xml";
 /// An SVG opened directly (not through `<img>`) must not run script.
 pub(crate) const SVG_CSP: &str = "script-src 'none'";
 const MAX_AGE: &str = "private, max-age=86400";
+/// A package's file changes with an update while its URL does not.
+const PACKAGED: &str = "private, no-cache";
 
 pub fn serve(
     ctx: UriSchemeContext<'_, tauri::Wry>,
@@ -39,8 +46,13 @@ async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
     let Some(params) = remote_image(uri) else {
         return status(StatusCode::BAD_REQUEST);
     };
+    let cache = if params.asset.is_empty() {
+        MAX_AGE
+    } else {
+        PACKAGED
+    };
     match fetch(app, params).await {
-        Ok((mime, bytes)) => image(&mime, bytes),
+        Ok((mime, bytes)) => image(&mime, bytes, cache),
         Err(error) => {
             tracing::debug!(?error, "remote image not served");
             status(StatusCode::BAD_GATEWAY)
@@ -61,8 +73,10 @@ fn remote_image(uri: &str) -> Option<ImageFetchParams> {
         source: pair("s"),
         repository: pair("r"),
         plugin: pair("p"),
+        asset: pair("a"),
     };
-    (!params.url.is_empty() || !params.repository.is_empty()).then_some(params)
+    (!params.url.is_empty() || !params.repository.is_empty() || !params.asset.is_empty())
+        .then_some(params)
 }
 
 async fn fetch(app: &AppHandle, params: ImageFetchParams) -> Result<(String, Vec<u8>), CallError> {
@@ -75,11 +89,11 @@ async fn fetch(app: &AppHandle, params: ImageFetchParams) -> Result<(String, Vec
     Ok((fetched.mime, bytes))
 }
 
-fn image(mime: &str, bytes: Vec<u8>) -> Response<Vec<u8>> {
+fn image(mime: &str, bytes: Vec<u8>, cache: &str) -> Response<Vec<u8>> {
     let mut response = Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, mime)
-        .header(header::CACHE_CONTROL, MAX_AGE)
+        .header(header::CACHE_CONTROL, cache)
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         // WebGL refuses a cross-origin texture without it (the 3D skin preview).
         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*");

@@ -51,7 +51,7 @@ export class Receiver {
 
   constructor(
     private readonly host: FrameHost,
-    private readonly plugin: string,
+    readonly plugin: string,
     private readonly ours: Hello = hostHello(),
     daemon: PluginDaemon = liveDaemon,
     navigate: (path: string) => boolean = () => false,

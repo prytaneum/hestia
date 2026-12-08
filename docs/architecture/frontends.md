@@ -131,7 +131,7 @@ once and was reloaded. A dev build on Linux pipes each webview's console to the 
 WebKitGTK names a resource that failed to load, and the dev server logs failed and aborted requests
 (`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
-| `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch` bytes: `u=<url>` and `s=`, or `r=` and `p=`  |
+| `hestia-image` scheme (`proxy.rs`)       | an asynchronous URI scheme serving `image.fetch`: `u=`, `r=` and `p=`, or `p=` with `u=`/`a=` |
 | `hestia-plugin` scheme (`frame.rs`)      | an asynchronous URI scheme serving a plugin's frame document (`plugin.ui.frame`, below)       |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
 | `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
@@ -602,12 +602,27 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 - `receiver/elements/` draws each element with the desktop's own components from the same definitions as the author's
   types. A `Dialog` and a confirmation name the plugin in host chrome, a plugin that ignores `close` cannot hold the
   window (Escape dismisses it locally), and `Copy` writes the clipboard only from a press on its own button.
-  `Image` and `Frame` draw placeholders: neither `hestia-image` nor `hestia-plugin` serves a plugin's `assets/` yet.
-  A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
+  `Frame` draws a placeholder: `hestia-plugin` does not serve a plugin's `assets/` yet. `Image` draws through the
+  image proxy ([below](#plugin-images)). A field keeps what the user typed while the plugin echoes older input, and `Empty` is a `status`.
 - `RemoteRootView` keeps React keys on node ids, so focus survives an update, and hands focus to the nearest ancestor
   still drawn when its node is removed or stops being drawn.
 
 `frontend/tests/support/frame.ts` is the scripted `FrameHost` the tests drive.
+
+### Plugin images
+
+An `Image` is drawn by the host as an `<img>` through the `hestia-image` scheme in its plugin mode: `p=<plugin>` with
+`u=<url>` or `a=<assets/ path>`. The receiver builds that URL itself, from the id of the plugin whose frame drew the
+tree, and only for an `https://` URL or a path under `assets/`; any other `src`, including one that already names the
+scheme, draws the placeholder, as does an image the daemon refuses. The hidden frame cannot ask for one, because its CSP
+allows no images (`img-src` falls to `default-src 'none'`).
+
+The daemon (`image.fetch` with `plugin` and `url` or `asset`, and no `repository` or `source`) holds a `url` to that
+plugin's granted `network:connect` hosts under the rules every remote image has: https, a host name, no credentials,
+redirects vetted on every hop, 10 MiB, sniffed as an image. The image is only decoded, never run, so a granted host
+needs no `unhashed` entry. An `asset` is read from the stored package once it hashes to the approved bundle digest, only
+under `assets/`, and must sniff as an image. A plugin that is disabled or has no UI gets no image. A remote image is
+cached by URL like any other; a package file is served `no-cache`, since an update changes it under the same URL.
 
 **The watchdog.** `Watchdog` (`features/plugins/watchdog.ts`) is the host's policy over a `FrameHost`: it pings each
 second and, when a ping has gone unanswered for 5 s, terminates the worker. A `pong` only counts after the worker's

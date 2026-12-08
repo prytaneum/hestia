@@ -17,3 +17,6 @@ export type Drawn<N extends Name> = Infer<Definitions[N]['props']> &
 export const Source = createContext('');
 
 export const SourceIcon = createContext<string | undefined>(undefined);
+
+/** The id of the plugin whose frame drew the tree, which is what its images are fetched as. */
+export const PluginId = createContext('');
