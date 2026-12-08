@@ -97,7 +97,8 @@ The webview never contacts an image host. `image.fetch` (`net/image/`) fetches f
 over the `hestia-image` scheme. A request names the content `source` that listed the image, empty for a skin, an avatar
 or the launcher's own. With no source the fetch runs under an open policy; a source must be registered, and one a plugin
 hosts holds the fetch, every redirect included, to the hosts that plugin was granted. An unknown source, or a plugin
-that was disabled or removed, gets no image. The fetch follows at most five redirects each vetted (https, a host name,
+that was disabled or removed, gets no image. An image a plugin's own UI draws is named by `plugin` instead
+([plugin images](frontends.md#plugin-images)). The fetch follows at most five redirects each vetted (https, a host name,
 no credentials), caps the body at 10 MiB and the fetch at 15 s, and sniffs the bytes as png, jpeg, gif, webp, avif or
 svg. Results are stored in the cache by SHA-256, with `cache/images.json` mapping URL to blob (256 entries, oldest
 dropped). The URL is vetted under the request's policy before the cache is read, so a copy cached for one source is

@@ -9,4 +9,13 @@ source: string,
 /**
  * A repository whose verified listing names the image; with `plugin`, and no `url` or `source`.
  */
-repository: string, plugin: string, };
+repository: string, 
+/**
+ * With `repository`, the listed plugin. Alone, the plugin whose UI draws the image: it names
+ * `url` or `asset`.
+ */
+plugin: string, 
+/**
+ * A file under `assets/` of `plugin`'s package, with `plugin` and no other field.
+ */
+asset: string, };

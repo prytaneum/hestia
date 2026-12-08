@@ -2590,6 +2590,7 @@ async fn a_listing_icon_is_held_to_its_index_and_served_from_the_cache_offline_a
                 source: source.into(),
                 repository: "main".into(),
                 plugin: "good".into(),
+                ..Default::default()
             })
             .await
             .unwrap_err();
@@ -3159,6 +3160,123 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     panic!("a UI fetch was not refused as offline after the network was pinned off");
+}
+
+#[tokio::test]
+async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
+    use client::proto::image::{ImageFetch, ImageFetchParams};
+
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    let logo = png::png(64, 64);
+    let assets = daemon.home.join("pkg-granted").join("assets");
+    std::fs::create_dir_all(&assets).unwrap();
+    std::fs::write(assets.join("logo.png"), &logo).unwrap();
+    std::fs::write(assets.join("notes.txt"), "not an image").unwrap();
+    install_ui_with(
+        &daemon,
+        &client,
+        "granted",
+        None,
+        ui_json(&["wasi:http/outgoing-handler"], &[]),
+        None,
+        "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n",
+    )
+    .await;
+    install_ui(&daemon, &client, "bare", None, ui_json(&[], &[]), None).await;
+    let draw = |plugin: &'static str, url: &'static str, asset: &'static str| {
+        let client = &client;
+        async move {
+            client
+                .session()
+                .call::<ImageFetch>(&ImageFetchParams {
+                    plugin: plugin.into(),
+                    url: url.into(),
+                    asset: asset.into(),
+                    ..Default::default()
+                })
+                .await
+        }
+    };
+    let detail = |refused: client::IpcError| match client::error_info(&refused) {
+        ErrorInfo::DownloadFailed { detail } => detail,
+        other => panic!("expected a refused download, got {other:?}"),
+    };
+
+    for (plugin, url) in [
+        ("granted", "https://evil.example/a.png"),
+        ("granted", "https://93.184.216.34/a.png"),
+        ("granted", "https://127.0.0.1/a.png"),
+        ("granted", "http://cdn.example.test/a.png"),
+        ("bare", "https://cdn.example.test/a.png"),
+    ] {
+        let refused = detail(draw(plugin, url, "").await.unwrap_err());
+        assert!(refused.starts_with("image refused"), "{plugin} {url}");
+    }
+    let unreached = draw("granted", "https://cdn.example.test/a.png", "")
+        .await
+        .unwrap_err();
+    if let ErrorInfo::DownloadFailed { detail } = client::error_info(&unreached) {
+        assert!(
+            !detail.contains("not one of the hosts") && !detail.contains("unhashed"),
+            "a granted host passes with no unhashed entry and fails only on the network: {detail}"
+        );
+    }
+
+    let packaged = draw("granted", "", "assets/logo.png").await.expect("asset");
+    assert_eq!(packaged.mime, "image/png");
+    assert_eq!(
+        packaged.bytes,
+        base64::engine::general_purpose::STANDARD.encode(&logo)
+    );
+    for (plugin, asset) in [
+        ("granted", "assets/notes.txt"),
+        ("granted", "assets/missing.png"),
+        ("granted", "ui/main.js"),
+        ("bare", "assets/logo.png"),
+    ] {
+        draw(plugin, "", asset).await.expect_err(asset);
+    }
+
+    let both = draw(
+        "granted",
+        "https://cdn.example.test/a.png",
+        "assets/logo.png",
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&both),
+            ErrorInfo::MutuallyExclusive { .. }
+        ),
+        "{both}"
+    );
+    let ownerless = draw("", "", "assets/logo.png").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&ownerless),
+            ErrorInfo::FieldRequired { .. }
+        ),
+        "{ownerless}"
+    );
+    let open = client
+        .session()
+        .call::<ImageFetch>(&ImageFetchParams {
+            plugin: "granted".into(),
+            source: "modrinth".into(),
+            url: "https://cdn.example.test/a.png".into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&open),
+            ErrorInfo::MutuallyExclusive { .. }
+        ),
+        "{open}"
+    );
 }
 
 #[tokio::test]

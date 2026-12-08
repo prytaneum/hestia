@@ -7,6 +7,7 @@ use super::super::{find, Kind, Plugins};
 use super::{Guest, Ui};
 use crate::bundle::Catalogue;
 use crate::error::PluginError;
+use crate::vetting::Policy;
 
 impl Plugins {
     pub(in crate::registry) fn enabled_ui(
@@ -49,7 +50,34 @@ impl Plugins {
         if ui.digest != digest {
             return Err(PluginError::Changed(id.to_owned()));
         }
-        let (store, owned) = (self.store.clone(), id.to_owned());
+        self.ui_member(id, &ui.entry)
+            .await?
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .ok_or_else(|| PluginError::Changed(id.to_owned()))
+    }
+
+    /// A file of the package's `assets/` for an image the plugin draws, once the bundle on disk
+    /// hashes to the digest the plugin was loaded with.
+    pub async fn ui_asset(&self, id: &str, path: &str) -> Result<Vec<u8>, PluginError> {
+        if !path.starts_with("assets/") {
+            return Err(PluginError::Arguments(format!(
+                "'{path}' is not under assets/"
+            )));
+        }
+        self.ui_member(id, path)
+            .await?
+            .ok_or_else(|| PluginError::Arguments(format!("plugin '{id}' ships no asset '{path}'")))
+    }
+
+    /// The hosts an enabled UI plugin was granted, for an image it draws.
+    pub fn ui_policy(&self, id: &str) -> Result<Policy, PluginError> {
+        let (guest, _) = self.enabled_ui(id)?;
+        Ok(guest.reach.policy.clone())
+    }
+
+    async fn ui_member(&self, id: &str, name: &str) -> Result<Option<Vec<u8>>, PluginError> {
+        let (_, ui) = self.enabled_ui(id)?;
+        let (store, owned, name) = (self.store.clone(), id.to_owned(), name.to_owned());
         tokio::task::spawn_blocking(move || {
             let bundle = store.read_bundle(&owned)?;
             if bundle.digest() != ui.digest {
@@ -59,11 +87,7 @@ impl Plugins {
                 );
                 return Err(PluginError::Changed(owned));
             }
-            bundle
-                .get(&ui.entry)
-                .and_then(|bytes| std::str::from_utf8(bytes).ok())
-                .map(str::to_owned)
-                .ok_or(PluginError::Changed(owned))
+            Ok(bundle.get(&name).map(<[u8]>::to_vec))
         })
         .await
         .map_err(|error| PluginError::io(IoOp::Read, error))?

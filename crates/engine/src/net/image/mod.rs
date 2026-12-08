@@ -64,10 +64,29 @@ impl ImageProxy {
     /// the policy of the plugin that listed the image, which then holds for the
     /// request and every redirect, and is checked before the cache is.
     pub async fn fetch(&self, url: &str, hosted: Option<&Policy>) -> Result<Image> {
+        self.fetch_under(url, hosted.unwrap_or(&self.policy), true)
+            .await
+    }
+
+    /// An image a plugin's UI draws: any host the plugin was granted will do, since the bytes
+    /// only ever reach an image decoder and must sniff as an image.
+    pub async fn fetch_granted(&self, url: &str, granted: &Policy) -> Result<Image> {
+        self.fetch_under(url, granted, false).await
+    }
+
+    /// A file the plugin ships, which no host vouched for and which must sniff as an image.
+    pub fn packaged(bytes: Vec<u8>) -> Result<Image> {
+        let mime = sniff::mime(&bytes).ok_or_else(|| refused("the file is not an image"))?;
+        Ok(Image {
+            mime: mime.to_string(),
+            bytes,
+        })
+    }
+
+    async fn fetch_under(&self, url: &str, policy: &Policy, unhashed: bool) -> Result<Image> {
         let mut target = Url::parse(url).map_err(|_| refused("not a valid URL"))?;
         target.set_fragment(None);
-        let policy = hosted.unwrap_or(&self.policy);
-        policy.vet(&target, true).map_err(refused)?;
+        policy.vet(&target, unhashed).map_err(refused)?;
 
         if let Some(hit) = self.cached(target.as_str()) {
             tracing::debug!(host = target.host_str(), "image served from cache");
@@ -79,7 +98,7 @@ impl ImageProxy {
 
         let host = target.host_str().unwrap_or_default().to_string();
         let bytes = self
-            .download(policy, target.as_str(), true, self.limits)
+            .download(policy, target.as_str(), unhashed, self.limits)
             .await?;
         let mime = sniff::mime(&bytes).ok_or_else(|| refused("the response is not an image"))?;
         let image = Image {
@@ -332,6 +351,39 @@ mod tests {
             .expect_err("a copy the open policy cached is not served under the grant");
         assert!(detail(&cached).starts_with("image refused"), "{cached}");
         assert_eq!(origin.hits.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_plugin_ui_image_needs_a_granted_host_but_no_unhashed_entry() {
+        let origin = Origin::start().await;
+        let dir = tempfile::tempdir().expect("temp dir");
+        let proxy = Origin::proxy(dir.path().to_path_buf());
+        let granted = Policy::new(
+            Hosts::new::<&str>(&[], &[])
+                .expect("hosts")
+                .with_loopback(false),
+        );
+
+        let image = proxy
+            .fetch_granted(&origin.url("/logo.png"), &granted)
+            .await
+            .expect("a granted host draws");
+        assert_eq!(
+            (image.mime.as_str(), image.bytes.as_slice()),
+            ("image/png", PNG)
+        );
+
+        let unhashed = proxy
+            .fetch(&origin.url("/other.png"), Some(&granted))
+            .await
+            .expect_err("a content source's image does need the entry");
+        assert!(detail(&unhashed).contains("unhashed"), "{unhashed}");
+
+        let page = proxy
+            .fetch_granted(&origin.url("/page"), &granted)
+            .await
+            .expect_err("a granted host still has to serve an image");
+        assert!(detail(&page).contains("not an image"), "{page}");
     }
 
     #[tokio::test]

@@ -17,7 +17,11 @@ pub struct ImageFetchParams {
     pub source: String,
     /// A repository whose verified listing names the image; with `plugin`, and no `url` or `source`.
     pub repository: String,
+    /// With `repository`, the listed plugin. Alone, the plugin whose UI draws the image: it names
+    /// `url` or `asset`.
     pub plugin: String,
+    /// A file under `assets/` of `plugin`'s package, with `plugin` and no other field.
+    pub asset: String,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -42,6 +46,11 @@ pub struct ImageFetchResult {
 /// and SHA-256 from the repository's verified index, fetches it only from the index's hosts and
 /// serves a PNG or WebP that is square and within 32 to 512 pixels (no SVG). `url` and `source`
 /// must then be empty.
+///
+/// With `plugin` alone, the image is one that plugin's UI module draws: a `url` is fetched, with
+/// the same rules, only from the hosts the plugin was granted (`network:connect`, an `unhashed`
+/// entry not needed), and an `asset` is read from the plugin's package once it matches the digest
+/// that was approved, and must be an image. A plugin that is disabled or has no UI gets no image.
 pub struct ImageFetch;
 impl Contract for ImageFetch {
     const CHANNEL: &'static str = "image.fetch";

@@ -234,6 +234,20 @@ impl Engine {
         Ok(image_result(image))
     }
 
+    /// An image a plugin's UI draws, fetched only from the hosts `granted` names.
+    pub async fn fetch_granted_image(
+        &self,
+        url: &str,
+        granted: &kernel::vetting::Policy,
+    ) -> anyhow::Result<proto::image::ImageFetchResult> {
+        Ok(image_result(self.images.fetch_granted(url, granted).await?))
+    }
+
+    /// A file a plugin ships, if it is an image.
+    pub fn packaged_image(&self, bytes: Vec<u8>) -> anyhow::Result<proto::image::ImageFetchResult> {
+        Ok(image_result(ImageProxy::packaged(bytes)?))
+    }
+
     /// A repository listing's icon, as [`ImageProxy::fetch_listed`] serves it.
     pub async fn fetch_listed_image(
         &self,
