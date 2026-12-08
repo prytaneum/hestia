@@ -112,6 +112,10 @@ export class Receiver {
     });
   }
 
+  abandon(reason: string) {
+    this.#abandonActions(reason);
+  }
+
   /** A fresh worker: what the old one was told is void, so each root is drawn on it again. */
   remount() {
     this.#bridge.reset();

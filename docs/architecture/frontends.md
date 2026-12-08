@@ -275,7 +275,9 @@ on (`PluginOff`); an uninstalled plugin's are gone, and a selected entry tab of 
 - **An action** with a `command` runs it as a job (the entry's id goes in an argument named after its kind when the
   command declares one); without one, the pool starts the frame (taking an idle frame's slot when full) and the
   receiver asks the module's handler (`Receiver.act`, which waits for the hello). A paused plugin, a refused hello and a
-  bundle that did not load fail at once, and any failure toasts with the plugin's name.
+  bundle that did not load fail at once, and one that happens after the click (the pool calls `Receiver.abandon` when
+  the frame's bundle fetch fails or its phase becomes `paused`) rejects what is pending; any failure toasts with the
+  plugin's name.
 - **The plugin list drives the lifecycle.** Each time `plugin.list` changes, a plugin that is no longer enabled (turned
   off or uninstalled) has its kill history forgotten, so turning it on again starts a fresh count, and its frame, if
   any, closed. For an enabled plugin whose `PluginInfo` changed (an update, a grant or entries change) a frame with

@@ -42,7 +42,7 @@ export function launchFrame(plugin: string): Frame {
       watchdog.bind(bundle.digest);
     },
     (error) => {
-      frame.unavailable = true;
+      frame.fail();
       log.warn({ plugin, error: String(error) }, 'no plugin bundle');
     },
   );

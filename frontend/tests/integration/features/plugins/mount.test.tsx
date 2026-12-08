@@ -21,6 +21,7 @@ import {
   SILENCE_MS,
   Watchdog,
 } from '@/features/plugins/watchdog';
+import { notify } from '@/lib/notify';
 import { channels } from '@/mock/channels';
 import { m } from '@/paraglide/messages.js';
 import { queryClient } from '@/queries/client';
@@ -58,6 +59,7 @@ let hosts: {
   host: FakeFrame;
   digest: string;
   bind: () => void;
+  frame: Frame;
 }[] = [];
 let unbound = false;
 
@@ -68,8 +70,9 @@ function pool() {
     const digest = bundles[id] ?? 'v1';
     const bind = () => watchdog.bind(digest);
     if (!unbound) bind();
-    hosts.push({ plugin: id, host, digest, bind });
-    return new Frame(host, watchdog);
+    const frame = new Frame(host, watchdog);
+    hosts.push({ plugin: id, host, digest, bind, frame });
+    return frame;
   });
 }
 
@@ -111,6 +114,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  notify.dismissAll();
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete channels['plugin.ui.bundle'];
@@ -404,9 +408,13 @@ describe('a plugin action', () => {
     });
 
   it.each([
-    ['runs the module\'s handler', false, true],
-    ['fails visibly when the plugin is paused', true, false],
-  ])('%s, taking an idle frame\'s slot when the pool is full', async (_, paused, done) => {
+    ['runs the module\'s handler', false, undefined],
+    ['fails visibly when the plugin is paused', true, undefined],
+    ['fails visibly when its bundle fails after the click', false, 'bundle'],
+    ['fails visibly when the plugin is paused after the click', false, 'pause'],
+  ] as const)('%s, taking an idle frame\'s slot when the pool is full', async (_, paused, later) => {
+    unbound = later === 'bundle';
+    const done = !paused && later === undefined;
     const idle = ids(6).slice(1).concat('plugin-7');
     list = [acting({}), ...idle.map((id) => plugin(id, { contributes: { pages: [], actions: [], widgets: [] } }))];
     states['plugin-1'] = { paused, keepLive: [] };
@@ -445,6 +453,13 @@ describe('a plugin action', () => {
       );
       made.host.send({ type: 'done', call: 0 });
     } else {
+      if (later === 'bundle') act(() => made.frame.fail());
+      if (later === 'pause') {
+        states['plugin-1'] = { paused: true, keepLive: [] };
+        await act(() =>
+          queryClient.invalidateQueries({ queryKey: keys.plugins.ui('plugin-1') }),
+        );
+      }
       expect(
         await screen.findByText(
           m['plugin.action.failed']({ plugin: 'PLUGIN-1', action: 'Go' }),

@@ -31,7 +31,15 @@ export interface Pool {
   readonly frames: Frames;
   receiverOf(frame: Frame, plugin: string): Receiver | undefined;
   remount(plugin: string): void;
+  abandon(plugin: string, reason: string): void;
 }
+
+const infoOf = (plugin: string) =>
+  queryClient
+    .getQueryData<PluginInfo[]>(keys.plugins.list())
+    ?.find((candidate) => candidate.id === plugin);
+
+const nameOf = (plugin: string) => infoOf(plugin)?.name || plugin;
 
 const PoolContext = createContext<Pool | null>(null);
 
@@ -41,24 +49,29 @@ export function usePool(): Pool {
   return pool;
 }
 
-function Running({ frame, onFresh }: { frame: Frame; onFresh: () => void }) {
-  useWatchdog(frame.watchdog, onFresh);
+function Running({
+  frame,
+  plugin,
+  pool,
+}: {
+  frame: Frame;
+  plugin: string;
+  pool: Pool;
+}) {
+  const { phase } = useWatchdog(frame.watchdog, () => pool.remount(plugin));
+  useEffect(() => {
+    if (phase === 'paused') {
+      pool.abandon(plugin, m['plugin.ui.paused']({ plugin: nameOf(plugin) }));
+    }
+  }, [phase, pool, plugin]);
   return null;
 }
 
-function Runner({
-  frames,
-  plugin,
-  onFresh,
-}: {
-  frames: Frames;
-  plugin: string;
-  onFresh: () => void;
-}) {
-  const frame = useSyncExternalStore(frames.subscribe, () =>
-    frames.get(plugin),
+function Runner({ plugin, pool }: { plugin: string; pool: Pool }) {
+  const frame = useSyncExternalStore(pool.frames.subscribe, () =>
+    pool.frames.get(plugin),
   );
-  return frame && <Running frame={frame} onFresh={onFresh} />;
+  return frame && <Running frame={frame} plugin={plugin} pool={pool} />;
 }
 
 function Runners({ pool }: { pool: Pool }) {
@@ -68,14 +81,7 @@ function Runners({ pool }: { pool: Pool }) {
   if (plugins === '') return null;
   return plugins
     .split('\n')
-    .map((plugin) => (
-      <Runner
-        key={plugin}
-        frames={pool.frames}
-        plugin={plugin}
-        onFresh={() => pool.remount(plugin)}
-      />
-    ));
+    .map((plugin) => <Runner key={plugin} plugin={plugin} pool={pool} />);
 }
 
 function useLifecycle(frames: Frames, list: PluginInfo[] | undefined) {
@@ -196,18 +202,21 @@ export function PluginFrames({
           hello,
           liveDaemon,
           (path) => {
-            const info = queryClient
-              .getQueryData<PluginInfo[]>(keys.plugins.list())
-              ?.find((candidate) => candidate.id === plugin);
+            const info = infoOf(plugin);
             if (!info || !mayNavigate(info, path)) return false;
             router.history.push(path);
             return true;
           },
         );
+        frame.onUnavailable(() =>
+          receiver.abandon(m['plugin.ui.failed']({ plugin: nameOf(plugin) })),
+        );
         receivers.current.set(plugin, { frame, receiver });
         return receiver;
       },
       remount: (plugin) => receivers.current.get(plugin)?.receiver.remount(),
+      abandon: (plugin, reason) =>
+        receivers.current.get(plugin)?.receiver.abandon(reason),
     }),
     [frames, hello, router],
   );
