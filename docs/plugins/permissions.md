@@ -20,6 +20,7 @@ rustdoc in the SDK says which. Run `hestia plugin world` to see what your build 
 | `download`, and `wasi:http`                             | `network:connect` | sandboxed    | `hosts`, `unhashed` |
 | `programs`                                              | `process:spawn`   | unrestricted | `programs`          |
 | `ipc`                                                   | `ipc:connect`     | unrestricted | `endpoints`         |
+| `Frame` element (`frame` in `ui/hestia.json`)           | `ui:frame`        | sandboxed    |                     |
 
 The permissions of the game packages are on their pages: [`hestia:game`](game.md), [`hestia:servers`](servers.md),
 [`hestia:instances`](instances.md) and [`hestia:content`](content.md).
@@ -165,6 +166,26 @@ do beyond calls is the host's to limit: a module cannot draw outside the element
 plugin of its own choosing, or send the user anywhere but its own pages, the library, settings and the entries in its
 scope (a refused `navigate` is a thrown `denied`). The host also honours a `navigate` only while one of the plugin's
 views is shown and right after the user pressed something in it.
+
+## Pages of your own: `ui:frame`
+
+The `Frame` element shows an `.html` file of the package's `assets/` for what Hestia's elements cannot draw. It bypasses
+the element allowlist, so the user is told the plugin draws its own content, and the page sits below a bar that names
+the plugin, which it cannot cover. A bundle asks for it with `"frame": true` in `ui/hestia.json` (the Vite plugin writes
+it when `assets/` holds an `.html` file), and the package is refused unless that agrees with `assets/`: a page without
+`frame` is an error, and so is `frame` without a page. Nothing in `plugin.toml` declares it and it takes no scope.
+
+The page runs in an iframe with `sandbox="allow-scripts"` only: an opaque origin, no forms, no popups, no navigating the
+app. It is served from the package under `default-src 'none'`, with scripts, styles and images only from your
+`assets/` directory (images also `data:`), never inline: point `<script>` and `<link>` at files of `assets/`. It cannot
+fetch, frame anything or set `<base>`, so it loads nothing from the network. Only `.html`, `.js`, `.css`, `.png`, `.jpg`,
+`.gif`, `.webp` and `.svg` files are served.
+
+`@hestia/ui/frame` gives the page the module's bridge: `await connect()`, then `request`, `run`, `fetch` and the
+`@hestia/ui/api/*` functions, under the same grant and limits (a `fetch` still goes through the daemon, to the hosts of
+`network:connect`). The page's own scripts are not analysed when the grant is derived: it can call only what the
+module's `interfaces` and `topics` already ask for. `navigate` is not offered, because Hestia cannot see a press inside
+the page.
 
 ## Approval and updates
 

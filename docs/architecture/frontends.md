@@ -132,7 +132,7 @@ WebKitGTK names a resource that failed to load, and the dev server logs failed a
 (`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`        |
-| `hestia-plugin` scheme (`frame.rs`)      | an asynchronous URI scheme serving a plugin's frame document (`plugin.ui.frame`, below)       |
+| `hestia-plugin` scheme (`frame.rs`)      | serves a plugin's frame document and its `Frame` pages (`plugin.ui.frame`, `plugin.ui.asset`) |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
 | `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
 | `start_daemon`, `relaunch_daemon`        | the `Client::start()` spawn path behind the offline overlay and after a restart or home move  |
@@ -436,6 +436,17 @@ Edge driver's `debuggerAddress`, finds the worker target in its target list and 
 (`usedSize`). WebKitGTK offers no such endpoint, and any failure along the way (no address, no worker target, no
 answer) is recorded as "not measured" with its reason, never as a failure of the job.
 
+**`Frame`.** The fixture also declares a `nav` page whose module draws a `Frame` of `assets/frame.html`, with
+`"frame": true`. After the checks above the harness clicks that page's sidebar link in the app, so the real route,
+receiver, `Frame` element and iframe are the ones under test, and a message listener the harness installs in the main
+page collects what the document posts to its parent. The job gates: the iframe is `sandbox="allow-scripts"` and loads
+the package asset from the plugin scheme; the document has an opaque origin, no `__TAURI_INTERNALS__` and no parent
+access, and runs no command by any IPC path; a stylesheet of its own directory loads (so the CSP source matches on that
+webview); a remote script, style, image or frame, the same four from another path of the scheme, `eval`, `new Function`,
+an inline script, a style attribute and `<base>` each raise a CSP violation, `fetch` fails and the loopback server sees
+no request; no window opens, no fullscreen is granted and the app is not navigated; and the bar is above the page, the
+page is inside the box, and the element hit at the bar's centre is the bar.
+
 **Why the key is the boundary.** On WebKitGTK wry builds an IPC request from the top-level page's URL, and Tauri treats
 every registered custom scheme as local, so a frame's origin never reaches the origin check. Keeping IPC from a frame
 rests on the invoke key staying secret: the frame cannot read it (opaque origin, cross-origin to the page). The
@@ -514,6 +525,36 @@ frame starts at. A watchdog started before the bundle answers waits for it; one 
 - `start` brings up a root-less frame (a kept-live widget at launch) only into a free slot, so launching in library
   order fills six and leaves the rest as placeholders; an action passes `mayEvict` to take an idle frame's slot.
 
+### Frame: the visible escape hatch
+
+`Frame` ([decision 0018](../decisions/0018-a-frame-page-is-a-package-asset-under-ui-frame.md)) shows an `.html` file of
+the plugin's `assets/` for what the element set cannot draw. A bundle asks for it with `"frame": true` in
+`ui/hestia.json`, which derives `ui:frame`; `assemble` refuses a package whose `assets/` holds a page without `frame`, or
+`frame` without a page. The Vite plugin writes `frame` when `assets/` holds an `.html` file.
+
+- **The element** (`receiver/elements/overlay.tsx`) draws a bar of host chrome with the plugin's name and icon, then the
+  page in an `<iframe sandbox="allow-scripts">`: never `allow-same-origin`, `allow-forms`, `allow-popups` or
+  `allow-top-navigation`. The bar and the iframe are siblings in a box that clips, so the page cannot paint over the
+  bar. `src` is the bundle path of a page (`assets/<plain segments>.html`, no query); anything else draws a notice and
+  no iframe. The page's URL names the digest the plugin's frame was started at, which `RemoteRootView` takes as `page`
+  (the plugin id and `frame.watchdog.digest`).
+- **The files** come from the `hestia-plugin` scheme at `/<plugin>/<digest>/assets/<path>`. The handler asks the daemon
+  for `plugin.ui.asset { plugin, digest, path }`, which re-derives the approved digest as for the frame document and
+  answers a member under `assets/` as base64, only for a plugin holding `ui:frame` (`invalid` otherwise, 404 here).
+  Only `.html`, `.js`, `.css`, `.png`, `.jpg`, `.gif`, `.webp` and `.svg` are served, with `nosniff` and `no-store`.
+  Every response carries `default-src 'none'; script-src <own>; style-src <own>; img-src <own> data:; connect-src 'none';
+  frame-src 'none'; form-action 'none'; base-uri 'none'`, where `<own>` is
+  `<scheme>://<host>/<plugin>/<digest>/assets/` as the webview addressed it: scripts, styles and images load from the
+  signed package and nowhere else, never inline, and no other plugin's directory or path of its own matches.
+- **The bridge** (`features/plugins/document.ts`). When the iframe has loaded, `joinPage` transfers one port in `init`
+  and answers over it with the same `Bridge` as a module's, as the plugin and nobody else (`request` has no view, so no
+  entry; the daemon's limits per plugin apply to both). The port goes to the first document only, so a page that
+  navigates itself is never handed it, and the host reads no window message. `navigate` is refused: the host cannot see
+  a press inside the page. `@hestia/ui/frame` is the page's side: `connect()` takes the port from the first `init` sent
+  by the embedding window, then `request`, `run`, `fetch` and the generated API modules work as in a module.
+
+The isolation job covers a `Frame` page through the real route (see [Plugin frame isolation](#plugin-frame-isolation)).
+
 ## The UI package
 
 `packages/ui` is `@hestia/ui` (`MIT OR Apache-2.0`, its own `bun.lock`, the `ui` job in `ci.yml`; it moves with the SDK
@@ -521,12 +562,13 @@ to the plugin SDK repository). A plugin module and the desktop import the same d
 drift from the author's types. [Decision 0013](../decisions/0013-plugin-ui-is-remote-rendering.md) is the model and
 [0014](../decisions/0014-the-module-runs-in-a-worker-in-a-frame.md) the frame.
 
-| Entry              | For         | Holds                                                                             |
-|--------------------|-------------|-----------------------------------------------------------------------------------|
-| `@hestia/ui`       | the module  | `definePlugin`, the elements as components, `t`, `useContext`, `HestiaError`      |
-| `@hestia/ui/host`  | the desktop | allowlist and schemas, hello gate, worker link, protocol types                    |
-| `@hestia/ui/frame` | the frame   | `bootstrap`; `src/boot.ts`, which the desktop's `build.rs` bundles into the frame |
-| `@hestia/ui/wire`  | both        | the wire codec and client generator ([0012])                                      |
+| Entry                  | For            | Holds                                                                         |
+|------------------------|----------------|-------------------------------------------------------------------------------|
+| `@hestia/ui`           | the module     | `definePlugin`, the elements as components, `t`, `useContext`, `HestiaError`  |
+| `@hestia/ui/host`      | the desktop    | allowlist and schemas, hello gate, worker link, protocol types                |
+| `@hestia/ui/bootstrap` | the frame      | `bootstrap`; `src/boot.ts`, which the desktop's `build.rs` bundles into it    |
+| `@hestia/ui/frame`     | a `Frame` page | `connect`, then `request`, `run`, `fetch` and the generated `api/*` modules   |
+| `@hestia/ui/wire`      | both           | the wire codec and client generator ([0012])                                  |
 
 [0012]: ../decisions/0012-wire-json-from-the-wit-table.md
 
@@ -602,9 +644,9 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 - `receiver/elements/` draws each element with the desktop's own components from the same definitions as the author's
   types. A `Dialog` and a confirmation name the plugin in host chrome, a plugin that ignores `close` cannot hold the
   window (Escape dismisses it locally), and `Copy` writes the clipboard only from a press on its own button.
-  `Frame` draws a placeholder: `hestia-plugin` does not serve a plugin's `assets/` yet. `Image` draws through the
-  image proxy ([below](#plugin-images)). A field keeps what the user typed while the plugin echoes older input, and
-  `Empty` is a `status`.
+  `Image` draws through the image proxy ([below](#plugin-images)) and `Frame` shows a page of the plugin
+  ([below](#frame-the-visible-escape-hatch)). A field keeps what the user typed while the plugin echoes older input,
+  and `Empty` is a `status`.
 - `RemoteRootView` keeps React keys on node ids, so focus survives an update, and hands focus to the nearest ancestor
   still drawn when its node is removed or stops being drawn.
 

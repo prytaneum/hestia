@@ -90,6 +90,7 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   | `interfaces`    | the interfaces the module imports, `<package>/<interface>`; never a WASM-only one            |
   | `topics`        | the `on-` interfaces it subscribes to, `<package>/on-<name>`                                 |
   | `contributions` | the ids it registers: `pages` as `{ nav, entry, detail }`, `actions` and `widgets`           |
+  | `frame`         | optional, `true` when the module shows `assets/` pages in a `Frame`; derives `ui:frame`      |
 
 - **The entry** is the script a UI module's frame runs: `ui/index.js`, or the `ui_entry` of `plugin.toml`. It is a
   relative path of plain names to a `.js` file under `ui/` or `assets/` (no `..`, root, drive or `\`). A package with a
@@ -105,6 +106,9 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   lists `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch` or draws an `Image`,
   and the API modules the built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`, as
   `fetch` does. `topics` lists only `on-` topics.
+- **Frame pages.** A `.html` file under `assets/` is a page for a `Frame`. A package that holds one needs `"frame": true`
+  in `hestia.json`, and `frame` needs a page: either mismatch is refused, so the permission and the pages cannot
+  disagree. `frame` is not listed in `interfaces`. See [`ui:frame`](permissions.md#pages-of-your-own-uiframe).
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.
