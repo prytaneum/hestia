@@ -52,6 +52,14 @@ pub(crate) async fn dispatch(
             )
             .await,
         ),
+        ("hestia:kernel/notify", "set-badge") => answer(
+            crate::runtime::bindings::hestia::kernel::notify::Host::set_badge(
+                state,
+                arg(&mut args)?,
+                arg(&mut args)?,
+            )
+            .await,
+        ),
         ("hestia:kernel/settings", "get") => answer(
             crate::runtime::bindings::hestia::kernel::settings::Host::get(state, arg(&mut args)?)
                 .await,

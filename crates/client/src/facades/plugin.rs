@@ -31,6 +31,12 @@ impl Plugin<'_> {
             .await
     }
 
+    pub async fn badges(&self) -> Result<Vec<proto::plugin::PluginBadge>, IpcError> {
+        self.session
+            .call::<proto::plugin::PluginBadges>(&proto::Empty {})
+            .await
+    }
+
     pub async fn ui_state(&self, id: &str) -> Result<proto::plugin::PluginUiState, IpcError> {
         self.session
             .call::<proto::plugin::PluginUiStateRead>(&proto::plugin::PluginTarget {

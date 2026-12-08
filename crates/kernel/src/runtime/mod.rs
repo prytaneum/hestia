@@ -71,7 +71,7 @@ use limits::MemoryCap;
 pub(crate) use programs::{verified, PERMISSION as SPAWN};
 use quota::Quota;
 pub(crate) use reach::Reach;
-pub use services::{Answer, NoticeLevel, Services};
+pub use services::{Answer, Badge, NoticeLevel, Services};
 use shared::Shared;
 use ticker::Ticker;
 pub(crate) use ui::{FetchRequest, SUBSCRIPTIONS_PER_CONNECTION};

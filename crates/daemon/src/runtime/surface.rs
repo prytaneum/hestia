@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
-use kernel::{Answer, GuestError, NoticeLevel as Level, Services};
+use kernel::{Answer, Badge, GuestError, NoticeLevel as Level, Services};
+use proto::change::{ChangedEvent, Scope};
 use proto::error::ErrorInfo;
 use proto::plugin::{
     NoticeLevel, PluginLink, PluginNotice, PluginQuestion, PluginQuestionClosed, PluginRunProgress,
@@ -215,6 +216,22 @@ impl Services for Surface {
             id: job.map(str::to_owned),
         });
         true
+    }
+
+    fn set_badge(&self, plugin: &str, page: &str, badge: Option<Badge>) -> Result<(), GuestError> {
+        let runtime = self
+            .runtime
+            .get()
+            .and_then(Weak::upgrade)
+            .ok_or(GuestError::Unsupported)?;
+        if runtime.plugins().set_badge(plugin, page, badge)? {
+            tracing::info!(plugin, page, "badge changed");
+            self.hub.publish_topic(&ChangedEvent {
+                scope: Scope::Plugins,
+                ids: vec![plugin.to_owned()],
+            });
+        }
+        Ok(())
     }
 
     fn progress(&self, _plugin: &str, job: &str, current: u64, total: u64, message: &str) {

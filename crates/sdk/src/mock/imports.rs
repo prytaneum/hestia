@@ -91,7 +91,7 @@ pub mod progress {
 }
 
 pub mod notify {
-    pub use crate::base::hestia::kernel::notify::Level;
+    pub use crate::base::hestia::kernel::notify::{Badge, Level};
 
     pub use crate::base::hestia::kernel::types::PluginError;
 
@@ -107,6 +107,11 @@ pub mod notify {
 
     pub fn open_url(_url: &str) -> Result<(), PluginError> {
         super::note("hestia:kernel/notify", "open-url");
+        Ok(())
+    }
+
+    pub fn set_badge(_page: &str, _badge: Option<Badge>) -> Result<(), PluginError> {
+        super::note("hestia:kernel/notify", "set-badge");
         Ok(())
     }
 }
@@ -276,6 +281,7 @@ const _: () = {
     let _ = [wit::notify::notify, notify::notify];
     let _ = [wit::notify::confirm, notify::confirm];
     let _ = [wit::notify::open_url, notify::open_url];
+    let _ = [wit::notify::set_badge, notify::set_badge];
     let _ = [wit::jobs::start, jobs::start];
     let _ = [wit::permissions::granted, permissions::granted];
     let _ = [wit::permissions::entries, permissions::entries];

@@ -24,6 +24,7 @@ pub use running::Admission;
 use running::Running;
 
 mod about;
+mod badge;
 mod bridge;
 mod calls;
 mod catalogue;
@@ -345,6 +346,7 @@ impl Plugins {
         let (disabled, guests) = self.stop_slots(id, cascade)?;
         for id in guests {
             self.reset_ui(&id, None).await;
+            self.keep_badges(&id, Vec::new()).await;
         }
         Ok(disabled)
     }

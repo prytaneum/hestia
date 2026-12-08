@@ -22,6 +22,7 @@ export type { PageSlot } from "./generated/PageSlot";
 export type { PageSpec } from "./generated/PageSpec";
 export type { PermissionScope } from "./generated/PermissionScope";
 export type { PluginAnswerParams } from "./generated/PluginAnswerParams";
+export type { PluginBadge } from "./generated/PluginBadge";
 export type { PluginDisableParams } from "./generated/PluginDisableParams";
 export type { PluginEntriesParams } from "./generated/PluginEntriesParams";
 export type { PluginFault } from "./generated/PluginFault";

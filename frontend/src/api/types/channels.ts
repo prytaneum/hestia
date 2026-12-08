@@ -124,6 +124,7 @@ import type { ModpackUpdateResult } from "./generated/ModpackUpdateResult";
 import type { NetworkStatus } from "./generated/NetworkStatus";
 import type { PingResult } from "./generated/PingResult";
 import type { PluginAnswerParams } from "./generated/PluginAnswerParams";
+import type { PluginBadge } from "./generated/PluginBadge";
 import type { PluginDisableParams } from "./generated/PluginDisableParams";
 import type { PluginEntriesParams } from "./generated/PluginEntriesParams";
 import type { PluginIcon } from "./generated/PluginIcon";
@@ -319,6 +320,7 @@ export interface Channels {
   "minecraft.ping": { params: Partial<AddressPingParams>; result: ServerPingResult };
   "net.status": { params: Empty; result: NetworkStatus };
   "plugin.answer": { params: Partial<PluginAnswerParams>; result: Empty };
+  "plugin.badges": { params: Empty; result: Array<PluginBadge> };
   "plugin.disable": { params: Partial<PluginDisableParams>; result: PluginInfo };
   "plugin.enable": { params: Partial<PluginTarget>; result: PluginInfo };
   "plugin.entries": { params: Omit<Partial<PluginEntriesParams>, "entries"> & { "entries"?: Partial<EntryScope> }; result: PluginInfo };

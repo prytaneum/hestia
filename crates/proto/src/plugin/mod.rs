@@ -1,3 +1,4 @@
+mod badge;
 mod bridge;
 mod choice;
 mod command;
@@ -11,6 +12,7 @@ mod surface;
 mod ui;
 mod update;
 
+pub use badge::{PluginBadge, PluginBadges};
 pub use bridge::{
     PluginFault, PluginUiCall, PluginUiCallParams, PluginUiEvent, PluginUiFetch,
     PluginUiFetchParams, PluginUiFetched, PluginUiPackages, PluginUiPackagesResult, PluginUiReply,

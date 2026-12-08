@@ -528,7 +528,11 @@ notices and a plugin ten across its calls, then one more every 5 seconds; a call
 while the person decides, and the sandbox declines after two minutes. `open-url` takes what the network policy allows
 for a URL nobody granted. Only a front-end that subscribes as drawing plugins (`events.subscribe` with `drawsPlugins`,
 the desktop) is asked; with none connected a question is declined and a link refused. Progress counts only in a job, and
-`cancelled` is the call's own. `Sandbox::change_setting` stores a value the user changed and then calls
+`cancelled` is the call's own. `notify.set-badge` goes through `Services::set_badge`: `Plugins::set_badge` checks the page
+is a declared `nav` page and writes `plugins/<id>/badges.json` (a `Document`, carried across an update's swap), and the
+daemon's `Surface` publishes `changed` with scope `plugins` when it changed; `plugin.badges` reads the enabled plugins'
+files. A disable clears them and an update keeps only the pages the new manifest still declares as `nav`. A UI call
+answers `unsupported`. `Sandbox::change_setting` stores a value the user changed and then calls
 `settings-changed`; `Sandbox::store_secret` stores one the user entered.
 
 ## Commands, schedules and jobs

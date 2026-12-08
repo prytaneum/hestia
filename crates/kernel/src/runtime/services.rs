@@ -2,7 +2,7 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 
-pub use super::bindings::hestia::kernel::notify::Level as NoticeLevel;
+pub use super::bindings::hestia::kernel::notify::{Badge, Level as NoticeLevel};
 use super::error::GuestError;
 
 pub type Answer<'a> = Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
@@ -42,6 +42,16 @@ pub trait Services: Send + Sync {
     /// `url` is already vetted. `false` when there is nobody to show it to.
     fn open_url(&self, _plugin: &str, _job: Option<&str>, _url: &str) -> bool {
         false
+    }
+
+    /// `invalid` for a page the plugin does not declare as a `nav` page.
+    fn set_badge(
+        &self,
+        _plugin: &str,
+        _page: &str,
+        _badge: Option<Badge>,
+    ) -> Result<(), GuestError> {
+        Err(GuestError::Unsupported)
     }
 
     /// The host checks the command is one the plugin declared; the sandbox has already spent

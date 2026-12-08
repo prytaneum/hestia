@@ -9,6 +9,7 @@ wasmtime::component::bindgen!({
         "hestia:kernel/notify.notify": async,
         "hestia:kernel/notify.open-url": async,
         "hestia:kernel/notify.confirm": async,
+        "hestia:kernel/notify.set-badge": async,
         "hestia:kernel/download.fetch": async,
         "hestia:kernel/settings.get": async,
         "hestia:kernel/settings.set": async,

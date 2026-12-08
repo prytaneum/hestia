@@ -955,6 +955,17 @@ export const table: Table = {
         }
       ]
     },
+    "hestia:kernel/notify.badge": {
+      "variant": [
+        {
+          "name": "dot"
+        },
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ]
+    },
     "hestia:kernel/notify.level": {
       "enum": [
         "info",
@@ -1379,6 +1390,26 @@ export const table: Table = {
         {
           "name": "url",
           "type": "string"
+        }
+      ],
+      "long": false,
+      "timeout": 10
+    },
+    {
+      "interface": "hestia:kernel/notify",
+      "name": "set-badge",
+      "params": [
+        {
+          "name": "page",
+          "type": "string"
+        },
+        {
+          "name": "badge",
+          "type": {
+            "option": {
+              "named": "hestia:kernel/notify.badge"
+            }
+          }
         }
       ],
       "long": false,

@@ -16,6 +16,7 @@ use crate::readme::{Readme, FILE_NAME as README};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
 
+mod badge;
 mod ui;
 
 const MANIFEST: &str = "plugin.toml";

@@ -19,4 +19,15 @@ interface notify {
 
     /// Offers an https address. The user sees the destination and decides.
     open-url: func(url: string) -> result<_, plugin-error>;
+
+    variant badge {
+        dot,
+        /// Zero clears it.
+        count(u32),
+    }
+
+    /// Marks one of the plugin's `nav` pages in the sidebar until cleared with `none`. The
+    /// daemon keeps it across restarts; `invalid` for a page that is not a declared `nav`
+    /// page, `unsupported` outside WASM code.
+    set-badge: func(page: string, badge: option<badge>) -> result<_, plugin-error>;
 }

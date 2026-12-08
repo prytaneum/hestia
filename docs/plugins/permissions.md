@@ -9,16 +9,16 @@ rustdoc in the SDK says which. Run `hestia plugin world` to see what your build 
 
 ## What needs a permission
 
-| Interface                                        | Permission        | Tier         | Scope (manifest)    |
-|--------------------------------------------------|-------------------|--------------|---------------------|
-| `log`, `app`, `messages`, `progress`, `settings` | none              |              |                     |
-| `data` (named locks), `permissions`, `types`     | none              |              |                     |
-| `notify` (`notify`, `confirm`, `open-url`)       | none, budgeted    |              |                     |
-| `jobs` (`start`)                                 | none, budgeted    |              |                     |
-| `secrets`                                        | `secrets`         | sandboxed    |                     |
-| `download`, and `wasi:http`                      | `network:connect` | sandboxed    | `hosts`, `unhashed` |
-| `programs`                                       | `process:spawn`   | unrestricted | `programs`          |
-| `ipc`                                            | `ipc:connect`     | unrestricted | `endpoints`         |
+| Interface                                               | Permission        | Tier         | Scope (manifest)    |
+|---------------------------------------------------------|-------------------|--------------|---------------------|
+| `log`, `app`, `messages`, `progress`, `settings`        | none              |              |                     |
+| `data` (named locks), `permissions`, `types`            | none              |              |                     |
+| `notify` (`notify`, `confirm`, `open-url`, `set-badge`) | none, budgeted    |              |                     |
+| `jobs` (`start`)                                        | none, budgeted    |              |                     |
+| `secrets`                                               | `secrets`         | sandboxed    |                     |
+| `download`, and `wasi:http`                             | `network:connect` | sandboxed    | `hosts`, `unhashed` |
+| `programs`                                              | `process:spawn`   | unrestricted | `programs`          |
+| `ipc`                                                   | `ipc:connect`     | unrestricted | `endpoints`         |
 
 The permissions of the game packages are on their pages: [`hestia:game`](game.md), [`hestia:servers`](servers.md),
 [`hestia:instances`](instances.md) and [`hestia:content`](content.md).

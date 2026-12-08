@@ -3,12 +3,12 @@ use std::path::Path;
 use proto::error::ErrorInfo;
 use proto::job::JobStarted;
 use proto::plugin::{
-    Choice, PluginAnswer, PluginDisable, PluginEnable, PluginEntries, PluginGrant, PluginIconRead,
-    PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease, PluginList,
-    PluginListingReadme, PluginPermission, PluginReadmeRead, PluginRemove, PluginRepoAdd,
-    PluginRepoBrowse, PluginRepoInspect, PluginRepoList, PluginRepoRemove, PluginRun,
-    PluginSecretSet, PluginUiBundle, PluginUiFrame, PluginUiFrameResult, PluginUiStateRead,
-    PluginUiStateWrite, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
+    Choice, PluginAnswer, PluginBadges, PluginDisable, PluginEnable, PluginEntries, PluginGrant,
+    PluginIconRead, PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease,
+    PluginList, PluginListingReadme, PluginPermission, PluginReadmeRead, PluginRemove,
+    PluginRepoAdd, PluginRepoBrowse, PluginRepoInspect, PluginRepoList, PluginRepoRemove,
+    PluginRun, PluginSecretSet, PluginUiBundle, PluginUiFrame, PluginUiFrameResult,
+    PluginUiStateRead, PluginUiStateWrite, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
 };
 use proto::Empty;
 
@@ -265,6 +265,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .remove(&p.id)
             .await
             .map(|()| Empty {})
+            .map_err(ErrorInfo::from)
+    });
+
+    on.handle::<PluginBadges, _, _>(|_: Empty, ctx| async move {
+        ctx.runtime
+            .plugins()
+            .badges()
+            .await
             .map_err(ErrorInfo::from)
     });
 

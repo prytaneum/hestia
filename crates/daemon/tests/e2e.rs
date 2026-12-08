@@ -1711,12 +1711,19 @@ impl Repo {
         let author = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let wasm = std::fs::read(service_guest("tour")).unwrap();
         let key = author.pk.to_base64();
-        for (version, schedule, widgets, interfaces) in [
-            ("1.0.0", "", &["status", "legacy"][..], &[][..]),
+        for (version, schedule, widgets, pages, interfaces) in [
+            (
+                "1.0.0",
+                "",
+                &["status", "legacy"][..],
+                &["inbox", "queue"][..],
+                &[][..],
+            ),
             (
                 "1.1.0",
                 "[[schedules]]\nid = \"nightly\"\nevery = \"1h\"\n",
                 &["status"][..],
+                &["inbox"][..],
                 &["hestia:servers/server-read"][..],
             ),
         ] {
@@ -1727,9 +1734,14 @@ impl Repo {
                         "[[contributes.widgets]]\nid = \"{id}\"\ntitle = \"{id}\"\ntarget = \"library\"\n"
                     )
                 })
+                .chain(pages.iter().map(|id| {
+                    format!(
+                        "[[contributes.pages]]\nid = \"{id}\"\ntitle = \"{id}\"\nslot = \"nav\"\n"
+                    )
+                }))
                 .collect();
             let manifest = format!(
-                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}{declared}"
+                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}[[commands]]\nname = \"badge\"\n[[commands.args]]\nname = \"set\"\n{declared}"
             );
             let mut bundle = kernel::Bundle::default();
             bundle
@@ -1740,7 +1752,7 @@ impl Repo {
                         "ui": "0.1.0",
                         "packages": { "hestia:kernel": "0.1.0", "hestia:servers": "0.1.0" },
                         "interfaces": interfaces,
-                        "contributions": { "widgets": widgets },
+                        "contributions": { "widgets": widgets, "pages": { "nav": pages } },
                     })
                     .to_string()
                     .into_bytes(),
@@ -1830,6 +1842,24 @@ impl Repo {
         site.remove("/index.json");
         site.remove("/index.json.minisig");
     }
+}
+
+async fn restored(client: &Client, id: &str) {
+    let enabled = async {
+        loop {
+            let plugins = client.plugin().list().await.expect("plugin.list");
+            if plugins
+                .iter()
+                .any(|p| p.id == id && p.state == client::proto::plugin::PluginState::Enabled)
+            {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), enabled)
+        .await
+        .expect("the plugin is restored");
 }
 
 async fn changed_before_marker(
@@ -2228,6 +2258,7 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
     client.daemon().stop(false).await.expect("daemon.stop");
     daemon.wait_exit();
     let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    restored(&client, "quiet").await;
     let kept = client.plugin().ui_state("quiet").await.unwrap();
     assert!(
         kept.paused && kept.keep_live == ["status", "legacy"],
@@ -2276,6 +2307,124 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
         client::error_info(&gone),
         ErrorInfo::PluginNotFound { .. }
     ));
+    client.daemon().stop(false).await.expect("daemon.stop");
+    daemon.wait_exit();
+}
+
+#[tokio::test]
+async fn a_plugins_badges_outlive_a_restart_and_an_update_keeps_only_the_pages_it_still_declares() {
+    use client::proto::plugin::{PluginBadge, PluginReleaseParams, PluginRunParams};
+
+    let home = temp_home();
+    let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    let mut main = Repo::new("main").await;
+    main.publish(&[]);
+    let plugin = client.plugin();
+    plugin
+        .add_repository(&main.link(), &main.signer())
+        .await
+        .expect("add");
+    Repo::prepare_install(&daemon);
+    let release = PluginReleaseParams {
+        repository: "main".into(),
+        id: "quiet".into(),
+        version: Some("1.0.0".into()),
+    };
+    let inspection = plugin.inspect_release(&release).await.expect("inspect");
+    plugin
+        .install_release(release, &inspection.approval_digest, Default::default())
+        .await
+        .expect("install");
+    assert!(plugin.badges().await.unwrap().is_empty());
+
+    let badge = |page: &str, count| PluginBadge {
+        plugin: "quiet".into(),
+        page: page.into(),
+        count,
+    };
+    async fn set(client: &Client, args: &str) -> Result<(), client::IpcError> {
+        let params = PluginRunParams {
+            id: format!("e2e-badge-{args}"),
+            plugin: "quiet".into(),
+            command: "badge".into(),
+            args: serde_json::json!({ "set": args }).to_string(),
+            locale: None,
+        };
+        client.plugin().run(&params, |_| {}, |_| {}).await
+    }
+
+    let mut events = client.session().listen(None);
+    client
+        .session()
+        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .await
+        .expect("events.subscribe");
+    changed_before_marker(&client, &mut events, "-Xmx1G").await;
+    set(&client, "inbox dot").await.expect("a dot");
+    set(&client, "queue 7").await.expect("a count");
+    let seen = changed_before_marker(&client, &mut events, "-Xmx2G").await;
+    assert_eq!(
+        seen.iter()
+            .filter(|p| p["scope"] == "plugins" && p["ids"] == serde_json::json!(["quiet"]))
+            .count(),
+        2,
+        "{seen:?}"
+    );
+    assert_eq!(
+        plugin.badges().await.unwrap(),
+        [badge("inbox", None), badge("queue", Some(7))]
+    );
+
+    set(&client, "ghost dot")
+        .await
+        .expect_err("a page the plugin does not declare is refused");
+    set(&client, "queue 0").await.expect("zero clears");
+    set(&client, "queue 4").await.expect("a count");
+    set(&client, "inbox none").await.expect("none clears");
+    set(&client, "inbox dot").await.expect("a dot");
+    let seen = changed_before_marker(&client, &mut events, "-Xmx3G").await;
+    assert_eq!(
+        seen.iter().filter(|p| p["scope"] == "plugins").count(),
+        4,
+        "a refusal publishes nothing: {seen:?}"
+    );
+
+    client.daemon().stop(false).await.expect("daemon.stop");
+    daemon.wait_exit();
+    let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
+    restored(&client, "quiet").await;
+    assert_eq!(
+        client.plugin().badges().await.unwrap(),
+        [badge("inbox", None), badge("queue", Some(4))]
+    );
+
+    let inspected = client
+        .plugin()
+        .inspect_update("quiet")
+        .await
+        .expect("inspect");
+    client
+        .plugin()
+        .update("quiet", &inspected.inspection.approval_digest, None)
+        .await
+        .expect("update");
+    assert_eq!(
+        client.plugin().badges().await.unwrap(),
+        [badge("inbox", None)],
+        "the update dropped the queue page and kept the inbox"
+    );
+
+    client
+        .plugin()
+        .disable("quiet", false)
+        .await
+        .expect("disable");
+    assert!(client.plugin().badges().await.unwrap().is_empty());
+    client.plugin().enable("quiet").await.expect("enable");
+    assert!(
+        client.plugin().badges().await.unwrap().is_empty(),
+        "a disable clears them"
+    );
     client.daemon().stop(false).await.expect("daemon.stop");
     daemon.wait_exit();
 }

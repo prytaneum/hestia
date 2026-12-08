@@ -189,6 +189,19 @@ one of its points: a sidebar page or an entry tab when it opens, a widget when t
 marks "Keep live" starts with the app. At most 6 plugins run at a time; a point that cannot get a slot says so rather
 than closing a page in view.
 
+### Badges
+
+A plugin marks one of its `nav` pages in the sidebar with `notify::set_badge(page, badge)`: `Badge::Dot`, or
+`Badge::Count(n)` shown as `99+` above 99. `None` or a count of zero clears it. The call needs no permission and is
+budgeted like `notify`. `page` must be a page the manifest declares with `slot = "nav"`, else the call answers
+`invalid`. Only component code can call it (a command, an event, a schedule or a `request` handler): a UI module's
+`setBadge` answers `unsupported`, and a plugin with no component cannot badge.
+
+The daemon keeps the badges in `plugins/<id>/badges.json`, so the sidebar shows them at launch with no module running
+and they survive restarts. Disabling the plugin clears them and removing it deletes them. An update keeps the badges of
+the pages the new manifest still declares as `nav` and clears the rest. A change publishes `changed` for `plugins`.
+`plugin.badges` lists them.
+
 ## Dependencies
 
 `[dependencies]` names other plugins, built-ins included, as `id = "^1.2"` (caret ranges only, at most 16, never the

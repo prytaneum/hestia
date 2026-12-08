@@ -1,6 +1,6 @@
 #![no_main]
 
-use hestia::notify::Level;
+use hestia::notify::{Badge, Level};
 use hestia::{data, jobs, messages, notify, progress, secrets, settings};
 use hestia::{Commands, Error, Lifecycle, OnJobDone, OnSchedule, SettingsChanged, UiRequests};
 
@@ -149,6 +149,20 @@ impl Commands for Tour {
                     .map(|key| messages::text(key, &[]))
                     .collect();
                 note("said", &said.join("|"))
+            }
+            "badge" => {
+                let invalid = || Error::Invalid(args.clone());
+                let (page, shown) = args
+                    .split('"')
+                    .nth(3)
+                    .and_then(|set| set.split_once(' '))
+                    .ok_or_else(invalid)?;
+                let badge = match shown {
+                    "none" => None,
+                    "dot" => Some(Badge::Dot),
+                    count => Some(Badge::Count(count.parse().map_err(|_| invalid())?)),
+                };
+                notify::set_badge(page, badge)
             }
             "trap" => panic!("trapped on purpose"),
             "spawn" => note("spawned", &jobs::start("echo", "{}")?),

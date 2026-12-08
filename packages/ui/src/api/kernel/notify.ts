@@ -4,6 +4,10 @@ import { table } from '../table';
 
 uses(table, 'hestia:kernel');
 
+export type Badge =
+  | { tag: 'dot' }
+  | { tag: 'count'; val: number };
+
 export type Level = 'info' | 'warn' | 'error';
 
 export function notify(level: Level, message: string): Promise<void> {
@@ -16,4 +20,8 @@ export function confirm(message: string): Promise<boolean> {
 
 export function openUrl(url: string): Promise<void> {
   return invoke(table, 'hestia:kernel/notify', 'open-url', [url]) as Promise<void>;
+}
+
+export function setBadge(page: string, badge: Badge | null): Promise<void> {
+  return invoke(table, 'hestia:kernel/notify', 'set-badge', [page, badge]) as Promise<void>;
 }
