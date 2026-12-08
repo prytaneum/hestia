@@ -2075,8 +2075,11 @@ async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_s
     assert!(inspected.widened);
     let GrantAdditions {
         permissions,
+        requires,
+        dependencies,
+        contributes,
         schedules,
-        ..
+        new_optional,
     } = inspected.added.clone();
     assert_eq!(
         permissions
@@ -2091,7 +2094,13 @@ async fn an_update_that_asks_for_more_applies_only_with_the_digest_of_what_was_s
         vec![GrantedSchedule {
             id: "nightly".into(),
             every: "1h".into()
-        }]
+        }],
+        "only what the update gained"
+    );
+    assert_eq!(requires, ["hestia:servers"], "the package it now imports");
+    assert!(
+        dependencies.is_empty() && contributes.is_empty() && new_optional.is_empty(),
+        "nothing else was added"
     );
 
     let session = client.session();
