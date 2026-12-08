@@ -59,7 +59,7 @@ it('writes the one-file entry and the hestia.json of what the module imports and
   expect(entry).not.toMatch(/^\s*(import|export)\b/m);
 });
 
-it('lists the fetch a module makes, and not an API function it imports but never calls', async () => {
+it('lists the fetch a module makes, and not one it imports but never calls', async () => {
   const project = await built(MANIFEST, 'fetching.tsx');
   const module = JSON.parse(
     readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
