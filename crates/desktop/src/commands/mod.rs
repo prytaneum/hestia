@@ -4,6 +4,7 @@
 pub mod auth;
 pub mod diagnostics;
 pub mod icons;
+pub mod inspector;
 pub mod open;
 pub mod opener;
 pub mod prefs;

@@ -106,6 +106,7 @@ pub fn run() {
             commands::prefs::prefs_remove,
             commands::icons::icons_allow,
             commands::screenshots::screenshots_allow,
+            commands::inspector::open_inspector,
             commands::open::pending_archive,
             commands::opener::open_path,
             commands::opener::open_url,

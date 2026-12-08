@@ -7,6 +7,11 @@ export const commands: Handlers = {
     return null;
   },
 
+  open_inspector: () => {
+    console.info('[mock] would open the inspector');
+    return null;
+  },
+
   open_path: (p) => {
     console.info('[mock] would open', str(p, 'path'));
     return null;

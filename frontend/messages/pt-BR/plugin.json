@@ -107,6 +107,9 @@
         "unrestricted": "Sem restrições",
         "wrapper": "Wrapper: vê o token da sua conta"
       },
+      "inspector": {
+        "action": "Inspecionar a interface dos plugins"
+      },
       "install": {
         "byId": {
           "action": "Instalar por id",

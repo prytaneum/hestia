@@ -13,6 +13,7 @@ export { EntryPicker } from './entry-picker';
 export { PluginTabPanels, PluginTabTriggers } from './entry-tabs';
 export { PluginFault } from './fault';
 export { Fingerprint } from './fingerprint';
+export { OpenInspector } from './inspector';
 export { PLUGIN_GRID, PluginManager } from './manager';
 export { PluginMark, PluginOrigin } from './mark';
 export { PluginOff } from './off';

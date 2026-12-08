@@ -107,6 +107,9 @@
         "unrestricted": "Unrestricted",
         "wrapper": "Wrapper: sees your account token"
       },
+      "inspector": {
+        "action": "Inspect plugin UI"
+      },
       "install": {
         "byId": {
           "action": "Install by id",

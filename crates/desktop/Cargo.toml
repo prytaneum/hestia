@@ -24,6 +24,8 @@ path = "src/main.rs"
 portable = ["common/portable"]
 # Serve the embedded frontend, not `devUrl`. `cargo tauri build` sets it.
 custom-protocol = ["tauri/custom-protocol"]
+# The webview inspector in a release build; debug builds always have it.
+inspector = ["tauri/devtools"]
 # Test-only: must never ship; lib.rs refuses it in release.
 isolation = []
 

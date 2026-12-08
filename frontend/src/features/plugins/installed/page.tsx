@@ -9,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { pluginQueries } from '@/queries/plugin';
-import { PLUGIN_GRID, PluginManager } from '../components';
+import { OpenInspector, PLUGIN_GRID, PluginManager } from '../components';
 import { useDeveloperMode } from '../hooks';
 import { InstallFromDirectory } from '../review';
 import { InstalledCard } from './card';
@@ -48,7 +48,14 @@ export function PluginsPage() {
     <PluginManager
       search
       searchPlaceholder={m['app.search.plugins']()}
-      actions={developer && <InstallFromDirectory />}
+      actions={
+        developer && (
+          <>
+            <OpenInspector />
+            <InstallFromDirectory />
+          </>
+        )
+      }
       loading={isPending}
     >
       {developer && (
