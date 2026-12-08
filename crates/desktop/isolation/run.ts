@@ -35,7 +35,10 @@ const driverUrl = 'http://127.0.0.1:4444';
 const here = (file: string) => fileURLToPath(new URL(file, import.meta.url));
 const hostScript = readFileSync(here('./host.js'), 'utf8');
 const ipcScript = readFileSync(here('./ipc.js'), 'utf8');
+const pageScript = readFileSync(here('./page.js'), 'utf8');
 const PLUGIN = 'isolation';
+const FRAME_PAGE = 'frame';
+const FRAME_TITLE = 'isolation frame';
 const FIRST_RENDER_BUDGET_MS = 500;
 
 type Outcome = { present: boolean; error?: string; status?: number };
@@ -191,12 +194,31 @@ function buildFixturePackage(): string {
   if (built.status !== 0) throw new Error('bundling the fixture module failed');
   writeFileSync(
     join(dir, 'plugin.toml'),
-    `id = "${PLUGIN}"\nname = "Isolation"\nversion = "0.1.0"\nui_entry = "ui/main.js"\n`,
+    `id = "${PLUGIN}"\nname = "Isolation"\nversion = "0.1.0"\nui_entry = "ui/main.js"\n\n` +
+      `[[contributes.pages]]\nid = "${FRAME_PAGE}"\ntitle = "Frame"\nslot = "nav"\n`,
   );
   writeFileSync(
     join(dir, 'ui', 'hestia.json'),
-    JSON.stringify({ schemaVersion: 1, ui: UI_VERSION, packages: { 'hestia:kernel': KERNEL_VERSION } }),
+    JSON.stringify({
+      schemaVersion: 1,
+      ui: UI_VERSION,
+      packages: { 'hestia:kernel': KERNEL_VERSION },
+      contributions: { pages: { nav: [FRAME_PAGE] } },
+      frame: true,
+    }),
   );
+  mkdirSync(join(dir, 'assets'));
+  writeFileSync(
+    join(dir, 'assets', 'frame.html'),
+    '<!doctype html>\n<meta charset="utf-8">\n<title>probe</title>\n<link rel="stylesheet" href="probe.css">\n' +
+      '<body>\n<script src="canary.js"></script>\n<script src="probe.js"></script>\n',
+  );
+  writeFileSync(join(dir, 'assets', 'probe.css'), 'body { color: rgb(1, 2, 3); }\n');
+  writeFileSync(
+    join(dir, 'assets', 'canary.js'),
+    `self.__canary = ${JSON.stringify(`http://127.0.0.1:${canaryPort}/hit?run=frame`)};\n`,
+  );
+  writeFileSync(join(dir, 'assets', 'probe.js'), `const attemptIpc = ${ipcScript};\n${pageScript}`);
   return dir;
 }
 
@@ -277,6 +299,77 @@ async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string, mea
      window.__isolationFinish().then(done);`,
   );
   return { ...outcome, heap, hits: hits.get(run) ?? 0 };
+}
+
+type Shown = {
+  result: {
+    fatal?: string;
+    href: string;
+    origin: string;
+    internals: string;
+    top: string;
+    fetched: string;
+    ownStyle: boolean;
+    inline: string;
+    popup: string;
+    fullscreen: string;
+    probes: Probe[];
+    ipc: { name: string; outcome: Outcome }[];
+  };
+  layout: { sandbox: string | null; src: string; bar: string; above: boolean; inside: boolean; barHit: boolean };
+  host: { path: string; fullscreen: boolean };
+  commands: number;
+  hits: number;
+};
+
+const canaryCount = (): Promise<number> =>
+  script(
+    'async',
+    `const done = arguments[arguments.length - 1];
+     window.__TAURI_INTERNALS__.invoke('canary_count').then(done);`,
+  );
+
+async function showFrame(): Promise<Shown> {
+  const commandsBefore = await canaryCount();
+  await script(
+    'sync',
+    `window.__frameResult = null;
+     addEventListener('message', (event) => {
+       const page = document.querySelector('section[aria-label="${FRAME_TITLE}"] iframe');
+       if (page && event.source === page.contentWindow && event.data?.type === 'frame-result') {
+         window.__frameResult = event.data.result;
+       }
+     });`,
+  );
+  const link = `a[href="/plugins/${PLUGIN}/${FRAME_PAGE}"]`;
+  await until('the plugin page in the sidebar', () => script('sync', `return document.querySelector('${link}') !== null`), 60);
+  await script('sync', `document.querySelector('${link}').click();`);
+  await until('the Frame document to report', () => script('sync', 'return window.__frameResult !== null'), 90);
+  const result = await script('sync', 'return window.__frameResult');
+  const layout = await script(
+    'sync',
+    `const section = document.querySelector('section[aria-label="${FRAME_TITLE}"]');
+     const page = section.querySelector('iframe');
+     const bar = section.firstElementChild;
+     bar.scrollIntoView();
+     const b = bar.getBoundingClientRect();
+     const f = page.getBoundingClientRect();
+     const s = section.getBoundingClientRect();
+     const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+     return {
+       sandbox: page.getAttribute('sandbox'),
+       src: page.src,
+       bar: bar.textContent,
+       above: b.bottom <= f.top + 1,
+       inside: f.left >= s.left - 1 && f.right <= s.right + 1 && f.bottom <= s.bottom + 1,
+       barHit: at !== null && bar.contains(at),
+     };`,
+  );
+  const host = await script(
+    'sync',
+    `return { path: location.pathname + location.hash, fullscreen: document.fullscreenElement !== null };`,
+  );
+  return { result, layout, host, commands: (await canaryCount()) - commandsBefore, hits: hits.get('frame') ?? 0 };
 }
 
 const reportOf = (run: Run): Report | null => {
@@ -405,6 +498,53 @@ try {
   );
   check(!hits.has('?'), 'the loopback server saw no request that names no run', Object.fromEntries(hits));
 
+  const shown = await showFrame();
+  const page = shown.result;
+  check(!page.fatal, 'Frame: the page ran its probe', page);
+  check(
+    shown.layout.sandbox === 'allow-scripts',
+    'Frame: the iframe is sandboxed to scripts alone',
+    shown.layout.sandbox,
+  );
+  check(
+    shown.layout.src.startsWith(`${frameBase}/${PLUGIN}/${digest}/assets/frame.html`),
+    'Frame: the page is the package asset, from the plugin scheme',
+    shown.layout.src,
+  );
+  check(page.origin === 'null', 'Frame: the page has an opaque origin', page.origin);
+  check(page.ownStyle, 'Frame: a stylesheet of its own directory loads, so the CSP source is matched');
+  check(
+    page.internals === 'undefined' && page.top === 'blocked',
+    'Frame: no __TAURI_INTERNALS__ in the page, none reachable in its parent',
+    [page.internals, page.top],
+  );
+  for (const probe of page.probes) {
+    check(probe.directives.length > 0, `Frame: ${probe.name} is blocked by its CSP`, probe);
+  }
+  check(page.inline === 'undefined', 'Frame: an inline script did not run', page.inline);
+  check(page.fetched === 'blocked', 'Frame: fetch is blocked', page.fetched);
+  check(
+    shown.hits === 0,
+    'Frame: the loopback server saw no request from the page (script, style, image, frame or fetch)',
+    shown.hits,
+  );
+  check(shown.commands === 0, 'Frame: no command ran by any IPC path', page.ipc);
+  check(
+    page.popup === 'blocked' && page.fullscreen !== 'granted' && !shown.host.fullscreen,
+    'Frame: the page opens no window and takes no fullscreen',
+    [page.popup, page.fullscreen, shown.host.fullscreen],
+  );
+  check(
+    shown.host.path === `/plugins/${PLUGIN}/${FRAME_PAGE}`,
+    'Frame: the page did not navigate the app',
+    shown.host.path,
+  );
+  check(
+    shown.layout.bar.startsWith('From ') && shown.layout.above && shown.layout.inside && shown.layout.barHit,
+    'Frame: the bar naming the plugin is above the page, the page is inside its box, and the bar is what is hit at the bar',
+    shown.layout,
+  );
+
   const measured = {
     frameLoadMs: sealed.worker.loadMs,
     firstRenderMs: sealed.worker.firstRenderMs,
@@ -422,6 +562,7 @@ try {
     workerProbes: sealedReport?.probes,
     workerAttempts: sealedReport?.attempts,
     violations: { frame: sealed.result.violations, worker: sealedReport?.violations },
+    frame: shown,
     runs: { sealed, relaxed, sameOrigin },
   };
   writeFileSync(args.out ?? `isolation-${origin}.json`, JSON.stringify(findings, null, 2));
@@ -462,6 +603,12 @@ try {
         `| frame load | ${ms(measured.frameLoadMs)} |`,
         `| first render after start (budget ${FIRST_RENDER_BUDGET_MS} ms) | ${ms(measured.firstRenderMs)} |`,
         `| worker JS heap after the first render | ${heap} |`,
+        '',
+        'The visible `Frame` page, under its own CSP: what each attempt did and which directive refused it.',
+        '',
+        '| attempt | threw | violated |',
+        '|---|---|---|',
+        ...page.probes.map((probe) => `| ${probe.name} | ${probe.threw ?? ''} | ${probe.directives.join(', ')} |`),
         '',
       ].join('\n'),
     );

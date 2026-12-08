@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from 'react';
-import { definePlugin, Page, t, Text } from '../../../packages/ui/src/index';
+import { definePlugin, Frame, Page, t, Text } from '../../../packages/ui/src/index';
 
 type Probe = { name: string; threw: string | null; directives: string[] };
 type Fetch = { name: string; status?: number; error?: string };
@@ -68,4 +68,12 @@ function Smoke() {
   return createElement(Page, { title: 'isolation' }, report === null ? null : createElement(Text, { variant: 'code' }, report));
 }
 
-definePlugin({ pages: { smoke: Smoke } });
+function Documented() {
+  return createElement(
+    Page,
+    { title: 'frame' },
+    createElement(Frame, { title: 'isolation frame', src: 'assets/frame.html', height: 480 }),
+  );
+}
+
+definePlugin({ pages: { smoke: Smoke, frame: Documented } });
