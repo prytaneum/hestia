@@ -77,6 +77,8 @@ pub enum PluginError {
     NoComponent(String),
     #[error("plugin '{0}' has no UI module")]
     NoUi(String),
+    #[error("plugin '{0}' does not hold ui:frame")]
+    NoFrame(String),
     #[error("{0}")]
     Arguments(String),
     #[error("'{0}' is not a path under assets/")]
@@ -195,6 +197,9 @@ impl From<PluginError> for ErrorInfo {
             },
             PluginError::NoUi(_) => ErrorInfo::UnsupportedOperation {
                 reason: Unsupported::PluginHasNoUi,
+            },
+            PluginError::NoFrame(_) => ErrorInfo::UnsupportedOperation {
+                reason: Unsupported::PluginHasNoFrame,
             },
             PluginError::Arguments(detail) => ErrorInfo::PluginInvalid { detail },
             bad @ PluginError::AssetPath(_) => ErrorInfo::MalformedRequest {

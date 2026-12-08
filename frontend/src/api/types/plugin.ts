@@ -50,6 +50,8 @@ export type { PluginSecretParams } from "./generated/PluginSecretParams";
 export type { PluginSource } from "./generated/PluginSource";
 export type { PluginState } from "./generated/PluginState";
 export type { PluginTarget } from "./generated/PluginTarget";
+export type { PluginUiAssetParams } from "./generated/PluginUiAssetParams";
+export type { PluginUiAssetResult } from "./generated/PluginUiAssetResult";
 export type { PluginUiBundleParams } from "./generated/PluginUiBundleParams";
 export type { PluginUiBundleResult } from "./generated/PluginUiBundleResult";
 export type { PluginUiCallParams } from "./generated/PluginUiCallParams";

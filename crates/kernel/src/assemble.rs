@@ -37,6 +37,14 @@ pub fn assemble(
         return Err(AssembleError::Empty);
     }
     contribute::served(&manifest.contributes, module.as_ref(), component.is_some())?;
+    match (
+        module.as_ref().is_some_and(|module| module.frame),
+        bundle.pages().next(),
+    ) {
+        (false, Some(page)) => return Err(ModuleError::FramePage(page.to_owned()).into()),
+        (true, None) => return Err(ModuleError::FrameUnused.into()),
+        _ => {}
+    }
     let catalogue = bundle.catalogue(&manifest.default_locale)?;
     let mut shape = Shape::default();
     if let Some(module) = &module {

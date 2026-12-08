@@ -2,6 +2,8 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine as _;
 use proto::error::IoOp;
 use proto::image::ImageFetch;
 use proto::plugin::{PluginState, PluginUiBundleResult, UiMessages};
@@ -13,6 +15,7 @@ use super::super::{find, Kind, Plugins};
 use super::{Guest, Ui};
 use crate::bundle::Catalogue;
 use crate::error::PluginError;
+use crate::grant::FRAME;
 use crate::vetting::Policy;
 
 /// A third of the contract's timeout: the fetch itself takes up to half of it after the wait.
@@ -89,6 +92,24 @@ impl Plugins {
         self.ui_member(id, &ui, path)
             .await?
             .ok_or_else(|| PluginError::NoAsset(path.to_owned()))
+    }
+
+    /// A file of `assets/` for a `Frame` document, as base64. Only a plugin that holds `ui:frame`
+    /// has one, checked before anything is read.
+    pub async fn ui_frame_asset(
+        &self,
+        id: &str,
+        digest: &str,
+        path: &str,
+    ) -> Result<String, PluginError> {
+        let (guest, _) = self.enabled_ui_at(id, digest)?;
+        if !guest.granted.iter().any(|name| name == FRAME) {
+            tracing::debug!(plugin = id, "an asset was asked of a plugin without {FRAME}");
+            return Err(PluginError::NoFrame(id.to_owned()));
+        }
+        self.ui_asset(id, digest, path)
+            .await
+            .map(|bytes| BASE64.encode(bytes))
     }
 
     /// The hosts an enabled UI plugin was granted, for an image it draws, held with one of its long

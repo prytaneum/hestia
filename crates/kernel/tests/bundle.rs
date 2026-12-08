@@ -756,6 +756,101 @@ async fn a_bundle_that_lists_the_outgoing_handler_asks_for_network_connect_with_
 }
 
 #[tokio::test]
+async fn a_frame_page_needs_frame_in_hestia_json_and_only_ui_frame_serves_assets() {
+    let home = tempfile::tempdir().unwrap();
+    let plugins = plugins(home.path());
+    let module = |frame: bool, interfaces: Value| {
+        let mut value: Value = serde_json::from_str(MODULE).unwrap();
+        value["frame"] = json!(frame);
+        value["interfaces"] = interfaces;
+        value.to_string()
+    };
+    let members = |module: &'static str, page: bool| {
+        let mut members = MEMBERS.to_vec();
+        members[0].1 = module;
+        if page {
+            members.push(("assets/page.html", "<p>hello</p>"));
+        }
+        members
+    };
+    let framed: &str = module(true, json!([])).leak();
+    let unframed: &str = module(false, json!([])).leak();
+    let listed: &str = module(true, json!(["hestia-ui:element/frame"])).leak();
+
+    for (case, module, page, check) in [
+        (
+            "a page with no `frame`",
+            unframed,
+            true,
+            (|e: &PackageError| matches!(e, PackageError::Module(ModuleError::FramePage(_))))
+                as fn(&PackageError) -> bool,
+        ),
+        ("`frame` with no page", framed, false, |e| {
+            matches!(e, PackageError::Module(ModuleError::FrameUnused))
+        }),
+        (
+            "the frame element listed as an interface",
+            listed,
+            true,
+            |e| matches!(e, PackageError::Module(ModuleError::FrameListed(_))),
+        ),
+    ] {
+        let dir = package(home.path(), &manifest(""), &members(module, page), None);
+        assert!(check(&refusal(plugins.inspect(&dir).await)), "{case}");
+    }
+
+    let dir = package(home.path(), &manifest(""), &members(framed, true), None);
+    let inspection = plugins.inspect(&dir).await.unwrap();
+    let frame = inspection
+        .grant
+        .permissions
+        .iter()
+        .find(|p| p.permission == "ui:frame")
+        .expect("`frame` derives ui:frame");
+    assert!(frame.scope.is_none() && !frame.optional);
+    plugins
+        .install(&dir, &inspection.approval_digest, Default::default())
+        .await
+        .unwrap();
+    let digest = plugins.ui_bundle("ui", None).unwrap().digest;
+    let asset = |path: &'static str| plugins.ui_frame_asset("ui", &digest, path);
+    assert_eq!(
+        asset("assets/page.html").await.unwrap(),
+        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, "<p>hello</p>")
+    );
+    for path in [
+        "ui/index.js",
+        "assets/missing.html",
+        "assets/../ui/index.js",
+    ] {
+        assert!(asset(path).await.is_err(), "{path}");
+    }
+    let wrong = "0".repeat(64);
+    let stale = plugins.ui_frame_asset("ui", &wrong, "assets/page.html").await;
+    assert!(matches!(stale, Err(PluginError::Changed(_))));
+
+    let plain = package(home.path(), &manifest(""), &members(unframed, false), None);
+    let held = plugins.inspect(&plain).await.unwrap();
+    assert!(held
+        .grant
+        .permissions
+        .iter()
+        .all(|p| p.permission != "ui:frame"));
+    plugins
+        .install(&plain, &held.approval_digest, Default::default())
+        .await
+        .unwrap();
+    let digest = plugins.ui_bundle("ui", None).unwrap().digest;
+    let denied = plugins
+        .ui_frame_asset("ui", &digest, "assets/logo.svg")
+        .await;
+    assert!(
+        matches!(denied, Err(PluginError::NoFrame(_))),
+        "a plugin without ui:frame has no asset served to a frame: {denied:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_component_less_package_installs_from_its_module_and_runs_no_command() {
     let home = tempfile::tempdir().unwrap();
     let plugins = plugins(home.path());

@@ -202,6 +202,7 @@
       "plugin": "plugin",
       "plugin_has_no_component": "este plugin não tem componente, então não executa código",
       "plugin_has_no_ui": "este plugin não tem módulo de interface, então não desenha um quadro",
+      "plugin_has_no_frame": "este plugin não tem ui:frame, então não tem páginas",
       "provider": "{name}",
       "process_id": "id do processo",
       "process_id_charset": "um id de processo só pode conter letras, dígitos, '-', '_' e '.'",

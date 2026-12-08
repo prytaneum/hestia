@@ -29,8 +29,8 @@ pub use command::{
 pub use console::{ConsoleLevel, PluginUiConsole, PluginUiConsoleParams};
 pub use contribute::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
 pub use frame::{
-    PluginUiBundle, PluginUiBundleParams, PluginUiBundleResult, PluginUiFrame, PluginUiFrameParams,
-    PluginUiFrameResult, UiMessages,
+    PluginUiAsset, PluginUiAssetParams, PluginUiAssetResult, PluginUiBundle, PluginUiBundleParams,
+    PluginUiBundleResult, PluginUiFrame, PluginUiFrameParams, PluginUiFrameResult, UiMessages,
 };
 pub use grant::{
     Dependency, Grant, GrantedPermission, GrantedSchedule, Inspection, PermissionScope,

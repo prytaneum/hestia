@@ -147,6 +147,8 @@ import type { PluginRunParams } from "./generated/PluginRunParams";
 import type { PluginRunProgress } from "./generated/PluginRunProgress";
 import type { PluginSecretParams } from "./generated/PluginSecretParams";
 import type { PluginTarget } from "./generated/PluginTarget";
+import type { PluginUiAssetParams } from "./generated/PluginUiAssetParams";
+import type { PluginUiAssetResult } from "./generated/PluginUiAssetResult";
 import type { PluginUiBundleParams } from "./generated/PluginUiBundleParams";
 import type { PluginUiBundleResult } from "./generated/PluginUiBundleResult";
 import type { PluginUiCallParams } from "./generated/PluginUiCallParams";
@@ -342,6 +344,7 @@ export interface Channels {
   "plugin.repo.remove": { params: Partial<PluginTarget>; result: Empty };
   "plugin.run": { params: Partial<PluginRunParams>; result: JobStarted };
   "plugin.secret.set": { params: Partial<PluginSecretParams>; result: Empty };
+  "plugin.ui.asset": { params: Partial<PluginUiAssetParams>; result: PluginUiAssetResult };
   "plugin.ui.bundle": { params: Partial<PluginUiBundleParams>; result: PluginUiBundleResult };
   "plugin.ui.call": { params: Partial<PluginUiCallParams>; result: PluginUiReply };
   "plugin.ui.console": { params: Partial<PluginUiConsoleParams>; result: Empty };

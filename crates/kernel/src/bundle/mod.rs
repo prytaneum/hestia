@@ -68,6 +68,13 @@ pub fn is_script(name: &str) -> bool {
 }
 
 impl Bundle {
+    /// The documents of `assets/` that a `Frame` can show.
+    pub fn pages(&self) -> impl Iterator<Item = &str> {
+        self.members.keys().map(String::as_str).filter(|name| {
+            name.starts_with("assets/") && name.to_ascii_lowercase().ends_with(".html")
+        })
+    }
+
     pub fn is_member(name: &str) -> bool {
         name.split_once('/')
             .is_some_and(|(dir, _)| DIRS.contains(&dir))

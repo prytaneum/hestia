@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +28,36 @@ impl Contract for PluginUiFrame {
     const CHANNEL: &'static str = "plugin.ui.frame";
     type Params = PluginUiFrameParams;
     type Result = PluginUiFrameResult;
+}
+
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PluginUiAssetParams {
+    pub plugin: String,
+    /// What `plugin.ui.bundle` answered; a package that no longer matches is refused.
+    pub digest: String,
+    /// A member of the bundle under `assets/`, such as `assets/page.html`.
+    pub path: String,
+}
+
+#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PluginUiAssetResult {
+    /// Padded standard base64 of the file.
+    pub body: String,
+}
+
+/// What the desktop's `hestia-plugin` scheme serves a `Frame` document and its files from: a
+/// file of the stored package's `assets/`, read after the daemon re-derives the approved digest
+/// and only for a plugin that holds `ui:frame`.
+pub struct PluginUiAsset;
+impl Contract for PluginUiAsset {
+    const CHANNEL: &'static str = "plugin.ui.asset";
+    const TIMEOUT: Duration = Duration::from_secs(30);
+    type Params = PluginUiAssetParams;
+    type Result = PluginUiAssetResult;
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]

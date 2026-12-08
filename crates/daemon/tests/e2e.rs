@@ -812,7 +812,8 @@ async fn a_plugins_text_comes_from_its_catalogue_in_the_locale_plugin_run_sent()
 #[tokio::test]
 async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
     use client::proto::plugin::{
-        PluginUiBundle, PluginUiBundleParams, PluginUiFrame, PluginUiFrameParams,
+        PluginUiAsset, PluginUiAssetParams, PluginUiBundle, PluginUiBundleParams, PluginUiFrame,
+        PluginUiFrameParams,
     };
 
     let (daemon, client) = spawn_daemon().await;
@@ -826,9 +827,10 @@ async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
         &[
             (
                 "ui/hestia.json",
-                r#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"}}"#,
+                r#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"},"frame":true}"#,
             ),
             ("ui/main.js", "start();"),
+            ("assets/page.html", "<p>hi</p>"),
             ("messages/en.json", r#"{"greeting":"Hello","only":"Only"}"#),
             ("messages/fr.json", r#"{"greeting":"Bonjour"}"#),
         ],
@@ -866,6 +868,79 @@ async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
     assert!(
         matches!(client::error_info(&wrong), ErrorInfo::PluginChanged { .. }),
         "a digest the package no longer has: {wrong}"
+    );
+
+    let asset = |digest: String, path: &'static str| async move {
+        session
+            .call::<PluginUiAsset>(&PluginUiAssetParams {
+                plugin: "tour".into(),
+                digest,
+                path: path.into(),
+            })
+            .await
+    };
+    assert_eq!(
+        asset(started.digest.clone(), "assets/page.html")
+            .await
+            .expect("a page of a plugin holding ui:frame")
+            .body,
+        base64::engine::general_purpose::STANDARD.encode("<p>hi</p>")
+    );
+    let outside = asset(started.digest.clone(), "ui/main.js")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&outside),
+            ErrorInfo::MalformedRequest { .. }
+        ),
+        "only assets/ is served to a page: {outside}"
+    );
+    let stale = asset("0".repeat(64), "assets/page.html").await.unwrap_err();
+    assert!(
+        matches!(client::error_info(&stale), ErrorInfo::PluginChanged { .. }),
+        "an asset at a digest the package no longer has: {stale}"
+    );
+
+    install_tour_with(
+        &daemon,
+        &client,
+        "plain",
+        &[],
+        "default_locale = \"en\"\nui_entry = \"ui/main.js\"\n",
+        &[
+            (
+                "ui/hestia.json",
+                r#"{"schemaVersion":1,"ui":"0.1.0","packages":{"hestia:kernel":"0.1.0"}}"#,
+            ),
+            ("ui/main.js", "start();"),
+            ("messages/en.json", r#"{"greeting":"Hello"}"#),
+        ],
+    )
+    .await;
+    let plain = session
+        .call::<PluginUiBundle>(&PluginUiBundleParams {
+            plugin: "plain".into(),
+            locale: None,
+        })
+        .await
+        .expect("plain bundle");
+    let denied = session
+        .call::<PluginUiAsset>(&PluginUiAssetParams {
+            plugin: "plain".into(),
+            digest: plain.digest,
+            path: "assets/page.html".into(),
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&denied),
+            ErrorInfo::UnsupportedOperation {
+                reason: client::proto::error::Unsupported::PluginHasNoFrame
+            }
+        ),
+        "a plugin without ui:frame is served no asset: {denied}"
     );
 
     let badly_tagged = bundle("not a locale").await.unwrap_err();

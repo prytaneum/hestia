@@ -7,8 +7,9 @@ use proto::plugin::{
     PluginIconRead, PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease,
     PluginList, PluginListingReadme, PluginPermission, PluginReadmeRead, PluginRemove,
     PluginRepoAdd, PluginRepoBrowse, PluginRepoInspect, PluginRepoList, PluginRepoRemove,
-    PluginRun, PluginSecretSet, PluginUiBundle, PluginUiFrame, PluginUiFrameResult,
-    PluginUiStateRead, PluginUiStateWrite, PluginUpdateApply, PluginUpdateInspect, PluginUpdates,
+    PluginRun, PluginSecretSet, PluginUiAsset, PluginUiAssetResult, PluginUiBundle, PluginUiFrame,
+    PluginUiFrameResult, PluginUiStateRead, PluginUiStateWrite, PluginUpdateApply,
+    PluginUpdateInspect, PluginUpdates,
 };
 use proto::Empty;
 
@@ -109,6 +110,16 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .await
             .map_err(ErrorInfo::from)?;
         Ok(PluginUiFrameResult { entry })
+    });
+
+    on.handle::<PluginUiAsset, _, _>(|p, ctx| async move {
+        let body = ctx
+            .runtime
+            .plugins()
+            .ui_frame_asset(&p.plugin, &p.digest, &p.path)
+            .await
+            .map_err(ErrorInfo::from)?;
+        Ok(PluginUiAssetResult { body })
     });
 
     on.handle::<PluginEnable, _, _>(|p, ctx| async move {
