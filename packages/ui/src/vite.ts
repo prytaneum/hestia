@@ -65,7 +65,7 @@ function apiOf(id: string): string | undefined {
 }
 
 function load(code: string): Registered {
-  const context = createContext({});
+  const context = createContext({ console, TextEncoder, TextDecoder });
   let value: { default?: Registered } & Registered;
   try {
     value = runInContext(`${code}\n;${NAME}`, context, { timeout: 5000 });
@@ -140,6 +140,7 @@ export function hestia(options: Options = {}): Plugin {
       return {
         define: { 'process.env.NODE_ENV': JSON.stringify('production') },
         oxc: { jsx: { runtime: 'automatic' } },
+        resolve: { dedupe: ['react', 'react-dom'] },
         build: {
           outDir: dirname(join(project, entry)),
           emptyOutDir: false,
