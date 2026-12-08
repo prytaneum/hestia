@@ -6,17 +6,24 @@ import {
   connectWorker,
   type Entry,
   type Environment,
+  type Fetched,
+  type FetchRequest,
+  GESTURE_MS,
   hostHello,
   type WorkerHandlers,
 } from './host';
 import type { Plugin } from './plugin';
 import { run } from './runtime';
+import { fromBase64 } from './wire/codec';
 
 export interface Script {
   environment?: Partial<Environment>;
   call?(interfaceName: string, name: string, args: unknown[]): unknown;
   request?(root: string | null, name: string, args: unknown): unknown;
   run?(command: string, args: unknown): unknown;
+  /** Whether the host would honour a `navigate` to `path`; the mock adds the press rule. */
+  navigate?(path: string): boolean;
+  fetch?(request: FetchRequest): Fetched | Promise<Fetched>;
 }
 
 export interface Node {
@@ -43,8 +50,13 @@ export interface Mock {
   act(id: string, entry?: Entry): Promise<void>;
   /** Delivers `event` to every subscription of a topic the module made. */
   emit(interfaceName: string, event: unknown): void;
+  /** The paths the host honoured a `navigate` to. */
+  readonly navigations: readonly string[];
   end(): void;
 }
+
+const REQUEST_BODY_MAX = 256 << 10;
+const ANSWER_BODY_MAX = 10 << 20;
 
 const ENVIRONMENT: Environment = {
   appearance: 'light',
@@ -57,6 +69,31 @@ const ENVIRONMENT: Environment = {
 const unscripted = (what: string) => () => {
   throw new Error(`the script answers no ${what}`);
 };
+
+const isPairs = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every(
+    (pair) =>
+      Array.isArray(pair) &&
+      pair.length === 2 &&
+      pair.every((part) => typeof part === 'string'),
+  );
+
+function checkedAnswer(answer: Fetched): Fetched {
+  const body =
+    typeof answer?.body === 'string' ? fromBase64(answer.body) : undefined;
+  if (
+    !Number.isInteger(answer?.status) ||
+    !isPairs(answer.headers) ||
+    !body ||
+    body.length > ANSWER_BODY_MAX
+  ) {
+    throw new Error(
+      'the script answers a fetch with no integer status, header pairs or base64 body of at most 10 MiB',
+    );
+  }
+  return answer;
+}
 
 function textOf(node: Node): string {
   return node.type === 3
@@ -90,10 +127,13 @@ export function mockHost(plugin: Plugin, script: Script = {}): Mock {
   const environment = { ...ENVIRONMENT, ...script.environment };
   const issues = new Set<string>();
   const receivers = new Map<string, RemoteReceiver>();
-  const waiting = new Map<string, (() => void)[]>();
+  const waiting = new Map<string, ((failure?: string) => void)[]>();
+  const failedRoots = new Set<string>();
+  const navigations: string[] = [];
   const subscribers = new Map<string, Set<(event: unknown) => void>>();
   const settled = new Map<number, (error?: string) => void>();
   let next = 0;
+  let pressed = Number.NEGATIVE_INFINITY;
 
   const handlers: WorkerHandlers = {
     hello: (_, verdict) => verdict.ok || issues.add(verdict.reason),
@@ -108,13 +148,32 @@ export function mockHost(plugin: Plugin, script: Script = {}): Mock {
     request: async (...args) =>
       (script.request ?? unscripted('request'))(...args),
     run: async (...args) => (script.run ?? unscripted('command'))(...args),
+    async navigate(path) {
+      const pressing =
+        Date.now() - pressed < GESTURE_MS &&
+        [...receivers.keys()].some((root) => !failedRoots.has(root));
+      if (!pressing || !script.navigate?.(path)) throw { tag: 'denied' };
+      navigations.push(path);
+      return null;
+    },
+    async fetch(request) {
+      const body = fromBase64(request.body);
+      if (!body || body.length > REQUEST_BODY_MAX) throw { tag: 'invalid' };
+      return checkedAnswer(
+        await (script.fetch ?? unscripted('fetch'))(request),
+      );
+    },
     subscribe(interfaceName, deliver) {
       const set = subscribers.get(interfaceName) ?? new Set();
       subscribers.set(interfaceName, set);
       set.add(deliver);
       return () => void set.delete(deliver);
     },
-    failed: (root, reason) => issues.add(`${root}: ${reason}`),
+    failed(root, reason) {
+      issues.add(`${root}: ${reason}`);
+      failedRoots.add(root);
+      for (const settle of waiting.get(root)?.splice(0) ?? []) settle(reason);
+    },
     done: (call, error) => settled.get(call)?.(error),
     pong: () => {},
   };
@@ -122,13 +181,20 @@ export function mockHost(plugin: Plugin, script: Script = {}): Mock {
   const stop = run(plugin, port2, environment);
 
   const changed = (root: string) =>
-    new Promise<void>((resume) =>
-      waiting.set(root, [...(waiting.get(root) ?? []), resume]),
+    new Promise<void>((resolve, reject) =>
+      waiting.set(root, [
+        ...(waiting.get(root) ?? []),
+        (failure) =>
+          failure === undefined ? resolve() : reject(new Error(failure)),
+      ]),
     );
 
   return {
     get issues() {
       return [...issues];
+    },
+    get navigations() {
+      return [...navigations];
     },
     async render(kind, id, entry) {
       const root = `root-${next++}`;
@@ -144,6 +210,7 @@ export function mockHost(plugin: Plugin, script: Script = {}): Mock {
           if (!listener) {
             throw new Error(`no <${element}> listens for '${event}'`);
           }
+          pressed = Date.now();
           listener(detail);
         },
         changed: () => changed(root),

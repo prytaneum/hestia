@@ -16,6 +16,7 @@ import {
 } from './protocol';
 import { type Issue, shape } from './schema';
 
+export { clip as clipConsoleText, LINE_BYTES } from './console';
 export type { Handlers, Name } from './definitions';
 export { definitions, handlerOf, tagOf } from './definitions';
 export type { Verdict } from './hello';
@@ -36,6 +37,9 @@ export type {
   ToWorker,
 } from './protocol';
 export type { Infer, Issue } from './schema';
+
+/** How long after a press on a drawn element the host still honours the module's `navigate`. */
+export const GESTURE_MS = 5000;
 
 /** Seconds a call of a generated function may take: what the daemon's table says it waits. */
 export const callTimeout = (

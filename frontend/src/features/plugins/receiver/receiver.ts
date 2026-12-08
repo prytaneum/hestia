@@ -2,6 +2,7 @@ import {
   type Contribution,
   type Entry,
   type Environment,
+  GESTURE_MS,
   gateWorker,
   type Hello,
   hostHello,
@@ -15,7 +16,6 @@ import { type Breach, Tree } from './tree';
 
 const log = logger('plugin-ui');
 
-export const GESTURE_MS = 5000;
 const UNSUPPORTED = 'the plugin cannot run on this version of Hestia';
 
 interface PendingAction {
