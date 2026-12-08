@@ -2507,7 +2507,11 @@ fn ui_json(interfaces: &[&str], topics: &[&str]) -> String {
     serde_json::json!({
         "schemaVersion": 1,
         "ui": "0.1.0",
-        "packages": { "hestia:kernel": "0.1.0", "hestia:servers": "0.1.0" },
+        "packages": {
+            "hestia:kernel": "0.1.0",
+            "hestia:servers": "0.1.0",
+            "wasi:http": "0.2.6",
+        },
         "interfaces": interfaces,
         "topics": topics,
     })
@@ -2926,8 +2930,8 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
         &daemon,
         &client,
         "granted",
-        Some("source"),
-        ui_json(&[], &[]),
+        None,
+        ui_json(&["wasi:http/outgoing-handler"], &[]),
         None,
         "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n",
     )
@@ -2950,6 +2954,13 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
         }
     };
 
+    for _ in 0..200 {
+        if fetch("bare", "GET", "https://evil.example/f").await != Some(PluginFault::Offline) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
     let denied = Some(PluginFault::Denied("network:connect".into()));
     for (plugin, url) in [
         ("granted", "https://evil.example/f"),
@@ -2968,14 +2979,25 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
         fetch("granted", "NOT A METHOD", "https://cdn.example.test/f").await,
         Some(PluginFault::Invalid(_))
     ));
+    assert!(
+        matches!(
+            fetch("granted", "GET", "https://cdn.example.test/f").await,
+            Some(PluginFault::Upstream(_))
+        ),
+        "a UI-only plugin that lists the interface passes the policy for a granted host"
+    );
 
     client
         .config()
         .set("network.offline", serde_json::json!(true))
         .await
         .expect("config.set");
-    assert_eq!(
-        fetch("granted", "GET", "https://cdn.example.test/f").await,
-        Some(PluginFault::Offline)
-    );
+    for _ in 0..200 {
+        if fetch("granted", "GET", "https://cdn.example.test/f").await == Some(PluginFault::Offline)
+        {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("a UI fetch was not refused as offline after the network was pinned off");
 }

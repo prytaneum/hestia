@@ -203,8 +203,8 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
   id the manifest does not declare as a widget, and publishes `changed { plugins }`. An update and a disable (cascade
   included) clear `paused` and keep `keepLive`; a rollback restores the directory as it was.
 - **`plugin.ui.call`**, **`plugin.ui.subscribe`**, **`plugin.ui.unsubscribe`**, **`plugin.ui.fetch`** and
-  **`plugin.ui.request`** are what a plugin's UI module reaches the daemon through; the desktop names the frame's own plugin and nothing else decides it
-  (`Plugins::ui_call`, `registry/bridge.rs`). A call runs the interface's adapter as the plugin
+  **`plugin.ui.request`** are what a plugin's UI module reaches the daemon through; the desktop names the frame's own
+  plugin and nothing else decides it (`Plugins::ui_call`, `registry/bridge.rs`). A call runs the interface's adapter as the plugin
   ([0016](../decisions/0016-a-ui-module-calls-what-the-package-tables-leave-to-it.md)): the
   interface must be on the UI list, its permission granted, and every entry it touches in the `entries` scope (the
   router's gate, as for WASM). Arguments are capped at 256 KiB; a plugin has 8 calls in flight, 50 calls a second (a

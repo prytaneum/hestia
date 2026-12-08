@@ -295,9 +295,8 @@ async fn wasi_http_and_a_ui_fetch_reach_any_granted_host_through_one_policy_and_
         Limits::default(),
     )
     .unwrap();
-    let granted = reaching(&["files.example"], false);
-    let reach = Arc::new(reaching(&["files.example"], false));
-    let nothing = Reach::default();
+    let granted = Arc::new(reaching(&["files.example"], false));
+    let nothing = Arc::new(Reach::default());
     let local = format!("http://127.0.0.1:{port}");
 
     for url in [
@@ -308,7 +307,7 @@ async fn wasi_http_and_a_ui_fetch_reach_any_granted_host_through_one_policy_and_
         "https://[::1]/f",
         "https://localhost/f",
     ] {
-        let result = send(&reach, url).await;
+        let result = send(&granted, url).await;
         assert!(
             matches!(result, Err(HttpError::HttpRequestDenied)),
             "{url}: {result:?}"
@@ -316,19 +315,34 @@ async fn wasi_http_and_a_ui_fetch_reach_any_granted_host_through_one_policy_and_
         denied(fetch_ui(&sandbox, &granted, url).await, "network:connect");
     }
 
-    let redirected = send(&reach, &format!("{local}/away")).await.unwrap();
+    let redirected = send(&granted, &format!("{local}/away")).await.unwrap();
     assert_eq!(redirected, 302, "the guest follows it, and is vetted again");
     let (status, _) = fetch_ui(&sandbox, &granted, &format!("{local}/away"))
         .await
         .unwrap();
     assert_eq!(status, 302, "so does a module");
-    assert_eq!(send(&reach, &format!("{local}/f")).await.unwrap(), 200);
+    assert_eq!(send(&granted, &format!("{local}/f")).await.unwrap(), 200);
     let (status, body) = fetch_ui(&sandbox, &granted, &format!("{local}/f"))
         .await
         .unwrap();
     assert_eq!((status, body.as_slice()), (200, b"payload".as_slice()));
 
-    let result = send(&Arc::new(Reach::default()), &format!("{local}/f")).await;
+    for name in ["host", "connection", "transfer-encoding", "content-length"] {
+        let request = FetchRequest {
+            method: "GET".into(),
+            url: format!("{local}/f"),
+            headers: vec![(name.into(), "evil.example".into())],
+            body: Vec::new(),
+        };
+        let result = sandbox.fetch_ui("tester", &granted, request).await;
+        assert!(
+            matches!(result, Err(PluginError::Invalid(_))),
+            "{name}: {:?}",
+            result.map(|answer| answer.status)
+        );
+    }
+
+    let result = send(&nothing, &format!("{local}/f")).await;
     assert!(matches!(result, Err(HttpError::HttpRequestDenied)));
     denied(
         fetch_ui(&sandbox, &nothing, &format!("{local}/f")).await,

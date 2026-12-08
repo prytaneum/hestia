@@ -12,9 +12,10 @@ message catalogue is `messages/<locale>.json`, in the bundle, read by the daemon
 the exact tag, then the tag with its last subtag dropped one at a time (`de-DE` finds `de`), then `default_locale`,
 then the key. `hestia.json` may list only interfaces the package tables say a UI module can call: not an unknown one,
 an export (hook, provider) or a WASM-only import (`secrets`, `programs`, `ipc`, `download`, `data`, `jobs` and
-`wasi:http`, since a module fetches through the host's proxy), so a UI-only plugin never asks for a permission its code
-cannot use. The tables carry that mark and `crates/kernel/tests/wit.rs` checks their exports against the WIT. A package
-with no component answers `plugin.run` with `unsupported`.
+`wasi:http/types`), so a UI-only plugin never asks for a permission its code cannot use. A module asks for `fetch` by
+listing `wasi:http/outgoing-handler` under its `wasi:http` package, which derives `network:connect` with the manifest's
+hosts as a component's import does. The tables carry that mark and `crates/kernel/tests/wit.rs` checks their exports
+against the WIT. A package with no component answers `plugin.run` with `unsupported`.
 
 **Why.** A bundle outside the signature is code the author never vouched for, and two grants for one plugin are two
 approvals for one set of code. The reader of `hestia.json` owns its format, so the tool that writes it cannot drift.

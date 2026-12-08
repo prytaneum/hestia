@@ -36,6 +36,24 @@ pub enum Refusal {
     TooManyRedirects,
 }
 
+#[cfg(feature = "sandbox")]
+impl Refusal {
+    /// Names the refusal without the host or URL it carries, so a log line can say it.
+    pub(crate) fn kind(&self) -> &'static str {
+        match self {
+            Refusal::NotHttps => "not-https",
+            Refusal::BadUrl => "bad-url",
+            Refusal::Credentials => "credentials",
+            Refusal::IpLiteral => "ip-literal",
+            Refusal::HostNotGranted(_) => "host-not-granted",
+            Refusal::Unhashed(_) => "unhashed",
+            Refusal::TooLarge(_) => "too-large",
+            Refusal::BadRedirect => "bad-redirect",
+            Refusal::TooManyRedirects => "too-many-redirects",
+        }
+    }
+}
+
 impl From<Refusal> for ErrorInfo {
     fn from(refusal: Refusal) -> Self {
         ErrorInfo::DownloadFailed {

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH};
 use reqwest::{Body, Method};
 use serde_json::Value;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -126,15 +126,19 @@ impl Sandbox {
         let mut headers = HeaderMap::new();
         for (name, value) in &request.headers {
             let name = HeaderName::from_bytes(name.as_bytes()).map_err(|_| invalid("headers"))?;
+            if name == CONTENT_LENGTH {
+                return Err(invalid("headers"));
+            }
             let value = HeaderValue::from_str(value).map_err(|_| invalid("headers"))?;
             headers.append(name, value);
         }
         let body = (!request.body.is_empty()).then(|| Body::from(request.body));
         let limits = Limits::UI_FETCH;
-        let response = exchange(plugin, reach, (method, &request.url, headers), body, limits)
+        let response = exchange(plugin, reach, method, &request.url, headers, body, limits)
             .await
             .map_err(|unsent| match unsent {
                 Unsent::Refused(Refusal::BadUrl) => invalid("url"),
+                Unsent::ForbiddenHeader => invalid("headers"),
                 Unsent::Refused(_) | Unsent::NonPublic => GuestError::Denied(PERMISSION.to_owned()),
                 Unsent::Timeout => GuestError::Upstream("the request timed out".into()),
                 Unsent::Connect => GuestError::Upstream("cannot connect".into()),

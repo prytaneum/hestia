@@ -552,7 +552,8 @@ against when it loads, and the hello lists those beside `hestia:kernel`. `reques
 WASM about no entry and `run(command, args)` runs one of its commands. In a view, `useRequest()` returns `request`
 bound to that view: the worker sends the view's root and the host maps it to the entry of the view it drew for that
 root (an undrawn root answers `invalid`); nothing in a message can name an entry. `fetch(url, init)` is the web API
-over `plugin.ui.fetch` ([0017](../decisions/0017-a-ui-modules-fetch-runs-in-the-daemon-under-the-wasm-network-policy.md)):
+over `plugin.ui.fetch`
+([0017](../decisions/0017-a-ui-modules-fetch-runs-in-the-daemon-under-the-wasm-network-policy.md)):
 a `Request` built from its arguments goes to the daemon as method, URL, header pairs and base64 body, an answer of any
 status resolves as a `Response`, and the module follows a redirect itself.
 

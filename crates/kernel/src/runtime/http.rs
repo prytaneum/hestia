@@ -54,14 +54,16 @@ async fn send(
     let response = exchange(
         plugin,
         reach,
-        (parts.method, &url, parts.headers),
+        parts.method,
+        &url,
+        parts.headers,
         body,
         limits,
     )
     .await
     .map_err(|unsent| match unsent {
         Unsent::Refused(Refusal::BadUrl) => Error::HttpRequestUriInvalid,
-        Unsent::Refused(_) => Error::HttpRequestDenied,
+        Unsent::Refused(_) | Unsent::ForbiddenHeader => Error::HttpRequestDenied,
         Unsent::NonPublic => Error::DestinationIpProhibited,
         Unsent::Timeout => Error::ConnectionTimeout,
         Unsent::Connect => Error::ConnectionRefused,
