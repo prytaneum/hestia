@@ -1,15 +1,22 @@
 import { expect, it } from 'vitest';
 import { load } from '../src/sandbox';
 
-it('runs a module with the worker globals but no way to the build process', () => {
-  const read = (body: string) =>
-    Object.keys(load(`var HestiaModule = { actions: ${body} };`).actions ?? {});
+const read = (body: string) =>
+  Object.keys(load(`var HestiaModule = { actions: ${body} };`).actions ?? {});
+
+it('runs a module with the worker globals', () => {
   expect(read("{ [new URL('https://a.example/x').href]: 1 }")).toEqual([
     'https://a.example/x',
   ]);
-  expect(
-    read("{ [console.log.constructor('return typeof process')()]: 1 }"),
-  ).toEqual(['undefined']);
+});
+
+it.each([
+  "this.constructor.constructor('return typeof process')()",
+  "globalThis.constructor.constructor('return typeof process')()",
+  "Object.getPrototypeOf(globalThis).constructor.constructor('return typeof process')()",
+  "(() => {}).constructor('return typeof process')()",
+])('gives a module no way to the build process: %s', (probe) => {
+  expect(read(`{ [${probe}]: 1 }`)).toEqual(['undefined']);
 });
 
 it('gives up on a module that never stops, in microtasks too', () => {

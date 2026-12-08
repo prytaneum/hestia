@@ -1,4 +1,4 @@
-import { createContext, runInContext } from 'node:vm';
+import { constants, createContext, runInContext } from 'node:vm';
 
 export interface Registered {
   pages?: Record<string, unknown>;
@@ -27,12 +27,16 @@ globalThis.AbortController = class {
 `;
 
 /**
- * Runs the built module once to read what it registers. The context holds no object of this realm, so
- * the module's code cannot reach `process` or the filesystem; the worker's web globals are inert
- * stand-ins defined inside it, and the timeout covers microtasks too.
+ * Runs the built module once to read what it registers. The context is created with
+ * `DONT_CONTEXTIFY`, so its global and every prototype reachable from it belong to the new realm
+ * (a host-realm object would hand the module `Object.constructor` and with it `process` and the
+ * filesystem); the worker's web globals are inert stand-ins defined inside it, and the timeout
+ * covers microtasks too.
  */
 export function load(code: string, timeout = TIMEOUT_MS): Registered {
-  const context = createContext({}, { microtaskMode: 'afterEvaluate' });
+  const context = createContext(constants.DONT_CONTEXTIFY, {
+    microtaskMode: 'afterEvaluate',
+  });
   let value: { default?: Registered } & Registered;
   try {
     runInContext(WORKER_GLOBALS, context);
