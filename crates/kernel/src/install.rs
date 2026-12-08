@@ -7,11 +7,11 @@ use proto::error::IoOp;
 use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
-use crate::bundle::{Bundle, Catalogue, DEFAULT_ENTRY};
-use crate::contribute;
+use crate::assemble::{assemble, Assembled};
+use crate::bundle::{Bundle, Catalogue};
 use crate::error::{PackageError, PluginError};
 use crate::icon::{Icon, FILE_NAMES};
-use crate::manifest::{Manifest, ManifestError, COMPONENT_MAX, MANIFEST_MAX};
+use crate::manifest::{Manifest, COMPONENT_MAX, MANIFEST_MAX};
 use crate::readme::{Readme, FILE_NAME as README};
 use crate::shape::Shape;
 use crate::trust::{same_key, Repository};
@@ -76,35 +76,11 @@ impl Package {
         Icon::agree(&manifest, icon.as_ref())?;
         Readme::agree(&manifest, readme.as_ref())?;
         let component = wasm.as_deref().map(Shape::read).transpose()?;
-        let module = bundle.module()?;
-        if component.is_none() && module.is_none() {
-            return Err(PackageError::Empty);
-        }
-        contribute::served(&manifest.contributes, module.as_ref(), component.is_some())
-            .map_err(ManifestError::Contribution)?;
-        let catalogue = bundle.catalogue(&manifest.default_locale)?;
-        let mut shape = Shape::default();
-        if let Some(module) = &module {
-            module.agree(manifest.api.as_deref(), component.as_ref())?;
-            shape = module.shape();
-        }
-        if let Some(component) = component {
-            shape.imports.extend(component.imports);
-            shape.exports.extend(component.exports);
-        }
-        let ui_entry = (module.is_some() || manifest.ui_entry.is_some())
-            .then(|| {
-                let entry = manifest.ui_entry.as_deref().unwrap_or(DEFAULT_ENTRY);
-                let served = module.is_some()
-                    && bundle
-                        .get(entry)
-                        .is_some_and(|bytes| std::str::from_utf8(bytes).is_ok());
-                match served {
-                    true => Ok(entry.to_owned()),
-                    false => Err(PackageError::UiEntry(entry.to_owned())),
-                }
-            })
-            .transpose()?;
+        let Assembled {
+            shape,
+            ui_entry,
+            catalogue,
+        } = assemble(&manifest, component, &bundle)?;
         Ok(Package {
             manifest,
             manifest_bytes,

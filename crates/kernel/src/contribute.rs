@@ -4,7 +4,6 @@ use proto::error::EntryKind;
 use proto::plugin::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
 use serde::Deserialize;
 
-#[cfg(feature = "sandbox")]
 use crate::bundle::UiModule;
 use crate::commands::{name_ok, CommandDecl, NAME_MAX as ID_MAX};
 use crate::manifest::{is_plain, NAME_MAX};
@@ -191,7 +190,6 @@ pub(crate) fn validate(
     Ok(())
 }
 
-#[cfg(feature = "sandbox")]
 fn page_kind(slot: PageSlot) -> &'static str {
     match slot {
         PageSlot::Nav => "nav page",
@@ -200,7 +198,6 @@ fn page_kind(slot: PageSlot) -> &'static str {
     }
 }
 
-#[cfg(feature = "sandbox")]
 pub(crate) fn served(
     contributes: &ContributeDecl,
     module: Option<&UiModule>,

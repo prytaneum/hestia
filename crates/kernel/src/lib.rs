@@ -1,4 +1,5 @@
 mod api;
+mod assemble;
 #[cfg(feature = "sandbox")]
 mod builtin;
 mod bundle;
@@ -34,6 +35,7 @@ pub use api::probe;
 pub use api::servers;
 #[cfg(feature = "sandbox")]
 pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
+pub use assemble::{assemble, AssembleError, Assembled};
 #[cfg(feature = "sandbox")]
 pub use builtin::{Builtin, Descriptor};
 pub use bundle::{

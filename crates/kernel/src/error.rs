@@ -1,5 +1,6 @@
 use proto::error::{ErrorInfo, IoOp, Unsupported};
 
+use crate::assemble::AssembleError;
 use crate::bundle::{BundleError, ModuleError};
 use crate::grant::GrantError;
 use crate::icon::IconError;
@@ -131,6 +132,18 @@ pub enum PackageError {
     UiEntry(String),
     #[error(transparent)]
     Module(#[from] ModuleError),
+}
+
+impl From<AssembleError> for PackageError {
+    fn from(error: AssembleError) -> Self {
+        match error {
+            AssembleError::Empty => PackageError::Empty,
+            AssembleError::Contribution(error) => ManifestError::Contribution(error).into(),
+            AssembleError::Bundle(error) => PackageError::Bundle(error),
+            AssembleError::Module(error) => PackageError::Module(error),
+            AssembleError::UiEntry(entry) => PackageError::UiEntry(entry),
+        }
+    }
 }
 
 impl PluginError {
