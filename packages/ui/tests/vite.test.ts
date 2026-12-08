@@ -59,7 +59,7 @@ it('writes the one-file entry and the hestia.json of what the module imports and
   expect(entry).not.toMatch(/^\s*(import|export)\b/m);
 });
 
-it('lists the fetch a module makes, which the same package lacks when it never calls it', async () => {
+it('lists the fetch a module makes, and not an API function it imports but never calls', async () => {
   const project = await built(MANIFEST, 'fetching.tsx');
   const module = JSON.parse(
     readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
@@ -70,6 +70,13 @@ it('lists the fetch a module makes, which the same package lacks when it never c
     'wasi:http': '0.2.6',
   });
   expect(module.contributions.actions).toEqual(['load']);
+
+  const idle = await built(MANIFEST, 'idle.tsx');
+  const unlisted = JSON.parse(
+    readFileSync(join(idle, 'ui/hestia.json'), 'utf8'),
+  );
+  expect(unlisted.interfaces).toEqual([]);
+  expect(unlisted.packages).toEqual({ 'hestia:kernel': '0.1.0' });
 });
 
 it('reads the manifest as TOML: single quotes, and a commented table header', async () => {
