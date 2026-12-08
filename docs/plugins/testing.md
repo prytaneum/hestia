@@ -50,6 +50,33 @@ output, an `ipc` connection reads end of stream. What the mock does not model:
 
 Test the logic, not the host: the sandbox, the limits and the prompt are Hestia's own tests.
 
+## Testing a UI module
+
+`@hestia/ui/mock` runs a module against a scripted host, in a test, with no daemon and no frame. It enforces what the
+real host enforces: the version table the module's hello names, the element allowlist and every element's property
+schema, accessible names included.
+
+```tsx
+import { mockHost } from '@hestia/ui/mock';
+import plugin from '../src/index';
+
+it('lists the servers', async () => {
+  const mock = mockHost(plugin, { call: (_interface, name) => (name === 'list' ? [server] : undefined) });
+  const page = await mock.render('page', 'servers');
+  await expect.poll(() => page.find('hestia-table')?.properties?.rows).toEqual([server]);
+  page.fire('hestia-table', 'rowAction', { action: 'start', key: 'smp' });
+  expect(mock.issues).toEqual([]);
+  mock.end();
+});
+```
+
+`script.call`, `request` and `run` answer in wire values (the shapes of [the wire encoding](../decisions/0012-wire-json-from-the-wit-table.md));
+one that is not scripted fails the module's call. `mock.emit(interface, event)` delivers a topic event to the
+module's subscriptions, `mock.act(id, entry)` runs an action and `mock.issues` lists what the host would have refused.
+A view is live: `text()`, `find(element)` and `fire(element, event, detail)` read and press what the module last drew,
+and `changed()` resolves after its next update. It runs the module in Node with Remote DOM's polyfill; it does not
+draw, so layout and styling are the host's, and there is no browser-tab form of it.
+
 ## `hestia plugin test`
 
 ```bash
@@ -64,8 +91,9 @@ Runs the project's own `cargo test` with the project's toolchain, natively; the 
 hestia plugin world [dir] [--wasm <file>]
 ```
 
-Builds the component (or takes `--wasm`) and prints its imports and exports, the permissions the grant derives from them
-(required or optional, with what each allows) and the plugins it needs. Use it to see what a dependency pulled in.
+Builds the component (or takes `--wasm`) and the UI module, and prints the imports and exports of both (a module's
+interfaces and topics are imports), the permissions the grant derives from them (required or optional, with what each
+allows) and the plugins it needs. Use it to see what a dependency pulled in.
 
 ## `hestia plugin dev`
 
@@ -80,9 +108,20 @@ load asks for the plugin's permissions; each reload is an update of the dev inst
 runs and granted optional permissions stay, and it asks again only when a rebuild widens what it asks for. A directory
 created inside the project after `dev` started is not watched until it is restarted. `@unstable` imports link only here.
 
+With a UI module (`ui-src/`), `dev` also rebuilds it with `HESTIA_DEV=1` on every change, and the new bundle digest
+makes the desktop close the plugin's frame and mount the shown contributions on a fresh one. The built `ui/` and
+`node_modules` are not watched.
+
 Developer mode adds diagnostics the user never sees:
 
 - A denial in the plugin log names the interface and function that was refused, besides the permission.
 - A trap logs the guest backtrace with symbols when the component carries them.
+- The console of a UI module's worker (`console.log`, `info`, `warn`, `error`, `debug`) goes to the plugin log as
+  `console: "..."`, at most 20 lines a second and 2 KiB a line; what is over is dropped and counted in one line
+  (`N console lines dropped`). With developer mode off the lines are discarded.
+- A module built by `dev` carries inline source maps, so the inspector shows its sources.
+- The plugin manager's page shows an **Inspect plugin UI** button that opens the webview inspector, where the plugin's
+  frame and worker can be debugged. A debug build of the desktop always has it; a release build needs the desktop's
+  `inspector` feature, and says so when it has not.
 
 Turning `plugins.developer` off lists every dev install as `failed` until it is turned on again.
