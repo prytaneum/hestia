@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { bootstrap, decodeEntry, type WorkerHandle } from '../src/frame';
+import { bootstrap, decodeEntry, type WorkerHandle } from '../src/bootstrap';
 import { connectWorker, type WorkerHandlers } from '../src/host';
 import { definePlugin } from '../src/plugin';
 import type { FromFrame, ToFrame } from '../src/protocol';

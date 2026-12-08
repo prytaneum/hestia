@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./host": "./src/host.ts",
+    "./bootstrap": "./src/bootstrap.ts",
     "./frame": "./src/frame.ts",
     "./vite": "./src/vite.ts",
     "./mock": "./src/mock.ts",

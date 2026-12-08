@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -83,9 +83,20 @@ function contributions(registered: Registered, manifest: Manifest) {
   };
 }
 
+function hasPage(project: string): boolean {
+  try {
+    return readdirSync(join(project, 'assets'), { recursive: true }).some(
+      (name) => /\.html$/i.test(String(name)),
+    );
+  } catch {
+    return false;
+  }
+}
+
 function describe(
   used: Iterable<string>,
   registered: ReturnType<typeof contributions>,
+  frame: boolean,
 ) {
   const names = [...new Set(used)].sort();
   const packages: Record<string, string> = { [KERNEL]: KERNEL_VERSION };
@@ -101,6 +112,7 @@ function describe(
     interfaces: names.filter((name) => !topics.has(name)),
     topics: names.filter((name) => topics.has(name)),
     contributions: registered,
+    ...(frame && { frame }),
   };
 }
 
@@ -149,13 +161,18 @@ export function hestia(options: Options = {}): Plugin {
         .map(([id]) => id);
       const used = kept.map(apiOf).filter((name) => name !== undefined);
       const fetches = kept.some((id) => resolve(id.split('?')[0]) === FETCH);
-      const draws = Object.entries(chunk.modules).some(
-        ([id, module]) =>
-          resolve(id.split('?')[0]) === ELEMENTS &&
-          module.renderedExports.includes('Image'),
+      const keeps = (name: string) =>
+        Object.entries(chunk.modules).some(
+          ([id, module]) =>
+            resolve(id.split('?')[0]) === ELEMENTS &&
+            module.renderedExports.includes(name),
+        );
+      if (fetches || keeps('Image')) used.push(OUTGOING);
+      const found = describe(
+        used,
+        contributions(load(chunk.code), manifest),
+        keeps('Frame') && hasPage(project),
       );
-      if (fetches || draws) used.push(OUTGOING);
-      const found = describe(used, contributions(load(chunk.code), manifest));
       const file = join(project, 'ui', 'hestia.json');
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify(found, null, 2)}\n`);

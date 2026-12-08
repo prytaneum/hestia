@@ -1,4 +1,4 @@
-import { bootstrap, decodeEntry } from './frame';
+import { bootstrap, decodeEntry } from './bootstrap';
 
 bootstrap({
   window,

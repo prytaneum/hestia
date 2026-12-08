@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { expect, it } from 'vitest';
@@ -19,9 +19,17 @@ title = "Servers"
 slot = "nav"
 `;
 
-async function built(manifest: string, entry = 'example.tsx') {
+async function built(
+  manifest: string,
+  entry = 'example.tsx',
+  files: Record<string, string> = {},
+) {
   const project = mkdtempSync(join(tmpdir(), 'hestia-ui-'));
   writeFileSync(join(project, 'plugin.toml'), manifest);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(project, name)), { recursive: true });
+    writeFileSync(join(project, name), text);
+  }
   await build({
     root,
     configFile: false,
@@ -75,6 +83,19 @@ it.each([
     'hestia:kernel': '0.1.0',
     ...(listed && { 'wasi:http': '0.2.6' }),
   });
+});
+
+it('says `frame` when assets/ holds a page for a Frame, and only then', async () => {
+  const read = (project: string) =>
+    JSON.parse(readFileSync(join(project, 'ui/hestia.json'), 'utf8'));
+  const framed = await built(MANIFEST, 'example.tsx', {
+    'assets/pages/chart.HTML': '<p>chart</p>',
+  });
+  expect(read(framed).frame).toBe(true);
+  const images = await built(MANIFEST, 'example.tsx', {
+    'assets/logo.svg': '<svg/>',
+  });
+  expect(read(images)).not.toHaveProperty('frame');
 });
 
 it('reads the manifest as TOML: single quotes, and a commented table header', async () => {

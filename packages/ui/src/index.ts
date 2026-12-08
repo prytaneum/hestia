@@ -1,3 +1,4 @@
+export { navigate, request, run } from './calls';
 export type { Context } from './context';
 export { useContext } from './context';
 export type { Props } from './elements';
@@ -28,5 +29,5 @@ export { fetch } from './fetch';
 export { type Args, t } from './messages';
 export { definePlugin, type Invocation, type Plugin } from './plugin';
 export type { Entry } from './protocol';
-export { navigate, request, run, useRequest } from './requests';
+export { useRequest } from './requests';
 export { KERNEL_VERSION, UI_VERSION } from './version';
