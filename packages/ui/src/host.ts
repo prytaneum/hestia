@@ -5,6 +5,7 @@ import { toWire } from './error';
 import { gate, hello as hostHello, type Verdict } from './hello';
 import { isId, parse } from './inbound';
 import {
+  type ConsoleLevel,
   type Entry,
   type Environment,
   type FetchRequest,
@@ -22,6 +23,7 @@ export { gate as gateWorker, hello as hostHello } from './hello';
 export { parse as parseWorkerMessage } from './inbound';
 export type {
   Catalogue,
+  ConsoleLevel,
   Contribution,
   Entry,
   Environment,
@@ -77,6 +79,7 @@ export interface WorkerHandlers {
   failed(root: string, reason: string): void;
   done(call: number, error?: string): void;
   pong(): void;
+  console?(level: ConsoleLevel, text: string): void;
 }
 
 export interface WorkerLink {
@@ -165,6 +168,8 @@ export function connectWorker(
         return handlers.failed(message.root, message.reason);
       case 'pong':
         return handlers.pong();
+      case 'console':
+        return handlers.console?.(message.level, message.text);
     }
   };
 

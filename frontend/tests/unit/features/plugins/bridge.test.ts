@@ -190,6 +190,10 @@ describe('a module reaching the daemon', () => {
     await vi.waitFor(() => expect(replies()).toHaveLength(6));
     expect(daemon.runs).toEqual([['Watcher', 'say', '{"text":"hi"}']]);
     expect(reply(6)).toMatchObject({ ok: true, value: null });
+
+    send({ type: 'console', level: 'warn', text: 'slow', plugin: 'someone-else' });
+    await vi.waitFor(() => expect(daemon.consoles).toHaveLength(1));
+    expect(daemon.consoles).toEqual([['Watcher', 'warn', 'slow']]);
   });
 
   it('fetches as the frame\'s plugin whatever the message names, and drops a malformed fetch', async () => {

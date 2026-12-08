@@ -121,6 +121,14 @@ function isMessage(data: Loose): boolean {
       return (
         isId(data.call) && (data.error === undefined || isText(data.error))
       );
+    case 'console':
+      return (
+        (data.level === 'debug' ||
+          data.level === 'info' ||
+          data.level === 'warn' ||
+          data.level === 'error') &&
+        isText(data.text)
+      );
     case 'failed':
       return isText(data.root) && isText(data.reason);
     case 'pong':

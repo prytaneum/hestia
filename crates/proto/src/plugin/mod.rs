@@ -1,6 +1,7 @@
 mod bridge;
 mod choice;
 mod command;
+mod console;
 mod contribute;
 mod frame;
 mod grant;
@@ -23,6 +24,7 @@ pub use choice::{
 pub use command::{
     ArgKind, ArgSpec, CommandSpec, PluginRun, PluginRunDone, PluginRunParams, PluginRunProgress,
 };
+pub use console::{ConsoleLevel, PluginUiConsole, PluginUiConsoleParams};
 pub use contribute::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
 pub use frame::{
     PluginUiBundle, PluginUiBundleParams, PluginUiBundleResult, PluginUiFrame, PluginUiFrameParams,

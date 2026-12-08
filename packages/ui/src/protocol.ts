@@ -50,6 +50,8 @@ export interface PluginErrorWire {
 
 export type Contribution = 'page' | 'widget';
 
+export type ConsoleLevel = 'debug' | 'info' | 'warn' | 'error';
+
 export type ToWorker =
   | { type: 'environment'; environment: Environment }
   | {
@@ -92,6 +94,7 @@ export type FromWorker =
   | { type: 'navigate'; call: number; path: string }
   | { type: 'fetch'; call: number; request: FetchRequest }
   | { type: 'done'; call: number; error?: string }
+  | { type: 'console'; level: ConsoleLevel; text: string }
   | { type: 'failed'; root: string; reason: string }
   | { type: 'pong' };
 

@@ -8,6 +8,7 @@ mod backup;
 mod bridge;
 mod cache;
 mod config;
+mod console;
 mod content;
 mod entry;
 mod files;
@@ -42,6 +43,7 @@ pub fn make_router() -> Router {
     host::register(&mut on);
     plugin::register(&mut on);
     bridge::register(&mut on);
+    console::register(&mut on);
     image::register(&mut on);
     accounts::register(&mut on);
     skins::register(&mut on);

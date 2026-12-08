@@ -93,6 +93,13 @@ export class Bridge {
             : Promise.reject(refused),
         );
         return true;
+      case 'console':
+        this.daemon
+          .console(this.plugin, message.level, message.text)
+          .catch((error) =>
+            log.debug({ plugin: this.plugin, error: String(error) }, 'console'),
+          );
+        return true;
       case 'subscribe':
         if (!this.#watches.has(message.sub)) {
           const watch = { interface: message.interface, id: null };

@@ -4,6 +4,7 @@ import { type JobRun, runJob } from './core/jobs';
 import type {
   Catalogue,
   Choice,
+  ConsoleLevel,
   EntryScope,
   Inspection,
   InstalledGrant,
@@ -88,6 +89,14 @@ export function uiUnsubscribe(id: string): Promise<unknown> {
 
 export function uiFetch(params: PluginUiFetchParams): Promise<PluginUiReply> {
   return call('plugin.ui.fetch', params);
+}
+
+export function uiConsole(
+  plugin: string,
+  level: ConsoleLevel,
+  text: string,
+): Promise<unknown> {
+  return call('plugin.ui.console', { plugin, level, text });
 }
 
 export function uiRequest(

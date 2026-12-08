@@ -28,6 +28,7 @@ function frame() {
       expect(source).toBe('the entry source');
       let deliver: Listener = () => {};
       serve(plugin, {
+        console: { ...console },
         addEventListener: (_, listener) => {
           deliver = listener as unknown as Listener;
         },

@@ -6,6 +6,7 @@ import {
 import { type ComponentType, createElement, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createBridge } from './bridge';
+import { type ConsoleTarget, forwardConsole } from './console';
 import { ContextProvider, RootContext } from './context';
 import { ROOT_TAG } from './elements';
 import {
@@ -141,6 +142,7 @@ export function run(plugin: Plugin, port: MessagePort, initial: Environment) {
 }
 
 interface Scope {
+  console: ConsoleTarget;
   addEventListener(
     type: 'message',
     listener: (event: MessageEvent) => void,
@@ -152,7 +154,9 @@ export function serve(plugin: Plugin, scope: Scope) {
   scope.addEventListener(
     'message',
     ({ data, ports: [port] }) => {
-      if (data?.type === 'start' && port) run(plugin, port, data.environment);
+      if (data?.type !== 'start' || !port) return;
+      run(plugin, port, data.environment);
+      forwardConsole(scope.console, (message) => port.postMessage(message));
     },
     { once: true },
   );

@@ -27,6 +27,7 @@ mod about;
 mod bridge;
 mod calls;
 mod catalogue;
+mod console;
 mod dependencies;
 mod events;
 pub(crate) use events::{Hook, Point};
@@ -130,6 +131,7 @@ pub struct Plugins {
     accepted: Mutex<HashMap<String, Arc<Accepted>>>,
     loopback: bool,
     developer: Arc<AtomicBool>,
+    console: console::Console,
     running: Arc<Running>,
     host_work: HostWork,
     hosted: OnceLock<providers::Hosted>,
@@ -210,6 +212,7 @@ impl Plugins {
             accepted: Mutex::default(),
             loopback: false,
             developer,
+            console: console::Console::default(),
             running: Running::new(),
             host_work: Arc::new(|_| false),
             hosted: OnceLock::new(),

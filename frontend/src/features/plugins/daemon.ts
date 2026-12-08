@@ -1,4 +1,5 @@
 import {
+  type ConsoleLevel,
   callTimeout,
   type FetchRequest,
   type Hello,
@@ -26,6 +27,8 @@ export interface PluginDaemon {
   ): Promise<PluginUiReply>;
   run(plugin: string, command: string, args: string): Promise<unknown>;
   fetch(plugin: string, request: FetchRequest): Promise<PluginUiReply>;
+  /** A line of the module's console; the daemon writes it to the plugin log in developer mode only. */
+  console(plugin: string, level: ConsoleLevel, text: string): Promise<unknown>;
   onEvent(handler: (event: PluginUiEvent) => void): Unsubscribe;
   /** Calls `handler` each time the daemon connection comes back after it was lost. */
   onReconnect(handler: () => void): Unsubscribe;
@@ -56,6 +59,7 @@ export const liveDaemon: PluginDaemon = {
     api.plugin.uiFetch({ plugin, method, url, headers, body }),
   run: (plugin, command, args) =>
     api.plugin.run(plugin, command, args, { id: api.jobId('plugin-ui') }),
+  console: api.plugin.uiConsole,
   onEvent: (handler) => stopping(api.onTopic('plugin.ui.event', handler)),
   onReconnect(handler) {
     let lost = false;

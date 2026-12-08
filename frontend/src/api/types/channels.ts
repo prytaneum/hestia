@@ -149,6 +149,7 @@ import type { PluginTarget } from "./generated/PluginTarget";
 import type { PluginUiBundleParams } from "./generated/PluginUiBundleParams";
 import type { PluginUiBundleResult } from "./generated/PluginUiBundleResult";
 import type { PluginUiCallParams } from "./generated/PluginUiCallParams";
+import type { PluginUiConsoleParams } from "./generated/PluginUiConsoleParams";
 import type { PluginUiEvent } from "./generated/PluginUiEvent";
 import type { PluginUiFetchParams } from "./generated/PluginUiFetchParams";
 import type { PluginUiFrameParams } from "./generated/PluginUiFrameParams";
@@ -341,6 +342,7 @@ export interface Channels {
   "plugin.secret.set": { params: Partial<PluginSecretParams>; result: Empty };
   "plugin.ui.bundle": { params: Partial<PluginUiBundleParams>; result: PluginUiBundleResult };
   "plugin.ui.call": { params: Partial<PluginUiCallParams>; result: PluginUiReply };
+  "plugin.ui.console": { params: Partial<PluginUiConsoleParams>; result: Empty };
   "plugin.ui.fetch": { params: Partial<PluginUiFetchParams>; result: PluginUiReply };
   "plugin.ui.frame": { params: Partial<PluginUiFrameParams>; result: PluginUiFrameResult };
   "plugin.ui.packages": { params: Empty; result: PluginUiPackagesResult };
