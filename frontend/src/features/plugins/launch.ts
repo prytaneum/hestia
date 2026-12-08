@@ -32,6 +32,7 @@ export function launchFrame(plugin: string): Frame {
   const locale = getLocale();
   const host = new IframeHost();
   const watchdog = new Watchdog(host, plugin);
+  const frame = new Frame(host, watchdog);
   api.plugin.uiBundle(plugin, locale).then(
     (bundle) => {
       host.post({
@@ -40,7 +41,10 @@ export function launchFrame(plugin: string): Frame {
       });
       watchdog.bind(bundle.digest);
     },
-    (error) => log.warn({ plugin, error: String(error) }, 'no plugin bundle'),
+    (error) => {
+      frame.unavailable = true;
+      log.warn({ plugin, error: String(error) }, 'no plugin bundle');
+    },
   );
-  return new Frame(host, watchdog);
+  return frame;
 }

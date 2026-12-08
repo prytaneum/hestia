@@ -109,7 +109,6 @@ export class Watchdog {
     this.host.terminate();
     this.#retried = true;
     this.#launch();
-    this.#handlers?.onFresh?.();
   }
 
   stop() {
@@ -133,6 +132,7 @@ export class Watchdog {
     this.#running = true;
     this.host.start(this.plugin, this.#bundle.digest);
     this.#timer ??= setInterval(() => this.#ping(), PING_MS);
+    this.#handlers?.onFresh?.();
   }
 
   #halt() {
@@ -184,7 +184,6 @@ export class Watchdog {
     if (this.#retried) return;
     this.#retried = true;
     this.#launch();
-    handlers.onFresh?.();
   }
 
   #set(phase: Phase) {

@@ -4,27 +4,39 @@ import type { FrameHost } from '@/features/plugins/frame-host';
 export interface FakeFrame extends FrameHost {
   readonly started: { plugin: string; digest: string }[];
   readonly posted: ToWorker[];
+  readonly dropped: ToWorker[];
   terminated: boolean;
   send(message: FromWorker | unknown): void;
   loop(): void;
 }
 
-export function fakeFrame(): FakeFrame {
+/**
+ * `strict` is the real host's rule: a message posted while no worker runs is queued, and starting
+ * a worker empties the queue, so only what is posted after `start` reaches it.
+ */
+export function fakeFrame({ strict = false } = {}): FakeFrame {
   const messages = new Set<(message: unknown) => void>();
   let answering = false;
   let greeted = false;
+  let running = !strict;
 
   const frame: FakeFrame = {
     started: [],
     posted: [],
+    dropped: [],
     terminated: false,
     start(plugin, digest) {
       frame.started.push({ plugin, digest });
       frame.terminated = false;
       answering = true;
       greeted = false;
+      running = true;
     },
     post(message) {
+      if (!running) {
+        frame.dropped.push(message);
+        return;
+      }
       frame.posted.push(message);
       if (message.type !== 'ping') return;
       queueMicrotask(() => {
@@ -38,6 +50,7 @@ export function fakeFrame(): FakeFrame {
     },
     terminate() {
       frame.terminated = true;
+      running = !strict;
     },
     onMessage(listener) {
       messages.add(listener);

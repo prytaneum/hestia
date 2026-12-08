@@ -1,16 +1,11 @@
-import { PlugsIcon, PowerIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { useQuery } from '@tanstack/react-query';
 import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
 import { Bone } from '@/components/skeleton';
-import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
-import {
-  pluginMutations,
-  pluginQueries,
-  usePluginNamer,
-} from '@/queries/plugin';
-import { PageBody } from './components';
+import { pluginQueries, usePluginNamer } from '@/queries/plugin';
+import { PageBody, PluginOff } from './components';
 import { useContributions, usePluginIcon } from './hooks';
 
 export function ContributedPage({
@@ -21,7 +16,6 @@ export function ContributedPage({
   page: string;
 }) {
   const { data: list, isPending } = useQuery(pluginQueries.list());
-  const enable = useMutation(pluginMutations.enable(plugin));
   const { pages } = useContributions();
   const nameOf = usePluginNamer();
   const icon = usePluginIcon(
@@ -38,23 +32,7 @@ export function ContributedPage({
   if (isPending) return <Bone className="m-6 h-40" />;
   const owner = list?.find((candidate) => candidate.id === plugin);
   if (!found && owner?.state === 'disabled') {
-    return (
-      <Empty
-        className="h-full"
-        icon={PowerIcon}
-        action={
-          <Button
-            variant="outline"
-            disabled={enable.isPending}
-            onClick={() => enable.mutate()}
-          >
-            {m['plugin.disabled.enable']()}
-          </Button>
-        }
-      >
-        {m['plugin.page.off']({ plugin: owner.name || plugin })}
-      </Empty>
-    );
+    return <PluginOff plugin={plugin} className="h-full" />;
   }
   if (!found) {
     return (

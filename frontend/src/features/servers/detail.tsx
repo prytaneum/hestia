@@ -29,6 +29,7 @@ import {
   PluginTabTriggers,
   type PluginTabValue,
   PluginWidgets,
+  useEntryTab,
 } from '@/features/plugins';
 import { ServerWorlds } from '@/features/servers/components';
 import { formatPorts } from '@/features/servers/lib';
@@ -127,6 +128,7 @@ function ServerDetail({
   onOpenFile,
 }: DetailProps & { server: Server }) {
   const id = server.id;
+  const shownTab = useEntryTab({ kind: 'server', id }, tab);
   const { shown } = usePlugins();
   const withContent = shown('entry.content');
   const withModpack = shown('entry.modpack');
@@ -249,7 +251,7 @@ function ServerDetail({
       />
 
       <Tabs
-        value={tab}
+        value={shownTab}
         onValueChange={(value) => onTabChange(value as ServerTab)}
         className="min-h-0 flex-1 gap-0 p-0"
       >

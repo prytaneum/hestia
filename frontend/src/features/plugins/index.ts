@@ -11,7 +11,12 @@ export { PluginDetailPage, type PluginTab } from './detail';
 export { DisabledKind } from './disabled-kind';
 export { Frames } from './frames';
 export { OwnerGuard } from './guard';
-export { useContributions, usePluginIcon, useWatchdog } from './hooks';
+export {
+  useContributions,
+  useEntryTab,
+  usePluginIcon,
+  useWatchdog,
+} from './hooks';
 export { PluginsPage } from './installed/page';
 export { launchFrame } from './launch';
 export { isPluginTab, type PluginTabValue } from './lib';

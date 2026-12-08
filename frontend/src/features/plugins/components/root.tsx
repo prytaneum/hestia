@@ -82,6 +82,13 @@ export function PluginRoot({
   }, [pool.frames, plugin, root]);
 
   useEffect(() => {
+    if (!blocked) return;
+    return pool.frames.subscribe(() => {
+      if (pool.frames.show(plugin, root) !== null) setBlocked(false);
+    });
+  }, [blocked, pool.frames, plugin, root]);
+
+  useEffect(() => {
     if (!frame) return;
     const found = pool.receiverOf(frame, plugin);
     if (!found) return;

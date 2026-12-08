@@ -47,13 +47,14 @@ export function resetPages(): void {
   builtinPages.clear();
 }
 
-function inScope(plugin: PluginInfo, entry: EntryRef): boolean {
+export function inScope(plugin: PluginInfo, entry: EntryRef): boolean {
   return Boolean(plugin.entries?.all || plugin.entries?.ids.includes(entry.id));
 }
 
 export function contributions(
   plugins: readonly PluginInfo[] | undefined,
   entry?: EntryRef,
+  state: 'enabled' | 'disabled' = 'enabled',
 ): Contributions {
   const off = disabledKinds(plugins);
   const found: Contributions = { pages: [], actions: [], widgets: [] };
@@ -66,13 +67,13 @@ export function contributions(
   const target = (spec: ActionSpec | WidgetSpec) =>
     spec.target === 'library' ? undefined : spec.target;
 
-  for (const page of builtinPages.values()) {
+  for (const page of state === 'enabled' ? builtinPages.values() : []) {
     const owner = plugins?.find((plugin) => plugin.id === page.plugin);
     if (plugins && owner?.state !== 'enabled') continue;
     if (page.slot !== 'entry' || bound(page.kind)) found.pages.push(page);
   }
   for (const plugin of plugins ?? []) {
-    if (plugin.state !== 'enabled') continue;
+    if (plugin.state !== state) continue;
     const { pages, actions, widgets } = plugin.contributes;
     for (const page of pages) {
       if (page.slot !== 'entry' || bound(page.kind, plugin)) {

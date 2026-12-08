@@ -55,7 +55,7 @@ const renders = (frame: FakeFrame) =>
   frame.posted.filter((message) => message.type === 'render').length;
 
 function open() {
-  const frame = fakeFrame();
+  const frame = fakeFrame({ strict: true });
   const receiver = new Receiver(frame, 'Restart Guard');
   receiver.mount('r1', 'page', 'home', null);
   const watchdog = new Watchdog(frame, PLUGIN);

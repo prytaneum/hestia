@@ -1,6 +1,6 @@
 import { hostHello } from '@hestia/ui/host';
 import { describe, expect, it, vi } from 'vitest';
-import { HestiaError } from '@/api';
+import { HestiaError, type PluginInfo } from '@/api';
 import { mayNavigate } from '@/features/plugins/lib';
 import { Receiver } from '@/features/plugins/receiver';
 import { fakeFrame } from '../../../support/frame';
@@ -23,15 +23,36 @@ function module(
   return { frame, daemon, receiver, send, replies, settled };
 }
 
+const watcher: PluginInfo = {
+  id: 'watcher',
+  name: 'Watcher',
+  kind: 'wasm',
+  source: 'repository',
+  version: '1.0.0',
+  state: 'enabled',
+  requires: [],
+  commands: [],
+  optional: [],
+  hasIcon: false,
+  hasReadme: false,
+  entries: { all: false, ids: ['smp'] },
+  contributes: {
+    pages: [{ id: 'health', title: 'Health', slot: 'entry', kind: 'server' }],
+    actions: [],
+    widgets: [],
+  },
+};
+
 describe('a module asking to navigate', () => {
   it('reaches its own pages, the library, settings and the entries in its scope, and nothing else', async () => {
     const went: string[] = [];
-    const scope = { all: false, ids: ['smp'] };
-    const { send, replies } = module(served, (path) => {
-      if (!mayNavigate('watcher', path, scope)) return false;
+    const { send, replies, receiver } = module(served, (path) => {
+      if (!mayNavigate(watcher, path)) return false;
       went.push(path);
       return true;
     });
+    receiver.mount('r1', 'page', 'health', null);
+    receiver.invoke(1, {});
     const allowed = [
       '/plugins/watcher/health',
       '/',
@@ -50,6 +71,8 @@ describe('a module asking to navigate', () => {
       '/plugins/watcher/health/../../installed',
       '/servers/creative',
       '/servers/..',
+      '/servers/smp?tab=plugin:other/health',
+      '/servers/smp?tab=plugin:watcher/missing',
       '/accounts',
       '//evil.example',
       'https://evil.example',
@@ -70,6 +93,23 @@ describe('a module asking to navigate', () => {
     expect(replies().find((reply) => !reply.ok)).toMatchObject({
       error: { tag: 'denied' },
     });
+  });
+
+  it.each([
+    ['no visible root', false, false, false],
+    ['a visible root but no press on it', true, false, false],
+    ['a visible root and a press on it', true, true, true],
+  ])('is honoured only with a press on a visible root: %s', async (_, shown, pressed, allowed) => {
+    const { send, replies, receiver } = module(served, () => true);
+    if (shown) receiver.mount('r1', 'page', 'health', null);
+    if (pressed) receiver.invoke(1, {});
+    send({ type: 'navigate', call: 0, path: '/' });
+    await vi.waitFor(() => expect(replies()).toHaveLength(1));
+
+    expect(replies()[0].ok).toBe(allowed);
+    if (!allowed) {
+      expect(replies()[0]).toMatchObject({ error: { tag: 'denied' } });
+    }
   });
 });
 

@@ -146,13 +146,15 @@ A plugin's UI module asks for permissions by what it imports, as a component doe
 plugin, and each interface needs exactly the permission its row above gives it. A topic a module subscribes to needs the
 permission of that topic's interface (`servers:read` for `on-server-changed`). A module reaches every package's
 permission interfaces and `app`, `permissions`, `settings`, `messages` and `notify`; `secrets`, `programs`, `ipc`,
-`download`, `data` and `jobs` stay with the component, which the module asks through `request` and `run`.
+`download`, `data`, `jobs`, `log` and `progress` stay with the component, which the module asks through `request` and
+`run`.
 
 The daemon decides every call a module makes, as it does an import of a component: a call to an interface the grant
 lacks answers `denied`, and an entry-scoped call outside the user's [entries](#entries) is refused. What a module's views
 do beyond calls is the host's to limit: a module cannot draw outside the elements Hestia allows, name an entry or a
 plugin of its own choosing, or send the user anywhere but its own pages, the library, settings and the entries in its
-scope (a refused `navigate` is a thrown `denied`).
+scope (a refused `navigate` is a thrown `denied`). The host also honours a `navigate` only while one of the plugin's
+views is shown and right after the user pressed something in it.
 
 ## Approval and updates
 

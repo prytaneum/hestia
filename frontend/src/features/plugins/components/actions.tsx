@@ -8,7 +8,7 @@ import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';
 import { pluginMutations, usePlugins } from '@/queries/plugin';
-import { useContributions } from '../hooks';
+import { useContributions, usePluginPause } from '../hooks';
 import { iconNamed } from '../lib';
 import { usePool } from '../pool';
 import type { ActionContribution, EntryRef } from '../registry';
@@ -18,6 +18,7 @@ function useAction(action: ActionContribution, entry?: EntryRef) {
   const { list } = usePlugins();
   const info = list?.find((candidate) => candidate.id === action.plugin);
   const run = useJobMutation(pluginMutations.run(action.plugin));
+  const ui = usePluginPause(action.plugin);
   const name = info?.name || action.plugin;
 
   const failed = (reason: string) =>
@@ -29,9 +30,15 @@ function useAction(action: ActionContribution, entry?: EntryRef) {
     );
 
   async function handle() {
-    const frame = pool.frames.start(action.plugin);
+    const frame = pool.frames.start(action.plugin, true);
     const receiver = frame && pool.receiverOf(frame, action.plugin);
     if (!receiver) return failed(m['plugin.ui.blocked']());
+    if (ui.paused || frame.watchdog.phase === 'paused') {
+      return failed(m['plugin.ui.paused']({ plugin: name }));
+    }
+    if (frame.unavailable) {
+      return failed(m['plugin.ui.failed']({ plugin: name }));
+    }
     try {
       await receiver.act(action.id, entry ?? null);
     } catch (error) {

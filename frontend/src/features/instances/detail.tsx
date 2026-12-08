@@ -29,6 +29,7 @@ import {
   PluginTabTriggers,
   type PluginTabValue,
   PluginWidgets,
+  useEntryTab,
 } from '@/features/plugins';
 import {
   busyReason,
@@ -109,6 +110,7 @@ function InstanceDetail({
   onContentKindChange,
 }: DetailProps & { instance: Instance }) {
   const id = instance.id;
+  const shownTab = useEntryTab({ kind: 'instance', id }, tab);
   const { shown } = usePlugins();
   const withContent = shown('entry.content');
   const withModpack = shown('entry.modpack');
@@ -210,7 +212,7 @@ function InstanceDetail({
       />
 
       <Tabs
-        value={tab}
+        value={shownTab}
         onValueChange={(value) => onTabChange(value as InstanceTab)}
         className="min-h-0 flex-1 gap-0 p-0"
       >

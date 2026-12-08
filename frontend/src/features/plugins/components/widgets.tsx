@@ -7,6 +7,7 @@ import { useContributions, usePluginPause } from '../hooks';
 import { usePool } from '../pool';
 import type { EntryRef, WidgetContribution } from '../registry';
 import { PluginOrigin } from './mark';
+import { PluginOff } from './off';
 import { PluginRoot } from './root';
 
 function Widget({
@@ -77,7 +78,8 @@ function Widget({
 
 export function PluginWidgets({ entry }: { entry?: EntryRef }) {
   const { widgets } = useContributions(entry);
-  if (widgets.length === 0) return null;
+  const { widgets: off } = useContributions(entry, 'disabled');
+  if (widgets.length + off.length === 0) return null;
   return (
     <Section title={m['plugin.widget.title']()}>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -87,6 +89,15 @@ export function PluginWidgets({ entry }: { entry?: EntryRef }) {
             widget={widget}
             entry={entry}
           />
+        ))}
+        {off.map((widget) => (
+          <section
+            key={`${widget.plugin}/${widget.id}`}
+            aria-label={widget.title}
+            className="border border-border p-3"
+          >
+            <PluginOff plugin={widget.plugin} />
+          </section>
         ))}
       </div>
     </Section>

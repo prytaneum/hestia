@@ -70,8 +70,9 @@ export class Frames {
     return live.frame;
   }
 
-  start(plugin: string): Frame | null {
-    const live = this.#live.get(plugin) ?? this.#admit(plugin, false);
+  /** Brings the plugin's frame up without a root; `mayEvict` lets it take an idle frame's slot. */
+  start(plugin: string, mayEvict = false): Frame | null {
+    const live = this.#live.get(plugin) ?? this.#admit(plugin, mayEvict);
     if (!live) return null;
     this.#settle(plugin, live);
     return live.frame;
@@ -81,6 +82,7 @@ export class Frames {
     const live = this.#live.get(plugin);
     if (!live?.roots.delete(root)) return;
     this.#settle(plugin, live);
+    if (live.roots.size === 0) this.#changed();
   }
 
   close(plugin: string) {

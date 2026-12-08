@@ -15,6 +15,16 @@ import { type Breach, Tree } from './tree';
 
 const log = logger('plugin-ui');
 
+export const GESTURE_MS = 5000;
+const UNSUPPORTED = 'the plugin cannot run on this version of Hestia';
+
+interface PendingAction {
+  resolve: () => void;
+  reject: (failure: Error) => void;
+  send: () => void;
+  sent: boolean;
+}
+
 export type Failure = { kind: 'limit'; breach: Breach } | { kind: 'module' };
 
 export interface RemoteRoot {
@@ -31,16 +41,13 @@ export class Receiver {
     { kind: Contribution; contribution: string; entry: Entry | null }
   >();
   readonly #listeners = new Set<() => void>();
-  readonly #actions = new Map<
-    number,
-    { resolve: () => void; reject: (failure: Error) => void }
-  >();
+  readonly #actions = new Map<number, PendingAction>();
   readonly #stop: Unsubscribe;
   readonly #bridge: Bridge;
-  #queued: (() => void)[] = [];
   #nextCall = 0;
   #gate: ReturnType<typeof gateWorker>;
   #welcomed = false;
+  #pressed = Number.NEGATIVE_INFINITY;
 
   constructor(
     private readonly host: FrameHost,
@@ -58,7 +65,7 @@ export class Receiver {
         const render = this.#renders.get(root);
         return render && (render.entry?.id ?? null);
       },
-      navigate,
+      (path) => this.#pressing() && navigate(path),
     );
     this.#stop = host.onMessage((raw) => this.#receive(raw));
   }
@@ -86,18 +93,31 @@ export class Receiver {
   /** Runs the module's handler for a contributed action once the module has said hello. */
   act(id: string, entry: Entry | null): Promise<void> {
     return new Promise((resolve, reject) => {
+      if (this.refused) {
+        reject(new Error(UNSUPPORTED));
+        return;
+      }
       const call = this.#nextCall++;
-      this.#actions.set(call, { resolve, reject });
-      const send = () => this.host.post({ type: 'action', call, id, entry });
-      if (this.#welcomed) send();
-      else this.#queued.push(send);
+      const pending: PendingAction = {
+        resolve,
+        reject,
+        sent: false,
+        send: () => {
+          pending.sent = true;
+          this.host.post({ type: 'action', call, id, entry });
+        },
+      };
+      this.#actions.set(call, pending);
+      if (this.#welcomed) pending.send();
     });
   }
 
+  /** A fresh worker: what the old one was told is void, so each root is drawn on it again. */
   remount() {
     this.#bridge.reset();
-    this.#abandonActions();
+    this.#abandonActions('the plugin was restarted', true);
     this.#welcomed = false;
+    this.refused = false;
     this.#gate = this.#newGate();
     for (const id of this.#renders.keys()) this.#draw(id);
   }
@@ -110,6 +130,7 @@ export class Receiver {
   }
 
   invoke(listener: number, detail: unknown) {
+    this.#pressed = Date.now();
     this.host.post({ type: 'fn', id: listener, args: [detail] });
   }
 
@@ -120,18 +141,26 @@ export class Receiver {
   close() {
     this.#stop();
     this.#bridge.close();
-    this.#abandonActions();
+    this.#abandonActions('the plugin was closed');
     this.#roots.clear();
     this.#renders.clear();
     this.#listeners.clear();
   }
 
-  #abandonActions() {
-    this.#queued = [];
-    for (const pending of this.#actions.values()) {
-      pending.reject(new Error('the plugin was restarted'));
+  #abandonActions(reason: string, keepUnsent = false) {
+    for (const [call, pending] of this.#actions) {
+      if (keepUnsent && !pending.sent) continue;
+      pending.reject(new Error(reason));
+      this.#actions.delete(call);
     }
-    this.#actions.clear();
+  }
+
+  /** `navigate` is a user's press on one of the plugin's drawn elements, never the module's own idea. */
+  #pressing(): boolean {
+    return (
+      Date.now() - this.#pressed < GESTURE_MS &&
+      [...this.#roots.values()].some((root) => !root.failure)
+    );
   }
 
   #newGate() {
@@ -175,7 +204,9 @@ export class Receiver {
         const verdict = this.#gate.hello(message.hello);
         if (verdict?.ok) {
           this.#welcomed = true;
-          for (const send of this.#queued.splice(0)) send();
+          for (const pending of this.#actions.values()) {
+            if (!pending.sent) pending.send();
+          }
         }
         if (!verdict || verdict.ok) return;
         log.warn(
@@ -183,7 +214,7 @@ export class Receiver {
           'hello refused',
         );
         this.refused = true;
-        this.#abandonActions();
+        this.#abandonActions(UNSUPPORTED);
         this.#changed();
         return;
       }

@@ -248,40 +248,51 @@ by a kernel test).
 
 Every point draws a `PluginRoot` (`kind` `page` or `widget`, the contribution's id and, beside an entry, the entry),
 which takes a seat on its plugin's frame in the `PluginFrames` pool the app shell holds, and draws what the module sends
-for that id through `RemoteRootView`. The pool owns one `Frames` (at most 6 frames, five idle minutes), one `Receiver` per
-live frame and one `useWatchdog` per live frame, so a frame nothing is drawn from, a kept-live widget's, is still pinged.
+for that id through `RemoteRootView`. The pool owns one `Frames` (at most 6 frames, five idle minutes), one `Receiver`
+per live frame and one `useWatchdog` per live frame, so a frame nothing is drawn from, a kept-live widget's, is still
+pinged.
 
-| Point          | Drawn as                                                                                                     |
-|----------------|--------------------------------------------------------------------------------------------------------------|
-| `nav` page     | `ContributedPage`; a plugin that is turned off shows a "turned off" state with Turn on (an uninstalled one, the missing page) |
-| `entry` page   | a tab on the server or instance, `?tab=plugin:<plugin>/<page>`, after Backups or Logs, with the plugin's mark |
-| `detail` page  | a section on the plugin's own page                                                                           |
-| Action         | an outline button in the library header, or an item in an entry's "more" menu, with the action's `icon`      |
-| Widget         | a card on the library or the entry overview (`PluginWidgets`), headed by the plugin's name and icon          |
+| Point         | Drawn as                                                                                      |
+|---------------|-----------------------------------------------------------------------------------------------|
+| `nav` page    | `ContributedPage`                                                                             |
+| `entry` page  | a tab on the server or instance, `?tab=plugin:<plugin>/<page>`, after Backups or Logs         |
+| `detail` page | a section on the plugin's own page                                                            |
+| Action        | an outline button in the library header, or an item in an entry's "more" menu, with its `icon` |
+| Widget        | a card on the library or the entry overview (`PluginWidgets`), headed by the plugin's name    |
+
+A plugin that is turned off keeps each of its pages and widgets in place as a host-drawn "turned off" state with Turn
+on (`PluginOff`); an uninstalled plugin's are gone, and a selected entry tab of one falls back to Overview
+(`useEntryTab`).
 
 - **Widgets start on a click.** The card is a host-drawn placeholder until the user activates it, or until the plugin's
   frame is live for another reason. "Keep live" is a switch on the card kept in `keepLive` of the plugin's UI state
-  document (`plugin.ui.set-state`); at launch the pool reads every enabled plugin's state and `Frames.launch` starts the
-  kept plugins in library order until 6 frames are live. A kept widget the cap left out shows a note that the live
-  limit is reached and still starts on a click.
+  document (`plugin.ui.set-state`); at launch the pool reads the state of each enabled plugin that contributes a widget
+  and `Frames.launch` starts the kept plugins in library order until 6 frames are live. A kept widget the cap left out
+  shows a note that the live limit is reached and still starts on a click.
 - **The cap.** `Frames.show` never closes a frame with a visible root: it closes the idle frame shown least recently,
   a kept-live one only after every other, and when none can go the root draws "Close a plugin page to open this one".
+  A root that drew it asks again whenever a frame closes, comes up or has nothing left in view.
 - **An action** with a `command` runs it as a job (the entry's id goes in an argument named after its kind when the
-  command declares one); without one, the pool starts the frame and the receiver asks the module's handler
-  (`Receiver.act`, which waits for the hello), a failure toasting with the plugin's name.
-- **The plugin list drives the lifecycle.** When `plugin.list` changes, a plugin that is no longer enabled has its frame
-  closed (and its kill history forgotten, so turning it on again starts a fresh count); one whose entry changed (an
-  entries scope that shrank) has its frame closed when nothing of it is in view; and one still in view is asked for its
-  bundle digest, and a changed digest swaps the frame for a fresh one (`Frames.replace`) on which each visible root draws
-  again, with a toast saying it was updated. Until the daemon applies an update the old bundle keeps running under the
-  old grant.
+  command declares one); without one, the pool starts the frame (taking an idle frame's slot when full) and the
+  receiver asks the module's handler (`Receiver.act`, which waits for the hello). A paused plugin, a refused hello and a
+  bundle that did not load fail at once, and any failure toasts with the plugin's name.
+- **The plugin list drives the lifecycle.** Each time `plugin.list` changes, a plugin that is no longer enabled (turned
+  off or uninstalled) has its kill history forgotten, so turning it on again starts a fresh count, and its frame, if
+  any, closed. For an enabled plugin whose `PluginInfo` changed (an update, a grant or entries change) a frame with
+  nothing in view that is not kept live is closed; one still in view is asked for its bundle digest, and a changed
+  digest swaps the frame for a fresh one (`Frames.replace`) on which each visible root draws again, with a toast saying
+  it was updated. The first list only seeds what is compared. Until the daemon applies an update the old bundle keeps
+  running under the old grant.
 - **Names and icons.** Pages show the plugin in their hero or a mark above them; a `Dialog` or confirmation carries
-  the plugin's name and icon in host chrome (`PluginMark`). A manifest action's `icon` and a `Button`'s `icon` go through
-  one name-to-glyph map (`lib/icons.ts`); a name Hestia does not know draws nothing, and `iconOnly` draws only the glyph
-  with the label as its accessible name.
+  the plugin's name and icon in host chrome (`PluginMark`). A manifest action's `icon` and a `Button`'s `icon` go
+  through one name-to-glyph map (`lib/icons.ts`); a name Hestia does not know draws nothing, and `iconOnly` draws only
+  the glyph with the label as its accessible name.
 - **`navigate`.** A module's `navigate(path)` is answered by `mayNavigate` (`lib/navigation.ts`): only the plugin's own
   `/plugins/<id>/<page>`, `/`, `/settings` and `/servers/<id>` or `/instances/<id>` (with a `?tab=`) for an entry in the
-  plugin's scope. The manager's routes, accounts and other plugins' pages are refused as a thrown `denied`.
+  plugin's scope (a `?tab=` naming a plugin tab must name one of the plugin's own entry pages). The manager's routes,
+  accounts and other plugins' pages, including their entry tabs, are refused as a thrown `denied`. A `navigate` is
+  honoured only while the frame has a visible root and within 5 s of a press the host drew on one of the plugin's
+  elements (`Receiver.invoke`), as `Copy` waits for a press; any other is `denied`.
 
 A hook's veto reaches both front-ends as the one error `hook_vetoed`
 ([its shape](../plugins/README.md#using-a-built-in-package)). Both word it from the error's fields, and the CLI's hint
@@ -498,7 +509,7 @@ frame starts at. A watchdog started before the bundle answers waits for it; one 
   and the caller draws the placeholder. `onClose` says which frame closed and why, so a widget whose kept-live frame was
   evicted reverts to its placeholder.
 - `start` brings up a root-less frame (a kept-live widget at launch) only into a free slot, so launching in library
-  order fills six and leaves the rest as placeholders.
+  order fills six and leaves the rest as placeholders; an action passes `mayEvict` to take an idle frame's slot.
 
 ## The UI package
 
@@ -592,14 +603,17 @@ messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 `frontend/tests/support/frame.ts` is the scripted `FrameHost` the tests drive.
 
 **The watchdog.** `Watchdog` (`features/plugins/watchdog.ts`) is the host's policy over a `FrameHost`: it pings each
-second and, when a ping has gone unanswered for 5 s, terminates the worker. A `pong` only
-counts after the worker's `hello`, so a stale worker's queued answers are not credited to a fresh one. The first kill of
-a streak starts one fresh worker by itself (`onFresh`, where the receiver's `remount()` has the new worker draw its roots
-again) and shows "not responding" with Restart until it answers; a second kill leaves the choice to the user. Three
-kills in ten minutes, counted per plugin bundle (plugin and digest) by a `KillHistory` that outlives the frame, pause
-the plugin's UI; if the daemon refuses to store the pause, the watchdog stops and the failure is toasted. `useWatchdog`
-takes the frame's watchdog and runs it over the daemon's UI state: while `plugin.ui.state` says `paused` no worker
-starts, and Resume (here, through `WorkerNotice`, and on the plugin's page) writes `paused: false`, which starts one.
+second and, when a ping has gone unanswered for 5 s, terminates the worker. A `pong` only counts after the worker's
+`hello`, so a stale worker's queued answers are not credited to a fresh one. The first kill of a streak starts one fresh
+worker by itself and shows "not responding" with Restart until it answers; a second kill leaves the choice to the user.
+Three kills in ten minutes, counted per plugin bundle (plugin and digest) by a `KillHistory` that outlives the frame,
+pause the plugin's UI; if the daemon refuses to store the pause, the watchdog stops and the failure is toasted.
+`useWatchdog` takes the frame's watchdog and runs it over the daemon's UI state: while `plugin.ui.state` says `paused` no
+worker starts, and Resume (here, through `WorkerNotice`, and on the plugin's page) writes `paused: false`, which starts
+one. Every worker the watchdog starts (the first, a retry, Restart, Resume, or the first once the bundle's digest is
+bound) calls `onFresh`, where the receiver's `remount()` has the new worker draw each mounted root again, since what was
+posted before the worker started is dropped; it also forgets what the previous worker was told (its hello, its pending
+calls and its refusal).
 
 ## Notifications and saves
 

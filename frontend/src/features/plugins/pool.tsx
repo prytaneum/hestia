@@ -79,23 +79,36 @@ function Runners({ pool }: { pool: Pool }) {
 }
 
 function useLifecycle(frames: Frames, list: PluginInfo[] | undefined) {
-  const seen = useRef(new Map<string, string>());
+  const seen = useRef<Map<string, string> | undefined>(undefined);
   useEffect(() => {
     if (!list) return;
+    const before = seen.current;
     const now = new Map(list.map((info) => [info.id, JSON.stringify(info)]));
+    seen.current = now;
+    const enabled = new Set(
+      list.filter((info) => info.state === 'enabled').map((info) => info.id),
+    );
+    for (const plugin of new Set([...(before?.keys() ?? []), ...now.keys()])) {
+      if (!enabled.has(plugin)) forgetKills(plugin);
+    }
     for (const plugin of frames.plugins()) {
       const info = list.find((candidate) => candidate.id === plugin);
       if (info?.state !== 'enabled') {
-        forgetKills(plugin);
         frames.close(plugin);
-      } else if (seen.current.get(plugin) !== now.get(plugin)) {
+      } else if (before && before.get(plugin) !== now.get(plugin)) {
         frames.release(plugin);
         const frame = frames.get(plugin);
         if (!frame) continue;
         api.plugin.uiBundle(plugin, getLocale()).then(
           ({ digest }) => {
             const bound = frame.watchdog.digest;
-            if (frames.get(plugin) !== frame || bound === digest) return;
+            if (
+              frames.get(plugin) !== frame ||
+              bound === undefined ||
+              bound === digest
+            ) {
+              return;
+            }
             frames.replace(plugin);
             notify.info(
               m['plugin.ui.updated']({ plugin: info.name || plugin }),
@@ -105,7 +118,6 @@ function useLifecycle(frames: Frames, list: PluginInfo[] | undefined) {
         );
       }
     }
-    seen.current = now;
   }, [frames, list]);
 }
 
@@ -184,10 +196,10 @@ export function PluginFrames({
           hello,
           liveDaemon,
           (path) => {
-            const scope = queryClient
+            const info = queryClient
               .getQueryData<PluginInfo[]>(keys.plugins.list())
-              ?.find((info) => info.id === plugin)?.entries;
-            if (!mayNavigate(plugin, path, scope)) return false;
+              ?.find((candidate) => candidate.id === plugin);
+            if (!info || !mayNavigate(info, path)) return false;
             router.history.push(path);
             return true;
           },

@@ -15,6 +15,7 @@ export { PluginFault } from './fault';
 export { Fingerprint } from './fingerprint';
 export { PLUGIN_GRID, PluginManager } from './manager';
 export { PluginMark, PluginOrigin } from './mark';
+export { PluginOff } from './off';
 export { PluginPaused } from './paused';
 export { PermissionRow } from './permission';
 export { PluginPermissions } from './permissions';
