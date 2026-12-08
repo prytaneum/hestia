@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createContext, runInContext } from 'node:vm';
 import type { Plugin } from 'vite';
 import { table } from './api/table';
+import { load, NAME, type Registered } from './sandbox';
 import { KERNEL_VERSION, UI_VERSION } from './version';
 
 export interface Options {
@@ -13,43 +13,42 @@ export interface Options {
   entry?: string;
 }
 
-const NAME = 'HestiaModule';
 const DEFAULT_ENTRY = 'ui/index.js';
-const API = join(dirname(fileURLToPath(import.meta.url)), 'api');
+const SOURCE = dirname(fileURLToPath(import.meta.url));
+const API = join(SOURCE, 'api');
+const FETCH = join(SOURCE, 'fetch.ts');
 const SLOTS = ['nav', 'entry', 'detail'] as const;
 const KERNEL = 'hestia:kernel';
+const HTTP = 'wasi:http';
+const HTTP_VERSION = '0.2.6';
+const OUTGOING = `${HTTP}/outgoing-handler`;
 
 type Slot = (typeof SLOTS)[number];
 
-interface Registered {
-  pages?: Record<string, unknown>;
-  widgets?: Record<string, unknown>;
-  actions?: Record<string, unknown>;
+interface Manifest {
+  ui_entry?: string;
+  contributes?: { pages?: { id?: string; slot?: string }[] };
 }
 
 const interfaces = new Set(table.functions.map((fn) => fn.interface));
 const topics = new Set(table.topics.map((topic) => topic.interface));
 
-function entryOf(manifest: string): string {
-  return /^ui_entry\s*=\s*"([^"]+)"/m.exec(manifest)?.[1] ?? DEFAULT_ENTRY;
+function parseManifest(text: string): Manifest {
+  const toml = (
+    globalThis as { Bun?: { TOML: { parse(text: string): unknown } } }
+  ).Bun?.TOML;
+  if (!toml) {
+    throw new Error(
+      'the Hestia Vite plugin reads plugin.toml with Bun; run the build with `bun run --bun vite build`',
+    );
+  }
+  return toml.parse(text) as Manifest;
 }
 
-/** Reads only the `[[contributes.pages]]` tables, which is all the slot of a page needs. */
-function slotsOf(manifest: string): Map<string, string> {
+function slotsOf(manifest: Manifest): Map<string, string> {
   const slots = new Map<string, string>();
-  let page: { id?: string; slot?: string } | undefined;
-  for (const raw of manifest.split('\n')) {
-    const line = raw.trim();
-    if (line.startsWith('[')) {
-      page = line === '[[contributes.pages]]' ? {} : undefined;
-      continue;
-    }
-    const field = /^(id|slot)\s*=\s*"([^"]*)"/.exec(line);
-    if (!page || !field) continue;
-    page[field[1] as 'id' | 'slot'] = field[2];
-    if (page.id !== undefined && page.slot !== undefined) {
-      slots.set(page.id, page.slot);
-    }
+  for (const { id, slot } of manifest.contributes?.pages ?? []) {
+    if (id !== undefined && slot !== undefined) slots.set(id, slot);
   }
   return slots;
 }
@@ -64,24 +63,7 @@ function apiOf(id: string): string | undefined {
     : undefined;
 }
 
-function load(code: string): Registered {
-  const context = createContext({ console, TextEncoder, TextDecoder });
-  let value: { default?: Registered } & Registered;
-  try {
-    value = runInContext(`${code}\n;${NAME}`, context, { timeout: 5000 });
-  } catch (error) {
-    throw new Error(
-      `the module could not be loaded to read what it registers: ${error instanceof Error ? error.message : error}`,
-    );
-  }
-  const plugin = value?.default ?? value;
-  if (typeof plugin !== 'object' || plugin === null) {
-    throw new Error('the module must export what `definePlugin` returned');
-  }
-  return plugin;
-}
-
-function contributions(registered: Registered, manifest: string) {
+function contributions(registered: Registered, manifest: Manifest) {
   const declared = slotsOf(manifest);
   const pages: Record<Slot, string[]> = { nav: [], entry: [], detail: [] };
   for (const id of Object.keys(registered.pages ?? {})) {
@@ -108,7 +90,7 @@ function describe(
   const packages: Record<string, string> = { [KERNEL]: KERNEL_VERSION };
   for (const name of names) {
     const pkg = name.slice(0, name.indexOf('/'));
-    const version = table.versions?.[pkg];
+    const version = pkg === HTTP ? HTTP_VERSION : table.versions?.[pkg];
     if (version !== undefined) packages[pkg] = version;
   }
   return {
@@ -128,15 +110,16 @@ function describe(
 export function hestia(options: Options = {}): Plugin {
   let project = '';
   let entry = '';
-  let manifest = '';
+  let manifest: Manifest = {};
   return {
     name: 'hestia',
     config(user) {
       const root = resolve(user.root ?? process.cwd());
       project = resolve(root, options.project ?? '..');
-      manifest = readFileSync(join(project, 'plugin.toml'), 'utf8');
-      entry = entryOf(manifest);
-      const developing = process.env.HESTIA_DEV === '1';
+      manifest = parseManifest(
+        readFileSync(join(project, 'plugin.toml'), 'utf8'),
+      );
+      entry = manifest.ui_entry ?? DEFAULT_ENTRY;
       return {
         define: { 'process.env.NODE_ENV': JSON.stringify('production') },
         oxc: { jsx: { runtime: 'automatic' } },
@@ -144,8 +127,8 @@ export function hestia(options: Options = {}): Plugin {
         build: {
           outDir: dirname(join(project, entry)),
           emptyOutDir: false,
-          minify: !developing,
-          sourcemap: developing ? 'inline' : false,
+          minify: true,
+          sourcemap: process.env.HESTIA_DEV === '1' ? 'inline' : false,
           target: 'es2022',
           lib: {
             entry: options.entry ?? 'src/index.tsx',
@@ -160,9 +143,13 @@ export function hestia(options: Options = {}): Plugin {
     generateBundle(_, bundle) {
       const chunk = Object.values(bundle).find((file) => file.type === 'chunk');
       if (chunk?.type !== 'chunk') return;
-      const used = [...this.getModuleIds()]
-        .map(apiOf)
-        .filter((name) => name !== undefined);
+      const kept = Object.entries(chunk.modules)
+        .filter(([, module]) => module.renderedLength > 0)
+        .map(([id]) => id);
+      const used = kept.map(apiOf).filter((name) => name !== undefined);
+      if (kept.some((id) => resolve(id.split('?')[0]) === FETCH)) {
+        used.push(OUTGOING);
+      }
       const found = describe(used, contributions(load(chunk.code), manifest));
       const file = join(project, 'ui', 'hestia.json');
       mkdirSync(dirname(file), { recursive: true });

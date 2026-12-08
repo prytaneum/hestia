@@ -19,7 +19,7 @@
   },
   "scripts": {
     "build": "bun build src/boot.ts --outfile dist/boot.js --minify",
-    "test": "vitest run",
+    "test": "bun --bun vitest run",
     "typecheck": "tsc --noEmit",
     "check": "biome check"
   },
