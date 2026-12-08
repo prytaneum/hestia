@@ -1,4 +1,5 @@
 import { PlugsIcon } from '@phosphor-icons/react';
+import { useQuery } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 
 import { anchor } from '@/features/onboarding';
@@ -8,7 +9,7 @@ import {
   usePluginIcon,
 } from '@/features/plugins';
 import { m } from '@/paraglide/messages.js';
-import { usePlugins } from '@/queries/plugin';
+import { pluginQueries, usePlugins } from '@/queries/plugin';
 import { AccountMenu } from './account-menu';
 import { coreNav, isActive, NavLink, settingsItem } from './nav';
 import { PinnedSection } from './pinned-section';
@@ -24,6 +25,14 @@ function ContributedLink({
 }) {
   const plugin = usePlugins().list?.find((found) => found.id === page.plugin);
   const iconUrl = usePluginIcon(plugin);
+  const { data: badges } = useQuery(pluginQueries.badges());
+  const badge = badges?.find(
+    (found) => found.plugin === page.plugin && found.page === page.id,
+  );
+  const name = m['app.nav.contributed']({
+    page: page.title,
+    plugin: plugin?.name ?? page.plugin,
+  });
   return (
     <NavLink
       active={active}
@@ -33,10 +42,14 @@ function ContributedLink({
         icon: PlugsIcon,
         match: [to],
         iconUrl,
-        ariaLabel: m['app.nav.contributed']({
-          page: page.title,
-          plugin: plugin?.name ?? page.plugin,
-        }),
+        ariaLabel: badge
+          ? `${name}, ${
+              badge.count === undefined
+                ? m['app.nav.badge.dot']()
+                : m['app.nav.badge.count']({ count: badge.count })
+            }`
+          : name,
+        badge,
       }}
     />
   );

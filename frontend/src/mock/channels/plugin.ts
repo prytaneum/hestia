@@ -609,6 +609,10 @@ const repositoryMissing = (id: string): never =>
 
 export const channels: ChannelHandlers = {
   'plugin.list': () => plugins,
+  'plugin.badges': () =>
+    plugins.some((p) => p.id === 'restart-guard' && p.state === 'enabled')
+      ? [{ plugin: 'restart-guard', page: 'overview', count: 3 }]
+      : [],
   'plugin.repo.list': () => repositories,
   'plugin.repo.browse': (): Catalogue => ({
     entries: repositories.some(({ id }) => id === 'community')

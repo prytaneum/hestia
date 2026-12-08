@@ -8,6 +8,7 @@ import type {
   EntryScope,
   Inspection,
   InstalledGrant,
+  PluginBadge,
   PluginIcon,
   PluginInfo,
   PluginReadme,
@@ -38,6 +39,10 @@ export function icon(id: string): Promise<PluginIcon> {
 
 export function readme(id: string): Promise<PluginReadme> {
   return call('plugin.readme', { id });
+}
+
+export function badges(): Promise<PluginBadge[]> {
+  return call('plugin.badges');
 }
 
 export function uiState(id: string): Promise<PluginUiState> {

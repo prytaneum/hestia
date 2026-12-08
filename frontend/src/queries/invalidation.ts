@@ -91,7 +91,7 @@ const CHANGED: Record<Topics['changed']['scope'], QueryKey[]> = {
   sync: [keys.sync.all],
   screenshots: [keys.screenshots.all],
   cache: [keys.cache.all, [FOOTPRINT]],
-  plugins: [],
+  plugins: [keys.plugins.badges()],
 };
 
 export function invalidationKeys(event: DaemonEvent): QueryKey[] {

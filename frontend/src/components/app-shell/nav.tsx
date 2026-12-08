@@ -25,6 +25,23 @@ export interface NavItem {
   match: string[];
   iconUrl?: string;
   ariaLabel?: string;
+  badge?: { count?: number };
+}
+
+const BADGE_COUNT_MAX = 99;
+
+function NavBadge({ count }: { count?: number }) {
+  if (count === undefined) {
+    return <span aria-hidden className="ml-auto size-2 bg-ember" />;
+  }
+  return (
+    <span
+      aria-hidden
+      className="ml-auto min-w-4.5 bg-ember px-1 text-center text-[10px] leading-4.5 font-medium text-ember-foreground"
+    >
+      {count > BADGE_COUNT_MAX ? `${BADGE_COUNT_MAX}+` : count}
+    </span>
+  );
 }
 
 export const coreNav = {
@@ -106,7 +123,7 @@ export function isActive(
 }
 
 export function NavLink({ item, active }: { item: NavItem; active: boolean }) {
-  const { icon: Icon, to, label, iconUrl, ariaLabel } = item;
+  const { icon: Icon, to, label, iconUrl, ariaLabel, badge } = item;
   return (
     <Link
       to={to}
@@ -132,6 +149,7 @@ export function NavLink({ item, active }: { item: NavItem; active: boolean }) {
         <Icon weight={active ? 'fill' : 'regular'} className="size-4.5" />
       )}
       {label()}
+      {badge && <NavBadge count={badge.count} />}
     </Link>
   );
 }

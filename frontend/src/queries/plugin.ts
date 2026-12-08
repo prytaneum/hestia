@@ -52,6 +52,11 @@ export const pluginQueries = {
       queryKey: keys.plugins.ui(id),
       queryFn: () => api.uiState(id),
     }),
+  badges: () =>
+    queryOptions({
+      queryKey: keys.plugins.badges(),
+      queryFn: () => api.badges(),
+    }),
   hello: () =>
     queryOptions({
       queryKey: keys.plugins.hello(),

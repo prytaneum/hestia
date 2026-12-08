@@ -206,6 +206,10 @@
     },
     "nav": {
       "back": "Back",
+      "badge": {
+        "count": "{count} new",
+        "dot": "has news"
+      },
       "browse": "Browse content",
       "contributed": "{page} ({plugin})",
       "forward": "Forward",

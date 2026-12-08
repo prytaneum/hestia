@@ -206,6 +206,10 @@
     },
     "nav": {
       "back": "Voltar",
+      "badge": {
+        "count": "{count} novas",
+        "dot": "tem novidades"
+      },
       "browse": "Explorar conteúdo",
       "contributed": "{page} ({plugin})",
       "forward": "Avançar",
