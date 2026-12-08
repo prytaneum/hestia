@@ -240,42 +240,63 @@ fn check_refuses_a_ui_module_the_frame_could_not_run() {
         })
         .collect();
     let good = built_module("home", &[]);
-    let cases: [(&str, &[u8], String, &str); 6] = [
+    let cases: [(&str, &[u8], String, &str, bool); 6] = [
         (
             "a dynamic import",
             b"load(import('./chunk.js'))",
             good.clone(),
             "dynamic import",
+            false,
         ),
-        ("an eval", b"var x = eval('1');", good.clone(), "eval()"),
+        (
+            "an eval",
+            b"var x = eval('1');",
+            good.clone(),
+            "eval()",
+            false,
+        ),
         (
             "a Function constructor",
             b"new Function('return 1')",
             good.clone(),
             "Function constructor",
+            false,
         ),
-        ("an oversize entry", &noise, good.clone(), "bytes gzipped"),
+        (
+            "an oversize entry",
+            &noise,
+            good.clone(),
+            "bytes gzipped",
+            true,
+        ),
         (
             "a page the module does not register",
             ENTRY,
             built_module("other", &[]),
             "does not register",
+            true,
         ),
         (
             "a field hestia.json does not define",
             ENTRY,
             good.replace("\"ui\"", "\"extra\":1,\"ui\""),
             "ui/hestia.json is not valid",
+            true,
         ),
     ];
-    for (name, entry_bytes, module, expected) in cases {
+    for (name, entry_bytes, module, expected, refused) in cases {
         let home = tempfile::tempdir().expect("a directory");
         let project = ui_project(home.path(), PAGE, entry_bytes, &module, false);
-        let errors = review(&kernel::table(), &project, false, true).errors;
+        let analysis = review(&kernel::table(), &project, false, true);
+        let (found, other) = match refused {
+            true => (analysis.errors, analysis.warnings),
+            false => (analysis.warnings, analysis.errors),
+        };
         assert!(
-            errors.iter().any(|error| error.contains(expected)),
-            "{name}: {errors:?}"
+            found.iter().any(|line| line.contains(expected)),
+            "{name}: {found:?}"
         );
+        assert!(other.is_empty(), "{name}: {other:?}");
     }
     let home = tempfile::tempdir().expect("a directory");
     let project = ui_project(home.path(), PAGE, ENTRY, &good, false);
@@ -293,10 +314,20 @@ struct Scaffold {
 #[test]
 fn a_new_ui_project_holds_what_the_vite_plugin_writes_and_its_own_lockfile() {
     use clap::Parser;
-    for (flag, component) in [("--ui-only", false), ("--ui", true)] {
-        let files =
+    let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let checkout = checkout.to_str().expect("a path");
+    for flag in ["--ui-only", "--ui"] {
+        let refused =
             super::scaffold::files(&Scaffold::parse_from(["new", "demo", flag]).args, "v1.0.0")
-                .expect("a project");
+                .expect_err("a UI module needs the SDK checkout");
+        assert!(refused.to_string().contains("not distributed"), "{flag}");
+    }
+    for (flag, component) in [("--ui-only", false), ("--ui", true)] {
+        let files = super::scaffold::files(
+            &Scaffold::parse_from(["new", "demo", flag, "--sdk", checkout]).args,
+            "v1.0.0",
+        )
+        .expect("a project");
         let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
         assert_eq!(names.contains(&"Cargo.toml"), component, "{flag}");
         assert!(names.contains(&"ui-src/src/index.tsx"), "{flag}");

@@ -40,7 +40,7 @@ pub use assemble::{assemble, AssembleError, Assembled};
 pub use builtin::{Builtin, Descriptor};
 pub use bundle::{
     is_locale, Bundle, BundleError, CatalogueError, ModuleError, Registered, Slotted, UiModule,
-    BUNDLE_MAX, BUNDLE_MEMBERS_MAX,
+    BUNDLE_MAX, BUNDLE_MEMBERS_MAX, DEFAULT_ENTRY, MODULE,
 };
 pub use contribute::ContributeError;
 #[cfg(feature = "sandbox")]

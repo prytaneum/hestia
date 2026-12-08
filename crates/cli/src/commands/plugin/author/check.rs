@@ -9,7 +9,7 @@ use crate::ui::{self, View};
 pub struct CheckArgs {
     #[command(flatten)]
     source: Where,
-    /// Rewrite plugin.grant to what the built component asks for
+    /// Rewrite plugin.grant to what the built component and UI module ask for
     #[arg(long)]
     update_grant: bool,
 }

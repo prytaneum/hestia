@@ -20,30 +20,28 @@ fn calls(text: &str, word: &str, method_ok: bool) -> bool {
     })
 }
 
-/// A blob worker inherits the frame's `script-src 'nonce-...'`, which blocks what the entry would
-/// load or compile at run time; this finds it while the author can still fix it. A textual scan:
-/// the same words inside a string literal are reported too.
-pub fn problems(name: &str, entry: &[u8]) -> Vec<String> {
-    let mut found = Vec::new();
+pub fn oversize(name: &str, entry: &[u8]) -> Option<String> {
     let size = gzipped(entry);
-    if size > GZIP_MAX {
-        found.push(format!(
-            "{name} is {size} bytes gzipped; an entry may be at most {GZIP_MAX}"
-        ));
-    }
+    (size > GZIP_MAX)
+        .then(|| format!("{name} is {size} bytes gzipped; an entry may be at most {GZIP_MAX}"))
+}
+
+/// A blob worker inherits the frame's `script-src 'nonce-...'`, which blocks what the entry would
+/// load or compile at run time; this hints at it while the author can still fix it. A textual scan:
+/// the same words inside a string literal are reported too, so it never fails a check.
+pub fn hints(name: &str, entry: &[u8]) -> Vec<String> {
     let Ok(text) = std::str::from_utf8(entry) else {
-        return found;
+        return Vec::new();
     };
-    for (what, present) in [
+    [
         ("a dynamic import()", calls(text, "import", true)),
         ("an eval()", calls(text, "eval", false)),
         ("a Function constructor", calls(text, "Function", false)),
-    ] {
-        if present {
-            found.push(format!(
-                "{name} holds {what}, which the frame's script policy blocks; build the module as one self-contained file"
-            ));
-        }
-    }
-    found
+    ]
+    .into_iter()
+    .filter(|(_, present)| *present)
+    .map(|(what, _)| {
+        format!("{name} may hold {what}, which the frame's script policy blocks at run time")
+    })
+    .collect()
 }

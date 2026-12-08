@@ -33,8 +33,6 @@ pub struct Source {
 }
 
 impl Where {
-    /// A project has a component when it has a `Cargo.toml` (or `--wasm`) and a UI module when it
-    /// has a `ui-src/`; what it builds is what the package will hold.
     pub fn load(&self) -> Result<Source> {
         let dir = std::fs::canonicalize(&self.dir)
             .with_context(|| format!("cannot read {}", self.dir.display()))?;

@@ -15,7 +15,7 @@ const REPOSITORY: &str = "https://github.com/prytaneum/hestia";
 pub struct NewArgs {
     /// The plugin's id: lowercase letters, digits and '-'; also its directory
     id: String,
-    /// Depend on the SDK in this checkout of Hestia instead of a release
+    /// Depend on the SDK in this checkout of Hestia instead of a release; a UI module needs it
     #[arg(long, value_name = "DIR")]
     sdk: Option<PathBuf>,
     /// The Hestia release the SDK and the CI's `hestia` come from
@@ -73,7 +73,7 @@ fn sdk_dependency(args: &NewArgs, tag: &str) -> Result<String> {
 
 fn ui_dependency(args: &NewArgs) -> Result<String> {
     let Some(dir) = &args.sdk else {
-        return Ok(common::app::VERSION.to_owned());
+        bail!("`@hestia/ui` is not distributed yet; build a UI module with `--sdk <checkout of Hestia>`");
     };
     let dir =
         std::fs::canonicalize(dir).with_context(|| format!("cannot read {}", dir.display()))?;

@@ -8,7 +8,6 @@ use super::project::Source;
 #[derive(Default)]
 pub struct Analysis {
     pub manifest: Option<Manifest>,
-    /// The component's and the bundle's together: the one grant derives from it.
     pub shape: Option<Shape>,
     pub api: Option<String>,
     pub grant: Option<Grant>,
@@ -48,7 +47,8 @@ pub fn analyze(
                 .as_deref()
                 .and_then(|name| Some((name, bundle.get(name)?)));
             if let Some((name, bytes)) = entry {
-                analysis.errors.extend(entry::problems(name, bytes));
+                analysis.errors.extend(entry::oversize(name, bytes));
+                analysis.warnings.extend(entry::hints(name, bytes));
             }
             analysis.shape = Some(assembled.shape);
         }
@@ -68,12 +68,11 @@ pub fn analyze(
             .and_then(|module| module.packages.get(KERNEL_PACKAGE).cloned())
     });
     match kernel::check_versions(table, manifest, shape, dev) {
-        Ok(warnings) => {
-            analysis.warnings = warnings
+        Ok(warnings) => analysis.warnings.extend(
+            warnings
                 .iter()
-                .map(|warning| format!("{warning}: {}", warning.hint()))
-                .collect()
-        }
+                .map(|warning| format!("{warning}: {}", warning.hint())),
+        ),
         Err(error) => analysis.errors.push(error.to_string()),
     }
     match kernel::derive_everywhere(table, manifest, shape) {

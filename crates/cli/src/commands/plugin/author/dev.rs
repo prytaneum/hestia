@@ -30,13 +30,14 @@ pub struct DevArgs {
     yes: bool,
 }
 
-fn relevant(dir: &Path, path: &Path) -> bool {
+fn relevant(dir: &Path, built: &Path, path: &Path) -> bool {
     let inside = path.strip_prefix(dir).unwrap_or(path);
-    let built = inside
-        .components()
-        .next()
-        .is_some_and(|top| top.as_os_str() == BUILT_DIR);
-    let ignored_dir = built
+    let output = inside == built
+        || inside
+            .components()
+            .next()
+            .is_some_and(|top| top.as_os_str() == BUILT_DIR);
+    let ignored_dir = output
         || inside.components().any(|part| {
             IGNORED_DIRS
                 .iter()
@@ -53,29 +54,60 @@ fn relevant(dir: &Path, path: &Path) -> bool {
     !ignored_dir && !own_file
 }
 
-fn watch(dir: &Path) -> Result<(notify::RecommendedWatcher, UnboundedReceiver<()>)> {
+fn subdirs(dir: &Path) -> Result<Vec<PathBuf>> {
+    Ok(std::fs::read_dir(dir)?
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .map(|entry| entry.path())
+        .collect())
+}
+
+fn ignored(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_none_or(|name| IGNORED_DIRS.contains(&name))
+}
+
+fn watch_tree(watcher: &mut notify::RecommendedWatcher, dir: &Path) -> Result<()> {
+    let (skipped, kept): (Vec<_>, Vec<_>) = subdirs(dir)?.into_iter().partition(|sub| ignored(sub));
+    let mode = match skipped.is_empty() {
+        true => RecursiveMode::Recursive,
+        false => RecursiveMode::NonRecursive,
+    };
+    watcher
+        .watch(dir, mode)
+        .map_err(|error| anyhow::anyhow!("cannot watch {}: {error}", dir.display()))?;
+    if !skipped.is_empty() {
+        for sub in kept {
+            watch_tree(watcher, &sub)?;
+        }
+    }
+    Ok(())
+}
+
+fn watch(dir: &Path, built: &Path) -> Result<(notify::RecommendedWatcher, UnboundedReceiver<()>)> {
     let (sender, receiver) = unbounded_channel();
-    let root = dir.to_owned();
+    let (root, built) = (dir.to_owned(), built.to_owned());
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         if let Ok(event) = event {
-            if !event.kind.is_access() && event.paths.iter().any(|path| relevant(&root, path)) {
+            if !event.kind.is_access()
+                && event.paths.iter().any(|path| relevant(&root, &built, path))
+            {
                 let _ = sender.send(());
             }
         }
     })
     .context("cannot watch for changes")?;
-    let watching = |error| format!("cannot watch {}: {error}", dir.display());
     watcher
         .watch(dir, RecursiveMode::NonRecursive)
-        .map_err(|error| anyhow::anyhow!(watching(error)))?;
-    for entry in std::fs::read_dir(dir)?.flatten() {
-        let ignored = entry.file_name().to_str().is_none_or(|name| {
-            IGNORED_DIRS.contains(&name) || name == BUILT_DIR || name.starts_with('.')
-        });
-        if entry.file_type().is_ok_and(|kind| kind.is_dir()) && !ignored {
-            watcher
-                .watch(&entry.path(), RecursiveMode::Recursive)
-                .map_err(|error| anyhow::anyhow!(watching(error)))?;
+        .map_err(|error| anyhow::anyhow!("cannot watch {}: {error}", dir.display()))?;
+    for sub in subdirs(dir)? {
+        let hidden = sub
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_none_or(|name| name == BUILT_DIR || name.starts_with('.'));
+        if !hidden && !ignored(&sub) {
+            watch_tree(&mut watcher, &sub)?;
         }
     }
     Ok((watcher, receiver))
@@ -130,8 +162,8 @@ async fn reload(
     Ok(())
 }
 
-async fn watch_loop(client: Client, dir: PathBuf, args: DevArgs) -> Result<()> {
-    let (_watcher, mut changes) = watch(&dir)?;
+async fn watch_loop(client: Client, dir: PathBuf, built: PathBuf, args: DevArgs) -> Result<()> {
+    let (_watcher, mut changes) = watch(&dir, &built)?;
     let mut approved = None;
     loop {
         if let Err(error) = reload(&client, &dir, &args, &mut approved).await {
@@ -150,7 +182,14 @@ pub async fn run(args: DevArgs) -> Result<()> {
         .with_context(|| format!("cannot read {}", args.dir.display()))?;
     let manifest = std::fs::read_to_string(dir.join(MANIFEST))
         .with_context(|| format!("cannot read {MANIFEST} in {}", dir.display()))?;
-    let id = kernel::Manifest::parse(&manifest)?.id;
+    let manifest = kernel::Manifest::parse(&manifest)?;
+    let id = manifest.id;
+    let built = PathBuf::from(
+        manifest
+            .ui_entry
+            .as_deref()
+            .unwrap_or(kernel::DEFAULT_ENTRY),
+    );
     let client = connect().await?;
     let developer = client.config().get("plugins.developer").await?;
     if developer != Some(serde_json::Value::Bool(true)) {
@@ -161,7 +200,7 @@ pub async fn run(args: DevArgs) -> Result<()> {
         "watching {}; press Ctrl-C to stop",
         dir.display()
     )))?;
-    let outcome = watch_loop(client, dir, args).await;
+    let outcome = watch_loop(client, dir, built, args).await;
     log.abort();
     outcome
 }
@@ -173,7 +212,10 @@ mod tests {
     #[test]
     fn only_a_projects_own_sources_call_for_a_rebuild() {
         let dir = Path::new("/work/target/proj");
+        let built = Path::new("assets/app.js");
         for (path, expected) in [
+            ("/work/target/proj/assets/app.js", false),
+            ("/work/target/proj/assets/logo.png", true),
             ("/work/target/proj/src/lib.rs", true),
             ("/work/target/proj/plugin.toml", true),
             ("/work/target/proj/ui-src/src/ui/index.tsx", true),
@@ -193,7 +235,7 @@ mod tests {
             ("/work/target/proj/Cargo.lock", false),
             ("/work/target/proj/src/lib.rs~", false),
         ] {
-            assert_eq!(relevant(dir, Path::new(path)), expected, "{path}");
+            assert_eq!(relevant(dir, built, Path::new(path)), expected, "{path}");
         }
     }
 }
