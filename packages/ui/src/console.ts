@@ -26,7 +26,7 @@ function show(value: unknown): string {
   }
 }
 
-function clip(text: string): string {
+export function clip(text: string): string {
   const bytes = encoder.encode(text);
   return bytes.length <= LINE_BYTES
     ? text
@@ -35,7 +35,7 @@ function clip(text: string): string {
 
 /**
  * Sends what the module logs to the host as it is logged, at most 20 lines a second and 2 KiB a line;
- * the excess is dropped and counted in one line of the next second. The original methods still run.
+ * the excess is dropped and counted in one line when its second ends. The original methods still run.
  */
 export function forwardConsole(
   target: ConsoleTarget,
@@ -45,26 +45,29 @@ export function forwardConsole(
   let since = now();
   let lines = 0;
   let dropped = 0;
+  let flush: ReturnType<typeof setTimeout> | undefined;
   const original = { ...target };
+  const report = () => {
+    clearTimeout(flush);
+    if (dropped === 0) return false;
+    post({
+      type: 'console',
+      level: 'warn',
+      text: `${dropped} console lines dropped`,
+    });
+    dropped = 0;
+    return true;
+  };
   for (const method of Object.keys(LEVELS) as Method[]) {
     target[method] = (...args: unknown[]) => {
       original[method].apply(target, args);
       const at = now();
       if (at - since >= 1000) {
         since = at;
-        lines = 0;
-        if (dropped > 0) {
-          post({
-            type: 'console',
-            level: 'warn',
-            text: `${dropped} console lines dropped`,
-          });
-          dropped = 0;
-          lines++;
-        }
+        lines = report() ? 1 : 0;
       }
       if (lines >= LINES_PER_SECOND) {
-        dropped++;
+        if (dropped++ === 0) flush = setTimeout(report, since + 1000 - at);
         return;
       }
       lines++;
@@ -75,5 +78,8 @@ export function forwardConsole(
       });
     };
   }
-  return () => Object.assign(target, original);
+  return () => {
+    clearTimeout(flush);
+    Object.assign(target, original);
+  };
 }

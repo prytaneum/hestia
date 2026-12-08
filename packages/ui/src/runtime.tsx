@@ -151,12 +151,17 @@ interface Scope {
 }
 
 export function serve(plugin: Plugin, scope: Scope) {
+  const queued: FromWorker[] = [];
+  let post: (message: FromWorker) => void = (message) =>
+    void queued.push(message);
+  forwardConsole(scope.console, (message) => post(message));
   scope.addEventListener(
     'message',
     ({ data, ports: [port] }) => {
       if (data?.type !== 'start' || !port) return;
       run(plugin, port, data.environment);
-      forwardConsole(scope.console, (message) => port.postMessage(message));
+      post = (message) => port.postMessage(message);
+      for (const message of queued.splice(0)) post(message);
     },
     { once: true },
   );

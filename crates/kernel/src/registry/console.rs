@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use proto::plugin::ConsoleLevel;
@@ -17,16 +17,13 @@ struct Window {
     dropped: u64,
 }
 
-/// Counts a plugin's console lines per second; what a window drops is reported by the first line
-/// of the next.
 #[derive(Default)]
 pub(super) struct Console {
     windows: Mutex<HashMap<String, Window>>,
 }
 
 impl Console {
-    /// `Some(n)` when a line may be written, with the `n` the window before it dropped.
-    fn admit(&self, plugin: &str, now: Instant) -> Option<u64> {
+    fn admit(&self, plugin: &str, now: Instant) -> Result<u64, bool> {
         let mut windows = self.windows.lock().unwrap_or_else(PoisonError::into_inner);
         let window = windows.entry(plugin.to_owned()).or_insert(Window {
             since: now,
@@ -41,10 +38,17 @@ impl Console {
         }
         if window.lines >= LINES_PER_SECOND {
             window.dropped += 1;
-            return None;
+            return Err(window.dropped == 1);
         }
         window.lines += 1;
-        Some(reported)
+        Ok(reported)
+    }
+
+    fn take_dropped(&self, plugin: &str) -> u64 {
+        let mut windows = self.windows.lock().unwrap_or_else(PoisonError::into_inner);
+        windows
+            .get_mut(plugin)
+            .map_or(0, |window| std::mem::take(&mut window.dropped))
     }
 }
 
@@ -57,24 +61,48 @@ fn write(plugin: &str, level: ConsoleLevel, line: &str) {
     }
 }
 
+fn write_dropped(plugin: &str, dropped: u64) {
+    write(
+        plugin,
+        ConsoleLevel::Warn,
+        &format!("{dropped} console lines dropped"),
+    );
+}
+
 impl Plugins {
     /// A line of a UI module's worker console, for the plugin log. Only in developer mode, only for
-    /// an enabled plugin with a UI, at most 20 lines a second and 2 KiB a line.
+    /// an enabled plugin with a UI, at most 20 lines a second and 2 KiB a line. The lines a window
+    /// drops are counted in one line written by the next admitted line or, failing one, when the
+    /// window ends.
     pub fn ui_console(&self, plugin: &str, level: ConsoleLevel, text: &str) {
         if !self.developer.load(Ordering::Relaxed) || self.enabled_ui(plugin).is_err() {
             return;
         }
-        let Some(dropped) = self.console.admit(plugin, Instant::now()) else {
+        match self.console.admit(plugin, Instant::now()) {
+            Err(true) => self.flush_dropped_later(plugin),
+            Err(false) => {}
+            Ok(dropped) => {
+                if dropped > 0 {
+                    write_dropped(plugin, dropped);
+                }
+                write(plugin, level, &text[..text.floor_char_boundary(LINE_BYTES)]);
+            }
+        }
+    }
+
+    fn flush_dropped_later(&self, plugin: &str) {
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
             return;
         };
-        if dropped > 0 {
-            write(
-                plugin,
-                ConsoleLevel::Warn,
-                &format!("{dropped} console lines dropped"),
-            );
-        }
-        write(plugin, level, &text[..text.floor_char_boundary(LINE_BYTES)]);
+        let console = Arc::clone(&self.console);
+        let plugin = plugin.to_owned();
+        runtime.spawn(async move {
+            tokio::time::sleep(WINDOW).await;
+            let dropped = console.take_dropped(&plugin);
+            if dropped > 0 {
+                write_dropped(&plugin, dropped);
+            }
+        });
     }
 }
 
@@ -83,13 +111,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_flood_is_dropped_and_counted_by_the_next_window() {
+    fn a_flood_is_dropped_and_counted_by_the_next_window_or_the_flush() {
         let console = Console::default();
         let start = Instant::now();
-        let admitted = (0..30).filter_map(|_| console.admit("plug", start)).count();
-        assert_eq!(admitted, LINES_PER_SECOND as usize);
-        assert_eq!(console.admit("other", start), Some(0));
-        assert_eq!(console.admit("plug", start + WINDOW), Some(10));
-        assert_eq!(console.admit("plug", start + WINDOW), Some(0));
+        let outcomes: Vec<_> = (0..30).map(|_| console.admit("plug", start)).collect();
+        assert_eq!(outcomes.iter().filter(|o| o.is_ok()).count(), 20);
+        assert_eq!(outcomes[20], Err(true));
+        assert_eq!(outcomes[21], Err(false));
+        assert_eq!(console.admit("other", start), Ok(0));
+        assert_eq!(console.admit("plug", start + WINDOW), Ok(10));
+        assert_eq!(console.admit("plug", start + WINDOW), Ok(0));
+        for _ in 0..22 {
+            let _ = console.admit("plug", start + WINDOW);
+        }
+        assert_eq!(console.take_dropped("plug"), 4);
+        assert_eq!(console.take_dropped("plug"), 0);
     }
 }

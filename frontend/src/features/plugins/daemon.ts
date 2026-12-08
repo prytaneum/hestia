@@ -1,12 +1,15 @@
 import {
   type ConsoleLevel,
   callTimeout,
+  clipConsoleText,
   type FetchRequest,
   type Hello,
   hostHello,
 } from '@hestia/ui/host';
 import type { PluginUiEvent, PluginUiReply } from '@/api';
 import * as api from '@/api';
+import { queryClient } from '@/queries/client';
+import { configQueries } from '@/queries/config';
 import type { Unsubscribe } from './frame-host';
 
 /** What a frame's bridge asks of the daemon, as the frame's plugin and nobody else. */
@@ -40,6 +43,18 @@ const stopping = (stop: Promise<() => void>): Unsubscribe => {
 
 const DEFAULT_WAIT_S = 10;
 const MARGIN_S = 5;
+const DEVELOPER_FRESH_MS = 5000;
+
+const developerMode = () =>
+  queryClient
+    .fetchQuery({
+      ...configQueries.value('plugins.developer'),
+      staleTime: DEVELOPER_FRESH_MS,
+    })
+    .then(
+      (value) => value === true,
+      () => false,
+    );
 
 export const liveDaemon: PluginDaemon = {
   call: (plugin, interfaceName, name, args) =>
@@ -59,7 +74,10 @@ export const liveDaemon: PluginDaemon = {
     api.plugin.uiFetch({ plugin, method, url, headers, body }),
   run: (plugin, command, args) =>
     api.plugin.run(plugin, command, args, { id: api.jobId('plugin-ui') }),
-  console: api.plugin.uiConsole,
+  console: async (plugin, level, text) =>
+    (await developerMode())
+      ? api.plugin.uiConsole(plugin, level, clipConsoleText(text))
+      : undefined,
   onEvent: (handler) => stopping(api.onTopic('plugin.ui.event', handler)),
   onReconnect(handler) {
     let lost = false;

@@ -1,0 +1,5 @@
+{
+  "plugin": "panel",
+  "level": "warn",
+  "text": "the table is empty"
+}

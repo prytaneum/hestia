@@ -2,7 +2,8 @@ import { gateWorker, hostHello } from '@hestia/ui/host';
 import { expect, it, vi } from 'vitest';
 import { servedHello } from '@/features/plugins/daemon';
 
-vi.mock('@/api', () => ({
+vi.mock('@/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api')>()),
   plugin: {
     uiPackages: async () => ({
       'hestia:kernel': '0.1.0',

@@ -3001,3 +3001,43 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
     }
     panic!("a UI fetch was not refused as offline after the network was pinned off");
 }
+
+#[tokio::test]
+async fn a_ui_console_line_reaches_the_plugin_log_only_in_developer_mode() {
+    use client::proto::plugin::{ConsoleLevel, PluginUiConsole, PluginUiConsoleParams};
+
+    let (daemon, client) = spawn_daemon().await;
+    set_developer(&client, true).await;
+    install_ui(&daemon, &client, "panel", None, ui_json(&[], &[]), None).await;
+    let log = |text: &'static str| {
+        let client = &client;
+        async move {
+            client
+                .session()
+                .call::<PluginUiConsole>(&PluginUiConsoleParams {
+                    plugin: "panel".into(),
+                    level: ConsoleLevel::Info,
+                    text: text.into(),
+                })
+                .await
+                .expect("plugin.ui.console");
+        }
+    };
+
+    set_developer(&client, false).await;
+    log("console-line-while-off").await;
+    set_developer(&client, true).await;
+    let written = daemon.home.join("logs").join("hestiad").join("latest.log");
+    for _ in 0..200 {
+        log("console-line-while-on").await;
+        if std::fs::read_to_string(&written)
+            .is_ok_and(|text| text.contains("console-line-while-on"))
+        {
+            let text = std::fs::read_to_string(&written).unwrap();
+            assert!(!text.contains("console-line-while-off"));
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("a UI console line never reached the plugin log in developer mode");
+}
