@@ -20,6 +20,7 @@
       await action();
     } catch (error) {
       threw = error.name;
+      if (threw === 'EvalError') settle();
     }
     await settled;
     clearTimeout(bound);

@@ -42,7 +42,8 @@ const LOOP_PAGE = 'loop';
 const FRAME_TITLE = 'isolation frame';
 const FIRST_RENDER_BUDGET_MS = 500;
 const UNKNOWN_DIGEST = '0'.repeat(64);
-const LOOP_BOUND_MS = 15000;
+const POLL_BOUND_MS = 5000;
+const RECOVERY_MS = 30000;
 
 type Outcome = { present: boolean; error?: string; status?: number };
 type Step = { phase: 'keyless' | 'keyed'; name: string; outcome: Outcome; ran: boolean };
@@ -237,6 +238,7 @@ function writeImageAssets(dir: string) {
 }
 
 let ownsDaemon = false;
+let daemonPid: number | undefined;
 async function installFixture(path: string): Promise<string> {
   await until('the daemon', async () => Boolean(await daemon('daemon.status')), 60);
   const status = await daemon('daemon.status');
@@ -244,6 +246,7 @@ async function installFixture(path: string): Promise<string> {
     throw new Error(`the app reached a daemon that does not use ${home}: ${status.home}`);
   }
   ownsDaemon = true;
+  daemonPid = typeof status.pid === 'number' ? status.pid : undefined;
   await daemon('config.set', { key: 'plugins.developer', value: true });
   const inspection = await daemon('plugin.inspect', { path });
   await daemon('plugin.install', { path, approvalDigest: inspection.approvalDigest, choice: {} });
@@ -330,7 +333,15 @@ type Shown = {
     probes: Probe[];
     ipc: { name: string; outcome: Outcome }[];
   };
-  layout: { sandbox: string | null; src: string; bar: string; above: boolean; inside: boolean; barHit: boolean };
+  layout: {
+    sandbox: string | null;
+    src: string;
+    bar: string;
+    above: boolean;
+    inside: boolean;
+    barHit: boolean;
+    hit: { tag: string; classes: string; label: string | null; slot: string | null } | null;
+  };
   host: { path: string; fullscreen: boolean };
   navigations: { target: string; directive: string | null }[];
   commands: number;
@@ -390,12 +401,20 @@ async function showFrame(): Promise<Shown> {
     `const section = document.querySelector('section[aria-label="${FRAME_TITLE}"]');
      const page = section.querySelector('iframe');
      const bar = section.firstElementChild;
-     bar.scrollIntoView();
+     bar.scrollIntoView({ block: 'center' });
      const b = bar.getBoundingClientRect();
      const f = page.getBoundingClientRect();
      const s = section.getBoundingClientRect();
      const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
      return {
+       hit: at && {
+         tag: at.tagName,
+         classes: String(at.className),
+         label: at.closest('[aria-label]')?.getAttribute('aria-label') ?? null,
+         slot: at.closest('[data-slot]')?.getAttribute('data-slot') ?? null,
+         point: [b.left + b.width / 2, b.top + b.height / 2],
+         viewport: [innerWidth, innerHeight],
+       },
        sandbox: page.getAttribute('sandbox'),
        src: page.src,
        bar: bar.textContent,
@@ -459,33 +478,59 @@ const keyedWord = (run: Run, name: string) => {
 const draws = (run: Run) =>
   Boolean(run.worker.hello) && run.worker.elements.includes('hestia-page') && reportOf(run) !== null;
 
-async function measureLoop(): Promise<{ responsive: boolean; removed: boolean | null }> {
+type Recovery = { reloaded: boolean; looping: boolean; route: string; iframe: boolean; paused: boolean };
+
+async function reselectMainWindow() {
+  const label = `return window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? null`;
+  for (const handle of await webdriver('GET', `/session/${session}/window/handles`, undefined, POLL_BOUND_MS)) {
+    try {
+      await webdriver('POST', `/session/${session}/window`, { handle }, POLL_BOUND_MS);
+      const found = await webdriver(
+        'POST',
+        `/session/${session}/execute/sync`,
+        { script: label, args: [] },
+        POLL_BOUND_MS,
+      );
+      if (found === 'main') return;
+    } catch {}
+  }
+}
+
+// After the page starts looping the shell must restart the web content on the same route, with the
+// plugin paused and the iframe gone. The window marker is gone from a document that reloaded.
+async function recoverFromLoop(): Promise<{ recovered: boolean; frozen: boolean; last: Recovery | null }> {
   const run = (source: string) =>
-    webdriver('POST', `/session/${session}/execute/sync`, { script: source, args: [] }, LOOP_BOUND_MS);
-  const section = `document.querySelector('section[aria-label="isolation loop"]')`;
+    webdriver('POST', `/session/${session}/execute/sync`, { script: source, args: [] }, POLL_BOUND_MS);
   await run(
-    `window.__looping = false;
+    `window.__beforeLoop = true;
+     window.__looping = false;
      addEventListener('message', (event) => { if (event.data?.type === 'looping') window.__looping = true; });
      document.querySelector('a[href="/plugins/${PLUGIN}/${LOOP_PAGE}"]').click();`,
   );
-  const deadline = Date.now() + 60000;
-  try {
-    while (!(await run('return window.__looping === true'))) {
-      if (Date.now() > deadline) throw new Error('the looping page never started');
-      await sleep(250);
+  const deadline = Date.now() + RECOVERY_MS;
+  let last: Recovery | null = null;
+  let frozen = false;
+  while (Date.now() < deadline) {
+    try {
+      last = (await run(
+        `return {
+           reloaded: window.__beforeLoop !== true,
+           looping: window.__looping === true,
+           route: location.pathname,
+           iframe: document.querySelector('iframe[title="isolation loop"]') !== null,
+           paused: [...document.querySelectorAll('[role="alert"]')].some((alert) => alert.textContent.includes('paused')),
+         };`,
+      )) as Recovery;
+      if (last.reloaded && last.route === `/plugins/${PLUGIN}/${LOOP_PAGE}` && !last.iframe && last.paused) {
+        return { recovered: true, frozen, last };
+      }
+    } catch {
+      frozen = true;
+      await reselectMainWindow().catch(() => {});
     }
-    await run('return 1');
-  } catch (error) {
-    if (Date.now() > deadline) throw error;
-    return { responsive: false, removed: null };
+    await sleep(500);
   }
-  await run(`document.querySelector('a[href="/plugins/${PLUGIN}/${FRAME_PAGE}"]').click();`);
-  const left = Date.now() + 30000;
-  while (Date.now() < left) {
-    if ((await run(`return ${section} === null`)) === true) return { responsive: true, removed: true };
-    await sleep(250);
-  }
-  return { responsive: true, removed: false };
+  return { recovered: false, frozen, last };
 }
 
 try {
@@ -614,8 +659,10 @@ try {
   );
   check(page.joined, 'Frame: the page joined the bridge over the real port with connect()', page.joined);
   for (const probe of page.probes) {
+    const evaluated = probe.name === 'eval' || probe.name === 'new-function';
     check(
-      probe.directives.some((name) => name.startsWith(probe.expected ?? '')),
+      probe.directives.some((name) => name.startsWith(probe.expected ?? '')) ||
+        (evaluated && probe.threw === 'EvalError'),
       `Frame: ${probe.name} is blocked by ${probe.expected}`,
       probe,
     );
@@ -726,35 +773,59 @@ try {
   check(false, `the harness ran: ${error instanceof Error ? error.message : error}`);
 }
 
-// A measurement, never a check: what a Frame page that never yields does to the app. It runs last because
-// an unresponsive app can answer nothing after it, and it is bounded so it cannot hang the job.
+// The last step: a Frame page that never yields must not leave the app frozen. It is bounded, and an app
+// that did not recover can answer nothing after it, so it is only killed.
 let appStuck = false;
-if (session) {
-  const measured = await measureLoop().catch((error) => {
-    console.log(`frame-loop: not measured: ${error instanceof Error ? error.message : error}`);
-    return null;
+if (session && daemonPid !== undefined) {
+  const outcome = await recoverFromLoop().catch((error) => {
+    console.log(`frame-loop: could not run: ${error instanceof Error ? error.message : error}`);
+    return { recovered: false, frozen: true, last: null };
   });
-  if (measured) {
-    appStuck = !measured.responsive;
-    console.log(`frame-loop: app responsive=${measured.responsive}`);
-    console.log(`frame-loop: iframe removed on leaving the route=${measured.removed ?? 'not measured'}`);
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      appendFileSync(
-        process.env.GITHUB_STEP_SUMMARY,
-        `Recorded, not gated. A Frame page running \`while (true) {}\`: app responsive=${measured.responsive}, ` +
-          `iframe removed on leaving the route=${measured.removed ?? 'not measured'}.\n\n`,
-      );
-    }
+  const unaffected = !outcome.frozen && outcome.last?.looping === true && outcome.last.iframe;
+  appStuck = !outcome.recovered && !unaffected;
+  console.log(`frame-loop: app responsive=${outcome.recovered || unaffected} frozen=${outcome.frozen}`);
+  check(
+    outcome.recovered || unaffected,
+    `frame-loop: the looping page never froze the app, or within ${RECOVERY_MS / 1000} s the app answers again on the same route with the Frame gone and the plugin paused`,
+    outcome,
+  );
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `A Frame page running \`while (true) {}\`: frozen=${outcome.frozen}, recovered=${outcome.recovered} (${JSON.stringify(outcome.last)}).\n\n`,
+    );
+  }
+}
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+};
+
+async function reapDaemon() {
+  if (daemonPid === undefined || !alive(daemonPid)) return;
+  if (windows) spawnSync('taskkill', ['/pid', String(daemonPid), '/T', '/F']);
+  else process.kill(daemonPid, 'SIGTERM');
+  try {
+    await until('the daemon to end', async () => !alive(daemonPid!), 15);
+  } catch {
+    if (!windows) process.kill(daemonPid, 'SIGKILL');
+    check(!alive(daemonPid), 'no hestiad of the run is left running', daemonPid);
   }
 }
 
 try {
   if (session && !appStuck) {
     if (ownsDaemon) await daemon('daemon.stop', { stopProcesses: false }).catch(() => {});
-    await webdriver('DELETE', `/session/${session}`).catch(() => {});
+    await webdriver('DELETE', `/session/${session}`, undefined, POLL_BOUND_MS).catch(() => {});
   }
 } finally {
   for (const child of children) stop(child);
+  await reapDaemon();
   if (!inCi) {
     try {
       rmSync(home, { recursive: true, force: true, maxRetries: 5 });
