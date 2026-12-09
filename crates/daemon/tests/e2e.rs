@@ -1819,7 +1819,7 @@ impl Repo {
                 }))
                 .collect();
             let manifest = format!(
-                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}[[commands]]\nname = \"badge\"\n[[commands.args]]\nname = \"set\"\n{declared}"
+                "id = \"quiet\"\nname = \"Quiet\"\nversion = \"{version}\"\n{schedule}[[commands]]\nname = \"badge\"\n[[commands.args]]\nname = \"set\"\n[[commands]]\nname = \"trap\"\n{declared}"
             );
             let mut bundle = kernel::Bundle::default();
             bundle
@@ -2391,7 +2391,7 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
 
 #[tokio::test]
 async fn a_plugins_badges_outlive_a_restart_and_an_update_keeps_only_the_pages_it_still_declares() {
-    use client::proto::plugin::{PluginBadge, PluginReleaseParams, PluginRunParams};
+    use client::proto::plugin::{PluginBadge, PluginReleaseParams, PluginRunParams, PluginState};
 
     let home = temp_home();
     let (mut daemon, client) = spawn_daemon_at(home.path().to_path_buf(), None).await;
@@ -2501,6 +2501,41 @@ async fn a_plugins_badges_outlive_a_restart_and_an_update_keeps_only_the_pages_i
         [badge("inbox", None)],
         "the update dropped the queue page and kept the inbox"
     );
+
+    async fn state(client: &Client) -> Option<PluginState> {
+        client
+            .plugin()
+            .list()
+            .await
+            .expect("plugin.list")
+            .into_iter()
+            .find(|p| p.id == "quiet")
+            .map(|p| p.state)
+    }
+    for attempt in 0..10 {
+        if state(&client).await == Some(PluginState::Disabled) {
+            break;
+        }
+        let params = PluginRunParams {
+            id: format!("e2e-badge-trap-{attempt}"),
+            plugin: "quiet".into(),
+            command: "trap".into(),
+            args: "{}".into(),
+            locale: None,
+        };
+        assert!(client.plugin().run(&params, |_| {}, |_| {}).await.is_err());
+    }
+    assert_eq!(state(&client).await, Some(PluginState::Disabled));
+    client.plugin().enable("quiet").await.expect("enable");
+    let cleared = async {
+        while !client.plugin().badges().await.unwrap().is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), cleared)
+        .await
+        .expect("a trap-limit disable clears them");
+    set(&client, "inbox dot").await.expect("a dot");
 
     client
         .plugin()
