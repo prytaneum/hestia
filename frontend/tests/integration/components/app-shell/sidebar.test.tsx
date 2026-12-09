@@ -10,12 +10,12 @@ describe('the sidebar', () => {
   it("marks a plugin's page with the badge the daemon keeps for it", async () => {
     renderWithProviders(<Sidebar />, { route: true });
 
-    const page = m['app.nav.contributed']({
-      page: 'Restart log',
-      plugin: 'Restart Guard',
-    });
     const link = await screen.findByRole('link', {
-      name: `${page}, ${m['app.nav.badge.count']({ count: 3 })}`,
+      name: m['app.nav.badge.label']({
+        page: 'Restart log',
+        plugin: 'Restart Guard',
+        badge: m['app.nav.badge.count']({ count: 3 }),
+      }),
     });
 
     expect(link.textContent).toContain('3');

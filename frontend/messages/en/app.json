@@ -208,7 +208,8 @@
       "back": "Back",
       "badge": {
         "count": "{count} new",
-        "dot": "has news"
+        "dot": "has news",
+        "label": "{page} ({plugin}), {badge}"
       },
       "browse": "Browse content",
       "contributed": "{page} ({plugin})",

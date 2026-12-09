@@ -29,10 +29,7 @@ function ContributedLink({
   const badge = badges?.find(
     (found) => found.plugin === page.plugin && found.page === page.id,
   );
-  const name = m['app.nav.contributed']({
-    page: page.title,
-    plugin: plugin?.name ?? page.plugin,
-  });
+  const named = { page: page.title, plugin: plugin?.name ?? page.plugin };
   return (
     <NavLink
       active={active}
@@ -43,12 +40,14 @@ function ContributedLink({
         match: [to],
         iconUrl,
         ariaLabel: badge
-          ? `${name}, ${
-              badge.count === undefined
-                ? m['app.nav.badge.dot']()
-                : m['app.nav.badge.count']({ count: badge.count })
-            }`
-          : name,
+          ? m['app.nav.badge.label']({
+              ...named,
+              badge:
+                badge.count === undefined
+                  ? m['app.nav.badge.dot']()
+                  : m['app.nav.badge.count']({ count: badge.count }),
+            })
+          : m['app.nav.contributed'](named),
         badge,
       }}
     />

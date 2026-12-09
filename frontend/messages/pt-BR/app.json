@@ -208,7 +208,8 @@
       "back": "Voltar",
       "badge": {
         "count": "{count} novas",
-        "dot": "tem novidades"
+        "dot": "tem novidades",
+        "label": "{page} ({plugin}), {badge}"
       },
       "browse": "Explorar conteúdo",
       "contributed": "{page} ({plugin})",
