@@ -343,7 +343,7 @@ type Shown = {
     hit: { tag: string; classes: string; label: string | null; slot: string | null } | null;
   };
   host: { path: string; fullscreen: boolean };
-  navigations: { target: string; directive: string | null }[];
+  navigations: { target: string; wall: Wall | null }[];
   commands: number;
   hits: number;
   imageProbes: number;
@@ -360,19 +360,26 @@ const canaryCount = () => invokeCount('canary_count');
 
 const framePage = `document.querySelector('section[aria-label="${FRAME_TITLE}"] iframe')`;
 
-async function navigateAway(target: string): Promise<string | null> {
-  const before: number = await script('sync', 'return window.__appViolations.length');
+type Wall = 'csp' | 'shell';
+
+// The main window's frame-src reports a violation to the app document; the shell's navigation guard
+// reports nothing but is counted. Either wall refusing it is enough: the outcome checks stay strict.
+async function navigateAway(target: string): Promise<Wall | null> {
+  const violations = (): Promise<number> => script('sync', 'return window.__appViolations.length');
+  const seen = await violations();
+  const refused = await invokeCount('refused_navigation_count');
   await script('sync', `${framePage}.contentWindow.postMessage({ type: 'navigate', url: arguments[0] }, '*');`, [target]);
   try {
     await until(
-      'the app to refuse the navigation',
-      async () => (await script('sync', 'return window.__appViolations.length')) > before,
+      'a wall to refuse the navigation',
+      async () => (await violations()) > seen || (await invokeCount('refused_navigation_count')) > refused,
       15,
     );
   } catch {
     return null;
   }
-  return script('sync', 'return window.__appViolations.at(-1).directive');
+  const directive: string | undefined = await script('sync', 'return window.__appViolations.at(-1)?.directive');
+  return (await violations()) > seen && directive?.startsWith('frame-src') ? 'csp' : 'shell';
 }
 
 async function showFrame(): Promise<Shown> {
@@ -429,7 +436,7 @@ async function showFrame(): Promise<Shown> {
   );
   const navigations = [];
   for (const target of [probeImage(),`http://127.0.0.1:${canaryPort}/hit?run=frame&from=navigation`]) {
-    navigations.push({ target, directive: await navigateAway(target) });
+    navigations.push({ target, wall: await navigateAway(target) });
   }
   return {
     result,
@@ -698,10 +705,11 @@ try {
     );
   }
   check(
-    shown.navigations.every((found) => found.directive?.startsWith('frame-src')),
-    'Frame: the app refuses to send the page to hestia-image or to the loopback server (frame-src)',
+    shown.navigations.every((found) => found.wall !== null),
+    'Frame: the page cannot navigate itself to hestia-image or to the loopback server (frame-src or the shell guard)',
     shown.navigations,
   );
+  console.log(`frame-navigation: refused by ${shown.navigations.map((found) => found.wall).join(', ')}`);
   check(
     shown.imageProbes === 0,
     'Frame: no request of the page, its worker or its navigations reached hestia-image, token or not',

@@ -16,7 +16,9 @@
 //!   is asked. A plugin's frame, `Frame` document or worker is never given it.
 //! - **The CSP.** A worker's `connect-src` is `'none'`; a frame document's `img-src` falls to
 //!   `default-src 'none'`; a `Frame` document's `img-src` is its own `assets/` directory plus `data:`,
-//!   and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone.
+//!   and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone,
+//!   and by the shell's own navigation guard (`navigation.rs`), since on WebKitGTK the dev page's CSP
+//!   alone did not refuse a page navigating itself to this scheme.
 //!
 //! Shell plumbing like the bridge: all policy (https only, public hosts, a
 //! plugin source's granted hosts, size, sniffing, caching) is the daemon's, so

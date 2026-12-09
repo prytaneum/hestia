@@ -5,6 +5,7 @@ mod bridge;
 mod commands;
 mod console;
 mod frame;
+mod navigation;
 mod origin;
 #[cfg(feature = "isolation")]
 mod probe;
@@ -74,6 +75,7 @@ pub fn run() {
                 .open_js_links_on_click(false)
                 .build(),
         )
+        .plugin(navigation::guard())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, proxy::serve)
@@ -132,7 +134,9 @@ pub fn run() {
             #[cfg(feature = "isolation")]
             probe::canary_count,
             #[cfg(feature = "isolation")]
-            probe::image_probe_count
+            probe::image_probe_count,
+            #[cfg(feature = "isolation")]
+            probe::refused_navigation_count
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

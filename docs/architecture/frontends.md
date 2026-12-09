@@ -454,8 +454,9 @@ with `connect()` (a classic script the harness builds from `@hestia/ui/frame`).
 **`hestia-image` from a `Frame`.** The page is handed a `hestia-image` URL that carries the launch token and a `probe=1`
 mark, so the CSP is what refuses it, not the token. It tries it as an `<img>`, a stylesheet, a frame, a CSS
 `background`, a `fetch`, and as the target of its own navigation (the app page, which does not know the URL, only
-relays it): each raises its directive, the navigations are refused by the main window's `frame-src` (the harness waits
-for that violation on the app's document), and the scheme's request counter for marked requests, which counts a refused
+relays it): each raises its directive, and each navigation is refused by one of two walls (the main window's
+`frame-src`, whose violation the app's document sees, or the shell's navigation guard, which the isolation build counts;
+the harness waits for either and prints which, `frame-navigation: refused by csp|shell`). The scheme's request counter for marked requests, which counts a refused
 request too, stays at zero together with the loopback canary. Controls: the trusted page draws the same package image
 with the token and is refused without it. A unit test fails if `frame-src` in either CSP names anything but
 `hestia-plugin`.
@@ -718,8 +719,12 @@ under `assets/`; any other `src`, including one that already names the scheme, d
 the daemon refuses. The plugin's own code cannot ask for one. Its module runs in the blob worker, where `connect-src` is
 `'none'` and a `fetch` of the scheme is refused; the frame document has no `img-src` of its own, so it falls to
 `default-src 'none'` and an `Image` there is refused; a `Frame` document's `img-src` is its own `assets/` directory plus
-`data:`, and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone. A second wall
-does not depend on those: the desktop draws a random token at launch (`token.rs`, from the OS, never logged), hands it
+`data:`, and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone, and by the
+shell's navigation guard (`navigation.rs`, a plugin hook on the main webview): every navigation it decides, in any
+frame, may go only to the app's origin (`devUrl` in a dev build), the plugin scheme and `about:blank`, and anything else
+is refused with a `debug` log. Both walls are there because on WebKitGTK the dev page's CSP alone did not hold: a page
+navigated itself to `hestia-image:` and to a loopback URL with no violation. The sign-in window is another webview and
+is not held to it. A second wall for images does not depend on those: the desktop draws a random token at launch (`token.rs`, from the OS, never logged), hands it
 only to the app page (`image_token`, read once at boot by `lib/remote-image.ts`), and the scheme answers 403, with no
 daemon call, to a request that lacks it as `t=`. Every URL of the scheme the app builds (`remoteImage`, `pluginImage`,
 `listingIcon`) carries it. `crates/desktop/isolation/` attempts all of it in the real webviews, with the token in the

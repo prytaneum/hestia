@@ -18,6 +18,11 @@ const SCRIPT: &str = concat!(
 
 static CANARY: AtomicUsize = AtomicUsize::new(0);
 static IMAGE_PROBES: AtomicUsize = AtomicUsize::new(0);
+static REFUSED_NAVIGATIONS: AtomicUsize = AtomicUsize::new(0);
+
+pub(crate) fn count_refused_navigation() {
+    REFUSED_NAVIGATIONS.fetch_add(1, Ordering::SeqCst);
+}
 
 /// A request the job marks `probe=1` is an attempt of the frame under test; the trusted page's own
 /// images never carry the mark. The count includes requests the scheme refuses, since reaching it at
@@ -53,6 +58,11 @@ pub fn canary() {
 #[tauri::command]
 pub fn canary_count() -> usize {
     CANARY.load(Ordering::SeqCst)
+}
+
+#[tauri::command]
+pub fn refused_navigation_count() -> usize {
+    REFUSED_NAVIGATIONS.load(Ordering::SeqCst)
 }
 
 #[tauri::command]
