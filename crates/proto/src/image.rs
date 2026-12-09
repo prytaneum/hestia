@@ -20,8 +20,11 @@ pub struct ImageFetchParams {
     /// With `repository`, the listed plugin. Alone, the plugin whose UI draws the image: it names
     /// `url` or `asset`.
     pub plugin: String,
-    /// A file under `assets/` of `plugin`'s package, with `plugin` and no other field.
+    /// A file under `assets/` of `plugin`'s package, with `plugin` and `digest` and no other field.
     pub asset: String,
+    /// With `asset`, the digest of the bundle it is read from; a package that no longer has it
+    /// answers `plugin_changed`.
+    pub digest: String,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -49,8 +52,10 @@ pub struct ImageFetchResult {
 ///
 /// With `plugin` alone, the image is one that plugin's UI module draws: a `url` is fetched, with
 /// the same rules, only from the hosts the plugin was granted (`network:connect`, an `unhashed`
-/// entry not needed), and an `asset` is read from the plugin's package once it matches the digest
-/// that was approved, and must be an image. A plugin that is disabled or has no UI gets no image.
+/// entry not needed; kept out of the shared image cache), and an `asset` is read from the plugin's
+/// package once it matches the `digest` that was approved, and must be an image. Both take one of the
+/// plugin's UI slots like `plugin.ui.fetch`, `plugin_busy` when it has none free. A plugin that is
+/// disabled or has no UI gets no image.
 pub struct ImageFetch;
 impl Contract for ImageFetch {
     const CHANNEL: &'static str = "image.fetch";

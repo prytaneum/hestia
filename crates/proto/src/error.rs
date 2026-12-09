@@ -82,6 +82,8 @@ pub enum Field {
     Repository,
     Plugin,
     Source,
+    Asset,
+    Digest,
 }
 
 impl Field {
@@ -115,6 +117,8 @@ impl fmt::Display for Field {
             Field::Repository => "a repository",
             Field::Plugin => "a plugin",
             Field::Source => "a content source",
+            Field::Asset => "a package asset",
+            Field::Digest => "a bundle digest",
         })
     }
 }
@@ -516,7 +520,7 @@ pub enum ErrorInfo {
     TaskNotFound {
         id: String,
     },
-    /// No file or directory at `path` in the entry's tree.
+    /// No file or directory at `path` in the entry's tree, or no such asset in a plugin's package.
     FileNotFound {
         path: String,
     },

@@ -3,5 +3,6 @@
   "source": "",
   "repository": "main",
   "plugin": "quiet",
-  "asset": ""
+  "asset": "",
+  "digest": ""
 }

@@ -20,6 +20,7 @@ enum Mode<'a> {
     },
     Asset {
         plugin: &'a str,
+        digest: &'a str,
         path: &'a str,
     },
 }
@@ -30,7 +31,8 @@ fn only(p: &ImageFetchParams, allowed: &[Field]) -> Result<(), ErrorInfo> {
         (Field::Source, &p.source),
         (Field::Repository, &p.repository),
         (Field::Plugin, &p.plugin),
-        (Field::Path, &p.asset),
+        (Field::Asset, &p.asset),
+        (Field::Digest, &p.digest),
     ]
     .into_iter()
     .filter(|(_, value)| !value.is_empty())
@@ -56,19 +58,30 @@ fn mode(p: &ImageFetchParams) -> Result<Mode<'_>, ErrorInfo> {
         });
     }
     if !p.plugin.is_empty() {
-        only(p, &[Field::Plugin, Field::Url, Field::Path])?;
         return match (p.url.is_empty(), p.asset.is_empty()) {
-            (false, true) => Ok(Mode::Url {
-                plugin: &p.plugin,
-                url: &p.url,
-            }),
-            (true, false) => Ok(Mode::Asset {
-                plugin: &p.plugin,
-                path: &p.asset,
-            }),
+            (false, true) => {
+                only(p, &[Field::Plugin, Field::Url])?;
+                Ok(Mode::Url {
+                    plugin: &p.plugin,
+                    url: &p.url,
+                })
+            }
+            (true, false) => {
+                only(p, &[Field::Plugin, Field::Asset, Field::Digest])?;
+                if p.digest.is_empty() {
+                    return Err(ErrorInfo::FieldRequired {
+                        field: Field::Digest,
+                    });
+                }
+                Ok(Mode::Asset {
+                    plugin: &p.plugin,
+                    digest: &p.digest,
+                    path: &p.asset,
+                })
+            }
             (true, true) => Err(ErrorInfo::FieldRequired { field: Field::Url }),
             (false, false) => Err(ErrorInfo::MutuallyExclusive {
-                options: vec![Field::Url, Field::Path],
+                options: vec![Field::Url, Field::Asset],
             }),
         };
     }
@@ -100,12 +113,16 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 engine.fetch_listed_image(&icon).await
             }
             Mode::Url { plugin, url } => {
-                let granted = plugins.ui_policy(plugin).map_err(ErrorInfo::from)?;
-                engine.fetch_granted_image(url, &granted).await
+                let granted = plugins.ui_grant(plugin).map_err(ErrorInfo::from)?;
+                engine.fetch_granted_image(url, &granted.policy).await
             }
-            Mode::Asset { plugin, path } => {
+            Mode::Asset {
+                plugin,
+                digest,
+                path,
+            } => {
                 let bytes = plugins
-                    .ui_asset(plugin, path)
+                    .ui_asset(plugin, digest, path)
                     .await
                     .map_err(ErrorInfo::from)?;
                 engine.packaged_image(bytes)

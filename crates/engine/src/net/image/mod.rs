@@ -64,14 +64,15 @@ impl ImageProxy {
     /// the policy of the plugin that listed the image, which then holds for the
     /// request and every redirect, and is checked before the cache is.
     pub async fn fetch(&self, url: &str, hosted: Option<&Policy>) -> Result<Image> {
-        self.fetch_under(url, hosted.unwrap_or(&self.policy), true)
+        self.fetch_under(url, hosted.unwrap_or(&self.policy), true, true)
             .await
     }
 
     /// An image a plugin's UI draws: any host the plugin was granted will do, since the bytes
-    /// only ever reach an image decoder and must sniff as an image.
+    /// only ever reach an image decoder and must sniff as an image. Neither read from nor kept in
+    /// the shared cache, so a plugin cannot evict what other images put there.
     pub async fn fetch_granted(&self, url: &str, granted: &Policy) -> Result<Image> {
-        self.fetch_under(url, granted, false).await
+        self.fetch_under(url, granted, false, false).await
     }
 
     /// A file the plugin ships, which no host vouched for and which must sniff as an image.
@@ -83,12 +84,18 @@ impl ImageProxy {
         })
     }
 
-    async fn fetch_under(&self, url: &str, policy: &Policy, unhashed: bool) -> Result<Image> {
+    async fn fetch_under(
+        &self,
+        url: &str,
+        policy: &Policy,
+        unhashed: bool,
+        shared: bool,
+    ) -> Result<Image> {
         let mut target = Url::parse(url).map_err(|_| refused("not a valid URL"))?;
         target.set_fragment(None);
         policy.vet(&target, unhashed).map_err(refused)?;
 
-        if let Some(hit) = self.cached(target.as_str()) {
+        if let Some(hit) = shared.then(|| self.cached(target.as_str())).flatten() {
             tracing::debug!(host = target.host_str(), "image served from cache");
             return Ok(hit);
         }
@@ -106,7 +113,9 @@ impl ImageProxy {
             bytes,
         };
         tracing::debug!(host, bytes = image.bytes.len(), mime = %image.mime, "image fetched");
-        self.remember(target.as_str(), &image);
+        if shared {
+            self.remember(target.as_str(), &image);
+        }
         Ok(image)
     }
 
@@ -359,18 +368,31 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let proxy = Origin::proxy(dir.path().to_path_buf());
         let granted = Policy::new(
-            Hosts::new::<&str>(&[], &[])
+            Hosts::new(&["cdn.example.test"], &[])
                 .expect("hosts")
                 .with_loopback(false),
         );
 
-        let image = proxy
-            .fetch_granted(&origin.url("/logo.png"), &granted)
+        let outside = proxy
+            .fetch_granted("https://evil.example.test/logo.png", &granted)
             .await
-            .expect("a granted host draws");
+            .expect_err("a host the plugin was not granted");
+        assert!(detail(&outside).starts_with("image refused"), "{outside}");
+
+        for _ in 0..2 {
+            let image = proxy
+                .fetch_granted(&origin.url("/logo.png"), &granted)
+                .await
+                .expect("the granted loopback host draws");
+            assert_eq!(
+                (image.mime.as_str(), image.bytes.as_slice()),
+                ("image/png", PNG)
+            );
+        }
         assert_eq!(
-            (image.mime.as_str(), image.bytes.as_slice()),
-            ("image/png", PNG)
+            origin.hits.load(Ordering::SeqCst),
+            2,
+            "a plugin's image never enters the shared cache"
         );
 
         let unhashed = proxy

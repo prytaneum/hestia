@@ -79,6 +79,10 @@ pub enum PluginError {
     NoUi(String),
     #[error("{0}")]
     Arguments(String),
+    #[error("'{0}' is not a path under assets/")]
+    AssetPath(String),
+    #[error("the package ships no asset '{0}'")]
+    NoAsset(String),
     #[error("plugin '{plugin}': {source}")]
     Call {
         plugin: String,
@@ -193,6 +197,10 @@ impl From<PluginError> for ErrorInfo {
                 reason: Unsupported::PluginHasNoUi,
             },
             PluginError::Arguments(detail) => ErrorInfo::PluginInvalid { detail },
+            bad @ PluginError::AssetPath(_) => ErrorInfo::MalformedRequest {
+                detail: bad.to_string(),
+            },
+            PluginError::NoAsset(path) => ErrorInfo::FileNotFound { path },
             PluginError::Call { plugin, source } => ErrorInfo::PluginFailed {
                 plugin,
                 detail: source.to_string(),

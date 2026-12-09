@@ -69,6 +69,14 @@ impl Sandbox {
         self.ui.rate.spend(plugin)
     }
 
+    pub(crate) fn admit_ui(&self, plugin: &str, long: bool) -> Option<OwnedSemaphorePermit> {
+        let slot = self.ui.admit(plugin, long);
+        if slot.is_none() {
+            tracing::warn!(plugin, long, "a UI image over its pool or rate");
+        }
+        slot
+    }
+
     /// `args` and the answer are in serde's shape of the bindings, not the wire's.
     pub(crate) async fn call_ui(
         &self,

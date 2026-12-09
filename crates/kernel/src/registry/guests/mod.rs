@@ -3,6 +3,7 @@ mod install;
 mod lifecycle;
 mod load;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -30,6 +31,7 @@ pub(crate) enum Component {
 pub(crate) struct Ui {
     pub entry: String,
     pub digest: String,
+    pub assets: Arc<BTreeSet<String>>,
 }
 
 pub(crate) struct Guest {

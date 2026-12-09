@@ -16,6 +16,11 @@ repository: string,
  */
 plugin: string, 
 /**
- * A file under `assets/` of `plugin`'s package, with `plugin` and no other field.
+ * A file under `assets/` of `plugin`'s package, with `plugin` and `digest` and no other field.
  */
-asset: string, };
+asset: string, 
+/**
+ * With `asset`, the digest of the bundle it is read from; a package that no longer has it
+ * answers `plugin_changed`.
+ */
+digest: string, };

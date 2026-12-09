@@ -108,6 +108,13 @@ impl Plugins {
         let ui = ui_entry.map(|entry| Ui {
             entry,
             digest: bundle.digest(),
+            assets: Arc::new(
+                bundle
+                    .members()
+                    .filter(|(name, _)| name.starts_with("assets/"))
+                    .map(|(name, _)| name.to_owned())
+                    .collect(),
+            ),
         });
         let mut reach = Reach::of(&effective);
         reach.entries = entries.clone();

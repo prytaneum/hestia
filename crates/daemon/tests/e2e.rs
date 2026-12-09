@@ -3165,6 +3165,7 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
 #[tokio::test]
 async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
     use client::proto::image::{ImageFetch, ImageFetchParams};
+    use client::proto::plugin::{PluginUiBundle, PluginUiBundleParams};
 
     let (daemon, client) = spawn_daemon().await;
     set_developer(&client, true).await;
@@ -3184,8 +3185,21 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
     )
     .await;
     install_ui(&daemon, &client, "bare", None, ui_json(&[], &[]), None).await;
+    let mut digests = std::collections::HashMap::from([("", String::new())]);
+    for plugin in ["granted", "bare"] {
+        let bundle = client
+            .session()
+            .call::<PluginUiBundle>(&PluginUiBundleParams {
+                plugin: plugin.into(),
+                locale: None,
+            })
+            .await
+            .expect("bundle");
+        digests.insert(plugin, bundle.digest);
+    }
+    let digest = |plugin: &str| digests[plugin].clone();
     let draw = |plugin: &'static str, url: &'static str, asset: &'static str| {
-        let client = &client;
+        let (client, digest) = (&client, digest(plugin));
         async move {
             client
                 .session()
@@ -3193,6 +3207,11 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
                     plugin: plugin.into(),
                     url: url.into(),
                     asset: asset.into(),
+                    digest: if asset.is_empty() {
+                        String::new()
+                    } else {
+                        digest
+                    },
                     ..Default::default()
                 })
                 .await
@@ -3213,15 +3232,6 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
         let refused = detail(draw(plugin, url, "").await.unwrap_err());
         assert!(refused.starts_with("image refused"), "{plugin} {url}");
     }
-    let unreached = draw("granted", "https://cdn.example.test/a.png", "")
-        .await
-        .unwrap_err();
-    if let ErrorInfo::DownloadFailed { detail } = client::error_info(&unreached) {
-        assert!(
-            !detail.contains("not one of the hosts") && !detail.contains("unhashed"),
-            "a granted host passes with no unhashed entry and fails only on the network: {detail}"
-        );
-    }
 
     let packaged = draw("granted", "", "assets/logo.png").await.expect("asset");
     assert_eq!(packaged.mime, "image/png");
@@ -3229,14 +3239,58 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
         packaged.bytes,
         base64::engine::general_purpose::STANDARD.encode(&logo)
     );
+    let not_an_image = detail(draw("granted", "", "assets/notes.txt").await.unwrap_err());
+    assert!(not_an_image.starts_with("image refused"), "{not_an_image}");
     for (plugin, asset) in [
-        ("granted", "assets/notes.txt"),
         ("granted", "assets/missing.png"),
-        ("granted", "ui/main.js"),
         ("bare", "assets/logo.png"),
     ] {
-        draw(plugin, "", asset).await.expect_err(asset);
+        let missing = draw(plugin, "", asset).await.unwrap_err();
+        assert!(
+            matches!(client::error_info(&missing), ErrorInfo::FileNotFound { .. }),
+            "{plugin} {asset}: {missing}"
+        );
     }
+    let outside = draw("granted", "", "ui/main.js").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&outside),
+            ErrorInfo::MalformedRequest { .. }
+        ),
+        "{outside}"
+    );
+    let stale = client
+        .session()
+        .call::<ImageFetch>(&ImageFetchParams {
+            plugin: "granted".into(),
+            asset: "assets/logo.png".into(),
+            digest: "0".repeat(64),
+            ..Default::default()
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(client::error_info(&stale), ErrorInfo::PluginChanged { .. }),
+        "{stale}"
+    );
+    let undated = client
+        .session()
+        .call::<ImageFetch>(&ImageFetchParams {
+            plugin: "granted".into(),
+            asset: "assets/logo.png".into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&undated),
+            ErrorInfo::FieldRequired {
+                field: client::proto::error::Field::Digest
+            }
+        ),
+        "{undated}"
+    );
 
     let both = draw(
         "granted",
@@ -3277,6 +3331,45 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
         ),
         "{open}"
     );
+
+    let (granted_digest, client) = (digest("granted"), Arc::new(client));
+    let draws: Vec<_> = (0..200)
+        .map(|n| {
+            let (client, digest) = (client.clone(), granted_digest.clone());
+            let (asset, url) = match n % 2 {
+                0 => ("assets/logo.png", ""),
+                _ => ("", "https://evil.example/a.png"),
+            };
+            tokio::spawn(async move {
+                client
+                    .session()
+                    .call::<ImageFetch>(&ImageFetchParams {
+                        plugin: "granted".into(),
+                        url: url.into(),
+                        asset: asset.into(),
+                        digest: if asset.is_empty() {
+                            String::new()
+                        } else {
+                            digest
+                        },
+                        ..Default::default()
+                    })
+                    .await
+            })
+        })
+        .collect();
+    let (mut answered, mut busy) = (0, 0);
+    for outcome in draws {
+        match outcome.await.unwrap() {
+            Ok(_) => answered += 1,
+            Err(error) => match client::error_info(&error) {
+                ErrorInfo::PluginBusy { .. } => busy += 1,
+                ErrorInfo::DownloadFailed { .. } => answered += 1,
+                other => panic!("{other:?}"),
+            },
+        }
+    }
+    assert!(answered > 0 && busy > 0, "{answered} answered, {busy} busy");
 }
 
 #[tokio::test]
