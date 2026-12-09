@@ -115,6 +115,7 @@ The plugins after a veto are not asked.
 | [`hestia:servers`](servers.md)          | servers, files, backups, tasks; `before-server-start`, server events  |
 | [`hestia:instances`](instances.md)      | instances, launching; `before-launch`, wrappers, instance events      |
 | [`hestia:content`](content.md)          | installs and updates, `before-content-install`, sources, pack formats |
+| [A plugin's UI](ui.md)                  | UI modules, `@hestia/ui`, pages, widgets, actions, `Frame` pages      |
 | [Testing and `dev`](testing.md)         | the mock host, `plugin test`, `world`, `dev`, developer diagnostics   |
 | [The grant lockfile](grant.md)          | `plugin.grant`, `plugin check`, why a widening fails the build        |
 | [Packing and publishing](publishing.md) | `pack`, `publish`, repositories, versioning, updates, revocation      |
