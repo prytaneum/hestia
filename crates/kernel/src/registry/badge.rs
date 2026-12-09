@@ -93,6 +93,21 @@ impl Plugins {
         .map_err(|error| PluginError::io(IoOp::Write, error))?
     }
 
+    pub(in crate::registry) fn clear_badges(&self, id: &str) {
+        let (store, owned) = (self.store.clone(), id.to_owned());
+        let clear = move || {
+            if let Err(error) = store.amend_badges(&owned, |badges| badges.clear()) {
+                tracing::warn!(plugin = owned.as_str(), %error, "cannot clear the badges");
+            }
+        };
+        match tokio::runtime::Handle::try_current() {
+            Ok(runtime) => {
+                runtime.spawn_blocking(clear);
+            }
+            Err(_) => clear(),
+        }
+    }
+
     pub(in crate::registry) async fn keep_badges(&self, id: &str, pages: Vec<String>) {
         let (store, owned) = (self.store.clone(), id.to_owned());
         let kept = tokio::task::spawn_blocking(move || {
