@@ -127,7 +127,12 @@ function usage(chunk: Rolldown.OutputChunk) {
   const kept = Object.entries(chunk.modules)
     .filter(([, module]) => module.renderedLength > 0)
     .map(([id]) => id);
-  const used = kept.map(apiOf).filter((name) => name !== undefined);
+  // A generated API module registers its package at its top level, so the bundle keeps it even
+  // when no function of it is called; only a kept export asks for the interface.
+  const used = Object.entries(chunk.modules)
+    .filter(([, module]) => module.renderedExports.length > 0)
+    .map(([id]) => apiOf(id))
+    .filter((name) => name !== undefined);
   const fetches = kept.some((id) => resolve(id.split('?')[0]) === FETCH);
   const keeps = (name: string) =>
     Object.entries(chunk.modules).some(

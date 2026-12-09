@@ -71,20 +71,27 @@ it('writes the one-file entry and the hestia.json of what the module imports and
 it.each([
   ['a fetch it makes', 'fetching.tsx', true],
   ['an Image it draws', 'picturing.tsx', true],
-  ['neither a fetch it never calls', 'idle.tsx', false],
-])('lists the network a module reaches: %s', async (_, entry, listed) => {
-  const project = await built(MANIFEST, entry);
-  const module = JSON.parse(
-    readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
-  );
-  expect(module.interfaces).toEqual(
-    listed ? ['wasi:http/outgoing-handler'] : [],
-  );
-  expect(module.packages).toEqual({
-    'hestia:kernel': '0.1.0',
-    ...(listed && { 'wasi:http': '0.2.6' }),
-  });
-});
+  [
+    'neither a fetch nor an API function it imports and never calls',
+    'idle.tsx',
+    false,
+  ],
+])(
+  'lists the network and APIs a module reaches: %s',
+  async (_, entry, listed) => {
+    const project = await built(MANIFEST, entry);
+    const module = JSON.parse(
+      readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
+    );
+    expect(module.interfaces).toEqual(
+      listed ? ['wasi:http/outgoing-handler'] : [],
+    );
+    expect(module.packages).toEqual({
+      'hestia:kernel': '0.1.0',
+      ...(listed && { 'wasi:http': '0.2.6' }),
+    });
+  },
+);
 
 it.each([
   [

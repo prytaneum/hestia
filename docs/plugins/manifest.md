@@ -104,8 +104,9 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   implements), a topic (list it in `topics`), and the WASM-only imports `hestia:kernel/secrets`, `programs`, `ipc`,
   `download`, `data`, `jobs` and `badge`, which stay behind `request` and `run`, and `wasi:http/types`. The Vite plugin
   lists `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch` or draws an `Image`,
-  and the API modules the built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`, as
-  `fetch` does. `topics` lists only `on-` topics.
+  which derives `network:connect` with the hosts of `plugin.toml`, and each interface and topic whose functions the
+  built module keeps: one it imports but never calls is not listed, so it asks for nothing. `topics` lists only `on-`
+  topics.
 - **Frame pages.** A `.html` file under `assets/` is a page for a `Frame`. A package that holds one needs `"frame": true`
   in `hestia.json`, and `frame` needs a page: either mismatch is refused, so the permission and the pages cannot
   disagree. `frame` is not listed in `interfaces`, and the Vite plugin writes it when the built module keeps `Frame`
