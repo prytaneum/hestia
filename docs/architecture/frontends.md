@@ -626,8 +626,12 @@ credentials, redirects vetted on every hop, 10 MiB, sniffed as an image. The ima
 granted host needs no `unhashed` entry, and it is neither read from nor kept in the shared image cache, so a plugin
 cannot evict other entries. An `asset` is read from the stored package once it hashes to the approved bundle digest that
 the request names, only under `assets/` and only a path the package lists (checked before the bundle is read), and must
-sniff as an image. Either takes one of the plugin's UI slots, the in-flight and per-second limits of `plugin.ui.fetch`,
-and answers `plugin_busy` past them; the receiver draws the placeholder. A plugin that is disabled or has no UI gets no
+sniff as an image. Either takes one of the plugin's UI slots, from the same in-flight and per-second limits as
+`plugin.ui.fetch` but by queueing: where `plugin.ui.fetch` and `plugin.ui.call` are refused at once, an image waits for
+its slot and rate token (no lock held), so a page of images draws them all. The wait is bounded by a third of
+`image.fetch`'s timeout, which leaves the fetch its own time; only a request that times out waiting answers
+`plugin_busy`, and the receiver draws the placeholder. A plugin that is disabled or updated while an image waits ends
+the wait (`plugin_disabled`, `plugin_changed`) and gives its place back. A plugin that is disabled or has no UI gets no
 image. A package file's URL names its bundle digest, so it is served `immutable` with a year's max-age; a remote image
 is served with the day's max-age every remote image has.
 

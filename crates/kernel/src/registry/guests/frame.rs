@@ -1,14 +1,23 @@
+use std::pin::pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use proto::error::IoOp;
+use proto::image::ImageFetch;
 use proto::plugin::{PluginState, PluginUiBundleResult, UiMessages};
+use proto::Contract;
 use tokio::sync::OwnedSemaphorePermit;
+use tokio::time::interval;
 
 use super::super::{find, Kind, Plugins};
 use super::{Guest, Ui};
 use crate::bundle::Catalogue;
 use crate::error::PluginError;
 use crate::vetting::Policy;
+
+/// A third of the contract's timeout: the fetch itself takes up to half of it after the wait.
+const IMAGE_WAIT: Duration = Duration::from_secs(ImageFetch::TIMEOUT.as_secs() / 3);
+const RECHECK: Duration = Duration::from_millis(100);
 
 pub struct UiGrant {
     pub policy: Policy,
@@ -52,10 +61,7 @@ impl Plugins {
     /// The entry script, once the bundle on disk hashes to the digest the plugin was loaded with
     /// and the frame was asked at.
     pub async fn ui_entry(&self, id: &str, digest: &str) -> Result<String, PluginError> {
-        let (_, ui) = self.enabled_ui(id)?;
-        if ui.digest != digest {
-            return Err(PluginError::Changed(id.to_owned()));
-        }
+        let (_, ui) = self.enabled_ui_at(id, digest)?;
         self.ui_member(id, &ui, &ui.entry)
             .await?
             .and_then(|bytes| String::from_utf8(bytes).ok())
@@ -64,44 +70,70 @@ impl Plugins {
 
     /// A file of the package's `assets/` for an image the plugin draws, once the bundle on disk
     /// hashes to the digest the plugin was loaded with and the caller asked at. A path the package
-    /// does not list is refused before the bundle is read, and a read takes one of the plugin's UI
-    /// slots like a `plugin.ui.fetch`.
+    /// does not list is refused before the bundle is read, and a read waits for one of the plugin's
+    /// UI slots (see [`Plugins::ui_slot`]).
     pub async fn ui_asset(
         &self,
         id: &str,
         digest: &str,
         path: &str,
     ) -> Result<Vec<u8>, PluginError> {
-        let (_, ui) = self.enabled_ui(id)?;
-        if ui.digest != digest {
-            return Err(PluginError::Changed(id.to_owned()));
-        }
+        let (_, ui) = self.enabled_ui_at(id, digest)?;
         if !path.starts_with("assets/") {
             return Err(PluginError::AssetPath(path.to_owned()));
         }
         if !ui.assets.contains(path) {
             return Err(PluginError::NoAsset(path.to_owned()));
         }
-        let _slot = self.ui_slot(id, false)?;
+        let _slot = self.ui_slot(id, digest, false).await?;
         self.ui_member(id, &ui, path)
             .await?
             .ok_or_else(|| PluginError::NoAsset(path.to_owned()))
     }
 
     /// The hosts an enabled UI plugin was granted, for an image it draws, held with one of its long
-    /// UI slots (`busy` when none is free) until dropped.
-    pub fn ui_grant(&self, id: &str) -> Result<UiGrant, PluginError> {
-        let (guest, _) = self.enabled_ui(id)?;
+    /// UI slots (see [`Plugins::ui_slot`]) until dropped.
+    pub async fn ui_grant(&self, id: &str) -> Result<UiGrant, PluginError> {
+        let (_, ui) = self.enabled_ui(id)?;
+        let slot = self.ui_slot(id, &ui.digest, true).await?;
+        let (guest, _) = self.enabled_ui_at(id, &ui.digest)?;
         Ok(UiGrant {
             policy: guest.reach.policy.clone(),
-            _slot: self.ui_slot(id, true)?,
+            _slot: slot,
         })
     }
 
-    fn ui_slot(&self, id: &str, long: bool) -> Result<OwnedSemaphorePermit, PluginError> {
-        self.sandbox()?
-            .admit_ui(id, long)
-            .ok_or_else(|| PluginError::Busy(id.to_owned()))
+    fn enabled_ui_at(&self, id: &str, digest: &str) -> Result<(Arc<Guest>, Ui), PluginError> {
+        let (guest, ui) = self.enabled_ui(id)?;
+        match ui.digest == digest {
+            true => Ok((guest, ui)),
+            false => Err(PluginError::Changed(id.to_owned())),
+        }
+    }
+
+    /// Queues for the slot and rate an instant `plugin.ui.fetch` would be refused for, so a page
+    /// of images draws them all. No lock is held while waiting, and a plugin that is disabled or
+    /// updated meanwhile ends the wait, which gives its place back. Only a wait past
+    /// [`IMAGE_WAIT`] answers `busy`.
+    async fn ui_slot(
+        &self,
+        id: &str,
+        digest: &str,
+        long: bool,
+    ) -> Result<OwnedSemaphorePermit, PluginError> {
+        let wait = self.sandbox()?.wait_ui(id, long, IMAGE_WAIT);
+        let mut wait = pin!(wait);
+        let mut recheck = interval(RECHECK);
+        loop {
+            tokio::select! {
+                slot = &mut wait => {
+                    return slot.ok_or_else(|| PluginError::Busy(id.to_owned()));
+                }
+                _ = recheck.tick() => {
+                    self.enabled_ui_at(id, digest)?;
+                }
+            }
+        }
     }
 
     async fn ui_member(

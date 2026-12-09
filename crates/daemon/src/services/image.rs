@@ -113,7 +113,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 engine.fetch_listed_image(&icon).await
             }
             Mode::Url { plugin, url } => {
-                let granted = plugins.ui_grant(plugin).map_err(ErrorInfo::from)?;
+                let granted = plugins.ui_grant(plugin).await.map_err(ErrorInfo::from)?;
                 engine.fetch_granted_image(url, &granted.policy).await
             }
             Mode::Asset {

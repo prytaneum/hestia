@@ -1,11 +1,13 @@
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH};
 use reqwest::{Body, Method};
 use serde_json::Value;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::time::{sleep_until, timeout_at, Instant};
 
 use super::exchange::{exchange, Unsent};
 use super::host::{Call, State};
@@ -62,6 +64,30 @@ impl UiCalls {
         let slot = pool.clone().try_acquire_owned().ok()?;
         self.rate.spend(plugin).then_some(slot)
     }
+
+    async fn wait(
+        &self,
+        plugin: &str,
+        long: bool,
+        deadline: Instant,
+    ) -> Option<OwnedSemaphorePermit> {
+        let pools = self.pools(plugin);
+        let pool = if long { &pools.long } else { &pools.short };
+        let slot = timeout_at(deadline, pool.clone().acquire_owned())
+            .await
+            .ok()?
+            .ok()?;
+        loop {
+            let Err(pause) = self.rate.take(plugin) else {
+                return Some(slot);
+            };
+            let ready = Instant::now() + pause;
+            if ready > deadline {
+                return None;
+            }
+            sleep_until(ready).await;
+        }
+    }
 }
 
 impl Sandbox {
@@ -69,10 +95,17 @@ impl Sandbox {
         self.ui.rate.spend(plugin)
     }
 
-    pub(crate) fn admit_ui(&self, plugin: &str, long: bool) -> Option<OwnedSemaphorePermit> {
-        let slot = self.ui.admit(plugin, long);
+    /// Waits, at most `wait`, for a slot and a rate token of the pool a refused call is refused
+    /// from. Dropping the future gives back whatever it holds.
+    pub(crate) async fn wait_ui(
+        &self,
+        plugin: &str,
+        long: bool,
+        wait: Duration,
+    ) -> Option<OwnedSemaphorePermit> {
+        let slot = self.ui.wait(plugin, long, Instant::now() + wait).await;
         if slot.is_none() {
-            tracing::warn!(plugin, long, "a UI image over its pool or rate");
+            tracing::warn!(plugin, long, "a UI image waited out its pool or rate");
         }
         slot
     }

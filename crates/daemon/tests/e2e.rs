@@ -3333,7 +3333,7 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
     );
 
     let (granted_digest, client) = (digest("granted"), Arc::new(client));
-    let draws: Vec<_> = (0..200)
+    let draws: Vec<_> = (0..40)
         .map(|n| {
             let (client, digest) = (client.clone(), granted_digest.clone());
             let (asset, url) = match n % 2 {
@@ -3358,18 +3358,16 @@ async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
             })
         })
         .collect();
-    let (mut answered, mut busy) = (0, 0);
-    for outcome in draws {
-        match outcome.await.unwrap() {
-            Ok(_) => answered += 1,
-            Err(error) => match client::error_info(&error) {
-                ErrorInfo::PluginBusy { .. } => busy += 1,
-                ErrorInfo::DownloadFailed { .. } => answered += 1,
-                other => panic!("{other:?}"),
-            },
+    for (n, outcome) in draws.into_iter().enumerate() {
+        match (n % 2, outcome.await.unwrap()) {
+            (0, Ok(_)) => {}
+            (1, Err(error)) => assert!(
+                matches!(client::error_info(&error), ErrorInfo::DownloadFailed { .. }),
+                "a queued image is answered, not refused as busy: {error}"
+            ),
+            (_, other) => panic!("request {n}: {other:?}"),
         }
     }
-    assert!(answered > 0 && busy > 0, "{answered} answered, {busy} busy");
 }
 
 #[tokio::test]
