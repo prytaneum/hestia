@@ -48,6 +48,14 @@ fn variant_for(_: &str) -> Variant {
     }
 }
 
+pub(crate) fn plain_plugin(plugin: &str) -> bool {
+    !plugin.is_empty()
+        && plugin.len() <= PLUGIN_MAX
+        && plugin
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
 pub fn serve(
     ctx: UriSchemeContext<'_, tauri::Wry>,
     request: Request<Vec<u8>>,
@@ -133,11 +141,7 @@ impl Asked {
         let [plugin, digest, rest @ ..] = segments.as_slice() else {
             return None;
         };
-        let plain = !plugin.is_empty()
-            && plugin.len() <= PLUGIN_MAX
-            && plugin
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+        let plain = plain_plugin(plugin);
         let hex = digest.len() == DIGEST_LEN && digest.bytes().all(|b| b.is_ascii_hexdigit());
         let target = match rest {
             ["frame.html"] => Target::Frame,

@@ -62,7 +62,7 @@ pub fn table() -> Table {
                 name: FRAME,
                 tier: Tier::Sandboxed,
                 scope: None,
-                prompt: "Show pages of its own in a frame under its name, which draw anything inside it and can make the app unresponsive",
+                prompt: "Show pages of its own in a frame under its name, which draw anything inside it; a page that stops responding is closed and paused",
             },
         ],
     )

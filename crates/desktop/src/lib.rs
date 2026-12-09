@@ -9,7 +9,9 @@ mod origin;
 #[cfg(feature = "isolation")]
 mod probe;
 mod proxy;
+mod restart;
 mod token;
+mod watchdog;
 
 use bridge::Bridge;
 use tauri::Manager;
@@ -78,6 +80,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(frame::SCHEME, frame::serve)
         .manage(Bridge::default())
         .manage(image_token)
+        .manage(watchdog::FrameWatch::default())
         .manage(commands::open::PendingArchive::default())
         .setup(|app| {
             if is_quit_signal(&std::env::args().collect::<Vec<_>>()) {
@@ -86,7 +89,9 @@ pub fn run() {
             }
             if let Some(main) = app.get_webview_window("main") {
                 origin::trust_dev_page(&main);
+                restart::arm(&main);
             }
+            watchdog::start(app.handle().clone());
             console::pipe_to_terminal(app.handle());
             commands::splash::arm(app.handle().clone());
             // A file the app was *launched* with arrives before the webview
@@ -113,6 +118,9 @@ pub fn run() {
             commands::inspector::open_inspector,
             commands::open::pending_archive,
             token::image_token,
+            watchdog::frame_shown,
+            watchdog::frame_beat,
+            watchdog::frame_hung,
             commands::opener::open_path,
             commands::opener::open_url,
             commands::splash::splash_state,
