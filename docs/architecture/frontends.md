@@ -462,8 +462,14 @@ with the token and is refused without it. A unit test fails if `frame-src` in ei
 
 **A looping page.** The last step loads a `Frame` page that runs `while (true) {}` after a short delay and gates that
 the shell recovers: within 30 s the app answers again, on the same route, the Frame's iframe is gone and the plugin's
-paused notice is shown (a webview where the page never freezes the app passes by that observation). It is bounded and prints `frame-loop: app responsive=<bool>`; the app is killed after it, and so
-is the daemon the run started, whichever way the run ends.
+paused notice is shown (a webview where the page never freezes the app passes by that observation). On WebKitGTK the
+WebDriver session does not survive the terminated web process, so when the page cannot be reached the proof is
+independent of it: the app process is alive and the plugin's `ui.json` in the run's home, which only the reloaded page's
+recovery writes, says `paused`. The step prints `frame-loop: recovered via webdriver|daemon`. It is bounded; the app is
+killed after it, and so is the daemon the run started, whichever way the run ends.
+
+**The welcome.** The run's home is fresh, so the harness seeds the `prefs.json` the welcome dialog writes when
+dismissed (and the tours and checklist) before the app starts; no dialog covers what the harness hits or clicks.
 
 **Which hit.** An `elementFromPoint` at the bar's centre is reported with the element it found (tag, classes, nearest
 `aria-label` and `data-slot`), after the bar is scrolled to the middle of the viewport so the app's own sticky header
