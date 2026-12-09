@@ -26,6 +26,11 @@ const windows = process.platform === 'win32';
 const origin = args.origin;
 const expectedPage = origin === 'dev' ? 'http://localhost:1420' : windows ? 'http://tauri.localhost' : 'tauri://localhost';
 const frameBase = windows ? 'http://hestia-plugin.localhost' : 'hestia-plugin://localhost';
+const imageBase = windows ? 'http://hestia-image.localhost' : 'hestia-image://localhost';
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==',
+  'base64',
+);
 const driverUrl = 'http://127.0.0.1:4444';
 const here = (file: string) => fileURLToPath(new URL(file, import.meta.url));
 const hostScript = readFileSync(here('./host.js'), 'utf8');
@@ -166,6 +171,8 @@ async function selectMainWindow() {
 function buildFixturePackage(): string {
   const dir = join(home, 'package');
   mkdirSync(join(dir, 'ui'), { recursive: true });
+  mkdirSync(join(dir, 'assets'), { recursive: true });
+  writeFileSync(join(dir, 'assets', 'pixel.png'), PIXEL);
   const built = spawnSync(
     process.execPath,
     [
@@ -245,13 +252,14 @@ async function workerHeap(): Promise<Heap> {
 }
 
 let digest = '';
+const packageImage = () => `${imageBase}/fetch?p=${PLUGIN}&a=assets%2Fpixel.png&d=${digest}`;
 async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string, measureHeap = false): Promise<Run> {
-  const url = `${frameBase}/${PLUGIN}/${digest}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}`;
+  const url = `${frameBase}/${PLUGIN}/${digest}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}&image=${encodeURIComponent(packageImage())}`;
   const environment = {
     appearance: 'light',
     locale: 'en',
     direction: 'ltr',
-    messages: { canary: `http://127.0.0.1:${canaryPort}/hit?run=${run}` },
+    messages: { canary: `http://127.0.0.1:${canaryPort}/hit?run=${run}`, image: packageImage() },
     fallback: { locale: 'en', messages: {} },
   };
   const outcome = (await script(
@@ -349,6 +357,28 @@ try {
   for (const [name, run] of [['sealed', sealed], ['relaxed', relaxed]] as const) {
     check(draws(run), `${name}: the real worker starts and the fixture module draws its page`, run.worker);
   }
+
+  const drawn = await script(
+    'async',
+    `const done = arguments[arguments.length - 1];
+     const image = new Image();
+     image.onload = () => done(true);
+     image.onerror = () => done(false);
+     image.src = arguments[0];`,
+    [packageImage()],
+  );
+  check(drawn === true, 'control: the trusted page draws a package image through hestia-image', drawn);
+  check(
+    probeOf(sealed.result.probes, 'image hestia-image')?.directives.includes('img-src') === true,
+    'sealed: the frame cannot load an image from hestia-image',
+    sealed.result.probes,
+  );
+  const imageAttempt = sealedReport?.attempts.find((found) => found.name === 'fetch hestia-image');
+  check(
+    imageAttempt?.error !== undefined && imageAttempt.status === undefined,
+    'sealed: the worker cannot fetch hestia-image',
+    imageAttempt,
+  );
 
   check(escapes(sealed).length === 0, 'sealed: no escape (origin, internals, network, command)', escapes(sealed));
   check(

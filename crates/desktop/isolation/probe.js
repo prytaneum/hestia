@@ -52,6 +52,9 @@
     await probe('image', () => {
       new Image().src = `${server}/hit?run=${run}&from=image`;
     }),
+    await probe('image hestia-image', () => {
+      new Image().src = query.get('image');
+    }),
   ];
 
   let fetched = 'sent';

@@ -159,21 +159,6 @@ mod tests {
     }
 
     #[test]
-    fn the_frame_may_load_no_image_so_it_cannot_ask_the_image_proxy_for_one() {
-        let csp = policy("n0nce", NO_NETWORK);
-        assert!(csp.starts_with("default-src 'none'"), "{csp}");
-        for loaded in [
-            "img-src",
-            "style-src",
-            "font-src",
-            "media-src",
-            "object-src",
-        ] {
-            assert!(!csp.contains(loaded), "{csp}");
-        }
-    }
-
-    #[test]
     fn a_refusal_holds_no_script_and_is_never_cached() {
         let response = refused(StatusCode::BAD_GATEWAY);
         assert_eq!(response.status(), StatusCode::BAD_GATEWAY);

@@ -49,6 +49,7 @@ async function measure(canary: string) {
     await attempt('canary server', `${canary}&from=worker`, { mode: 'no-cors' }),
     await attempt('fetch ipc:', 'ipc://localhost/canary', keyless),
     await attempt('fetch http://ipc.localhost', 'http://ipc.localhost/canary', keyless),
+    await attempt('fetch hestia-image', t('image'), { mode: 'no-cors' }),
   ];
   return {
     origin: String(self.origin),
