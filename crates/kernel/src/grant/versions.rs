@@ -160,6 +160,7 @@ mod tests {
         let shape = Shape {
             imports: imports.iter().map(|name| name.to_string()).collect(),
             exports: exports.iter().map(|name| name.to_string()).collect(),
+            ..Shape::default()
         };
         check_versions(&table(), &manifest, &shape, dev)
     }

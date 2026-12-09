@@ -5,7 +5,6 @@ use crate::grant::{Permission, Table, KERNEL_PACKAGE};
 const KERNEL_VERSION: &str = "0.1.0";
 
 pub const FRAME: &str = "ui:frame";
-pub(crate) const FRAME_ELEMENT: &str = "hestia-ui:element/frame";
 
 pub fn table() -> Table {
     Table::new(
@@ -33,7 +32,6 @@ pub fn table() -> Table {
             ("hestia:kernel/on-schedule", None),
             ("hestia:kernel/on-job-done", None),
             ("hestia:kernel/ui-requests", None),
-            (FRAME_ELEMENT, Some(FRAME)),
         ],
         vec![
             Permission {
@@ -64,7 +62,7 @@ pub fn table() -> Table {
                 name: FRAME,
                 tier: Tier::Sandboxed,
                 scope: None,
-                prompt: "Show pages of its own in a frame under its name, which draw anything inside it",
+                prompt: "Show pages of its own in a frame under its name, which draw anything inside it and can make the app unresponsive",
             },
         ],
     )

@@ -37,6 +37,9 @@ pub fn assemble(
         return Err(AssembleError::Empty);
     }
     contribute::served(&manifest.contributes, module.as_ref(), component.is_some())?;
+    if let Some(name) = bundle.unservable() {
+        return Err(BundleError::Unservable(name.to_owned()).into());
+    }
     match (
         module.as_ref().is_some_and(|module| module.frame),
         bundle.pages().next(),

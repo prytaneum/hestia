@@ -13,7 +13,7 @@ use tokio::time::interval;
 
 use super::super::{find, Kind, Plugins};
 use super::{Guest, Ui};
-use crate::bundle::Catalogue;
+use crate::bundle::{is_page, Catalogue};
 use crate::error::PluginError;
 use crate::grant::FRAME;
 use crate::vetting::Policy;
@@ -55,6 +55,13 @@ impl Plugins {
         let (guest, ui) = self.enabled_ui(id)?;
         let catalogue = &guest.catalogue;
         Ok(PluginUiBundleResult {
+            frame: holds_frame(&guest),
+            pages: ui
+                .assets
+                .iter()
+                .filter(|name| is_page(name))
+                .cloned()
+                .collect(),
             digest: ui.digest,
             messages: messages(catalogue, locale.unwrap_or_default()),
             fallback: messages(catalogue, catalogue.default_locale()),
@@ -103,8 +110,11 @@ impl Plugins {
         path: &str,
     ) -> Result<String, PluginError> {
         let (guest, _) = self.enabled_ui_at(id, digest)?;
-        if !guest.granted.iter().any(|name| name == FRAME) {
-            tracing::debug!(plugin = id, "an asset was asked of a plugin without {FRAME}");
+        if !holds_frame(&guest) {
+            tracing::debug!(
+                plugin = id,
+                "an asset was asked of a plugin without {FRAME}"
+            );
             return Err(PluginError::NoFrame(id.to_owned()));
         }
         self.ui_asset(id, digest, path)
@@ -179,6 +189,10 @@ impl Plugins {
         .await
         .map_err(|error| PluginError::io(IoOp::Read, error))?
     }
+}
+
+fn holds_frame(guest: &Guest) -> bool {
+    guest.granted.iter().any(|name| name == FRAME)
 }
 
 fn messages(catalogue: &Catalogue, locale: &str) -> UiMessages {

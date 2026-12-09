@@ -24,7 +24,6 @@ pub use approval::widens;
 pub(crate) use approval::{carry, check_choice, effective};
 pub use derivation::{derive, derive_everywhere};
 pub use kernel::FRAME;
-pub(crate) use kernel::FRAME_ELEMENT;
 #[cfg(all(feature = "sandbox", test))]
 pub(crate) use pin::digest;
 #[cfg(feature = "sandbox")]

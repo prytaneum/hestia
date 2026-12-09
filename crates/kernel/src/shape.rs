@@ -5,6 +5,9 @@ use wasmparser::{ComponentExternName, Encoding, Parser, Payload};
 pub struct Shape {
     pub imports: Vec<String>,
     pub exports: Vec<String>,
+    /// The UI module draws `Frame` pages, a use that is no interface and so asks for `ui:frame`
+    /// on its own.
+    pub frame: bool,
 }
 
 #[derive(Debug, thiserror::Error)]

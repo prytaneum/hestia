@@ -766,6 +766,7 @@ base = "^0.1"
         exports: [LIFECYCLE, "hestia:kernel/on-schedule@0.1.0"]
             .map(String::from)
             .to_vec(),
+        ..Shape::default()
     };
     assert_eq!(quote("a\u{7f}\"\\"), r#""a\u007F\"\\""#);
     let mut grant =
@@ -858,10 +859,12 @@ fn the_check_derives_against_the_tables_of_the_built_in_packages() {
             true => Shape {
                 imports: Vec::new(),
                 exports: named,
+                ..Shape::default()
             },
             false => Shape {
                 imports: named,
                 exports: Vec::new(),
+                ..Shape::default()
             },
         };
         let value = scoped.map(|(_, value)| value);

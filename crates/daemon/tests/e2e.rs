@@ -859,6 +859,8 @@ async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
     assert_eq!(started.messages.messages["greeting"], "Bonjour");
     assert_eq!(started.fallback.locale, "en");
     assert_eq!(started.fallback.messages["only"], "Only");
+    assert!(started.frame);
+    assert_eq!(started.pages, ["assets/page.html"]);
     assert_eq!(
         frame(started.digest.clone()).await.expect("frame").entry,
         "start();"
@@ -925,6 +927,7 @@ async fn a_frame_starts_only_from_a_package_that_still_matches_its_approval() {
         })
         .await
         .expect("plain bundle");
+    assert!(!plain.frame && plain.pages.is_empty());
     let denied = session
         .call::<PluginUiAsset>(&PluginUiAssetParams {
             plugin: "plain".into(),

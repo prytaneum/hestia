@@ -5,7 +5,7 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::commands::name_ok;
-use crate::grant::{release, Export, FRAME_ELEMENT, KERNEL_PACKAGE};
+use crate::grant::{release, Export, KERNEL_PACKAGE};
 use crate::shape::Shape;
 
 const PACKAGES_MAX: usize = 16;
@@ -41,8 +41,6 @@ pub enum ModuleError {
     Topic(String),
     #[error("ui/hestia.json registers '{0}' twice, or under an id that is not a plain name")]
     Registration(String),
-    #[error("ui/hestia.json asks for frames with `frame`, not by listing '{0}'")]
-    FrameListed(String),
     #[error("{0} is a page for a Frame, so ui/hestia.json must say `\"frame\": true`")]
     FramePage(String),
     #[error("ui/hestia.json says `\"frame\": true`, but assets/ holds no .html page for a Frame")]
@@ -145,9 +143,6 @@ impl UiModule {
             .map(|name| (name, false))
             .chain(self.topics.iter().map(|name| (name, true)));
         for (name, topic) in named {
-            if name == FRAME_ELEMENT {
-                return Err(ModuleError::FrameListed(name.clone()));
-            }
             let listed = name.split_once('/').is_some_and(|(package, interface)| {
                 self.packages.contains_key(package) && kebab(interface)
             });
@@ -197,9 +192,9 @@ impl UiModule {
                     let (package, _) = name.split_once('/')?;
                     Some(format!("{name}@{}", self.packages.get(package)?))
                 })
-                .chain(self.frame.then(|| format!("{FRAME_ELEMENT}@{}", self.ui)))
                 .collect(),
             exports: Vec::new(),
+            frame: self.frame,
         }
     }
 

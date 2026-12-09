@@ -86,6 +86,10 @@ pub struct PluginUiBundleResult {
     pub messages: UiMessages,
     /// The plugin's default locale, where a key missing from `messages` is found.
     pub fallback: UiMessages,
+    /// The plugin holds `ui:frame`, so the host serves its pages.
+    pub frame: bool,
+    /// The `.html` files of the package's `assets/`: what a `Frame`'s `src` may name.
+    pub pages: Vec<String>,
 }
 
 /// What a host needs to start a plugin's frame: the digest to load it at and its catalogue.

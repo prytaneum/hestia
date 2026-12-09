@@ -4,7 +4,7 @@ use proto::plugin::{Dependency, Grant, GrantedPermission, PermissionScope, Progr
 
 use super::{
     deniable, endpoint, jvm, package_of, paths, program, unversioned, Gate, GrantError, Permission,
-    Table, KERNEL_PACKAGE,
+    Table, FRAME, KERNEL_PACKAGE,
 };
 use crate::commands::ScheduleDecl;
 use crate::manifest::{Manifest, Scopes};
@@ -88,6 +88,12 @@ fn derive_for(
             }
             Gate::Unknown => return Err(GrantError::UnknownInterface(export.clone())),
         }
+    }
+    if shape.frame {
+        let permission = table
+            .permission(FRAME)
+            .ok_or_else(|| GrantError::UnknownInterface(FRAME.to_owned()))?;
+        needed.insert(permission.name, permission);
     }
     for (name, scopes) in &manifest.permissions {
         let given_scope = scopes.kinds().next().is_some();
@@ -288,6 +294,7 @@ pub(super) mod tests {
         let shape = |imports: &[&str], exports: &[&str]| Shape {
             imports: imports.iter().map(|s| s.to_string()).collect(),
             exports: exports.iter().map(|s| s.to_string()).collect(),
+            ..Shape::default()
         };
         let table = crate::grant::kernel_table();
         let refused = [
@@ -332,7 +339,7 @@ pub(super) mod tests {
         .unwrap();
         let shape = Shape {
             imports: imports.iter().map(|s| s.to_string()).collect(),
-            exports: Vec::new(),
+            ..Shape::default()
         };
         derive(&crate::grant::kernel_table(), &manifest, &shape)
     }
@@ -351,7 +358,7 @@ pub(super) mod tests {
         .versioned("hestia:probe", "0.1.0");
         let shape = Shape {
             imports: vec!["hestia:probe/patch@0.1.0".into()],
-            exports: Vec::new(),
+            ..Shape::default()
         };
         let grant = |list: &str| {
             let manifest = Manifest::parse(&format!(
@@ -377,7 +384,7 @@ pub(super) mod tests {
         let table = crate::table();
         let shape = Shape {
             imports: vec!["hestia:servers/server-files-read@0.1.0".into()],
-            exports: Vec::new(),
+            ..Shape::default()
         };
         let grant = |list: &str| {
             let manifest = Manifest::parse(&format!(
@@ -577,7 +584,7 @@ pub(super) mod tests {
                 "hestia:kernel/programs@0.1.0".into(),
                 "hestia:kernel/ipc@0.1.0".into(),
             ],
-            exports: Vec::new(),
+            ..Shape::default()
         };
         let everywhere = |extra: &str| {
             derive_everywhere(&crate::grant::kernel_table(), &manifest(extra), &shape)

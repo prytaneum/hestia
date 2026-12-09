@@ -507,6 +507,7 @@ export const TIMEOUTS: Partial<Record<keyof Channels, number>> = {
   "plugin.repo.add": 60000,
   "plugin.repo.browse": 300000,
   "plugin.repo.inspect": 60000,
+  "plugin.ui.asset": 30000,
   "plugin.ui.call": 3600000,
   "plugin.ui.fetch": 45000,
   "plugin.update": 300000,

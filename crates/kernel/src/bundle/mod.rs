@@ -23,6 +23,8 @@ const MESSAGES: &str = "messages";
 pub enum BundleError {
     #[error("'{0}' is not a path a package may hold: plain names under ui/, assets/ or messages/")]
     Path(String),
+    #[error("'{0}' cannot be served: each name under assets/ is letters, digits, `_`, `-` and `.`, and does not start with `.`")]
+    Unservable(String),
     #[error("'{0}' is a second member of the same name, or differs from one only in case")]
     Duplicate(String),
     #[error("the bundle holds more than {BUNDLE_MEMBERS_MAX} members")]
@@ -63,6 +65,10 @@ fn valid_path(name: &str) -> bool {
         && (dir != MESSAGES || rest.strip_suffix(".json").is_some_and(is_locale))
 }
 
+pub fn is_page(name: &str) -> bool {
+    name.starts_with("assets/") && name.to_ascii_lowercase().ends_with(".html")
+}
+
 pub fn is_script(name: &str) -> bool {
     name.ends_with(".js") && valid_path(name)
 }
@@ -70,9 +76,27 @@ pub fn is_script(name: &str) -> bool {
 impl Bundle {
     /// The documents of `assets/` that a `Frame` can show.
     pub fn pages(&self) -> impl Iterator<Item = &str> {
-        self.members.keys().map(String::as_str).filter(|name| {
-            name.starts_with("assets/") && name.to_ascii_lowercase().ends_with(".html")
-        })
+        self.members
+            .keys()
+            .map(String::as_str)
+            .filter(|name| is_page(name))
+    }
+
+    /// The first `assets/` member the `hestia-plugin` scheme could not serve under its own name.
+    pub fn unservable(&self) -> Option<&str> {
+        let served = |part: &str| {
+            let mut bytes = part.bytes();
+            bytes
+                .next()
+                .is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        };
+        self.members
+            .keys()
+            .map(String::as_str)
+            .filter_map(|name| Some((name, name.strip_prefix("assets/")?)))
+            .find(|(_, rest)| !rest.split('/').all(served))
+            .map(|(name, _)| name)
     }
 
     pub fn is_member(name: &str) -> bool {

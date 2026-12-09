@@ -775,7 +775,6 @@ async fn a_frame_page_needs_frame_in_hestia_json_and_only_ui_frame_serves_assets
     };
     let framed: &str = module(true, json!([])).leak();
     let unframed: &str = module(false, json!([])).leak();
-    let listed: &str = module(true, json!(["hestia-ui:element/frame"])).leak();
 
     for (case, module, page, check) in [
         (
@@ -788,15 +787,21 @@ async fn a_frame_page_needs_frame_in_hestia_json_and_only_ui_frame_serves_assets
         ("`frame` with no page", framed, false, |e| {
             matches!(e, PackageError::Module(ModuleError::FrameUnused))
         }),
-        (
-            "the frame element listed as an interface",
-            listed,
-            true,
-            |e| matches!(e, PackageError::Module(ModuleError::FrameListed(_))),
-        ),
     ] {
         let dir = package(home.path(), &manifest(""), &members(module, page), None);
         assert!(check(&refusal(plugins.inspect(&dir).await)), "{case}");
+    }
+    for name in ["assets/a b.html", "assets/é.png", "assets/a+b.js"] {
+        let mut unservable = members(framed, true);
+        unservable.push((name, "x"));
+        let dir = package(home.path(), &manifest(""), &unservable, None);
+        assert!(
+            matches!(
+                refusal(plugins.inspect(&dir).await),
+                PackageError::Bundle(BundleError::Unservable(_))
+            ),
+            "{name}"
+        );
     }
 
     let dir = package(home.path(), &manifest(""), &members(framed, true), None);
@@ -812,7 +817,10 @@ async fn a_frame_page_needs_frame_in_hestia_json_and_only_ui_frame_serves_assets
         .install(&dir, &inspection.approval_digest, Default::default())
         .await
         .unwrap();
-    let digest = plugins.ui_bundle("ui", None).unwrap().digest;
+    let bundle = plugins.ui_bundle("ui", None).unwrap();
+    assert!(bundle.frame);
+    assert_eq!(bundle.pages, ["assets/page.html"]);
+    let digest = bundle.digest;
     let asset = |path: &'static str| plugins.ui_frame_asset("ui", &digest, path);
     assert_eq!(
         asset("assets/page.html").await.unwrap(),
@@ -826,7 +834,9 @@ async fn a_frame_page_needs_frame_in_hestia_json_and_only_ui_frame_serves_assets
         assert!(asset(path).await.is_err(), "{path}");
     }
     let wrong = "0".repeat(64);
-    let stale = plugins.ui_frame_asset("ui", &wrong, "assets/page.html").await;
+    let stale = plugins
+        .ui_frame_asset("ui", &wrong, "assets/page.html")
+        .await;
     assert!(matches!(stale, Err(PluginError::Changed(_))));
 
     let plain = package(home.path(), &manifest(""), &members(unframed, false), None);
@@ -840,7 +850,9 @@ async fn a_frame_page_needs_frame_in_hestia_json_and_only_ui_frame_serves_assets
         .install(&plain, &held.approval_digest, Default::default())
         .await
         .unwrap();
-    let digest = plugins.ui_bundle("ui", None).unwrap().digest;
+    let bundle = plugins.ui_bundle("ui", None).unwrap();
+    assert!(!bundle.frame && bundle.pages.is_empty());
+    let digest = bundle.digest;
     let denied = plugins
         .ui_frame_asset("ui", &digest, "assets/logo.svg")
         .await;

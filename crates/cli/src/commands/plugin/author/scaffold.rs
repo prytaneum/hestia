@@ -195,6 +195,7 @@ pub(super) fn files(args: &NewArgs, tag: &str) -> Result<Vec<(String, String)>> 
             true => vec![format!("hestia:kernel/lifecycle@{api}")],
             false => Vec::new(),
         },
+        frame: false,
     };
     let grant = kernel::derive_everywhere(&kernel::table(), &parsed, &shape)?;
     let lock = Lock::of(&parsed, &grant, &shape, Some(api.to_owned())).render();

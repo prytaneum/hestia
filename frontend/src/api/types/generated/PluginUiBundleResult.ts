@@ -5,4 +5,12 @@ export type PluginUiBundleResult = { digest: string, messages: UiMessages,
 /**
  * The plugin's default locale, where a key missing from `messages` is found.
  */
-fallback: UiMessages, };
+fallback: UiMessages, 
+/**
+ * The plugin holds `ui:frame`, so the host serves its pages.
+ */
+frame: boolean, 
+/**
+ * The `.html` files of the package's `assets/`: what a `Frame`'s `src` may name.
+ */
+pages: Array<string>, };

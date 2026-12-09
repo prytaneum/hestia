@@ -250,6 +250,12 @@ impl Table {
             .any(|(interface, _)| interface.split_once('/').is_some_and(|(p, _)| p == package))
     }
 
+    pub fn permission(&self, name: &str) -> Option<&Permission> {
+        self.permissions
+            .iter()
+            .find(|permission| permission.name == name)
+    }
+
     pub fn gate(&self, interface: &str) -> Gate<'_> {
         let Some((_, permission)) = self.interfaces.iter().find(|(name, _)| *name == interface)
         else {
