@@ -1,7 +1,13 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'vite';
+import { build, type Plugin, type ResolvedConfig, type Rolldown } from 'vite';
 import { table } from './api/table';
 import { load, NAME, type Registered } from './sandbox';
 import { KERNEL_VERSION, UI_VERSION } from './version';
@@ -83,14 +89,104 @@ function contributions(registered: Registered, manifest: Manifest) {
   };
 }
 
-function hasPage(project: string): boolean {
+const SOURCES = ['.tsx', '.ts', '.jsx'];
+const SCRIPT_SRC = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi;
+const PAGE_NAME = `${NAME}Page`;
+
+function pagesOf(project: string): string[] {
   try {
-    return readdirSync(join(project, 'assets'), { recursive: true }).some(
-      (name) => /\.html$/i.test(String(name)),
-    );
+    return readdirSync(join(project, 'assets'), { recursive: true })
+      .map(String)
+      .filter((name) => /\.html$/i.test(name))
+      .map((name) => join(project, 'assets', name));
   } catch {
-    return false;
+    return [];
   }
+}
+
+/** The classic scripts a page names that are built from a source beside them: `chart.js` from `chart.tsx`. */
+function scriptsOf(page: string, assets: string) {
+  const built = new Map<string, string>();
+  for (const [, src] of readFileSync(page, 'utf8').matchAll(SCRIPT_SRC)) {
+    const name = src.split(/[?#]/)[0];
+    if (/^([a-z][a-z0-9+.-]*:|\/)/i.test(name) || !name.endsWith('.js'))
+      continue;
+    const out = resolve(dirname(page), name);
+    if (relative(assets, out).startsWith('..')) {
+      throw new Error(`${page} names a script outside assets/: ${src}`);
+    }
+    const source = SOURCES.map((ext) => out.slice(0, -3) + ext).find((path) =>
+      existsSync(path),
+    );
+    if (source) built.set(out, source);
+  }
+  return built;
+}
+
+function usage(chunk: Rolldown.OutputChunk) {
+  const kept = Object.entries(chunk.modules)
+    .filter(([, module]) => module.renderedLength > 0)
+    .map(([id]) => id);
+  const used = kept.map(apiOf).filter((name) => name !== undefined);
+  const fetches = kept.some((id) => resolve(id.split('?')[0]) === FETCH);
+  const keeps = (name: string) =>
+    Object.entries(chunk.modules).some(
+      ([id, module]) =>
+        resolve(id.split('?')[0]) === ELEMENTS &&
+        module.renderedExports.includes(name),
+    );
+  if (fetches || keeps('Image')) used.push(OUTGOING);
+  return { used, frame: keeps('Frame') };
+}
+
+function classic(entry: string, file: string, name: string) {
+  return {
+    outDir: dirname(file),
+    emptyOutDir: false,
+    minify: true,
+    sourcemap: process.env.HESTIA_DEV === '1' ? ('inline' as const) : false,
+    target: 'es2022',
+    lib: {
+      entry,
+      formats: ['iife' as const],
+      name,
+      fileName: () => basename(file),
+    },
+    rolldownOptions: { output: { codeSplitting: false } },
+  };
+}
+
+const AUTHORED = {
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+  oxc: { jsx: { runtime: 'automatic' as const } },
+};
+
+async function buildPage(
+  entry: string,
+  file: string,
+  config: ResolvedConfig,
+): Promise<string[]> {
+  let used: string[] = [];
+  await build({
+    ...AUTHORED,
+    root: dirname(entry),
+    base: './',
+    configFile: false,
+    logLevel: 'silent',
+    publicDir: false,
+    resolve: { alias: config.resolve.alias, dedupe: config.resolve.dedupe },
+    build: classic(entry, file, PAGE_NAME),
+    plugins: [
+      {
+        name: 'hestia-page',
+        generateBundle(_, bundle) {
+          const chunk = Object.values(bundle).find((o) => o.type === 'chunk');
+          if (chunk?.type === 'chunk') used = usage(chunk).used;
+        },
+      },
+    ],
+  });
+  return used;
 }
 
 function describe(
@@ -124,6 +220,7 @@ export function hestia(options: Options = {}): Plugin {
   let project = '';
   let entry = '';
   let manifest: Manifest = {};
+  let config: ResolvedConfig;
   return {
     name: 'hestia',
     config(user) {
@@ -134,44 +231,36 @@ export function hestia(options: Options = {}): Plugin {
       );
       entry = manifest.ui_entry ?? DEFAULT_ENTRY;
       return {
-        define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-        oxc: { jsx: { runtime: 'automatic' } },
+        ...AUTHORED,
         resolve: { dedupe: ['react', 'react-dom'] },
-        build: {
-          outDir: dirname(join(project, entry)),
-          emptyOutDir: false,
-          minify: true,
-          sourcemap: process.env.HESTIA_DEV === '1' ? 'inline' : false,
-          target: 'es2022',
-          lib: {
-            entry: options.entry ?? 'src/index.tsx',
-            formats: ['iife'],
-            name: NAME,
-            fileName: () => basename(entry),
-          },
-          rolldownOptions: { output: { codeSplitting: false } },
-        },
+        build: classic(
+          options.entry ?? 'src/index.tsx',
+          join(project, entry),
+          NAME,
+        ),
       };
     },
-    generateBundle(_, bundle) {
+    configResolved(resolved) {
+      config = resolved;
+    },
+    async generateBundle(_, bundle) {
       const chunk = Object.values(bundle).find((file) => file.type === 'chunk');
       if (chunk?.type !== 'chunk') return;
-      const kept = Object.entries(chunk.modules)
-        .filter(([, module]) => module.renderedLength > 0)
-        .map(([id]) => id);
-      const used = kept.map(apiOf).filter((name) => name !== undefined);
-      const fetches = kept.some((id) => resolve(id.split('?')[0]) === FETCH);
-      const keeps = (name: string) =>
-        Object.entries(chunk.modules).some(
-          ([id, module]) =>
-            resolve(id.split('?')[0]) === ELEMENTS &&
-            module.renderedExports.includes(name),
-        );
-      if (fetches || keeps('Image')) used.push(OUTGOING);
+      const { used, frame } = usage(chunk);
+      const pages = pagesOf(project);
+      const scripts = new Map<string, string>();
+      for (const page of pages) {
+        for (const [out, source] of scriptsOf(page, join(project, 'assets'))) {
+          scripts.set(out, source);
+        }
+      }
+      for (const [out, source] of scripts) {
+        used.push(...(await buildPage(source, out, config)));
+      }
       const found = describe(
         used,
         contributions(load(chunk.code), manifest),
-        keeps('Frame') && hasPage(project),
+        frame && pages.length > 0,
       );
       const file = join(project, 'ui', 'hestia.json');
       mkdirSync(dirname(file), { recursive: true });

@@ -37,6 +37,7 @@ async function built(
     resolve: {
       alias: [
         { find: /^@hestia\/ui$/, replacement: join(src, 'index.ts') },
+        { find: /^@hestia\/ui\/frame$/, replacement: join(src, 'frame.ts') },
         { find: /^@hestia\/ui\/api\/(.*)$/, replacement: `${src}/api/$1.ts` },
       ],
     },
@@ -85,17 +86,63 @@ it.each([
   });
 });
 
-it('says `frame` when assets/ holds a page for a Frame, and only then', async () => {
-  const read = (project: string) =>
-    JSON.parse(readFileSync(join(project, 'ui/hestia.json'), 'utf8'));
-  const framed = await built(MANIFEST, 'example.tsx', {
-    'assets/pages/chart.HTML': '<p>chart</p>',
+it.each([
+  [
+    'a Frame the module keeps and a page in assets/',
+    'framing.tsx',
+    'assets/pages/chart.HTML',
+    true,
+  ],
+  [
+    'a Frame the module keeps and no page',
+    'framing.tsx',
+    'assets/logo.svg',
+    false,
+  ],
+  [
+    'a page and no Frame the module keeps',
+    'example.tsx',
+    'assets/pages/chart.html',
+    false,
+  ],
+])(
+  'says `frame` only for use and a page together: %s',
+  async (_, entry, file, frame) => {
+    const project = await built(MANIFEST, entry, { [file]: '<p>chart</p>' });
+    const module = JSON.parse(
+      readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
+    );
+    expect(module.frame).toBe(frame ? true : undefined);
+  },
+);
+
+it('builds the script of a page as one classic script and lists what it calls', async () => {
+  const page = '<!doctype html>\n<script src="./chart.js"></script>\n';
+  const project = await built(MANIFEST, 'idle.tsx', {
+    'assets/chart.html': page,
+    'assets/chart.tsx': `import { list } from '@hestia/ui/api/servers/server-read';
+import { connect, fetch } from '@hestia/ui/frame';
+connect()
+  .then(() => list())
+  .then(() => fetch('https://api.example/status'));
+`,
   });
-  expect(read(framed).frame).toBe(true);
-  const images = await built(MANIFEST, 'example.tsx', {
-    'assets/logo.svg': '<svg/>',
+  const module = JSON.parse(
+    readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
+  );
+  expect(module.interfaces).toEqual([
+    'hestia:servers/server-read',
+    'wasi:http/outgoing-handler',
+  ]);
+  expect(module.packages).toEqual({
+    'hestia:kernel': '0.1.0',
+    'hestia:servers': '0.1.0',
+    'wasi:http': '0.2.6',
   });
-  expect(read(images)).not.toHaveProperty('frame');
+  const script = readFileSync(join(project, 'assets/chart.js'), 'utf8');
+  expect(script).not.toMatch(/\bimport\s*\(|\beval\s*\(|\bnew\s+Function\b/);
+  expect(script).not.toMatch(/^\s*(import|export)\b/m);
+  expect(readFileSync(join(project, 'assets/chart.html'), 'utf8')).toBe(page);
 });
 
 it('reads the manifest as TOML: single quotes, and a commented table header', async () => {
