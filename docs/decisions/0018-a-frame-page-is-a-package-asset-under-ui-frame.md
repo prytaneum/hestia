@@ -22,8 +22,8 @@ from a script's.
 
 **A page that never yields.** There is no worker to terminate. Measured on WebKitGTK (the isolation job): the sandboxed
 iframe runs in the app's own web process, so `while (true) {}` in a page freezes the whole app. The shell therefore
-watches: the app page names the plugins whose pages are shown and beats about once a second; a silence of 5 s while one
-is shown makes the shell terminate the web process (a reload would have to be answered by the frozen process), reload on
+watches: the app page names the plugins whose pages are shown and beats about once a second (not while its document is
+hidden, when the webview throttles timers; focus resumes the watch); a silence of 5 s while one is shown makes the shell terminate the web process (a reload would have to be answered by the frozen process), reload on
 the same route, and tell the reloaded page which plugins hung. That page counts a kill in the plugin's `KillHistory` and
 pauses it, so the user sees the paused notice with Resume; the `ui:frame` prompt says so. Elsewhere the shell reloads
 the main webview through Tauri; the job holds each webview to recovering. The iframe also goes, with its subscriptions,

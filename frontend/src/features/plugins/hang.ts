@@ -12,6 +12,10 @@ export const BEAT_MS = 1000;
 const shown = new Map<string, number>();
 let beat: ReturnType<typeof setInterval> | undefined;
 
+const tellVisibility = () => {
+  system.frameVisible(!document.hidden).catch(() => {});
+};
+
 function tellShell() {
   const plugins = [...shown.keys()];
   system.frameShown(plugins).catch(() => {
@@ -20,8 +24,11 @@ function tellShell() {
   if (plugins.length === 0) {
     clearInterval(beat);
     beat = undefined;
+    document.removeEventListener('visibilitychange', tellVisibility);
     return;
   }
+  tellVisibility();
+  document.addEventListener('visibilitychange', tellVisibility);
   beat ??= setInterval(() => {
     system.frameBeat().catch(() => {});
   }, BEAT_MS);
@@ -29,7 +36,8 @@ function tellShell() {
 
 /**
  * Tells the shell a page of the plugin is shown and beats for it until released. A page that
- * never yields stops the beat with the rest of the app, which is how the shell finds it.
+ * never yields stops the beat with the rest of the app, which is how the shell finds it. While the
+ * document is hidden the webview throttles timers, so the shell is told and expects no beat.
  */
 export function holdFrame(plugin: string): () => void {
   shown.set(plugin, (shown.get(plugin) ?? 0) + 1);

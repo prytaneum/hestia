@@ -20,6 +20,10 @@ export function frameShown(plugins: string[]): Promise<void> {
   return invokeCommand('frame_shown', { plugins });
 }
 
+export function frameVisible(visible: boolean): Promise<void> {
+  return invokeCommand('frame_visible', { visible });
+}
+
 export function frameBeat(): Promise<void> {
   return invokeCommand('frame_beat');
 }

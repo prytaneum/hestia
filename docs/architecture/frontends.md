@@ -132,7 +132,7 @@ WebKitGTK names a resource that failed to load, and the dev server logs failed a
 (`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
-| `frame_shown`, `frame_beat`, `frame_hung` (`watchdog.rs`) | the watch over a shown `Frame` page: which plugins, a heartbeat, and who hung before a restart |
+| `frame_shown`, `frame_visible`, `frame_beat`, `frame_hung` (`watchdog.rs`) | the watch over a shown `Frame` page: which plugins, whether the document is hidden, a heartbeat, and who hung before a restart |
 | `image_token` (`token.rs`)                | hands the app page the random token of this launch; a plugin's frame or page never gets it    |
 | `hestia-plugin` scheme (`frame.rs`)      | serves a plugin's frame document and its `Frame` pages (`plugin.ui.frame`, `plugin.ui.asset`) |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
@@ -608,8 +608,11 @@ and no iframe.
   Linux it terminates the web process, since a reload is a message that process would have to answer, and reloads when
   the view reports it gone; elsewhere the main webview reloads), on the same route. The reloaded page asks `frame_hung`
   once, before it draws, counts a kill in the plugin's `KillHistory` and pauses the plugin through
-  `plugin.ui.set-state`, which draws the paused notice with Resume. No beat is expected while no page is shown. The
-  `ui:frame` prompt says a page that stops responding is closed and paused.
+  `plugin.ui.set-state`, which draws the paused notice with Resume. No beat is expected while no page is shown, nor
+  while the document is hidden (`frame_visible`; the webview throttles a hidden page's timers): the watch resumes, with
+  5 s of grace, when the page is visible again or the window gains focus, so a page that froze while hidden is still
+  found. A gap between two of the shell's own ticks longer than 5 s (a suspend) restarts the silence instead of counting
+  it. The `ui:frame` prompt says a page that stops responding is closed and paused.
 
 The isolation job covers a `Frame` page through the real route (see [Plugin frame isolation](#plugin-frame-isolation)).
 

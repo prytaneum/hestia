@@ -19,6 +19,8 @@ export const commands: Handlers = {
 
   frame_shown: () => undefined,
 
+  frame_visible: () => undefined,
+
   frame_beat: () => undefined,
 
   frame_hung: () => [],

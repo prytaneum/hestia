@@ -83,6 +83,11 @@ pub fn run() {
         .manage(Bridge::default())
         .manage(image_token)
         .manage(watchdog::FrameWatch::default())
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(true)) {
+                watchdog::window_focused(window.app_handle());
+            }
+        })
         .manage(commands::open::PendingArchive::default())
         .setup(|app| {
             if is_quit_signal(&std::env::args().collect::<Vec<_>>()) {
@@ -121,6 +126,7 @@ pub fn run() {
             commands::open::pending_archive,
             token::image_token,
             watchdog::frame_shown,
+            watchdog::frame_visible,
             watchdog::frame_beat,
             watchdog::frame_hung,
             commands::opener::open_path,
