@@ -16,4 +16,10 @@ export const commands: Handlers = {
   pending_archive: () => null,
 
   image_token: () => 'mock',
+
+  frame_shown: () => undefined,
+
+  frame_beat: () => undefined,
+
+  frame_hung: () => [],
 };

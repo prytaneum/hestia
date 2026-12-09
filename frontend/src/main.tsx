@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import { ErrorBoundary } from './components/error-boundary';
 import { watchOpenedArchives } from './features/instances/hooks';
+import { recoverHungFrames } from './features/plugins/hang';
 import { LocaleProvider } from './hooks/locale';
 import { installCrashHandlers, rootErrorHandlers } from './lib/crash';
 import { initDesktopShell } from './lib/desktop';
@@ -24,6 +25,7 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
 }
 
 await loadImageToken();
+await recoverHungFrames();
 installCrashHandlers();
 log.info({ mode: import.meta.env.MODE }, 'ui starting');
 initDesktopShell();

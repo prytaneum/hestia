@@ -16,6 +16,18 @@ export function imageToken(): Promise<string> {
   return invokeCommand('image_token');
 }
 
+export function frameShown(plugins: string[]): Promise<void> {
+  return invokeCommand('frame_shown', { plugins });
+}
+
+export function frameBeat(): Promise<void> {
+  return invokeCommand('frame_beat');
+}
+
+export function hungFrames(): Promise<string[]> {
+  return invokeCommand('frame_hung');
+}
+
 export function openInspector(): Promise<void> {
   return invokeCommand('open_inspector');
 }

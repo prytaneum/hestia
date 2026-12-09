@@ -37,6 +37,14 @@ export function forgetKills(plugin: string) {
   }
 }
 
+/** A hung `Frame` page counts as a worker kill; the plugin is paused at once, which starts its history afresh. */
+export function recordPageKill(plugin: string, digest: string): number {
+  const history = historyOf(plugin, digest);
+  const recent = history.record(Date.now());
+  history.clear();
+  return recent;
+}
+
 function historyOf(plugin: string, digest: string): KillHistory {
   const key = `${plugin}:${digest}`;
   let found = histories.get(key);

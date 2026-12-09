@@ -3,6 +3,7 @@ import { AppDialog, DialogBody } from '@/components/dialog';
 import { m } from '@/paraglide/messages.js';
 import { PluginMark } from '../../components/mark';
 import { pageUrl } from '../../document';
+import { holdFrame } from '../../hang';
 import {
   type Drawn,
   PluginBundle,
@@ -73,6 +74,7 @@ function Page({
     if (!element) return;
     return bundle.join(element, () => setRefused(true));
   }, [bundle]);
+  useLayoutEffect(() => holdFrame(bundle.plugin), [bundle.plugin]);
   if (refused)
     return <Notice>{m['plugin.ui.refused']({ plugin: source })}</Notice>;
   return (
