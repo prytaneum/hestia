@@ -89,6 +89,10 @@ impl CallError {
         !self.info.is_null()
     }
 
+    pub(crate) fn busy(&self) -> bool {
+        self.info.get("kind").and_then(Value::as_str) == Some("plugin_busy")
+    }
+
     /// Answered without touching the socket while the daemon is known down.
     fn offline() -> Self {
         CallError {

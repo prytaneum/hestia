@@ -14,4 +14,6 @@ export const commands: Handlers = {
   },
 
   pending_archive: () => null,
+
+  image_token: () => 'mock',
 };

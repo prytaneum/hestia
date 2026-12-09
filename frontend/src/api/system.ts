@@ -12,6 +12,10 @@ export function pendingArchive(): Promise<string | null> {
   return invokeCommand('pending_archive');
 }
 
+export function imageToken(): Promise<string> {
+  return invokeCommand('image_token');
+}
+
 export function openInspector(): Promise<void> {
   return invokeCommand('open_inspector');
 }

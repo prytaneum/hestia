@@ -8,8 +8,15 @@
 //! `p=<plugin>` with `u` or `a=<assets/ path>&d=<bundle digest>` (and no `r` or `s`) is an image a
 //! plugin's UI draws: the daemon holds a `u` to that plugin's granted hosts and reads an `a` from
 //! its package at that digest. Only the receiver builds such a URL, from the plugin of the frame it
-//! drew. The plugin's own code cannot ask for one: its worker's `connect-src` is `'none'` and the
-//! frame document's `img-src` falls to `default-src 'none'` (`crates/desktop/isolation` checks both).
+//! drew. The plugin's own code cannot ask for one, by two independent walls
+//! (`crates/desktop/isolation` checks both, even when handed a URL that carries the token):
+//!
+//! - **The token.** Every request carries `t=<token>`, a random value drawn at launch that only the
+//!   trusted app page is given (`image_token`); a request without it answers 403 before the daemon
+//!   is asked. A plugin's frame, `Frame` document or worker is never given it.
+//! - **The CSP.** A worker's `connect-src` is `'none'`; a frame document's `img-src` falls to
+//!   `default-src 'none'`; a `Frame` document's `img-src` is its own `assets/` directory plus `data:`,
+//!   and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone.
 //!
 //! Shell plumbing like the bridge: all policy (https only, public hosts, a
 //! plugin source's granted hosts, size, sniffing, caching) is the daemon's, so
@@ -21,6 +28,7 @@ use tauri::http::{header, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
 
 use crate::bridge::{self, Bridge, CallError};
+use crate::token::ImageToken;
 
 pub const SCHEME: &str = "hestia-image";
 
@@ -29,7 +37,7 @@ pub(crate) const SVG: &str = "image/svg+xml";
 pub(crate) const SVG_CSP: &str = "script-src 'none'";
 const MAX_AGE: &str = "private, max-age=86400";
 /// A package's file is named by the digest of its bundle, so its URL never names other bytes.
-const PACKAGED: &str = "private, max-age=31536000, immutable";
+pub(crate) const PACKAGED: &str = "private, max-age=31536000, immutable";
 
 pub fn serve(
     ctx: UriSchemeContext<'_, tauri::Wry>,
@@ -44,8 +52,11 @@ pub fn serve(
 }
 
 async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
-    let Some(params) = remote_image(uri) else {
-        return status(StatusCode::BAD_REQUEST);
+    #[cfg(feature = "isolation")]
+    crate::probe::count_image_request(uri);
+    let params = match admitted(uri, &app.state::<ImageToken>()) {
+        Ok(params) => params,
+        Err(code) => return status(code),
     };
     let cache = if params.asset.is_empty() {
         MAX_AGE
@@ -61,14 +72,17 @@ async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
     }
 }
 
-fn remote_image(uri: &str) -> Option<ImageFetchParams> {
-    let parsed = reqwest::Url::parse(uri).ok()?;
+fn admitted(uri: &str, token: &ImageToken) -> Result<ImageFetchParams, StatusCode> {
+    let parsed = reqwest::Url::parse(uri).map_err(|_| StatusCode::BAD_REQUEST)?;
     let pair = |name: &str| {
         parsed
             .query_pairs()
             .find_map(|(key, value)| (key == name).then(|| value.into_owned()))
             .unwrap_or_default()
     };
+    if !token.admits(&pair("t")) {
+        return Err(StatusCode::FORBIDDEN);
+    }
     let params = ImageFetchParams {
         url: pair("u"),
         source: pair("s"),
@@ -79,6 +93,7 @@ fn remote_image(uri: &str) -> Option<ImageFetchParams> {
     };
     (!params.url.is_empty() || !params.repository.is_empty() || !params.asset.is_empty())
         .then_some(params)
+        .ok_or(StatusCode::BAD_REQUEST)
 }
 
 async fn fetch(app: &AppHandle, params: ImageFetchParams) -> Result<(String, Vec<u8>), CallError> {
@@ -111,4 +126,67 @@ pub(crate) fn status(code: StatusCode) -> Response<Vec<u8>> {
     let mut response = Response::new(Vec::new());
     *response.status_mut() = code;
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_request_with_the_launch_token_reaches_the_daemon() {
+        let token = ImageToken::generate().unwrap();
+        let own = token.value();
+        for (uri, expected) in [
+            (
+                format!("hestia-image://localhost/fetch?u=https%3A%2F%2Fx.test%2Fa.png&t={own}"),
+                Ok(()),
+            ),
+            (
+                format!("hestia-image://localhost/fetch?p=tour&a=assets%2Fa.png&d=ab&t={own}"),
+                Ok(()),
+            ),
+            (
+                "hestia-image://localhost/fetch?u=https%3A%2F%2Fx.test%2Fa.png".to_owned(),
+                Err(StatusCode::FORBIDDEN),
+            ),
+            (
+                "hestia-image://localhost/fetch?u=https%3A%2F%2Fx.test%2Fa.png&t=".to_owned(),
+                Err(StatusCode::FORBIDDEN),
+            ),
+            (
+                format!(
+                    "hestia-image://localhost/fetch?u=https%3A%2F%2Fx.test%2Fa.png&t={}",
+                    &own[1..]
+                ),
+                Err(StatusCode::FORBIDDEN),
+            ),
+            (
+                format!("hestia-image://localhost/fetch?t={own}"),
+                Err(StatusCode::BAD_REQUEST),
+            ),
+        ] {
+            assert_eq!(admitted(&uri, &token).map(|_| ()), expected, "{uri}");
+        }
+    }
+
+    #[test]
+    fn the_app_may_frame_the_plugin_scheme_and_nothing_else() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let plugin = crate::frame::SCHEME;
+        for key in ["csp", "devCsp"] {
+            let csp = config["app"]["security"][key].as_str().unwrap();
+            let sources: Vec<&str> = csp
+                .split(';')
+                .find_map(|directive| directive.trim().strip_prefix("frame-src "))
+                .unwrap()
+                .split_whitespace()
+                .collect();
+            assert_eq!(
+                sources,
+                [format!("{plugin}:"), format!("http://{plugin}.localhost")],
+                "{key}"
+            );
+        }
+    }
 }

@@ -9,9 +9,11 @@ mod origin;
 #[cfg(feature = "isolation")]
 mod probe;
 mod proxy;
+mod token;
 
 use bridge::Bridge;
 use tauri::Manager;
+use token::ImageToken;
 
 /// Start the daemon unless one is running, and return without opening a window.
 pub fn start_daemon() -> std::process::ExitCode {
@@ -42,6 +44,7 @@ fn is_quit_signal(argv: &[String]) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let image_token = ImageToken::generate().expect("the OS random source is unavailable");
     tauri::Builder::default()
         // Single-instance must be registered first: a second launch (e.g. the
         // tray's left-click) hands its args to the running instance and exits,
@@ -74,6 +77,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, proxy::serve)
         .register_asynchronous_uri_scheme_protocol(frame::SCHEME, frame::serve)
         .manage(Bridge::default())
+        .manage(image_token)
         .manage(commands::open::PendingArchive::default())
         .setup(|app| {
             if is_quit_signal(&std::env::args().collect::<Vec<_>>()) {
@@ -108,6 +112,7 @@ pub fn run() {
             commands::screenshots::screenshots_allow,
             commands::inspector::open_inspector,
             commands::open::pending_archive,
+            token::image_token,
             commands::opener::open_path,
             commands::opener::open_url,
             commands::splash::splash_state,
@@ -117,7 +122,9 @@ pub fn run() {
             #[cfg(feature = "isolation")]
             probe::canary,
             #[cfg(feature = "isolation")]
-            probe::canary_count
+            probe::canary_count,
+            #[cfg(feature = "isolation")]
+            probe::image_probe_count
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

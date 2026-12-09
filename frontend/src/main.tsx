@@ -11,6 +11,7 @@ import { installCrashHandlers, rootErrorHandlers } from './lib/crash';
 import { initDesktopShell } from './lib/desktop';
 import { watchFileDrops } from './lib/file-drop';
 import { log } from './lib/log';
+import { loadImageToken } from './lib/remote-image';
 import { reportBoot } from './lib/splash';
 import { queryClient, startInvalidation, startJobs } from './queries';
 import { startUpdateNotices } from './queries/content-updates';
@@ -22,6 +23,7 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
   await (await import('./mock')).installBrowserMock();
 }
 
+await loadImageToken();
 installCrashHandlers();
 log.info({ mode: import.meta.env.MODE }, 'ui starting');
 initDesktopShell();

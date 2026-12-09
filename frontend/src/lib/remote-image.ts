@@ -1,6 +1,27 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
+import { imageToken } from '@/api/system';
+import { logger } from './log';
+
+const log = logger('remote-image');
 
 const SCHEME = 'hestia-image';
+
+/**
+ * The shell answers `hestia-image` only to a request that carries its per-launch token, which only
+ * this page is given: a plugin's frame, page or worker is not, so it cannot ask the daemon for an image.
+ */
+let token = '';
+
+export async function loadImageToken(): Promise<void> {
+  try {
+    token = await imageToken();
+  } catch (error) {
+    log.error({ error: String(error) }, 'no image token; remote images fail');
+  }
+}
+
+const fetchUrl = (query: string) =>
+  `${convertFileSrc('fetch', SCHEME)}?${query}&t=${encodeURIComponent(token)}`;
 
 export function remoteImage(src: string, source?: string): string;
 export function remoteImage(
@@ -13,7 +34,7 @@ export function remoteImage(
 ): string | undefined {
   if (!src?.toLowerCase().startsWith('https://')) return src;
   const origin = source ? `&s=${encodeURIComponent(source)}` : '';
-  return `${convertFileSrc('fetch', SCHEME)}?u=${encodeURIComponent(src)}${origin}`;
+  return fetchUrl(`u=${encodeURIComponent(src)}${origin}`);
 }
 
 /**
@@ -27,7 +48,7 @@ export function pluginImage(
 ): string | undefined {
   const target = pluginTarget(digest, src);
   if (!plugin || !target) return undefined;
-  return `${convertFileSrc('fetch', SCHEME)}?p=${encodeURIComponent(plugin)}&${target}`;
+  return fetchUrl(`p=${encodeURIComponent(plugin)}&${target}`);
 }
 
 function pluginTarget(digest: string, src: string) {
@@ -39,5 +60,7 @@ function pluginTarget(digest: string, src: string) {
 }
 
 export function listingIcon(repository: string, plugin: string): string {
-  return `${convertFileSrc('fetch', SCHEME)}?r=${encodeURIComponent(repository)}&p=${encodeURIComponent(plugin)}`;
+  return fetchUrl(
+    `r=${encodeURIComponent(repository)}&p=${encodeURIComponent(plugin)}`,
+  );
 }

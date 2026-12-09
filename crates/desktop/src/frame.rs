@@ -11,7 +11,9 @@
 //! `/<plugin>/<digest>/assets/<path>` serves a file of the plugin's `assets/` to a visible
 //! `Frame`, from the same verified package and only to a plugin holding `ui:frame`. Each file
 //! carries a CSP that lets it load scripts, styles and images from that one directory and
-//! nothing else.
+//! nothing else (an SVG, which is only ever an image, gets `script-src 'none'`). The digest in the
+//! URL names the bytes, so a file is cached for a year; the daemon holds each read to one of the
+//! plugin's UI slots and answers `plugin_busy` when none frees up, which is a 503 here.
 
 use base64::Engine as _;
 use client::proto::plugin::{
@@ -23,7 +25,8 @@ use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
 use crate::bridge::{self, Bridge, CallError};
 #[cfg(feature = "isolation")]
 use crate::probe::variant_for;
-use crate::proxy::status;
+use crate::proxy::{self, status};
+use crate::token::random_hex;
 
 pub const SCHEME: &str = "hestia-plugin";
 
@@ -68,10 +71,11 @@ async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
 }
 
 fn denied(plugin: &str, error: &CallError, what: &str) -> Response<Vec<u8>> {
-    tracing::warn!(plugin, ?error, "plugin {what} refused");
-    refused(match error.daemon_answered() {
-        true => StatusCode::NOT_FOUND,
-        false => StatusCode::BAD_GATEWAY,
+    tracing::debug!(plugin, ?error, "plugin {what} refused");
+    refused(match (error.busy(), error.daemon_answered()) {
+        (true, _) => StatusCode::SERVICE_UNAVAILABLE,
+        (false, true) => StatusCode::NOT_FOUND,
+        (false, false) => StatusCode::BAD_GATEWAY,
     })
 }
 
@@ -162,11 +166,19 @@ async fn asset(app: &AppHandle, asked: &Asked, path: &str) -> Response<Vec<u8>> 
         Err(error) => return denied(plugin, &error, "asset"),
     };
     tracing::debug!(plugin, size = body.len(), "plugin asset served");
+    file(kind, body, asked)
+}
+
+fn file(kind: &str, body: Vec<u8>, asked: &Asked) -> Response<Vec<u8>> {
+    let policy = match kind {
+        proxy::SVG => proxy::SVG_CSP.to_owned(),
+        _ => document_policy(asked),
+    };
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, kind)
-        .header(header::CONTENT_SECURITY_POLICY, document_policy(asked))
-        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::CONTENT_SECURITY_POLICY, policy)
+        .header(header::CACHE_CONTROL, proxy::PACKAGED)
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         .body(body)
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
@@ -246,9 +258,7 @@ fn document(entry: &str, nonce: &str, probe: Option<&str>) -> String {
 }
 
 fn nonce() -> Option<String> {
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).ok()?;
-    Some(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    random_hex(16)
 }
 
 #[cfg(test)]
@@ -335,6 +345,26 @@ mod tests {
             ),
         ] {
             assert_eq!(Asked::of(&uri).is_some(), served, "{uri}");
+        }
+    }
+
+    #[test]
+    fn a_file_is_cached_by_its_digest_and_an_svg_runs_no_script() {
+        let digest = "ab".repeat(32);
+        let asked = Asked::of(&format!(
+            "hestia-plugin://localhost/tour/{digest}/assets/a.svg"
+        ))
+        .unwrap();
+        for (path, policy) in [
+            ("assets/a.svg", proxy::SVG_CSP.to_owned()),
+            ("assets/a.html", document_policy(&asked)),
+        ] {
+            let response = file(content_type(path).unwrap(), Vec::new(), &asked);
+            assert_eq!(
+                response.headers()[header::CONTENT_SECURITY_POLICY],
+                policy.as_str()
+            );
+            assert_eq!(response.headers()[header::CACHE_CONTROL], proxy::PACKAGED);
         }
     }
 

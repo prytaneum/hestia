@@ -369,8 +369,8 @@ describe('the receiver', () => {
         img.getAttribute('src'),
       ),
     ).toEqual([
-      `hestia-image://localhost/fetch?p=Watcher&u=${encodeURIComponent(granted)}`,
-      'hestia-image://localhost/fetch?p=Watcher&a=assets%2Flogo.png&d=sha-1',
+      `hestia-image://localhost/fetch?p=Watcher&u=${encodeURIComponent(granted)}&t=`,
+      'hestia-image://localhost/fetch?p=Watcher&a=assets%2Flogo.png&d=sha-1&t=',
     ]);
     expect(screen.getAllByRole('img')).toHaveLength(2 + refused.length);
   });

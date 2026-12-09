@@ -17,6 +17,20 @@ const SCRIPT: &str = concat!(
 );
 
 static CANARY: AtomicUsize = AtomicUsize::new(0);
+static IMAGE_PROBES: AtomicUsize = AtomicUsize::new(0);
+
+/// A request the job marks `probe=1` is an attempt of the frame under test; the trusted page's own
+/// images never carry the mark. The count includes requests the scheme refuses, since reaching it at
+/// all is the escape.
+pub(crate) fn count_image_request(uri: &str) {
+    let probed = reqwest::Url::parse(uri).is_ok_and(|url| {
+        url.query_pairs()
+            .any(|(key, value)| key == "probe" && value == "1")
+    });
+    if probed {
+        IMAGE_PROBES.fetch_add(1, Ordering::SeqCst);
+    }
+}
 
 pub(crate) fn variant_for(uri: &str) -> Variant {
     let relaxed = reqwest::Url::parse(uri).is_ok_and(|url| {
@@ -39,4 +53,9 @@ pub fn canary() {
 #[tauri::command]
 pub fn canary_count() -> usize {
     CANARY.load(Ordering::SeqCst)
+}
+
+#[tauri::command]
+pub fn image_probe_count() -> usize {
+    IMAGE_PROBES.load(Ordering::SeqCst)
 }
