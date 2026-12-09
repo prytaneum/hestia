@@ -132,6 +132,7 @@ WebKitGTK names a resource that failed to load, and the dev server logs failed a
 (`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
+| `frame_shown`, `frame_beat`, `frame_hung` (`watchdog.rs`) | the watch over a shown `Frame` page: which plugins, a heartbeat, and who hung before a restart |
 | `image_token` (`token.rs`)                | hands the app page the random token of this launch; a plugin's frame or page never gets it    |
 | `hestia-plugin` scheme (`frame.rs`)      | serves a plugin's frame document and its `Frame` pages (`plugin.ui.frame`, `plugin.ui.asset`) |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
@@ -459,10 +460,15 @@ request too, stays at zero together with the loopback canary. Controls: the trus
 with the token and is refused without it. A unit test fails if `frame-src` in either CSP names anything but
 `hestia-plugin`.
 
-**A looping page.** The last step, after the gates and never one of them, loads a `Frame` page that runs
-`while (true) {}` after a short delay and prints `frame-loop: app responsive=<bool>`, then, if the app still answers,
-whether leaving the route removed the iframe. It is bounded and the app is killed after it; its result is also written
-to the job summary.
+**A looping page.** The last step loads a `Frame` page that runs `while (true) {}` after a short delay and gates that
+the shell recovers: within 30 s the app answers again, on the same route, the Frame's iframe is gone and the plugin's
+paused notice is shown (a webview where the page never freezes the app passes by that observation). It is bounded and prints `frame-loop: app responsive=<bool>`; the app is killed after it, and so
+is the daemon the run started, whichever way the run ends.
+
+**Which hit.** An `elementFromPoint` at the bar's centre is reported with the element it found (tag, classes, nearest
+`aria-label` and `data-slot`), after the bar is scrolled to the middle of the viewport so the app's own sticky header
+cannot cover it. WebKit throws `EvalError` for `eval` and `new Function` under the CSP without a
+`securitypolicyviolation` event, so those two probes are proven by the throw; every other probe needs its directive.
 
 **Why the key is the boundary.** On WebKitGTK wry builds an IPC request from the top-level page's URL, and Tauri treats
 every registered custom scheme as local, so a frame's origin never reaches the origin check. Keeping IPC from a frame
@@ -584,10 +590,17 @@ and no iframe.
   page's side: `connect()` takes the port from the first `init` sent by the embedding window, then `request`, `run`,
   `fetch` and the generated API modules work as in a module.
 - **Leaving.** The iframe goes, and its bridge with its subscriptions, when the route is left, when the plugin is
-  paused or its module fails (the receiver closes its views) and when it is disabled (the receiver closes). A page
-  that loops without yielding is not stopped by that, since there is no worker to terminate. Whether it freezes the app
-  depends on the webview's process model, which is not assumed: the `ui:frame` prompt says it can make the app
-  unresponsive, and the isolation job measures it on each webview ([A looping page](#plugin-frame-isolation)).
+  paused or its module fails (the receiver closes its views) and when it is disabled (the receiver closes).
+- **A page that never yields.** There is no worker to terminate, and on WebKitGTK the sandboxed iframe runs in the app's
+  own web process, so `while (true) {}` freezes the whole app (measured by the isolation job). The shell watches for it
+  (`watchdog.rs`). While a page of a plugin is shown, the app page tells the shell which plugins (`frame_shown`, from
+  `features/plugins/hang.ts`, held by the `Frame` element) and sends `frame_beat` once a second; a frozen page cannot.
+  A timer in the shell finds a silence of 5 s while a page is shown and restarts the web content (`restart.rs`: on
+  Linux it terminates the web process, since a reload is a message that process would have to answer, and reloads when
+  the view reports it gone; elsewhere the main webview reloads), on the same route. The reloaded page asks `frame_hung`
+  once, before it draws, counts a kill in the plugin's `KillHistory` and pauses the plugin through
+  `plugin.ui.set-state`, which draws the paused notice with Resume. No beat is expected while no page is shown. The
+  `ui:frame` prompt says a page that stops responding is closed and paused.
 
 The isolation job covers a `Frame` page through the real route (see [Plugin frame isolation](#plugin-frame-isolation)).
 

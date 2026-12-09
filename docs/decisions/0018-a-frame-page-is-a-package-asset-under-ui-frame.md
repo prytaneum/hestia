@@ -20,10 +20,14 @@ so the build ties the permission to use and the package ties it to the page: a b
 for it, nor ask for it without one. The host cannot see a press inside the page, so it cannot tell a user's `navigate`
 from a script's.
 
-**Not stopped by the host.** A page that loops without yielding has no worker to terminate. Whether it freezes the app is
-a property of the webview's process model, so the job measures it on each webview (`frame-loop: app responsive=`) and
-the `ui:frame` prompt says a page can make the app unresponsive; the iframe is removed when the route is left, the
-plugin is paused or disabled, but a thread that never yields is only released by closing the page.
+**A page that never yields.** There is no worker to terminate. Measured on WebKitGTK (the isolation job): the sandboxed
+iframe runs in the app's own web process, so `while (true) {}` in a page freezes the whole app. The shell therefore
+watches: the app page names the plugins whose pages are shown and beats about once a second; a silence of 5 s while one
+is shown makes the shell terminate the web process (a reload would have to be answered by the frozen process), reload on
+the same route, and tell the reloaded page which plugins hung. That page counts a kill in the plugin's `KillHistory` and
+pauses it, so the user sees the paused notice with Resume; the `ui:frame` prompt says so. Elsewhere the shell reloads
+the main webview through Tauri; the job holds each webview to recovering. The iframe also goes, with its subscriptions,
+when the route is left or the plugin is paused or disabled.
 
 **Rejected.** A `ui:frame` the manifest declares: permissions are derived from what the code uses, and the table row
 would have been an interface with no WIT. Allowing `style-src 'unsafe-inline'` or inline scripts for convenience: a

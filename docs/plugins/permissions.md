@@ -171,8 +171,10 @@ views is shown and right after the user pressed something in it.
 
 The `Frame` element shows an `.html` file of the package's `assets/` for what Hestia's elements cannot draw. It bypasses
 the element allowlist, so the user is told the plugin draws its own content, and the page sits below a bar that names
-the plugin, which it cannot cover. The prompt says the plugin draws its own content and that a page can make the app
-unresponsive: a page that never yields cannot be stopped by Hestia, only closed by leaving it. A bundle asks for it with
+the plugin, which it cannot cover. The prompt says the plugin draws its own content and that a page that stops
+responding is closed and paused: the page runs in the app's own web process, so one that never yields freezes the app
+until Hestia notices (a few seconds), restarts the window on the same route and pauses the plugin, which the user
+resumes from the paused notice. A bundle asks for it with
 `"frame": true` in `ui/hestia.json` (the Vite plugin writes it when the built module keeps `Frame` and `assets/` holds
 an `.html` file), and the package is refused unless that agrees with `assets/`: a page without `frame` is an error, and
 so is `frame` without a page. A file under `assets/` whose name the host could not serve (each part is letters, digits,
