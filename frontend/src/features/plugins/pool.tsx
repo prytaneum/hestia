@@ -207,6 +207,7 @@ export function PluginFrames({
             router.history.push(path);
             return true;
           },
+          () => frame.served,
         );
         frame.onUnavailable(() =>
           receiver.abandon(m['plugin.ui.failed']({ plugin: nameOf(plugin) })),

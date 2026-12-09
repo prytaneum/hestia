@@ -273,6 +273,7 @@
       "closed": "{plugin} drew more than Hestia allows, so this view was closed.",
       "failed": "{plugin} stopped working, so this view was closed.",
       "from": "From {plugin}",
+      "noframe": "{plugin} has no permission to show pages of its own.",
       "page": "{plugin} named a page that Hestia cannot show.",
       "paused": "{plugin}'s interface is paused because it stopped responding several times.",
       "refused": "{plugin} cannot run on this version of Hestia.",

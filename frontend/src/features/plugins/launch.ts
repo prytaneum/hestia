@@ -39,6 +39,7 @@ export function launchFrame(plugin: string): Frame {
         type: 'environment',
         environment: environmentOf(bundle, locale),
       });
+      frame.served = { frame: bundle.frame, pages: bundle.pages };
       watchdog.bind(bundle.digest);
     },
     (error) => {

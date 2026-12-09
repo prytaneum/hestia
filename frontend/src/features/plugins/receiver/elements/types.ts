@@ -1,5 +1,6 @@
 import type { definitions, Handlers, Infer, Name } from '@hestia/ui/host';
 import { createContext, type ReactNode } from 'react';
+import { NOTHING_SERVED, type Served } from '../../frame';
 
 type Definitions = typeof definitions;
 
@@ -19,7 +20,16 @@ export const Source = createContext('');
 export const SourceIcon = createContext<string | undefined>(undefined);
 
 /** The plugin whose frame drew the tree and the bundle it runs, which is what its images and pages are fetched as. */
-export const PluginBundle = createContext<{
+export interface PluginBundleValue {
   readonly plugin: string;
   readonly digest: string;
-}>({ plugin: '', digest: '' });
+  readonly served: Served;
+  join(frame: HTMLIFrameElement, onRefused: () => void): () => void;
+}
+
+export const PluginBundle = createContext<PluginBundleValue>({
+  plugin: '',
+  digest: '',
+  served: NOTHING_SERVED,
+  join: () => () => {},
+});

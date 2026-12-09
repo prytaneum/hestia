@@ -11,6 +11,8 @@ import {
 import { logger } from '@/lib/log';
 import { Bridge } from '../bridge';
 import { liveDaemon, type PluginDaemon } from '../daemon';
+import { joinPage } from '../document';
+import { NOTHING_SERVED, type Served } from '../frame';
 import type { FrameHost, Unsubscribe } from '../frame-host';
 import { type Breach, Tree } from './tree';
 
@@ -53,14 +55,15 @@ export class Receiver {
     private readonly host: FrameHost,
     readonly plugin: string,
     private readonly ours: Hello = hostHello(),
-    daemon: PluginDaemon = liveDaemon,
+    private readonly daemon: PluginDaemon = liveDaemon,
     navigate: (path: string) => boolean = () => false,
+    private readonly servedBy: () => Served = () => NOTHING_SERVED,
   ) {
     this.#gate = this.#newGate();
     this.#bridge = new Bridge(
       host,
       plugin,
-      daemon,
+      this.daemon,
       (root) => {
         const render = this.#renders.get(root);
         return render && (render.entry?.id ?? null);
@@ -72,6 +75,14 @@ export class Receiver {
 
   get digest(): string {
     return this.host.digest;
+  }
+
+  get served(): Served {
+    return this.servedBy();
+  }
+
+  join(frame: HTMLIFrameElement, onRefused: () => void): () => void {
+    return joinPage(frame, this.plugin, this.daemon, onRefused, this.ours);
   }
 
   subscribe = (listener: () => void) => {
@@ -116,8 +127,12 @@ export class Receiver {
     });
   }
 
+  /** The module is gone for now: its views close, which also takes down any `Frame` page it showed. */
   abandon(reason: string) {
     this.#abandonActions(reason);
+    for (const root of this.#roots.values())
+      root.failure ??= { kind: 'module' };
+    this.#changed();
   }
 
   /** A fresh worker: what the old one was told is void, so each root is drawn on it again. */
@@ -152,6 +167,7 @@ export class Receiver {
     this.#abandonActions('the plugin was closed');
     this.#roots.clear();
     this.#renders.clear();
+    this.#changed();
     this.#listeners.clear();
   }
 

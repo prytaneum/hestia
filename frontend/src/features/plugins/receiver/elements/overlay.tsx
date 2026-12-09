@@ -2,8 +2,14 @@ import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { AppDialog, DialogBody } from '@/components/dialog';
 import { m } from '@/paraglide/messages.js';
 import { PluginMark } from '../../components/mark';
-import { joinPage, pageUrl } from '../../document';
-import { type Drawn, PluginBundle, Source, SourceIcon } from './types';
+import { pageUrl } from '../../document';
+import {
+  type Drawn,
+  PluginBundle,
+  type PluginBundleValue,
+  Source,
+  SourceIcon,
+} from './types';
 
 const PAGE_HEIGHT = 320;
 
@@ -39,23 +45,36 @@ export function Dialog({
   );
 }
 
+function Notice({ children }: { children: string }) {
+  return (
+    <p role="alert" className="px-2 py-1 text-xs text-destructive">
+      {children}
+    </p>
+  );
+}
+
 function Page({
-  plugin,
+  bundle,
   url,
   title,
   height,
+  source,
 }: {
-  plugin: string;
+  bundle: PluginBundleValue;
   url: string;
   title: string;
   height: number;
+  source: string;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const [refused, setRefused] = useState(false);
   useLayoutEffect(() => {
     const element = frame.current;
     if (!element) return;
-    return joinPage(element, plugin);
-  }, [plugin]);
+    return bundle.join(element, () => setRefused(true));
+  }, [bundle]);
+  if (refused)
+    return <Notice>{m['plugin.ui.refused']({ plugin: source })}</Notice>;
   return (
     <iframe
       ref={frame}
@@ -80,8 +99,18 @@ export function Frame({
 }: Drawn<'Frame'>) {
   const source = useContext(Source);
   const icon = useContext(SourceIcon);
-  const page = useContext(PluginBundle);
-  const url = page.digest ? pageUrl(page.plugin, page.digest, src) : undefined;
+  const bundle = useContext(PluginBundle);
+  const { frame, pages } = bundle.served;
+  const url = bundle.digest
+    ? pageUrl(bundle.plugin, bundle.digest, src)
+    : undefined;
+  const notice = !bundle.digest
+    ? undefined
+    : !frame
+      ? m['plugin.ui.noframe']({ plugin: source })
+      : !url || !pages.includes(src)
+        ? m['plugin.ui.page']({ plugin: source })
+        : undefined;
 
   return (
     <section
@@ -95,18 +124,15 @@ export function Frame({
           icon={icon}
         />
       </div>
-      {page.digest && !url && (
-        <p role="alert" className="px-2 py-1 text-xs text-destructive">
-          {m['plugin.ui.page']({ plugin: source })}
-        </p>
-      )}
-      {url && (
+      {bundle.digest && notice && <Notice>{notice}</Notice>}
+      {bundle.digest && url && !notice && (
         <Page
           key={url}
-          plugin={page.plugin}
+          bundle={bundle}
           url={url}
           title={title}
           height={height}
+          source={source}
         />
       )}
     </section>

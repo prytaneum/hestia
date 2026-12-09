@@ -110,6 +110,8 @@ beforeEach(() => {
     digest: bundles[id] ?? 'v1',
     messages: { locale: 'en', messages: {} },
     fallback: { locale: 'en', messages: {} },
+    frame: false,
+    pages: [],
   });
 });
 
