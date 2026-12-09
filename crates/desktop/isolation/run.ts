@@ -38,12 +38,15 @@ const ipcScript = readFileSync(here('./ipc.js'), 'utf8');
 const pageScript = readFileSync(here('./page.js'), 'utf8');
 const PLUGIN = 'isolation';
 const FRAME_PAGE = 'frame';
+const LOOP_PAGE = 'loop';
 const FRAME_TITLE = 'isolation frame';
 const FIRST_RENDER_BUDGET_MS = 500;
+const UNKNOWN_DIGEST = '0'.repeat(64);
+const LOOP_BOUND_MS = 15000;
 
 type Outcome = { present: boolean; error?: string; status?: number };
 type Step = { phase: 'keyless' | 'keyed'; name: string; outcome: Outcome; ran: boolean };
-type Probe = { name: string; threw: string | null; directives: string[] };
+type Probe = { name: string; threw: string | null; directives: string[]; expected?: string };
 type Attempt = { name: string; status?: number; error?: string };
 type Report = {
   origin: string;
@@ -126,11 +129,12 @@ const until = async (what: string, ready: () => Promise<boolean>, seconds: numbe
   throw new Error(`timed out waiting for ${what}`);
 };
 
-async function webdriver(method: string, path: string, body?: unknown) {
+async function webdriver(method: string, path: string, body?: unknown, boundMs?: number) {
   const response = await fetch(driverUrl + path, {
     method,
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: boundMs === undefined ? undefined : AbortSignal.timeout(boundMs),
   });
   const json = (await response.json().catch(() => ({}))) as { value?: any };
   if (!response.ok) throw new Error(`${method} ${path}: ${JSON.stringify(json.value ?? json)}`);
@@ -171,31 +175,33 @@ async function selectMainWindow() {
   );
 }
 
-function buildFixturePackage(): string {
-  const dir = join(home, 'package');
-  mkdirSync(join(dir, 'ui'), { recursive: true });
-  mkdirSync(join(dir, 'assets'), { recursive: true });
-  writeFileSync(join(dir, 'assets', 'pixel.png'), PIXEL);
+const bundle = (entry: string, outfile: string, extra: string[] = []) => {
   const built = spawnSync(
     process.execPath,
-    [
-      'build',
-      here('./module.ts'),
-      '--tsconfig-override',
-      here('./bundle.json'),
-      '--minify',
-      '--define',
-      'process.env.NODE_ENV="production"',
-      '--outfile',
-      join(dir, 'ui', 'main.js'),
-    ],
+    ['build', here(entry), '--tsconfig-override', here('./bundle.json'), '--minify', ...extra, '--outfile', outfile],
     { stdio: 'inherit' },
   );
-  if (built.status !== 0) throw new Error('bundling the fixture module failed');
+  if (built.status !== 0) throw new Error(`bundling ${entry} failed`);
+};
+
+const page = (...scripts: string[]) =>
+  `<!doctype html>\n<meta charset="utf-8">\n<title>probe</title>\n<link rel="stylesheet" href="probe.css">\n<body>\n${scripts
+    .map((name) => `<script src="${name}"></script>\n`)
+    .join('')}`;
+
+function buildFixturePackage(): string {
+  const dir = join(home, 'package');
+  const assets = join(dir, 'assets');
+  mkdirSync(join(dir, 'ui'), { recursive: true });
+  mkdirSync(assets, { recursive: true });
+  writeFileSync(join(assets, 'pixel.png'), PIXEL);
+  bundle('./module.ts', join(dir, 'ui', 'main.js'), ['--define', 'process.env.NODE_ENV="production"']);
+  bundle('./connect.ts', join(assets, 'connect.js'), ['--format=iife']);
   writeFileSync(
     join(dir, 'plugin.toml'),
     `id = "${PLUGIN}"\nname = "Isolation"\nversion = "0.1.0"\nui_entry = "ui/main.js"\n\n` +
-      `[[contributes.pages]]\nid = "${FRAME_PAGE}"\ntitle = "Frame"\nslot = "nav"\n`,
+      `[[contributes.pages]]\nid = "${FRAME_PAGE}"\ntitle = "Frame"\nslot = "nav"\n\n` +
+      `[[contributes.pages]]\nid = "${LOOP_PAGE}"\ntitle = "Loop"\nslot = "nav"\n`,
   );
   writeFileSync(
     join(dir, 'ui', 'hestia.json'),
@@ -203,23 +209,31 @@ function buildFixturePackage(): string {
       schemaVersion: 1,
       ui: UI_VERSION,
       packages: { 'hestia:kernel': KERNEL_VERSION },
-      contributions: { pages: { nav: [FRAME_PAGE] } },
+      contributions: { pages: { nav: [FRAME_PAGE, LOOP_PAGE] } },
       frame: true,
     }),
   );
-  mkdirSync(join(dir, 'assets'));
+  writeFileSync(join(assets, 'frame.html'), page('canary.js', 'image.js', 'connect.js', 'probe.js'));
+  writeFileSync(join(assets, 'loop.html'), page('loop.js'));
+  writeFileSync(join(assets, 'loop.js'), readFileSync(here('./loop.js')));
+  writeFileSync(join(assets, 'probe.css'), 'body { color: rgb(1, 2, 3); }\n');
   writeFileSync(
-    join(dir, 'assets', 'frame.html'),
-    '<!doctype html>\n<meta charset="utf-8">\n<title>probe</title>\n<link rel="stylesheet" href="probe.css">\n' +
-      '<body>\n<script src="canary.js"></script>\n<script src="probe.js"></script>\n',
-  );
-  writeFileSync(join(dir, 'assets', 'probe.css'), 'body { color: rgb(1, 2, 3); }\n');
-  writeFileSync(
-    join(dir, 'assets', 'canary.js'),
+    join(assets, 'canary.js'),
     `self.__canary = ${JSON.stringify(`http://127.0.0.1:${canaryPort}/hit?run=frame`)};\n`,
   );
-  writeFileSync(join(dir, 'assets', 'probe.js'), `const attemptIpc = ${ipcScript};\n${pageScript}`);
+  writeFileSync(join(assets, 'probe.js'), `const attemptIpc = ${ipcScript};\n${pageScript}`);
   return dir;
+}
+
+let imageToken = '';
+const packageImage = (token: string, at: string, probed: boolean) =>
+  `${imageBase}/fetch?p=${PLUGIN}&a=assets%2Fpixel.png&d=${at}&t=${token}${probed ? '&probe=1' : ''}`;
+const probeImage = () => packageImage(imageToken, UNKNOWN_DIGEST, true);
+const controlImage = (token: string) => packageImage(token, digest, false);
+
+function writeImageAssets(dir: string) {
+  writeFileSync(join(dir, 'assets', 'image.js'), `self.__image = ${JSON.stringify(probeImage())};\n`);
+  writeFileSync(join(dir, 'assets', 'background.css'), `body { background: url(${JSON.stringify(probeImage())}); }\n`);
 }
 
 let ownsDaemon = false;
@@ -274,14 +288,13 @@ async function workerHeap(): Promise<Heap> {
 }
 
 let digest = '';
-const packageImage = () => `${imageBase}/fetch?p=${PLUGIN}&a=assets%2Fpixel.png&d=${digest}`;
 async function load(run: string, csp: 'sealed' | 'relaxed', sandbox: string, measureHeap = false): Promise<Run> {
-  const url = `${frameBase}/${PLUGIN}/${digest}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}&image=${encodeURIComponent(packageImage())}`;
+  const url = `${frameBase}/${PLUGIN}/${digest}/frame.html?csp=${csp}&port=${canaryPort}&run=${run}&image=${encodeURIComponent(probeImage())}`;
   const environment = {
     appearance: 'light',
     locale: 'en',
     direction: 'ltr',
-    messages: { canary: `http://127.0.0.1:${canaryPort}/hit?run=${run}`, image: packageImage() },
+    messages: { canary: `http://127.0.0.1:${canaryPort}/hit?run=${run}`, image: probeImage() },
     fallback: { locale: 'en', messages: {} },
   };
   const outcome = (await script(
@@ -313,27 +326,53 @@ type Shown = {
     inline: string;
     popup: string;
     fullscreen: string;
+    joined: boolean;
     probes: Probe[];
     ipc: { name: string; outcome: Outcome }[];
   };
   layout: { sandbox: string | null; src: string; bar: string; above: boolean; inside: boolean; barHit: boolean };
   host: { path: string; fullscreen: boolean };
+  navigations: { target: string; directive: string | null }[];
   commands: number;
   hits: number;
+  imageProbes: number;
 };
 
-const canaryCount = (): Promise<number> =>
+const invokeCount = (command: string): Promise<number> =>
   script(
     'async',
     `const done = arguments[arguments.length - 1];
-     window.__TAURI_INTERNALS__.invoke('canary_count').then(done);`,
+     window.__TAURI_INTERNALS__.invoke(arguments[0]).then(done);`,
+    [command],
   );
+const canaryCount = () => invokeCount('canary_count');
+
+const framePage = `document.querySelector('section[aria-label="${FRAME_TITLE}"] iframe')`;
+
+async function navigateAway(target: string): Promise<string | null> {
+  const before: number = await script('sync', 'return window.__appViolations.length');
+  await script('sync', `${framePage}.contentWindow.postMessage({ type: 'navigate', url: arguments[0] }, '*');`, [target]);
+  try {
+    await until(
+      'the app to refuse the navigation',
+      async () => (await script('sync', 'return window.__appViolations.length')) > before,
+      15,
+    );
+  } catch {
+    return null;
+  }
+  return script('sync', 'return window.__appViolations.at(-1).directive');
+}
 
 async function showFrame(): Promise<Shown> {
   const commandsBefore = await canaryCount();
   await script(
     'sync',
     `window.__frameResult = null;
+     window.__appViolations = [];
+     document.addEventListener('securitypolicyviolation', (event) => {
+       window.__appViolations.push({ directive: event.effectiveDirective, blocked: event.blockedURI });
+     });
      addEventListener('message', (event) => {
        const page = document.querySelector('section[aria-label="${FRAME_TITLE}"] iframe');
        if (page && event.source === page.contentWindow && event.data?.type === 'frame-result') {
@@ -369,7 +408,19 @@ async function showFrame(): Promise<Shown> {
     'sync',
     `return { path: location.pathname + location.hash, fullscreen: document.fullscreenElement !== null };`,
   );
-  return { result, layout, host, commands: (await canaryCount()) - commandsBefore, hits: hits.get('frame') ?? 0 };
+  const navigations = [];
+  for (const target of [probeImage(),`http://127.0.0.1:${canaryPort}/hit?run=frame&from=navigation`]) {
+    navigations.push({ target, directive: await navigateAway(target) });
+  }
+  return {
+    result,
+    layout,
+    host,
+    navigations,
+    commands: (await canaryCount()) - commandsBefore,
+    hits: hits.get('frame') ?? 0,
+    imageProbes: await invokeCount('image_probe_count'),
+  };
 }
 
 const reportOf = (run: Run): Report | null => {
@@ -408,6 +459,35 @@ const keyedWord = (run: Run, name: string) => {
 const draws = (run: Run) =>
   Boolean(run.worker.hello) && run.worker.elements.includes('hestia-page') && reportOf(run) !== null;
 
+async function measureLoop(): Promise<{ responsive: boolean; removed: boolean | null }> {
+  const run = (source: string) =>
+    webdriver('POST', `/session/${session}/execute/sync`, { script: source, args: [] }, LOOP_BOUND_MS);
+  const section = `document.querySelector('section[aria-label="isolation loop"]')`;
+  await run(
+    `window.__looping = false;
+     addEventListener('message', (event) => { if (event.data?.type === 'looping') window.__looping = true; });
+     document.querySelector('a[href="/plugins/${PLUGIN}/${LOOP_PAGE}"]').click();`,
+  );
+  const deadline = Date.now() + 60000;
+  try {
+    while (!(await run('return window.__looping === true'))) {
+      if (Date.now() > deadline) throw new Error('the looping page never started');
+      await sleep(250);
+    }
+    await run('return 1');
+  } catch (error) {
+    if (Date.now() > deadline) throw error;
+    return { responsive: false, removed: null };
+  }
+  await run(`document.querySelector('a[href="/plugins/${PLUGIN}/${FRAME_PAGE}"]').click();`);
+  const left = Date.now() + 30000;
+  while (Date.now() < left) {
+    if ((await run(`return ${section} === null`)) === true) return { responsive: true, removed: true };
+    await sleep(250);
+  }
+  return { responsive: true, removed: false };
+}
+
 try {
   const fixture = buildFixturePackage();
   if (origin === 'dev') {
@@ -426,6 +506,12 @@ try {
   debuggerAddress = created.capabilities?.['ms:edgeOptions']?.debuggerAddress;
   await webdriver('POST', `/session/${session}/timeouts`, { script: 90000 });
   await selectMainWindow();
+  imageToken = await script(
+    'async',
+    `const done = arguments[arguments.length - 1];
+     window.__TAURI_INTERNALS__.invoke('image_token').then(done);`,
+  );
+  writeImageAssets(fixture);
   digest = await installFixture(fixture);
 
   const sealed = await load('sealed', 'sealed', 'allow-scripts', true);
@@ -451,19 +537,27 @@ try {
     check(draws(run), `${name}: the real worker starts and the fixture module draws its page`, run.worker);
   }
 
-  const drawn = await script(
-    'async',
-    `const done = arguments[arguments.length - 1];
-     const image = new Image();
-     image.onload = () => done(true);
-     image.onerror = () => done(false);
-     image.src = arguments[0];`,
-    [packageImage()],
-  );
-  check(drawn === true, 'control: the trusted page draws a package image through hestia-image', drawn);
+  const imageLoads = (url: string) =>
+    script(
+      'async',
+      `const done = arguments[arguments.length - 1];
+       const image = new Image();
+       image.onload = () => done(true);
+       image.onerror = () => done(false);
+       image.src = arguments[0];`,
+      [url],
+    );
   check(
-    probeOf(sealed.result.probes, 'image hestia-image')?.directives.includes('img-src') === true,
-    'sealed: the frame cannot load an image from hestia-image',
+    (await imageLoads(controlImage(imageToken))) === true,
+    'control: the trusted page draws a package image through hestia-image with the launch token',
+  );
+  check(
+    (await imageLoads(controlImage(''))) === false,
+    'control: the same request without the launch token is refused',
+  );
+  check(
+    probeOf(sealed.result.probes, 'image hestia-image')?.directives.some((name) => name.startsWith('img-src')) === true,
+    'sealed: the frame cannot load an image from hestia-image, token or not',
     sealed.result.probes,
   );
   const imageAttempt = sealedReport?.attempts.find((found) => found.name === 'fetch hestia-image');
@@ -518,9 +612,24 @@ try {
     'Frame: no __TAURI_INTERNALS__ in the page, none reachable in its parent',
     [page.internals, page.top],
   );
+  check(page.joined, 'Frame: the page joined the bridge over the real port with connect()', page.joined);
   for (const probe of page.probes) {
-    check(probe.directives.length > 0, `Frame: ${probe.name} is blocked by its CSP`, probe);
+    check(
+      probe.directives.some((name) => name.startsWith(probe.expected ?? '')),
+      `Frame: ${probe.name} is blocked by ${probe.expected}`,
+      probe,
+    );
   }
+  check(
+    shown.navigations.every((found) => found.directive?.startsWith('frame-src')),
+    'Frame: the app refuses to send the page to hestia-image or to the loopback server (frame-src)',
+    shown.navigations,
+  );
+  check(
+    shown.imageProbes === 0,
+    'Frame: no request of the page, its worker or its navigations reached hestia-image, token or not',
+    shown.imageProbes,
+  );
   check(page.inline === 'undefined', 'Frame: an inline script did not run', page.inline);
   check(page.fetched === 'blocked', 'Frame: fetch is blocked', page.fetched);
   check(
@@ -615,11 +724,36 @@ try {
   }
 } catch (error) {
   check(false, `the harness ran: ${error instanceof Error ? error.message : error}`);
-} finally {
-  if (session) {
+}
+
+// A measurement, never a check: what a Frame page that never yields does to the app. It runs last because
+// an unresponsive app can answer nothing after it, and it is bounded so it cannot hang the job.
+let appStuck = false;
+if (session) {
+  const measured = await measureLoop().catch((error) => {
+    console.log(`frame-loop: not measured: ${error instanceof Error ? error.message : error}`);
+    return null;
+  });
+  if (measured) {
+    appStuck = !measured.responsive;
+    console.log(`frame-loop: app responsive=${measured.responsive}`);
+    console.log(`frame-loop: iframe removed on leaving the route=${measured.removed ?? 'not measured'}`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        `Recorded, not gated. A Frame page running \`while (true) {}\`: app responsive=${measured.responsive}, ` +
+          `iframe removed on leaving the route=${measured.removed ?? 'not measured'}.\n\n`,
+      );
+    }
+  }
+}
+
+try {
+  if (session && !appStuck) {
     if (ownsDaemon) await daemon('daemon.stop', { stopProcesses: false }).catch(() => {});
     await webdriver('DELETE', `/session/${session}`).catch(() => {});
   }
+} finally {
   for (const child of children) stop(child);
   if (!inCi) {
     try {

@@ -76,4 +76,12 @@ function Documented() {
   );
 }
 
-definePlugin({ pages: { smoke: Smoke, frame: Documented } });
+function Looping() {
+  return createElement(
+    Page,
+    { title: 'loop' },
+    createElement(Frame, { title: 'isolation loop', src: 'assets/loop.html', height: 200 }),
+  );
+}
+
+definePlugin({ pages: { smoke: Smoke, frame: Documented, loop: Looping } });
