@@ -171,21 +171,25 @@ views is shown and right after the user pressed something in it.
 
 The `Frame` element shows an `.html` file of the package's `assets/` for what Hestia's elements cannot draw. It bypasses
 the element allowlist, so the user is told the plugin draws its own content, and the page sits below a bar that names
-the plugin, which it cannot cover. A bundle asks for it with `"frame": true` in `ui/hestia.json` (the Vite plugin writes
-it when `assets/` holds an `.html` file), and the package is refused unless that agrees with `assets/`: a page without
-`frame` is an error, and so is `frame` without a page. Nothing in `plugin.toml` declares it and it takes no scope.
+the plugin, which it cannot cover. The prompt says the plugin draws its own content and that a page can make the app
+unresponsive: a page that never yields cannot be stopped by Hestia, only closed by leaving it. A bundle asks for it with
+`"frame": true` in `ui/hestia.json` (the Vite plugin writes it when the built module keeps `Frame` and `assets/` holds
+an `.html` file), and the package is refused unless that agrees with `assets/`: a page without `frame` is an error, and
+so is `frame` without a page. A file under `assets/` whose name the host could not serve (each part is letters, digits,
+`_`, `-` and `.`, not starting with `.`) is refused too. Nothing in `plugin.toml` declares it and it takes no scope.
 
 The page runs in an iframe with `sandbox="allow-scripts"` only: an opaque origin, no forms, no popups, no navigating the
 app. It is served from the package under `default-src 'none'`, with scripts, styles and images only from your
 `assets/` directory (images also `data:`), never inline: point `<script>` and `<link>` at files of `assets/`. It cannot
 fetch, frame anything or set `<base>`, so it loads nothing from the network. Only `.html`, `.js`, `.css`, `.png`, `.jpg`,
-`.gif`, `.webp` and `.svg` files are served.
+`.jpeg`, `.gif`, `.webp` and `.svg` files are served (an SVG as an image, never running script).
 
 `@hestia/ui/frame` gives the page the module's bridge: `await connect()`, then `request`, `run`, `fetch` and the
 `@hestia/ui/api/*` functions, under the same grant and limits (a `fetch` still goes through the daemon, to the hosts of
-`network:connect`). The page's own scripts are not analysed when the grant is derived: it can call only what the
-module's `interfaces` and `topics` already ask for. `navigate` is not offered, because Hestia cannot see a press inside
-the page.
+`network:connect`). With the Vite plugin, a `<script src="./chart.js">` of a page is built from the source beside it
+(`chart.tsx`, `chart.ts` or `chart.jsx`) into one classic script, and the API functions and `fetch` it keeps are listed
+in `ui/hestia.json` like the module's, so the grant is derived from them. `navigate` is not offered, because Hestia
+cannot see a press inside the page.
 
 ## Approval and updates
 

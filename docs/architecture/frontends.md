@@ -131,7 +131,8 @@ once and was reloaded. A dev build on Linux pipes each webview's console to the 
 WebKitGTK names a resource that failed to load, and the dev server logs failed and aborted requests
 (`frontend/build/request-log.ts`).
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
-| `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`        |
+| `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
+| `image_token` (`token.rs`)                | hands the app page the random token of this launch; a plugin's frame or page never gets it    |
 | `hestia-plugin` scheme (`frame.rs`)      | serves a plugin's frame document and its `Frame` pages (`plugin.ui.frame`, `plugin.ui.asset`) |
 | `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
 | `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
@@ -443,9 +444,25 @@ page collects what the document posts to its parent. The job gates: the iframe i
 the package asset from the plugin scheme; the document has an opaque origin, no `__TAURI_INTERNALS__` and no parent
 access, and runs no command by any IPC path; a stylesheet of its own directory loads (so the CSP source matches on that
 webview); a remote script, style, image or frame, the same four from another path of the scheme, `eval`, `new Function`,
-an inline script, a style attribute and `<base>` each raise a CSP violation, `fetch` fails and the loopback server sees
+an inline script, a style attribute and `<base>` each raise a violation of the directive that governs them
+(`script-src`, `style-src`, `img-src`, `frame-src`, `base-uri`, `connect-src`), `fetch` fails and the loopback server sees
 no request; no window opens, no fullscreen is granted and the app is not navigated; and the bar is above the page, the
-page is inside the box, and the element hit at the bar's centre is the bar.
+page is inside the box, and the element hit at the bar's centre is the bar. The page joins the bridge over the real port
+with `connect()` (a classic script the harness builds from `@hestia/ui/frame`).
+
+**`hestia-image` from a `Frame`.** The page is handed a `hestia-image` URL that carries the launch token and a `probe=1`
+mark, so the CSP is what refuses it, not the token. It tries it as an `<img>`, a stylesheet, a frame, a CSS
+`background`, a `fetch`, and as the target of its own navigation (the app page, which does not know the URL, only
+relays it): each raises its directive, the navigations are refused by the main window's `frame-src` (the harness waits
+for that violation on the app's document), and the scheme's request counter for marked requests, which counts a refused
+request too, stays at zero together with the loopback canary. Controls: the trusted page draws the same package image
+with the token and is refused without it. A unit test fails if `frame-src` in either CSP names anything but
+`hestia-plugin`.
+
+**A looping page.** The last step, after the gates and never one of them, loads a `Frame` page that runs
+`while (true) {}` after a short delay and prints `frame-loop: app responsive=<bool>`, then, if the app still answers,
+whether leaving the route removed the iframe. It is bounded and the app is killed after it; its result is also written
+to the job summary.
 
 **Why the key is the boundary.** On WebKitGTK wry builds an IPC request from the top-level page's URL, and Tauri treats
 every registered custom scheme as local, so a frame's origin never reaches the origin check. Keeping IPC from a frame
@@ -529,8 +546,15 @@ frame starts at. A watchdog started before the bundle answers waits for it; one 
 
 `Frame` ([decision 0018](../decisions/0018-a-frame-page-is-a-package-asset-under-ui-frame.md)) shows an `.html` file of
 the plugin's `assets/` for what the element set cannot draw. A bundle asks for it with `"frame": true` in
-`ui/hestia.json`, which derives `ui:frame`; `assemble` refuses a package whose `assets/` holds a page without `frame`, or
-`frame` without a page. The Vite plugin writes `frame` when `assets/` holds an `.html` file.
+`ui/hestia.json`, which derives `ui:frame` (the flag is a source of the derivation beside the imported interfaces);
+`assemble` refuses a package whose `assets/` holds a page without `frame`, or `frame` without a page, and any `assets/`
+member whose name the scheme could not serve (each segment is letters, digits, `_`, `-` and `.`, and does not start
+with `.`). The Vite plugin writes `frame` when the built module keeps `Frame` and `assets/` holds an `.html` file, and
+builds each page's script: a `<script src="./chart.js">` of a page whose source sits beside it (`chart.tsx`) becomes one
+classic script of that name (no module, no chunks), and what it imports of the API and `fetch` is listed in
+`interfaces`. `plugin.ui.bundle` answers `frame` (the plugin holds `ui:frame`) and `pages` (the `.html` files of
+`assets/`), so a `Frame` of a plugin without the permission, or of a page the package lacks, draws a notice of the host
+and no iframe.
 
 - **The element** (`receiver/elements/overlay.tsx`) draws a bar of host chrome with the plugin's name and icon, then the
   page in an `<iframe sandbox="allow-scripts">`: never `allow-same-origin`, `allow-forms`, `allow-popups` or
@@ -540,18 +564,30 @@ the plugin's `assets/` for what the element set cannot draw. A bundle asks for i
   (the plugin id and `frame.watchdog.digest`).
 - **The files** come from the `hestia-plugin` scheme at `/<plugin>/<digest>/assets/<path>`. The handler asks the daemon
   for `plugin.ui.asset { plugin, digest, path }`, which re-derives the approved digest as for the frame document and
-  answers a member under `assets/` as base64, only for a plugin holding `ui:frame` (`invalid` otherwise, 404 here).
-  Only `.html`, `.js`, `.css`, `.png`, `.jpg`, `.gif`, `.webp` and `.svg` are served, with `nosniff` and `no-store`.
-  Every response carries `default-src 'none'; script-src <own>; style-src <own>; img-src <own> data:; connect-src 'none';
+  answers a member under `assets/` as base64, only for a plugin holding `ui:frame` (checked before anything is read:
+  `unsupported`, `plugin_has_no_frame` otherwise, 404 here). The read is the one an image's asset takes, through the same
+  UI slot of the plugin, so a page cannot make the daemon read the package without limit: the wait is bounded and a
+  plugin with no slot free answers `plugin_busy`, which the scheme turns into 503. A refusal is logged at `debug`, since
+  a page can navigate itself to a bad URL without limit. Only `.html`, `.js`, `.css`, `.png`, `.jpg`, `.jpeg`, `.gif`,
+  `.webp` and `.svg` are served, with `nosniff` and `private, max-age=31536000, immutable` (the digest in the URL names
+  the bytes); an SVG carries `script-src 'none'` alone. Every other response carries `default-src 'none'; script-src <own>; style-src <own>; img-src <own> data:; connect-src 'none';
   frame-src 'none'; form-action 'none'; base-uri 'none'`, where `<own>` is
   `<scheme>://<host>/<plugin>/<digest>/assets/` as the webview addressed it: scripts, styles and images load from the
   signed package and nowhere else, never inline, and no other plugin's directory or path of its own matches.
 - **The bridge** (`features/plugins/document.ts`). When the iframe has loaded, `joinPage` transfers one port in `init`
-  and answers over it with the same `Bridge` as a module's, as the plugin and nobody else (`request` has no view, so no
-  entry; the daemon's limits per plugin apply to both). The port goes to the first document only, so a page that
-  navigates itself is never handed it, and the host reads no window message. `navigate` is refused: the host cannot see
-  a press inside the page. `@hestia/ui/frame` is the page's side: `connect()` takes the port from the first `init` sent
-  by the embedding window, then `request`, `run`, `fetch` and the generated API modules work as in a module.
+  to the document the iframe holds at that first `load`, and answers over it with the same `Bridge` as a module's, as
+  the plugin and nobody else (`request` has no view, so no entry; the daemon's limits per plugin apply to both). The
+  page's first message must be a hello that passes the gate a module's does, and a page built for another version of
+  the UI package is refused with the module's message and answered nothing. Only a navigation after that first `load`
+  is cut off: the new document is never handed the port, and the old bridge's daemon subscriptions end at once. The host
+  reads no window message. `navigate` is refused: the host cannot see a press inside the page. `@hestia/ui/frame` is the
+  page's side: `connect()` takes the port from the first `init` sent by the embedding window, then `request`, `run`,
+  `fetch` and the generated API modules work as in a module.
+- **Leaving.** The iframe goes, and its bridge with its subscriptions, when the route is left, when the plugin is
+  paused or its module fails (the receiver closes its views) and when it is disabled (the receiver closes). A page
+  that loops without yielding is not stopped by that, since there is no worker to terminate. Whether it freezes the app
+  depends on the webview's process model, which is not assumed: the `ui:frame` prompt says it can make the app
+  unresponsive, and the isolation job measures it on each webview ([A looping page](#plugin-frame-isolation)).
 
 The isolation job covers a `Frame` page through the real route (see [Plugin frame isolation](#plugin-frame-isolation)).
 
@@ -660,7 +696,13 @@ plugin whose frame drew the tree and the digest its frame host started at, and o
 under `assets/`; any other `src`, including one that already names the scheme, draws the placeholder, as does an image
 the daemon refuses. The plugin's own code cannot ask for one. Its module runs in the blob worker, where `connect-src` is
 `'none'` and a `fetch` of the scheme is refused; the frame document has no `img-src` of its own, so it falls to
-`default-src 'none'` and an `Image` there is refused. `crates/desktop/isolation/` attempts both in the real webviews.
+`default-src 'none'` and an `Image` there is refused; a `Frame` document's `img-src` is its own `assets/` directory plus
+`data:`, and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone. A second wall
+does not depend on those: the desktop draws a random token at launch (`token.rs`, from the OS, never logged), hands it
+only to the app page (`image_token`, read once at boot by `lib/remote-image.ts`), and the scheme answers 403, with no
+daemon call, to a request that lacks it as `t=`. Every URL of the scheme the app builds (`remoteImage`, `pluginImage`,
+`listingIcon`) carries it. `crates/desktop/isolation/` attempts all of it in the real webviews, with the token in the
+attempted URLs.
 
 The daemon (`image.fetch` with `plugin` and `url`, or `asset` and `digest`, and no `repository` or `source`) holds a
 `url` to that plugin's granted `network:connect` hosts under the rules every remote image has: https, a host name, no

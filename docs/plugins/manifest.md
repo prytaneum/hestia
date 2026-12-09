@@ -108,7 +108,9 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   `fetch` does. `topics` lists only `on-` topics.
 - **Frame pages.** A `.html` file under `assets/` is a page for a `Frame`. A package that holds one needs `"frame": true`
   in `hestia.json`, and `frame` needs a page: either mismatch is refused, so the permission and the pages cannot
-  disagree. `frame` is not listed in `interfaces`. See [`ui:frame`](permissions.md#pages-of-your-own-uiframe).
+  disagree. `frame` is not listed in `interfaces`, and the Vite plugin writes it when the built module keeps `Frame`
+  and a page exists. A name under `assets/` that the host could not serve (parts of letters, digits, `_`, `-`, `.`, none
+  starting with `.`) is refused. See [`ui:frame`](permissions.md#pages-of-your-own-uiframe).
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.
