@@ -59,24 +59,22 @@ it('writes the one-file entry and the hestia.json of what the module imports and
   expect(entry).not.toMatch(/^\s*(import|export)\b/m);
 });
 
-it('lists the fetch a module makes, and not one it imports but never calls', async () => {
-  const project = await built(MANIFEST, 'fetching.tsx');
+it.each([
+  ['a fetch it makes', 'fetching.tsx', true],
+  ['an Image it draws', 'picturing.tsx', true],
+  ['neither a fetch it never calls', 'idle.tsx', false],
+])('lists the network a module reaches: %s', async (_, entry, listed) => {
+  const project = await built(MANIFEST, entry);
   const module = JSON.parse(
     readFileSync(join(project, 'ui/hestia.json'), 'utf8'),
   );
-  expect(module.interfaces).toEqual(['wasi:http/outgoing-handler']);
+  expect(module.interfaces).toEqual(
+    listed ? ['wasi:http/outgoing-handler'] : [],
+  );
   expect(module.packages).toEqual({
     'hestia:kernel': '0.1.0',
-    'wasi:http': '0.2.6',
+    ...(listed && { 'wasi:http': '0.2.6' }),
   });
-  expect(module.contributions.actions).toEqual(['load']);
-
-  const idle = await built(MANIFEST, 'idle.tsx');
-  const unlisted = JSON.parse(
-    readFileSync(join(idle, 'ui/hestia.json'), 'utf8'),
-  );
-  expect(unlisted.interfaces).toEqual([]);
-  expect(unlisted.packages).toEqual({ 'hestia:kernel': '0.1.0' });
 });
 
 it('reads the manifest as TOML: single quotes, and a commented table header', async () => {

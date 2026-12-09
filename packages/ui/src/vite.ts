@@ -17,6 +17,7 @@ const DEFAULT_ENTRY = 'ui/index.js';
 const SOURCE = dirname(fileURLToPath(import.meta.url));
 const API = join(SOURCE, 'api');
 const FETCH = join(SOURCE, 'fetch.ts');
+const ELEMENTS = join(SOURCE, 'elements.tsx');
 const SLOTS = ['nav', 'entry', 'detail'] as const;
 const KERNEL = 'hestia:kernel';
 const HTTP = 'wasi:http';
@@ -147,9 +148,13 @@ export function hestia(options: Options = {}): Plugin {
         .filter(([, module]) => module.renderedLength > 0)
         .map(([id]) => id);
       const used = kept.map(apiOf).filter((name) => name !== undefined);
-      if (kept.some((id) => resolve(id.split('?')[0]) === FETCH)) {
-        used.push(OUTGOING);
-      }
+      const fetches = kept.some((id) => resolve(id.split('?')[0]) === FETCH);
+      const draws = Object.entries(chunk.modules).some(
+        ([id, module]) =>
+          resolve(id.split('?')[0]) === ELEMENTS &&
+          module.renderedExports.includes('Image'),
+      );
+      if (fetches || draws) used.push(OUTGOING);
       const found = describe(used, contributions(load(chunk.code), manifest));
       const file = join(project, 'ui', 'hestia.json');
       mkdirSync(dirname(file), { recursive: true });

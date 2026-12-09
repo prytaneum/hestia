@@ -102,9 +102,9 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
   the rest, and the package is refused for each: an unknown interface, a hook or a provider (exports only WASM code
   implements), a topic (list it in `topics`), and the WASM-only imports `hestia:kernel/secrets`, `programs`, `ipc`,
   `download`, `data`, `jobs` and `badge`, which stay behind `request` and `run`, and `wasi:http/types`. The Vite plugin
-  lists `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch`, and the API modules
-  the built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`. `topics` lists only
-  `on-` topics.
+  lists `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch` or draws an `Image`,
+  and the API modules the built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`, as
+  `fetch` does. `topics` lists only `on-` topics.
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.

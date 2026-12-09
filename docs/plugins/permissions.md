@@ -38,10 +38,12 @@ checked again on every redirect. A plugin that is offline reaches nothing (`down
 `app::info().online`). A UI module's `fetch` from `@hestia/ui` is held to the same rules and the same `hosts`; it takes
 a request body of at most 256 KiB and answers at most 10 MiB, and a refusal rejects with `denied`. A package with no
 component asks for it by listing `wasi:http/outgoing-handler` in `ui/hestia.json` `interfaces`, which derives this
-permission like a component's import; it cannot set `Host`, `Content-Length` or a connection header. An `Image` whose
-`src` is an `https://` URL is fetched by the desktop under the same `hosts` (so it needs the same permission, and no
-`unhashed` entry), must be an image, and is refused for any other host; a `src` under `assets/` is read from the package
-and needs no permission.
+permission like a component's import; it cannot set `Host`, `Content-Length` or a connection header. Drawing an `Image`
+derives `network:connect` with the `hosts` of `plugin.toml` as `fetch` does, and the Vite plugin lists the interface when
+the built module keeps the element. An `Image` whose `src` is an `https://` URL is fetched by the daemon under the same
+`hosts` (no `unhashed` entry), must be an image, takes one of the plugin's UI call slots like `fetch` (the placeholder
+shows past them) and is refused for any other host; a `src` under `assets/` is read from the package, which needs no
+host.
 
 `download::fetch(url, path, sha256)` streams into `/data`: `path` is relative with no `..`, every name valid on Windows too (no `\`, `:`, `con`, `nul.txt`, trailing dot or space),
 directories are created, a fetch that would take `/data` past 8 GiB fails (so does one while your own writes have it over), the
