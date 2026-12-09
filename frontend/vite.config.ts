@@ -9,6 +9,7 @@ import viteReact from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 import { acyclicChunks } from './build/acyclic-chunks.ts';
+import { devCsp } from './build/dev-csp.ts';
 import { requestLog } from './build/request-log.ts';
 
 const host = process.env.TAURI_DEV_HOST;
@@ -116,6 +117,7 @@ const config = defineConfig({
     port: 1420,
     strictPort: true,
     host: host || false,
+    headers: { 'Content-Security-Policy': devCsp() },
     hmr: host ? { protocol: 'ws', host, port: 1421 } : undefined,
   },
 });

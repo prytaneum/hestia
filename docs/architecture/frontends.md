@@ -522,7 +522,9 @@ scheme, `hestia-plugin` (`crates/desktop/src/frame.rs`, modelled on `hestia-imag
   `crates/desktop/build.rs` with `bun build`), which decodes it, under a per-response nonce. Every response carries the
   CSP above as its own header and `no-store`.
 - **The main window** gains `frame-src hestia-plugin: http://hestia-plugin.localhost` in `csp` and `devCsp`; nothing
-  else widens. A dev build on Linux loads the app from `http://localhost:1420`, which WebKitGTK refuses a custom-scheme
+  else widens. Tauri does not apply `devCsp` to a page served from `devUrl`, so the Vite dev server sends it itself as
+  the `Content-Security-Policy` header, read from `tauri.conf.json` (`frontend/build/dev-csp.ts`): without it a `Frame`
+  page could navigate itself anywhere in a dev build. A dev build on Linux loads the app from `http://localhost:1420`, which WebKitGTK refuses a custom-scheme
   load from, so `trust_dev_page` adds `hestia-plugin` to the webview's CORS allowlist beside `hestia-image` and `asset`.
 - **The digest** is the bundle digest (`Bundle::digest`). A host learns it, with the catalogue for its locale, from
   `plugin.ui.bundle { plugin, locale }`, which answers from what the plugin was loaded with and reads no file. A locale
