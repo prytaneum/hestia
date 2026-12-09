@@ -79,7 +79,7 @@ impl Plugins {
             _ => None,
         };
         let (store, owned, page) = (self.store.clone(), id.to_owned(), page.to_owned());
-        tokio::task::spawn_blocking(move || {
+        let changed = tokio::task::spawn_blocking(move || {
             store.amend_badges(&owned, |badges| match shown {
                 Some(count) => {
                     badges.insert(page, count);
@@ -90,7 +90,14 @@ impl Plugins {
             })
         })
         .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))?
+        .map_err(|error| PluginError::io(IoOp::Write, error))??;
+        // A disable marks the plugin disabled before it clears the badges, so one that landed while
+        // this write was in flight is seen here and the write is undone, whichever cleared first.
+        if !self.is_enabled(id) {
+            self.keep_badges(id, Vec::new()).await;
+            return Err(PluginError::NotEnabled(id.to_owned()));
+        }
+        Ok(changed)
     }
 
     pub(in crate::registry) fn clear_badges(&self, id: &str) {
