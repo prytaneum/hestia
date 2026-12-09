@@ -98,8 +98,8 @@ the entry the view shows, or none; `args` and the returned answer are JSON strin
 Hestia shows each with the plugin's name, so a plugin cannot imitate Hestia's own dialogs. A call allows five notices and a plugin ten across its
 calls, then one more every 5 seconds; a call allows one question and one link. Only a call a person started may `confirm` (a command run from the CLI or desktop; elsewhere
 it answers `unsupported`), and the call's budget pauses while the person decides, for up to two minutes. `open_url`
-takes an https address, which the user sees before opening. `notify::set_badge(page, badge)` marks a `nav` page in the
-sidebar until cleared (see [badges](manifest.md#badges)); it draws nothing itself and is not a notice.
+takes an https address, which the user sees before opening. `badge::set_badge(page, badge)` marks a `nav` page in the
+sidebar until cleared (see [badges](manifest.md#badges)); it draws nothing itself but spends a notice of the budget.
 
 ## Events and hooks
 

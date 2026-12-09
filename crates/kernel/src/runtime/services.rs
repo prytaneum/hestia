@@ -2,10 +2,12 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 
-pub use super::bindings::hestia::kernel::notify::{Badge, Level as NoticeLevel};
+pub use super::bindings::hestia::kernel::badge::Badge;
+pub use super::bindings::hestia::kernel::notify::Level as NoticeLevel;
 use super::error::GuestError;
 
 pub type Answer<'a> = Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+pub type Marked<'a> = Pin<Box<dyn Future<Output = Result<(), GuestError>> + Send + 'a>>;
 
 /// The defaults provide nothing: no files (`settings` answers `unsupported`), no catalogue (a
 /// key reads as itself), and nobody watching. Notices and progress are best effort; `confirm`
@@ -45,13 +47,13 @@ pub trait Services: Send + Sync {
     }
 
     /// `invalid` for a page the plugin does not declare as a `nav` page.
-    fn set_badge(
-        &self,
-        _plugin: &str,
-        _page: &str,
+    fn set_badge<'a>(
+        &'a self,
+        _plugin: &'a str,
+        _page: &'a str,
         _badge: Option<Badge>,
-    ) -> Result<(), GuestError> {
-        Err(GuestError::Unsupported)
+    ) -> Marked<'a> {
+        Box::pin(async { Err(GuestError::Unsupported) })
     }
 
     /// The host checks the command is one the plugin declared; the sandbox has already spent

@@ -183,6 +183,9 @@ impl Plugins {
                     }
                 }
             }
+            if let Err(error) = self.store.amend_badges(id, |badges| badges.clear()) {
+                tracing::warn!(plugin = id, %error, "cannot clear the badges of a disabled plugin");
+            }
             self.running.halt(id);
             self.sync_providers();
             tracing::warn!(plugin = id, "plugin disabled after reaching its trap limit");

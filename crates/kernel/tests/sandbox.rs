@@ -341,8 +341,8 @@ async fn a_plugin_keeps_files_settings_and_secrets_and_draws_only_through_the_ho
     ));
     assert_eq!(
         host.saw("notify tour: notice").len(),
-        7,
-        "a plugin's notices are bounded across its calls too"
+        5,
+        "a plugin's notices and badges share one budget across its calls"
     );
 
     host.mode("tour", "secret");

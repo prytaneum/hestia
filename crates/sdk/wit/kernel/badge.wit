@@ -1,0 +1,17 @@
+package hestia:kernel@0.1.0;
+
+/// No permission, but budgeted like `notify`: each call spends a notice.
+interface badge {
+    use types.{plugin-error};
+
+    variant badge {
+        dot,
+        /// Zero clears it.
+        count(u32),
+    }
+
+    /// Marks one of the plugin's `nav` pages in the sidebar until cleared with `none`. The
+    /// daemon keeps it across restarts; `invalid` for a page that is not a declared `nav`
+    /// page, `busy` past the budget.
+    set-badge: func(page: string, badge: option<badge>) -> result<_, plugin-error>;
+}

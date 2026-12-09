@@ -1,6 +1,7 @@
 #![no_main]
 
-use hestia::notify::{Badge, Level};
+use hestia::badge::{self, Badge};
+use hestia::notify::Level;
 use hestia::{data, jobs, messages, notify, progress, secrets, settings};
 use hestia::{Commands, Error, Lifecycle, OnJobDone, OnSchedule, SettingsChanged, UiRequests};
 
@@ -39,6 +40,14 @@ fn tour() -> Result<(), Error> {
             Err(Error::Busy)
         ),
         "notice budget",
+    )?;
+    let mut reached = 0;
+    while matches!(badge::set_badge("page", None), Err(Error::Unsupported)) {
+        reached += 1;
+    }
+    expect(
+        (1..=5).contains(&reached) && matches!(badge::set_badge("page", None), Err(Error::Busy)),
+        "badges spend the notice budget",
     )?;
 
     for bad in [
@@ -162,7 +171,7 @@ impl Commands for Tour {
                     "dot" => Some(Badge::Dot),
                     count => Some(Badge::Count(count.parse().map_err(|_| invalid())?)),
                 };
-                notify::set_badge(page, badge)
+                badge::set_badge(page, badge)
             }
             "trap" => panic!("trapped on purpose"),
             "spawn" => note("spawned", &jobs::start("echo", "{}")?),

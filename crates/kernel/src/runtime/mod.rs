@@ -1,4 +1,5 @@
 mod admission;
+mod badge;
 pub(crate) mod bindings;
 mod cache;
 mod data;
@@ -71,7 +72,7 @@ use limits::MemoryCap;
 pub(crate) use programs::{verified, PERMISSION as SPAWN};
 use quota::Quota;
 pub(crate) use reach::Reach;
-pub use services::{Answer, Badge, NoticeLevel, Services};
+pub use services::{Answer, Badge, Marked, NoticeLevel, Services};
 use shared::Shared;
 use ticker::Ticker;
 pub(crate) use ui::{FetchRequest, SUBSCRIPTIONS_PER_CONNECTION};

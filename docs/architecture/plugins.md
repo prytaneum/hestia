@@ -202,6 +202,9 @@ the manifest's `summary` and `hasIcon`/`hasReadme`; a built-in's come from its `
   directory and deleted with it on removal. A write merges the fields it names, refuses a built-in and a `keepLive`
   id the manifest does not declare as a widget, and publishes `changed { plugins }`. An update and a disable (cascade
   included) clear `paused` and keep `keepLive`; a rollback restores the directory as it was.
+- **`plugin.badges`** lists the marks an enabled plugin has put on its `nav` pages (`{ plugin, page, count? }`, no
+  `count` for a dot), read from `plugins/<id>/badges.json`. A change publishes `changed { badges }`, a scope of its own
+  because a plugin may badge far more often than plugins change.
 - **`plugin.ui.call`**, **`plugin.ui.subscribe`**, **`plugin.ui.unsubscribe`**, **`plugin.ui.fetch`** and
   **`plugin.ui.request`** are what a plugin's UI module reaches the daemon through; the desktop names the frame's own
   plugin and nothing else decides it (`Plugins::ui_call`, `registry/bridge.rs`). A call runs the interface's adapter as the plugin
@@ -293,9 +296,9 @@ an empty environment; what reaches outside the plugin is `wasi:http`, `download`
 Compiled components are cached under `meta/plugins/`, one entry
 per plugin, each tagged with HMAC-SHA256 under a per-install key kept outside `meta/`; an entry whose tag does not cover
 its source, the engine and its bytes is recompiled, never loaded. The API is `hestia:kernel@0.1.0` (`types`, `log`,
-`app`, `data`, `settings`, `secrets`, `messages`, `progress`, `notify`, `jobs`, and `download`, `programs` and `ipc` in
-a world of their own, `reach`, which a toolchain that keeps every world import, such as `jco`, leaves out of a plugin
-that does not use them; exports `lifecycle`, `settings-changed`, `commands`, `on-schedule`, `on-job-done` and
+`app`, `data`, `settings`, `secrets`, `messages`, `progress`, `notify`, `badge`, `jobs`, and `download`, `programs` and
+`ipc` in a world of their own, `reach`, which a toolchain that keeps every world import, such as `jco`, leaves out of a
+plugin that does not use them; exports `lifecycle`, `settings-changed`, `commands`, `on-schedule`, `on-job-done` and
 `ui-requests`) in `crates/sdk/wit/kernel/`. `crates/sdk` (`hestia-sdk`, MIT OR Apache-2.0, a default member, built
 natively for its mock and for `wasm32-wasip2` by plugins) always carries the imports and enables one export per
 cargo feature;
@@ -528,11 +531,14 @@ notices and a plugin ten across its calls, then one more every 5 seconds; a call
 while the person decides, and the sandbox declines after two minutes. `open-url` takes what the network policy allows
 for a URL nobody granted. Only a front-end that subscribes as drawing plugins (`events.subscribe` with `drawsPlugins`,
 the desktop) is asked; with none connected a question is declined and a link refused. Progress counts only in a job, and
-`cancelled` is the call's own. `notify.set-badge` goes through `Services::set_badge`: `Plugins::set_badge` checks the page
-is a declared `nav` page and writes `plugins/<id>/badges.json` (a `Document`, carried across an update's swap), and the
-daemon's `Surface` publishes `changed` with scope `plugins` when it changed; `plugin.badges` reads the enabled plugins'
-files. A disable clears them and an update keeps only the pages the new manifest still declares as `nav`. A UI call
-answers `unsupported`. `Sandbox::change_setting` stores a value the user changed and then calls
+`cancelled` is the call's own. `badge.set-badge`, WASM-only and with no permission, spends a notice of the plugin's
+budget (five a call, the same ten-token bucket) and answers `busy` past either. It goes through `Services::set_badge`:
+`Plugins::set_badge` refuses a plugin that is not enabled and a page that is not a declared `nav` page, and writes
+`plugins/<id>/badges.json` (a `Document`, carried across an update's swap) off the runtime in `spawn_blocking`. The
+daemon's `Surface` publishes `changed` with scope `badges` when it changed. `plugin.badges` reads the files of the
+enabled plugins that have a component, listing only pages their manifest declares as `nav`. A disable, including the
+one a trap limit causes, clears them, and an update keeps only the `nav` pages the new manifest still declares, none
+for a version with no component. `Sandbox::change_setting` stores a value the user changed and then calls
 `settings-changed`; `Sandbox::store_secret` stores one the user entered.
 
 ## Commands, schedules and jobs

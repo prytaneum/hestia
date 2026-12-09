@@ -2365,28 +2365,38 @@ async fn a_plugins_badges_outlive_a_restart_and_an_update_keeps_only_the_pages_i
     let seen = changed_before_marker(&client, &mut events, "-Xmx2G").await;
     assert_eq!(
         seen.iter()
-            .filter(|p| p["scope"] == "plugins" && p["ids"] == serde_json::json!(["quiet"]))
+            .filter(|p| p["scope"] == "badges" && p["ids"] == serde_json::json!(["quiet"]))
             .count(),
         2,
         "{seen:?}"
+    );
+    assert!(
+        seen.iter().all(|p| p["scope"] != "plugins"),
+        "a badge is not a plugins change: {seen:?}"
     );
     assert_eq!(
         plugin.badges().await.unwrap(),
         [badge("inbox", None), badge("queue", Some(7))]
     );
 
-    set(&client, "ghost dot")
-        .await
-        .expect_err("a page the plugin does not declare is refused");
+    let ghost = set(&client, "ghost dot").await.unwrap_err();
+    assert!(
+        matches!(
+            client::error_info(&ghost),
+            ErrorInfo::PluginFailed { detail, .. } if detail.contains("Invalid(\"page\")")
+        ),
+        "a page the plugin does not declare is refused: {ghost}"
+    );
+    set(&client, "inbox dot").await.expect("the same dot again");
     set(&client, "queue 0").await.expect("zero clears");
     set(&client, "queue 4").await.expect("a count");
     set(&client, "inbox none").await.expect("none clears");
     set(&client, "inbox dot").await.expect("a dot");
     let seen = changed_before_marker(&client, &mut events, "-Xmx3G").await;
     assert_eq!(
-        seen.iter().filter(|p| p["scope"] == "plugins").count(),
+        seen.iter().filter(|p| p["scope"] == "badges").count(),
         4,
-        "a refusal publishes nothing: {seen:?}"
+        "a refusal and a repeat publish nothing: {seen:?}"
     );
 
     client.daemon().stop(false).await.expect("daemon.stop");

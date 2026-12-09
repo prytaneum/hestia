@@ -12,12 +12,12 @@ pub mod base {
 pub use base::hestia::kernel::types::PluginError as Error;
 #[cfg(target_arch = "wasm32")]
 pub use base::hestia::kernel::{
-    app, data, download, ipc, jobs, log, messages, notify, permissions, programs, progress,
+    app, badge, data, download, ipc, jobs, log, messages, notify, permissions, programs, progress,
     secrets, settings,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use mock::imports::{
-    app, data, download, ipc, jobs, log, messages, notify, permissions, programs, progress,
+    app, badge, data, download, ipc, jobs, log, messages, notify, permissions, programs, progress,
     secrets, settings,
 };
 
@@ -42,6 +42,7 @@ pub mod lifecycle {
             "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
             "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
             "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
             "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
         },
         pub_export_macro: true,
@@ -70,6 +71,7 @@ pub mod settings_changed {
             "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
             "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
             "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
             "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
         },
         pub_export_macro: true,
@@ -98,6 +100,7 @@ pub mod commands {
             "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
             "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
             "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
             "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
         },
         pub_export_macro: true,
@@ -126,6 +129,7 @@ pub mod on_schedule {
             "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
             "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
             "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
             "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
         },
         pub_export_macro: true,
@@ -154,6 +158,7 @@ pub mod on_job_done {
             "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
             "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
             "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
             "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
         },
         pub_export_macro: true,
@@ -184,6 +189,7 @@ pub mod ui_requests {
             "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
             "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
             "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
             "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
         },
         pub_export_macro: true,

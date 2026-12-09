@@ -101,10 +101,10 @@ A package may carry `ui/`, `assets/` and `messages/` beside the component, and `
 - **What `interfaces` may list.** Only an interface Hestia provides that a UI module can call. The package tables mark
   the rest, and the package is refused for each: an unknown interface, a hook or a provider (exports only WASM code
   implements), a topic (list it in `topics`), and the WASM-only imports `hestia:kernel/secrets`, `programs`, `ipc`,
-  `download`, `data` and `jobs`, which stay behind `request` and `run`, and `wasi:http/types`. The Vite plugin lists
-  `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch`, and the API modules the
-  built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`. `topics` lists only `on-`
-  topics.
+  `download`, `data`, `jobs` and `badge`, which stay behind `request` and `run`, and `wasi:http/types`. The Vite plugin
+  lists `wasi:http/outgoing-handler` (with `wasi:http` in `packages`) when the module uses `fetch`, and the API modules
+  the built module keeps; the former derives `network:connect` with the hosts of `plugin.toml`. `topics` lists only
+  `on-` topics.
 - **Served contributions.** Every page, widget and action with no `command` the manifest declares must be registered in
   `hestia.json` under the same slot, and every registration there must be declared. An action with a `command` needs a
   component, so it is refused in a package without one.
@@ -191,15 +191,16 @@ than closing a page in view.
 
 ### Badges
 
-A plugin marks one of its `nav` pages in the sidebar with `notify::set_badge(page, badge)`: `Badge::Dot`, or
-`Badge::Count(n)` shown as `99+` above 99. `None` or a count of zero clears it. The call needs no permission and is
-budgeted like `notify`. `page` must be a page the manifest declares with `slot = "nav"`, else the call answers
-`invalid`. Only component code can call it (a command, an event, a schedule or a `request` handler): a UI module's
-`setBadge` answers `unsupported`, and a plugin with no component cannot badge.
+A plugin marks one of its `nav` pages in the sidebar with `badge::set_badge(page, badge)`: `Badge::Dot`, or
+`Badge::Count(n)` shown as `99+` above 99. `None` or a count of zero clears it. The call needs no permission and spends
+a notice of the plugin's budget, so it answers `busy` past five a call or the plugin's ten across its calls. `page` must
+be a page the manifest declares with `slot = "nav"`, else the call answers `invalid`. `hestia:kernel/badge` is
+WASM-only, so only component code can call it (a command, an event, a schedule or a `request` handler); a UI module
+cannot list it, and a plugin with no component cannot badge.
 
 The daemon keeps the badges in `plugins/<id>/badges.json`, so the sidebar shows them at launch with no module running
 and they survive restarts. Disabling the plugin clears them and removing it deletes them. An update keeps the badges of
-the pages the new manifest still declares as `nav` and clears the rest. A change publishes `changed` for `plugins`.
+the pages the new manifest still declares as `nav` and clears the rest. A change publishes `changed` for `badges`.
 `plugin.badges` lists them.
 
 ## Dependencies

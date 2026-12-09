@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::Store;
 use crate::error::PluginError;
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize, Default, Clone, PartialEq)]
 #[serde(transparent)]
 struct Saved(PluginUiState);
 
@@ -25,19 +25,8 @@ impl Store {
         id: &str,
         change: impl FnOnce(&mut PluginUiState),
     ) -> Result<PluginUiState, PluginError> {
-        let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = self.dir(id);
-        if !dir.is_dir() {
-            return Err(PluginError::NotFound(id.to_owned()));
-        }
-        let path = dir.join(Saved::NAME);
-        let mut state = schema::try_load::<Saved>(&path)
-            .map_err(PluginError::Load)?
-            .map(|saved| saved.0)
-            .unwrap_or_default();
-        change(&mut state);
-        schema::save_private(&path, &Saved(state.clone())).map_err(PluginError::Save)?;
-        Ok(state)
+        self.amend_document::<Saved>(id, |saved| change(&mut saved.0))
+            .map(|(saved, _)| saved.0)
     }
 
     pub fn reset_ui(&self, id: &str, declared: Option<&[String]>) {

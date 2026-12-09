@@ -31,6 +31,8 @@ pub enum Scope {
     Screenshots,
     Cache,
     Plugins,
+    /// The marks on plugin pages, which change far more often than the plugins do.
+    Badges,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]

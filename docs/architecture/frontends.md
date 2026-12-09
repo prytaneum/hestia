@@ -238,12 +238,12 @@ plugin's pages, actions and widgets come from the `contributes` field of `plugin
 The sidebar draws from the registry alone: Library, Skins and Plugins belong to no plugin and stay fixed
 (`coreNav`), the registered built-in pages sit between them, and every `nav` page a plugin adds follows, with the
 plugin's icon and an accessible name that includes the plugin's name, plus the page's badge from the `plugin.badges`
-query (a dot, or a count capped at `99+`; the `changed` scope `plugins` refreshes it). It opens `/plugins/<plugin>/<page>`
-(`routes/_app/plugins/$plugin/$page.tsx`, `ContributedPage`: a `DetailHero` naming the plugin with its icon, and the
-page's body). A `detail` page is a section at the end of the plugin's Overview tab, below what the host draws from the
-plugin itself. The plugin manager's own routes are static segments under `/plugins/`, so `installed`, `catalogue`,
-`updates` and `repositories` are not valid plugin ids (`kernel::id::is_plugin`, checked against `routes/_app/plugins/`
-by a kernel test).
+query (a dot, or a count capped at `99+`; the `changed` scope `badges` refreshes it). It opens
+`/plugins/<plugin>/<page>` (`routes/_app/plugins/$plugin/$page.tsx`, `ContributedPage`: a `DetailHero` naming the
+plugin with its icon, and the page's body). A `detail` page is a section at the end of the plugin's Overview tab, below
+what the host draws from the plugin itself. The plugin manager's own routes are static segments under `/plugins/`, so
+`installed`, `catalogue`, `updates` and `repositories` are not valid plugin ids (`kernel::id::is_plugin`, checked
+against `routes/_app/plugins/` by a kernel test).
 
 ### Mounting
 

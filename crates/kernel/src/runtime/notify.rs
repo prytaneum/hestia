@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use reqwest::Url;
 
-use super::bindings::hestia::kernel::notify::{self, Badge, Level};
+use super::bindings::hestia::kernel::notify::{self, Level};
 use super::bindings::hestia::kernel::types::PluginError;
 use super::host::State;
 use crate::vetting::{Hosts, Policy};
@@ -19,6 +19,7 @@ pub(super) struct Drawn {
     notices: usize,
     confirms: usize,
     urls: usize,
+    pub(super) badges: usize,
 }
 
 fn text(message: &str) -> &str {
@@ -87,12 +88,5 @@ impl notify::Host for State {
             true => Ok(()),
             false => Err(PluginError::Unsupported),
         }
-    }
-
-    async fn set_badge(&mut self, page: String, badge: Option<Badge>) -> Result<(), PluginError> {
-        if self.call.ui {
-            return Err(PluginError::Unsupported);
-        }
-        self.shared.services.set_badge(&self.plugin, &page, badge)
     }
 }

@@ -376,7 +376,7 @@ fn hestia_json_parses_round_trips_and_refuses_what_it_cannot_read() {
     .map(|(case, field, name, check)| (case, field, format!("hestia:{name}"), check))
     .collect();
     let wasm_only_imports = [
-        "secrets", "programs", "ipc", "download", "data", "jobs", "log", "progress",
+        "secrets", "programs", "ipc", "download", "data", "jobs", "log", "progress", "badge",
     ]
     .map(|name| format!("hestia:kernel/{name}"))
     .into_iter()

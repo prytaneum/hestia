@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
-use kernel::{Answer, Badge, GuestError, NoticeLevel as Level, Services};
+use kernel::{Answer, Badge, GuestError, Marked, NoticeLevel as Level, PluginError, Services};
 use proto::change::{ChangedEvent, Scope};
 use proto::error::ErrorInfo;
 use proto::plugin::{
@@ -218,20 +218,34 @@ impl Services for Surface {
         true
     }
 
-    fn set_badge(&self, plugin: &str, page: &str, badge: Option<Badge>) -> Result<(), GuestError> {
-        let runtime = self
-            .runtime
-            .get()
-            .and_then(Weak::upgrade)
-            .ok_or(GuestError::Unsupported)?;
-        if runtime.plugins().set_badge(plugin, page, badge)? {
-            tracing::info!(plugin, page, "badge changed");
-            self.hub.publish_topic(&ChangedEvent {
-                scope: Scope::Plugins,
-                ids: vec![plugin.to_owned()],
-            });
-        }
-        Ok(())
+    fn set_badge<'a>(&'a self, plugin: &'a str, page: &'a str, badge: Option<Badge>) -> Marked<'a> {
+        Box::pin(async move {
+            let runtime = self
+                .runtime
+                .get()
+                .and_then(Weak::upgrade)
+                .ok_or(GuestError::Unsupported)?;
+            let changed = runtime
+                .plugins()
+                .set_badge(plugin, page, badge)
+                .await
+                .map_err(|error| match error {
+                    PluginError::NotFound(id) => GuestError::NotFound(id),
+                    PluginError::Arguments(detail) => GuestError::Invalid(detail),
+                    other => {
+                        tracing::warn!(plugin, %other, "cannot keep the badge");
+                        GuestError::Failed("badge".into())
+                    }
+                })?;
+            if changed {
+                tracing::info!(plugin, page, "badge changed");
+                self.hub.publish_topic(&ChangedEvent {
+                    scope: Scope::Badges,
+                    ids: vec![plugin.to_owned()],
+                });
+            }
+            Ok(())
+        })
     }
 
     fn progress(&self, _plugin: &str, job: &str, current: u64, total: u64, message: &str) {

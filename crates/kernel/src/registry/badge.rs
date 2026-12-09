@@ -1,28 +1,44 @@
 use proto::error::IoOp;
 use proto::plugin::{PageSlot, PluginBadge, PluginState};
 
+use super::guests::Guest;
 use super::{find, Kind, Plugins};
 use crate::error::PluginError;
-use crate::runtime::{Badge, GuestError};
+use crate::runtime::Badge;
+
+pub(super) fn nav_pages(guest: &Guest) -> Vec<String> {
+    guest
+        .contributes
+        .pages
+        .iter()
+        .filter(|page| page.slot == PageSlot::Nav)
+        .map(|page| page.id.clone())
+        .collect()
+}
 
 impl Plugins {
     pub async fn badges(&self) -> Result<Vec<PluginBadge>, PluginError> {
-        let enabled: Vec<String> = self
+        let shown: Vec<(String, Vec<String>)> = self
             .slots()
             .iter()
-            .filter(|slot| {
-                slot.state == PluginState::Enabled && matches!(slot.kind, Kind::Guest(_))
+            .filter_map(|slot| match &slot.kind {
+                Kind::Guest(guest)
+                    if slot.state == PluginState::Enabled && guest.loaded().is_some() =>
+                {
+                    Some((slot.id().to_owned(), nav_pages(guest)))
+                }
+                _ => None,
             })
-            .map(|slot| slot.id().to_owned())
             .collect();
         let store = self.store.clone();
         tokio::task::spawn_blocking(move || {
-            enabled
+            shown
                 .into_iter()
-                .flat_map(|plugin| {
+                .flat_map(|(plugin, nav)| {
                     store
                         .badges(&plugin)
                         .into_iter()
+                        .filter(|(page, _)| nav.contains(page))
                         .map(move |(page, count)| PluginBadge {
                             plugin: plugin.clone(),
                             page,
@@ -37,46 +53,44 @@ impl Plugins {
     }
 
     /// Whether the stored badges changed. A count of zero clears.
-    pub fn set_badge(
+    pub async fn set_badge(
         &self,
         id: &str,
         page: &str,
         badge: Option<Badge>,
-    ) -> Result<bool, GuestError> {
-        let declared = {
+    ) -> Result<bool, PluginError> {
+        {
             let slots = self.slots();
-            let Ok(index) = find(&slots, id) else {
-                return Err(GuestError::NotFound(id.to_owned()));
-            };
-            match &slots[index].kind {
-                Kind::Guest(guest) => guest
-                    .contributes
-                    .pages
-                    .iter()
-                    .any(|declared| declared.slot == PageSlot::Nav && declared.id == page),
-                Kind::Builtin(_) => false,
+            let slot = &slots[find(&slots, id)?];
+            if slot.state != PluginState::Enabled {
+                return Err(PluginError::NotEnabled(id.to_owned()));
             }
-        };
-        if !declared {
-            return Err(GuestError::Invalid("page".into()));
+            let declared = match &slot.kind {
+                Kind::Guest(guest) => nav_pages(guest).iter().any(|nav| nav == page),
+                Kind::Builtin(_) => false,
+            };
+            if !declared {
+                return Err(PluginError::Arguments("page".into()));
+            }
         }
         let shown = match badge {
             Some(Badge::Dot) => Some(None),
             Some(Badge::Count(count)) if count > 0 => Some(Some(count)),
             _ => None,
         };
-        let changed = self.store.amend_badges(id, |badges| match shown {
-            Some(count) => {
-                badges.insert(page.to_owned(), count);
-            }
-            None => {
-                badges.remove(page);
-            }
-        });
-        changed.map_err(|error| {
-            tracing::warn!(plugin = id, %error, "cannot store the badge");
-            GuestError::Failed("badge".into())
+        let (store, owned, page) = (self.store.clone(), id.to_owned(), page.to_owned());
+        tokio::task::spawn_blocking(move || {
+            store.amend_badges(&owned, |badges| match shown {
+                Some(count) => {
+                    badges.insert(page, count);
+                }
+                None => {
+                    badges.remove(&page);
+                }
+            })
         })
+        .await
+        .map_err(|error| PluginError::io(IoOp::Write, error))?
     }
 
     pub(in crate::registry) async fn keep_badges(&self, id: &str, pages: Vec<String>) {

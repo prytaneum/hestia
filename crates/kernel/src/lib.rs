@@ -58,8 +58,8 @@ pub use readme::{Readme, ReadmeError};
 pub use registry::{Admission, HostWork, ListedFile, Plugins, Provider, Providers, UiSubscription};
 #[cfg(feature = "sandbox")]
 pub use runtime::{
-    Answer, Badge, GuestError, HeldProgram, Invocation, JobOutcome, Limits, Loaded, NoticeLevel,
-    Opened, Sandbox, SandboxError, Services,
+    Answer, Badge, GuestError, HeldProgram, Invocation, JobOutcome, Limits, Loaded, Marked,
+    NoticeLevel, Opened, Sandbox, SandboxError, Services,
 };
 pub use shape::{Shape, ShapeError};
 pub use trust::{

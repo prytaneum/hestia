@@ -9,7 +9,7 @@
 //! - State and the grant are per thread, which is per test. A plugin on another thread sees
 //!   nothing granted and gets `denied`.
 //! - `notify::confirm` answers what [`confirm`] says; notices, links and `open_url` have no
-//!   budget or check, and `notify::set_badge` checks no page.
+//!   budget or check, and `badge::set_badge` checks no page.
 //! - `app::info().online` is always true.
 //! - Locks are not released when a call ends: call [`reset`] between calls.
 //! - `permissions::entries` answers what [`entries`] set, unchecked.

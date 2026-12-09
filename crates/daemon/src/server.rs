@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use ipc::protocol::{decode_request, encode_response, DecodeError};
 use ipc::Connection;
+use proto::change::{ChangedEvent, Scope};
 use tracing::Instrument;
 
 use crate::runtime::{CallContext, Caller, Changed, Router, RouterCalls, Runtime};
@@ -45,6 +46,10 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     let restoring = runtime.clone();
     tokio::spawn(async move {
         restoring.plugins().restore().await;
+        restoring.hub().publish_topic(&ChangedEvent {
+            scope: Scope::Plugins,
+            ids: Vec::new(),
+        });
         for process in unsupervised {
             if let Some(server) = process
                 .id

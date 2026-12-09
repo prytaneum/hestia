@@ -9,7 +9,7 @@ use crate::error::PluginError;
 /// A page maps to its count; `None` is a dot.
 type Badges = BTreeMap<String, Option<u32>>;
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize, Default, Clone, PartialEq)]
 #[serde(default)]
 struct Saved {
     pages: Badges,
@@ -31,22 +31,7 @@ impl Store {
         id: &str,
         change: impl FnOnce(&mut Badges),
     ) -> Result<bool, PluginError> {
-        let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = self.dir(id);
-        if !dir.is_dir() {
-            return Err(PluginError::NotFound(id.to_owned()));
-        }
-        let path = dir.join(Saved::NAME);
-        let mut pages = schema::try_load::<Saved>(&path)
-            .map_err(PluginError::Load)?
-            .map(|saved| saved.pages)
-            .unwrap_or_default();
-        let before = pages.clone();
-        change(&mut pages);
-        if pages == before {
-            return Ok(false);
-        }
-        schema::save_private(&path, &Saved { pages }).map_err(PluginError::Save)?;
-        Ok(true)
+        self.amend_document::<Saved>(id, |saved| change(&mut saved.pages))
+            .map(|(_, changed)| changed)
     }
 }

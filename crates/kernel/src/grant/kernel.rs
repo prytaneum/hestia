@@ -17,6 +17,7 @@ pub fn table() -> Table {
             ("hestia:kernel/messages", None),
             ("hestia:kernel/progress", None),
             ("hestia:kernel/notify", None),
+            ("hestia:kernel/badge", None),
             ("hestia:kernel/download", Some("network:connect")),
             ("hestia:kernel/programs", Some("process:spawn")),
             ("hestia:kernel/ipc", Some("ipc:connect")),
@@ -69,6 +70,7 @@ pub fn table() -> Table {
     .wasm_only(&[
         "hestia:kernel/log",
         "hestia:kernel/progress",
+        "hestia:kernel/badge",
         "hestia:kernel/secrets",
         "hestia:kernel/programs",
         "hestia:kernel/ipc",

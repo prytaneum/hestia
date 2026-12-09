@@ -2,8 +2,9 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use proto::error::IoOp;
-use proto::plugin::{EntryScope, Inspection, PageSlot, PluginInfo, PluginState};
+use proto::plugin::{EntryScope, Inspection, PluginInfo, PluginState};
 
+use super::super::badge::nav_pages;
 use super::super::dependencies::dependency_order;
 use super::super::{disabled_ids, find, info, Kind, Plugins};
 use super::*;
@@ -153,13 +154,10 @@ impl Plugins {
             .map(|widget| widget.id.clone())
             .collect();
         self.reset_ui(id, Some(declared)).await;
-        let nav = guest
-            .contributes
-            .pages
-            .iter()
-            .filter(|page| page.slot == PageSlot::Nav)
-            .map(|page| page.id.clone())
-            .collect();
+        let nav = match guest.loaded() {
+            Some(_) => nav_pages(&guest),
+            None => Vec::new(),
+        };
         self.keep_badges(id, nav).await;
         tracing::info!(plugin = id, version = guest.version, "plugin updated");
         let slots = self.slots();

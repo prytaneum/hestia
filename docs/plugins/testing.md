@@ -45,7 +45,7 @@ output, an `ipc` connection reads end of stream. What the mock does not model:
 - State and the grant are per thread, which is per test; a plugin that runs another thread sees nothing granted.
 - There is no `/data`: `std::fs` on `/data/...` touches the real filesystem.
 - `app::info().online` is always true, locks are not released when a call ends (call `reset`), and notices, links and
-  `open_url` have no budget, and `set_badge` checks no page.
+  `open_url` have no budget, and `badge::set_badge` has no budget and checks no page.
 - An `ipc` permission left out of the real grant fails the plugin's load; the mock answers `denied`.
 
 Test the logic, not the host: the sandbox, the limits and the prompt are Hestia's own tests.

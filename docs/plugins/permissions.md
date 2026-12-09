@@ -13,7 +13,8 @@ rustdoc in the SDK says which. Run `hestia plugin world` to see what your build 
 |---------------------------------------------------------|-------------------|--------------|---------------------|
 | `log`, `app`, `messages`, `progress`, `settings`        | none              |              |                     |
 | `data` (named locks), `permissions`, `types`            | none              |              |                     |
-| `notify` (`notify`, `confirm`, `open-url`, `set-badge`) | none, budgeted    |              |                     |
+| `notify` (`notify`, `confirm`, `open-url`)              | none, budgeted    |              |                     |
+| `badge` (`set-badge`)                                   | none, budgeted    |              |                     |
 | `jobs` (`start`)                                        | none, budgeted    |              |                     |
 | `secrets`                                               | `secrets`         | sandboxed    |                     |
 | `download`, and `wasi:http`                             | `network:connect` | sandboxed    | `hosts`, `unhashed` |
@@ -149,8 +150,8 @@ A plugin's UI module asks for permissions by what it imports, as a component doe
 plugin, and each interface needs exactly the permission its row above gives it. A topic a module subscribes to needs the
 permission of that topic's interface (`servers:read` for `on-server-changed`). A module reaches every package's
 permission interfaces and `app`, `permissions`, `settings`, `messages` and `notify`; `secrets`, `programs`, `ipc`,
-`download`, `data`, `jobs`, `log` and `progress` stay with the component, which the module asks through `request` and
-`run`.
+`download`, `data`, `jobs`, `badge`, `log` and `progress` stay with the component, which the module asks through
+`request` and `run`.
 
 The daemon decides every call a module makes, as it does an import of a component: a call to an interface the grant
 lacks answers `denied`, and an entry-scoped call outside the user's [entries](#entries) is refused. What a module's views

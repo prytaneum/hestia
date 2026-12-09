@@ -207,6 +207,29 @@ impl Store {
         self.root.join(id)
     }
 
+    fn amend_document<D: Document + Default + Clone + PartialEq>(
+        &self,
+        id: &str,
+        change: impl FnOnce(&mut D),
+    ) -> Result<(D, bool), PluginError> {
+        let _held = self.amending.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = self.dir(id);
+        if !dir.is_dir() {
+            return Err(PluginError::NotFound(id.to_owned()));
+        }
+        let path = dir.join(D::NAME);
+        let mut document = schema::try_load::<D>(&path)
+            .map_err(PluginError::Load)?
+            .unwrap_or_default();
+        let before = document.clone();
+        change(&mut document);
+        if document == before {
+            return Ok((document, false));
+        }
+        schema::save_private(&path, &document).map_err(PluginError::Save)?;
+        Ok((document, true))
+    }
+
     pub fn begin(
         &self,
         plugin: &str,
