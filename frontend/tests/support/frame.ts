@@ -6,6 +6,7 @@ export interface FakeFrame extends FrameHost {
   readonly posted: ToWorker[];
   readonly dropped: ToWorker[];
   terminated: boolean;
+  digest: string;
   send(message: FromWorker | unknown): void;
   loop(): void;
 }
@@ -25,7 +26,9 @@ export function fakeFrame({ strict = false } = {}): FakeFrame {
     posted: [],
     dropped: [],
     terminated: false,
+    digest: '',
     start(plugin, digest) {
+      frame.digest = digest;
       frame.started.push({ plugin, digest });
       frame.terminated = false;
       answering = true;

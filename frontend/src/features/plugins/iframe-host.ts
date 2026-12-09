@@ -25,6 +25,7 @@ export function frameUrl(plugin: string, digest: string): string {
 export class IframeHost implements FrameHost {
   readonly #messages = new Set<(message: unknown) => void>();
   #plugin = '';
+  #digest = '';
   #frame: HTMLIFrameElement | undefined;
   #control: MessagePort | undefined;
   #bridge: MessagePort | undefined;
@@ -33,9 +34,14 @@ export class IframeHost implements FrameHost {
 
   constructor(private readonly parent: HTMLElement = document.body) {}
 
+  get digest() {
+    return this.#digest;
+  }
+
   start(plugin: string, digest: string) {
     this.#teardown();
     this.#plugin = plugin;
+    this.#digest = digest;
     const frame = document.createElement('iframe');
     frame.hidden = true;
     frame.setAttribute('sandbox', 'allow-scripts');

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/log';
 import { pluginImage } from '@/lib/remote-image';
 import { cn } from '@/lib/utils';
-import { type Drawn, PluginId } from './types';
+import { type Drawn, PluginBundle } from './types';
 
 const log = logger('plugin-ui');
 
@@ -78,8 +78,8 @@ export function Badge({ tone = 'neutral', children, anchor }: Drawn<'Badge'>) {
 }
 
 export function Image({ src, alt, width, height, anchor }: Drawn<'Image'>) {
-  const plugin = useContext(PluginId);
-  const url = pluginImage(plugin, src);
+  const { plugin, digest } = useContext(PluginBundle);
+  const url = pluginImage(plugin, digest, src);
   const [failed, setFailed] = useState<string>();
   if (url && failed !== url) {
     return (

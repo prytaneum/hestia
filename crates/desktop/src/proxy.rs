@@ -5,10 +5,11 @@
 //! `r=<repository>&p=<plugin>` replace `u`: the daemon looks that listing's icon up itself,
 //! so the webview never names its URL.
 //!
-//! `p=<plugin>` with `u` or `a=<assets/ path>` (and no `r` or `s`) is an image a plugin's UI
-//! draws: the daemon holds a `u` to that plugin's granted hosts and reads an `a` from its package.
-//! Only the receiver builds such a URL, from the plugin of the frame it drew; the frame's own CSP
-//! allows no images, so it cannot ask for one.
+//! `p=<plugin>` with `u` or `a=<assets/ path>&d=<bundle digest>` (and no `r` or `s`) is an image a
+//! plugin's UI draws: the daemon holds a `u` to that plugin's granted hosts and reads an `a` from
+//! its package at that digest. Only the receiver builds such a URL, from the plugin of the frame it
+//! drew. The plugin's own code cannot ask for one: its worker's `connect-src` is `'none'` and the
+//! frame document's `img-src` falls to `default-src 'none'` (`crates/desktop/isolation` checks both).
 //!
 //! Shell plumbing like the bridge: all policy (https only, public hosts, a
 //! plugin source's granted hosts, size, sniffing, caching) is the daemon's, so
@@ -27,8 +28,8 @@ pub(crate) const SVG: &str = "image/svg+xml";
 /// An SVG opened directly (not through `<img>`) must not run script.
 pub(crate) const SVG_CSP: &str = "script-src 'none'";
 const MAX_AGE: &str = "private, max-age=86400";
-/// A package's file changes with an update while its URL does not.
-const PACKAGED: &str = "private, no-cache";
+/// A package's file is named by the digest of its bundle, so its URL never names other bytes.
+const PACKAGED: &str = "private, max-age=31536000, immutable";
 
 pub fn serve(
     ctx: UriSchemeContext<'_, tauri::Wry>,
@@ -74,6 +75,7 @@ fn remote_image(uri: &str) -> Option<ImageFetchParams> {
         repository: pair("r"),
         plugin: pair("p"),
         asset: pair("a"),
+        digest: pair("d"),
     };
     (!params.url.is_empty() || !params.repository.is_empty() || !params.asset.is_empty())
         .then_some(params)

@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Empty } from '@/components/empty';
 import { m } from '@/paraglide/messages.js';
-import { DRAWN, PluginId, Source, SourceIcon } from './elements';
+import { DRAWN, PluginBundle, Source, SourceIcon } from './elements';
 import type { Receiver } from './receiver';
 import { isElement, type RemoteChild } from './tree';
 
@@ -132,7 +132,7 @@ export function RemoteRootView({
   if (!tree) return null;
 
   return (
-    <PluginId value={receiver.plugin}>
+    <PluginBundle value={receiver}>
       <Source value={plugin}>
         <SourceIcon value={icon}>
           <div
@@ -152,6 +152,6 @@ export function RemoteRootView({
           </div>
         </SourceIcon>
       </Source>
-    </PluginId>
+    </PluginBundle>
   );
 }

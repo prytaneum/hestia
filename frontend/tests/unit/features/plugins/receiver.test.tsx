@@ -338,7 +338,8 @@ describe('the receiver', () => {
   });
 
   it('asks the image proxy for a plugin image as the frame own plugin, and for nothing else', () => {
-    const { draw } = plugin();
+    const { frame, draw } = plugin();
+    frame.start('Watcher', 'sha-1');
     const granted = 'https://cdn.example.test/a b.png';
     const refused = [
       'http://cdn.example.test/a.png',
@@ -369,7 +370,7 @@ describe('the receiver', () => {
       ),
     ).toEqual([
       `hestia-image://localhost/fetch?p=Watcher&u=${encodeURIComponent(granted)}`,
-      'hestia-image://localhost/fetch?p=Watcher&a=assets%2Flogo.png',
+      'hestia-image://localhost/fetch?p=Watcher&a=assets%2Flogo.png&d=sha-1',
     ]);
     expect(screen.getAllByRole('img')).toHaveLength(2 + refused.length);
   });

@@ -16,16 +16,26 @@ export function remoteImage(
   return `${convertFileSrc('fetch', SCHEME)}?u=${encodeURIComponent(src)}${origin}`;
 }
 
-function pluginParam(src: string) {
-  if (src.toLowerCase().startsWith('https://')) return 'u';
-  return src.startsWith('assets/') ? 'a' : undefined;
+/**
+ * Without a plugin the daemon would fetch under the open policy, and without the digest of the
+ * bundle it was drawn from it could not tell a package file from its update, so there is no URL.
+ */
+export function pluginImage(
+  plugin: string,
+  digest: string,
+  src: string,
+): string | undefined {
+  const target = pluginTarget(digest, src);
+  if (!plugin || !target) return undefined;
+  return `${convertFileSrc('fetch', SCHEME)}?p=${encodeURIComponent(plugin)}&${target}`;
 }
 
-/** Without a plugin the daemon would fetch under the open policy, so there is no URL. */
-export function pluginImage(plugin: string, src: string): string | undefined {
-  const param = pluginParam(src);
-  if (!plugin || !param) return undefined;
-  return `${convertFileSrc('fetch', SCHEME)}?p=${encodeURIComponent(plugin)}&${param}=${encodeURIComponent(src)}`;
+function pluginTarget(digest: string, src: string) {
+  if (src.toLowerCase().startsWith('https://')) {
+    return `u=${encodeURIComponent(src)}`;
+  }
+  if (!digest || !src.startsWith('assets/')) return undefined;
+  return `a=${encodeURIComponent(src)}&d=${encodeURIComponent(digest)}`;
 }
 
 export function listingIcon(repository: string, plugin: string): string {

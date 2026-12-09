@@ -70,6 +70,10 @@ export class Receiver {
     this.#stop = host.onMessage((raw) => this.#receive(raw));
   }
 
+  get digest(): string {
+    return this.host.digest;
+  }
+
   subscribe = (listener: () => void) => {
     this.#listeners.add(listener);
     return () => void this.#listeners.delete(listener);
