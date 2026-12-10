@@ -384,11 +384,7 @@ impl Engine {
         servers
             .chain(instances)
             .filter_map(|(kind, id)| {
-                let entry = match kind {
-                    EntryKind::Server => EntryRef::Server(&id),
-                    EntryKind::Instance => EntryRef::Instance(&id),
-                };
-                let ctx = self.content_ctx(entry).ok()?;
+                let ctx = self.content_ctx(EntryRef::new(kind, &id)).ok()?;
                 (ctx.edition == Edition::Java).then(|| (EntryTarget::new(kind, id.clone()), ctx))
             })
             .collect()

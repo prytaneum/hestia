@@ -51,19 +51,24 @@ impl Cache {
         blob.is_file().then_some(blob)
     }
 
-    /// Best effort: a failure to cache never fails the download that fed it.
-    pub fn store(&self, file: &Path, checksum: &Checksum) {
+    /// Where a blob not yet cached is to be written.
+    fn vacancy(&self, checksum: &Checksum) -> Option<PathBuf> {
         if !checksum.is_valid() {
-            return;
+            return None;
         }
         let blob = blob_path(self.dir(), checksum);
         if blob.exists() {
-            return;
+            return None;
         }
-        let Some(parent) = blob.parent() else { return };
-        if std::fs::create_dir_all(parent).is_err() {
+        std::fs::create_dir_all(blob.parent()?).ok()?;
+        Some(blob)
+    }
+
+    /// Best effort: a failure to cache never fails the download that fed it.
+    pub fn store(&self, file: &Path, checksum: &Checksum) {
+        let Some(blob) = self.vacancy(checksum) else {
             return;
-        }
+        };
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed) + 1;
         let tmp = blob.with_extension(format!("part{n}"));
@@ -95,17 +100,9 @@ impl Cache {
 
     /// Best effort, like [`Cache::store`]: `bytes` must already hash to `checksum`.
     pub fn store_bytes(&self, bytes: &[u8], checksum: &Checksum) {
-        if !checksum.is_valid() {
+        let Some(blob) = self.vacancy(checksum) else {
             return;
-        }
-        let blob = blob_path(self.dir(), checksum);
-        if blob.exists() {
-            return;
-        }
-        let Some(parent) = blob.parent() else { return };
-        if std::fs::create_dir_all(parent).is_err() {
-            return;
-        }
+        };
         match common::atomic::write(&blob, bytes) {
             Ok(()) => tracing::debug!(hex = %checksum.hex, "cached blob"),
             Err(e) => tracing::warn!(hex = %checksum.hex, "failed to cache blob: {e}"),

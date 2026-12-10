@@ -102,13 +102,6 @@ pub(super) fn property_rules() -> &'static [KeyRule] {
     &TABLE
 }
 
-pub(super) fn check_invariants(file: &Path, key: &str, value: &str) -> Result<()> {
-    if properties::HARDCORE_KEYS.contains(&key) {
-        properties::check_hardcore_invariant(file, key, value)?;
-    }
-    Ok(())
-}
-
 pub(super) fn packs(side: Side) -> Vec<ContentKind> {
     let mut kinds = Vec::new();
     if side == Side::Client {

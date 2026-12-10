@@ -11,11 +11,11 @@
 use anyhow::{bail, Context, Result};
 use proto::error::Service;
 use proto::skins::SkinVariant;
-use reqwest::Method;
+use reqwest::{Method, RequestBuilder};
 use serde_json::{json, Value};
 
 use crate::accounts::USER_AGENT;
-use crate::net::hosts;
+use crate::net::{self, hosts};
 
 const PROFILE_URL: &str = "https://api.minecraftservices.com/minecraft/profile";
 const SKIN_URL: &str = "https://api.minecraftservices.com/minecraft/profile/skins";
@@ -50,23 +50,22 @@ impl Profile {
     }
 }
 
-/// Every call goes through the shared client so a sign-in or skin change that
-/// starts while the network is dropping fails as offline rather than hanging.
-async fn send(service: Service, request: reqwest::RequestBuilder) -> Result<crate::net::Answer> {
-    crate::net::call(service, request).await
+fn authorized(method: Method, url: &str, token: &str) -> Result<RequestBuilder> {
+    Ok(net::request(&hosts::accounts(), method, url)?
+        .bearer_auth(token)
+        .header("Accept", "application/json")
+        .header("User-Agent", USER_AGENT))
+}
+
+async fn send(request: RequestBuilder, what: &str) -> Result<Value> {
+    read(net::call(Service::Mojang, request).await?, what).await
 }
 
 pub async fn fetch_profile(token: &str) -> Result<Profile> {
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::GET, PROFILE_URL)?
-            .bearer_auth(token)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT),
-    )
-    .await?;
-    let body = read(response, "Minecraft profile fetch").await?;
-    Ok(parse_profile(&body))
+    let request = authorized(Method::GET, PROFILE_URL, token)?;
+    Ok(parse_profile(
+        &send(request, "Minecraft profile fetch").await?,
+    ))
 }
 
 /// Upload a skin PNG and make it active. Answers the updated profile when the
@@ -85,73 +84,37 @@ pub async fn upload_skin(
                 .expect("static mime type parses")
                 .file_name("skin.png"),
         );
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::POST, SKIN_URL)?
-            .bearer_auth(token)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT)
-            .multipart(form),
-    )
-    .await?;
-    let body = read(response, "Minecraft skin upload").await?;
+    let request = authorized(Method::POST, SKIN_URL, token)?.multipart(form);
+    let body = send(request, "Minecraft skin upload").await?;
     Ok(profile_when_present(&body))
 }
 
 /// Point the skin at a Mojang-hosted texture URL (how a vanilla default skin
 /// is equipped without bundling its PNG).
 pub async fn set_skin_url(token: &str, url: &str, variant: SkinVariant) -> Result<Option<Profile>> {
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::POST, SKIN_URL)?
-            .bearer_auth(token)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT)
-            .json(&json!({ "variant": variant_name(variant), "url": url })),
-    )
-    .await?;
-    let body = read(response, "Minecraft skin change").await?;
+    let request = authorized(Method::POST, SKIN_URL, token)?
+        .json(&json!({ "variant": variant_name(variant), "url": url }));
+    let body = send(request, "Minecraft skin change").await?;
     Ok(profile_when_present(&body))
 }
 
 /// Reset the skin to the account's uuid-derived default.
 pub async fn reset_skin(token: &str) -> Result<()> {
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::DELETE, ACTIVE_SKIN_URL)?
-            .bearer_auth(token)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT),
-    )
-    .await?;
-    read(response, "Minecraft skin reset").await?;
+    let request = authorized(Method::DELETE, ACTIVE_SKIN_URL, token)?;
+    send(request, "Minecraft skin reset").await?;
     Ok(())
 }
 
 pub async fn set_cape(token: &str, cape_id: &str) -> Result<()> {
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::PUT, ACTIVE_CAPE_URL)?
-            .bearer_auth(token)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT)
-            .json(&json!({ "capeId": cape_id })),
-    )
-    .await?;
-    read(response, "Minecraft cape change").await?;
+    let request =
+        authorized(Method::PUT, ACTIVE_CAPE_URL, token)?.json(&json!({ "capeId": cape_id }));
+    send(request, "Minecraft cape change").await?;
     Ok(())
 }
 
 pub async fn clear_cape(token: &str) -> Result<()> {
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::DELETE, ACTIVE_CAPE_URL)?
-            .bearer_auth(token)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT),
-    )
-    .await?;
-    read(response, "Minecraft cape clear").await?;
+    let request = authorized(Method::DELETE, ACTIVE_CAPE_URL, token)?;
+    send(request, "Minecraft cape clear").await?;
     Ok(())
 }
 
@@ -160,12 +123,9 @@ pub async fn clear_cape(token: &str) -> Result<()> {
 pub async fn fetch_texture(url: &str) -> Result<Vec<u8>> {
     // Mojang's profile names textures over plain http; the host serves https too.
     let url = url.replacen("http://", "https://", 1);
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::GET, &url)?
-            .header("User-Agent", USER_AGENT),
-    )
-    .await?;
+    let request =
+        net::request(&hosts::accounts(), Method::GET, &url)?.header("User-Agent", USER_AGENT);
+    let response = net::call(Service::Mojang, request).await?;
     if !response.status().is_success() {
         bail!(
             "skin texture fetch from {url} failed (HTTP {})",

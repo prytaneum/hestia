@@ -285,7 +285,7 @@ impl Engine {
         job: &Job<'_>,
     ) -> Result<ModpackOutcome> {
         let ctx = self.content_ctx(target)?;
-        let current = require_pack(&ctx, entry_kind(target), &ctx.name)?;
+        let current = require_pack(&ctx, target.kind(), &ctx.name)?;
         let (resolved, project, mut archive) = self.fetch_update(&current, to, job).await?;
         let warnings = self.permit_pack(&ctx, &resolved, true, job).await?;
         let allow_downgrade = to.allow_downgrade;
@@ -317,7 +317,7 @@ impl Engine {
         }
         let mut outcome = self
             .apply_to(
-                same_entry(target, &ctx.id),
+                EntryRef::new(target.kind(), &ctx.id),
                 &resolved,
                 project.as_ref(),
                 &mut archive,
@@ -480,7 +480,7 @@ impl Engine {
         path: &Path,
     ) -> Result<ModpackFilePreview> {
         let ctx = self.content_ctx(target)?;
-        let current = require_pack(&ctx, entry_kind(target), &ctx.name)?;
+        let current = require_pack(&ctx, target.kind(), &ctx.name)?;
         let fetched = self.read_pack_file(path).await?;
         let versions = self
             .minecraft
@@ -557,7 +557,7 @@ impl Engine {
         keep_content: bool,
     ) -> Result<ModpackRemoveResult> {
         let ctx = self.content_ctx(target)?;
-        let pack = require_pack(&ctx, entry_kind(target), &ctx.name)?;
+        let pack = require_pack(&ctx, target.kind(), &ctx.name)?;
         match keep_content {
             true => release_pack(&ctx, &pack),
             false => remove_pack(&ctx, &pack),
@@ -583,22 +583,6 @@ impl Engine {
             failures,
             warnings,
         })
-    }
-}
-
-fn entry_kind(entry: EntryRef<'_>) -> EntryKind {
-    match entry {
-        EntryRef::Server(_) => EntryKind::Server,
-        EntryRef::Instance(_) => EntryKind::Instance,
-    }
-}
-
-/// The same side, named by id — an entry resolved by name is re-resolved by the
-/// id it turned out to have.
-fn same_entry<'a>(entry: EntryRef<'_>, id: &'a str) -> EntryRef<'a> {
-    match entry {
-        EntryRef::Server(_) => EntryRef::Server(id),
-        EntryRef::Instance(_) => EntryRef::Instance(id),
     }
 }
 

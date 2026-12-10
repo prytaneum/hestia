@@ -17,36 +17,24 @@ use proto::warning::WarningInfo;
 use crate::archive::{Extracted, Reader};
 use crate::cancel::Job;
 use crate::entry::icon;
+use crate::minecraft::Side;
 
-/// Which side an install is for — which of the two side-specific override trees
-/// applies, and which `env` field decides whether a file is wanted.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Side {
-    Client,
-    Server,
+/// The directories whose files a side takes, in write order: the shared trees
+/// first, so a tree of the side's own wins a path both name.
+fn trees(side: Side, trees: &OverrideTrees) -> impl Iterator<Item = &String> {
+    let own = match side {
+        Side::Client => &trees.client,
+        Side::Server => &trees.server,
+    };
+    trees.shared.iter().chain(own)
 }
 
-impl Side {
-    /// The directories whose files this side takes, in write order: the shared
-    /// trees first, so a tree of the side's own wins a path both name.
-    fn trees(self, trees: &OverrideTrees) -> impl Iterator<Item = &String> {
-        let own = match self {
-            Side::Client => &trees.client,
-            Side::Server => &trees.server,
-        };
-        trees.shared.iter().chain(own)
-    }
-
-    /// Whether the pack wants this file on this side. A file the pack marks
-    /// unsupported for the side is not an error — a client-only shader in a
-    /// pack installed on a server is simply not that server's file.
-    pub fn wants(self, file: &ModpackFile) -> bool {
-        let support = match self {
-            Side::Client => file.client,
-            Side::Server => file.server,
-        };
-        support != SideSupport::Unsupported
-    }
+pub(crate) fn wants(side: Side, file: &ModpackFile) -> bool {
+    let support = match side {
+        Side::Client => file.client,
+        Side::Server => file.server,
+    };
+    support != SideSupport::Unsupported
 }
 
 /// An opened pack archive, handed to the modpack flow without being reopened.
@@ -127,8 +115,7 @@ impl Archive {
         job: &Job,
         place: impl FnMut(&str) -> Option<PathBuf>,
     ) -> Result<Vec<Extracted>> {
-        let trees: Vec<String> = side
-            .trees(&self.trees)
+        let trees: Vec<String> = trees(side, &self.trees)
             .map(|dir| format!("{}{dir}/", self.root))
             .collect();
         self.reader

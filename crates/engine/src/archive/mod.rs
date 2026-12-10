@@ -255,15 +255,7 @@ impl Reader {
 
     /// Reads a member, refusing one that decompresses past `max` bytes.
     pub fn read_capped(&mut self, name: &str, max: usize) -> Result<Vec<u8>> {
-        let entry = self
-            .zip
-            .by_name(name)
-            .with_context(|| format!("'{name}' is missing from the archive"))?;
-        let mut bytes = Vec::new();
-        entry
-            .take(max as u64 + 1)
-            .read_to_end(&mut bytes)
-            .with_context(|| format!("cannot read '{name}' from the archive"))?;
+        let bytes = self.read_at_most(name, max as u64)?;
         anyhow::ensure!(bytes.len() <= max, "'{name}' is over {max} bytes");
         Ok(bytes)
     }

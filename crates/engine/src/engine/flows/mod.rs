@@ -11,6 +11,7 @@ pub use content::entry::EntryRef;
 pub use content::updates::{Checked, Swept};
 mod flavors;
 mod icon;
+mod image;
 mod instance;
 
 pub use instance::LaunchRequest;

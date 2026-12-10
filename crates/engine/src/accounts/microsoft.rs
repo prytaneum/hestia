@@ -9,7 +9,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 
 use super::signing::{xbox_signature_header, ProofKey};
-use crate::net::hosts;
+use crate::net::{self, hosts};
 
 const CLIENT_ID: &str = "00000000402b5328";
 const REPLY_URL: &str = "https://login.live.com/oauth20_desktop.srf";
@@ -69,12 +69,6 @@ pub struct XstsToken {
 pub struct MinecraftProfile {
     pub uuid: String,
     pub name: String,
-}
-
-/// Every step goes through the shared client, so a sign-in started while the
-/// network is dropping fails as offline instead of hanging on a dead socket.
-async fn send(service: Service, request: reqwest::RequestBuilder) -> Result<crate::net::Answer> {
-    crate::net::call(service, request).await
 }
 
 struct Parsed {
@@ -162,14 +156,14 @@ async fn signed_post(
         &payload,
         common::now_unix() + clock_offset,
     );
-    let mut request = crate::net::request(&hosts::accounts(), Method::POST, url)?
+    let mut request = net::request(&hosts::accounts(), Method::POST, url)?
         .header("Content-Type", "application/json; charset=utf-8")
         .header("Accept", "application/json")
         .header("Signature", signature);
     if contract_version {
         request = request.header("x-xbl-contract-version", "1");
     }
-    send(Service::Xbox, request.body(payload)).await
+    net::call(Service::Xbox, request.body(payload)).await
 }
 
 pub async fn request_device_token(key: &ProofKey) -> Result<DeviceToken> {
@@ -238,22 +232,37 @@ pub async fn sisu_authenticate(
     })
 }
 
-async fn exchange_oauth(form: &[(&str, &str)], what: &str, rejection: &str) -> Result<OAuthTokens> {
-    let response = send(
-        Service::Microsoft,
-        crate::net::request(&hosts::accounts(), Method::POST, OAUTH_TOKEN_URL)?
-            .header("Accept", "application/json")
-            .form(form),
-    )
-    .await
-    .with_context(|| format!("{what} failed"))?;
-    let parsed = read(response, what).await?;
-    if let Some(error) = parsed.body.get("error").and_then(Value::as_str) {
-        let description = parsed
-            .body
-            .get("error_description")
+async fn post_form(url: &str, form: &[(&str, &str)], what: &str) -> Result<Parsed> {
+    let request = net::request(&hosts::accounts(), Method::POST, url)?
+        .header("Accept", "application/json")
+        .form(form);
+    let response = net::call(Service::Microsoft, request)
+        .await
+        .with_context(|| format!("{what} failed"))?;
+    read(response, what).await
+}
+
+fn description<'a>(body: &'a Value, error: &'a str) -> &'a str {
+    body.get("error_description")
+        .and_then(Value::as_str)
+        .unwrap_or(error)
+}
+
+fn tokens(body: &Value, what: &str) -> Result<OAuthTokens> {
+    Ok(OAuthTokens {
+        access_token: require_string(body, "access_token", what)?,
+        refresh_token: body
+            .get("refresh_token")
             .and_then(Value::as_str)
-            .unwrap_or(error);
+            .unwrap_or_default()
+            .to_string(),
+    })
+}
+
+async fn exchange_oauth(form: &[(&str, &str)], what: &str, rejection: &str) -> Result<OAuthTokens> {
+    let parsed = post_form(OAUTH_TOKEN_URL, form, what).await?;
+    if let Some(error) = parsed.body.get("error").and_then(Value::as_str) {
+        let description = description(&parsed.body, error);
         // Only `invalid_grant` means the refresh token itself is dead. Other
         // OAuth errors (server_error, temporarily_unavailable, …) are transient
         // and must not force a re-login.
@@ -262,37 +271,22 @@ async fn exchange_oauth(form: &[(&str, &str)], what: &str, rejection: &str) -> R
         }
         bail!("{rejection}: {description}");
     }
-    Ok(OAuthTokens {
-        access_token: require_string(&parsed.body, "access_token", what)?,
-        refresh_token: parsed
-            .body
-            .get("refresh_token")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string(),
-    })
+    tokens(&parsed.body, what)
 }
 
 pub async fn request_device_code() -> Result<DeviceCodeChallenge> {
-    let response = send(
-        Service::Microsoft,
-        crate::net::request(&hosts::accounts(), Method::POST, DEVICE_CODE_URL)?
-            .header("Accept", "application/json")
-            .form(&[
-                ("client_id", CLIENT_ID),
-                ("scope", SCOPE),
-                ("response_type", "device_code"),
-            ]),
+    let parsed = post_form(
+        DEVICE_CODE_URL,
+        &[
+            ("client_id", CLIENT_ID),
+            ("scope", SCOPE),
+            ("response_type", "device_code"),
+        ],
+        "device sign-in request",
     )
-    .await
-    .context("device sign-in request failed")?;
-    let parsed = read(response, "device sign-in request").await?;
+    .await?;
     if let Some(error) = parsed.body.get("error").and_then(Value::as_str) {
-        let description = parsed
-            .body
-            .get("error_description")
-            .and_then(Value::as_str)
-            .unwrap_or(error);
+        let description = description(&parsed.body, error);
         bail!("Microsoft declined the device sign-in request: {description}");
     }
     Ok(DeviceCodeChallenge {
@@ -319,45 +313,28 @@ pub async fn request_device_code() -> Result<DeviceCodeChallenge> {
 /// Poll the device-code grant. `Ok(None)` means "keep waiting"
 /// (authorization_pending / slow_down).
 pub async fn poll_device_code(device_code: &str) -> Result<Option<OAuthTokens>> {
-    let response = send(
-        Service::Microsoft,
-        crate::net::request(&hosts::accounts(), Method::POST, OAUTH_TOKEN_URL)?
-            .header("Accept", "application/json")
-            .form(&[
-                ("client_id", CLIENT_ID),
-                ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
-                ("device_code", device_code),
-            ]),
+    let parsed = post_form(
+        OAUTH_TOKEN_URL,
+        &[
+            ("client_id", CLIENT_ID),
+            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+            ("device_code", device_code),
+        ],
+        "device sign-in poll",
     )
-    .await
-    .context("device sign-in poll failed")?;
-    let parsed = read(response, "device sign-in poll").await?;
+    .await?;
     let error = parsed
         .body
         .get("error")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    if error.is_empty() {
-        return Ok(Some(OAuthTokens {
-            access_token: require_string(&parsed.body, "access_token", "device sign-in poll")?,
-            refresh_token: parsed
-                .body
-                .get("refresh_token")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
-        }));
-    }
     match error {
+        "" => tokens(&parsed.body, "device sign-in poll").map(Some),
         "authorization_pending" | "slow_down" => Ok(None),
         "authorization_declined" => bail!(proto::error::ErrorInfo::LoginDeclined),
         "expired_token" => bail!(proto::error::ErrorInfo::LoginTimedOut),
         _ => {
-            let description = parsed
-                .body
-                .get("error_description")
-                .and_then(Value::as_str)
-                .unwrap_or(error);
+            let description = description(&parsed.body, error);
             bail!("Microsoft rejected the sign-in: {description}");
         }
     }
@@ -489,16 +466,14 @@ pub async fn launcher_login(xsts: &XstsToken) -> Result<MinecraftToken> {
         "platform": "PC_LAUNCHER",
         "xtoken": format!("XBL3.0 x={};{}", xsts.user_hash, xsts.token),
     });
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::POST, LAUNCHER_LOGIN_URL)?
-            .header("Content-Type", "application/json")
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT)
-            .body(body.to_string()),
-    )
-    .await
-    .context("Minecraft services sign-in failed")?;
+    let request = net::request(&hosts::accounts(), Method::POST, LAUNCHER_LOGIN_URL)?
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .header("User-Agent", USER_AGENT)
+        .body(body.to_string());
+    let response = net::call(Service::Mojang, request)
+        .await
+        .context("Minecraft services sign-in failed")?;
     if response.status().as_u16() != 200 {
         bail!(
             "Minecraft services sign-in failed (HTTP {})",
@@ -517,15 +492,13 @@ pub async fn launcher_login(xsts: &XstsToken) -> Result<MinecraftToken> {
 }
 
 pub async fn minecraft_profile(minecraft_access_token: &str) -> Result<MinecraftProfile> {
-    let response = send(
-        Service::Mojang,
-        crate::net::request(&hosts::accounts(), Method::GET, PROFILE_URL)?
-            .header("Authorization", format!("Bearer {minecraft_access_token}"))
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT),
-    )
-    .await
-    .context("Minecraft profile fetch failed")?;
+    let request = net::request(&hosts::accounts(), Method::GET, PROFILE_URL)?
+        .header("Authorization", format!("Bearer {minecraft_access_token}"))
+        .header("Accept", "application/json")
+        .header("User-Agent", USER_AGENT);
+    let response = net::call(Service::Mojang, request)
+        .await
+        .context("Minecraft profile fetch failed")?;
     if response.status().as_u16() == 404 {
         bail!(
             "this Microsoft account owns no Minecraft profile; buy Minecraft: Java Edition or \

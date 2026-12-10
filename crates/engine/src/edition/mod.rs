@@ -27,7 +27,7 @@ use crate::keys::{self, invalid, rule};
 use crate::minecraft::{Loads, Side};
 use crate::process::ProcessSupervisor;
 use crate::servers::backup::Truncation;
-use crate::servers::{Ports, ServerRecord, Transport};
+use crate::servers::{properties, Ports, ServerRecord, Transport};
 
 const INT_MAX: i64 = i32::MAX as i64;
 
@@ -104,12 +104,11 @@ fn validate(edition: Edition, key: &str, value: &str) -> Result<(), Reason> {
 pub(crate) fn check_setting(edition: Edition, file: &Path, key: &str, value: &str) -> Result<()> {
     validate(edition, key, value).map_err(invalid(key))?;
     match edition {
-        Edition::Java => java::check_invariants(file, key, value),
+        Edition::Java => properties::check_hardcore_invariant(file, key, value),
         Edition::Bedrock => Ok(()),
     }
 }
 
-/// The `server.properties` keys hestia owns; a `config set` to one is rejected.
 /// The property a server's listed name lives in.
 pub fn name_key(edition: Edition) -> &'static str {
     match edition {
@@ -118,6 +117,7 @@ pub fn name_key(edition: Edition) -> &'static str {
     }
 }
 
+/// The `server.properties` keys hestia owns; a `config set` to one is rejected.
 pub(crate) fn managed_keys(edition: Edition) -> &'static [&'static str] {
     match edition {
         Edition::Java => java::MANAGED,

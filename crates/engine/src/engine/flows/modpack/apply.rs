@@ -39,7 +39,7 @@ impl Engine {
     ) -> Result<(InstalledModpack, Vec<ContentFailure>, Vec<WarningInfo>)> {
         self.ensure_entry_matches(ctx, resolved)?;
         let previous = modpack::load(&ctx.entry_dir);
-        let side = pack::Side::from(ctx.side);
+        let side = ctx.side;
         let accepts = self.accepted_kinds(ctx);
         let settings = self.config().settings().modpack;
         let inclusion = self.pack_inclusion(ctx, project, &settings);
@@ -49,7 +49,7 @@ impl Engine {
         let mut loose = Vec::new();
         let mut excluded = Vec::new();
         for file in &resolved.files {
-            let wanted = side.wants(file);
+            let wanted = pack::wants(side, file);
             if !inclusion.includes(&file.path, wanted) {
                 if wanted {
                     excluded.push(file.artifact.filename.clone());

@@ -94,34 +94,26 @@ impl Java {
         self.provider(provider)?.releases().await
     }
 
-    /// Scan the install directory; the disk is the registry.
+    /// Every registered runtime with the directory holding it.
+    fn scan(&self) -> impl Iterator<Item = (PathBuf, JavaRuntime)> {
+        std::fs::read_dir(self.dir())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| Some((entry.path(), read_runtime(&entry.path())?)))
+    }
+
     pub fn installed(&self) -> Vec<JavaRuntime> {
-        let mut runtimes = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(self.dir()) {
-            for entry in entries.flatten() {
-                if entry.path().is_dir() {
-                    if let Some(runtime) = read_runtime(&entry.path()) {
-                        runtimes.push(runtime);
-                    }
-                }
-            }
-        }
+        let mut runtimes: Vec<JavaRuntime> = self.scan().map(|(_, runtime)| runtime).collect();
         runtimes.sort_by_key(|r| r.major);
         runtimes
     }
 
     pub fn uninstall(&self, major: i32) -> bool {
         let mut removed = false;
-        if let Ok(entries) = std::fs::read_dir(self.dir()) {
-            for entry in entries.flatten() {
-                if !entry.path().is_dir() {
-                    continue;
-                }
-                if read_runtime(&entry.path()).map(|r| r.major) == Some(major) {
-                    let _ = std::fs::remove_dir_all(entry.path());
-                    removed = true;
-                }
-            }
+        for (dir, _) in self.scan().filter(|(_, runtime)| runtime.major == major) {
+            let _ = std::fs::remove_dir_all(dir);
+            removed = true;
         }
         if removed {
             tracing::info!(major, "uninstalled java runtime");

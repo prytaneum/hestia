@@ -116,15 +116,6 @@ pub async fn send(service: Option<Service>, request: RequestBuilder) -> Result<R
     Err(offline(service))
 }
 
-/// Reject a non-2xx response as an upstream failure.
-pub fn require_success(service: Service, response: Response) -> Result<Response> {
-    let status = response.status();
-    if status.is_success() {
-        return Ok(response);
-    }
-    Err(status_failure(service, status))
-}
-
 fn status_failure(service: Service, status: reqwest::StatusCode) -> anyhow::Error {
     ErrorInfo::Upstream {
         service,
@@ -134,15 +125,13 @@ fn status_failure(service: Service, status: reqwest::StatusCode) -> anyhow::Erro
 }
 
 pub async fn get_text(service: Service, policy: &Policy, url: &str) -> Result<String> {
-    let body = get_bytes(service.clone(), policy, url).await?;
-    String::from_utf8(body).map_err(|error| answer::malformed(service, error))
-}
-
-async fn get_bytes(service: Service, policy: &Policy, url: &str) -> Result<Vec<u8>> {
     tracing::debug!(url, %service, "GET");
     let response = fetch(policy, Some(service.clone()), url, true, Limits::REQUEST).await?;
-    let response = require_success(service.clone(), response)?;
-    read(Some(service), response, Limits::REQUEST).await
+    if !response.status().is_success() {
+        return Err(status_failure(service, response.status()));
+    }
+    let body = read(Some(service.clone()), response, Limits::REQUEST).await?;
+    String::from_utf8(body).map_err(|error| answer::malformed(service, error))
 }
 
 /// Classify a failure that happened while streaming a response body, which the

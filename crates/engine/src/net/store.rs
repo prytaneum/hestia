@@ -20,28 +20,19 @@ pub fn set_root(dir: PathBuf) {
 }
 
 pub fn save(url: &str, body: &str) {
-    if let Some(dir) = ROOT.get() {
-        save_in(dir, url, body);
+    let Some(dir) = ROOT.get() else {
+        return;
+    };
+    if std::fs::create_dir_all(dir).is_ok() {
+        let _ = common::atomic::write(&entry_path(dir, url), body.as_bytes());
     }
 }
 
 pub fn load(url: &str) -> Option<String> {
-    load_in(ROOT.get()?, url)
+    std::fs::read_to_string(entry_path(ROOT.get()?, url)).ok()
 }
 
 fn entry_path(dir: &Path, url: &str) -> PathBuf {
     let digest = hex::encode(Sha256::digest(url.as_bytes()));
     dir.join(format!("{digest}.json"))
-}
-
-fn save_in(dir: &Path, url: &str, body: &str) {
-    if std::fs::create_dir_all(dir).is_err() {
-        return;
-    }
-    let path = entry_path(dir, url);
-    let _ = common::atomic::write(&path, body.as_bytes());
-}
-
-fn load_in(dir: &Path, url: &str) -> Option<String> {
-    std::fs::read_to_string(entry_path(dir, url)).ok()
 }

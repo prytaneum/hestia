@@ -8,7 +8,7 @@ use anyhow::{bail, Result};
 use proto::content::{ContentAddSpec, ContentKind, ContentProject, SideSupport};
 use proto::error::EntryKind;
 
-use crate::content::{install, pack};
+use crate::content::install;
 use crate::edition::accepted_kinds;
 use crate::engine::Engine;
 use crate::minecraft::Side;
@@ -44,11 +44,18 @@ impl From<Side> for EntryKind {
     }
 }
 
-impl From<Side> for pack::Side {
-    fn from(side: Side) -> Self {
-        match side {
-            Side::Server => pack::Side::Server,
-            Side::Client => pack::Side::Client,
+impl<'a> EntryRef<'a> {
+    pub(in crate::engine::flows) fn new(kind: EntryKind, reference: &'a str) -> Self {
+        match kind {
+            EntryKind::Server => EntryRef::Server(reference),
+            EntryKind::Instance => EntryRef::Instance(reference),
+        }
+    }
+
+    pub(in crate::engine::flows) fn kind(self) -> EntryKind {
+        match self {
+            EntryRef::Server(_) => EntryKind::Server,
+            EntryRef::Instance(_) => EntryKind::Instance,
         }
     }
 }

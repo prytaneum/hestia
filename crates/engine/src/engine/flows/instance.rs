@@ -34,18 +34,11 @@ impl Engine {
     /// player calls them. Sorted by folder, since that is the stable identity.
     pub fn instance_worlds(&self, reference: &str) -> Result<Vec<WorldInfo>> {
         let record = self.instances.require(reference)?;
-        let saves = self.instances.data_dir(&record).join("saves");
-        let mut folders: Vec<String> = std::fs::read_dir(&saves)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|e| e.path().is_dir())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect();
-        folders.sort();
-        Ok(folders
+        let data_dir = self.instances.data_dir(&record);
+        let saves = data_dir.join("saves");
+        Ok(crate::instances::save_worlds(&data_dir)
             .iter()
-            .map(|folder| world::describe(&saves, folder))
+            .map(|world| world::describe(&saves, install::world_name(world)))
             .collect())
     }
 

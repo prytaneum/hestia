@@ -77,20 +77,6 @@ pub struct Repin<'a> {
     pub source: &'a str,
 }
 
-/// Where the catalogue cache lives — under `meta/`, with the rest of the files
-/// a reclaim is free to delete.
-fn catalogue_dir(home: &Path) -> PathBuf {
-    flows::meta_dir(home).join("catalogue")
-}
-
-fn image_result(image: crate::net::image::Image) -> proto::image::ImageFetchResult {
-    use base64::Engine as _;
-    proto::image::ImageFetchResult {
-        mime: image.mime,
-        bytes: base64::engine::general_purpose::STANDARD.encode(image.bytes),
-    }
-}
-
 pub struct Engine {
     data_home: PathBuf,
     config: Config,
@@ -130,7 +116,7 @@ impl Engine {
         let instances = Instances::new(data_home.join("instances"));
         let skins = Skins::new(data_home.join("skins"));
         let sync = Sync::new(data_home.join("shared"));
-        crate::net::store::set_root(catalogue_dir(&data_home));
+        crate::net::store::set_root(flows::meta_dir(&data_home).join("catalogue"));
         let processes = Arc::new(ProcessSupervisor::new(data_home.join("processes")));
         let engine = Engine {
             data_home,
@@ -217,43 +203,6 @@ impl Engine {
 
     pub fn cache(&self) -> &Cache {
         &self.cache
-    }
-
-    /// A remote image for the webview, base64-encoded; see [`ImageProxy`]. A non-empty `source`
-    /// must name a registered content source, whose plugin's hosts then bound the fetch.
-    pub async fn fetch_image(
-        &self,
-        url: &str,
-        source: &str,
-    ) -> anyhow::Result<proto::image::ImageFetchResult> {
-        let hosted = match source.is_empty() {
-            true => None,
-            false => self.content.image_policy(source)?,
-        };
-        let image = self.images.fetch(url, hosted.as_deref()).await?;
-        Ok(image_result(image))
-    }
-
-    /// An image a plugin's UI draws, fetched only from the hosts `granted` names.
-    pub async fn fetch_granted_image(
-        &self,
-        url: &str,
-        granted: &kernel::vetting::Policy,
-    ) -> anyhow::Result<proto::image::ImageFetchResult> {
-        Ok(image_result(self.images.fetch_granted(url, granted).await?))
-    }
-
-    /// A file a plugin ships, if it is an image.
-    pub fn packaged_image(&self, bytes: Vec<u8>) -> anyhow::Result<proto::image::ImageFetchResult> {
-        Ok(image_result(ImageProxy::packaged(bytes)?))
-    }
-
-    /// A repository listing's icon, as [`ImageProxy::fetch_listed`] serves it.
-    pub async fn fetch_listed_image(
-        &self,
-        icon: &kernel::ListedFile,
-    ) -> anyhow::Result<proto::image::ImageFetchResult> {
-        Ok(image_result(self.images.fetch_listed(icon).await?))
     }
 
     pub fn java(&self) -> &Java {

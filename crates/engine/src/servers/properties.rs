@@ -67,11 +67,7 @@ pub(crate) fn read_property(path: &Path, key: &str) -> Option<String> {
         .map(|(_, v)| v)
 }
 
-/// The `server.properties` keys hardcore mode interlocks: enabling it forces
-/// `difficulty=hard` and `gamemode=survival`.
-pub(crate) const HARDCORE_KEYS: &[&str] = &["hardcore", "difficulty", "gamemode"];
-
-/// The two of those hardcore fixes while it is on.
+/// What hardcore mode fixes while it is on.
 const HARDCORE_PINNED: &[&str] = &["difficulty", "gamemode"];
 
 fn prop_is_true(value: &str) -> bool {
@@ -95,6 +91,9 @@ fn prop_is_survival(value: &str) -> bool {
 /// would leave them contradicting, so the file can never drift into a state
 /// the game silently overrides at runtime. `key`/`value` is the pending edit.
 pub(crate) fn check_hardcore_invariant(properties: &Path, key: &str, value: &str) -> Result<()> {
+    if key != "hardcore" && !HARDCORE_PINNED.contains(&key) {
+        return Ok(());
+    }
     let effective = |name: &str| -> Option<String> {
         if name == key {
             Some(value.to_string())
