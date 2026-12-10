@@ -4,7 +4,7 @@
 
 Read, create, launch and change the user's game instances, adjust or stop a launch, and hear when a session starts and
 ends. Provided by the built-in `instances` plugin, version `0.1.0`; the WIT is
-`crates/kernel/src/api/instances/wit/instances.wit`. Importing or exporting any of it is a requirement on `instances`.
+`crates/host/src/api/instances/wit/instances.wit`. Importing or exporting any of it is a requirement on `instances`.
 [Bindings and worlds](README.md#using-a-built-in-package) are in the README.
 
 An `instance` argument is the instance's id or its name; what a plugin hears and reads is the stable id its

@@ -73,11 +73,11 @@ hestia plugin dev             # needs the daemon; rebuilds and reloads on every 
 ## Using a built-in package
 
 A package other than `hestia:kernel` has no wrapper in the SDK and no mock host. Generate bindings from its WIT (the
-files in `crates/kernel/src/api/<package>/wit/`, beside the kernel's in `crates/sdk/wit/kernel/`) with the SDK's
+files in `crates/host/src/api/<package>/wit/`, beside the kernel's in `crates/sdk/wit/kernel/`) with the SDK's
 re-exported `wit_bindgen`. Each package defines a `host` world (what a plugin imports) and, where it has providers, one
 world each (`flavor-plugin`, `java-plugin`, `source-plugin`, `pack-plugin`); `hestia:servers`, `hestia:instances` and
 `hestia:content` also define a `listener` world (their hook and events). The kernel's own test guests
-(`crates/kernel/tests/guest-services/src/bin/`) are working examples, and they export everything, the kernel's
+(`crates/host/tests/guest-services/src/bin/`) are working examples, and they export everything, the kernel's
 `lifecycle` and `commands` included, through the generated bindings; combining those with the SDK's `hestia::export!`
 is untested:
 

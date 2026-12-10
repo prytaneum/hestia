@@ -4,7 +4,7 @@
 
 The Minecraft services the other packages share: flavors and their versions, Java runtimes, signed-in accounts and
 running processes, plus the two extension points that add a flavor or a Java distribution. Version `0.1.0`; the WIT is
-`crates/kernel/src/api/game/wit/game.wit`.
+`crates/host/src/api/game/wit/game.wit`.
 
 It is a **platform package**: the host provides it, so no built-in owns it. An import of it is always satisfied, it
 never blocks or cascades a disable, and it cannot be turned off. A flavor provider therefore depends on neither

@@ -3,7 +3,7 @@
 *[← Writing a plugin](README.md)*
 
 Create, run, back up and edit the user's servers, and hear when they start and stop. Provided by the built-in `servers`
-plugin, version `0.1.0`; the WIT is `crates/kernel/src/api/servers/wit/servers.wit`. Importing or exporting any of it is
+plugin, version `0.1.0`; the WIT is `crates/host/src/api/servers/wit/servers.wit`. Importing or exporting any of it is
 a requirement on `servers`: an install is refused without it, and `servers` cannot be disabled while the plugin needs
 it. [Bindings and worlds](README.md#using-a-built-in-package) are in the README.
 

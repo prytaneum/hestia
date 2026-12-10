@@ -4,8 +4,8 @@
 
 Hestia is a small kernel run by plugins. One registry holds two kinds: **built-in** plugins (Hestia's own native code,
 registered through the same model) and **WASM** plugins (sandboxed, signed, approved by the user). This page covers the
-`kernel` crate and the model; [contributing.md](../contributing.md#add-a-built-in-plugin) has the recipes and
-[plugins/](../plugins/README.md) is the author guide.
+model and the `kernel` and `host` crates; [contributing.md](../contributing.md#add-a-built-in-plugin) has the recipes
+and [plugins/](../plugins/README.md) is the author guide.
 
 ## The model
 
@@ -20,7 +20,7 @@ registered through the same model) and **WASM** plugins (sandboxed, signed, appr
 | Can be disabled          | yes, unless an enabled one needs it     | yes                                          |
 | Removed                  | no                                      | yes                                          |
 
-- **The registry** (`crates/kernel/src/registry.rs`) lists every plugin with its id, kind, version, state, what it
+- **The registry** (`crates/host/src/registry/`) lists every plugin with its id, kind, version, state, what it
   provides and what it requires. `plugin.list` reads it. States: `enabled`, `disabled`, `failed`, `needs_approval`,
   `needs_update`, `missing_dependency`.
 - **Ids** are one namespace across both kinds; a WASM plugin cannot take a built-in's id or a CLI verb.
@@ -38,21 +38,22 @@ registered through the same model) and **WASM** plugins (sandboxed, signed, appr
 
 The choices behind the model are recorded in [decisions/](../decisions/README.md).
 
-## The kernel crate
+## The two crates
 
-`crates/kernel` holds the plugin registry and network vetting. Its runtime (the registry, wasmtime, the network policy)
-sits behind the default `sandbox` feature. The `cli` depends on it with `default-features = false` and gets only what
-reads a package: the manifest parse, the component shape, the grant derivation (for the current platform, or for every
-one), the version gates, the `.hplugin` and index formats. Cargo unifies features within one invocation, so `cli` is
-built in its own (`scripts/sidecars.sh`, `scripts/package.sh`); in a build with the daemon the sandbox comes back.
+`crates/kernel` holds what reads and judges a package, and links no WASM runtime: the manifest parse, the component
+shape, the grant derivation (for the current platform, or for every one) with the permission tables, the version gates,
+the `.hplugin` and index formats, and the destination rules (`vetting::Hosts`). `cli` depends on it alone.
+`crates/host` holds what runs a plugin: the registry, `Builtin`, the sandbox, the package APIs, installs, repository
+fetching and the HTTP client that applies the destination rules. It depends on `kernel`, and only `engine` and `daemon`
+depend on it.
 
 A built-in implements `Builtin` (a descriptor with `provides` and `requires`, plus `enable` and `disable`) and is
 enabled in dependency order. Disabling is refused, naming every enabled plugin that needs it, unless the caller confirms
 (`cascade`), which disables those first; it is also refused while it or any plugin of the cascade has work running (an
 admitted call or job, or a live process the host-work check reports), checked before any is stopped, so a refusal
 changes nothing. The disabled ids persist in `plugins.json`; start-up never enables what the user turned off, so a
-plugin whose requirement is off stays `failed`. The kernel depends on `proto` and `common` only, so it cannot reach the
-launcher. `hestiad`'s runtime builds the registry from `engine::builtins()` and the router consults it for owner gates.
+plugin whose requirement is off stays `failed`. Neither crate depends on the launcher, so neither can reach it.
+`hestiad`'s runtime builds the registry from `engine::builtins()` and the router consults it for owner gates.
 
 ## The built-in plugins
 
@@ -105,7 +106,7 @@ needs first, and start-up orders installed plugins the same way; one whose depen
 version, or whose imported package no enabled built-in provides, is listed `missing_dependency`, one whose dependency is
 installed but off stays `failed`. A built-in declared as a dependency counts like any other: disabling it is refused or
 cascades. Removing a plugin another installed plugin declares is refused, and so is an update that leaves a dependent's
-range. Installs, enables, disables and removals run one at a time. The daemon runtime owns one `kernel::Sandbox` (none
+range. Installs, enables, disables and removals run one at a time. The daemon runtime owns one `host::Sandbox` (none
 if it cannot start, and WASM plugins are then listed but never run): compiled components under `meta/plugins/`, vouched
 for by `plugins.key`; `app.info` reports online only while the network is reachable and offline mode is off; installed
 plugins start after recovery, off the accept loop; a plugin that reaches the trap limit is disabled and stays so across
@@ -284,7 +285,7 @@ hosts in `engine::net::hosts`.
 
 ## The sandbox
 
-The kernel also holds the WASM sandbox (`runtime/`): one wasmtime engine for the daemon, a fresh store and instance per
+`host` holds the WASM sandbox (`runtime/`): one wasmtime engine for the daemon, a fresh store and instance per
 call, run as async calls that yield on every 10 ms epoch tick, so each call's wall-clock budget (`init` 10 s, an event
 such as `settings-changed` 5 s, a hook 2 s, a UI request 10 s) also bounds a guest waiting inside a host call, and
 dropping the call stops the guest. Memory is capped at 256 MiB across all of a call's memories under the pooling
@@ -309,8 +310,8 @@ the trap limit) and every `denied` a plugin gets, from a missing permission, an 
 program or endpoint outside its grant, names its function (`denied: <interface>#<function>`) under the per-call log cap;
 outside developer mode the error a call returns is the root cause alone. On native builds `hestia::mock` answers every
 import from memory and denies what the grant a test sets lacks, scopes included; it reads each gated interface's
-permission from the WIT doc ("Permission `x`"), which `crates/kernel/tests/wit.rs` keeps equal to the table, and
-`crates/sdk/tests/mock.rs` runs in the root `cargo test`. The tests build the guests in `crates/kernel/tests/guest/` and
+permission from the WIT doc ("Permission `x`"), which `crates/host/tests/wit.rs` keeps equal to the table, and
+`crates/sdk/tests/mock.rs` runs in the root `cargo test`. The tests build the guests in `crates/host/tests/guest/` and
 `guest-services/` once per run; `examples/typescript/` builds a `lifecycle`-only plugin with `jco` under Bun in CI.
 
 ## Version gates
@@ -324,7 +325,7 @@ is refused unless the package is a dev install (which runs only in developer mod
 in the host's `bindgen!` and is then protected only by this gate. An import of a deprecated interface is a
 `PluginImportDeprecated` warning in the `Inspection`, which `hestia plugin` prints. Without `api` only the imports and
 exports are checked. Version attributes live on interfaces only. The built-in's table must state its package's version
-and parseable stabilities, or `Plugins::new` refuses it. `crates/kernel/tests/wit.rs` keeps the tables equal to the WIT
+and parseable stabilities, or `Plugins::new` refuses it. `crates/host/tests/wit.rs` keeps the tables equal to the WIT
 and fails a changed WIT of the kernel or a built-in package under an unchanged version (`crates/sdk/wit/snapshot.txt`;
 the policy is in `crates/sdk/wit/README.md`).
 
@@ -337,28 +338,28 @@ the policy is in `crates/sdk/wit/README.md`).
 | `hestia:instances` | `instances`         | instances, launching; a launch hook; instance events              | [instances](../plugins/instances.md) |
 | `hestia:content`   | `content`           | installs; source and pack providers; an install hook; an event    | [content](../plugins/content.md)     |
 
-A built-in exposes a WIT package of its own through `crates/kernel/src/api/<package>/`: its table (listed in
-`api::tables()`; `Plugins::new` looks up the package a built-in `provides` there and merges it into the kernel's,
+A built-in exposes a WIT package of its own in two places: its table (`crates/kernel/src/grant/tables/`, listed in
+`tables::built_in()`; `Plugins::new` looks up the package a built-in `provides` there and merges it into the kernel's,
 refusing a row outside the package, an interface or permission already in another table, and a provided package with no
-table), the adapter (the generated `Host` traits, converting to its contracts and calling `HostCalls`) and the calls
-into the extension points it defines
-(`Sandbox::extend`; a malformed extension export fails the load). Importing the package is a requirement on that
-built-in: an install is refused without it, a restart leaves the plugin `failed`, and the built-in cannot be disabled
-while an enabled plugin needs it. `HostCalls` is the router as the plugin: the daemon's `RouterCalls` routes as
+table), and in `crates/host/src/api/<package>/` the WIT, the adapter (the generated `Host` traits, converting to its
+contracts and calling `HostCalls`) and the calls into the extension points it defines (`Sandbox::extend`; a malformed
+extension export fails the load). Importing the package is a requirement on that built-in: an install is refused without
+it, a restart leaves the plugin `failed`, and the built-in cannot be disabled while an enabled plugin needs it.
+`HostCalls` is the router as the plugin: the daemon's `RouterCalls` routes as
 `Caller::Plugin(chain)`, and `run_job` waits for the job's `done` and cancels the job if the plugin stops waiting. Every
 call enters its plugin into the `Chain` before it runs, so a plugin already in the chain, or a chain deeper than 8, is
 refused before anything runs. A provider the host asks (a flavor, Java, content source or pack format) continues the
 chain of the call that led there, and a job continues the chain of the handler that started it, so a plugin whose call
-reaches its own provider is refused rather than left waiting on itself. The `probe` feature compiles the test built-in `hestia:probe`, which the kernel tests
-drive with `tests/guest-services/src/bin/consumer.rs`.
+reaches its own provider is refused rather than left waiting on itself. The `probe` feature compiles the test built-in
+`hestia:probe`, which `host`'s tests drive with `tests/guest-services/src/bin/consumer.rs`.
 
-A package's `table.rs` and its `PACKAGE` compile without the `sandbox` feature, and `api::tables()` lists every built-in
-package (one line each). `kernel::table()` is the kernel's and platform's tables plus all of those, so `hestia plugin
-check` derives a grant against the same tables the registry builds.
+The tables and their `PACKAGE` names are in `kernel`, and `tables::built_in()` lists every built-in package (one line
+each). `kernel::table()` is the kernel's and platform's tables plus all of those, so `hestia plugin check` derives a
+grant against the same tables the registry builds.
 
 A **platform package** is a table with no built-in: the host provides it, so an import of it is always satisfied, it
 never blocks or cascades a disable, and `Plugins::new` refuses a built-in that provides the same package. Its table is
-part of `kernel::table()` (`grant/game.rs`), so the CLI's author tooling derives the same grant as the daemon.
+part of `kernel::table()` (`grant/tables/game.rs`), so the CLI's author tooling derives the same grant as the daemon.
 `hestia:game` (`api/game/`) is the first: `flavors`, `java-read`, `java-install`, `java-uninstall`, `accounts` and
 `processes` (narrowed to the entries in the plugin's scope), and the extension points `flavor-provider` and
 `java-provider`. A plugin that exports one is asked for its offer when it starts; while it is enabled the registry tells

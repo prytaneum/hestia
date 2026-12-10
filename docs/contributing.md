@@ -336,7 +336,7 @@ and a dead key. A key reached dynamically (``m[`error.kind.${kind}`]``) needs it
 ## Add a built-in plugin
 
 A built-in is Hestia's own code registered through the plugin registry, so it can be turned off and others can depend on
-it (see [the plugin kernel](architecture/plugins.md)). Implement `kernel::Builtin` and add it to `engine::builtins()`
+it (see [the plugin kernel](architecture/plugins.md)). Implement `host::Builtin` and add it to `engine::builtins()`
 (`crates/engine/src/builtin/mod.rs`); that list is the only wiring.
 
 ```rust
@@ -362,8 +362,8 @@ impl Builtin for Example {
 - `summary`, `readme` (Markdown) and `icon` (a square PNG or WebP of 32 to 512 px) are what the plugin list and page
   show, from `crates/engine/src/builtin/assets/`; `Plugins::new` refuses a built-in whose text or icon a plugin could
   not have.
-- `provides` names the WIT package it owns, whose table the registry finds in `api::tables()` (below); a built-in that
-  owns no package says `None`. `requires` lists built-ins that must be enabled first. The registry refuses duplicate
+- `provides` names the WIT package it owns, whose table the registry finds in `tables::built_in()` (below); a built-in
+  that owns no package says `None`. `requires` lists built-ins that must be enabled first. The registry refuses duplicate
   ids, a missing or cyclic requirement, and a `provides` with no table or a table that does not fit it.
 - `enable` and `disable` run under the registry's lock and the router reads that lock on every owned call, so they
   only register, unregister or look and return at once, and never reach the registry. A built-in does not report its
@@ -410,37 +410,41 @@ plugin. To carve another out of the core:
 
 ## Add a built-in's WIT package
 
-A package is what lets a WASM plugin call a built-in. It lives in the kernel crate at `crates/kernel/src/api/<package>/`
-(the model is `api/probe/`, the test built-in behind the `probe` feature); nothing in `engine` or `daemon` changes.
+A package is what lets a WASM plugin call a built-in. Its table lives in `kernel`
+(`crates/kernel/src/grant/tables/<package>.rs`), so the CLI can derive a grant, and its WIT and adapter in `host`
+(`crates/host/src/api/<package>/`). The model is `probe`, the test built-in behind the `probe` feature. Nothing in
+`engine` or `daemon` changes.
 
-1. **The WIT**, `wit/<package>.wit`: `package hestia:<name>@<version>;`, one interface per permission (an interface with
-   no permission is open), `use hestia:kernel/types@<kernel version>.{plugin-error}` for errors, and a `host` world
+1. **The WIT**, `api/<package>/wit/<package>.wit`: `package hestia:<name>@<version>;`, one interface per permission
+   (an interface with no permission is open), `use hestia:kernel/types@<kernel version>.{plugin-error}` for errors, and a `host` world
    (imports and the provider exports) plus a `full` world the sandbox's `bindgen!` reads. An addition after release is a
    new interface marked `@since`; see the [version policy](../crates/sdk/wit/README.md).
-2. **The table**, `table.rs`: a `Table::new(interfaces, permissions)` mapping each interface to `Some(permission)` or
-   `None`, with each `Permission`'s tier (`Sandboxed`, or `Unrestricted` for what reaches native code or deletes data),
+2. **The table**, `grant/tables/<package>.rs`: a `Table::new(interfaces, permissions)` mapping each interface to
+   `Some(permission)` or `None`, with each `Permission`'s tier (`Sandboxed`, or `Unrestricted` for what reaches native code or deletes data),
    its scope kind (`ScopeKind::Entries` takes the user's entries scope; `.entries_too(&[...])` gives the same to a
    permission whose scope is another kind, or to a hook) and prompt text, closed by
    `.versioned("hestia:<name>", "<version>")`. Mark `@unstable`/`@deprecated` interfaces with `.stability(...)`, each
    export with `.hooks(...)`, `.providers(...)` or `.topics(...)` (an `on-` event) and each import only WASM code may
-   call with `.wasm_only(...)`; `crates/kernel/tests/wit.rs` checks the exports against the WIT, and a UI module's
+   call with `.wasm_only(...)`; `crates/host/tests/wit.rs` checks the exports against the WIT, and a UI module's
    `hestia.json` may list only what is neither. A hook (`registry::Hook`) is asked only for the entry its
-   `Point::entries()` names, so its permission takes the entries scope. List the table in `api::tables()`: `Plugins::new` merges it for the built-in that `provides` the package, and
-   `kernel::table()`, which the CLI's author tooling derives against, holds every package in that list.
+   `Point::entries()` names, so its permission takes the entries scope. List the table in `tables::built_in()`:
+   `Plugins::new` merges it for the built-in that `provides` the package, and `kernel::table()`, which the CLI's author
+   tooling derives against, holds every package in that list.
 3. **The adapter**, `host.rs` and `convert.rs`: implement the generated `Host` trait of each interface on `State`. Each
    function takes a link (`self.link(Some(PERMISSION), (interface, function))`), converts the arguments to the
    contract's `Params`, calls `link.call::<C>(...)` (or, for a job that waits for `done`, takes `self.link_long(...)` in
    place of `self.link(...)` and calls `link.run_job::<C>(...)`) and converts the result back. The router decides; the
    adapter only converts. `link()` adds the package's interfaces to the linker. A function whose adapter takes
-   `link_long` carries `/// @long` in its WIT doc comment (`crates/kernel/tests/wire.rs` checks it).
+   `link_long` carries `/// @long` in its WIT doc comment (`crates/host/tests/wire.rs` checks it).
 4. **The contracts** in `proto` implement `EntryAccess` (`touches` and `creates` list the `EntryTarget`s a call acts on
    or made; return an empty list on purpose when it does neither) and, for a job, `JobAccess`. The daemon needs no
    plugin-specific handler: `RouterCalls` routes the channel like any client call, after checking the owner is enabled
    and every touched entry is inside the plugin's scope.
-5. **Wire it in** `api/mod.rs`: `mod <package>;`, and a line each in `tables()`, `link()` (the package's `link`) and
-   `check_exports()` (its extension points, so a malformed export fails the load).
-6. **Snapshot.** `crates/kernel/tests/wit.rs` lists the packages it checks (add the new one to `packages()`) and fails a
-   changed WIT under an unchanged version. Record the printed `<package> <version> <hash>` line in
+5. **Wire it in** `host`'s `api/mod.rs`: `mod <package>;`, and a line each in `link()` (the package's `link`) and
+   `check_exports()` (its extension points, so a malformed export fails the load); and `mod <package>;` with its line in
+   `built_in()` in `kernel`'s `grant/tables/mod.rs`.
+6. **Snapshot.** `crates/host/tests/wit.rs` checks the packages that `tests/fixture/packages.rs` lists (add the new one)
+   and fails a changed WIT under an unchanged version. Record the printed `<package> <version> <hash>` line in
    `crates/sdk/wit/snapshot.txt` (appended; replacing the package's line while it is still unreleased), and keep the
    package's `Table` version equal to the WIT's.
 
@@ -454,10 +458,9 @@ none of them (`hestia:game`: the flavor registry, Java, accounts and processes s
 host provides it: no built-in, an import always satisfied, never disabled and never in a cascade. Follow the recipe
 above, with these differences (the model is `api/game/`):
 
-1. **The table lives in `crates/kernel/src/grant/<package>.rs`**, not in `api/<package>/`, because it must exist
-   without the `sandbox` feature. `grant::kernel_table()` merges it, so the CLI's author tooling and the daemon derive
-   the same grant. It is **not** listed in `api::tables()`, which holds the built-ins' packages; `Plugins::new` refuses
-   a built-in whose `provides` names it. Add the package to `registry::is_platform`.
+1. **The table** (`grant/tables/<package>.rs`) is merged by `grant::kernel_table()`, so the CLI's author tooling and
+   the daemon derive the same grant. It is **not** listed in `tables::built_in()`, which holds the built-ins' packages;
+   `Plugins::new` refuses a built-in whose `provides` names it. Add the package to `registry::is_platform`.
 2. **The contracts it calls own no plugin.** Its adapter calls core channels (`entry.flavors`, `java.install`,
    `process.list`), so no `OWNERS` gate can switch it off. Each still implements `EntryAccess`, and a function that
    lists entries (`processes`) narrows its answer to the plugin's scope.
@@ -466,8 +469,8 @@ above, with these differences (the model is `api/game/`):
    when the plugin starts and calls `withdrawn` when it is disabled, replaced, removed or trapped out. Every file the
    provider names is downloaded by the host under `Provider::policy()`, the plugin's own grant, and the host
    validates what comes back (paths stay inside the entry, a Java archive carries a checksum) before it acts on it.
-4. **Wire it in** `api/mod.rs`: `mod`, `link()` and `check_exports()`, but not `tables()`; add the WIT to the snapshot
-   test as for any package.
+4. **Wire it in** `api/mod.rs`: `mod`, `link()` and `check_exports()`, but not `tables::built_in()`; add the WIT to
+   the snapshot test as for any package.
 
 ## Add an extension point
 
@@ -506,7 +509,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-The kernel's tests build their guest plugins for `wasm32-wasip2`; `rust-toolchain.toml` installs that target.
+The `host` crate's tests build their guest plugins for `wasm32-wasip2`; `rust-toolchain.toml` installs that target.
 
 Run these at the root without `-p` (every member but `desktop` is a default member; `-p` re-resolves features and
 compiles a second copy of the dependency tree). Narrow a test run by name: `cargo test content::`.

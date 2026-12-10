@@ -616,8 +616,8 @@ schedules beside its permissions.
 The [author guide](plugins/README.md) walks through these commands.
 
 The author's commands work on a project directory (the current one by default) and need no daemon, except `dev`. They
-apply the kernel's own rules, linked into the CLI without its sandbox: the manifest parse, the component shape, the
-version gates and the grant derivation. A project has a component when it has a `Cargo.toml` (or `--wasm`) and a UI
+apply the daemon's own rules, from the `kernel` crate, with no sandbox linked: the manifest parse, the component shape,
+the version gates and the grant derivation. A project has a component when it has a `Cargo.toml` (or `--wasm`) and a UI
 module when it has a `ui-src/package.json`. `check`, `world` and `pack` build the component for `wasm32-wasip2` with the
 project's own toolchain and copy it to `plugin.wasm`; `--wasm <file>` uses a built component instead. They build the
 module with `bun run build` in `ui-src/` (`bun install` first when it has no `node_modules`), which writes the packaged

@@ -72,7 +72,7 @@ against.
 
 Every outbound request crosses `net`.
 
-- **Vetting.** No request leaves the engine except under a `kernel::vetting::Policy`: https only, no IP literal, no
+- **Vetting.** No request leaves the engine except under a `host::vetting::Policy`: https only, no IP literal, no
   credentials in the URL, a granted host, and a resolver that refuses addresses inside the machine (loopback, private,
   link-local, CGNAT, multicast, unspecified, and the IPv6 forms that wrap one), which dials only the addresses it
   vetted. The client keeps no cookies and follows no redirect itself: `Policy::get` walks them and vets every hop; an
@@ -84,7 +84,7 @@ Every outbound request crosses `net`.
   the proxy sees. The hosts Hestia itself reaches are listed in `net/hosts.rs` (`mojang`, `bedrock_catalogue`,
   `bedrock`, `accounts`, `adoptium`), plus `typed` (a URL the user typed) and `untrusted` (a file an archive named; a
   checksum is required). Plain-http loopback is reached only through `Hosts::with_loopback`, which exists in a build
-  with the kernel's `loopback` feature, enabled by the engine's tests.
+  with the `loopback` feature, enabled by the engine's tests.
 - **Client.** Retries are bounded with jittered backoff and honour `Retry-After`. Only transport failures, 429 and
   5xx are retried, never a 4xx or a checksum mismatch.
 - **Reachability.** `net::Network` is `Online | Offline | Unknown`, derived from real traffic: any answer marks it up,
@@ -192,10 +192,10 @@ Java and Bedrock, Adoptium, and Hestia's own archive. No content source is built
 source and Java package names the `Policy` its downloads run under (`download_policy`, `JavaPackage::policy`, and a pack
 format's `policy`), so a built-in states its hosts in `net/hosts.rs` and a plugin's are the hosts it was granted.
 Flavors, Java distributions, content sources and pack formats beyond the built-ins come from WASM plugins (`hosted/`):
-the engine implements the kernel's `Providers` trait and registers each offer under its plugin id.
+the engine implements `host::Providers` and registers each offer under its plugin id.
 
-The registry is not the engine's: it lives in the [kernel](plugins.md). The engine only lists the built-ins it
-compiles in (`engine::builtins()`: `servers`, `instances` and `content`, each a descriptor in `builtin/` over code
+The registry is not the engine's: it lives in the [plugin kernel's `host` crate](plugins.md). The engine only lists the
+built-ins it compiles in (`engine::builtins()`: `servers`, `instances` and `content`, each a descriptor in `builtin/` over code
 that stays here and in the daemon's services).
 
 ## Accounts and skins

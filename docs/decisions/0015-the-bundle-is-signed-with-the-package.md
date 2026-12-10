@@ -14,7 +14,7 @@ then the key. `hestia.json` may list only interfaces the package tables say a UI
 an export (hook, provider) or a WASM-only import (`secrets`, `programs`, `ipc`, `download`, `data`, `jobs` and
 `wasi:http/types`), so a UI-only plugin never asks for a permission its code cannot use. A module asks for `fetch` by
 listing `wasi:http/outgoing-handler` under its `wasi:http` package, which derives `network:connect` with the manifest's
-hosts as a component's import does. The tables carry that mark and `crates/kernel/tests/wit.rs` checks their exports
+hosts as a component's import does. The tables carry that mark and `crates/host/tests/wit.rs` checks their exports
 against the WIT. A package with no component answers `plugin.run` with `unsupported`.
 
 **Why.** A bundle outside the signature is code the author never vouched for, and two grants for one plugin are two

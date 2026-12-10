@@ -163,7 +163,7 @@ image around the original's runtime.
 
 ## CI
 
-- [`ci.yml`](../.github/workflows/ci.yml) — four jobs. `check` runs `fmt` + `clippy` + `test` on Linux and Windows, then `cargo check` of the production feature set (the all-targets builds enable the kernel's `probe` and `loopback`) and of the kernel with no features, with `sandbox` and with `probe`,
+- [`ci.yml`](../.github/workflows/ci.yml) — four jobs. `check` runs `fmt` + `clippy` + `test` on Linux and Windows, then `cargo check` of the production feature set (the all-targets builds enable `host`'s `probe` and `loopback`) and of `kernel`, of `host` and of `host` with `probe`,
   excluding the `desktop` crate so no webview is needed, and needing no system libraries on either platform. `frontend` runs the Bun chain — `generate:messages` (`src/paraglide/` is generated and
   untracked, so it precedes anything resolving those imports), then `check` (biome), `typecheck` (tsc), `test` (vitest)
   and `build`. `desktop` covers what `check` excludes: it installs the WebKitGTK stack, builds the frontend
@@ -172,7 +172,7 @@ image around the original's runtime.
   them, so the job empties both through `TAURI_CONFIG` instead of compiling sidecars it never ships. `deny` runs `cargo-deny`. The workflow also declares
   `workflow_call`, so the release can reuse it verbatim.
 - [`isolation.yml`](../.github/workflows/isolation.yml) — a workflow of its own, on pushes and pull requests that touch
-  the crates it builds and runs (`desktop`, `daemon`, `engine`, `kernel`, `proto`, `client`, `ipc`, `common`),
+  the crates it builds and runs (`desktop`, `daemon`, `engine`, `host`, `kernel`, `proto`, `client`, `ipc`, `common`),
   `packages/ui`, `frontend`, `Cargo.lock` or the workflow itself, and not part of the release gate. Four builds (Linux
   and Windows, each from the release origin and the dev page) of the desktop with the `isolation` feature and the daemon
   it starts, each driven through `tauri-driver` (pinned; Windows also installs the matching Edge driver) to check that

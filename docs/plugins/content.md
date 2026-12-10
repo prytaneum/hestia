@@ -4,7 +4,7 @@
 
 Search content sources, install and update what servers and instances run, guard installs, and add a content source or
 a modpack format. Provided by the built-in `content` plugin, version `0.1.0`; the WIT is
-`crates/kernel/src/api/content/wit/content.wit`. Importing or exporting any of it is a requirement on `content`, which
+`crates/host/src/api/content/wit/content.wit`. Importing or exporting any of it is a requirement on `content`, which
 requires neither `servers` nor `instances`. [Bindings and worlds](README.md#using-a-built-in-package) are in the README.
 
 An `entry` argument is `{ kind, id }`: the kind (`server` or `instance`) and the entry's id or name. The entry-bound

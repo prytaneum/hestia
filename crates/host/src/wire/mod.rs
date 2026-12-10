@@ -27,7 +27,7 @@ pub use codec::WireError;
 pub use table::{Case, Def, Field, Function, Table, Topic, Type};
 
 /// What a UI module may call and subscribe to: every interface of a package table that is
-/// imported and not WASM-only. Generated from the WIT by `crates/kernel/tests/wire.rs`.
+/// imported and not WASM-only. Generated from the WIT by `crates/host/tests/wire.rs`.
 pub fn ui() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
     TABLE.get_or_init(|| {

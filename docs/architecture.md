@@ -45,10 +45,11 @@ flowchart TD
     client --> proto & ipc & common
     ipc --> common
     kernel --> proto & common
+    host --> kernel & proto & common
     minecraft --> proto & common
-    engine --> proto & common & kernel & minecraft
+    engine --> proto & common & kernel & host & minecraft
     cli --> client & common & proto & kernel
-    daemon --> engine & kernel & proto & ipc & common & client
+    daemon --> engine & host & kernel & proto & ipc & common & client
     tray --> client & common & ipc
     desktop -.->|"webview to bridge"| client
 ```
@@ -58,13 +59,14 @@ flowchart TD
 | `proto`   | wire contracts and domain types (serde), shared verbatim by both sides                            |
 | `ipc`     | transport (socket or pipe) and the JSON envelope; reads `common` only to scope the endpoint       |
 | `common`  | identity, paths, logging, crash reports, document schema ([below](#cross-cutting-code))           |
-| `kernel`  | the registry, `Builtin`, the WASM sandbox, network vetting ([below](#the-kernel))                  |
+| `kernel`  | a plugin's rules: manifest, package, grant, trust, destination rules ([below](#the-plugin-kernel)) |
+| `host`    | runs plugins: the registry, `Builtin`, the WASM sandbox, the vetted HTTP client                   |
 | `sdk`     | `hestia-sdk`, the guest side of `hestia:kernel`; built for `wasm32-wasip2`, not a default member  |
 | `client`  | typed SDK, one facade per domain over a `Session`; re-exports `proto`                             |
 | `minecraft` | what is true of the game: versions, rules, launch plans, server protocols, game files; no launcher state |
 | `engine`  | the launcher core; knows no socket; lists the built-in plugins it compiles in                     |
 | `daemon`  | `hestiad`: router, services, job managers, the plugin registry, autostart; links `client` (ping)  |
-| `cli`     | `hestia`; links `kernel` without its `sandbox` so the author's commands apply the host's rules   |
+| `cli`     | `hestia`; links `kernel` and not `host`: the author's commands apply the host's rules, no WASM    |
 | `desktop` | Tauri shell; the UI is the root `frontend/`                                                       |
 | `tray`    | `hestia-tray`                                                                                     |
 
@@ -159,12 +161,14 @@ contents.
 `<data_home>/logs/crashes/` with message, location, backtrace, platform and the tail of the live log. All binaries share
 that directory. Release builds use `panic = "abort"` and `strip = true`, so release backtraces are bare addresses.
 
-## The kernel
+## The plugin kernel
 
-`crates/kernel` is the plugin kernel: the registry of built-in and WASM plugins, the sandbox, the typed `hestia:kernel`
-API, grants and dependencies, repository trust, and the one network policy (`vetting`) that every request of Hestia goes
-through. It depends on `proto` and `common` only, so it cannot reach the launcher. `engine` implements its `Builtin`
-trait and sends core downloads through its vetting; `hestiad` owns the registry and the sandbox. The model and each
+The plugin kernel is two crates. `crates/kernel` states what a plugin is: its manifest and package, the grant derived
+from its component and the permission table of every package, repository trust, and which destinations a request may
+name. `crates/host` runs plugins: the registry of built-in and WASM plugins, the sandbox, the typed `hestia:kernel` API
+and each built-in's, installs, and the one HTTP client (`host::vetting`) that every request of Hestia goes through.
+Neither depends on the launcher, so neither can reach it. `engine` implements `host::Builtin` and sends core downloads
+through the vetting; `hestiad` owns the registry and the sandbox; `hestia` links `kernel` alone. The model and each
 mechanism are on [the plugin kernel page](architecture/plugins.md); writing a plugin is in
 [plugins/](plugins/README.md).
 

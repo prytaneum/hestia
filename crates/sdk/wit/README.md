@@ -27,16 +27,16 @@ the version the component imports, or an import or export that is not on the hos
 Version attributes live on interfaces only: the host gates and the tables track an
 interface, never a function. An additive or experimental function goes in a new interface
 carrying the attribute, never as an attributed function inside an existing one;
-`crates/kernel/tests/wit.rs` fails an `@unstable` function and any `@since` or
+`crates/host/tests/wit.rs` fails an `@unstable` function and any `@since` or
 `@deprecated` one that its interface does not carry.
 
-A published version never changes. `crates/kernel/tests/wit.rs` fails a change to the
+A published version never changes. `crates/host/tests/wit.rs` fails a change to the
 `.wit` files of `kernel/` or of a built-in's package under an unchanged version, comparing
 the token stream (comments and layout do not count; attributes do, so changing an
 `@unstable` interface needs a version bump too). It verifies only the current version's
 line of `snapshot.txt`; rewriting an older line is caught by review. After raising a
 package version, record the new hash (the failing test prints it) as a line of
-`snapshot.txt`. Keep `KERNEL_VERSION` in `crates/kernel/src/grant/table.rs` equal to the
+`snapshot.txt`. Keep `KERNEL_VERSION` in `crates/kernel/src/grant/tables/kernel.rs` equal to the
 package version, and give an interface with `@since`, `@unstable` or `@deprecated` the
 same stability in its package's `Table`; the test checks both ways.
 
@@ -45,6 +45,6 @@ same stability in its package's `Table`; the test checks both ways.
 A function whose host adapter waits for a job (it takes `State::link_long`, the only link
 that can `run_job`) says so on its own line of the doc comment: `/// @long`. The generator
 reads it into the wire table, where it marks a call that a UI module makes on its long-call
-pool, and `crates/kernel/tests/wire.rs` fails a `link_long` adapter without the tag and a
+pool, and `crates/host/tests/wire.rs` fails a `link_long` adapter without the tag and a
 tag on an adapter that never takes it. A comment changes no snapshot line, so adding the
 tag needs no version bump. See [decision 0012](../../../docs/decisions/0012-wire-json-from-the-wit-table.md).

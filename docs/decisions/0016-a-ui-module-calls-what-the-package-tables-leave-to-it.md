@@ -4,7 +4,7 @@
 
 **Decision.** The UI interface list is derived, never written: every imported interface of a package table that is not
 marked WASM-only (`log` and `progress` join `secrets`, `programs`, `ipc`, `download`, `data`, `jobs` and
-`wasi:http/types`), with its functions, plus each topic. `crates/kernel/tests/wire.rs` writes it from the WIT as
+`wasi:http/types`), with its functions, plus each topic. `crates/host/tests/wire.rs` writes it from the WIT as
 `src/wire/ui.json`, the daemon's dispatch (`src/api/dispatch.rs`, one arm per function calling the bindings' `Host`
 method) and `@hestia/ui/api/*`, and fails when any of them is stale or a function has no bindings path.
 `plugin.ui.call` answers `denied` for an interface outside the list, and for one inside it whose permission the plugin
