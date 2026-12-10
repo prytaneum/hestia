@@ -31,9 +31,9 @@ use proto::warning::WarningInfo;
 
 use crate::archive::{Reader, Written};
 use crate::cancel::Job;
+use crate::config::jvm::JavaSettings;
 use crate::content::pack::shallowest;
 use crate::instances::InstanceRecord;
-use crate::jvm::JavaSettings;
 use minecraft::loaders::Loaders;
 use proto::profile::InstanceProfile;
 pub use provider::{PackProvider, Vetted};

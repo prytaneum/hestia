@@ -19,7 +19,6 @@ use proto::minecraft::{ConfigEntry, Edition};
 
 use crate::accounts::Accounts;
 use crate::config::Config;
-use crate::console::Consoles;
 use crate::content::Content;
 use crate::download::Cache;
 use crate::game::Minecraft;
@@ -28,6 +27,7 @@ use crate::java::Java;
 use crate::net::image::ImageProxy;
 use crate::process::ProcessSupervisor;
 use crate::roster::Roster;
+use crate::servers::console::Consoles;
 use crate::servers::{backup, Servers};
 use crate::skins::Skins;
 use crate::sync::Sync;

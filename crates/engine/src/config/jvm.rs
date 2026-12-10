@@ -8,7 +8,7 @@ use proto::error::Reason;
 use proto::keys::{KeyKind, KeyRule};
 use serde::{Deserialize, Serialize};
 
-use crate::keys::{self, invalid};
+use super::keys::{self, invalid};
 
 /// The reserved per-entry JVM setting keys, shared by the server and instance
 /// `config` surfaces.

@@ -3,6 +3,9 @@
 //! snapshot and writes through `update()`; the dotted-path get/set serve the
 //! `config.*` channels and reject unknown keys and type-mismatched values.
 
+pub(crate) mod jvm;
+pub(crate) mod keys;
+
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -11,9 +14,9 @@ use proto::naming;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::jvm::{normalize_memory, JavaSettings};
-use crate::keys::invalid;
 use common::schema::{self, Document};
+use jvm::{normalize_memory, JavaSettings};
+use keys::invalid;
 use minecraft::launch::jvm::parse_jvm_args;
 
 /// The config schema. A setting is a typed field with its default; a nested

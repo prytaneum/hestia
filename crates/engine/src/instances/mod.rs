@@ -16,8 +16,8 @@ use proto::keys::KeyRule;
 use proto::sync::SyncOverrides;
 use serde::{Deserialize, Serialize};
 
+use crate::config::jvm::{JavaSettings, JVM_ARGS_KEY, MEMORY_KEY};
 use crate::entry::{icon, Entry, Store};
-use crate::jvm::{JavaSettings, JVM_ARGS_KEY, MEMORY_KEY};
 use common::schema::Document;
 use proto::profile::InstanceProfile;
 

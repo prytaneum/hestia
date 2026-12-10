@@ -12,12 +12,12 @@ use proto::server::{JvmArgsSource, ServerDetails, ServerPingResult};
 use proto::warning::WarningInfo;
 
 use super::{guard_downgrade, phase_progress, pick_name};
+use crate::config::jvm::JavaSettings;
 use crate::edition;
 use crate::engine::{Engine, ServerCreateSpec, ServerUpdateSpec};
 use crate::entry::usage;
 use crate::game::materialize::{self, OnProgress};
 use crate::game::Side;
-use crate::jvm::JavaSettings;
 use crate::servers::ServerRecord;
 use proto::profile::{ServerJar, ServerProfile, ServerRuntime};
 

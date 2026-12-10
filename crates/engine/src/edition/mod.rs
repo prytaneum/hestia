@@ -21,13 +21,13 @@ use proto::process::{LogSource, StopMethod};
 use proto::server::{ServerPingResult, ServerPort};
 
 use crate::cancel::Job;
-use crate::console::Transport as ConsoleTransport;
+use crate::config::jvm::JavaSettings;
+use crate::config::keys::{self, invalid, rule};
 use crate::engine::Engine;
 use crate::game::{Loads, Side};
-use crate::jvm::JavaSettings;
-use crate::keys::{self, invalid, rule};
 use crate::process::ProcessSupervisor;
 use crate::servers::backup::Truncation;
+use crate::servers::console::Transport as ConsoleTransport;
 use crate::servers::{Ports, ServerRecord, Transport};
 
 const INT_MAX: i64 = i32::MAX as i64;

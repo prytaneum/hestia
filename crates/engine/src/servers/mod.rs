@@ -4,6 +4,7 @@
 
 pub(crate) mod backup;
 mod config;
+pub(crate) mod console;
 mod ports;
 mod schema;
 mod tasks;
@@ -25,10 +26,10 @@ use proto::server::ServerPort;
 use proto::tasks::ServerTask;
 use serde::{Deserialize, Serialize};
 
+use crate::config::jvm::JavaSettings;
 use crate::edition;
 use crate::entry::{icon, Entry, Store};
 use crate::game::materialize;
-use crate::jvm::JavaSettings;
 use common::schema::Document;
 
 const DATA: &str = "data";

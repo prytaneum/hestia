@@ -15,10 +15,10 @@ use proto::process::{LogSource, StopMethod};
 use proto::server::{PortProtocol, ServerPingResult, ServerPort};
 
 use super::{table, ProcessIo, INT_MAX};
-use crate::console::Transport as ConsoleTransport;
 use crate::engine::Engine;
 use crate::game::Side;
 use crate::servers::backup::Truncation;
+use crate::servers::console::Transport as ConsoleTransport;
 use crate::servers::{Ports, RconConfig, ServerRecord, Transport};
 
 pub(super) const GAME_PORT_BASE: u16 = 25565;

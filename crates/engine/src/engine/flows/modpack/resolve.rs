@@ -21,10 +21,10 @@ use super::super::phase_progress;
 use super::{pack_display_name, same_pack, FileIdentity, Supplied};
 use crate::archive::Reader;
 use crate::cancel::Job;
+use crate::config::jvm::{JVM_ARGS_KEY, MEMORY_KEY};
 use crate::content::{install, pack, LocalFile};
 use crate::engine::Engine;
 use crate::game::{materialize, Side};
-use crate::jvm::{JVM_ARGS_KEY, MEMORY_KEY};
 use crate::transfer::{Detected, Kind, PackProvider};
 
 const STAGING: &str = "tmp";

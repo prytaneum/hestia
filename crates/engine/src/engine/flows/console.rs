@@ -5,9 +5,9 @@ use anyhow::Result;
 use proto::minecraft::Edition;
 use proto::server::ServerCommandCompleteResult;
 
-use crate::console::{self, Transport, Typed};
 use crate::edition;
 use crate::engine::Engine;
+use crate::servers::console::{self, Transport, Typed};
 
 const PLAYER_ARGUMENTS: [&str; 4] = ["<target>", "<targets>", "<player>", "<players>"];
 

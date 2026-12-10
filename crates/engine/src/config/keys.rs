@@ -1,8 +1,10 @@
+//! The rules a settable key's value is checked against.
+
 use minecraft::launch::jvm::parse_jvm_args;
 use proto::error::{ErrorInfo, Reason};
 use proto::keys::{KeyKind, KeyRule};
 
-use crate::jvm::normalize_memory;
+use super::jvm::normalize_memory;
 
 pub(crate) fn rule(key: &str, kind: KeyKind) -> KeyRule {
     KeyRule {
