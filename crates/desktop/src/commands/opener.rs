@@ -20,11 +20,15 @@ pub async fn open_path(path: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn open_url(url: String) -> Result<(), String> {
-    let url = reqwest::Url::parse(&url).map_err(|e| format!("not a link: {e}"))?;
-    if !URL_SCHEMES.contains(&url.scheme()) {
-        return Err(format!("{}: links are not opened", url.scheme()));
+    hand_off(OsStr::new(link(&url)?.as_str()))
+}
+
+fn link(url: &str) -> Result<reqwest::Url, String> {
+    let url = reqwest::Url::parse(url).map_err(|e| format!("not a link: {e}"))?;
+    match URL_SCHEMES.contains(&url.scheme()) {
+        true => Ok(url),
+        false => Err(format!("{}: links are not opened", url.scheme())),
     }
-    hand_off(OsStr::new(url.as_str()))
 }
 
 fn hand_off(target: &OsStr) -> Result<(), String> {
@@ -40,6 +44,39 @@ fn hand_off(target: &OsStr) -> Result<(), String> {
         tracing::warn!(error = %e, "cannot hand the target to the host");
         e.to_string()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::link;
+
+    #[test]
+    fn only_a_web_mail_or_phone_link_is_handed_to_the_host() {
+        for url in [
+            "http://example.com/",
+            "https://example.com/a?b=c",
+            "HTTPS://example.com/",
+            "mailto:someone@example.com",
+            "tel:+15550100",
+        ] {
+            assert!(link(url).is_ok(), "{url}");
+        }
+        for url in [
+            "",
+            "example.com",
+            "/etc/passwd",
+            r"C:\Windows\System32\calc.exe",
+            r"\\server\share",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "data:text/html,x",
+            "smb://server/share",
+            "vscode://file/etc/passwd",
+            "ms-msdt:/id",
+        ] {
+            assert!(link(url).is_err(), "{url}");
+        }
+    }
 }
 
 #[cfg(target_os = "linux")]

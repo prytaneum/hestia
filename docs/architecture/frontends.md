@@ -125,7 +125,7 @@ Everything else the shell answers is there because only the shell process can do
 |------------------------------------------|-----------------------------------------------------------------------------------------------|
 | `account_login_sisu` (`auth.rs`)         | Microsoft sign-in completes by reading a native webview window's redirect URL                 |
 | `prefs_list\|set\|remove` (`prefs.rs`)   | UI state in `<data_home>/prefs.json`, never crossing the socket                               |
-| `icons_allow`, `screenshots_allow`       | widen the asset protocol's scope to entry icons and an instance's screenshots folder          |
+| `icons_allow`, `screenshots_allow`       | widen the asset protocol's scope to entry icons and `instances/<slug>/data/screenshots`       |
 | `crash_report`, `log_write`              | a webview error kills the UI without touching the Rust stack                                  |
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
 | `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
