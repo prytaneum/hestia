@@ -1,5 +1,6 @@
 import {
   createContext,
+  Fragment,
   type ReactNode,
   useCallback,
   useContext,
@@ -38,13 +39,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   return (
     <LocaleContext.Provider value={value}>
-      <LocaleBoundary key={locale}>{children}</LocaleBoundary>
+      <Fragment key={locale}>{children}</Fragment>
     </LocaleContext.Provider>
   );
-}
-
-function LocaleBoundary({ children }: { children: ReactNode }) {
-  return children;
 }
 
 export function useLocale(): LocaleContextValue {

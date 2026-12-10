@@ -11,8 +11,7 @@ import type { SkinPreview } from '@/features/skins/lib/webgl';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
-const previewModule = () => import('@/features/skins/lib/webgl');
-const thumbnailModule = () => import('@/features/skins/lib/webgl');
+const webgl = () => import('@/features/skins/lib/webgl');
 
 export function SkinPose({
   texture,
@@ -30,7 +29,7 @@ export function SkinPose({
   useEffect(() => {
     let live = true;
     setSrc(null);
-    thumbnailModule()
+    webgl()
       .then(({ thumbnail }) => thumbnail(variant, texture, capeTexture))
       .then((url) => {
         if (live) setSrc(url);
@@ -112,7 +111,7 @@ export function SkinModel({
     if (!containerRef.current || !canvasRef.current) return;
     let disposed = false;
 
-    void previewModule()
+    void webgl()
       .then(({ SkinPreview }) => {
         if (disposed || !containerRef.current || !canvasRef.current) return;
         previewRef.current = new SkinPreview({

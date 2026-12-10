@@ -4,7 +4,6 @@ import type { ProvisionProgress } from '@/api';
 import { phaseLabel } from '@/features/shared/entry/components';
 import { m } from '@/paraglide/messages.js';
 import type { Job } from '@/queries/jobs';
-import type { JobView } from './views';
 
 function stageOf(job: Job): string {
   const progress = job.progress as ProvisionProgress | null;
@@ -36,7 +35,7 @@ function announcement(
 
 export function useAnnouncement(
   jobs: Job[],
-  viewOf: (job: Job) => JobView,
+  titleOf: (job: Job) => string,
 ): string {
   const [message, setMessage] = useState('');
   const known = useRef<Map<string, string> | null>(null);
@@ -51,13 +50,13 @@ export function useAnnouncement(
       next.set(job.id, state);
       const before = previous?.get(job.id);
       if (previous && before !== state) {
-        const text = announcement(job, viewOf(job).title, before);
+        const text = announcement(job, titleOf(job), before);
         if (text) said.push(text);
       }
     }
     known.current = next;
     if (said.length > 0) setMessage(said.join('. '));
-  }, [jobs, viewOf]);
+  }, [jobs, titleOf]);
 
   return message;
 }

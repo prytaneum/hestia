@@ -40,30 +40,19 @@ export function OfflineState({
   );
 }
 
-export function OfflineNotice({ className }: { className?: string }) {
+function NetworkLine({ children }: { children: string }) {
   return (
-    <p
-      className={cn(
-        'flex items-center gap-1.5 text-xs text-muted-foreground',
-        className,
-      )}
-    >
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <WifiSlashIcon className="size-3.5 shrink-0" />
-      {m['app.network.needs_connection']()}
+      {children}
     </p>
   );
 }
 
-export function StaleNotice({ className }: { className?: string }) {
-  return (
-    <p
-      className={cn(
-        'flex items-center gap-1.5 text-xs text-muted-foreground',
-        className,
-      )}
-    >
-      <WifiSlashIcon className="size-3.5 shrink-0" />
-      {m['app.network.stale']()}
-    </p>
-  );
+export function OfflineNotice() {
+  return <NetworkLine>{m['app.network.needs_connection']()}</NetworkLine>;
+}
+
+export function StaleNotice() {
+  return <NetworkLine>{m['app.network.stale']()}</NetworkLine>;
 }

@@ -11,17 +11,22 @@ import { mutation } from './core';
 import { type JobOutcome, jobMutation, subjectName } from './jobs';
 import { entryScope, entryTarget, keys } from './keys';
 
-function failuresOutcome(
-  title: string,
-  { items, failures, warnings }: ContentDone,
-): JobOutcome | null {
-  if (failures.length === 0 && warnings.length === 0) return null;
+function reportFailures(
+  kind: EntryKind,
+  id: string,
+  title: (params: { name: string }) => string,
+) {
   return {
-    title,
-    warnings,
-    failures: {
-      failed: failures.length,
-      total: items.length + failures.length,
+    done: ({ items, failures, warnings }: ContentDone): JobOutcome | null => {
+      if (failures.length === 0 && warnings.length === 0) return null;
+      return {
+        title: title({ name: subjectName({ kind, id }) }),
+        warnings,
+        failures: {
+          failed: failures.length,
+          total: items.length + failures.length,
+        },
+      };
     },
   };
 }
@@ -64,15 +69,7 @@ export const entryContentMutations = {
       }),
       run: (spec, job) => api.add(entryTarget(kind, id), spec, job),
       invalidates: () => invalidates(kind, id),
-      notify: {
-        done: (done) =>
-          failuresOutcome(
-            m['app.toast.content_added']({
-              name: subjectName({ kind, id }),
-            }),
-            done,
-          ),
-      },
+      notify: reportFailures(kind, id, m['app.toast.content_added']),
     }),
   remove: (kind: EntryKind, id: string) =>
     mutation<void, { kind: ContentKind; items: string[]; worlds?: string[] }>({
@@ -94,15 +91,7 @@ export const entryContentMutations = {
       run: ({ kind: contentKind, items, path = '' }, job) =>
         api.update(entryTarget(kind, id), contentKind, items, path, job),
       invalidates: () => invalidates(kind, id),
-      notify: {
-        done: (done) =>
-          failuresOutcome(
-            m['app.toast.content_updated']({
-              name: subjectName({ kind, id }),
-            }),
-            done,
-          ),
-      },
+      notify: reportFailures(kind, id, m['app.toast.content_updated']),
     }),
   refreshUpdates: (kind: EntryKind, id: string) =>
     mutation<void, ContentKind>({
@@ -152,15 +141,7 @@ export const entryContentMutations = {
           job,
         ),
       invalidates: () => invalidates(kind, id),
-      notify: {
-        done: (done) =>
-          failuresOutcome(
-            m['app.toast.content_updated']({
-              name: subjectName({ kind, id }),
-            }),
-            done,
-          ),
-      },
+      notify: reportFailures(kind, id, m['app.toast.content_updated']),
     }),
 };
 

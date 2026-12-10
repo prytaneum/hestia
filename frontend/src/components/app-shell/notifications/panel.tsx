@@ -29,7 +29,6 @@ import {
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import type { Job } from '@/queries/jobs';
-import type { JobView } from './views';
 
 const ICONS: Record<NoticeKind, Icon> = {
   success: CheckCircleIcon,
@@ -41,11 +40,11 @@ const ICONS: Record<NoticeKind, Icon> = {
 export function NotificationPanel({
   running,
   notices,
-  viewOf,
+  titleOf,
 }: {
   running: Job[];
   notices: Notice[];
-  viewOf: (job: Job) => JobView;
+  titleOf: (job: Job) => string;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const empty = running.length === 0 && notices.length === 0;
@@ -84,7 +83,7 @@ export function NotificationPanel({
       ) : (
         <ul className="max-h-96 divide-y divide-border overflow-y-auto">
           {running.map((job) => (
-            <JobRow key={job.id} job={job} title={viewOf(job).title} />
+            <JobRow key={job.id} job={job} title={titleOf(job)} />
           ))}
           {notices.map((notice) => (
             <NoticeRow

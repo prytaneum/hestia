@@ -12,12 +12,12 @@ import { m } from '@/paraglide/messages.js';
 import { useJobs } from '@/queries/jobs';
 import { useAnnouncement } from './announcer';
 import { NotificationPanel } from './panel';
-import { useJobViews } from './views';
+import { useJobTitle } from './title';
 
 export function Notifications() {
   const jobs = useJobs();
   const { notices, open } = useNotificationCentre();
-  const viewOf = useJobViews();
+  const titleOf = useJobTitle();
 
   const running = jobs.filter((job) => job.status === 'running');
   const counted = running.filter((job) => job.background).length;
@@ -25,7 +25,7 @@ export function Notifications() {
   const unreadError = unread.some((notice) => notice.kind === 'error');
   const message = useAnnouncement(
     jobs.filter((job) => job.background),
-    viewOf,
+    titleOf,
   );
 
   const summary = [
@@ -79,7 +79,7 @@ export function Notifications() {
         <NotificationPanel
           running={running}
           notices={notices}
-          viewOf={viewOf}
+          titleOf={titleOf}
         />
       </Popover>
     </div>
