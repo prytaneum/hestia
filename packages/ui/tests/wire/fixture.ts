@@ -9,7 +9,7 @@ const WIRE = join(
   '..',
   '..',
   'crates',
-  'kernel',
+  'host',
   'tests',
   'wire',
 );

@@ -241,7 +241,7 @@ Rust (edition 2021) under `rustfmt`, `clippy -D warnings` and `cargo-deny`.
 | `crates/daemon/tests/e2e.rs`           | a client-to-daemon round trip over a real socket                                          |
 | `crates/engine/tests/fixture/`         | the native flavor, content source and pack format the flow tests drive                    |
 | `frontend/tests/`                      | the message catalogue and a few pure conversions                                          |
-| `packages/ui/tests/`                   | the `@hestia/ui` allowlist, hello and worker link, the worker runtime and the frame bootstrap, the wire codec against the kernel's vectors |
+| `packages/ui/tests/`                   | the `@hestia/ui` allowlist, hello and worker link, the worker runtime and the frame bootstrap, the wire codec against the host's vectors |
 | `crates/desktop/isolation/`            | the real plugin frame and its worker reach no IPC or network and a fixture module draws a page, in both webviews (`isolation.yml`) |
 
 ```bash
