@@ -1,4 +1,4 @@
-import type { View } from '@/features/shared/entry/components';
+import type { View } from '../components';
 
 export type EntryListSearch = { view?: View; flavor?: string };
 

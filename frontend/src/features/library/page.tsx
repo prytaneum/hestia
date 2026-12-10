@@ -207,7 +207,11 @@ export function LibraryPage({
               empty={m['instance.none_match']()}
             />
           ) : (
-            <InstancesSignInPrompt />
+            <SignInGate
+              className="h-auto py-10"
+              title={m['account.sign_in_to_play']()}
+              hint={m['instance.sign_in_hint']()}
+            />
           )}
         </Section>
 
@@ -263,15 +267,5 @@ export function LibraryPage({
         initialPath={dropped}
       />
     </Page>
-  );
-}
-
-function InstancesSignInPrompt() {
-  return (
-    <SignInGate
-      className="h-auto py-10"
-      title={m['account.sign_in_to_play']()}
-      hint={m['instance.sign_in_hint']()}
-    />
   );
 }

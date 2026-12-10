@@ -3,7 +3,7 @@ import { ServersPage } from '@/features/servers/page';
 import {
   entryListProps,
   validateEntryListSearch,
-} from '@/lib/entry-list-search';
+} from '@/features/shared/entry/lib';
 
 export const Route = createFileRoute('/_app/servers/')({
   validateSearch: validateEntryListSearch,

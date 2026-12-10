@@ -22,6 +22,12 @@ export {
   rulesFor,
 } from './edition';
 export {
+  entryListProps,
+  flavorSearch,
+  validateEntryListSearch,
+  viewSearch,
+} from './list-search';
+export {
   createWizardDefaults,
   createWizardSchema,
   detailsStepSchema,

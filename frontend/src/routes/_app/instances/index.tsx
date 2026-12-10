@@ -3,7 +3,7 @@ import { InstancesPage } from '@/features/instances/page';
 import {
   entryListProps,
   validateEntryListSearch,
-} from '@/lib/entry-list-search';
+} from '@/features/shared/entry/lib';
 
 export const Route = createFileRoute('/_app/instances/')({
   validateSearch: validateEntryListSearch,
