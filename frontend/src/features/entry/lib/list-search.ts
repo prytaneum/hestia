@@ -1,4 +1,4 @@
-import type { View } from '../components';
+import type { View } from '../components/collection';
 
 export type EntryListSearch = { view?: View; flavor?: string };
 

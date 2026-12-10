@@ -1,10 +1,9 @@
 import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { Children } from 'react';
-
-import { CapeFront } from '@/features/skins/components';
 import { listContainer, listItem } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { CapeFront } from './render';
 
 export function CapeGrid({ children }: { children: React.ReactNode }) {
   return (

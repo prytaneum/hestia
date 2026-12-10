@@ -16,10 +16,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SkinPose } from '@/features/skins/components';
 import { listContainer, listItem } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
+import { SkinPose } from './render';
 
 export function skinDisplayName(skin: Skin): string {
   if (skin.name) return skin.name;

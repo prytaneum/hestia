@@ -9,9 +9,9 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { useFiltering } from '@/features/settings/components';
 import type { ModpackConfig } from '@/features/settings/use-config';
 import { m } from '@/paraglide/messages.js';
+import { useFiltering } from './filtered';
 
 const split = (raw: string | undefined) =>
   (raw ?? '')

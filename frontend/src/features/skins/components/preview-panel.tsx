@@ -4,12 +4,9 @@ import type { Cape, Skin, SkinVariant } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import {
-  SkinModel,
-  skinDisplayName,
-  skinVariantLabel,
-} from '@/features/skins/components';
 import { m } from '@/paraglide/messages.js';
+import { SkinModel } from './render';
+import { skinDisplayName, skinVariantLabel } from './skin-card';
 
 export function PreviewPanel({
   skin,

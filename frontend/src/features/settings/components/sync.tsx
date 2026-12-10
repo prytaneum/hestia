@@ -10,10 +10,10 @@ import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
-import { Setting } from '@/features/settings/components';
 import { SYNC_UNITS, unitHint, unitLabel } from '@/lib/sync';
 import { m } from '@/paraglide/messages.js';
 import { syncMutations, syncQueries } from '@/queries/sync';
+import { Setting } from './filtered';
 
 export function SyncSettings() {
   const config = useQuery(syncQueries.config());
