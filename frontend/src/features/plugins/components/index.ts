@@ -19,6 +19,7 @@ export { PluginOff } from './off';
 export { PluginPaused } from './paused';
 export { PermissionRow } from './permission';
 export { PluginPermissions } from './permissions';
+export { NoRepositories, RepositoryNotices } from './repository-notices';
 export { PluginSecrets } from './secrets';
 export { PluginSwitch } from './switch';
 export { PluginWidgets } from './widgets';

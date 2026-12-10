@@ -5,23 +5,24 @@ import {
   PackageIcon,
 } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { CatalogueEntry } from '@/api';
 import { useSearch } from '@/components/app-shell/search-context';
 import { Empty } from '@/components/empty';
 import { OfflineState, StaleNotice } from '@/components/offline-state';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { useOffline } from '@/queries/net';
+import { pluginCatalogueQueries, pluginQueries } from '@/queries/plugin';
 import {
-  pluginCatalogueQueries,
-  pluginQueries,
-  usePluginNamer,
-} from '@/queries/plugin';
-import { PLUGIN_GRID, PluginFault, PluginManager } from '../components';
+  NoRepositories,
+  PLUGIN_GRID,
+  PluginFault,
+  PluginManager,
+  RepositoryNotices,
+} from '../components';
 import { InstallById } from '../review';
 import { CatalogueCard } from './card';
 
@@ -35,7 +36,6 @@ export function CataloguePage() {
   const browse = useQuery(pluginCatalogueQueries.browse());
   const repositories = useQuery(pluginQueries.repositories());
   const installed = useQuery(pluginQueries.list()).data;
-  const nameOf = usePluginNamer();
   const offline = useOffline();
   const { query } = useSearch();
   const [byId, setById] = useState(false);
@@ -75,26 +75,11 @@ export function CataloguePage() {
       {byId && <InstallById onClose={() => setById(false)} />}
       {offline && catalogue && <StaleNotice />}
       <PluginFault error={browse.error} />
-      {catalogue?.revoked.map((revoked) => (
-        <Notice
-          key={`${revoked.repository}:${revoked.id}:${revoked.version}`}
-          message={m['plugin.manager.revoked']({
-            name: nameOf(revoked.id),
-            version: revoked.version,
-            repository: revoked.repository,
-          })}
-          hint={revoked.reason}
-        />
-      ))}
-      {catalogue?.failed.map((failure) => (
-        <Notice
-          key={failure.repository}
-          message={m['plugin.manager.catalogue.failed']({
-            repository: failure.repository,
-          })}
-          hint={failure.detail}
-        />
-      ))}
+      <RepositoryNotices
+        revoked={catalogue?.revoked}
+        failed={catalogue?.failed}
+        failedMessage={m['plugin.manager.catalogue.failed']}
+      />
       {!offline &&
         catalogue?.stale.map((repository) => (
           <Notice
@@ -103,20 +88,9 @@ export function CataloguePage() {
           />
         ))}
       {repositories.data?.length === 0 ? (
-        <Empty
-          className="flex-1"
-          icon={PackageIcon}
-          action={
-            <Link
-              to="/plugins/repositories"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              {m['plugin.manager.repositories.add.action']()}
-            </Link>
-          }
-        >
+        <NoRepositories>
           {m['plugin.manager.catalogue.noRepositories']()}
-        </Empty>
+        </NoRepositories>
       ) : entries.length > 0 ? (
         <div className={PLUGIN_GRID}>
           {entries.map((entry) => (

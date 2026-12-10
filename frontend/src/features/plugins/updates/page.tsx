@@ -1,25 +1,24 @@
-import {
-  ArrowsClockwiseIcon,
-  CheckCircleIcon,
-  PackageIcon,
-} from '@phosphor-icons/react';
+import { ArrowsClockwiseIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { Empty } from '@/components/empty';
 import { OfflineState, StaleNotice } from '@/components/offline-state';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { useOffline } from '@/queries/net';
-import { pluginQueries, usePluginNamer } from '@/queries/plugin';
-import { PLUGIN_GRID, PluginFault, PluginManager } from '../components';
+import { pluginQueries } from '@/queries/plugin';
+import {
+  NoRepositories,
+  PLUGIN_GRID,
+  PluginFault,
+  PluginManager,
+  RepositoryNotices,
+} from '../components';
 import { UpdateCard } from './card';
 
 export function UpdatesPage() {
   const checked = useQuery(pluginQueries.updates());
   const repositories = useQuery(pluginQueries.repositories());
-  const nameOf = usePluginNamer();
   const offline = useOffline();
   const result = checked.data;
   const noRepositories = repositories.data?.length === 0;
@@ -44,41 +43,15 @@ export function UpdatesPage() {
     >
       {offline && result && <StaleNotice />}
       <PluginFault error={checked.error} />
-      {result?.revoked.map((revoked) => (
-        <Notice
-          key={`${revoked.repository}:${revoked.id}:${revoked.version}`}
-          message={m['plugin.manager.revoked']({
-            name: nameOf(revoked.id),
-            version: revoked.version,
-            repository: revoked.repository,
-          })}
-          hint={revoked.reason}
-        />
-      ))}
-      {result?.failed.map((failure) => (
-        <Notice
-          key={failure.repository}
-          message={m['plugin.manager.updates.failed']({
-            repository: failure.repository,
-          })}
-          hint={failure.detail}
-        />
-      ))}
+      <RepositoryNotices
+        revoked={result?.revoked}
+        failed={result?.failed}
+        failedMessage={m['plugin.manager.updates.failed']}
+      />
       {noRepositories ? (
-        <Empty
-          className="flex-1"
-          icon={PackageIcon}
-          action={
-            <Link
-              to="/plugins/repositories"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              {m['plugin.manager.repositories.add.action']()}
-            </Link>
-          }
-        >
+        <NoRepositories>
           {m['plugin.manager.updates.noRepositories']()}
-        </Empty>
+        </NoRepositories>
       ) : result ? (
         result.updates.length > 0 ? (
           <div className={PLUGIN_GRID}>
