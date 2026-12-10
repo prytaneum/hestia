@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { duration, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { useDaemon } from '@/queries/daemon';
 
 import { useOnboarding } from '../state';

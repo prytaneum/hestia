@@ -1,6 +1,6 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
 import { logger } from './lib/log';
-import { queryClient } from './queries';
+import { queryClient } from './queries/client';
 import { routeTree } from './routeTree.gen';
 
 const log = logger('router');

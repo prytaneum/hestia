@@ -5,7 +5,7 @@ import { OfflineNotice } from '@/components/offline-state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { useOffline } from '@/queries/net';
 
 export function SignInGate({

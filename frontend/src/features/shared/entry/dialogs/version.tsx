@@ -16,7 +16,8 @@ import {
 import { Notice } from '@/components/warning-notice';
 import { useOnOpen } from '@/features/shared/entry/hooks';
 import { m } from '@/paraglide/messages.js';
-import { catalogueQueries, modpackQueries } from '@/queries';
+import { catalogueQueries } from '@/queries/catalogue';
+import { modpackQueries } from '@/queries/modpack';
 
 export interface UpdateHandle {
   mutateAsync: (params: {

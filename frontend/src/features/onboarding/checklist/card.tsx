@@ -10,7 +10,7 @@ import { useLaunch } from '@/features/instances/hooks';
 import { listContainer, listItem } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { useInstances } from '@/queries/instance';
 import { useServers } from '@/queries/server';
 

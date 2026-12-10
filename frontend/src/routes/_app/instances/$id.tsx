@@ -6,7 +6,7 @@ import {
 } from '@/features/instances/detail';
 import { isPluginTab } from '@/features/plugins';
 import { isContentKind } from '@/features/shared/content/lib';
-import { ensureSignedIn } from '@/queries';
+import { ensureSignedIn } from '@/queries/accounts';
 
 const tabs: Record<Exclude<InstanceTab, 'overview'>, true> = {
   content: true,

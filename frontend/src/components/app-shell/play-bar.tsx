@@ -27,7 +27,7 @@ import { EntryRunControl } from '@/features/shared/entry/components';
 import { agoLabel } from '@/lib/format';
 import { runningSessions } from '@/lib/sessions';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import {
   instanceMutations,
   instanceQueries,

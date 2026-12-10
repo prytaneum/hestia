@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PluginDetailPage } from '@/features/plugins';
 import { channels } from '@/mock/channels';
 import { m } from '@/paraglide/messages.js';
-import { queryClient } from '@/queries';
+import { queryClient } from '@/queries/client';
 import { renderWithProviders, resetQueryCache } from '../../../support';
 
 afterEach(() => {

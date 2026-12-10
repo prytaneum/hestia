@@ -5,7 +5,9 @@ import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
 import { Button } from '@/components/ui/button';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
-import { useConnection, useDaemonEvent, usePluginNamer } from '@/queries';
+import { useConnection } from '@/queries/connection';
+import { useDaemonEvent } from '@/queries/events';
+import { usePluginNamer } from '@/queries/plugin';
 
 const NOTICE = {
   info: notify.info,

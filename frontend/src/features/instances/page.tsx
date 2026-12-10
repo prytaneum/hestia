@@ -19,7 +19,7 @@ import { CreateEntryDialog } from '@/features/shared/entry/dialogs';
 import { useInstanceCards } from '@/features/shared/entry/hooks/use-entry-cards';
 import { useDropzone } from '@/hooks/use-dropzone';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { useArchiveExtensions } from '@/queries/transfer';
 
 export function InstancesPage({

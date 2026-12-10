@@ -23,7 +23,7 @@ import type { SkinDraft } from '@/features/skins/dialogs';
 import { EditSkinDialog } from '@/features/skins/dialogs';
 import { collapseDefaults, readTextureFile } from '@/features/skins/lib';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { useOffline } from '@/queries/net';
 import { skinMutations, skinQueries } from '@/queries/skins';
 

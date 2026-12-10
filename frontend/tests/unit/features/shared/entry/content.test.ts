@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InstalledContent } from '@/api';
 import { contentBatches, contentBusy } from '@/features/shared/entry/lib';
-import type { Job } from '@/queries';
+import type { Job } from '@/queries/jobs';
 
 const item = (
   kind: InstalledContent['kind'],

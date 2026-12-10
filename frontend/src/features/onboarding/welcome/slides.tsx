@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { OfflineNotice } from '@/components/offline-state';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { useOffline } from '@/queries/net';
 
 export interface WelcomeSlide {

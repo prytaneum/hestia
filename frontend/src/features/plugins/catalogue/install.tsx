@@ -6,7 +6,7 @@ import type { CatalogueEntry, Inspection, PluginInfo } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
-import { keys } from '@/queries';
+import { keys } from '@/queries/keys';
 import { pluginMutations } from '@/queries/plugin';
 import { GrantReview } from '../review';
 

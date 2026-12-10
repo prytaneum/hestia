@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SignInGate } from '@/components/sign-in-gate';
 import { player } from '@/mock/channels/account';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { renderWithProviders, resetQueryCache } from '../../support';
 
 afterEach(resetQueryCache);

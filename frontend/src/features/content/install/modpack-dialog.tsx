@@ -16,10 +16,10 @@ import {
 } from '@/components/ui/select';
 import { ProvisionProgressView } from '@/features/shared/entry/components';
 import { m } from '@/paraglide/messages.js';
-import { modpackMutations } from '@/queries';
 import { contentQueries } from '@/queries/content';
 import { useInstances } from '@/queries/instance';
 import { useJobDisplay, useJobMutation } from '@/queries/jobs';
+import { modpackMutations } from '@/queries/modpack';
 import { useServers } from '@/queries/server';
 
 type Mode = 'instance' | 'server' | 'existing';
