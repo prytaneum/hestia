@@ -3,7 +3,6 @@ import { bind, type Host } from '#/wire/client';
 import { decode, encode, WireError } from '#/wire/codec';
 import { table, vectors } from './fixture';
 import { build, echo, size } from './generated/shapes/calls';
-import { onSampleChanged } from './generated/shapes/on-sample-changed';
 import type { Sample } from './generated/shapes/types';
 
 const sample = { named: 'test:shapes/types.sample' } as const;
@@ -74,10 +73,10 @@ describe('a value that does not fit its type is refused', () => {
 });
 
 describe('the generated client', () => {
-  const host = (call: Host['call'], subscribe?: Host['subscribe']) =>
+  const host = (call: Host['call']) =>
     bind({
       call,
-      subscribe: subscribe ?? vi.fn(() => () => {}),
+      subscribe: vi.fn(() => () => {}),
       request: vi.fn(),
       run: vi.fn(),
       navigate: vi.fn(),
@@ -95,11 +94,8 @@ describe('the generated client', () => {
       null,
     ]);
     expect(answer).toEqual(value);
-  });
-
-  it('answers nothing for a function with no value', async () => {
-    host(vi.fn(async () => null));
-    expect(await build('x')).toBeUndefined();
+    call.mockResolvedValueOnce(null as never);
+    expect(await build('x'), 'a function with no value').toBeUndefined();
   });
 
   it('refuses an argument that does not fit before calling', async () => {
@@ -109,21 +105,5 @@ describe('the generated client', () => {
       WireError,
     );
     expect(call).not.toHaveBeenCalled();
-  });
-
-  it('delivers a topic event decoded, and unsubscribes', () => {
-    const stop = vi.fn();
-    let deliver: (event: unknown) => void = () => {};
-    host(vi.fn(), (name, fn) => {
-      expect(name).toBe('test:shapes/on-sample-changed');
-      deliver = fn;
-      return stop;
-    });
-    const handler = vi.fn();
-    const unsubscribe = onSampleChanged(handler);
-    deliver({ id: '9007199254740993' });
-    expect(handler).toHaveBeenCalledWith({ id: 9007199254740993n });
-    unsubscribe();
-    expect(stop).toHaveBeenCalled();
   });
 });

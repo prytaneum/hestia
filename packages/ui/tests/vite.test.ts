@@ -167,9 +167,7 @@ slot = 'nav'
   expect(readFileSync(join(project, 'ui/main.js'), 'utf8')).not.toBe('');
 });
 
-it('writes the entry where the manifest says and refuses a page its manifest does not slot', async () => {
-  const project = await built(`ui_entry = "ui/main.js"\n${MANIFEST}`);
-  expect(readFileSync(join(project, 'ui/main.js'), 'utf8')).not.toBe('');
+it('refuses a page its manifest does not slot', async () => {
   await expect(built(MANIFEST.replace('"servers"', '"other"'))).rejects.toThrow(
     "page 'servers' is registered by the module",
   );
