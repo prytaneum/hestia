@@ -1,6 +1,5 @@
 //! Minecraft instances (clients): the record lifecycle and launch over the
-//! supervisor. What a server shares lives in `entry`, content installs in
-//! `content`.
+//! supervisor.
 
 use proto::entry::ProcessState;
 use proto::error::{EntryKind, ErrorInfo, Field};
@@ -12,13 +11,11 @@ use proto::instance::{
 use proto::wire::{JobStarted, CONTENT_PLUGIN};
 use proto::Empty;
 
-use super::guards::{instance_for, instance_held, Hold, Intent};
+use super::guards::{instance_for, instance_held, require_field, Hold, Intent};
 use crate::jobs::LaunchOrder;
 use crate::router::Channels;
 use crate::runtime::JobKind;
 
-/// The shared shape of a multiplayer-list write: the list as it now stands,
-/// carrying whatever the write could not guarantee.
 fn server_list_result(written: engine::ServerListWrite) -> InstanceServersWriteResult {
     InstanceServersWriteResult {
         servers: written.servers,
@@ -51,11 +48,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<InstanceUpdate, _, _>(|p, ctx| async move {
-        if p.version.is_empty() {
-            return Err(ErrorInfo::FieldRequired {
-                field: Field::Version,
-            });
-        }
+        require_field(&p.version, Field::Version)?;
         let (record, claim) = instance_held(&ctx, &p.instance, Hold::stopped(JobKind::Update))?;
         let id = ctx
             .jobs()
@@ -84,15 +77,13 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<InstanceWorlds, _, _>(|p, ctx| async move {
-        let worlds = ctx
-            .runtime
+        ctx.runtime
             .engine()
             .instance_worlds(&p.instance)
             .map_err(|_| ErrorInfo::EntryNotFound {
                 entry: EntryKind::Instance,
                 reference: p.instance.clone(),
-            })?;
-        Ok(worlds)
+            })
     });
 
     on.handle::<InstanceRecent, _, _>(|_: Empty, ctx| async move {
@@ -100,12 +91,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<InstanceServers, _, _>(|p, ctx| async move {
-        let servers = ctx
-            .runtime
+        ctx.runtime
             .engine()
             .instance_servers(&p.instance)
-            .map_err(engine::error_info)?;
-        Ok(servers)
+            .map_err(engine::error_info)
     });
 
     on.handle::<InstanceServerEdit, _, _>(|p, ctx| async move {

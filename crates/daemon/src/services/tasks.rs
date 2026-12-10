@@ -1,5 +1,4 @@
-//! A server's scheduled tasks. Storing one is all a handler does — the
-//! scheduler loop in `runtime/scheduler.rs` is what runs them.
+//! A server's scheduled tasks; `watchers/scheduler.rs` runs them.
 
 use proto::error::ErrorInfo;
 use proto::server::{ServerTaskList, ServerTaskRemove, ServerTaskSave};

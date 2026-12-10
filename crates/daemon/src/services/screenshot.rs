@@ -1,13 +1,11 @@
 //! The screenshots across every instance that shares them.
 
-use proto::instance::{
-    ScreenshotDelete, ScreenshotList, ScreenshotListParams, ScreenshotListResult,
-};
+use proto::instance::{ScreenshotDelete, ScreenshotList, ScreenshotListResult};
 
 use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
-    on.handle::<ScreenshotList, _, _>(|p: ScreenshotListParams, ctx| async move {
+    on.handle::<ScreenshotList, _, _>(|p, ctx| async move {
         let screenshots = ctx
             .runtime
             .engine()

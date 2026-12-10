@@ -1,10 +1,8 @@
-//! Third-party content: the source catalogue (search, project, versions) and
-//! the per-entry install surface, one channel per verb for servers and
-//! instances alike.
+//! Third-party content: the source catalogue and the per-entry install surface.
 
 use proto::content::{
-    ContentDone, ContentInspect, ContentListResult, ContentProjectGet, ContentResolveUrl,
-    ContentSearch, ContentSources, ContentVersions, EntryContentAddParams,
+    ContentAddSpec, ContentDone, ContentInspect, ContentKind, ContentListResult, ContentProjectGet,
+    ContentResolveUrl, ContentSearch, ContentSources, ContentVersions, EntryContentAddParams,
     EntryContentSetVersionParams, EntryContentUpdateParams, EntryUpdates, InstanceContentAdd,
     InstanceContentAvailableUpdates, InstanceContentCheckUpdates, InstanceContentEnable,
     InstanceContentHold, InstanceContentList, InstanceContentMatches, InstanceContentRemove,
@@ -13,15 +11,12 @@ use proto::content::{
     ServerContentHold, ServerContentList, ServerContentMatches, ServerContentRemove,
     ServerContentSetVersion, ServerContentUpdate,
 };
-use proto::error::{EntryKind, ErrorInfo, Field};
+use proto::error::{EntryKind, ErrorInfo, Field, Task, Unsupported};
 use proto::game::ProvisionProgress;
 use proto::wire::{Job, JobStarted};
 use proto::Empty;
 
-use super::guards::{
-    entry_for, entry_held, require_content_items, require_item_names, require_one_for_file, Hold,
-    Intent,
-};
+use super::guards::{entry_for, entry_held, require_field, Hold, Intent};
 use crate::jobs::ContentJob;
 use crate::router::{Caller, Channels, HandlerContext, ServiceResult};
 use crate::runtime::JobKind;
@@ -47,11 +42,7 @@ fn register_sources(on: &mut Channels<'_>) {
     });
 
     on.handle::<ContentProjectGet, _, _>(|p, ctx| async move {
-        if p.project.is_empty() {
-            return Err(ErrorInfo::FieldRequired {
-                field: Field::Project,
-            });
-        }
+        require_field(&p.project, Field::Project)?;
         ctx.runtime
             .engine()
             .content()
@@ -61,9 +52,7 @@ fn register_sources(on: &mut Channels<'_>) {
     });
 
     on.handle::<ContentResolveUrl, _, _>(|p, ctx| async move {
-        if p.url.is_empty() {
-            return Err(ErrorInfo::FieldRequired { field: Field::Url });
-        }
+        require_field(&p.url, Field::Url)?;
         ctx.runtime
             .engine()
             .content()
@@ -73,25 +62,18 @@ fn register_sources(on: &mut Channels<'_>) {
     });
 
     on.handle::<ContentVersions, _, _>(|mut q, ctx| async move {
-        if q.project.is_empty() {
-            return Err(ErrorInfo::FieldRequired {
-                field: Field::Project,
-            });
-        }
+        require_field(&q.project, Field::Project)?;
         let engine = ctx.runtime.engine();
         q.loaders = engine.minecraft().declared_loaders(&q.loaders);
-        let versions = engine
+        engine
             .content()
             .versions(&q)
             .await
-            .map_err(engine::error_info)?;
-        Ok(versions)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ContentInspect, _, _>(|p, ctx| async move {
-        if p.path.is_empty() {
-            return Err(ErrorInfo::FieldRequired { field: Field::Path });
-        }
+        require_field(&p.path, Field::Path)?;
         Ok(ctx.runtime.engine().inspect_content_file(&p.path).await)
     });
 }
@@ -118,6 +100,7 @@ fn register_entry(on: &mut Channels<'_>) {
             return Err(ErrorInfo::FieldRequired { field: Field::Item });
         }
         require_item_names(&p.items)?;
+
         let (entry, _claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
         ctx.runtime
             .engine()
@@ -131,9 +114,7 @@ fn register_entry(on: &mut Channels<'_>) {
     on.handle_for::<InstanceContentUpdate, _, _>(update::<InstanceContentUpdate>);
 
     on.twins::<ServerContentEnable, InstanceContentEnable, _, _>(|p, ctx| async move {
-        if p.item.is_empty() {
-            return Err(ErrorInfo::FieldRequired { field: Field::Item });
-        }
+        require_field(&p.item, Field::Item)?;
         let (entry, _claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
         match ctx.runtime.engine().enable_entry_content(
             entry.entry_ref(),
@@ -176,9 +157,7 @@ fn register_entry(on: &mut Channels<'_>) {
     });
 
     on.twins::<ServerContentHold, InstanceContentHold, _, _>(|p, ctx| async move {
-        if p.item.is_empty() {
-            return Err(ErrorInfo::FieldRequired { field: Field::Item });
-        }
+        require_field(&p.item, Field::Item)?;
         let (entry, _claim) = entry_held(&ctx, &p.target, Hold::live(JobKind::Content))?;
         ctx.runtime
             .engine()
@@ -190,13 +169,11 @@ fn register_entry(on: &mut Channels<'_>) {
 
     on.twins::<ServerContentMatches, InstanceContentMatches, _, _>(|p, ctx| async move {
         let entry = entry_for(&ctx, &p.target, Intent::Read)?;
-        let matches = ctx
-            .runtime
+        ctx.runtime
             .engine()
             .entry_content_matches(entry.entry_ref(), p.kind, &p.item)
             .await
-            .map_err(engine::error_info)?;
-        Ok(matches)
+            .map_err(engine::error_info)
     });
 
     on.handle_for::<ServerContentSetVersion, _, _>(set_version::<ServerContentSetVersion>);
@@ -274,4 +251,107 @@ fn known_updates(ctx: &HandlerContext, kind: EntryKind) -> Vec<EntryUpdates> {
     let mut known = ctx.runtime.engine().known_updates();
     known.retain(|entry| entry.target.kind == kind);
     known
+}
+
+fn require_content_items(spec: &ContentAddSpec) -> Result<(), ErrorInfo> {
+    if spec.items.is_empty() {
+        return Err(ErrorInfo::NothingToDo {
+            what: Task::Install,
+        });
+    }
+    for item in &spec.items {
+        let picked = [&item.project, &item.url, &item.path]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .count();
+        if picked != 1 {
+            return Err(ErrorInfo::MutuallyExclusive {
+                options: Field::CONTENT_SOURCES.to_vec(),
+            });
+        }
+    }
+    if !spec.worlds.is_empty() && spec.kind != ContentKind::DataPack {
+        return Err(ErrorInfo::UnsupportedOperation {
+            reason: Unsupported::WorldsForDatapacksOnly,
+        });
+    }
+    Ok(())
+}
+
+/// A blank reference compares equal to every local-file item's empty project
+/// id, so it would silently select those; it is never a name. An empty batch is
+/// legal — it means every item of the kind.
+fn require_item_names(items: &[String]) -> Result<(), ErrorInfo> {
+    match items.iter().any(|item| item.is_empty()) {
+        true => Err(ErrorInfo::FieldRequired { field: Field::Item }),
+        false => Ok(()),
+    }
+}
+
+fn require_one_for_file(items: &[String], path: &str) -> Result<(), ErrorInfo> {
+    match path.is_empty() || items.len() == 1 {
+        true => Ok(()),
+        false => Err(ErrorInfo::UnsupportedOperation {
+            reason: Unsupported::FileUpdatesOneItem,
+        }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proto::content::ContentAddItem;
+
+    use super::*;
+
+    #[test]
+    fn a_batch_names_one_source_per_item_and_worlds_only_for_datapacks() {
+        let item = |project: &str, url: &str| ContentAddItem {
+            project: project.into(),
+            url: url.into(),
+            ..ContentAddItem::default()
+        };
+        let spec = |kind, items, worlds: &[&str]| ContentAddSpec {
+            kind,
+            items,
+            worlds: worlds.iter().map(|world| world.to_string()).collect(),
+            ..ContentAddSpec::default()
+        };
+        let url = "https://modrinth.com/mod/sodium";
+        for (case, batch, accepted) in [
+            ("an empty batch", spec(ContentKind::Mod, vec![], &[]), false),
+            (
+                "no selector",
+                spec(ContentKind::Mod, vec![item("", "")], &[]),
+                false,
+            ),
+            (
+                "two selectors",
+                spec(ContentKind::Mod, vec![item("sodium", url)], &[]),
+                false,
+            ),
+            (
+                "worlds on a mod",
+                spec(ContentKind::Mod, vec![item("sodium", "")], &["world"]),
+                false,
+            ),
+            (
+                "worlds on a datapack",
+                spec(
+                    ContentKind::DataPack,
+                    vec![item("terralith", "")],
+                    &["world"],
+                ),
+                true,
+            ),
+        ] {
+            assert_eq!(require_content_items(&batch).is_ok(), accepted, "{case}");
+        }
+    }
+
+    #[test]
+    fn a_blank_reference_in_a_batch_is_refused() {
+        assert!(require_item_names(&["sodium".to_string()]).is_ok());
+        assert!(require_item_names(&[]).is_ok(), "empty means every item");
+        assert!(require_item_names(&["sodium".to_string(), String::new()]).is_err());
+    }
 }

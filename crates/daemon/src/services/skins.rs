@@ -1,14 +1,11 @@
-//! Skin and cape management for a signed-in account — the desktop's skin
-//! picker. Every change relays to Mojang with the account's token, so the
-//! handlers stay thin over the engine's skin flows.
+//! Skin and cape management for a signed-in account.
 
 use proto::accounts::{
     CapeClear, CapeEquip, SkinAdd, SkinEquip, SkinList, SkinListResult, SkinRemove, SkinReset,
     SkinUpdate,
 };
-use proto::Empty;
-
 use proto::error::ErrorInfo;
+use proto::Empty;
 
 use crate::router::Channels;
 
@@ -25,13 +22,11 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
     on.handle::<SkinAdd, _, _>(|p, ctx| async move {
         tracing::info!(name = %p.name, variant = ?p.variant, "skin upload started");
-        let skin = ctx
-            .runtime
+        ctx.runtime
             .engine()
             .add_skin(&p.account, &p.name, p.variant, &p.data)
             .await
-            .map_err(engine::error_info)?;
-        Ok(skin)
+            .map_err(engine::error_info)
     });
 
     on.handle::<SkinEquip, _, _>(|p, ctx| async move {
@@ -53,13 +48,11 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<SkinUpdate, _, _>(|p, ctx| async move {
-        let skin = ctx
-            .runtime
+        ctx.runtime
             .engine()
             .update_skin(&p.account, &p.key, &p.name, p.variant)
             .await
-            .map_err(engine::error_info)?;
-        Ok(skin)
+            .map_err(engine::error_info)
     });
 
     on.handle::<SkinRemove, _, _>(|p, ctx| async move {

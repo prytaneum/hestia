@@ -1,6 +1,4 @@
 //! Minecraft servers: the lifecycle over the supervisor and the rcon console.
-//! What an instance shares lives in `entry`, backups in `backup`, content
-//! installs in `content`.
 
 use proto::entry::ProcessInfo;
 use proto::error::{ErrorInfo, Field};
@@ -12,7 +10,9 @@ use proto::server::{
 use proto::wire::JobStarted;
 use proto::Empty;
 
-use super::guards::{require_running, server_for, server_held, server_running, Hold, Intent};
+use super::guards::{
+    require_field, require_running, server_for, server_held, server_running, Hold, Intent,
+};
 use crate::router::Channels;
 use crate::runtime::JobKind;
 
@@ -41,11 +41,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<ServerUpdate, _, _>(|p, ctx| async move {
-        if p.version.is_empty() {
-            return Err(ErrorInfo::FieldRequired {
-                field: Field::Version,
-            });
-        }
+        require_field(&p.version, Field::Version)?;
         let hold = match p.restart {
             true => Hold::live(JobKind::Update),
             false => Hold::stopped(JobKind::Update),
@@ -58,9 +54,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<ServerWorldImport, _, _>(|p, ctx| async move {
-        if p.path.trim().is_empty() {
-            return Err(ErrorInfo::FieldRequired { field: Field::Path });
-        }
+        require_field(p.path.trim(), Field::Path)?;
         let (record, claim) = server_held(&ctx, &p.server, Hold::stopped(JobKind::Content))?;
         let id = ctx.jobs().start_world_import(record, p, claim);
         Ok(JobStarted { id })
@@ -130,11 +124,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<ServerCommand, _, _>(|p, ctx| async move {
-        if p.command.trim().is_empty() {
-            return Err(ErrorInfo::FieldRequired {
-                field: Field::Command,
-            });
-        }
+        require_field(p.command.trim(), Field::Command)?;
         let record = server_running(&ctx, &p.server)?;
         let response = ctx
             .runtime
@@ -156,12 +146,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
 
     on.handle::<ServerProperties, _, _>(|p, ctx| async move {
         let record = server_for(&ctx, &p.server, Intent::Read)?;
-        let properties = ctx
-            .runtime
+        ctx.runtime
             .engine()
             .servers()
             .properties(&record.id)
-            .map_err(engine::error_info)?;
-        Ok(properties)
+            .map_err(engine::error_info)
     });
 }

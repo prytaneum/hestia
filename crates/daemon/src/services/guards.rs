@@ -1,10 +1,8 @@
 //! Preconditions shared by the domain registrars.
 //!
-//! Resolving an entry and refusing an operation that would race it are one act,
-//! not a checklist each handler assembles. An entry's tree has one lock
-//! ([`Claims`](crate::runtime::Claims)): a handler that changes the entry takes
-//! its claim here and moves it into the job it starts, so the check and the
-//! claim are a single step and a refusal names the job that holds the entry.
+//! An entry's tree has one lock ([`Claims`](crate::runtime::Claims)): a handler
+//! that changes the entry takes its claim here and moves it into the job it
+//! starts, so the check and the claim are a single step.
 
 use engine::Side;
 use proto::error::{EntryKind, EntryTarget, ErrorInfo, Field};
@@ -15,7 +13,6 @@ use crate::runtime::{create_key, Claim, Entry, JobKind};
 
 /// What a handler that holds nothing is about to do to an entry.
 pub(super) enum Intent {
-    /// Reads it. Nothing is in the way.
     Read,
     /// Works inside it — a file edit, an instance launch — which any job that
     /// owns the tree would race. Allowed on a live entry: what the game holds
@@ -24,9 +21,9 @@ pub(super) enum Intent {
 }
 
 /// What a handler that changes an entry takes: the claim, and whether the entry
-/// must also be stopped (the JVM holds its jars open, locked on Windows, and a
-/// change only applies at the next start anyway). A backup is the one claim
-/// that may be taken live: it flushes the world over rcon first.
+/// must also be stopped (the JVM holds its jars open, locked on Windows). A
+/// backup is the one claim that may be taken live: it flushes the world over
+/// rcon first.
 pub(super) struct Hold {
     kind: JobKind,
     stopped: bool,
@@ -55,15 +52,15 @@ pub(super) fn side_for(kind: EntryKind) -> Side {
     }
 }
 
-/// Resolve the entry a shared verb is aimed at, applying the guards of its side.
+/// Resolve the entry a shared verb is aimed at, applying the guards of its kind.
 pub(super) fn entry_for(
     ctx: &HandlerContext,
     target: &EntryTarget,
     intent: Intent,
 ) -> Result<Entry, ErrorInfo> {
-    match side_for(target.kind) {
-        Side::Server => Ok(server_for(ctx, &target.entry, intent)?.into()),
-        Side::Client => Ok(instance_for(ctx, &target.entry, intent)?.into()),
+    match target.kind {
+        EntryKind::Server => Ok(server_for(ctx, &target.entry, intent)?.into()),
+        EntryKind::Instance => Ok(instance_for(ctx, &target.entry, intent)?.into()),
     }
 }
 
@@ -73,19 +70,18 @@ pub(super) fn entry_held(
     target: &EntryTarget,
     hold: Hold,
 ) -> Result<(Entry, Claim), ErrorInfo> {
-    match side_for(target.kind) {
-        Side::Server => {
+    match target.kind {
+        EntryKind::Server => {
             let (record, claim) = server_held(ctx, &target.entry, hold)?;
             Ok((record.into(), claim))
         }
-        Side::Client => {
+        EntryKind::Instance => {
             let (record, claim) = instance_held(ctx, &target.entry, hold)?;
             Ok((record.into(), claim))
         }
     }
 }
 
-/// Resolve a server and refuse anything `intent` may not race.
 pub(super) fn server_for(
     ctx: &HandlerContext,
     reference: &str,
@@ -104,7 +100,6 @@ pub(super) fn server_for(
     Ok(record)
 }
 
-/// Resolve a server and take its claim, or refuse with whatever holds it.
 pub(super) fn server_held(
     ctx: &HandlerContext,
     reference: &str,
@@ -123,7 +118,6 @@ pub(super) fn server_held(
     Ok((record, claim))
 }
 
-/// Resolve an instance and refuse anything `intent` may not race.
 pub(super) fn instance_for(
     ctx: &HandlerContext,
     reference: &str,
@@ -141,7 +135,6 @@ pub(super) fn instance_for(
     Ok(record)
 }
 
-/// Resolve an instance and take its claim, or refuse with whatever holds it.
 pub(super) fn instance_held(
     ctx: &HandlerContext,
     reference: &str,
@@ -162,6 +155,36 @@ pub(super) fn instance_held(
         });
     }
     Ok((record, claim))
+}
+
+/// Resolve a server for a read and refuse unless it is up.
+pub(super) fn server_running(
+    ctx: &HandlerContext,
+    reference: &str,
+) -> Result<engine::ServerRecord, ErrorInfo> {
+    let record = server_for(ctx, reference, Intent::Read)?;
+    require_running(ctx, &record)?;
+    Ok(record)
+}
+
+pub(super) fn require_running(
+    ctx: &HandlerContext,
+    record: &engine::ServerRecord,
+) -> Result<(), ErrorInfo> {
+    match ctx.runtime.process_running(&server_process_id(&record.id)) {
+        true => Ok(()),
+        false => Err(ErrorInfo::NotRunning {
+            entry: EntryKind::Server,
+            name: record.name.clone(),
+        }),
+    }
+}
+
+pub(super) fn require_field(value: &str, field: Field) -> Result<(), ErrorInfo> {
+    match value.is_empty() {
+        true => Err(ErrorInfo::FieldRequired { field }),
+        false => Ok(()),
+    }
 }
 
 fn take(
@@ -213,10 +236,7 @@ fn busy(holder: JobKind, side: EntryKind, name: &str) -> ErrorInfo {
     }
 }
 
-pub(super) fn find_server(
-    ctx: &HandlerContext,
-    reference: &str,
-) -> Result<engine::ServerRecord, ErrorInfo> {
+fn find_server(ctx: &HandlerContext, reference: &str) -> Result<engine::ServerRecord, ErrorInfo> {
     let record = ctx
         .runtime
         .engine()
@@ -231,7 +251,7 @@ pub(super) fn find_server(
     Ok(record)
 }
 
-pub(super) fn find_instance(
+fn find_instance(
     ctx: &HandlerContext,
     reference: &str,
 ) -> Result<engine::InstanceRecord, ErrorInfo> {
@@ -247,89 +267,6 @@ pub(super) fn find_instance(
     refuse_renamed(ctx, EntryKind::Instance, reference, &record.id)?;
     ctx.changed.add(EntryKind::Instance, &record.id);
     Ok(record)
-}
-
-/// Resolve a server for a read and refuse unless it is up.
-pub(super) fn server_running(
-    ctx: &HandlerContext,
-    reference: &str,
-) -> Result<engine::ServerRecord, ErrorInfo> {
-    let record = server_for(ctx, reference, Intent::Read)?;
-    require_running(ctx, &record)?;
-    Ok(record)
-}
-
-pub(super) fn require_running(
-    ctx: &HandlerContext,
-    record: &engine::ServerRecord,
-) -> Result<(), ErrorInfo> {
-    match ctx.runtime.process_running(&server_process_id(&record.id)) {
-        true => Ok(()),
-        false => Err(ErrorInfo::NotRunning {
-            entry: EntryKind::Server,
-            name: record.name.clone(),
-        }),
-    }
-}
-
-pub(super) fn require_content_items(
-    spec: &proto::content::ContentAddSpec,
-) -> Result<(), ErrorInfo> {
-    if spec.items.is_empty() {
-        return Err(ErrorInfo::NothingToDo {
-            what: proto::error::Task::Install,
-        });
-    }
-    for item in &spec.items {
-        let picked = [&item.project, &item.url, &item.path]
-            .iter()
-            .filter(|s| !s.is_empty())
-            .count();
-        if picked != 1 {
-            return Err(ErrorInfo::MutuallyExclusive {
-                options: proto::error::Field::CONTENT_SOURCES.to_vec(),
-            });
-        }
-    }
-    if !spec.worlds.is_empty() && spec.kind != proto::content::ContentKind::DataPack {
-        return Err(ErrorInfo::UnsupportedOperation {
-            reason: proto::error::Unsupported::WorldsForDatapacksOnly,
-        });
-    }
-    Ok(())
-}
-
-/// A blank reference compares equal to every local-file item's empty project
-/// id, so it would silently select those; it is never a name. An empty batch is
-/// legal — it means every item of the kind.
-pub(super) fn require_item_names(items: &[String]) -> Result<(), ErrorInfo> {
-    match items.iter().any(|item| item.is_empty()) {
-        true => Err(ErrorInfo::FieldRequired { field: Field::Item }),
-        false => Ok(()),
-    }
-}
-
-pub(super) fn require_one_for_file(items: &[String], path: &str) -> Result<(), ErrorInfo> {
-    match path.is_empty() || items.len() == 1 {
-        true => Ok(()),
-        false => Err(ErrorInfo::UnsupportedOperation {
-            reason: proto::error::Unsupported::FileUpdatesOneItem,
-        }),
-    }
-}
-
-pub(super) fn require_backup(
-    backups: anyhow::Result<Vec<proto::server::BackupInfo>>,
-    reference: &str,
-) -> Result<(), ErrorInfo> {
-    let backups = backups.map_err(engine::error_info)?;
-    if backups.iter().any(|b| b.id == reference) {
-        Ok(())
-    } else {
-        Err(ErrorInfo::BackupNotFound {
-            reference: reference.to_string(),
-        })
-    }
 }
 
 /// The gate scope-checked the entry the reference named then; one that now names
@@ -355,14 +292,12 @@ fn refuse_renamed(
 
 #[cfg(test)]
 mod tests {
-    use proto::content::{ContentAddItem, ContentAddSpec, ContentKind};
-
     use std::sync::Arc;
 
     use proto::error::{EntryKind, EntryTarget, ErrorInfo};
     use proto::game::ServerProfile;
 
-    use super::{find_server, require_content_items, require_item_names};
+    use super::find_server;
     use crate::router::{CallContext, Caller, HandlerContext, Pinned};
     use crate::runtime::Runtime;
 
@@ -417,60 +352,5 @@ mod tests {
             ),
             "a pin of the other kind does not cover a server"
         );
-    }
-
-    #[test]
-    fn a_blank_reference_in_a_batch_is_refused() {
-        assert!(require_item_names(&["sodium".to_string()]).is_ok());
-        assert!(require_item_names(&[]).is_ok(), "empty means every item");
-        assert!(require_item_names(&["sodium".to_string(), String::new()]).is_err());
-    }
-
-    fn project_item(project: &str) -> ContentAddItem {
-        ContentAddItem {
-            project: project.to_string(),
-            ..ContentAddItem::default()
-        }
-    }
-
-    #[test]
-    fn rejects_an_empty_batch() {
-        assert!(require_content_items(&ContentAddSpec::default()).is_err());
-    }
-
-    #[test]
-    fn rejects_an_item_with_no_or_multiple_selectors() {
-        let empty = ContentAddSpec {
-            items: vec![ContentAddItem::default()],
-            ..ContentAddSpec::default()
-        };
-        assert!(require_content_items(&empty).is_err());
-
-        let mut both = project_item("sodium");
-        both.url = "https://modrinth.com/mod/sodium".to_string();
-        let spec = ContentAddSpec {
-            items: vec![both],
-            ..ContentAddSpec::default()
-        };
-        assert!(require_content_items(&spec).is_err());
-    }
-
-    #[test]
-    fn rejects_worlds_on_non_datapack_kinds() {
-        let spec = ContentAddSpec {
-            kind: ContentKind::Mod,
-            items: vec![project_item("sodium")],
-            worlds: vec!["world".to_string()],
-            ..ContentAddSpec::default()
-        };
-        assert!(require_content_items(&spec).is_err());
-
-        let spec = ContentAddSpec {
-            kind: ContentKind::DataPack,
-            items: vec![project_item("terralith")],
-            worlds: vec!["world".to_string()],
-            ..ContentAddSpec::default()
-        };
-        assert!(require_content_items(&spec).is_ok());
     }
 }

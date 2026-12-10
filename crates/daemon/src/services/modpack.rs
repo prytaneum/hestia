@@ -1,9 +1,5 @@
-//! Modpacks: installing one into a new or existing entry, moving it to another
-//! published version, reading which pack an entry runs, and taking it back out.
-//!
-//! An install that *creates* its entry has nothing to guard — the entry does not
-//! exist yet. One aimed at an existing entry is guarded exactly as a content
-//! install is: stopped, and racing no backup, update or other content job.
+//! Modpacks. An install that creates its entry has nothing to guard; one aimed
+//! at an existing entry is guarded as a content install is.
 
 use std::path::Path;
 
@@ -31,10 +27,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
 fn register_install(on: &mut Channels<'_>) {
     on.handle::<InstanceModpackInstall, _, _>(|p, ctx| async move {
         require_pack_ref(&p.pack)?;
-        let (target, claim) = match &p.target {
-            ModpackTarget::Create { name } => (ModpackTarget::Create { name: name.clone() }, None),
+        let (target, claim) = match p.target {
+            create @ ModpackTarget::Create { .. } => (create, None),
             ModpackTarget::Existing { entry } => {
-                let (record, claim) = instance_held(&ctx, entry, Hold::stopped(JobKind::Modpack))?;
+                let (record, claim) = instance_held(&ctx, &entry, Hold::stopped(JobKind::Modpack))?;
                 (ModpackTarget::Existing { entry: record.id }, Some(claim))
             }
         };
@@ -52,15 +48,15 @@ fn register_install(on: &mut Channels<'_>) {
 
     on.handle::<ServerModpackInstall, _, _>(|p, ctx| async move {
         require_pack_ref(&p.pack)?;
-        let (target, claim) = match &p.target {
-            ModpackTarget::Create { name } => {
+        let (target, claim) = match p.target {
+            create @ ModpackTarget::Create { .. } => {
                 if !p.eula {
                     return Err(ErrorInfo::EulaRequired);
                 }
-                (ModpackTarget::Create { name: name.clone() }, None)
+                (create, None)
             }
             ModpackTarget::Existing { entry } => {
-                let (record, claim) = server_held(&ctx, entry, Hold::stopped(JobKind::Modpack))?;
+                let (record, claim) = server_held(&ctx, &entry, Hold::stopped(JobKind::Modpack))?;
                 (ModpackTarget::Existing { entry: record.id }, Some(claim))
             }
         };

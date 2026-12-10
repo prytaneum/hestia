@@ -13,10 +13,9 @@ use proto::game::{ConfigEntry, FlavorsResult};
 use proto::wire::server_process_id;
 use proto::Empty;
 
-use super::guards::{entry_for, entry_held, side_for, Hold, Intent};
+use super::guards::{entry_for, entry_held, require_field, side_for, Hold, Intent};
 use crate::router::Channels;
 use crate::runtime::JobKind;
-use engine::error_info as engine_error;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<EntryFlavors, _, _>(|p, ctx| async move {
@@ -33,7 +32,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .minecraft()
             .versions(side, p.edition, &p.flavor)
             .await
-            .map_err(engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<EntryLoaders, _, _>(|p, ctx| async move {
@@ -43,7 +42,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .minecraft()
             .loader_versions(side, p.edition, &p.flavor, &p.version)
             .await
-            .map_err(engine_error)
+            .map_err(engine::error_info)
     });
 
     on.twins::<ServerRemove, InstanceRemove, _, _>(|target, ctx| async move {
@@ -51,13 +50,18 @@ pub(super) fn register(on: &mut Channels<'_>) {
         let engine = ctx.runtime.engine();
         match entry.kind {
             EntryKind::Server => {
-                engine.servers().remove(&entry.id).map_err(engine_error)?;
+                engine
+                    .servers()
+                    .remove(&entry.id)
+                    .map_err(engine::error_info)?;
                 ctx.runtime
                     .processes()
                     .discard(&server_process_id(&entry.id));
             }
             EntryKind::Instance => {
-                engine.remove_instance(&entry.id).map_err(engine_error)?;
+                engine
+                    .remove_instance(&entry.id)
+                    .map_err(engine::error_info)?;
                 ctx.runtime.discard_instance_sessions(&entry.id);
             }
         }
@@ -66,9 +70,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.twins::<ServerRename, InstanceRename, _, _>(|p, ctx| async move {
-        if p.name.trim().is_empty() {
-            return Err(ErrorInfo::FieldRequired { field: Field::Name });
-        }
+        require_field(p.name.trim(), Field::Name)?;
         let (entry, _claim) = entry_held(&ctx, &p.target, Hold::stopped(JobKind::Content))?;
         let engine = ctx.runtime.engine();
         let (id, name) = match entry.kind {
@@ -76,14 +78,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 let renamed = engine
                     .servers()
                     .rename(&entry.id, &p.name)
-                    .map_err(engine_error)?;
+                    .map_err(engine::error_info)?;
                 (renamed.id, renamed.name)
             }
             EntryKind::Instance => {
                 let renamed = engine
                     .instances()
                     .rename(&entry.id, &p.name)
-                    .map_err(engine_error)?;
+                    .map_err(engine::error_info)?;
                 (renamed.id, renamed.name)
             }
         };
@@ -97,7 +99,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .set_entry_icon(entry.entry_ref(), &p.source)
-            .map_err(engine_error)
+            .map_err(engine::error_info)
     });
 
     on.twins::<ServerStop, InstanceStop, _, _>(|p, ctx| async move {
@@ -169,7 +171,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         match value {
             Ok(Some(value)) => Ok(EntryConfigValue { value }),
             Ok(None) => Err(ErrorInfo::ConfigKeyUnset { key: p.key.clone() }),
-            Err(e) => Err(engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 
@@ -180,7 +182,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             EntryKind::Server => engine.servers().config_set(&entry.id, &p.key, &p.value),
             EntryKind::Instance => engine.instances().config_set(&entry.id, &p.key, &p.value),
         }
-        .map_err(engine_error)?;
+        .map_err(engine::error_info)?;
         tracing::info!(kind = ?entry.kind, id = %entry.id, key = %p.key, "entry config updated");
         Ok(Empty {})
     });
@@ -193,7 +195,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 let edition = engine
                     .servers()
                     .require(&entry.id)
-                    .map_err(engine_error)?
+                    .map_err(engine::error_info)?
                     .edition;
                 (
                     engine.servers().config_list(&entry.id),
@@ -206,7 +208,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             ),
         };
         let entries = values
-            .map_err(engine_error)?
+            .map_err(engine::error_info)?
             .into_iter()
             .map(|(key, value)| ConfigEntry { key, value })
             .collect();

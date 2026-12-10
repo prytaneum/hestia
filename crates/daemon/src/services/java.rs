@@ -15,8 +15,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .java()
             .releases(&provider)
             .await
-            .map_err(engine::error_info)?;
-        let releases = releases
+            .map_err(engine::error_info)?
             .into_iter()
             .filter(|r| engine::REQUIRED_JAVA_MAJORS.contains(&r.major))
             .collect();
@@ -51,12 +50,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<JavaInstall, _, _>(|p, ctx| async move {
-        if p.major <= 0 {
-            return Err(ErrorInfo::InvalidValue {
-                field: Field::JavaVersion,
-                reason: Reason::JavaMajor,
-            });
-        }
+        require_major(p.major)?;
         let engine = ctx.runtime.engine();
         let provider = p
             .provider
@@ -75,12 +69,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<JavaUninstall, _, _>(|p, ctx| async move {
-        if p.major <= 0 {
-            return Err(ErrorInfo::InvalidValue {
-                field: Field::JavaVersion,
-                reason: Reason::JavaMajor,
-            });
-        }
+        require_major(p.major)?;
         if ctx.runtime.engine().java().uninstall(p.major) {
             tracing::info!(major = p.major, "java runtime uninstalled");
             Ok(Empty {})
@@ -90,4 +79,14 @@ pub(super) fn register(on: &mut Channels<'_>) {
             })
         }
     });
+}
+
+fn require_major(major: i32) -> Result<(), ErrorInfo> {
+    match major > 0 {
+        true => Ok(()),
+        false => Err(ErrorInfo::InvalidValue {
+            field: Field::JavaVersion,
+            reason: Reason::JavaMajor,
+        }),
+    }
 }

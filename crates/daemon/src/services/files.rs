@@ -17,8 +17,7 @@ use crate::router::{Caller, Channels, HandlerContext};
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerFilesList, _, _>(|p, ctx| async move {
         let tree = tree(&ctx, &p.server, Intent::Read)?;
-        let entries = blocking(move || tree.list(&p.path)).await?;
-        Ok(entries)
+        blocking(move || tree.list(&p.path)).await
     });
 
     on.handle::<ServerFilesRead, _, _>(|p, ctx| async move {
