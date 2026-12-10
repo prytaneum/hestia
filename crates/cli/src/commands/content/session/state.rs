@@ -1,8 +1,3 @@
-//! The session's cross-model operations: the decisions that read the installed
-//! state (the target), the browse selection (the catalogue), and the staged
-//! batch (the cart) together. The two sub-models stay pure; the coupling lives
-//! here.
-
 use client::proto::content::{
     ContentAddItem, ContentAddSpec, ContentKind, ContentProject, InstalledContent,
 };
@@ -17,15 +12,13 @@ use crate::commands::content::format::{
 use crate::ui::components::SelectList;
 
 impl ContentSession {
-    /// The target's index entry for a project, if it is installed. Local imports
-    /// carry no project id and cannot be matched to a hit.
+    /// Local imports carry no project id and cannot be matched to a hit.
     pub(super) fn installed_entry(&self, project: &ContentProject) -> Option<&InstalledContent> {
         self.target.as_ref()?.installed.iter().find(|i| {
             !i.project_id.is_empty() && i.project_id == project.id && i.source == project.source
         })
     }
 
-    /// The index entry a staged removal clears.
     pub(super) fn staged_record(&self, staged: &StagedRemoval) -> Option<&InstalledContent> {
         self.target
             .as_ref()?
@@ -34,8 +27,6 @@ impl ContentSession {
             .find(|i| i.project_id == staged.project_id)
     }
 
-    /// The browse-time "already installed" marker: the installed version, or —
-    /// for an instance's datapacks — the worlds it loads in.
     pub(super) fn installed_label(&self, project: &ContentProject) -> Option<String> {
         let entry = self.installed_entry(project)?;
         if self.instance_datapacks() {
@@ -44,7 +35,6 @@ impl ContentSession {
         Some(entry.version_number.clone())
     }
 
-    /// The review-time marker: what this install overwrites.
     pub(super) fn review_marker(&self, project: &ContentProject) -> Option<String> {
         let entry = self.installed_entry(project)?;
         Some(format!("replaces {}", entry.version_number))
@@ -88,8 +78,6 @@ impl ContentSession {
         }
     }
 
-    /// Stage a removal; a datapack loading in several worlds first asks which
-    /// of them it should stop loading in.
     fn stage_removal(&mut self, hit: &ContentProject) {
         self.cart.stage_removal(hit.id.clone());
         let Some(worlds) = self
@@ -108,7 +96,6 @@ impl ContentSession {
         }
     }
 
-    /// The save worlds an installed datapack loads in, by folder name.
     fn entry_worlds(&self, entry: &InstalledContent) -> Vec<String> {
         if !entry.worlds.is_empty() {
             return entry

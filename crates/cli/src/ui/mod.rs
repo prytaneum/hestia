@@ -1,14 +1,5 @@
-//! The CLI presentation layer. Commands never print directly — they build
-//! `View`s and hand them here, and this module owns the terminal.
-//!
-//! The mode is decided once per invocation. **Interactive** (stdin and stderr
-//! are terminals): every widget runs as a fullscreen session in the alternate
-//! screen (`session`), built from shared `components`, and the terminal is
-//! handed back intact when it resolves; line prompts and log streams print
-//! inline instead. Otherwise **plain**: text on stdout,
-//! so `| grep` and `> file` keep working, and widgets degrade to arguments.
-//! The future TUI (bare `hestia`) is one more `session::Screen` over the same
-//! `View`s.
+//! Commands never print directly: they build `View`s and hand them here, and
+//! this module owns the terminal.
 
 mod cell;
 pub(crate) mod components;
@@ -34,34 +25,26 @@ pub use session::console::{Completions, ConsoleEvent, ConsoleLink};
 pub use session::monitor::MonitorSample;
 pub use view::View;
 
-/// Whether this invocation can run widgets: stdin (keys) and stderr (drawing)
-/// are both terminals, and the output is not `--json`. The terminals are
-/// decided once.
+/// Widgets need stdin (keys) and stderr (drawing) to be terminals, and no
+/// `--json`.
 pub(crate) fn is_interactive() -> bool {
     static MODE: OnceLock<bool> = OnceLock::new();
     !json::active()
         && *MODE.get_or_init(|| std::io::stdin().is_terminal() && std::io::stderr().is_terminal())
 }
 
-/// Whether a full session may own the invocation: [`is_interactive`] *and*
-/// stdout is a terminal. A piped stdout means the caller is consuming
-/// results, so result-producing flows (browse, attach-on-start) degrade to
-/// their plain forms — while argument prompts, which draw on stderr, may still
-/// ask.
+/// [`is_interactive`] and stdout is a terminal. A piped stdout means results are
+/// being consumed, so browse and attach go plain while argument prompts, which
+/// draw on stderr, still ask.
 pub(crate) fn interactive_output() -> bool {
     static MODE: OnceLock<bool> = OnceLock::new();
     is_interactive() && *MODE.get_or_init(|| std::io::stdout().is_terminal())
 }
 
-/// Render a view: plainly to stdout, except tables too tall for the terminal,
-/// which page in a fullscreen session when interactive.
 pub fn show(view: View) -> Result<()> {
     render::show(view)
 }
 
-/// Report the degraded outcomes an operation returned. Printed after the result
-/// it qualifies, so the success line stays first and the caveats follow it, each
-/// with the hint for fixing it.
 pub fn show_warnings(warnings: &[WarningInfo]) -> Result<()> {
     for warning in warnings {
         if json::active() {
@@ -74,8 +57,6 @@ pub fn show_warnings(warnings: &[WarningInfo]) -> Result<()> {
     Ok(())
 }
 
-/// An interactive session has no machine form: say so rather than fall back to
-/// the generic missing-terminal error.
 fn refuse_json(session: &str) -> Result<()> {
     if json::active() {
         bail!("{session} is interactive and does not support --json");
@@ -97,14 +78,10 @@ fn cancelled<T>(choice: Option<T>) -> Result<T> {
     choice.ok_or_else(|| anyhow!("selection cancelled"))
 }
 
-/// Prompt the user to pick one of `items`, returning its index. Requires an
-/// interactive terminal; errors otherwise so callers can ask for an argument.
 pub fn select(prompt: &str, items: &[String]) -> Result<usize> {
     select_detailed(prompt, items, &[])
 }
 
-/// The same prompt with a dimmed second line per item — for a choice whose
-/// label cannot say enough on its own.
 pub fn select_detailed(prompt: &str, items: &[String], details: &[String]) -> Result<usize> {
     require_choice(items.len())?;
     cancelled(session::run(
@@ -113,9 +90,6 @@ pub fn select_detailed(prompt: &str, items: &[String], details: &[String]) -> Re
     )?)
 }
 
-/// Prompt the user to check any number of `items`, returning their indices.
-/// Requires an interactive terminal; errors otherwise so callers can ask for
-/// arguments instead.
 pub fn multi_select(prompt: &str, items: &[String]) -> Result<Vec<usize>> {
     require_choice(items.len())?;
     cancelled(session::run(
@@ -124,9 +98,7 @@ pub fn multi_select(prompt: &str, items: &[String]) -> Result<Vec<usize>> {
     )?)
 }
 
-/// Ask for one line of input inline; an empty answer takes `default`, shown in
-/// brackets. Without an interactive terminal the default is returned (the value
-/// is optional).
+/// Without an interactive terminal the default is returned.
 pub fn input(text: &str, default: &str) -> Result<String> {
     if !is_interactive() {
         return Ok(default.to_string());
@@ -143,10 +115,6 @@ pub fn input(text: &str, default: &str) -> Result<String> {
     })
 }
 
-/// Prompt through a searchable picker (type to filter, Tab widens the pool to
-/// unstable entries), returning the chosen item's index into `items`. Requires
-/// an interactive terminal; errors otherwise so callers can ask for an
-/// argument.
 pub fn pick(prompt: &str, items: Vec<PickerItem>) -> Result<usize> {
     require_choice(items.len())?;
     cancelled(session::run(
@@ -155,9 +123,6 @@ pub fn pick(prompt: &str, items: Vec<PickerItem>) -> Result<usize> {
     )?)
 }
 
-/// Ask for one line inline on the current screen: the prompt goes to stderr
-/// and the reply is read from stdin — no session, so the exchange stays in
-/// the scrollback. Errors without an interactive terminal.
 pub fn prompt(text: &str) -> Result<String> {
     if !is_interactive() {
         bail!("no interactive terminal");
@@ -207,16 +172,11 @@ pub fn prompt_secret(text: &str) -> Result<String> {
     outcome.map(|()| secret)
 }
 
-/// Ask a yes/no question inline: `[y/N]` appended to the prompt, defaulting
-/// to no. Errors without an interactive terminal.
 pub fn prompt_confirm(text: &str) -> Result<bool> {
     let answer = prompt(&format!("{text} [y/N]"))?;
     Ok(matches!(answer.to_lowercase().as_str(), "y" | "yes"))
 }
 
-/// Pick one of `items` inline: a numbered list on stderr, the number read
-/// from stdin (an empty answer cancels). Errors without an interactive
-/// terminal.
 pub fn prompt_select(text: &str, items: &[String]) -> Result<usize> {
     require_choice(items.len())?;
     eprintln!("{text}:");
@@ -235,9 +195,7 @@ pub fn prompt_select(text: &str, items: &[String]) -> Result<usize> {
     }
 }
 
-/// Ask a yes/no question inline with labeled answers, returning `true` for
-/// `y`. Errors on an empty or unrecognised answer, or without an interactive
-/// terminal, so callers can chain a hint naming the flag to pass instead.
+/// Errors on any other answer, so callers can add the flag to pass instead.
 pub fn confirm(text: &str, yes: &str, no: &str) -> Result<bool> {
     let answer = prompt(&format!("{text} [y: {yes} / n: {no}]"))?;
     match answer.to_lowercase().as_str() {
@@ -247,9 +205,7 @@ pub fn confirm(text: &str, yes: &str, no: &str) -> Result<bool> {
     }
 }
 
-/// Run the attach console: live output above an input line whose entries go
-/// out over `link`. Blocking until detach or a `Closed` event, whose message it
-/// returns. Requires an interactive terminal.
+/// Blocks until detach or a `Closed` event, whose message it returns.
 pub fn console(
     title: &str,
     backfill: Vec<String>,
@@ -266,9 +222,6 @@ pub fn console(
     )
 }
 
-/// Run the fullscreen resource monitor, fed by `samples` (one per daemon tick,
-/// `None` when the process reported nothing). Blocking until Esc/q/Ctrl-C.
-/// Requires an interactive terminal.
 pub fn monitor(
     title: &str,
     samples: tokio::sync::mpsc::UnboundedReceiver<Option<MonitorSample>>,

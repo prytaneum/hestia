@@ -1,5 +1,3 @@
-//! `hestia account …`.
-
 use std::process::Stdio;
 
 use anyhow::{bail, Result};
@@ -102,7 +100,6 @@ async fn pick_account(client: &Client) -> Result<String> {
     Ok(listing.accounts[index].uuid.clone())
 }
 
-/// The device-code sign-in.
 pub(super) async fn login(client: &Client) -> Result<Account> {
     let flow = client
         .accounts()
@@ -123,7 +120,6 @@ pub(super) async fn login(client: &Client) -> Result<Account> {
     Ok(client.accounts().complete_login(&flow.id, "").await?)
 }
 
-/// Best effort through the platform's own clipboard tool.
 fn copy_clipboard(text: &str) -> bool {
     let candidates: &[(&str, &[&str])] = if cfg!(target_os = "macos") {
         &[("pbcopy", &[])]

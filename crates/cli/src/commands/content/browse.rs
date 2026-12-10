@@ -1,6 +1,3 @@
-//! `hestia <kind> search|info|versions`. On a terminal a search without a query
-//! opens the fullscreen browser.
-
 use anyhow::Result;
 use clap::Subcommand;
 use client::proto::content::{

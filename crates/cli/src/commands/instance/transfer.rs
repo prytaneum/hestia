@@ -1,8 +1,3 @@
-//! `instance <name> export` and `instance import`.
-//!
-//! Paths are made absolute here: the daemon does not share this working
-//! directory and refuses a relative one.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
@@ -79,7 +74,6 @@ pub(super) async fn import(client: &Client, path: PathBuf, name: Option<String>)
     ui::show_warnings(&imported.warnings)
 }
 
-/// The requested name, else the archive's own, prompted for when it is taken.
 fn pick_name(archive: &ArchiveInfo, requested: Option<String>) -> Result<String> {
     if let Some(name) = requested {
         return Ok(name);
@@ -119,8 +113,8 @@ fn source_of(format: &ImportFormat) -> &str {
     }
 }
 
-/// The format `value` names by id, extension or name, among those the daemon
-/// offers — a plugin's formats are known to the daemon alone.
+/// A plugin's formats are known to the daemon alone, so `value` is matched
+/// against what it offers.
 async fn pick_format(client: &Client, value: Option<&str>) -> Result<ExportFormat> {
     let Some(value) = value else {
         return Ok(ExportFormat::default());
@@ -145,6 +139,7 @@ async fn pick_format(client: &Client, value: Option<&str>) -> Result<ExportForma
     }
 }
 
+/// The daemon does not share this working directory and refuses a relative path.
 fn absolute(path: &Path) -> Result<PathBuf> {
     if path.is_absolute() {
         return Ok(path.to_path_buf());

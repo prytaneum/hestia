@@ -1,5 +1,3 @@
-//! The server console over RCON: `attach` and the one-shot `command`'s reply.
-
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};

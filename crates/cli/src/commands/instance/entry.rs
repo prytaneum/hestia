@@ -1,5 +1,3 @@
-//! Finding an instance and rendering one.
-
 use anyhow::{bail, Context, Result};
 use client::proto::entry::{ProcessInfo, ProcessState};
 use client::proto::error::EntryKind;
@@ -17,7 +15,6 @@ fn find(instances: Vec<InstanceInfo>, reference: &str) -> Result<InstanceInfo> {
         .with_context(|| format!("no instance matches '{reference}'"))
 }
 
-/// One instance by name or id (any spelling that slugs the same).
 pub(super) async fn fetch(client: &Client, reference: &str) -> Result<InstanceInfo> {
     find(client.instance().list().await?, reference)
 }
@@ -37,7 +34,6 @@ pub(super) fn session_handle(process_id: &str) -> &str {
     process_id.rsplit('_').next().unwrap_or(process_id)
 }
 
-/// The full process id of a `--session` argument (the handle or the id).
 pub(super) fn resolve_session(info: &InstanceInfo, input: &str) -> Result<String> {
     info.sessions
         .iter()
@@ -155,7 +151,7 @@ fn show_sessions(sessions: &[ProcessInfo]) -> Result<()> {
     Ok(())
 }
 
-/// The count of running sessions, or `stopped`; `--json` carries `running` or `stopped`.
+/// `--json` carries `running` or `stopped`, never the session count.
 fn sessions_cell(sessions: &[ProcessInfo]) -> Cell {
     let running = sessions
         .iter()
@@ -172,7 +168,6 @@ fn playtime_cell(seconds: i64) -> Cell {
     Cell::seconds(seconds.max(0) as u64, playtime_label(seconds))
 }
 
-/// `3h 20m`, `12m`, `-` when zero.
 fn playtime_label(seconds: i64) -> String {
     let seconds = seconds.max(0);
     if seconds == 0 {

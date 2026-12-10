@@ -1,5 +1,3 @@
-//! `hestia job …`.
-
 use anyhow::Result;
 use clap::Subcommand;
 

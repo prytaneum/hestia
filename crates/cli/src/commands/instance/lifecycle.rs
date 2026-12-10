@@ -1,5 +1,3 @@
-//! Launching an instance and driving it through the supervisor.
-
 use anyhow::{bail, Context, Result};
 use client::proto::entry::ProcessState;
 use client::proto::error::{EntryKind, EntryTarget};
@@ -10,8 +8,6 @@ use super::entry;
 use crate::support::process::{follow_logs, monitor as monitor_process};
 use crate::ui::{self, ProvisionReporter, Spinner, View};
 
-/// Launch, then follow the output until it exits or Ctrl-C (unless detached or
-/// piped).
 pub(super) async fn launch(client: &Client, options: Launch<'_>) -> Result<()> {
     let reference = options.reference;
     let detach = options.detach;
@@ -40,7 +36,6 @@ pub(super) async fn launch(client: &Client, options: Launch<'_>) -> Result<()> {
     follow_logs(client, "instance", reference, &process_id, true).await
 }
 
-/// One launch's inputs, as named fields so its adjacent bools cannot be swapped.
 #[derive(Default)]
 pub(super) struct Launch<'a> {
     pub reference: &'a str,
@@ -52,7 +47,6 @@ pub(super) struct Launch<'a> {
     pub replace: Option<Replace>,
 }
 
-/// Launch; on an expired sign-in offer to re-auth and retry once.
 async fn launch_once(client: &Client, options: &Launch<'_>) -> Result<InstanceLaunchDone> {
     let mut retried = false;
     loop {
@@ -143,7 +137,6 @@ pub(in crate::commands) async fn restart(
     .await
 }
 
-/// `None` stays `None` (all sessions / newest).
 async fn resolve_session(
     client: &Client,
     instance: &str,
@@ -192,7 +185,6 @@ pub(in crate::commands) async fn logs(
     follow_logs(client, "instance", &info.name, &key, target.is_some()).await
 }
 
-/// Monitor the named session, else the newest running one.
 pub(super) async fn monitor(
     client: &Client,
     instance: &str,

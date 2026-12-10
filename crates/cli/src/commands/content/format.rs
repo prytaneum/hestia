@@ -1,5 +1,3 @@
-//! Label and number formatting shared by the browse and management views.
-
 use client::proto::content::{
     ContentKind, ContentVersion, InstalledContent, ReleaseChannel, SideSupport,
 };
@@ -44,7 +42,6 @@ pub(super) fn channel_label(channel: ReleaseChannel) -> &'static str {
     }
 }
 
-/// 180204729 → `180.2M`.
 pub(in crate::commands) fn compact(n: u64) -> String {
     if n >= 1_000_000 {
         format!("{:.1}M", n as f64 / 1_000_000.0)
@@ -65,14 +62,11 @@ pub(super) fn truncate(text: &str, max: usize) -> String {
     out
 }
 
-/// The folder name of a stored world path (`saves/<name>`), which is how the
-/// pickers name it.
 pub(super) fn world_name(world: &str) -> Option<&str> {
     let name = world.rsplit('/').next().unwrap_or(world);
     (!name.is_empty()).then_some(name)
 }
 
-/// The worlds a datapack loads in, `all` when it follows every world.
 pub(super) fn world_label(item: &InstalledContent) -> String {
     if item.kind != ContentKind::DataPack {
         return "-".to_string();
@@ -109,7 +103,6 @@ pub(super) fn compact_cell(n: u64) -> Cell {
     Cell::typed(compact(n), n)
 }
 
-/// The picker, with the versions its indices point into.
 pub(super) fn version_picker(versions: &[ContentVersion]) -> (Picker, Vec<ContentVersion>) {
     let items: Vec<PickerItem> = versions
         .iter()

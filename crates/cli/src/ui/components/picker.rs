@@ -1,8 +1,3 @@
-//! A searchable picker: a boxed filter input over a tagged list. The pool is
-//! split into stable entries (shown by default) and the rest (Tab toggles
-//! them in), so a version list leads with releases and can reach snapshots
-//! without leaving the widget.
-
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -13,10 +8,7 @@ use ratatui::Frame;
 use super::TextInput;
 
 pub struct PickerItem {
-    /// The row text; the filter matches against it. Selections come back as
-    /// indices into the caller's list, so the label need not be unique.
     pub label: String,
-    /// A dim annotation after the label (release / snapshot / beta).
     pub tag: String,
     /// Shown without the Tab toggle.
     pub stable: bool,
@@ -51,7 +43,6 @@ impl Picker {
             .copied()
     }
 
-    /// The pool label for the status corner: what the filter runs over.
     pub fn pool_label(&self) -> &'static str {
         if self.show_all {
             "all"
@@ -65,8 +56,7 @@ impl Picker {
         self.refresh();
     }
 
-    /// Apply a key: typing edits the filter, Tab toggles the pool, arrows
-    /// move. `true` when consumed; Enter/Esc are the caller's.
+    /// `true` when consumed; Enter and Esc are the caller's.
     pub fn on_key(&mut self, key: &KeyEvent) -> bool {
         match key.code {
             KeyCode::Tab => self.toggle_pool(),
@@ -110,7 +100,6 @@ impl Picker {
             .select((!self.visible.is_empty()).then_some(selected));
     }
 
-    /// Draw the boxed filter on top and the matching rows below.
     pub fn render(&mut self, frame: &mut Frame, area: Rect, title: &str) {
         let [box_area, list_area] =
             Layout::vertical([Constraint::Length(3), Constraint::Min(0)]).areas(area);
@@ -186,45 +175,30 @@ mod tests {
     }
 
     #[test]
-    fn stable_pool_by_default_and_tab_widens() {
+    fn the_stable_pool_leads_unless_nothing_is_stable() {
         let mut picker = Picker::new(versions());
         assert_eq!(labels(&picker), ["1.21.1", "1.21", "1.20.6"]);
         picker.toggle_pool();
         assert_eq!(labels(&picker), ["1.21.1", "24w40a", "1.21", "1.20.6"]);
+
+        let snapshots = Picker::new(vec![PickerItem {
+            label: "24w40a".into(),
+            tag: "snapshot".into(),
+            stable: false,
+        }]);
+        assert_eq!(labels(&snapshots), ["24w40a"]);
     }
 
     #[test]
-    fn typing_narrows_the_pool() {
+    fn typing_narrows_the_pool_and_keeps_a_valid_selection() {
         let mut picker = Picker::new(versions());
+        picker.step(2);
+        assert_eq!(picker.selected(), Some(3));
         for c in "1.21".chars() {
             picker.filter.insert(c);
         }
         picker.refresh();
         assert_eq!(labels(&picker), ["1.21.1", "1.21"]);
-        assert_eq!(picker.selected(), Some(0));
-    }
-
-    #[test]
-    fn all_unstable_pool_shows_everything() {
-        let items = vec![PickerItem {
-            label: "24w40a".into(),
-            tag: "snapshot".into(),
-            stable: false,
-        }];
-        let picker = Picker::new(items);
-        assert_eq!(labels(&picker), ["24w40a"]);
-    }
-
-    #[test]
-    fn selection_survives_a_narrowing_filter() {
-        let mut picker = Picker::new(versions());
-        picker.step(1);
-        picker.step(1);
-        assert_eq!(picker.selected(), Some(3));
-        for c in "1.21.1".chars() {
-            picker.filter.insert(c);
-        }
-        picker.refresh();
-        assert_eq!(picker.selected(), Some(0));
+        assert_eq!(picker.selected(), Some(2));
     }
 }

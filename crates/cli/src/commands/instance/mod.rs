@@ -1,6 +1,3 @@
-//! `hestia instance …`: the grammar and the dispatch; each verb group lives
-//! beside it.
-
 mod create;
 mod entry;
 pub(super) mod lifecycle;

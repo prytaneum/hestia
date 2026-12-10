@@ -1,8 +1,3 @@
-//! The one-shot prompt screens behind the `ui` facade — select, multi-select,
-//! picker — each a small fullscreen session over the shared
-//! components. Borderless: the prompt on top, the body below it, a dim key
-//! hint on the bottom row.
-
 use std::convert::Infallible;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -15,7 +10,6 @@ use ratatui::Frame;
 use super::{is_cancel, Flow, Screen};
 use crate::ui::components::{Picker, PickerItem, SelectList};
 
-/// Draw the prompt row and hint row, returning the body area between them.
 fn chrome(frame: &mut Frame, prompt: &str, hint: &str) -> Rect {
     let rows = Layout::vertical([
         Constraint::Length(1),

@@ -1,6 +1,3 @@
-//! Answers the wizard's requests over the daemon and injects the replies back
-//! as app events.
-
 use client::proto::error::EntryKind;
 use client::proto::game::{ConfigEntry, Edition, GameVersion, ProvisionProgress};
 use client::proto::instance::InstanceInfo;

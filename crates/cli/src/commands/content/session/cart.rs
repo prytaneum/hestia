@@ -1,19 +1,13 @@
-//! The staged-changes cart: the checked additions and the removals a review
-//! will apply, plus the datapack target worlds. A pure model — every mutation
-//! here is a plain edit to the batch; the cross-model decisions (what counts as
-//! installed, when to open a world picker) live on the session.
-
 use client::proto::content::{ContentProject, ContentVersion};
 
-/// One checked project with its (optional) version pin.
 pub(super) struct Chosen {
     pub project: ContentProject,
     pub version_id: String,
     pub version_label: String,
 }
 
-/// An installed project staged for removal. `worlds` narrows a datapack to the
-/// save worlds it stops loading in (bare folder names); empty uninstalls it.
+/// `worlds` narrows a datapack to the save-world folders it stops loading in;
+/// empty uninstalls it.
 pub(super) struct StagedRemoval {
     pub project_id: String,
     pub worlds: Vec<String>,
@@ -49,7 +43,6 @@ impl Cart {
             .position(|r| r.project_id == project_id)
     }
 
-    /// Add a project to the batch at its latest compatible version.
     pub(super) fn choose_latest(&mut self, project: ContentProject) {
         self.chosen.push(Chosen {
             project,
@@ -65,7 +58,6 @@ impl Cart {
         });
     }
 
-    /// Keep the item, dropping only the named worlds from its selection.
     pub(super) fn narrow_removal(&mut self, project_id: &str, worlds: Vec<String>) {
         if let Some(staged) = self
             .removals
@@ -80,8 +72,6 @@ impl Cart {
         self.removals.retain(|r| r.project_id != project_id);
     }
 
-    /// Pin a version, whatever state the row was in — a removal-staged row flips
-    /// back to installing the picked version.
     pub(super) fn pin(&mut self, project: &ContentProject, version: &ContentVersion) {
         self.unstage_removal(&project.id);
         match self.chosen.iter_mut().find(|c| c.project.id == project.id) {
@@ -97,8 +87,7 @@ impl Cart {
         }
     }
 
-    /// The 0-indexed review row, addressed across the additions then the
-    /// removals; drops it and reports whether the batch still has changes.
+    /// Review rows run across the additions, then the removals.
     pub(super) fn drop_row(&mut self, cursor: usize) {
         if cursor < self.chosen.len() {
             self.chosen.remove(cursor);

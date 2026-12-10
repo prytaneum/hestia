@@ -1,7 +1,3 @@
-//! A scrolling log viewport: kind-styled lines with a capped history,
-//! wrap-aware scrolling (`Paragraph::line_count` drives exact row math), and
-//! a reading position that stays anchored while output streams in below it.
-
 use std::collections::VecDeque;
 
 use ratatui::layout::Rect;
@@ -44,8 +40,7 @@ impl Entry {
     }
 }
 
-/// The viewport as measured at the last draw: what scroll clamping and
-/// scroll anchoring need between frames.
+/// As measured at the last draw.
 #[derive(Default, Clone, Copy)]
 struct View {
     width: u16,
@@ -95,7 +90,6 @@ impl LogView {
         self.scroll = 0;
     }
 
-    /// Re-follow the live tail.
     pub fn follow(&mut self) {
         self.scroll = 0;
     }

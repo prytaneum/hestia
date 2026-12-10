@@ -116,7 +116,6 @@ pub(super) async fn run(client: &Client, instance: &str, cmd: ServerCmd) -> Resu
     }
 }
 
-/// The list, each entry with what the server answers right now.
 pub(super) async fn list(client: &Client, instance: &str) -> Result<()> {
     let servers = visible(client.instance().servers(instance).await?);
     if servers.is_empty() {

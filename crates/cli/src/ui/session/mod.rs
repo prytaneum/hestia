@@ -1,10 +1,3 @@
-//! The fullscreen session runtime. Every interactive surface is a [`Screen`]
-//! run in the alternate screen: the runtime owns the terminal lifecycle (raw
-//! mode, alternate screen, restore-on-drop), the event loop (50 ms input
-//! poll, drain-before-redraw, dirty-flag drawing), resize re-wrapping, and
-//! the 80×24 minimum-size notice — a screen only draws its state and reacts
-//! to keys, mouse, ticks, and injected app events.
-
 pub mod console;
 pub mod monitor;
 pub mod pager;
@@ -32,16 +25,13 @@ pub const MIN_HEIGHT: u16 = 24;
 
 const POLL: Duration = Duration::from_millis(50);
 
-/// A screen's answer to an input or event: keep running, or resolve the
-/// session with an outcome.
 pub enum Flow<T> {
     Continue,
     Done(T),
 }
 
-/// One fullscreen session's state and behavior. `Event` is the app-event type
-/// an async driver injects ([`std::convert::Infallible`] for pure-key
-/// screens); `Outcome` is what the session resolves to.
+/// `Event` is what an async driver injects, [`std::convert::Infallible`] for a
+/// screen that only takes input.
 pub trait Screen {
     type Event;
     type Outcome;
@@ -58,21 +48,17 @@ pub trait Screen {
         Flow::Continue
     }
 
-    /// Advance time-based state (debounce deadlines, animations) once per
-    /// poll interval; `true` requests a redraw.
+    /// Runs once per poll interval; `true` requests a redraw.
     fn tick(&mut self) -> bool {
         false
     }
 
-    /// Whether the session captures mouse events (wheel scrolling).
     fn wants_mouse(&self) -> bool {
         false
     }
 }
 
-/// Run a screen to its outcome, owning the whole terminal for the duration.
-/// Blocking — call [`run_async`] from async code that must keep pumping the
-/// event channel.
+/// Blocking: async code that feeds the event channel calls [`run_async`].
 pub fn run<S: Screen>(
     mut screen: S,
     events: Option<UnboundedReceiver<S::Event>>,
@@ -81,8 +67,6 @@ pub fn run<S: Screen>(
     drive(&mut screen, events)
 }
 
-/// [`run`] off the async runtime, for sessions whose event channel is fed by
-/// a driver future the caller must keep polling concurrently.
 pub async fn run_async<S>(
     screen: S,
     events: Option<UnboundedReceiver<S::Event>>,
@@ -163,16 +147,12 @@ fn drive<S: Screen>(
     }
 }
 
-/// Whether a key is the shared cancel gesture for list-driven screens
-/// (Esc / q / Ctrl-C). Screens that take text input handle Esc themselves.
+/// For list screens only: one that takes text input needs `q` itself.
 pub fn is_cancel(key: &KeyEvent) -> bool {
     matches!(key.code, KeyCode::Esc | KeyCode::Char('q'))
         || (key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
 }
 
-/// The one-line header the console and monitor sessions share: a cyan title on
-/// the left and a dim right-aligned hint that flips to the scroll position while
-/// scrolled up from the tail, else shows the screen's own key hints.
 pub(super) fn log_header(frame: &mut Frame, area: Rect, title: &str, scroll: usize, actions: &str) {
     let hint = if scroll > 0 {
         format!("scrolled ↑{scroll} · ↓ follows")

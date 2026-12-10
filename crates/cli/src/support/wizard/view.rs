@@ -1,5 +1,3 @@
-//! Drawing the wizard's steps; nothing here changes what was chosen.
-
 use client::proto::error::EntryKind;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};

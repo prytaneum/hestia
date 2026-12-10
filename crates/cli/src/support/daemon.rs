@@ -20,7 +20,6 @@ pub async fn connect_running() -> Result<Client> {
     Client::connect().await.context(DaemonNotRunning)
 }
 
-/// Explicitly start the daemon and connect.
 pub async fn start() -> Result<Client> {
     let _spinner = Spinner::start("starting the daemon");
     Client::start().await.context("cannot start the daemon")

@@ -1,8 +1,3 @@
-//! The fullscreen create wizard shared by `server create` and
-//! `instance create`: edition → flavor → version → name → settings → confirm,
-//! then provisioning progress in the same session. Esc walks back, and given
-//! arguments prefill and skip steps.
-
 mod driver;
 mod view;
 
@@ -96,8 +91,6 @@ impl Field {
     }
 }
 
-/// The per-edition catalogues, the argument prefills and the settings fields.
-/// With several catalogues and no `edition`, the wizard asks.
 pub struct WizardSeed {
     pub kind: EntryKind,
     pub catalogues: Vec<EditionCatalogue>,
@@ -117,7 +110,7 @@ pub enum WizardOutcome {
     Instance(Box<InstanceInfo>),
 }
 
-/// Run the create wizard; `None` when the user backed out.
+/// `None` when the user backed out.
 pub async fn run(client: &Client, seed: WizardSeed) -> Result<Option<WizardOutcome>> {
     let kind = seed.kind;
     let (request_tx, request_rx) = unbounded_channel();
@@ -250,9 +243,6 @@ impl WizardScreen {
         (edition_label(self.edition), self.flavor.clone())
     }
 
-    /// The seed's fields held to the chosen edition's rules: a key the edition
-    /// has no rule for is dropped when it is a JVM setting, and a choice takes
-    /// the edition's own values.
     fn applicable_fields(&self) -> Vec<Field> {
         let catalogue = self.catalogue();
         let rules = catalogue.map(|c| c.rules.as_slice()).unwrap_or(&[]);
@@ -321,8 +311,6 @@ impl WizardScreen {
         }
     }
 
-    /// Esc: cancel an edit, else one step back; backing past the first
-    /// unprefilled step cancels the wizard.
     fn back(&mut self) -> Flow<Option<WizardOutcome>> {
         if self.editing.take().is_some() {
             return Flow::Continue;

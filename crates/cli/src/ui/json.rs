@@ -88,8 +88,6 @@ fn emit(value: Value, collect: impl FnOnce(&mut Collected, Value)) -> io::Result
     Ok(())
 }
 
-/// Write the collected document; a no-op unless `--json` is on and the command
-/// did not stream.
 pub fn finish() -> io::Result<()> {
     if !active() || STREAMING.load(Ordering::Relaxed) {
         return Ok(());

@@ -1,5 +1,3 @@
-//! `hestia java …`.
-
 use std::sync::Arc;
 
 use anyhow::Result;

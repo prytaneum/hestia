@@ -1,5 +1,3 @@
-//! Install, list, remove and update the content of a server or an instance.
-
 use anyhow::{bail, Context, Result};
 use clap::{Args, Subcommand};
 use client::proto::content::{
@@ -217,7 +215,6 @@ async fn add(
     ui::show_warnings(&done.warnings)
 }
 
-/// The fullscreen session, its search pinned to the entry's loader and game version.
 async fn add_session(
     client: &Client,
     entry: EntryKind,

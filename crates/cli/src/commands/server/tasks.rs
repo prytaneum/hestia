@@ -1,6 +1,3 @@
-//! `hestia server <name> task …`: what the daemon runs on a schedule while the
-//! server is up.
-
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use client::proto::server::{ServerTask, TaskAction};
@@ -129,7 +126,6 @@ async fn toggle(client: &Client, server: &str, id: &str, enabled: bool) -> Resul
     )))
 }
 
-/// A task by the trailing characters of its id.
 async fn find(client: &Client, server: &str, id: &str) -> Result<ServerTask> {
     let mut matches = client
         .tasks()

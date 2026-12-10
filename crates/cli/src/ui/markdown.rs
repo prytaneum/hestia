@@ -1,16 +1,9 @@
-//! Markdown rendering for session panes: sanitize the source, render it
-//! through `tui-markdown`, and hand back owned lines.
-//!
-//! Project descriptions in the wild mix HTML into their markdown (centered
-//! headers, `<img>` badges, `<details>` blocks). The renderer drops HTML
-//! events wholesale, which would silently swallow the text inside those tags
-//! — so tags are stripped here first, keeping their inner text. Code fences
-//! and inline code are left untouched: an angle bracket in a code sample is
-//! code, not markup.
+//! Project descriptions mix HTML into their markdown, and the renderer drops
+//! HTML events along with their text, so tags are stripped first. Code fences and
+//! inline code are left alone: an angle bracket there is not markup.
 
 use ratatui::text::{Line, Span, Text};
 
-/// Render markdown into owned lines, HTML markup stripped down to its text.
 pub fn render(markdown: &str) -> Vec<Line<'static>> {
     let sanitized = sanitize(markdown);
     let text: Text = tui_markdown::from_str(&sanitized);
@@ -28,8 +21,6 @@ fn own_line(line: Line<'_>) -> Line<'static> {
         .alignment(line.alignment.unwrap_or(ratatui::layout::Alignment::Left))
 }
 
-/// Strip HTML tags (keeping their inner text, `<br>` as a line break) and
-/// decode the basic entities, outside of code fences and inline code spans.
 fn sanitize(markdown: &str) -> String {
     let mut out = String::with_capacity(markdown.len());
     let mut in_fence = false;
@@ -81,9 +72,8 @@ fn sanitize_line(line: &str, out: &mut String) {
     out.push_str(rest);
 }
 
-/// The byte length of an HTML tag at the start of `text` (which begins with
-/// `<`), and whether it is a line break — `None` when it does not look like
-/// a tag (a bare `<`, a comparison, a generic type outside code).
+/// The byte length of the tag at the start of `text` and whether it is a line
+/// break; `None` for a bare `<`, a comparison or a generic type.
 fn tag_end(text: &str) -> Option<(usize, bool)> {
     let inner = text.strip_prefix('<')?;
     let inner = inner.strip_prefix('/').unwrap_or(inner);
@@ -99,8 +89,6 @@ fn tag_end(text: &str) -> Option<(usize, bool)> {
     Some((close + 1, name.eq_ignore_ascii_case("br")))
 }
 
-/// Decode one entity at the start of `text` (which begins with `&`),
-/// returning the replacement and the consumed byte length.
 fn decode_entity(text: &str) -> (&'static str, usize) {
     const ENTITIES: [(&str, &str); 6] = [
         ("&amp;", "&"),
@@ -123,31 +111,20 @@ mod tests {
     use super::sanitize;
 
     #[test]
-    fn keeps_text_inside_tags() {
-        assert_eq!(
-            sanitize("<center><b>Sodium</b> is fast</center>"),
-            "Sodium is fast"
-        );
-    }
-
-    #[test]
-    fn drops_void_tags_and_breaks_lines() {
-        assert_eq!(sanitize("a<br>b"), "a\nb");
-        assert_eq!(sanitize("badge <img src=\"x.png\"> here"), "badge  here");
-    }
-
-    #[test]
-    fn leaves_code_alone() {
-        assert_eq!(sanitize("use `Vec<String>` here"), "use `Vec<String>` here");
-        assert_eq!(
-            sanitize("```rust\nlet x: Vec<u8> = &v;\n```\n"),
-            "```rust\nlet x: Vec<u8> = &v;\n```\n"
-        );
-    }
-
-    #[test]
-    fn keeps_bare_angle_brackets_and_ampersands() {
-        assert_eq!(sanitize("1 < 2 && 3 > 2"), "1 < 2 && 3 > 2");
-        assert_eq!(sanitize("a &amp; b &lt;ok&gt;"), "a & b <ok>");
+    fn html_is_stripped_to_its_text_and_code_is_left_alone() {
+        for (source, shown) in [
+            ("<center><b>Sodium</b> is fast</center>", "Sodium is fast"),
+            ("a<br>b", "a\nb"),
+            ("badge <img src=\"x.png\"> here", "badge  here"),
+            ("use `Vec<String>` here", "use `Vec<String>` here"),
+            (
+                "```rust\nlet x: Vec<u8> = &v;\n```\n",
+                "```rust\nlet x: Vec<u8> = &v;\n```\n",
+            ),
+            ("1 < 2 && 3 > 2", "1 < 2 && 3 > 2"),
+            ("a &amp; b &lt;ok&gt;", "a & b <ok>"),
+        ] {
+            assert_eq!(sanitize(source), shown);
+        }
     }
 }

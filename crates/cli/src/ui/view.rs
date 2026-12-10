@@ -1,35 +1,25 @@
-//! The presentation-agnostic output model. Commands build `View`s and hand them
-//! to `ui::show`; the renderer decides how to present them (ratatui on a
-//! terminal, plain text when piped). The future TUI consumes the same `View`s.
-
 use super::cell::Cell;
 
 pub enum View {
-    /// A primary line of output.
     Line(String),
-    /// A secondary line (dimmed on a terminal): empty-state notes, hints.
     Note(String),
-    /// A degraded outcome of an operation that otherwise succeeded. Deliberately
-    /// heavier than a `Note`: the command worked, but not the way the user asked.
+    /// A degraded outcome of an operation that otherwise succeeded.
     Warning(String),
-    /// A key/value block, keys aligned.
     Detail(Vec<(String, Cell)>),
-    /// One thing's state followed by its details: a line and a block for a
-    /// person, one object with a leading `state` under `--json`.
+    /// Under `--json`, one object with a leading `state`.
     Status {
         state: String,
         rows: Vec<(String, Cell)>,
     },
-    /// A titled table; long tables page interactively on a terminal. `keys` name
-    /// the columns for `--json`, one per header.
+    /// `keys` name the columns under `--json`, one per header.
     Table {
         title: String,
         headers: Vec<String>,
         keys: Vec<String>,
         rows: Vec<Vec<Cell>>,
     },
-    /// A list with nothing in it: the note a person reads, and `[]` under
-    /// `--json`, so a script never has to tell an empty list from a message.
+    /// `[]` under `--json`, so a script never has to tell an empty list from a
+    /// message.
     Empty(String),
 }
 
@@ -100,8 +90,6 @@ impl View {
         }
     }
 
-    /// Name a table's `--json` keys where the snake_case of its headers would
-    /// read badly to a script; the displayed headers stay as they are.
     pub fn keyed<'a>(mut self, names: impl IntoIterator<Item = &'a str>) -> View {
         if let View::Table { keys, .. } = &mut self {
             *keys = names.into_iter().map(str::to_owned).collect();

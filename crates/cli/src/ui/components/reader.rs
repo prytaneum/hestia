@@ -1,9 +1,3 @@
-//! A scrollable text pane: wrap-aware vertical scrolling over a block of
-//! styled lines, with an exact `n/m` position indicator. The pane owns its
-//! scroll offset and remembers the area it last drew into, so key clamping and
-//! mouse-wheel hit-testing work between frames. It draws no border of its own —
-//! the caller frames it and hands in the inner content area.
-
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::text::Line;
@@ -18,12 +12,10 @@ pub struct ScrollText {
 }
 
 impl ScrollText {
-    /// Snap back to the top — call when the content being shown changes.
     pub fn reset(&mut self) {
         self.scroll = 0;
     }
 
-    /// Scroll by a signed number of rows, clamped to the content.
     pub fn scroll_by(&mut self, delta: i32) {
         self.scroll = self
             .scroll
@@ -31,7 +23,6 @@ impl ScrollText {
             .min(self.max_scroll);
     }
 
-    /// Whether a cell falls within the pane as last drawn (for wheel routing).
     pub fn contains(&self, column: u16, row: u16) -> bool {
         self.area.contains(Position::new(column, row))
     }

@@ -1,5 +1,3 @@
-//! Editions, flavors and game versions: fetching, picking and listing them.
-
 use anyhow::{bail, Context, Result};
 use client::proto::content::ContentKind;
 use client::proto::error::EntryKind;
@@ -73,8 +71,6 @@ pub fn pick_flavor(flavors: Vec<Flavor>, provided: Option<String>) -> Result<Str
     Ok(flavors[index].id.clone())
 }
 
-/// The version `provided` if the catalogue has it, otherwise picked from a
-/// searchable picker.
 pub fn pick_version(versions: Vec<GameVersion>, provided: Option<String>) -> Result<String> {
     if versions.is_empty() {
         bail!("no versions are available");
@@ -98,8 +94,6 @@ pub fn version_item(version: &GameVersion) -> ui::PickerItem {
     }
 }
 
-/// Interactive fallback for a missing `--downgrade`; errors when stdin is not
-/// a terminal so scripts must pass the flag explicitly.
 pub fn confirm_downgrade(kind: EntryKind, name: &str, from: &str, to: &str) -> Result<()> {
     let (data, safety) = match kind {
         EntryKind::Server => (
@@ -126,7 +120,6 @@ pub fn confirm_downgrade(kind: EntryKind, name: &str, from: &str, to: &str) -> R
     Ok(())
 }
 
-/// `<server|instance> flavors`, with an EDITION column when there are several.
 pub async fn list_flavors(client: &Client, kind: EntryKind) -> Result<()> {
     let (headers, rows) = flavor_table(&fetch_catalogues(client, kind).await?);
     if rows.is_empty() {
@@ -170,7 +163,6 @@ fn flavor_table(catalogues: &[EditionCatalogue]) -> (Vec<&'static str>, Vec<Vec<
     (headers, rows)
 }
 
-/// `<server|instance> versions`: releases only unless `all`.
 pub async fn list_versions(
     client: &Client,
     kind: EntryKind,
@@ -201,13 +193,10 @@ pub async fn list_versions(
     ))
 }
 
-/// One selector line: the name and what it takes.
 pub fn flavor_label(flavor: &Flavor) -> String {
     format!("{} ({})", flavor.name, accepts_label(flavor))
 }
 
-/// The summary, prefixed with anything this machine is missing, so it is known
-/// before the flavor is picked.
 pub fn flavor_detail(flavor: &Flavor) -> String {
     let missing: Vec<String> = flavor
         .requires

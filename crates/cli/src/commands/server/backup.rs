@@ -1,5 +1,3 @@
-//! `hestia server <name> backup …`. Scheduled backups are `server task backup`.
-
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
 use client::proto::game::{ProvisionPhase, ProvisionProgress};
@@ -87,7 +85,6 @@ pub(super) async fn run(client: &Client, server: &str, cmd: BackupCmd) -> Result
     }
 }
 
-/// What the gauge reads before the daemon's first event.
 fn starting_at(phase: ProvisionPhase) -> Option<ProvisionProgress> {
     Some(ProvisionProgress {
         phase,
@@ -113,7 +110,6 @@ fn show_backups(title: String, backups: Vec<BackupInfo>) -> Result<()> {
     )
 }
 
-/// The backup `provided` names, otherwise one picked from a selector.
 fn pick_backup(backups: Vec<BackupInfo>, provided: Option<String>) -> Result<BackupInfo> {
     if backups.is_empty() {
         bail!("no backups yet (see `backup create`)");
@@ -140,8 +136,6 @@ fn pick_backup(backups: Vec<BackupInfo>, provided: Option<String>) -> Result<Bac
     Ok(backups.into_iter().nth(index).expect("selector index"))
 }
 
-/// Interactive fallback for a missing `--force`; errors when stdin is not a
-/// terminal so scripts must pass the flag explicitly.
 fn confirm_restore(name: &str, backup: &BackupInfo) -> Result<()> {
     let restore = ui::confirm(
         &format!(

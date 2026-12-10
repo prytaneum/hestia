@@ -1,6 +1,3 @@
-//! `hestia updates`: the content updates the daemon's own checks already found,
-//! so nothing here asks upstream. The server and instance lists count them.
-
 use std::collections::HashMap;
 
 use anyhow::{bail, Result};

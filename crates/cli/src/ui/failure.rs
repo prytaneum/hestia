@@ -1,16 +1,11 @@
-//! What a failed command tells the person: the error itself and, when there is
-//! one, the next step. The daemon's `ErrorInfo` derives its own hint from its
-//! variant; the CLI adds the one failure the daemon cannot report, its own
-//! being down.
-
 use std::fmt;
 
 use client::proto::error::ErrorInfo;
 use client::IpcError;
 use serde_json::Value;
 
-/// A command needed the daemon and it was not there. Carried as the context of
-/// the connection failure so the hint is derived from the type, not the text.
+/// The context of a connection failure, so the hint is derived from the type and
+/// not the text.
 #[derive(Debug)]
 pub struct DaemonNotRunning;
 
@@ -20,7 +15,6 @@ impl fmt::Display for DaemonNotRunning {
     }
 }
 
-/// The `code` and raw `ErrorInfo` of a daemon failure anywhere in the chain.
 pub fn daemon_error(error: &anyhow::Error) -> Option<(&str, &Value)> {
     error.chain().find_map(|cause| match cause.downcast_ref() {
         Some(IpcError::Daemon { code, info, .. }) => Some((code.as_str(), info)),

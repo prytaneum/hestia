@@ -1,5 +1,3 @@
-//! The instance's save worlds: listing them and launching straight into one.
-
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use client::proto::instance::QuickPlay;

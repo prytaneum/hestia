@@ -1,7 +1,3 @@
-//! The attach console: live server output above an input line, as a session
-//! screen. Detaching never touches the server — stopping a workload is always
-//! an explicit act, not a side effect of closing a view.
-
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -20,7 +16,6 @@ pub enum ConsoleEvent {
     Output(String),
     Reply(String),
     Notice(String),
-    /// Ends the console; the message is handed back to the caller.
     Closed(String),
 }
 

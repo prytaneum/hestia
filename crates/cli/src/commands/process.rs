@@ -1,6 +1,3 @@
-//! `hestia process …`: everything the daemon supervises, keyed the way the
-//! supervisor keys it.
-
 use anyhow::Result;
 use clap::Subcommand;
 use client::proto::entry::{ProcessInfo, ProcessState};

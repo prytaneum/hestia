@@ -1,5 +1,3 @@
-//! The `config get|set|list` grammar of one server or instance.
-
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use client::proto::error::{EntryKind, EntryTarget};
@@ -52,7 +50,6 @@ pub async fn run_config(client: &Client, target: EntryTarget, cmd: ConfigCmd) ->
     Ok(())
 }
 
-/// The launcher-wide `defaults.memory` / `defaults.jvm-args`, empty when unset.
 #[derive(Default)]
 struct JvmDefaults {
     memory: String,
@@ -76,7 +73,6 @@ async fn jvm_defaults(client: &Client) -> JvmDefaults {
     }
 }
 
-/// An unset `memory`/`jvm-args` shows the launcher default it inherits.
 fn show_config_entries(
     title: impl Into<String>,
     entries: Vec<ConfigEntry>,

@@ -1,5 +1,3 @@
-//! Driving a server through the supervisor.
-
 use anyhow::{Context, Result};
 use client::proto::error::{EntryKind, EntryTarget};
 use client::Client;
@@ -17,7 +15,6 @@ pub(super) async fn start(client: &Client, server: &str) -> Result<()> {
     ui::show(View::line(format!("server '{server}' started (pid {pid})")))
 }
 
-/// Start without the stdout line, for the attach path.
 pub(super) async fn start_quiet(client: &Client, server: &str) -> Result<u32> {
     let started = {
         let _spinner = Spinner::start(format!("starting '{server}'"));
@@ -42,7 +39,6 @@ pub(super) async fn restart(client: &Client, server: &str) -> Result<()> {
     )))
 }
 
-/// Restart without the stdout line, for the attach path.
 pub(super) async fn restart_quiet(client: &Client, server: &str) -> Result<u32> {
     let restarted = {
         let _spinner = Spinner::start(format!("restarting '{server}'"));

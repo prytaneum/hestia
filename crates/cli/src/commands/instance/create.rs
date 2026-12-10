@@ -1,5 +1,3 @@
-//! `hestia instance create`: the wizard for whatever is missing, else the flags.
-
 use anyhow::Result;
 use client::proto::error::EntryKind;
 use client::proto::game::{ConfigEntry, Edition};

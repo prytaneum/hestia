@@ -1,5 +1,3 @@
-//! `hestia config …`.
-
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use proto::daemon::HOME_KEY;

@@ -1,6 +1,3 @@
-//! `hestia start|stop|restart|logs|rename <name>`: verbs that resolve a name
-//! across servers and instances.
-
 use anyhow::{bail, Result};
 use client::proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use client::{Client, IpcError};
@@ -9,9 +6,8 @@ use super::{instance, server};
 use crate::support::daemon::connect;
 use crate::support::entry::{find_by_reference, rename_entry};
 
-/// The server or instance `name` identifies, an error when it matches both or
-/// neither. A signed-out account refuses the instance list, which only matters
-/// when the name is not a server.
+/// A signed-out account refuses the instance list, which only matters when the
+/// name is not a server.
 async fn resolve(client: &Client, name: &str) -> Result<EntryKind> {
     let servers = client
         .server()

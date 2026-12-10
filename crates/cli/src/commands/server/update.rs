@@ -1,6 +1,3 @@
-//! `server <name> update`: move a server to another version. The daemon
-//! performs the restart of a running one around the update.
-
 use anyhow::{bail, Context, Result};
 use client::proto::error::EntryKind;
 use client::proto::server::ServerUpdateParams;
@@ -55,8 +52,6 @@ pub(super) async fn run(
     ui::show_warnings(&done.warnings)
 }
 
-/// Interactive fallback for a missing `--restart`; errors when stdin is not a
-/// terminal so scripts must pass the flag explicitly.
 fn confirm_update_restart(name: &str) -> Result<()> {
     let restart = ui::confirm(
         &format!("server '{name}' is running and must restart to update"),

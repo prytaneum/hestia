@@ -1,6 +1,3 @@
-//! `hestia server …`: the grammar and the dispatch; each verb group lives
-//! beside it.
-
 mod backup;
 pub(super) mod console;
 mod create;

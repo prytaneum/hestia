@@ -1,7 +1,3 @@
-//! Rendering per mode: thin composition over the shared components (the
-//! scrollable reader, the modal frame, the pickers). The models supply the
-//! data; nothing here mutates them beyond the reader's own scroll geometry.
-
 use client::proto::content::ContentKind;
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};

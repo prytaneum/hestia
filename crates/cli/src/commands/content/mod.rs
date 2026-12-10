@@ -1,6 +1,3 @@
-//! Third-party content: the kind-first browse commands (`hestia mod search`, …)
-//! and the per-entry management grammar (`<server|instance> <name> mod add`, …).
-
 mod browse;
 pub mod format;
 mod manage;

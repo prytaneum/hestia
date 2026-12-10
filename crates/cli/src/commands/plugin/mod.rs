@@ -1,5 +1,3 @@
-//! `hestia plugin …`.
-
 mod approval;
 mod author;
 mod manage;

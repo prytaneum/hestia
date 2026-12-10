@@ -1,5 +1,3 @@
-//! The verbs on installed plugins and their repositories.
-
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use proto::error::ErrorInfo;

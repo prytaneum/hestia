@@ -1,6 +1,3 @@
-//! Fullscreen resource monitor: live CPU and memory sparklines fed by the
-//! daemon's `process.metrics` stream for one supervised process.
-
 use std::collections::VecDeque;
 
 use ratatui::crossterm::event::KeyEvent;
@@ -13,8 +10,6 @@ use super::{is_cancel, log_header, Flow, Screen};
 
 const HISTORY: usize = 240;
 
-/// One tick's sample for the monitored process; `None` means it reported none
-/// (stopped or gone this interval).
 pub struct MonitorSample {
     pub cpu_pct: f32,
     pub mem_bytes: u64,

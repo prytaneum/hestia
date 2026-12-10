@@ -1,5 +1,3 @@
-//! Finding a server and rendering one.
-
 use anyhow::{bail, Context, Result};
 use client::proto::entry::{ProcessInfo, ProcessState};
 use client::proto::error::EntryKind;
@@ -137,7 +135,6 @@ pub(super) async fn show_info(client: &Client, info: &ServerDetails) -> Result<(
     ui::show_warnings(&info.warnings)
 }
 
-/// The flags the server starts with and which layer they came from.
 fn jvm_args_cell(info: &ServerDetails) -> Cell {
     let source = match info.jvm_args_source {
         JvmArgsSource::None => return Cell::absent("-"),
@@ -151,7 +148,6 @@ fn jvm_args_cell(info: &ServerDetails) -> Cell {
     )
 }
 
-/// Only a server binding a second port (Bedrock) has more than its address to say.
 fn ports_label(ports: &[ServerPort]) -> Option<String> {
     (ports.len() > 1).then(|| {
         ports

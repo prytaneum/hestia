@@ -1,5 +1,3 @@
-//! Live views of one supervised process.
-
 use anyhow::{bail, Result};
 use client::{Client, ProcessEvent};
 
@@ -38,8 +36,6 @@ pub async fn follow_logs(
     }
 }
 
-/// Run the fullscreen resource monitor over one process, filtering the daemon's
-/// metrics stream to it.
 pub async fn monitor(client: &Client, process_id: String, title: String) -> Result<()> {
     let mut samples = client.process().subscribe_metrics().await?;
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();

@@ -1,5 +1,3 @@
-//! What was played lately across every instance.
-
 use anyhow::{bail, Result};
 use client::proto::instance::{QuickPlay, RecentPlay};
 use client::Client;
@@ -54,7 +52,6 @@ pub(in crate::commands) async fn pick(client: &Client) -> Result<RecentPlay> {
 
 const EMPTY: &str = "nothing played yet — join a world or a server from a 1.20+ instance first";
 
-/// What the matching `--world` / `--server` / `--realm` flag takes.
 fn target(target: &QuickPlay) -> &str {
     match target {
         QuickPlay::World(target) | QuickPlay::Server(target) | QuickPlay::Realm(target) => target,

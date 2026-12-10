@@ -1,7 +1,5 @@
-//! RAII ownership of the terminal for a fullscreen session: raw mode plus the
-//! alternate screen (and, opted in, mouse capture), released in reverse order
-//! on drop. Drop runs on unwind too, so a panicking screen hands the shell
-//! back sane before the error surfaces.
+//! The terminal is restored in `Drop`, which also runs on unwind, so a panicking
+//! screen hands the shell back sane.
 
 use std::io;
 

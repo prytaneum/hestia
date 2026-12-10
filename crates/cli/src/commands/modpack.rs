@@ -1,6 +1,3 @@
-//! `hestia modpack …` (browse and install), and the entry-first
-//! `<server|instance> <name> modpack …` for the pack an entry runs.
-
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
 use client::proto::content::{
@@ -218,7 +215,6 @@ async fn check_update(client: &Client, entry: &EntryTarget) -> Result<()> {
     ui::show(View::detail(rows))
 }
 
-/// What `--keep-pack` asks of a version change: the pack stays where it is.
 pub fn pack_policy(keep_pack: bool) -> PackPolicy {
     match keep_pack {
         true => PackPolicy::Keep,
@@ -226,7 +222,6 @@ pub fn pack_policy(keep_pack: bool) -> PackPolicy {
     }
 }
 
-/// Pack content a version change could not install.
 pub(super) fn show_failures(failures: &[ContentFailure]) -> Result<()> {
     for failure in failures {
         ui::show(View::note(format!(
@@ -237,8 +232,6 @@ pub(super) fn show_failures(failures: &[ContentFailure]) -> Result<()> {
     Ok(())
 }
 
-/// Ask before a pack file does what the flags did not allow: replace the pack,
-/// or take the entry back a game version.
 async fn confirm_file_update(
     client: &Client,
     entry: &EntryTarget,
@@ -275,7 +268,6 @@ async fn confirm_file_update(
     })
 }
 
-/// The absolute path, when the argument names a file on disk.
 fn pack_file(given: &str) -> Option<Result<String>> {
     std::path::Path::new(given).is_file().then(|| {
         Ok(std::fs::canonicalize(given)
@@ -293,8 +285,6 @@ async fn update(client: &Client, entry: &EntryTarget, to: ModpackMove) -> Result
     report(done, entry.kind == EntryKind::Server)
 }
 
-/// Interactive fallback for a `remove` given neither `--keep` nor `--all`;
-/// errors when stdin is not a terminal so scripts must say which they mean.
 fn ask_keep_content(name: &str) -> Result<bool> {
     let picked = ui::select_detailed(
         &format!("Remove the modpack from '{name}'"),

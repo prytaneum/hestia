@@ -1,5 +1,3 @@
-//! `instance <name> update`: move a stopped instance to another version.
-
 use anyhow::Result;
 use client::proto::error::EntryKind;
 use client::proto::game::Edition;

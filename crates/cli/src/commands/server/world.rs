@@ -1,5 +1,3 @@
-//! `hestia server <name> world …`.
-
 use anyhow::Result;
 use clap::Subcommand;
 use client::proto::instance::WorldInfo;

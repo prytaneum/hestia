@@ -1,5 +1,3 @@
-//! `hestia screenshot …`.
-
 use anyhow::Result;
 use clap::Subcommand;
 

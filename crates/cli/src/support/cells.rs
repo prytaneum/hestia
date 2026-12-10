@@ -1,5 +1,3 @@
-//! Table and detail cells more than one command shows.
-
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use client::proto::entry::DiskBreakdown;
@@ -20,7 +18,6 @@ pub fn disk_rows(total_bytes: u64, breakdown: &DiskBreakdown) -> [(&'static str,
     ]
 }
 
-/// Coarse "how long ago" label for a unix timestamp.
 pub fn age_label(created_unix: i64) -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -43,7 +40,6 @@ pub fn last_played_cell(last_played_unix: Option<i64>) -> Cell {
     last_played_unix.map_or_else(|| Cell::absent("-"), age_cell)
 }
 
-/// The world's game mode, with the flags that change how it plays.
 pub fn world_mode_cell(world: &WorldInfo) -> Cell {
     if !world.read {
         return Cell::absent("unreadable");

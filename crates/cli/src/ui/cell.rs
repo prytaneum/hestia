@@ -30,25 +30,21 @@ impl Cell {
         &self.value
     }
 
-    /// A count, an id-like number or any other whole number.
     pub fn count(number: impl Into<Number>) -> Cell {
         let number = number.into();
         Cell::new(number.to_string(), Value::Number(number))
     }
 
-    /// A size: the text in human units, the value in bytes.
     pub fn bytes(bytes: u64) -> Cell {
         Cell::new(human_bytes(bytes), bytes.into())
     }
 
-    /// A duration: `text` as a person reads it, the value in seconds.
     pub fn seconds(seconds: u64, text: impl Into<String>) -> Cell {
         Cell::new(text, seconds.into())
     }
 
-    /// A point in time: `text` as a person reads it (often relative), the
-    /// value an RFC 3339 string in UTC. A stamp outside the representable
-    /// range is absent.
+    /// The value is RFC 3339 in UTC, null for a stamp outside the representable
+    /// range.
     pub fn time(unix_seconds: i64, text: impl Into<String>) -> Cell {
         let value = DateTime::from_timestamp(unix_seconds, 0).map_or(Value::Null, |at| {
             Value::String(at.to_rfc3339_opts(SecondsFormat::Secs, true))
@@ -65,8 +61,6 @@ impl Cell {
         Cell::new(text, serde_json::to_value(token).unwrap_or(Value::Null))
     }
 
-    /// A list shown as `text`, an array of its items (strings or wire tokens)
-    /// under `--json`.
     pub fn list<I>(text: impl Into<String>, items: I) -> Cell
     where
         I: IntoIterator,
@@ -79,18 +73,14 @@ impl Cell {
         Cell::new(text, Value::Array(items))
     }
 
-    /// Nothing to show: `text` is the placeholder a person sees, the value null.
     pub fn absent(text: impl Into<String>) -> Cell {
         Cell::new(text, Value::Null)
     }
 
-    /// Any serializable value, shown as `text`, for what no other constructor
-    /// fits (a pair of numbers, a small object).
     pub fn typed(text: impl Into<String>, value: impl Serialize) -> Cell {
         Cell::new(text, serde_json::to_value(value).unwrap_or(Value::Null))
     }
 
-    /// A string that may be missing: absent, shown as `placeholder`, when it is.
     pub fn maybe(text: Option<impl Into<String>>, placeholder: &str) -> Cell {
         text.map_or_else(|| Cell::absent(placeholder), |text| Cell::from(text.into()))
     }

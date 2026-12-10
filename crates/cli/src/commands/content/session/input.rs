@@ -1,7 +1,3 @@
-//! Key handling per mode. Each handler maps a key to a transition on the
-//! session's models; the render side reads the result. The overlay handler runs
-//! first (below, in `Screen`) so a modal captures keys while it is open.
-
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::{ContentSession, Focus, Mode, Overlay, SessionReport};
@@ -117,7 +113,6 @@ impl ContentSession {
         Flow::Continue
     }
 
-    /// Open the datapack world multi-select over the target's save worlds.
     fn open_worlds(&mut self) {
         if let Some(target) = self.target.as_ref() {
             if !target.worlds.is_empty() {

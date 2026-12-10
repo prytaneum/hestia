@@ -1,7 +1,3 @@
-//! The in-session progress view: a centered gauge with the current phase
-//! detail under it, fed by `ProvisionProgress` events while a job runs
-//! inside a fullscreen session.
-
 use client::proto::game::ProvisionProgress;
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Color, Style};
@@ -23,9 +19,7 @@ pub fn draw_working(frame: &mut Frame, label: &str, progress: Option<&ProvisionP
         Constraint::Percentage(20),
     ])
     .areas(gauge_row);
-    let ratio = progress
-        .map(crate::ui::progress::overall_ratio)
-        .unwrap_or(0.0);
+    let ratio = progress.map(ProvisionProgress::ratio).unwrap_or(0.0);
     frame.render_widget(
         Gauge::default()
             .ratio(ratio)

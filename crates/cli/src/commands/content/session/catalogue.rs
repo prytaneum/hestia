@@ -1,9 +1,3 @@
-//! The browse sub-model: the live search over a content source and its result
-//! list, detail cache, and version cache. It drives the browse-only path in
-//! full and feeds the install path's picker. Query building takes the session's
-//! immutable filter context (`base`) by reference; everything dynamic lives
-//! here.
-//!
 //! Search replies carry the sequence number of the query that produced them, so
 //! a stale reply (the query changed while it was in flight) is dropped.
 
@@ -39,8 +33,6 @@ pub(super) struct Catalogue {
     versions: HashMap<String, Vec<ContentVersion>>,
     pub status: Option<String>,
 
-    /// The detail pane's scroll state and geometry, reset when the highlight
-    /// moves.
     pub reader: ScrollText,
 }
 
@@ -90,13 +82,10 @@ impl Catalogue {
         self.hits.get(self.list.selected().unwrap_or(0))
     }
 
-    /// The detailed project for a hit if its long description has arrived, else
-    /// the hit itself.
     pub(super) fn detail_project<'a>(&'a self, hit: &'a ContentProject) -> &'a ContentProject {
         self.details.get(&hit.id).unwrap_or(hit)
     }
 
-    /// Ask for the highlighted project's long description once.
     pub(super) fn want_detail(&mut self) {
         let Some((id, source, slug, kind)) = self.highlighted().map(|hit| {
             (
@@ -154,8 +143,6 @@ impl Catalogue {
         self.reader.scroll_by(delta);
     }
 
-    /// A key that neither the list nor navigation claimed goes to the search
-    /// field; a consumed key (re)arms the debounce and reports `true`.
     pub(super) fn search_key(&mut self, key: &ratatui::crossterm::event::KeyEvent) -> bool {
         if self.search.on_key(key) {
             self.debounce = Some(Instant::now());
@@ -165,8 +152,6 @@ impl Catalogue {
         }
     }
 
-    /// Fire the pending debounced search once its deadline passes; `true`
-    /// requests a redraw.
     pub(super) fn tick(&mut self, base: &SearchQuery) -> bool {
         if let Some(since) = self.debounce {
             if since.elapsed() >= DEBOUNCE {

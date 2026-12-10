@@ -1,10 +1,3 @@
-//! Terminal progress + spinner rendering for long-running commands. A
-//! background thread rewrites one stderr line in place on a fixed tick — no
-//! viewport, so the shell keeps its scrollback and a fullscreen session can
-//! follow cleanly. When stderr is redirected (a pipe, CI) rendering is
-//! skipped and callers that want a paper trail degrade to terse per-phase
-//! lines.
-
 use std::io::{self, IsTerminal, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -23,7 +16,6 @@ const FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "�
 const TICK: Duration = Duration::from_millis(80);
 const GAUGE_WIDTH: usize = 30;
 
-/// What the animator paints on the next tick.
 enum View {
     Spinner(String),
     Gauge {
@@ -41,8 +33,6 @@ fn trail(line: &str) {
     }
 }
 
-/// A background renderer that rewrites the current `View` onto one stderr
-/// line every tick until stopped. Created only when stderr is a terminal.
 struct Animator {
     view: Arc<Mutex<View>>,
     stop: Arc<AtomicBool>,
@@ -145,9 +135,6 @@ fn line(view: &View) -> String {
     }
 }
 
-/// An animated wait indicator held for the lifetime of a daemon round-trip:
-/// `let _spinner = Spinner::start("…");` clears itself on drop. A no-op when
-/// stderr is not a terminal.
 pub struct Spinner {
     animator: Option<Animator>,
 }
@@ -168,7 +155,6 @@ impl Drop for Spinner {
     }
 }
 
-/// A byte gauge with optional spinner phases: live on a terminal, one line per new label when redirected.
 pub struct ByteReporter {
     animator: Option<Animator>,
     rate: Mutex<RateMeter>,
@@ -214,7 +200,6 @@ impl ByteReporter {
         });
     }
 
-    /// Clear the gauge so a following message prints on a clean line.
     pub fn finish(&self) {
         if let Some(animator) = &self.animator {
             animator.stop();
@@ -224,10 +209,6 @@ impl ByteReporter {
 
 pub type OnProgress = Box<dyn Fn(&ProvisionProgress) + Send + Sync>;
 
-/// Reports provisioning progress (server create / instance launch): a live
-/// gauge on a terminal, one line per phase when stderr is redirected. Byte
-/// phases (java, jars) show sizes and throughput; count phases (libraries,
-/// assets) show completed/total.
 pub struct ProvisionReporter {
     animator: Option<Animator>,
     rate: Mutex<RateMeter>,
@@ -247,8 +228,6 @@ impl ProvisionReporter {
         }
     }
 
-    /// Shows progress while `work` runs and clears it afterwards, success or
-    /// not. `initial` seeds the display before the daemon's first event.
     pub async fn run<T>(
         initial: Option<ProvisionProgress>,
         work: impl AsyncFnOnce(OnProgress) -> T,
@@ -263,7 +242,6 @@ impl ProvisionReporter {
         result
     }
 
-    /// Redirected: print each new thing a long step says, not just its phase.
     fn echo_narration(&self, progress: &ProvisionProgress) {
         if progress.total > 0 || progress.detail.is_empty() {
             return;
@@ -300,7 +278,7 @@ impl ProvisionReporter {
                 let rate = self.rate.lock().unwrap().observe(progress.overall_current);
                 View::Gauge {
                     label: gauge_label(progress.phase),
-                    ratio: overall_ratio(progress),
+                    ratio: progress.ratio(),
                     detail: overall_detail(progress, rate),
                 }
             }
@@ -311,7 +289,7 @@ impl ProvisionReporter {
                 let rate = self.rate.lock().unwrap().observe(progress.current);
                 View::Gauge {
                     label: gauge_label(progress.phase),
-                    ratio: overall_ratio(progress),
+                    ratio: progress.ratio(),
                     detail: bytes_detail(progress, rate),
                 }
             }
@@ -337,7 +315,6 @@ impl ProvisionReporter {
         animator.set(view);
     }
 
-    /// Clear the gauge so a following message prints on a clean line.
     fn finish(&self) {
         if let Some(animator) = &self.animator {
             animator.stop();
@@ -351,14 +328,6 @@ fn count_ratio(current: u64, total: u64) -> f64 {
     } else {
         0.0
     }
-}
-
-/// The gauge ratio for a progress event. A multi-unit phase (`items > 0`)
-/// fills monotonically across the whole batch — completed units plus the
-/// current unit's byte fraction — so cached or instant units still advance
-/// the bar instead of leaving it stuck at a per-file reset.
-pub(crate) fn overall_ratio(progress: &ProvisionProgress) -> f64 {
-    progress.ratio()
 }
 
 fn bytes_detail(progress: &ProvisionProgress, rate: f64) -> String {
@@ -375,8 +344,6 @@ fn bytes_detail(progress: &ProvisionProgress, rate: f64) -> String {
     parts.join(" · ")
 }
 
-/// The detail line of a launch with a planned total: what is downloading, its
-/// file count, and the whole launch's bytes rather than the phase's.
 fn overall_detail(progress: &ProvisionProgress, rate: f64) -> String {
     let mut parts = vec![if progress.detail.is_empty() {
         provision_noun(progress.phase).to_string()
@@ -408,8 +375,6 @@ fn size_detail(current: u64, total: u64, rate: f64) -> String {
     }
 }
 
-/// The word before a phase's gauge (`backing up ███…`, not `downloading` for
-/// everything).
 fn gauge_label(phase: ProvisionPhase) -> &'static str {
     match phase {
         ProvisionPhase::Backup => "backing up",
@@ -454,14 +419,9 @@ fn provision_noun(phase: ProvisionPhase) -> &'static str {
     }
 }
 
-/// Byte rate measured over fixed minimum windows. Progress events arrive over
-/// the socket in bursts (one per chunk, several within microseconds), so a
-/// per-event instantaneous rate is dominated by intra-burst spikes and wildly
-/// overstates throughput; averaging each ≥`RATE_WINDOW` span weights fast and
-/// stalled periods by their real duration. A counter that goes backwards is a
-/// new stream: the previous stream's rate is discarded, and nothing shows
-/// until the new one has sustained a full window — a file served instantly
-/// from the local cache never displays a speed at all.
+/// Byte rate over fixed minimum windows: progress events arrive in bursts, so a
+/// per-event rate wildly overstates throughput. A counter that goes backwards is
+/// a new stream and shows nothing until it has sustained a full window.
 #[derive(Default)]
 struct RateMeter {
     window: Option<(Instant, u64)>,
@@ -520,22 +480,15 @@ mod tests {
     }
 
     #[test]
-    fn rate_resets_when_the_counter_goes_backwards() {
+    fn a_new_or_instant_stream_shows_no_rate() {
         let start = Instant::now();
         let mut meter = RateMeter::default();
         meter.observe_at(start, 100_000);
         let flowing = meter.observe_at(start + Duration::from_secs(1), 200_000);
         assert!(flowing > 0.0);
-        let rate = meter.observe_at(start + Duration::from_secs(2), 1_000);
-        assert_eq!(rate, 0.0);
-    }
-
-    #[test]
-    fn instant_transfer_never_reports_a_rate() {
-        let start = Instant::now();
-        let mut meter = RateMeter::default();
-        meter.observe_at(start, 0);
-        let rate = meter.observe_at(start + Duration::from_millis(40), 5_000_000);
-        assert_eq!(rate, 0.0);
+        let restarted = meter.observe_at(start + Duration::from_secs(2), 0);
+        assert_eq!(restarted, 0.0);
+        let instant = meter.observe_at(start + Duration::from_millis(2040), 5_000_000);
+        assert_eq!(instant, 0.0);
     }
 }

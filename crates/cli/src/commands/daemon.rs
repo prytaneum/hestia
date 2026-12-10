@@ -1,5 +1,3 @@
-//! `hestia daemon …`.
-
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use client::proto::daemon::{NetworkState, NetworkStatus};

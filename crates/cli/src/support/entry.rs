@@ -1,12 +1,9 @@
-//! What a server and an instance are both asked to do by name.
-
 use anyhow::Result;
 use client::proto::error::EntryTarget;
 use client::Client;
 
 use crate::ui::{self, Spinner, View};
 
-/// The first item whose id or name the user's reference names.
 pub fn find_by_reference<T>(
     items: impl IntoIterator<Item = T>,
     reference: &str,
@@ -18,7 +15,6 @@ pub fn find_by_reference<T>(
     })
 }
 
-/// `name (flavor game_version)`, the selector line for a server or instance.
 pub fn entry_label(name: &str, flavor: &str, game_version: &str) -> String {
     format!("{name} ({flavor} {game_version})")
 }

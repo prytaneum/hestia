@@ -1,6 +1,3 @@
-//! The fullscreen table pager: sticky header, scrollbar, key and wheel
-//! scrolling, for tables too tall to print whole.
-
 use std::convert::Infallible;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, MouseEvent, MouseEventKind};

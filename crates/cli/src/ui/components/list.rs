@@ -1,7 +1,3 @@
-//! A scrollable highlight list: wrap-around stepping, arrow/vim keys, an
-//! optional dimmed second line per row, and an optional checkbox mode for
-//! multi-selection.
-
 use std::collections::HashSet;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
@@ -32,9 +28,6 @@ impl SelectList {
         }
     }
 
-    /// Give each row a dimmed second line — a description the label alone
-    /// cannot carry without being clipped. Shorter than the items is fine; a
-    /// row with no detail stays one line.
     pub fn with_details(mut self, details: Vec<String>) -> Self {
         self.details = details;
         self
@@ -66,8 +59,7 @@ impl SelectList {
         }
     }
 
-    /// The checked indices, sorted — or the highlighted row when nothing is
-    /// checked (and in plain single-select mode).
+    /// The checked indices, or the highlighted row when nothing is checked.
     pub fn chosen(&self) -> Vec<usize> {
         match self.checked.as_ref() {
             Some(checked) if !checked.is_empty() => {
@@ -80,7 +72,7 @@ impl SelectList {
         }
     }
 
-    /// Apply a navigation/toggle key; `true` when consumed.
+    /// `true` when consumed.
     pub fn on_key(&mut self, key: &KeyEvent) -> bool {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => self.step(-1),
@@ -130,20 +122,11 @@ mod tests {
     }
 
     #[test]
-    fn step_wraps_both_ways() {
-        let mut list = list(3);
-        list.step(-1);
-        assert_eq!(list.selected(), 2);
-        list.step(1);
-        assert_eq!(list.selected(), 0);
-        list.step(4);
-        assert_eq!(list.selected(), 1);
-    }
-
-    #[test]
-    fn chosen_falls_back_to_the_highlight() {
+    fn stepping_wraps_and_the_choice_falls_back_to_the_highlight() {
         let mut plain = list(3);
-        plain.step(1);
+        plain.step(-1);
+        assert_eq!(plain.selected(), 2);
+        plain.step(2);
         assert_eq!(plain.chosen(), vec![1]);
 
         let mut multi = list(3).with_checkboxes();
@@ -154,10 +137,7 @@ mod tests {
         assert_eq!(multi.chosen(), vec![0, 2]);
         multi.toggle();
         assert_eq!(multi.chosen(), vec![0]);
-    }
 
-    #[test]
-    fn empty_list_is_inert() {
         let mut empty = list(0);
         empty.step(1);
         assert_eq!(empty.selected(), 0);

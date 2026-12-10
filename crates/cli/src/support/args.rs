@@ -1,5 +1,3 @@
-//! Reading arguments that name a file or a URL.
-
 use anyhow::{Context, Result};
 
 /// The daemon does not share this working directory, so paths are sent absolute.

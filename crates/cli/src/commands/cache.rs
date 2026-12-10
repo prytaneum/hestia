@@ -1,5 +1,3 @@
-//! `hestia cache …`.
-
 use anyhow::Result;
 use clap::Subcommand;
 

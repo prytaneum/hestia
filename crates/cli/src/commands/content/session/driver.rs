@@ -1,8 +1,3 @@
-//! The async half of the session: it answers screen requests over the caller's
-//! client and injects the replies back as app events. Search, detail, and
-//! version lookups are plain request/response; the install job forwards
-//! progress.
-
 use client::proto::content::{
     ContentAddSpec, ContentDone, ContentFailure, ContentKind, ContentProject, ContentVersion,
     InstalledContent, SearchQuery, SearchResult, VersionQuery,
@@ -29,17 +24,14 @@ pub(super) enum Request {
     Install(InstallJob),
 }
 
-/// A staged batch to apply to an entry: the removals to clear first, then the
-/// additions to install.
+/// Removals are applied before the additions.
 pub(super) struct InstallJob {
     pub entry: EntryTarget,
     pub spec: ContentAddSpec,
     pub removals: Vec<Removal>,
 }
 
-/// One removal to perform: the key `<kind>.content.remove` takes (the project id), the
-/// save worlds narrowing it (empty clears every copy), and the index entries it
-/// clears, carried along for the report.
+/// `key` is the project id; empty `worlds` removes every copy.
 pub(super) struct Removal {
     pub key: String,
     pub worlds: Vec<String>,
@@ -69,8 +61,6 @@ pub(super) enum AppEvent {
     },
 }
 
-/// Answer screen requests over `client`. Ends when the screen (the only request
-/// sender) is dropped.
 pub(super) async fn drive(
     client: &Client,
     mut requests: UnboundedReceiver<Request>,

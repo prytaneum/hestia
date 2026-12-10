@@ -1,14 +1,3 @@
-//! The fullscreen content session: search a source with a live results list and
-//! detail pane, check items (with optional per-item version pins), review the
-//! batch, and install it as one daemon job — one alternate-screen flow from
-//! query to report.
-//!
-//! The state is two cohesive sub-models the session composes: [`Catalogue`] is
-//! the browse half (search, results, detail, versions) and drives the
-//! browse-only path in full; [`Cart`] is the staged additions and removals. The
-//! session ties them together, runs the mode machine, and owns the async
-//! driver ([`driver`]) it talks to over two channels.
-
 mod cart;
 mod catalogue;
 mod driver;
@@ -39,9 +28,7 @@ use driver::{drive, AppEvent, Request};
 pub struct Target {
     pub entry: EntryTarget,
     pub name: String,
-    /// An instance's save worlds, for the datapack world picker.
     pub worlds: Vec<String>,
-    /// What the entry already has of this kind, for the installed markers.
     pub installed: Vec<InstalledContent>,
 }
 
@@ -71,8 +58,7 @@ enum Overlay {
         picker: Option<(Picker, Vec<ContentVersion>)>,
     },
     Worlds(SelectList, Vec<String>),
-    /// Drop a staged datapack removal to some of the worlds it loads in — opened
-    /// with all of them checked; unchecking every world uninstalls it outright.
+    /// Unchecking every world uninstalls the datapack outright.
     RemoveWorlds {
         project: String,
         list: SelectList,
@@ -85,9 +71,6 @@ struct ContentSession {
     cart: Cart,
     target: Option<Target>,
     base: SearchQuery,
-    /// A second handle on the request channel, for the install job the session
-    /// itself sends (the catalogue holds the other, for search/detail/version
-    /// lookups).
     requests: UnboundedSender<Request>,
 
     mode: Mode,
@@ -95,9 +78,6 @@ struct ContentSession {
     focus: Focus,
 }
 
-/// Run the content session over `base` (the seeded filters — kind, source,
-/// loader, game version, sort). With a target, checked items install into it;
-/// without one this is a pure browser.
 pub async fn run(
     client: &Client,
     base: SearchQuery,

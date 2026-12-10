@@ -1,6 +1,3 @@
-//! `hestia play` — launch an instance: the sole one directly, a pick among
-//! several, or what was played lately with `--recent`.
-
 use anyhow::{bail, Result};
 
 use crate::commands::instance;
