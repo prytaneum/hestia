@@ -4,23 +4,13 @@
 //! their variant *values* stay snake/lowercase, which the frontend's
 //! string-literal types depend on — and unit/marker structs have no fields.
 
-use std::fs;
-use std::path::Path;
+mod common;
 
 #[test]
 fn every_wire_struct_is_camel_case() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut violations = Vec::new();
-    for entry in fs::read_dir(&dir)
-        .unwrap()
-        .chain(fs::read_dir(dir.join("plugin")).unwrap())
-    {
-        let path = entry.unwrap().path();
-        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
-            continue;
-        }
-        let file = path.file_name().unwrap().to_str().unwrap().to_string();
-        scan(&fs::read_to_string(&path).unwrap(), &file, &mut violations);
+    for (file, source) in common::sources() {
+        scan(&source, &file, &mut violations);
     }
     assert!(
         violations.is_empty(),

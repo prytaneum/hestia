@@ -4,23 +4,13 @@
 //! empty reaches the frontend as `undefined` — and a list throws the first time
 //! it is iterated.
 
-use std::fs;
-use std::path::Path;
+mod common;
 
 #[test]
 fn only_an_option_is_omitted_from_the_wire() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut violations = Vec::new();
-    for entry in fs::read_dir(&dir)
-        .unwrap()
-        .chain(fs::read_dir(dir.join("plugin")).unwrap())
-    {
-        let path = entry.unwrap().path();
-        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
-            continue;
-        }
-        let file = path.file_name().unwrap().to_str().unwrap().to_string();
-        for (number, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
+    for (file, source) in common::sources() {
+        for (number, line) in source.lines().enumerate() {
             if line.contains("skip_serializing_if") && !line.contains("Option::is_none") {
                 violations.push(format!("  {file}:{}", number + 1));
             }
