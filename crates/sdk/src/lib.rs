@@ -26,29 +26,44 @@ pub mod mock;
 /// For a guest that imports a built-in's package (`runtime_path: "hestia::wit_bindgen::rt"`).
 pub use wit_bindgen;
 
+/// The bindings of one export world; what it imports is `base`'s.
+#[cfg(any(
+    feature = "lifecycle",
+    feature = "settings-changed",
+    feature = "commands",
+    feature = "on-schedule",
+    feature = "on-job-done",
+    feature = "ui-requests"
+))]
+macro_rules! export_world {
+    ($world:literal, $export:literal, $module:literal) => {
+        wit_bindgen::generate!({
+            path: "wit/kernel",
+            world: $world,
+            with: {
+                "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
+                "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
+                "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
+                "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
+                "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
+                "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
+                "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
+                "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
+                "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
+                "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
+                "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
+            },
+            pub_export_macro: true,
+            export_macro_name: $export,
+            default_bindings_module: $module,
+        });
+    };
+}
+
 #[doc(hidden)]
 #[cfg(feature = "lifecycle")]
 pub mod lifecycle {
-    wit_bindgen::generate!({
-        path: "wit/kernel",
-        world: "lifecycle-plugin",
-        with: {
-            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
-            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
-            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
-            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
-            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
-            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
-            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
-            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
-            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
-            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
-            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
-        },
-        pub_export_macro: true,
-        export_macro_name: "export_lifecycle",
-        default_bindings_module: "hestia::lifecycle",
-    });
+    export_world!("lifecycle-plugin", "export_lifecycle", "hestia::lifecycle");
 }
 
 /// Called when the plugin is enabled or loaded.
@@ -58,26 +73,11 @@ pub use lifecycle::exports::hestia::kernel::lifecycle::Guest as Lifecycle;
 #[doc(hidden)]
 #[cfg(feature = "settings-changed")]
 pub mod settings_changed {
-    wit_bindgen::generate!({
-        path: "wit/kernel",
-        world: "settings-changed-plugin",
-        with: {
-            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
-            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
-            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
-            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
-            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
-            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
-            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
-            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
-            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
-            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
-            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
-        },
-        pub_export_macro: true,
-        export_macro_name: "export_settings_changed",
-        default_bindings_module: "hestia::settings_changed",
-    });
+    export_world!(
+        "settings-changed-plugin",
+        "export_settings_changed",
+        "hestia::settings_changed"
+    );
 }
 
 /// Called after the user changes one of the plugin's settings.
@@ -87,26 +87,7 @@ pub use settings_changed::exports::hestia::kernel::settings_changed::Guest as Se
 #[doc(hidden)]
 #[cfg(feature = "commands")]
 pub mod commands {
-    wit_bindgen::generate!({
-        path: "wit/kernel",
-        world: "commands-plugin",
-        with: {
-            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
-            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
-            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
-            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
-            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
-            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
-            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
-            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
-            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
-            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
-            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
-        },
-        pub_export_macro: true,
-        export_macro_name: "export_commands",
-        default_bindings_module: "hestia::commands",
-    });
+    export_world!("commands-plugin", "export_commands", "hestia::commands");
 }
 
 /// Runs a command the manifest declares; `args` is a JSON object of its declared arguments.
@@ -116,26 +97,11 @@ pub use commands::exports::hestia::kernel::commands::Guest as Commands;
 #[doc(hidden)]
 #[cfg(feature = "on-schedule")]
 pub mod on_schedule {
-    wit_bindgen::generate!({
-        path: "wit/kernel",
-        world: "on-schedule-plugin",
-        with: {
-            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
-            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
-            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
-            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
-            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
-            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
-            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
-            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
-            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
-            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
-            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
-        },
-        pub_export_macro: true,
-        export_macro_name: "export_on_schedule",
-        default_bindings_module: "hestia::on_schedule",
-    });
+    export_world!(
+        "on-schedule-plugin",
+        "export_on_schedule",
+        "hestia::on_schedule"
+    );
 }
 
 /// Called when a schedule the manifest declares ticks.
@@ -145,26 +111,11 @@ pub use on_schedule::exports::hestia::kernel::on_schedule::Guest as OnSchedule;
 #[doc(hidden)]
 #[cfg(feature = "on-job-done")]
 pub mod on_job_done {
-    wit_bindgen::generate!({
-        path: "wit/kernel",
-        world: "on-job-done-plugin",
-        with: {
-            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
-            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
-            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
-            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
-            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
-            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
-            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
-            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
-            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
-            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
-            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
-        },
-        pub_export_macro: true,
-        export_macro_name: "export_on_job_done",
-        default_bindings_module: "hestia::on_job_done",
-    });
+    export_world!(
+        "on-job-done-plugin",
+        "export_on_job_done",
+        "hestia::on_job_done"
+    );
 }
 
 /// Called when a job this plugin started ends.
@@ -176,26 +127,11 @@ pub use on_job_done::exports::hestia::kernel::on_job_done::{
 #[doc(hidden)]
 #[cfg(feature = "ui-requests")]
 pub mod ui_requests {
-    wit_bindgen::generate!({
-        path: "wit/kernel",
-        world: "ui-requests-plugin",
-        with: {
-            "hestia:kernel/types@0.1.0": crate::base::hestia::kernel::types,
-            "hestia:kernel/log@0.1.0": crate::base::hestia::kernel::log,
-            "hestia:kernel/app@0.1.0": crate::base::hestia::kernel::app,
-            "hestia:kernel/data@0.1.0": crate::base::hestia::kernel::data,
-            "hestia:kernel/settings@0.1.0": crate::base::hestia::kernel::settings,
-            "hestia:kernel/secrets@0.1.0": crate::base::hestia::kernel::secrets,
-            "hestia:kernel/messages@0.1.0": crate::base::hestia::kernel::messages,
-            "hestia:kernel/progress@0.1.0": crate::base::hestia::kernel::progress,
-            "hestia:kernel/notify@0.1.0": crate::base::hestia::kernel::notify,
-            "hestia:kernel/badge@0.1.0": crate::base::hestia::kernel::badge,
-            "hestia:kernel/jobs@0.1.0": crate::base::hestia::kernel::jobs,
-        },
-        pub_export_macro: true,
-        export_macro_name: "export_ui_requests",
-        default_bindings_module: "hestia::ui_requests",
-    });
+    export_world!(
+        "ui-requests-plugin",
+        "export_ui_requests",
+        "hestia::ui_requests"
+    );
 }
 
 /// Answers a request of the plugin's own UI module; the answer is JSON.
