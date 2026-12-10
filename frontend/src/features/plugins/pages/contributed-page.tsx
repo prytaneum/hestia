@@ -5,8 +5,8 @@ import { Empty } from '@/components/layout/empty';
 import { Bone } from '@/components/layout/skeleton';
 import { m } from '@/paraglide/messages.js';
 import { pluginQueries, usePluginNamer } from '@/queries/plugin';
-import { PageBody, PluginOff } from './components';
-import { useContributions, usePluginIcon } from './hooks';
+import { PageBody, PluginOff } from '../components';
+import { useContributions, usePluginIcon } from '../hooks';
 
 export function ContributedPage({
   plugin,

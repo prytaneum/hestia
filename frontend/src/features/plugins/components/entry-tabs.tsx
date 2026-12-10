@@ -1,7 +1,7 @@
 import { TabsContent, TabsTrigger } from '@/components/ui/tabs';
 import { useEntryPages } from '../hooks';
 import { pluginTab } from '../lib';
-import type { EntryRef } from '../registry';
+import type { EntryRef } from '../lib/registry';
 import { PageBody } from './contribution';
 import { PluginOrigin } from './mark';
 import { PluginOff } from './off';

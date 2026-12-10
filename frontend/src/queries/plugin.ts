@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { servedHello } from '@/features/plugins/daemon';
+import { servedHello } from '@/features/plugins/frame/daemon';
 import { isShown } from '@/features/plugins/owners';
 import type {
   Choice,

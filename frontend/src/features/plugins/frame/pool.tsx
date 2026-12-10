@@ -18,13 +18,13 @@ import { getLocale } from '@/paraglide/runtime.js';
 import { queryClient } from '@/queries/core/client';
 import { keys } from '@/queries/core/keys';
 import { pluginQueries, usePlugins } from '@/queries/plugin';
+import { useWatchdog } from '../hooks';
+import { mayNavigate } from '../lib';
+import { Receiver } from '../receiver';
 import { liveDaemon } from './daemon';
 import type { Frame } from './frame';
 import { Frames } from './frames';
-import { useWatchdog } from './hooks';
 import { launchFrame } from './launch';
-import { mayNavigate } from './lib';
-import { Receiver } from './receiver';
 import { forgetKills } from './watchdog';
 
 export interface Pool {

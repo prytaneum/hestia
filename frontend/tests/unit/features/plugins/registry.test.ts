@@ -4,7 +4,7 @@ import {
   contributions,
   registerPage,
   resetPages,
-} from '@/features/plugins/registry';
+} from '@/features/plugins/lib/registry';
 
 const watcher = (patch: Partial<PluginInfo> = {}): PluginInfo => ({
   id: 'watcher',

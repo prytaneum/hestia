@@ -8,10 +8,10 @@ import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';
 import { pluginMutations, usePlugins } from '@/queries/plugin';
+import { usePool } from '../frame/pool';
 import { useContributions, usePluginPause } from '../hooks';
 import { iconNamed } from '../lib';
-import { usePool } from '../pool';
-import type { ActionContribution, EntryRef } from '../registry';
+import type { ActionContribution, EntryRef } from '../lib/registry';
 
 function useAction(action: ActionContribution, entry?: EntryRef) {
   const pool = usePool();

@@ -1,5 +1,5 @@
 import { type FromWorker, hostHello, type ToWorker } from '@hestia/ui/host';
-import type { FrameHost } from '@/features/plugins/frame-host';
+import type { FrameHost } from '@/features/plugins/frame/frame-host';
 
 export interface FakeFrame extends FrameHost {
   readonly started: { plugin: string; digest: string }[];

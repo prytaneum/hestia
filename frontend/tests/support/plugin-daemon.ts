@@ -1,5 +1,5 @@
 import type { PluginUiEvent, PluginUiReply } from '@/api';
-import type { PluginDaemon } from '@/features/plugins/daemon';
+import type { PluginDaemon } from '@/features/plugins/frame/daemon';
 
 export interface FakePluginDaemon extends PluginDaemon {
   readonly calls: unknown[][];

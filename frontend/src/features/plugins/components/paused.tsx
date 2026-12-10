@@ -1,6 +1,6 @@
 import type { PluginInfo } from '@/api';
+import { PausedNotice } from '../frame/worker-notice';
 import { usePluginPause } from '../hooks';
-import { PausedNotice } from '../worker-notice';
 
 export function PluginPaused({ plugin }: { plugin: PluginInfo }) {
   const ui = usePluginPause(plugin.id);

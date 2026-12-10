@@ -1,5 +1,5 @@
 import type { EntryKind, PluginInfo } from '@/api';
-import { inScope } from '../registry';
+import { inScope } from './registry';
 import { pluginTab } from './tabs';
 
 const OWN = /^\/plugins\/([a-z0-9-]+)\/[a-z0-9-]+$/;

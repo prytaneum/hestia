@@ -1,6 +1,6 @@
 import type { Environment, ToFrame, ToWorker } from '@hestia/ui/host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { IframeHost } from '@/features/plugins/iframe-host';
+import { IframeHost } from '@/features/plugins/frame/iframe-host';
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string, scheme: string) =>

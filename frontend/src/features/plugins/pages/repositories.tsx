@@ -34,7 +34,7 @@ import {
   PLUGIN_GRID,
   PluginFault,
   PluginManager,
-} from './components';
+} from '../components';
 
 export function RepositoriesPage() {
   const { data, error, isPending } = useQuery(pluginQueries.repositories());

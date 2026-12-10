@@ -13,14 +13,14 @@ import {
   PluginWidgets,
   useEntryTab,
 } from '@/features/plugins';
-import { Frame } from '@/features/plugins/frame';
-import { Frames } from '@/features/plugins/frames';
+import { Frame } from '@/features/plugins/frame/frame';
+import { Frames } from '@/features/plugins/frame/frames';
 import {
   forgetKills,
   PING_MS,
   SILENCE_MS,
   Watchdog,
-} from '@/features/plugins/watchdog';
+} from '@/features/plugins/frame/watchdog';
 import { notify } from '@/lib/notify';
 import { channels } from '@/mock/channels';
 import { m } from '@/paraglide/messages.js';

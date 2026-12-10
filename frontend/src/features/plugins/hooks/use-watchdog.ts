@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
-import type { Phase, Watchdog } from '../watchdog';
+import type { Phase, Watchdog } from '../frame/watchdog';
 
 export function usePluginPause(plugin: string) {
   const { data } = useQuery(pluginQueries.ui(plugin));

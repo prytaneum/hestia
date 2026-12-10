@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FRAME_LIMIT, Frames, IDLE_MS } from '@/features/plugins/frames';
-import { Frame } from '@/features/plugins/frame';
-import { SILENCE_MS, Watchdog } from '@/features/plugins/watchdog';
+import { FRAME_LIMIT, Frames, IDLE_MS } from '@/features/plugins/frame/frames';
+import { Frame } from '@/features/plugins/frame/frame';
+import { SILENCE_MS, Watchdog } from '@/features/plugins/frame/watchdog';
 import { type FakeFrame, fakeFrame } from '../../../support/frame';
 
 const MINUTE = 60 * 1000;

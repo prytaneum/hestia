@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { IframeHost } from '@/features/plugins/iframe-host';
-import { launchFrame } from '@/features/plugins/launch';
+import { IframeHost } from '@/features/plugins/frame/iframe-host';
+import { launchFrame } from '@/features/plugins/frame/launch';
 
 const uiBundle = vi.hoisted(() => vi.fn());
 

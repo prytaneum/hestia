@@ -1,6 +1,6 @@
 import { LINE_BYTES } from '@hestia/ui/host';
 import { afterEach, expect, it, vi } from 'vitest';
-import { liveDaemon } from '@/features/plugins/daemon';
+import { liveDaemon } from '@/features/plugins/frame/daemon';
 import { queryClient } from '@/queries/core/client';
 import { keys } from '@/queries/core/keys';
 

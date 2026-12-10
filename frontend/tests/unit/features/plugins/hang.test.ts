@@ -3,7 +3,7 @@ import {
   BEAT_MS,
   holdFrame,
   recoverHungFrames,
-} from '@/features/plugins/hang';
+} from '@/features/plugins/frame/hang';
 
 const api = vi.hoisted(() => ({
   frameShown: vi.fn(async () => {}),

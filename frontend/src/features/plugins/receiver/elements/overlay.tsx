@@ -2,8 +2,8 @@ import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { AppDialog, DialogBody } from '@/components/layout/dialog';
 import { m } from '@/paraglide/messages.js';
 import { PluginMark } from '../../components/mark';
-import { pageUrl } from '../../document';
-import { holdFrame } from '../../hang';
+import { pageUrl } from '../../frame/document';
+import { holdFrame } from '../../frame/hang';
 import {
   type Drawn,
   PluginBundle,

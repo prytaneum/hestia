@@ -5,12 +5,12 @@ import { Empty } from '@/components/layout/empty';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { usePlugins } from '@/queries/plugin';
-import type { Frame } from '../frame';
+import type { Frame } from '../frame/frame';
+import { directionOf } from '../frame/launch';
+import { usePool } from '../frame/pool';
+import { WorkerNotice } from '../frame/worker-notice';
 import { usePluginIcon, useWorkerState } from '../hooks';
-import { directionOf } from '../launch';
-import { usePool } from '../pool';
 import { type Receiver, RemoteRootView } from '../receiver';
-import { WorkerNotice } from '../worker-notice';
 
 function Drawn({
   frame,

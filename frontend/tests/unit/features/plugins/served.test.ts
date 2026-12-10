@@ -1,6 +1,6 @@
 import { gateWorker, hostHello } from '@hestia/ui/host';
 import { expect, it, vi } from 'vitest';
-import { servedHello } from '@/features/plugins/daemon';
+import { servedHello } from '@/features/plugins/frame/daemon';
 
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),

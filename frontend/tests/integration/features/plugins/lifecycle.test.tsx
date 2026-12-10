@@ -8,7 +8,7 @@ import {
   PING_MS,
   SILENCE_MS,
   Watchdog,
-} from '@/features/plugins/watchdog';
+} from '@/features/plugins/frame/watchdog';
 import { channels } from '@/mock/channels';
 import { m } from '@/paraglide/messages.js';
 import { renderWithProviders, resetQueryCache } from '../../../support';

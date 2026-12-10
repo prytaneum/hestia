@@ -1,8 +1,8 @@
 import { hostHello, tagOf } from '@hestia/ui/host';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { joinPage } from '@/features/plugins/document';
-import type { Served } from '@/features/plugins/frame';
+import { joinPage } from '@/features/plugins/frame/document';
+import type { Served } from '@/features/plugins/frame/frame';
 import { Receiver, RemoteRootView } from '@/features/plugins/receiver';
 import {
   element,

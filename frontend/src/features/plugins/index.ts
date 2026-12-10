@@ -6,23 +6,26 @@ export {
   PluginTabTriggers,
   PluginWidgets,
 } from './components';
-export { ContributedPage } from './contributed-page';
-export { PluginDetailPage, type PluginTab } from './detail';
 export { DisabledKind } from './disabled-kind';
+export { recoverHungFrames } from './frame/hang';
+export { PluginFrames } from './frame/pool';
+export { PluginSurface } from './frame/surface';
+export { WorkerNotice } from './frame/worker-notice';
 export { OwnerGuard } from './guard';
-export { recoverHungFrames } from './hang';
 export {
   useContributions,
   useEntryTab,
   usePluginIcon,
   useWatchdog,
 } from './hooks';
+export { PluginDetailPage, type PluginTab } from './installed/detail';
 export { PluginsPage } from './installed/page';
 export { isPluginTab, type PluginTabValue } from './lib';
+export {
+  type NavItem,
+  type PageContribution,
+  registerPage,
+} from './lib/registry';
 export { disabledKinds } from './owners';
-export { PluginFrames } from './pool';
-export { type NavItem, type PageContribution, registerPage } from './registry';
-export { RepositoriesPage } from './repositories';
-export { PluginSurface } from './surface';
+export { ContributedPage, RepositoriesPage } from './pages';
 export { UpdatesPage } from './updates';
-export { WorkerNotice } from './worker-notice';

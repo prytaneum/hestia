@@ -9,11 +9,11 @@ import {
   parseWorkerMessage,
 } from '@hestia/ui/host';
 import { logger } from '@/lib/log';
-import { Bridge } from '../bridge';
-import { liveDaemon, type PluginDaemon } from '../daemon';
-import { joinPage } from '../document';
-import { NOTHING_SERVED, type Served } from '../frame';
-import type { FrameHost, Unsubscribe } from '../frame-host';
+import { Bridge } from '../frame/bridge';
+import { liveDaemon, type PluginDaemon } from '../frame/daemon';
+import { joinPage } from '../frame/document';
+import { NOTHING_SERVED, type Served } from '../frame/frame';
+import type { FrameHost, Unsubscribe } from '../frame/frame-host';
 import { type Breach, Tree } from './tree';
 
 const log = logger('plugin-ui');

@@ -1,6 +1,6 @@
 import type { definitions, Handlers, Infer, Name } from '@hestia/ui/host';
 import { createContext, type ReactNode } from 'react';
-import { NOTHING_SERVED, type Served } from '../../frame';
+import { NOTHING_SERVED, type Served } from '../../frame/frame';
 
 type Definitions = typeof definitions;
 

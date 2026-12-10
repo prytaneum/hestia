@@ -1,5 +1,5 @@
 import { useContributions } from '../hooks';
-import type { EntryRef, PageContribution } from '../registry';
+import type { EntryRef, PageContribution } from '../lib/registry';
 import { PluginRoot } from './root';
 
 export function PageBody({

@@ -29,8 +29,8 @@ import {
   PluginSecrets,
   PluginSwitch,
   Readme,
-} from './components';
-import { usePluginIcon, usePluginSwitch } from './hooks';
+} from '../components';
+import { usePluginIcon, usePluginSwitch } from '../hooks';
 
 export type PluginTab = 'overview' | 'permissions' | 'commands';
 

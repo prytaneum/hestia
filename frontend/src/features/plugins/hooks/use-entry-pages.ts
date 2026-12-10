@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePlugins } from '@/queries/plugin';
 import { pluginTab } from '../lib';
-import type { EntryRef, PageContribution } from '../registry';
+import type { EntryRef, PageContribution } from '../lib/registry';
 import { useContributions } from './use-contributions';
 
 export interface EntryPage {

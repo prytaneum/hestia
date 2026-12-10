@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { usePlugins } from '@/queries/plugin';
-import { type Contributions, contributions, type EntryRef } from '../registry';
+import {
+  type Contributions,
+  contributions,
+  type EntryRef,
+} from '../lib/registry';
 
 export function useContributions(
   entry?: EntryRef,
