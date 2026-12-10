@@ -2,11 +2,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use super::buckets::Buckets;
+use super::imports::settings::Files;
+use super::limits::buckets::Buckets;
+use super::limits::quota::Quota;
 use super::limits::Limits;
-use super::quota::Quota;
 use super::services::Services;
-use super::settings::Files;
 use crate::api::HostCalls;
 use kernel::grant::Reserved;
 

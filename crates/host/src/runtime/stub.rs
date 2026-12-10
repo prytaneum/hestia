@@ -3,7 +3,7 @@ use wasmtime::component::{Component, Linker, Type, Val};
 use wasmtime::Engine;
 
 use super::error::SandboxError;
-use super::host::State;
+use super::state::State;
 use kernel::Denials;
 
 // Only an interface whose every item is a function returning a `result` can be denied:

@@ -6,9 +6,9 @@ use common::schema::{self, Document};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::bindings::hestia::kernel::{secrets, settings, types::PluginError};
-use super::host::State;
-use super::shared::Shared;
+use crate::runtime::bindings::hestia::kernel::{secrets, settings, types::PluginError};
+use crate::runtime::shared::Shared;
+use crate::runtime::state::State;
 
 const KEY_BYTES: usize = 128;
 const VALUE_BYTES: usize = 64 << 10;
@@ -77,7 +77,7 @@ impl Kind {
 type Values = Arc<Mutex<BTreeMap<String, Value>>>;
 
 #[derive(Default)]
-pub(super) struct Files {
+pub(in crate::runtime) struct Files {
     open: Mutex<HashMap<PathBuf, Values>>,
 }
 
@@ -93,7 +93,7 @@ impl Files {
         Ok(values)
     }
 
-    pub(super) fn forget(&self, dir: &Path) {
+    pub(in crate::runtime) fn forget(&self, dir: &Path) {
         let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         open.retain(|path, _| path.parent() != Some(dir));
     }
@@ -158,7 +158,7 @@ async fn blocking<T: Send + 'static>(
         .map_err(|error| PluginError::Failed(error.to_string()))?
 }
 
-pub(super) async fn save_setting(
+pub(in crate::runtime) async fn save_setting(
     shared: &Shared,
     plugin: &str,
     key: &str,
@@ -169,7 +169,7 @@ pub(super) async fn save_setting(
     blocking(move || files.set(&dir, Kind::Settings, &key, value)).await
 }
 
-pub(super) async fn save_secret(
+pub(in crate::runtime) async fn save_secret(
     shared: &Shared,
     plugin: &str,
     key: &str,

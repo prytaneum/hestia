@@ -5,11 +5,13 @@ use wasmtime::component::ResourceTable;
 use wasmtime_wasi::{FsPerms, WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 use wasmtime_wasi_http::{WasiHttpCtx, WasiHttpCtxView, WasiHttpView};
 
+mod scope;
+
 use super::bindings::hestia::kernel::{app, log, types};
-use super::http::Hooks;
+use super::imports::http::Hooks;
+use super::imports::notify::Drawn;
+use super::limits::pause::Pause;
 use super::limits::MemoryCap;
-use super::notify::Drawn;
-use super::pause::Pause;
 use super::reach::Reach;
 use super::shared::Shared;
 use crate::api::Chain;

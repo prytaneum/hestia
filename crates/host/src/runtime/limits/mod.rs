@@ -1,3 +1,11 @@
+//! What bounds a guest: its memory and time budgets, concurrency, rates and disk.
+
+pub(super) mod admission;
+pub(super) mod buckets;
+pub(super) mod pause;
+pub(super) mod quota;
+pub(super) mod ticker;
+
 use std::time::Duration;
 
 use wasmtime::ResourceLimiter;
@@ -38,16 +46,16 @@ impl Default for Limits {
             hook_timeout: Duration::from_secs(2),
             command_timeout: Duration::from_secs(60 * 60),
             request_timeout: Duration::from_secs(10),
-            event_burst: super::buckets::BURST,
-            event_refill_per_second: super::buckets::REFILL_PER_SECOND,
+            event_burst: buckets::BURST,
+            event_refill_per_second: buckets::REFILL_PER_SECOND,
             cancel_grace: Duration::from_secs(5),
-            notice_burst: super::notify::BURST,
-            notice_refill_per_second: super::notify::REFILL_PER_SECOND,
+            notice_burst: super::imports::notify::BURST,
+            notice_refill_per_second: super::imports::notify::REFILL_PER_SECOND,
             memory_bytes: 256 << 20,
             calls_per_plugin: 4,
             calls_total: 16,
             pool_slots: 16,
-            data_quota: super::quota::DATA_QUOTA,
+            data_quota: quota::DATA_QUOTA,
             traps_to_disable: 3,
             trap_window: Duration::from_secs(10 * 60),
         }

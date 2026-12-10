@@ -8,7 +8,7 @@ use cap_std::fs::{Dir, DirEntry};
 pub(super) const DATA_QUOTA: u64 = 8 * 1024 * 1024 * 1024;
 const DEPTH_MAX: usize = 64;
 
-pub(super) struct Quota {
+pub(in crate::runtime) struct Quota {
     limit: u64,
     over: Mutex<HashSet<String>>,
 }
@@ -62,7 +62,7 @@ impl Quota {
     }
 }
 
-pub(super) fn stored(dir: &Dir, depth: usize) -> std::io::Result<u64> {
+pub(in crate::runtime) fn stored(dir: &Dir, depth: usize) -> std::io::Result<u64> {
     if depth > DEPTH_MAX {
         return Err(std::io::Error::other(
             "the data directory is nested too deeply",

@@ -1,10 +1,10 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-pub use super::bindings::exports::hestia::kernel::on_job_done::Outcome as JobOutcome;
-use super::bindings::hestia::kernel::jobs;
-use super::bindings::hestia::kernel::types::PluginError;
-use super::host::{Call, State};
+pub use crate::runtime::bindings::exports::hestia::kernel::on_job_done::Outcome as JobOutcome;
+use crate::runtime::bindings::hestia::kernel::jobs;
+use crate::runtime::bindings::hestia::kernel::types::PluginError;
+use crate::runtime::state::{Call, State};
 
 #[derive(Default)]
 pub struct Invocation {
@@ -17,7 +17,7 @@ pub struct Invocation {
 }
 
 impl Invocation {
-    pub(super) fn into_call(self) -> Call {
+    pub(in crate::runtime) fn into_call(self) -> Call {
         Call {
             person: self.person,
             job: self.job,

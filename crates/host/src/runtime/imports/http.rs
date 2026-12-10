@@ -6,14 +6,14 @@ use http_body::Body as _;
 use http_body_util::{BodyDataStream, BodyExt, LengthLimitError, Limited};
 use wasmtime_wasi_http::{Error, RequestOptions, WasiBody, WasiHttpHooks};
 
-use super::exchange::{exchange, Unsent};
-use super::reach::Reach;
+use crate::runtime::exchange::{exchange, Unsent};
+use crate::runtime::reach::Reach;
 use crate::vetting::Limits;
 use kernel::vetting::Refusal;
 
 type Sent = Box<dyn Future<Output = Result<(), Error>> + Send>;
 
-pub(super) struct Hooks {
+pub(in crate::runtime) struct Hooks {
     pub plugin: String,
     pub online: bool,
     pub reach: Arc<Reach>,

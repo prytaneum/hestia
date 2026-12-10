@@ -2,7 +2,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use wasmtime::Engine;
 
-use super::limits::TICK;
+use super::TICK;
 
 #[derive(Default)]
 struct Calls {
@@ -16,11 +16,11 @@ struct Shared {
     wake: Condvar,
 }
 
-pub(super) struct Ticker {
+pub(in crate::runtime) struct Ticker {
     shared: Arc<Shared>,
 }
 
-pub(super) struct Ticking {
+pub(in crate::runtime) struct Ticking {
     shared: Arc<Shared>,
 }
 

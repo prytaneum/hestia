@@ -5,11 +5,11 @@ use cap_std::fs::{Dir, OpenOptions};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
-use super::bindings::hestia::kernel::download;
-use super::bindings::hestia::kernel::types::PluginError;
-use super::host::State;
-use super::quota::stored;
-use super::shared::Downloading;
+use crate::runtime::bindings::hestia::kernel::download;
+use crate::runtime::bindings::hestia::kernel::types::PluginError;
+use crate::runtime::limits::quota::stored;
+use crate::runtime::shared::Downloading;
+use crate::runtime::state::State;
 use crate::vetting::{self, Failure, Limits};
 use kernel::vetting::Refusal;
 
@@ -74,7 +74,7 @@ fn device(name: &str) -> bool {
     })
 }
 
-pub(super) struct Staged {
+pub(in crate::runtime) struct Staged {
     dir: Dir,
     part: PathBuf,
     target: PathBuf,
@@ -82,7 +82,7 @@ pub(super) struct Staged {
 }
 
 impl Staged {
-    pub(super) fn create(
+    pub(in crate::runtime) fn create(
         data: &Path,
         target: PathBuf,
     ) -> Result<(Self, std::fs::File), PluginError> {
@@ -132,7 +132,7 @@ impl Staged {
         Ok(quota.saturating_sub(held))
     }
 
-    pub(super) fn commit(mut self) -> std::io::Result<()> {
+    pub(in crate::runtime) fn commit(mut self) -> std::io::Result<()> {
         common::fsys::retry(|| self.dir.rename(&self.part, &self.dir, &self.target))?;
         self.committed = true;
         Ok(())

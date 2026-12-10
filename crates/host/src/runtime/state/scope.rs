@@ -1,6 +1,6 @@
 use proto::plugin::Program;
 
-use super::host::State;
+use super::State;
 
 fn scope_of(scopes: &[(String, Vec<String>)], permission: &str) -> Vec<String> {
     scopes

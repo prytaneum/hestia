@@ -1,9 +1,9 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use wasmtime::component::Resource;
 
-use super::bindings::hestia::kernel::ipc;
-use super::bindings::hestia::kernel::types::PluginError;
-use super::host::State;
+use crate::runtime::bindings::hestia::kernel::ipc;
+use crate::runtime::bindings::hestia::kernel::types::PluginError;
+use crate::runtime::state::State;
 
 const PERMISSION: &str = "ipc:connect";
 const WRITE_BYTES: usize = 1024 * 1024;

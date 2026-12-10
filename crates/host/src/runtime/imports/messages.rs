@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use super::bindings::hestia::kernel::messages;
-use super::host::State;
+use crate::runtime::bindings::hestia::kernel::messages;
+use crate::runtime::state::State;
 
 const KEY_BYTES: usize = 128;
 const ARGS: usize = 16;

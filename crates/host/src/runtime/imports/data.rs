@@ -1,5 +1,5 @@
-use super::bindings::hestia::kernel::{data, types::PluginError};
-use super::host::State;
+use crate::runtime::bindings::hestia::kernel::{data, types::PluginError};
+use crate::runtime::state::State;
 
 const LOCKS_PER_CALL: usize = 16;
 const NAME_BYTES: usize = 128;

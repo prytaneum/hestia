@@ -2,25 +2,25 @@ use std::time::Duration;
 
 use reqwest::Url;
 
-use super::bindings::hestia::kernel::notify::{self, Level};
-use super::bindings::hestia::kernel::types::PluginError;
-use super::host::State;
+use crate::runtime::bindings::hestia::kernel::notify::{self, Level};
+use crate::runtime::bindings::hestia::kernel::types::PluginError;
+use crate::runtime::state::State;
 use crate::vetting::Policy;
 use kernel::vetting::Hosts;
 
 const NOTICES_PER_CALL: usize = 5;
-pub(super) const BURST: f64 = 10.0;
-pub(super) const REFILL_PER_SECOND: f64 = 0.2;
+pub(in crate::runtime) const BURST: f64 = 10.0;
+pub(in crate::runtime) const REFILL_PER_SECOND: f64 = 0.2;
 const MESSAGE_BYTES: usize = 1024;
 const URL_BYTES: usize = 2048;
 const QUESTION_PATIENCE: Duration = Duration::from_secs(120);
 
 #[derive(Default)]
-pub(super) struct Drawn {
+pub(in crate::runtime) struct Drawn {
     notices: usize,
     confirms: usize,
     urls: usize,
-    pub(super) badges: usize,
+    pub(in crate::runtime) badges: usize,
 }
 
 fn text(message: &str) -> &str {

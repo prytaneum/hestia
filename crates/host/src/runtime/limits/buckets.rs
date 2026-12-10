@@ -8,7 +8,7 @@ pub(super) const BURST: f64 = 30.0;
 pub(super) const REFILL_PER_SECOND: f64 = 1.0;
 
 /// A token bucket for each plugin.
-pub(super) struct Buckets {
+pub(in crate::runtime) struct Buckets {
     burst: f64,
     refill_per_second: f64,
     buckets: Mutex<HashMap<String, (f64, Instant)>>,

@@ -6,7 +6,7 @@ use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
 
 use super::error::{GuestError, SandboxError};
-use super::host::State;
+use super::state::State;
 
 pub(crate) enum Budget {
     Event,

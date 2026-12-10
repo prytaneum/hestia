@@ -4,7 +4,7 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 #[derive(Default)]
-pub(super) struct Pause {
+pub(in crate::runtime) struct Pause {
     clock: Mutex<Clock>,
 }
 
@@ -14,7 +14,7 @@ struct Clock {
     total: Duration,
 }
 
-pub(super) struct Waiting {
+pub(in crate::runtime) struct Waiting {
     pause: Arc<Pause>,
 }
 

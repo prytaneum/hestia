@@ -21,7 +21,7 @@ wasmtime::component::bindgen!({
         "hestia:kernel/ipc.[method]connection.read": async,
     },
     with: {
-        "hestia:kernel/ipc.connection": super::ipc::Connection,
+        "hestia:kernel/ipc.connection": super::imports::ipc::Connection,
     },
     exports: { default: async },
     additional_derives: [serde::Serialize, serde::Deserialize],

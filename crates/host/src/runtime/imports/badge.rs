@@ -1,6 +1,6 @@
-use super::bindings::hestia::kernel::badge::{self, Badge};
-use super::bindings::hestia::kernel::types::PluginError;
-use super::host::State;
+use crate::runtime::bindings::hestia::kernel::badge::{self, Badge};
+use crate::runtime::bindings::hestia::kernel::types::PluginError;
+use crate::runtime::state::State;
 
 const BADGES_PER_CALL: usize = 5;
 

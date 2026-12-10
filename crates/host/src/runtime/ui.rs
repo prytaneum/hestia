@@ -9,11 +9,11 @@ use serde_json::Value;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::{sleep_until, timeout_at, Instant};
 
-use super::buckets::Buckets;
 use super::exchange::{exchange, Unsent};
-use super::host::{Call, State};
+use super::limits::buckets::Buckets;
 use super::limits::MemoryCap;
 use super::reach::Reach;
+use super::state::{Call, State};
 use super::{GuestError, Sandbox};
 use crate::api::Chain;
 use crate::vetting::{read, Failure, Limits};

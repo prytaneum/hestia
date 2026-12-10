@@ -3,7 +3,7 @@ use wasmtime::Store;
 
 use super::bindings::exports::hestia::kernel::ui_requests;
 use super::extension::{Budget, Extension, Kept, Outcome};
-use super::host::Call;
+use super::state::Call;
 use super::{Entry, Loaded, Sandbox, SandboxError, State};
 
 struct Request<'a> {

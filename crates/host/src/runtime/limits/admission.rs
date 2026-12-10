@@ -4,20 +4,20 @@ use std::time::Instant;
 
 use tokio::sync::{AcquireError, OwnedSemaphorePermit, Semaphore};
 
-use super::limits::Limits;
+use super::Limits;
 
 struct Slot {
     calls: Arc<Semaphore>,
     traps: VecDeque<Instant>,
 }
 
-pub(super) struct Admission {
+pub(in crate::runtime) struct Admission {
     limits: Limits,
     total: Arc<Semaphore>,
     plugins: Mutex<HashMap<String, Slot>>,
 }
 
-pub(super) struct Permit {
+pub(in crate::runtime) struct Permit {
     _plugin: OwnedSemaphorePermit,
     _total: OwnedSemaphorePermit,
 }

@@ -1,5 +1,5 @@
-use super::bindings::hestia::kernel::permissions;
-use super::host::State;
+use crate::runtime::bindings::hestia::kernel::permissions;
+use crate::runtime::state::State;
 
 impl permissions::Host for State {
     async fn granted(&mut self, permission: String) -> bool {
