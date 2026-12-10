@@ -262,8 +262,8 @@ channel to the done or failed table).
 ### Consuming the queries layer
 
 `frontend/src/queries/` holds `client.ts` (the `QueryClient`), `keys.ts` (hierarchical keys), `core.ts` (`mutation()`),
-`jobs.ts` (the job store, `jobMutation()`/`useJobMutation`), `invalidation.ts`, `connection.ts`, `events.ts`, `logs.ts`
-and one `<domain>.ts` per domain. Import from the barrel: `import { serverQueries, serverMutations, keys } from '#/queries'`.
+`jobs/` (the job store, `jobMutation()`/`useJobMutation`), `invalidation.ts`, `connection.ts`, `events.ts`, `logs.ts`
+and one `<domain>.ts` per domain. Import each from its module: `import { serverQueries } from '@/queries/server'`.
 
 Factories are options objects, not hooks; pass them to TanStack's own `useQuery`/`useMutation`. The same definition then
 serves a component, a route loader and an imperative fetch. Named `use*` hooks exist only where a factory cannot

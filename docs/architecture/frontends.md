@@ -191,12 +191,12 @@ features/<name>/
 └── <flow>/           a wizard: dialog.tsx, steps/, its own hooks/ and lib/
 ```
 
-- A directory is reached through its `index.ts`; imports from outside name the directory, never a file inside.
+- A feature's shared pieces are exported by its directory's `index.ts`. Routes import a page file directly.
 - Every dialog is an `AppDialog` (`components/dialog`): the parent owns the box, size, header and close button, and a
   dialog supplies a `DialogBody` and a `DialogFooter`. A feature never composes `DialogContent` itself.
-- Vocabulary two features share lives in `features/shared/`, a leaf that may not import a feature. `shared/entry` is what
-  a server and an instance both are; `shared/content` is the content vocabulary. Everything else is one-directional
-  (`library` to `instances`, `instances` and `servers` to `content`), so the feature graph is acyclic.
+- What two features share lives in `features/shared/`: `shared/entry` is what a server and an instance both are,
+  `shared/content` is the content vocabulary. `shared/entry` also reaches into `instances` (launch controls, export) and
+  `content/install`, so it is not a leaf.
 - **A dropped file goes through one pipeline** (`lib/file-drop`, shaped like `react-dropzone`): `useDropzone` returns
   `getRootProps()` and `isDragActive`. The drop goes to the innermost accepting zone under the pointer. Bootstrap starts
   the one window-wide drag-drop listener (only it carries a real path, and the daemon takes paths, not bytes) and the
