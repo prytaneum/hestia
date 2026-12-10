@@ -239,7 +239,7 @@ Rust (edition 2021) under `rustfmt`, `clippy -D warnings` and `cargo-deny`.
 | `crates/engine/src/**`                 | unit tests beside the code: archive detection, schema stamping, sync reconciliation, download vetting     |
 | `crates/minecraft/src/**`              | unit tests beside the code: launch plans, version and rule reading, catalogue parsing, game file formats  |
 | `crates/client/tests/`                 | the SDK against a scripted daemon: marshalling, typed failures, timeouts, version mismatch, every way a job settles |
-| `crates/daemon/tests/e2e.rs`           | a client-to-daemon round trip over a real socket                                          |
+| `crates/daemon/tests/e2e/`             | a client-to-daemon round trip over a real socket                                          |
 | `crates/engine/tests/fixture/`         | the native flavor and content source the flow tests drive; the pack format is in `flows/pack/replay.rs` |
 | `frontend/tests/`                      | the message catalogue, pure helpers, and screens rendered against the mock daemon         |
 | `packages/ui/tests/`                   | the `@hestia/ui` allowlist, hello and worker link, the worker runtime and the frame bootstrap, the wire codec against the host's vectors |
