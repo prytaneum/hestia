@@ -32,9 +32,7 @@ impl Plugins {
     pub(super) fn ui_permitted(&self, guest: &Guest, interface: &str) -> Result<(), PluginFault> {
         match self.table.gate(interface) {
             Gate::Open => Ok(()),
-            Gate::Needs(permission) if guest.granted.iter().any(|held| held == permission.name) => {
-                Ok(())
-            }
+            Gate::Needs(permission) if guest.reach.holds(permission.name) => Ok(()),
             Gate::Needs(permission) => Err(PluginFault::Denied(permission.name.to_owned())),
             Gate::Unknown => Err(PluginFault::Denied(interface.to_owned())),
         }

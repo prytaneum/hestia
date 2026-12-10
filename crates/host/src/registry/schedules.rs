@@ -42,10 +42,11 @@ impl Plugins {
         self.store.dir(id).join(Runs::NAME)
     }
 
-    pub(super) fn start_schedules(&self, guest: &Guest, now: u64) {
+    pub(super) fn start_schedules(&self, guest: &Guest) {
         if guest.schedules.is_empty() {
             return;
         }
+        let now = common::now_unix().max(0) as u64;
         let runs = Runs {
             last: guest
                 .schedules

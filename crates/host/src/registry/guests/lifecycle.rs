@@ -12,6 +12,7 @@ use crate::error::{PackageError, PluginError};
 use crate::install::{Approval, Package, Source};
 use crate::runtime::{Sandbox, SandboxError};
 use kernel::grant;
+use kernel::grant::tables::kernel::SECRETS;
 
 impl Plugins {
     /// One at a time, so a client's change waits for at most one `init`. A package that no
@@ -272,7 +273,7 @@ impl Plugins {
             let slots = self.slots();
             match &slots[find(&slots, id)?].kind {
                 Kind::Builtin(_) => return Err(PluginError::Builtin(id.to_owned())),
-                Kind::Guest(guest) => guest.granted.iter().any(|p| p == SECRETS),
+                Kind::Guest(guest) => guest.reach.holds(SECRETS),
             }
         };
         if !asks {

@@ -204,7 +204,7 @@ impl Plugins {
             }
         };
         let guest = self.add(guest, PluginState::Failed);
-        self.start_schedules(&guest, common::now_unix().max(0) as u64);
+        self.start_schedules(&guest);
         if let Err(error) = self.start_guest(&guest).await {
             tracing::warn!(plugin = id, %error, "installed plugin did not start");
         }

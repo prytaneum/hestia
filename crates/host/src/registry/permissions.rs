@@ -74,7 +74,7 @@ impl Plugins {
         if !guest.is_unloaded() {
             return Ok(InstalledGrant {
                 grant: guest.grant.clone(),
-                granted: guest.granted.clone(),
+                granted: guest.reach.granted.clone(),
                 signer: guest.signer.clone(),
             });
         }

@@ -87,12 +87,9 @@ impl Plugins {
         entries: Entries,
     ) -> Result<Guest, PluginError> {
         let effective = grant::effective(grant, choice);
-        let granted: Vec<String> = effective
-            .permissions
-            .iter()
-            .map(|granted| granted.permission.clone())
-            .collect();
-        let names: Vec<&str> = granted.iter().map(String::as_str).collect();
+        let mut reach = Reach::of(&effective);
+        reach.entries = entries.clone();
+        let names: Vec<&str> = reach.granted.iter().map(String::as_str).collect();
         let denials = grant::denials(&self.table, &package.shape, &names);
         let signer = self.signer_info(&source);
         let has_icon = package.icon.is_some();
@@ -116,8 +113,6 @@ impl Plugins {
                     .collect(),
             ),
         });
-        let mut reach = Reach::of(&effective);
-        reach.entries = entries.clone();
         let component = match wasm {
             Some(wasm) => {
                 let opened = sandbox
@@ -137,7 +132,6 @@ impl Plugins {
             name: manifest.name.trim().to_owned(),
             version: manifest.version,
             source,
-            granted,
             grant: grant.clone(),
             signer,
             requires: grant.requires.clone(),

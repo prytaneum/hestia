@@ -1,4 +1,4 @@
-mod frame;
+mod assets;
 mod install;
 mod lifecycle;
 mod load;
@@ -19,8 +19,6 @@ use kernel::manifest::{CommandDecl, ScheduleDecl};
 use kernel::package::Catalogue;
 use kernel::TrustError;
 
-const SECRETS: &str = "secrets";
-
 pub(crate) enum Component {
     Loaded(Loaded),
     Absent,
@@ -39,7 +37,6 @@ pub(crate) struct Guest {
     pub name: String,
     pub version: String,
     pub source: Source,
-    pub(in crate::registry) granted: Vec<String>,
     pub(in crate::registry) grant: Grant,
     pub(in crate::registry) signer: Option<SignerInfo>,
     pub requires: Vec<String>,
@@ -101,7 +98,6 @@ impl Guest {
             name: id.to_owned(),
             version: String::new(),
             source: record.source,
-            granted: Vec::new(),
             grant: Grant::default(),
             signer: None,
             requires: Vec::new(),

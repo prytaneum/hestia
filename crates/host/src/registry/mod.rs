@@ -37,6 +37,7 @@ mod listing;
 mod permissions;
 mod providers;
 mod releases;
+mod repositories;
 mod running;
 mod schedules;
 mod ui;
@@ -320,11 +321,11 @@ impl Plugins {
                     for needed in self.needed_by(&guest) {
                         if !self.is_enabled(&needed.id) {
                             self.start_guest(&needed).await?;
-                            self.start_schedules(&needed, common::now_unix().max(0) as u64);
+                            self.start_schedules(&needed);
                         }
                     }
                     self.start_guest(&guest).await?;
-                    self.start_schedules(&guest, common::now_unix().max(0) as u64);
+                    self.start_schedules(&guest);
                 }
                 let slots = self.slots();
                 Ok(info(&slots[find(&slots, id)?]))
@@ -439,7 +440,6 @@ impl Plugins {
     }
 }
 
-/// Runs file work off the async threads.
 async fn blocking<T: Send + 'static>(
     operation: IoOp,
     work: impl FnOnce() -> T + Send + 'static,

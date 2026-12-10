@@ -192,7 +192,7 @@ impl Plugins {
 }
 
 fn holds_frame(guest: &Guest) -> bool {
-    guest.granted.iter().any(|name| name == FRAME)
+    guest.reach.holds(FRAME)
 }
 
 fn messages(catalogue: &Catalogue, locale: &str) -> UiMessages {
