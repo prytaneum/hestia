@@ -6,26 +6,21 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result};
-use proto::error::{ErrorInfo, Service, Unsupported};
-use proto::minecraft::{GameVersion, VersionKind};
 use serde_json::Value;
 
-use super::fetch_json;
-use crate::net::hosts;
-
-const LINKS: &str = "https://net-secondary.web.minecraft-services.net/api/v1.0/download/links";
-const FEED: &str = "https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json";
 const CDN_PREFIX: &str = "https://www.minecraft.net/bedrockdedicatedserver/";
 
+/// How both sources name the builds for one platform.
 #[derive(Debug, Clone, Copy)]
-struct Host {
+pub struct Host {
     feed_key: &'static str,
     mojang_suffix: &'static str,
     cdn_dir: &'static str,
 }
 
+/// `None` on a platform Mojang ships no server for.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-fn host() -> Option<Host> {
+pub fn host() -> Option<Host> {
     Some(Host {
         feed_key: "linux",
         mojang_suffix: "Linux",
@@ -34,7 +29,7 @@ fn host() -> Option<Host> {
 }
 
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-fn host() -> Option<Host> {
+pub fn host() -> Option<Host> {
     Some(Host {
         feed_key: "windows",
         mojang_suffix: "Windows",
@@ -46,81 +41,24 @@ fn host() -> Option<Host> {
     all(target_os = "linux", target_arch = "x86_64"),
     all(target_os = "windows", target_arch = "x86_64")
 )))]
-fn host() -> Option<Host> {
+pub fn host() -> Option<Host> {
     None
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Build {
-    id: String,
-    preview: bool,
+pub struct Build {
+    pub id: String,
+    pub preview: bool,
     mojang_url: Option<String>,
 }
 
-struct Feed {
-    cdn_root: String,
+pub struct Feed {
+    pub cdn_root: String,
     stable: Vec<String>,
     preview: Vec<String>,
 }
 
-/// Newest first, stable and preview interleaved by version number.
-pub async fn versions() -> Result<Vec<GameVersion>> {
-    let Some(host) = host() else {
-        return Ok(Vec::new());
-    };
-    let (builds, _) = catalogue(host).await?;
-    Ok(builds
-        .into_iter()
-        .map(|build| GameVersion {
-            id: build.id,
-            kind: if build.preview {
-                VersionKind::Snapshot
-            } else {
-                VersionKind::Release
-            },
-            stable: !build.preview,
-        })
-        .collect())
-}
-
-pub async fn download_url(version: &str) -> Result<String> {
-    let host = host().ok_or(ErrorInfo::UnsupportedOperation {
-        reason: Unsupported::BedrockHost,
-    })?;
-    let (builds, cdn_root) = catalogue(host).await?;
-    let build = builds
-        .iter()
-        .find(|build| build.id == version)
-        .ok_or_else(|| ErrorInfo::VersionNotFound {
-            reference: version.to_string(),
-        })?;
-    resolve_url(host, build, cdn_root.as_deref())
-}
-
-async fn catalogue(host: Host) -> Result<(Vec<Build>, Option<String>)> {
-    let policy = hosts::bedrock_catalogue();
-    let (links, feed) = tokio::join!(
-        fetch_json(Service::Mojang, &policy, LINKS),
-        fetch_json(Service::BedrockVersions, &policy, FEED)
-    );
-    let links = links
-        .and_then(|body| parse_links(&body, host))
-        .map_err(|error| tracing::warn!(%error, "bedrock: Mojang download links unavailable"))
-        .ok();
-    let feed = feed
-        .and_then(|body| parse_feed(&body, host))
-        .map_err(|error| tracing::warn!(%error, "bedrock: version feed unavailable"))
-        .ok();
-    if links.is_none() && feed.is_none() {
-        anyhow::bail!("no Bedrock Dedicated Server catalogue is reachable");
-    }
-    let cdn_root = feed.as_ref().map(|feed| feed.cdn_root.clone());
-    let builds = merge(feed, links.unwrap_or_default());
-    tracing::debug!(count = builds.len(), "bedrock: merged catalogue");
-    Ok((builds, cdn_root))
-}
-
-fn parse_links(body: &Value, host: Host) -> Result<Vec<Build>> {
+pub fn parse_links(body: &Value, host: Host) -> Result<Vec<Build>> {
     let links = body
         .pointer("/result/links")
         .and_then(Value::as_array)
@@ -151,7 +89,7 @@ fn parse_links(body: &Value, host: Host) -> Result<Vec<Build>> {
     Ok(builds)
 }
 
-fn parse_feed(body: &Value, host: Host) -> Result<Feed> {
+pub fn parse_feed(body: &Value, host: Host) -> Result<Feed> {
     let cdn_root = body
         .get("cdn_root")
         .and_then(Value::as_str)
@@ -194,7 +132,8 @@ fn parse_feed(body: &Value, host: Host) -> Result<Feed> {
     })
 }
 
-fn merge(feed: Option<Feed>, links: Vec<Build>) -> Vec<Build> {
+/// One build per version, newest first; a build `links` names keeps its URL.
+pub fn merge(feed: Option<Feed>, links: Vec<Build>) -> Vec<Build> {
     let mut builds = links;
     if let Some(feed) = feed {
         for (ids, preview) in [(feed.stable, false), (feed.preview, true)] {
@@ -224,7 +163,8 @@ fn version_key(id: &str) -> Vec<u64> {
         .collect()
 }
 
-fn resolve_url(host: Host, build: &Build, cdn_root: Option<&str>) -> Result<String> {
+/// Where `build` downloads from, refused outside `www.minecraft.net`.
+pub fn resolve_url(host: Host, build: &Build, cdn_root: Option<&str>) -> Result<String> {
     let url = match (&build.mojang_url, cdn_root) {
         (Some(url), _) => url.clone(),
         (None, Some(root)) => format!(

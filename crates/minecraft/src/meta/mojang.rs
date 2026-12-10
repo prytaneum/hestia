@@ -3,27 +3,22 @@
 
 use anyhow::{Context, Result};
 use proto::download::{Checksum, HashAlgorithm};
-use proto::minecraft::{Artifact, GameVersion, VersionKind};
+use proto::minecraft::{Artifact, VersionKind};
+use proto::profile::{AssetIndex, Library, Native};
 use serde_json::Value;
 
-use proto::error::Service;
+use crate::rules::{allow_manifest as rules_allow, host_os};
 
-use super::fetch_json;
-use crate::net::hosts;
-use minecraft::rules::{allow_manifest as rules_allow, host_os};
-use proto::profile::{AssetIndex, Library, Native};
-
-const MANIFEST: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
-
-struct Entry {
-    id: String,
-    kind: VersionKind,
-    url: String,
+pub struct ManifestEntry {
+    pub id: String,
+    pub kind: VersionKind,
+    /// The version's detail JSON.
+    pub url: String,
 }
 
-async fn manifest() -> Result<Vec<Entry>> {
-    let j = fetch_json(Service::Mojang, &hosts::mojang(), MANIFEST).await?;
-    let versions = j
+/// The manifest's versions, newest first as Mojang lists them.
+pub fn parse_manifest(manifest: &Value) -> Result<Vec<ManifestEntry>> {
+    let versions = manifest
         .get("versions")
         .and_then(Value::as_array)
         .context("version manifest is missing its versions array")?;
@@ -40,33 +35,9 @@ async fn manifest() -> Result<Vec<Entry>> {
             "old_alpha" => VersionKind::OldAlpha,
             _ => VersionKind::Snapshot,
         };
-        out.push(Entry { id, kind, url });
+        out.push(ManifestEntry { id, kind, url });
     }
     Ok(out)
-}
-
-pub async fn versions() -> Result<Vec<GameVersion>> {
-    Ok(manifest()
-        .await?
-        .into_iter()
-        .map(|e| GameVersion {
-            stable: e.kind == VersionKind::Release,
-            id: e.id,
-            kind: e.kind,
-        })
-        .collect())
-}
-
-/// Fetch a version's detail JSON, resolving its id through the manifest.
-pub async fn version_json(id: &str) -> Result<Value> {
-    let entry = manifest()
-        .await?
-        .into_iter()
-        .find(|e| e.id == id)
-        .ok_or_else(|| proto::error::ErrorInfo::VersionNotFound {
-            reference: id.to_string(),
-        })?;
-    fetch_json(Service::Mojang, &hosts::mojang(), &entry.url).await
 }
 
 pub fn client_artifact(version: &Value) -> Result<Artifact> {

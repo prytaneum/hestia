@@ -4,8 +4,8 @@
 //! what they fetch under `meta/`.
 
 pub(crate) mod bedrock;
+mod catalogue;
 pub(crate) mod materialize;
-mod meta;
 mod provider;
 mod vanilla;
 

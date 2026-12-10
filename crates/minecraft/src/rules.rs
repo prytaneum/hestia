@@ -11,7 +11,7 @@ struct Target {
 }
 
 /// Host OS in Mojang's rule vocabulary (`os.name`).
-pub fn host_os() -> &'static str {
+pub(crate) fn host_os() -> &'static str {
     if cfg!(target_os = "windows") {
         "windows"
     } else if cfg!(target_os = "macos") {
@@ -67,7 +67,7 @@ fn allow(rules: &[Rule], target: &Target) -> bool {
 
 /// [`allow`] for the `rules` array of a Mojang manifest on this machine. A
 /// value that is not a list of rules does not gate anything.
-pub fn allow_manifest(rules: &Value) -> bool {
+pub(crate) fn allow_manifest(rules: &Value) -> bool {
     match serde_json::from_value::<Vec<Rule>>(rules.clone()) {
         Ok(rules) => allow(&rules, &host_target()),
         Err(_) => true,

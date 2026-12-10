@@ -1,6 +1,5 @@
-//! Upstream metadata client for the vanilla provider: Mojang's piston-meta
-//! catalogue. Fetch + parse only; the provider assembles the results into
-//! launch profiles.
+//! The upstream catalogues behind the built-in flavors: fetched here, read by
+//! [`minecraft::meta`].
 
 pub mod bedrock;
 pub mod mojang;

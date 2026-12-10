@@ -8,6 +8,7 @@ pub mod data;
 pub mod launch;
 pub mod loaders;
 pub mod log4j;
+pub mod meta;
 pub mod protocol;
 pub mod rules;
 pub mod version;

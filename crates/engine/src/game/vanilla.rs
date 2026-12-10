@@ -7,9 +7,10 @@ use std::sync::Arc;
 use anyhow::Result;
 use async_trait::async_trait;
 use kernel::vetting::Policy;
+use minecraft::meta::mojang;
 use proto::minecraft::{Edition, GameVersion};
 
-use super::meta::mojang;
+use super::catalogue::mojang as piston;
 use super::provider::{FlavorInfo, FlavorProvider, BOTH_SIDES};
 use crate::net::hosts;
 use proto::profile::{InstanceProfile, ServerJar, ServerLaunch, ServerProfile, ServerRuntime};
@@ -38,7 +39,7 @@ impl FlavorProvider for Vanilla {
     }
 
     async fn versions(&self) -> Result<Vec<GameVersion>> {
-        mojang::versions().await
+        piston::versions().await
     }
 
     fn download_policy(&self, _url: &str) -> Arc<Policy> {
@@ -46,7 +47,7 @@ impl FlavorProvider for Vanilla {
     }
 
     async fn resolve_server(&self, game: &str, _: Option<&str>) -> Result<ServerProfile> {
-        let version = mojang::version_json(game).await?;
+        let version = piston::version_json(game).await?;
         Ok(ServerProfile {
             flavor: ID.to_string(),
             game_version: game.to_string(),
@@ -61,7 +62,7 @@ impl FlavorProvider for Vanilla {
     }
 
     async fn resolve_client(&self, game: &str, _: Option<&str>) -> Result<InstanceProfile> {
-        let version = mojang::version_json(game).await?;
+        let version = piston::version_json(game).await?;
         Ok(InstanceProfile {
             flavor: ID.to_string(),
             game_version: game.to_string(),

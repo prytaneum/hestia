@@ -10,8 +10,8 @@ use async_trait::async_trait;
 use kernel::vetting::Policy;
 use proto::minecraft::{Artifact, Edition, GameVersion};
 
+use super::catalogue::bedrock;
 use super::materialize::OnProgress;
-use super::meta::bedrock;
 use super::provider::{FlavorInfo, FlavorProvider, InstallRequest, Side, SERVER_ONLY};
 use crate::net::hosts;
 use proto::profile::{ServerProfile, ServerRuntime};
