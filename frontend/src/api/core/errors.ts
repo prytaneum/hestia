@@ -1,11 +1,6 @@
-import { m } from '@/paraglide/messages.js';
+import { msg } from '@/lib/messages';
 import type { ErrorInfo } from '../types/error';
 import { HestiaError } from './ipc';
-
-const msg = m as unknown as Record<
-  string,
-  (params?: Record<string, unknown>) => string
->;
 
 const TOKEN_TABLES = ['domain.entry_type.', 'error.token.'];
 
@@ -57,7 +52,7 @@ export function errorMessageFromInfo(info: ErrorInfo): string {
   return msg[`error.kind.${info.kind}`]?.(interpolations(info)) ?? '';
 }
 
-export function errorHintFromInfo(info: ErrorInfo): string {
+function errorHintFromInfo(info: ErrorInfo): string {
   return msg[`error.hint.${info.kind}`]?.(interpolations(info)) ?? '';
 }
 

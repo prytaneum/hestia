@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
+import { SavedInput } from '@/components/setting-controls';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Slider } from '@/components/ui/slider';
 import {
   RuntimeList,
-  SavedInput,
   Setting,
   SettingsSection,
 } from '@/features/settings/components';

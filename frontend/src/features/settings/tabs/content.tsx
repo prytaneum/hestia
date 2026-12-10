@@ -1,8 +1,8 @@
+import { SwitchRow } from '@/components/setting-controls';
 import {
   ModpackSettings,
   Setting,
   SettingsSection,
-  SwitchRow,
 } from '@/features/settings/components';
 import { useConfig } from '@/features/settings/use-config';
 import { m } from '@/paraglide/messages.js';

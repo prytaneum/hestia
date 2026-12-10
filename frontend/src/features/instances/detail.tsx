@@ -15,7 +15,7 @@ import {
   instanceTarget,
   useEntryInstall,
 } from '@/features/content/install';
-import { SessionList, WorldRow } from '@/features/instances/components';
+import { SessionList } from '@/features/instances/components';
 import { LaunchControl } from '@/features/instances/components/launch-control';
 import { useLaunch } from '@/features/instances/hooks';
 import {
@@ -37,6 +37,7 @@ import {
   EntryIconMenu,
   EntryJobProgress,
   EntryRunControl,
+  WorldRow,
 } from '@/features/shared/entry/components';
 import { ResourceCards } from '@/features/shared/entry/components/resource-panel';
 import {

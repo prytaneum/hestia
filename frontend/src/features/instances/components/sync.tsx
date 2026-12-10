@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { RowList } from '@/components/row-list';
 import {
   SettingGroup,
   SettingList,
@@ -8,7 +9,6 @@ import {
 import { Bone } from '@/components/skeleton';
 import { StatusDot } from '@/components/ui/status-dot';
 import { Switch } from '@/components/ui/switch';
-import { RowList } from '@/features/settings/components';
 import { SYNC_UNITS, stateLabel, stateTone, unitLabel } from '@/lib/sync';
 import { m } from '@/paraglide/messages.js';
 import { syncMutations, syncQueries } from '@/queries/sync';

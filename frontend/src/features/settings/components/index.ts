@@ -1,5 +1,3 @@
-export { SavedInput, SwitchRow } from '@/components/setting-controls';
-export { RowList } from './controls';
 export {
   Setting,
   SettingsFilter,

@@ -29,3 +29,4 @@ export {
 export { EntryRunControl } from './run-control';
 export { EntryGridSkeleton } from './skeleton';
 export { WorldIcon } from './world-icon';
+export { WorldRow } from './world-row';

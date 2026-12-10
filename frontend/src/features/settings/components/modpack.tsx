@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { RowList } from '@/components/row-list';
+import { SwitchRow } from '@/components/setting-controls';
 import {
   Accordion,
   AccordionContent,
@@ -7,11 +9,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import {
-  RowList,
-  SwitchRow,
-  useFiltering,
-} from '@/features/settings/components';
+import { useFiltering } from '@/features/settings/components';
 import type { ModpackConfig } from '@/features/settings/use-config';
 import { m } from '@/paraglide/messages.js';
 

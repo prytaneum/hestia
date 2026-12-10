@@ -1,7 +1,7 @@
+import { SwitchRow } from '@/components/setting-controls';
 import {
   Setting,
   SettingsSection,
-  SwitchRow,
   SyncSettings,
 } from '@/features/settings/components';
 import { useConfig } from '@/features/settings/use-config';

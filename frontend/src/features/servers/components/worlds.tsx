@@ -9,7 +9,7 @@ import { Bone } from '@/components/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { WorldRow } from '@/features/instances/components';
+import { WorldRow } from '@/features/shared/entry/components';
 import { fileName } from '@/lib/path';
 import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';

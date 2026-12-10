@@ -1,5 +1,5 @@
 import { PlusIcon, XIcon } from '@phosphor-icons/react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
@@ -53,21 +53,18 @@ export function RowList({
   );
 }
 
-export function ValueRow({
+function ValueRow({
   value,
-  badge,
   pending,
   onRemove,
 }: {
   value: string;
-  badge?: ReactNode;
   pending?: boolean;
   onRemove: () => void;
 }) {
   return (
     <div className="flex items-center gap-2 px-3 py-1.5">
       <span className="min-w-0 flex-1 truncate font-mono text-xs">{value}</span>
-      {badge}
       <Button
         variant="ghost"
         size="icon-sm"
@@ -81,7 +78,7 @@ export function ValueRow({
   );
 }
 
-export function AddRow({
+function AddRow({
   placeholder,
   label,
   pending,

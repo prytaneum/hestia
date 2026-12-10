@@ -1,12 +1,7 @@
-import { m } from '@/paraglide/messages.js';
+import { msg } from '@/lib/messages';
 import { queryClient } from '../client';
 import { keys } from '../keys';
 import type { Job, JobEntry } from './store';
-
-const msg = m as unknown as Record<
-  string,
-  (params?: Record<string, unknown>) => string
->;
 
 export function entryName(subject: JobEntry | null): string | undefined {
   if (!subject) return undefined;

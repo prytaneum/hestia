@@ -1,10 +1,5 @@
-import { m } from '@/paraglide/messages.js';
+import { msg } from '@/lib/messages';
 import type { WarningInfo } from '../types/warning';
-
-const msg = m as unknown as Record<
-  string,
-  (params?: Record<string, unknown>) => string
->;
 
 const TOKEN_FIELDS = new Set(['unit']);
 

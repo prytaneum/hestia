@@ -1,10 +1,9 @@
 import type { WorldInfo } from '@/api';
 import { Badge } from '@/components/ui/badge';
-import { WorldIcon } from '@/features/shared/entry/components';
 import { agoLabel, bytes } from '@/lib/format';
+import { msg } from '@/lib/messages';
 import { m } from '@/paraglide/messages.js';
-
-const msg = m as unknown as Record<string, () => string>;
+import { WorldIcon } from './world-icon';
 
 export function WorldRow({
   world,

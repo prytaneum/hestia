@@ -1,5 +1,6 @@
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { useMutation } from '@tanstack/react-query';
+import { SavedInput, SwitchRow } from '@/components/setting-controls';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -16,12 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useOnboarding } from '@/features/onboarding';
-import {
-  SavedInput,
-  Setting,
-  SettingsSection,
-  SwitchRow,
-} from '@/features/settings/components';
+import { Setting, SettingsSection } from '@/features/settings/components';
 import { useConfig } from '@/features/settings/use-config';
 import { type Locale, useLocale } from '@/hooks/locale';
 import { notify } from '@/lib/notify';
