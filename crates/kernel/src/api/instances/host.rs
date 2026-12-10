@@ -14,7 +14,7 @@ use proto::screenshot::{ScreenshotList, ScreenshotListParams};
 use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::instances::{instance_launch, instance_manage, instance_read, types};
-use super::table::{LAUNCH, MANAGE, READ};
+use crate::grant::tables::instances::{LAUNCH, MANAGE, READ};
 use crate::runtime::{GuestError, SandboxError, State};
 
 fn named(instance: &str) -> Result<InstanceRef, GuestError> {

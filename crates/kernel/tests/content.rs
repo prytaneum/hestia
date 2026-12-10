@@ -27,7 +27,7 @@ use fixture::{files::Files, package::Package, service::service_guest, workspace:
 const CONTENT: Package = Package {
     id: "content",
     name: "Content",
-    provides: kernel::content::PACKAGE,
+    provides: kernel::tables::content::PACKAGE,
 };
 
 const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\"]\n";

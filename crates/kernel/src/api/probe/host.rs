@@ -2,7 +2,7 @@ use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::probe::{entries, read, work};
 use super::contract::{Build, Create, Echo, EchoParams, EntryRef, Open, Shout};
-use super::table::{ENTRIES, READ};
+use crate::grant::tables::probe::{ENTRIES, READ};
 use crate::runtime::{GuestError, SandboxError, State};
 
 impl read::Host for State {

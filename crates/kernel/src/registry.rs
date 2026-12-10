@@ -154,7 +154,7 @@ impl Plugins {
         let path = data_home.join(FILE);
         let ordered = order(builtins)?;
         let mut table = crate::grant::kernel_table();
-        let packages = crate::api::tables();
+        let packages = crate::grant::tables::built_in();
         for plugin in &ordered {
             let descriptor = plugin.descriptor();
             let invalid =
@@ -462,7 +462,7 @@ impl Drop for Changing<'_> {
 }
 
 pub(crate) fn is_platform(package: &str) -> bool {
-    package == crate::grant::game::PACKAGE
+    package == crate::grant::tables::game::PACKAGE
 }
 
 fn disabled_ids(path: &Path) -> Result<HashSet<String>, schema::SchemaError> {

@@ -26,12 +26,15 @@ pub mod vetting;
 #[cfg(feature = "sandbox")]
 pub mod wire;
 
+#[cfg(feature = "sandbox")]
 pub use api::content;
 #[cfg(feature = "sandbox")]
 pub use api::game;
+#[cfg(feature = "sandbox")]
 pub use api::instances;
 #[cfg(feature = "probe")]
 pub use api::probe;
+#[cfg(feature = "sandbox")]
 pub use api::servers;
 #[cfg(feature = "sandbox")]
 pub use api::{Chain, ChainError, HostCalls, Reply, Settled};
@@ -46,8 +49,8 @@ pub use contribute::ContributeError;
 #[cfg(feature = "sandbox")]
 pub use error::{PackageError, PluginError, UiFailure};
 pub use grant::{
-    check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, widens, Denials,
-    Export, Gate, GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
+    check_versions, denials, derive, derive_everywhere, is_plain_name, jvm, tables, widens,
+    Denials, Export, Gate, GrantError, Permission, Stability, Table, KERNEL_PACKAGE,
 };
 pub use icon::{Icon, IconError};
 #[cfg(feature = "sandbox")]
@@ -70,7 +73,7 @@ pub use trust::{
 /// Every package a plugin can import: the kernel's, the platform's and each built-in's.
 pub fn table() -> Table {
     let mut table = grant::kernel_table();
-    for (package, built_in) in api::tables() {
+    for (package, built_in) in tables::built_in() {
         table
             .merge(package, built_in)
             .expect("the built-in tables do not overlap the kernel's");

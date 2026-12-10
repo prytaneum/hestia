@@ -36,7 +36,7 @@ const MODULE: &str = include_str!("fixture/hestia.json");
 const SERVERS: Package = Package {
     id: "servers",
     name: "Servers",
-    provides: kernel::servers::PACKAGE,
+    provides: kernel::tables::servers::PACKAGE,
 };
 const CONTRIBUTES: &str = "\
     [[contributes.pages]]\nid = \"overview\"\ntitle = \"Overview\"\nslot = \"nav\"\n\

@@ -19,7 +19,7 @@ use proto::modpack::{
 use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::content::{content_install, content_read, types};
-use super::table::{INSTALL, READ};
+use crate::grant::tables::content::{INSTALL, READ};
 use crate::runtime::{GuestError, SandboxError, State};
 
 fn target(entry: types::Entry) -> EntryTarget {

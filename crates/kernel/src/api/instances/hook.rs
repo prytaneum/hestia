@@ -6,10 +6,10 @@ use wasmtime::Store;
 
 use super::bindings::exports::hestia::instances::before_launch;
 use super::bindings::hestia::instances::types::{Adjustment, Verdict};
-use super::table::PATCH;
 use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::grant::jvm;
+use crate::grant::tables::instances::PATCH;
 use crate::registry::{Hook, Point};
 use crate::runtime::extension::{Budget, Extension, Outcome};
 use crate::runtime::{verified, GuestError, HeldProgram, PluginLog, State, SPAWN};

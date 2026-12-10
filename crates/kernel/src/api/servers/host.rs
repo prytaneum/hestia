@@ -28,10 +28,12 @@ use super::bindings::hestia::servers::{
     server_backup, server_console, server_control, server_files, server_files_read, server_manage,
     server_read, server_restore, server_tasks, types,
 };
-use super::table::{BACKUP, CONSOLE, CONTROL, FILES, FILES_READ, MANAGE, READ, RESTORE, TASKS};
 use super::tasks::needs;
 use crate::api::Link;
 use crate::grant::paths::confine;
+use crate::grant::tables::servers::{
+    BACKUP, CONSOLE, CONTROL, FILES, FILES_READ, MANAGE, READ, RESTORE, TASKS,
+};
 use crate::runtime::{GuestError, SandboxError, State};
 
 fn named(server: String) -> ServerRef {

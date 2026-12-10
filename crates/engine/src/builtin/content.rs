@@ -1,4 +1,4 @@
-use kernel::{content, Builtin, Descriptor};
+use kernel::{tables::content, Builtin, Descriptor};
 use proto::naming::CONTENT_PLUGIN;
 
 pub struct Content;

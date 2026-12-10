@@ -5,16 +5,16 @@ use crate::grant::{Permission, Table};
 pub const PACKAGE: &str = "hestia:servers";
 const VERSION: &str = "0.1.0";
 
-pub(super) const READ: &str = "servers:read";
-pub(super) const MANAGE: &str = "servers:manage";
-pub(super) const CONTROL: &str = "servers:control";
-pub(super) const CONSOLE: &str = "servers:console";
-pub(super) const FILES_READ: &str = "servers:files-read";
-pub(super) const FILES: &str = "servers:files";
-pub(super) const BACKUP: &str = "servers:backup";
-pub(super) const RESTORE: &str = "servers:restore";
-pub(super) const TASKS: &str = "servers:tasks";
-pub(super) const PATCH: &str = "servers:patch";
+pub const READ: &str = "servers:read";
+pub const MANAGE: &str = "servers:manage";
+pub const CONTROL: &str = "servers:control";
+pub const CONSOLE: &str = "servers:console";
+pub const FILES_READ: &str = "servers:files-read";
+pub const FILES: &str = "servers:files";
+pub const BACKUP: &str = "servers:backup";
+pub const RESTORE: &str = "servers:restore";
+pub const TASKS: &str = "servers:tasks";
+pub const PATCH: &str = "servers:patch";
 
 /// `hestia:servers`. Managing servers (which deletes them), a console command, a
 /// file write and a restore reach native code or delete the user's data, so

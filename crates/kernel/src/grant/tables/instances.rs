@@ -5,10 +5,10 @@ use crate::grant::{Permission, Table};
 pub const PACKAGE: &str = "hestia:instances";
 const VERSION: &str = "0.1.0";
 
-pub(super) const READ: &str = "instances:read";
-pub(super) const MANAGE: &str = "instances:manage";
-pub(super) const LAUNCH: &str = "instances:launch";
-pub(super) const PATCH: &str = "instances:patch";
+pub const READ: &str = "instances:read";
+pub const MANAGE: &str = "instances:manage";
+pub const LAUNCH: &str = "instances:launch";
+pub const PATCH: &str = "instances:patch";
 
 /// `hestia:instances`. Managing is unrestricted; a wrapper program also needs
 /// `process:spawn`.

@@ -27,7 +27,7 @@ use fixture::{files::Files, package::Package, service::service_guest, workspace:
 const INSTANCES: Package = Package {
     id: "instances",
     name: "Instances",
-    provides: kernel::instances::PACKAGE,
+    provides: kernel::tables::instances::PACKAGE,
 };
 
 fn plugins(home: &Path) -> Arc<Plugins> {

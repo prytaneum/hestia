@@ -2,6 +2,7 @@ use proto::plugin::{ScopeKind, Tier};
 
 use crate::grant::{Permission, Stability, Table};
 
+pub const PACKAGE: &str = "hestia:probe";
 pub const READ: &str = "probe:read";
 pub const ENTRIES: &str = "probe:entries";
 
@@ -33,7 +34,7 @@ pub fn table() -> Table {
             },
         ],
     )
-    .versioned("hestia:probe", "0.1.0")
+    .versioned(PACKAGE, "0.1.0")
     .providers(&["hestia:probe/filler"])
     .hooks(&["hestia:probe/before-echo"])
     .topics(&["hestia:probe/on-entry-opened", "hestia:probe/on-echoed"])

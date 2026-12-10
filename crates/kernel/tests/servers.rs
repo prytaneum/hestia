@@ -33,7 +33,7 @@ use fixture::{
 const SERVERS: Package = Package {
     id: "servers",
     name: "Servers",
-    provides: kernel::servers::PACKAGE,
+    provides: kernel::tables::servers::PACKAGE,
 };
 
 #[derive(Default)]

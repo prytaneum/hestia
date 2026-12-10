@@ -1,6 +1,6 @@
 use proto::plugin::{ScopeKind, Tier};
 
-use super::{Permission, Table};
+use crate::grant::{Permission, Table};
 
 pub const PACKAGE: &str = "hestia:game";
 
@@ -15,7 +15,7 @@ pub const JAVA_PROVIDE: &str = "java:provide";
 
 pub const VERSION: &str = "0.1.0";
 
-pub(super) fn table() -> Table {
+pub fn table() -> Table {
     Table::new(
         vec![
             ("hestia:game/types", None),

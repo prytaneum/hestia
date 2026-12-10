@@ -7,7 +7,7 @@ mod exports;
 mod host;
 mod records;
 
-pub(crate) use crate::grant::game::{FLAVOR_PROVIDE, JAVA_PROVIDE};
+pub(crate) use crate::grant::tables::game::{FLAVOR_PROVIDE, JAVA_PROVIDE};
 pub use crate::manifest::Os;
 pub(crate) use exports::{check_exports, FLAVOR_PROVIDER, JAVA_PROVIDER};
 pub(crate) use exports::{FlavorOp, Flavored, JavaOp, Javaed};

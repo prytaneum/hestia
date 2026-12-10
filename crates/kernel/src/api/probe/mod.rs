@@ -5,9 +5,9 @@ mod convert;
 mod events;
 mod exports;
 mod host;
-mod table;
 
 use crate::builtin::{Builtin, Descriptor};
+pub use crate::grant::tables::probe::PACKAGE;
 
 pub use super::reason::Vetoed;
 /// The generated type behind `echo`, so a test can pin its serde shape against the wire codec.
@@ -18,10 +18,8 @@ pub use events::Hooked;
 pub(crate) use exports::check_exports;
 pub use exports::FILLER;
 pub(crate) use host::link;
-pub(crate) use table::table;
 
 pub const ID: &str = "probe";
-pub const PACKAGE: &str = "hestia:probe";
 
 pub struct Probe;
 

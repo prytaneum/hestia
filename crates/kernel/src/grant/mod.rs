@@ -1,9 +1,7 @@
 mod approval;
 mod derivation;
 mod endpoint;
-pub(crate) mod game;
 pub mod jvm;
-mod kernel;
 pub(crate) mod paths;
 pub use paths::is_plain_name;
 #[cfg(feature = "sandbox")]
@@ -12,6 +10,7 @@ mod pin;
 mod plan;
 mod program;
 mod table;
+pub mod tables;
 mod versions;
 
 use crate::shape::Shape;
@@ -23,7 +22,6 @@ pub use approval::widens;
 #[cfg(feature = "sandbox")]
 pub(crate) use approval::{carry, check_choice, effective};
 pub use derivation::{derive, derive_everywhere};
-pub use kernel::FRAME;
 #[cfg(all(feature = "sandbox", test))]
 pub(crate) use pin::digest;
 #[cfg(feature = "sandbox")]
@@ -33,13 +31,14 @@ pub use pin::{pin, Reserved};
 #[cfg(feature = "sandbox")]
 pub(crate) use plan::plan_digest;
 pub use table::{Export, Gate, Permission, Stability, Table};
+pub use tables::kernel::FRAME;
 pub use versions::check_versions;
 pub(crate) use versions::release;
 
 pub(crate) fn kernel_table() -> Table {
-    let mut table = kernel::table();
+    let mut table = tables::kernel::table();
     table
-        .merge(game::PACKAGE, game::table())
+        .merge(tables::game::PACKAGE, tables::game::table())
         .expect("the platform tables do not overlap the kernel's");
     table
 }

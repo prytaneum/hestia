@@ -1,4 +1,4 @@
-use kernel::{instances, Builtin, Descriptor};
+use kernel::{tables::instances, Builtin, Descriptor};
 use proto::naming::INSTANCES_PLUGIN;
 
 pub struct Instances;

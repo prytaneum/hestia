@@ -14,8 +14,8 @@ use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 use super::guests::Guest;
 use super::Plugins;
 use crate::api::content::{
-    ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDE,
-    CONTENT_PROVIDER, PACK_PROVIDE, PACK_PROVIDER,
+    ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDER,
+    PACK_PROVIDER,
 };
 use crate::api::game::{
     Arch, FlavorDecl, FlavorOp, Flavored, JavaOp, JavaPackage, Javaed, Os, PlannedFile, Side,
@@ -23,6 +23,7 @@ use crate::api::game::{
 };
 use crate::api::Chain;
 use crate::error::PluginError;
+use crate::grant::tables::content::{CONTENT_PROVIDE, PACK_PROVIDE};
 use crate::runtime::{Loaded, Sandbox, SandboxError};
 use crate::vetting::Policy;
 

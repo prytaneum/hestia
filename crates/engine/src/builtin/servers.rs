@@ -1,4 +1,4 @@
-use kernel::{servers, Builtin, Descriptor};
+use kernel::{tables::servers, Builtin, Descriptor};
 use proto::naming::SERVERS_PLUGIN;
 
 pub struct Servers;

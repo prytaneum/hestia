@@ -15,7 +15,7 @@ use super::bindings::hestia::game::{
     accounts, flavors, java_install, java_read, java_uninstall, processes, types,
 };
 use super::convert;
-use crate::grant::game::{
+use crate::grant::tables::game::{
     ACCOUNT_READ, GAME_READ, JAVA_INSTALL, JAVA_READ, JAVA_UNINSTALL, PROCESS_READ,
 };
 use crate::runtime::{GuestError, SandboxError, State};

@@ -5,11 +5,11 @@ use crate::grant::{Permission, Table};
 pub const PACKAGE: &str = "hestia:content";
 const VERSION: &str = "0.1.0";
 
-pub(super) const READ: &str = "content:read";
-pub(super) const INSTALL: &str = "content:install";
-pub(crate) const CONTENT_PROVIDE: &str = "content:provide";
-pub(crate) const PACK_PROVIDE: &str = "pack:provide";
-pub(super) const GUARD: &str = "content:guard";
+pub const READ: &str = "content:read";
+pub const INSTALL: &str = "content:install";
+pub const CONTENT_PROVIDE: &str = "content:provide";
+pub const PACK_PROVIDE: &str = "pack:provide";
+pub const GUARD: &str = "content:guard";
 
 /// `hestia:content`. Installing and removing add and delete code the game runs, and a provider
 /// picks the files it runs, so those three are unrestricted. The guard hook has a permission of

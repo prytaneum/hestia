@@ -1,6 +1,6 @@
 use proto::tasks::TaskAction;
 
-use super::table::{BACKUP, CONSOLE, CONTROL, RESTORE};
+use crate::grant::tables::servers::{BACKUP, CONSOLE, CONTROL, RESTORE};
 use crate::Plugins;
 
 pub(super) fn needs(action: TaskAction) -> &'static [&'static str] {

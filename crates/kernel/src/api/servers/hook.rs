@@ -5,10 +5,10 @@ use wasmtime::Store;
 
 use super::bindings::exports::hestia::servers::before_server_start::{GuestIndices, Verdict};
 use super::bindings::hestia::servers::types::JvmSetting;
-use super::table::PATCH;
 use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::grant::jvm::{self, JvmError};
+use crate::grant::tables::servers::PATCH;
 use crate::registry::{Hook, Point};
 use crate::runtime::extension::{Budget, Extension, Outcome};
 use crate::runtime::{GuestError, State};

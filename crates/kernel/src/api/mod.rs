@@ -4,6 +4,7 @@ mod call;
 mod calls;
 #[cfg(feature = "sandbox")]
 mod chain;
+#[cfg(feature = "sandbox")]
 pub mod content;
 #[cfg(feature = "sandbox")]
 mod dispatch;
@@ -11,6 +12,7 @@ mod dispatch;
 mod error;
 #[cfg(feature = "sandbox")]
 pub mod game;
+#[cfg(feature = "sandbox")]
 pub mod instances;
 #[cfg(feature = "sandbox")]
 mod link;
@@ -18,6 +20,7 @@ mod link;
 pub mod probe;
 #[cfg(feature = "sandbox")]
 pub(crate) mod reason;
+#[cfg(feature = "sandbox")]
 pub mod servers;
 
 #[cfg(feature = "sandbox")]
@@ -34,19 +37,6 @@ pub(crate) use link::{Link, Long};
 
 #[cfg(feature = "sandbox")]
 use crate::runtime::{SandboxError, State};
-use crate::Table;
-
-pub(crate) fn tables() -> Vec<(&'static str, Table)> {
-    #[allow(unused_mut)]
-    let mut tables = vec![
-        (instances::PACKAGE, instances::table()),
-        (servers::PACKAGE, servers::table()),
-        (content::PACKAGE, content::table()),
-    ];
-    #[cfg(feature = "probe")]
-    tables.push((probe::PACKAGE, probe::table()));
-    tables
-}
 
 #[cfg(feature = "sandbox")]
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
