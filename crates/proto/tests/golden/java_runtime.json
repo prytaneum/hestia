@@ -1,8 +1,0 @@
-{
-  "vendor": "eclipse-temurin",
-  "major": 21,
-  "releaseName": "jdk-21.0.4+7",
-  "home": "/home/user/.hestia/java/eclipse-temurin-21",
-  "executable": "/home/user/.hestia/java/eclipse-temurin-21/bin/java",
-  "inUse": false
-}

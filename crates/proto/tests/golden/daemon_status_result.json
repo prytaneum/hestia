@@ -1,8 +1,0 @@
-{
-  "pid": 4242,
-  "version": "0.0.1",
-  "uptimeSeconds": 3600,
-  "home": "/home/user/.hestia",
-  "log": "/home/user/.hestia/logs/hestiad.log",
-  "quarantined": []
-}
