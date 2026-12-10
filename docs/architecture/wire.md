@@ -22,7 +22,7 @@ Pure data: no I/O, no async; serde derive is the codec. One module directory per
 
 | Module     | Holds                                                                              |
 |------------|------------------------------------------------------------------------------------|
-| `wire`     | the contract traits, jobs, events, change scopes, entry access, naming, globs      |
+| `wire`     | the contract traits, jobs, events, change scopes, entry access, naming             |
 | `daemon`   | the daemon itself: status, health, config, cache, downloads, network, images, host |
 | `accounts` | accounts, skins and capes                                                          |
 | `entry`    | what both kinds of entry share: contracts, processes, icons, config keys, disk     |
