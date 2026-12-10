@@ -1,6 +1,5 @@
-use proto::content::ContentKind;
-use proto::minecraft::Edition;
-use proto::provider::pack::PackInfo;
+use proto::content::{ContentKind, PackInfo};
+use proto::game::Edition;
 
 /// What a content source says of itself; the host offers it as `<plugin>.<id>`.
 #[derive(Debug, Clone)]

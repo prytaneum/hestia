@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result};
 use proto::content::{ContentAddItem, ContentAddSpec, ContentKind, InstalledContent};
-use proto::sync::SyncUnit;
+use proto::instance::SyncUnit;
 use proto::warning::WarningInfo;
 
 use crate::cancel::{Cancel, Job};
@@ -131,7 +131,7 @@ impl Engine {
                     worlds: Vec::new(),
                 };
                 let cancel = Cancel::new();
-                let quiet = |_: &proto::minecraft::ProvisionProgress| {};
+                let quiet = |_: &proto::game::ProvisionProgress| {};
                 let job = Job::new(&quiet, &cancel);
                 let reason = match self.add_entry_content(entry, &spec, &job).await {
                     Ok(done) => done

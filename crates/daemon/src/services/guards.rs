@@ -319,7 +319,7 @@ pub(super) fn require_one_for_file(items: &[String], path: &str) -> Result<(), E
 }
 
 pub(super) fn require_backup(
-    backups: anyhow::Result<Vec<proto::backup::BackupInfo>>,
+    backups: anyhow::Result<Vec<proto::server::BackupInfo>>,
     reference: &str,
 ) -> Result<(), ErrorInfo> {
     let backups = backups.map_err(crate::runtime::engine_error)?;
@@ -360,7 +360,7 @@ mod tests {
     use std::sync::Arc;
 
     use proto::error::{EntryKind, EntryTarget, ErrorInfo};
-    use proto::profile::ServerProfile;
+    use proto::game::ServerProfile;
     use tokio::sync::mpsc::unbounded_channel;
 
     use super::{find_server, require_content_items, require_item_names};

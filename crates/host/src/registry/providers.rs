@@ -3,13 +3,11 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use proto::content::{
-    ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
+    ContentKind, ContentProject, ContentVersion, PackMember, PackRead, PackWritten, SearchQuery,
+    SearchResult, VersionQuery, WriteQuery,
 };
-use proto::java::JavaRelease;
-use proto::minecraft::GameVersion;
+use proto::game::{GameVersion, InstanceProfile, JavaRelease, ServerProfile};
 use proto::plugin::PluginState;
-use proto::profile::{InstanceProfile, ServerProfile};
-use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 
 use super::guests::Guest;
 use super::Plugins;

@@ -7,8 +7,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
-use proto::backup::{BackupInfo, BackupKind};
 use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
+use proto::server::{BackupInfo, BackupKind};
 use serde::{Deserialize, Serialize};
 
 use crate::reclaim::{self, Reclaimed};

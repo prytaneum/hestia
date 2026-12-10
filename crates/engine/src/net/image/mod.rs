@@ -18,7 +18,7 @@ use common::raster::Format;
 use host::vetting::{Limits, Policy};
 use host::ListedFile;
 use kernel::vetting::Hosts;
-use proto::download::{Checksum, HashAlgorithm};
+use proto::daemon::{Checksum, HashAlgorithm};
 use proto::error::ErrorInfo;
 use reqwest::Url;
 use sha2::{Digest, Sha256};

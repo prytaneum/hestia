@@ -5,11 +5,11 @@ use engine::{
     Config, InstanceProfile, Instances, ServerJar, ServerLaunch, ServerPhase, ServerProfile,
     ServerRuntime, Servers,
 };
-use proto::minecraft::Edition;
+use proto::game::Edition;
 
 fn java_runtime(jar: &str) -> ServerRuntime {
     ServerRuntime::Java {
-        jar: ServerJar::Download(proto::minecraft::Artifact {
+        jar: ServerJar::Download(proto::game::Artifact {
             filename: jar.into(),
             ..Default::default()
         }),
@@ -26,7 +26,7 @@ fn a_native_server_refuses_the_java_only_keys() {
     let profile = ServerProfile {
         flavor: "vanilla".into(),
         runtime: ServerRuntime::Native {
-            archive: proto::minecraft::Artifact {
+            archive: proto::game::Artifact {
                 filename: "bedrock.zip".into(),
                 ..Default::default()
             },
@@ -57,7 +57,7 @@ fn native_profile() -> ServerProfile {
     ServerProfile {
         flavor: "vanilla".into(),
         runtime: ServerRuntime::Native {
-            archive: proto::minecraft::Artifact {
+            archive: proto::game::Artifact {
                 filename: "bedrock.zip".into(),
                 ..Default::default()
             },

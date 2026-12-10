@@ -1,7 +1,7 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 
 import { call, invokeCommand } from './core/ipc';
-import type { Screenshot } from './types/screenshot';
+import type { Screenshot } from './types/instance';
 
 export async function list(instance = ''): Promise<Screenshot[]> {
   const result = await call('screenshot.list', { instance });

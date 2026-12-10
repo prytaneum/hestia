@@ -4,8 +4,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use proto::change::{ChangedEvent, Scope};
 use proto::plugin::PluginRevoked;
+use proto::wire::{ChangedEvent, Scope};
 
 use super::Runtime;
 

@@ -12,7 +12,7 @@ use proto::content::{
     ContentDone, ContentFailure, ContentUpdate, ContentVersion, EntryUpdates, InstalledContent,
 };
 use proto::error::{EntryKind, EntryTarget};
-use proto::minecraft::{Edition, ProvisionPhase};
+use proto::game::{Edition, ProvisionPhase};
 use proto::warning::WarningInfo;
 
 use super::super::batch::gather_ordered;

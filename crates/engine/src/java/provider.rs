@@ -6,8 +6,8 @@ use std::sync::Arc;
 use anyhow::Result;
 use async_trait::async_trait;
 use host::vetting::Policy;
-use proto::download::Checksum;
-use proto::java::JavaRelease;
+use proto::daemon::Checksum;
+use proto::game::JavaRelease;
 
 use super::platform::JavaTarget;
 

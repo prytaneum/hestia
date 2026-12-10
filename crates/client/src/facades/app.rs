@@ -5,15 +5,15 @@ pub struct App<'a> {
 }
 
 impl App<'_> {
-    pub async fn info(&self) -> Result<proto::app::AppInfoResult, IpcError> {
+    pub async fn info(&self) -> Result<proto::daemon::AppInfoResult, IpcError> {
         self.session
-            .call::<proto::app::AppInfo>(&proto::Empty {})
+            .call::<proto::daemon::AppInfo>(&proto::Empty {})
             .await
     }
 
-    pub async fn ping(&self) -> Result<proto::health::PingResult, IpcError> {
+    pub async fn ping(&self) -> Result<proto::daemon::PingResult, IpcError> {
         self.session
-            .call::<proto::health::Ping>(&proto::Empty {})
+            .call::<proto::daemon::Ping>(&proto::Empty {})
             .await
     }
 }

@@ -30,7 +30,7 @@ pub(super) async fn run(
         mc::fetch_versions(client, EntryKind::Server, info.edition, &info.flavor).await?;
     let version = mc::pick_version(versions.clone(), version)?;
     let is_downgrade =
-        client::proto::minecraft::downgrade_between(&versions, &info.game_version, &version)
+        client::proto::game::downgrade_between(&versions, &info.game_version, &version)
             == Some(true);
     if is_downgrade && !downgrade {
         mc::confirm_downgrade(

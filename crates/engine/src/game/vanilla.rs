@@ -8,12 +8,13 @@ use anyhow::Result;
 use async_trait::async_trait;
 use host::vetting::Policy;
 use minecraft::meta::mojang;
-use proto::minecraft::{Edition, GameVersion};
+use proto::game::{
+    Edition, GameVersion, InstanceProfile, ServerJar, ServerLaunch, ServerProfile, ServerRuntime,
+};
 
 use super::catalogue::mojang as piston;
 use super::provider::{FlavorInfo, FlavorProvider, BOTH_SIDES};
 use crate::net::hosts;
-use proto::profile::{InstanceProfile, ServerJar, ServerLaunch, ServerProfile, ServerRuntime};
 
 pub(super) const ID: &str = "vanilla";
 

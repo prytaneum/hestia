@@ -22,11 +22,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Result;
-use proto::content::ResolvedModpack;
+use proto::content::{Provider, ResolvedModpack};
 use proto::error::ErrorInfo;
-use proto::provider::Provider;
-use proto::sync::SyncOverrides;
-use proto::transfer::ImportFormat;
+use proto::instance::{ImportFormat, SyncOverrides};
 use proto::warning::WarningInfo;
 
 use crate::archive::{Reader, Written};
@@ -35,7 +33,7 @@ use crate::config::jvm::JavaSettings;
 use crate::content::pack::shallowest;
 use crate::instances::InstanceRecord;
 use minecraft::loaders::Loaders;
-use proto::profile::InstanceProfile;
+use proto::game::InstanceProfile;
 pub use provider::{PackProvider, Vetted};
 
 /// What an archive says it is, before anything is written. Shown to whoever is
@@ -223,7 +221,7 @@ pub(crate) async fn export(
 /// flavor's provider-id, so the archive does not depend on which plugin
 /// supplied the flavor, and `vanilla` is the absence of one.
 pub(crate) fn loader_of(profile: &InstanceProfile) -> String {
-    match proto::naming::provider_id(&profile.flavor) {
+    match proto::wire::provider_id(&profile.flavor) {
         "vanilla" => String::new(),
         flavor => flavor.to_string(),
     }

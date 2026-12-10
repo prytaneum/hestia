@@ -1,5 +1,5 @@
 import { call } from './core/ipc';
-import type { FileEntry } from './types/files';
+import type { FileEntry } from './types/server';
 
 export function list(server: string, path: string): Promise<FileEntry[]> {
   return call('server.files.list', { server, path });

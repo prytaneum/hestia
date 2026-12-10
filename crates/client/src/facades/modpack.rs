@@ -6,9 +6,7 @@
 //! entry the pack landed in. That id is the
 //! only way a caller learns which entry a *creating* install just made.
 
-use proto::error::EntryTarget;
-use proto::minecraft::ProvisionProgress;
-use proto::modpack::{
+use proto::content::{
     EntryModpackCheckParams, EntryModpackFileParams, EntryModpackRemoveParams,
     EntryModpackStatusParams, EntryModpackUpdateParams, InstalledModpack,
     InstanceModpackCheckUpdate, InstanceModpackInstall, InstanceModpackInstallParams,
@@ -18,6 +16,8 @@ use proto::modpack::{
     ServerModpackInstall, ServerModpackInstallParams, ServerModpackPreviewUpdate,
     ServerModpackRemove, ServerModpackStatus, ServerModpackUpdate,
 };
+use proto::error::EntryTarget;
+use proto::game::ProvisionProgress;
 
 use crate::{job_id, IpcError, Session};
 

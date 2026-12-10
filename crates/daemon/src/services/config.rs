@@ -4,11 +4,11 @@
 use std::path::Path;
 
 use engine::ConfigError;
-use proto::change::{ChangedEvent, Scope};
-use proto::config::{
+use proto::daemon::{
     ConfigGet, ConfigGetResult, ConfigList, ConfigListResult, ConfigSet, AUTOSTART_KEY, HOME_KEY,
 };
 use proto::error::{ErrorInfo, ValueKind};
+use proto::wire::{ChangedEvent, Scope};
 use proto::Empty;
 use serde_json::{json, Value};
 

@@ -4,8 +4,8 @@
 
 use anyhow::Result;
 use minecraft::launch::jvm::{self, parse_jvm_args};
+use proto::entry::{KeyKind, KeyRule};
 use proto::error::Reason;
-use proto::keys::{KeyKind, KeyRule};
 use serde::{Deserialize, Serialize};
 
 use super::keys::{self, invalid};

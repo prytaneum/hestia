@@ -1,9 +1,9 @@
 use engine::Engine;
 use host::Chain;
+use proto::content::{ModpackDone, ModpackMove, ModpackRef, ModpackTarget};
 use proto::error::EntryKind;
-use proto::job::{Job, JobSubject};
-use proto::minecraft::ProvisionProgress;
-use proto::modpack::{ModpackDone, ModpackMove, ModpackRef, ModpackTarget};
+use proto::game::ProvisionProgress;
+use proto::wire::{Job, JobSubject};
 
 use super::content::Entry;
 use super::gate::Gate;

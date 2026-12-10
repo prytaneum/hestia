@@ -14,8 +14,8 @@ use minecraft::launch::{self, quickplay, InstancePaths, LaunchAccount, LaunchPla
 use minecraft::log4j;
 use minecraft::protocol::ping;
 use proto::error::{ErrorInfo, Field, Reason};
+use proto::game::{ConfigEntry, Edition, Library, ProvisionPhase, ProvisionProgress};
 use proto::instance::{InstanceDetails, QuickPlay, WorldInfo};
-use proto::minecraft::{ConfigEntry, Edition, ProvisionPhase, ProvisionProgress};
 use proto::warning::WarningInfo;
 
 use super::{guard_downgrade, meta_dir, pick_name};
@@ -27,7 +27,6 @@ use crate::entry::usage;
 use crate::game::materialize::{self, OnProgress};
 use crate::game::Side;
 use crate::instances::InstanceRecord;
-use proto::profile::Library;
 
 /// Per-session files under the instance root, not `data/`, so a backup and an
 /// export leave them behind.
@@ -331,7 +330,7 @@ impl Engine {
             .with_context(|| format!("cannot create {}", game_dir.display()))?;
         if reconcile {
             let pass = self.instance_pass(&record);
-            let session = proto::naming::instance_session_id(&record.id, session_seq);
+            let session = proto::wire::instance_session_id(&record.id, session_seq);
             warnings.extend(self.begin_instance_sync(&session, pass));
             warnings.extend(self.reconcile_packs(&record).await);
             let worlds = crate::instances::save_worlds(&game_dir);

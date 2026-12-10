@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use minecraft::data::world::bedrock::{describe, LEVEL_DAT};
 use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
+use proto::game::{ProvisionPhase, ProvisionProgress};
 use proto::instance::WorldInfo;
-use proto::minecraft::{ProvisionPhase, ProvisionProgress};
 
 use crate::cancel::Job;
 

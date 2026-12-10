@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 use client::proto::error::EntryKind;
-use client::proto::naming::provider_id;
+use client::proto::wire::provider_id;
 use client::Client;
 
 pub struct Names(BTreeSet<String>);

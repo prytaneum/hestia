@@ -6,7 +6,7 @@ mod fake;
 use std::time::Duration;
 
 use client::proto::error::{EntryKind, ErrorInfo};
-use client::proto::java::{JavaInstallPhase, JavaInstallProgress, JavaRuntime};
+use client::proto::game::{JavaInstallPhase, JavaInstallProgress, JavaRuntime};
 use client::proto::Contract;
 use client::{error_info, IpcError};
 use fake::{event, Reply, Script};

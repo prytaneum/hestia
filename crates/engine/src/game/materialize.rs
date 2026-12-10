@@ -12,12 +12,11 @@ use futures_util::StreamExt;
 use host::vetting::Policy;
 use minecraft::artifact::{present, safe_join};
 use minecraft::launch::plan::AssetObject;
-use proto::download::{Checksum, HashAlgorithm};
-use proto::minecraft::{Artifact, ProvisionPhase, ProvisionProgress};
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::game::{Artifact, AssetIndex, Library, Native, ProvisionPhase, ProvisionProgress};
 use serde_json::Value;
 
 use crate::download::{Cache, Downloader, Meter, PolicyFor, Tally};
-use proto::profile::{AssetIndex, Library, Native};
 
 const ASSET_HOST: &str = "https://resources.download.minecraft.net";
 const CONCURRENT_FETCHES: usize = 16;

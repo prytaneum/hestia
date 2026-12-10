@@ -2,7 +2,7 @@
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
-use proto::config::HOME_KEY;
+use proto::daemon::HOME_KEY;
 use serde_json::Value;
 
 use crate::ui::{self, Cell, View};

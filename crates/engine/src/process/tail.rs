@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use proto::process::{LogStream, ProcessLogLine, ProcessOutputEvent};
+use proto::entry::{LogStream, ProcessLogLine, ProcessOutputEvent};
 use tokio::sync::Notify;
 use tokio::task::JoinHandle;
 

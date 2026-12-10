@@ -1,5 +1,5 @@
 import { call } from './core/ipc';
-import type { JobInfo } from './types/job';
+import type { JobInfo } from './types/wire';
 
 export function list(): Promise<JobInfo[]> {
   return call('job.list');

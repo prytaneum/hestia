@@ -21,7 +21,7 @@ use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
-use proto::process::ProcessSpec;
+use proto::entry::ProcessSpec;
 
 pub const MAX_LINE_BYTES: usize = 1024;
 const WRITE_TIMEOUT: Duration = Duration::from_secs(2);

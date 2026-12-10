@@ -2,7 +2,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
 
 /// Bytes written so far against the planned total. It only moves forward and
 /// is stamped on every event of the launch, so a phase with no bytes of its

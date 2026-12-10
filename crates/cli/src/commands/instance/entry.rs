@@ -2,9 +2,9 @@
 //! share.
 
 use anyhow::{bail, Context, Result};
+use client::proto::entry::{ProcessInfo, ProcessState};
 use client::proto::error::EntryKind;
 use client::proto::instance::{InstanceDetails, InstanceInfo};
-use client::proto::process::{ProcessInfo, ProcessState};
 use client::Client;
 
 use crate::commands::mc;

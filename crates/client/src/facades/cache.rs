@@ -5,21 +5,21 @@ pub struct Cache<'a> {
 }
 
 impl Cache<'_> {
-    pub async fn info(&self) -> Result<proto::cache::CacheInfoResult, IpcError> {
+    pub async fn info(&self) -> Result<proto::daemon::CacheInfoResult, IpcError> {
         self.session
-            .call::<proto::cache::CacheInfo>(&proto::Empty {})
+            .call::<proto::daemon::CacheInfo>(&proto::Empty {})
             .await
     }
 
-    pub async fn list(&self) -> Result<Vec<proto::cache::CacheEntry>, IpcError> {
+    pub async fn list(&self) -> Result<Vec<proto::daemon::CacheEntry>, IpcError> {
         self.session
-            .call::<proto::cache::CacheList>(&proto::Empty {})
+            .call::<proto::daemon::CacheList>(&proto::Empty {})
             .await
     }
 
-    pub async fn clear(&self) -> Result<proto::cache::CacheUsage, IpcError> {
+    pub async fn clear(&self) -> Result<proto::daemon::CacheUsage, IpcError> {
         self.session
-            .call::<proto::cache::CacheClear>(&proto::Empty {})
+            .call::<proto::daemon::CacheClear>(&proto::Empty {})
             .await
     }
 }

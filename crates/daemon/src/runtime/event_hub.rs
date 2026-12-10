@@ -88,7 +88,7 @@ impl EventHub {
             s.draws_plugins
                 && match (&s.filter, run) {
                     (None, _) => true,
-                    (Some(filter), Some(run)) => proto::naming::process_in_scope(filter, run),
+                    (Some(filter), Some(run)) => proto::wire::process_in_scope(filter, run),
                     (Some(_), None) => false,
                 }
         })
@@ -146,7 +146,7 @@ impl EventHub {
         let mut subs = self.subs.lock().unwrap();
         subs.retain(|sub| {
             if let Some(filter) = &sub.filter {
-                if !id.is_some_and(|id| proto::naming::process_in_scope(filter, id)) {
+                if !id.is_some_and(|id| proto::wire::process_in_scope(filter, id)) {
                     return !sub.out.is_closed();
                 }
             }
@@ -173,9 +173,9 @@ impl engine::ProcessEvents for EventHub {
 mod tests {
     use std::sync::Arc;
 
+    use proto::entry::ProcessSpec;
     use proto::error::EntryKind;
-    use proto::naming::{instance_process_id, instance_session_id};
-    use proto::process::ProcessSpec;
+    use proto::wire::{instance_process_id, instance_session_id};
 
     use crate::runtime::Runtime;
 

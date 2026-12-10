@@ -4,9 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use super::choice::Choice;
 use super::registry::PluginInfo;
-use crate::change::Scope;
-use crate::contract::Contract;
 use crate::warning::WarningInfo;
+use crate::wire::{Contract, Scope};
 
 /// `Unrestricted` runs native code or deletes data.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]

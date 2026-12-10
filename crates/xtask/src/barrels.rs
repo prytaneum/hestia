@@ -9,14 +9,11 @@ use syn::{Item, Visibility};
 
 use crate::sources::Source;
 
-/// Their types are plumbing the front end reaches through `channels.ts`, if at all.
-const SKIPPED: [&str; 3] = ["lib", "contract", "naming"];
-
 pub fn generate(sources: &[Source], out: &Path) -> Result<()> {
     let generated = out.join("generated");
     let mut modules: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for source in sources {
-        if source.nested || SKIPPED.contains(&source.module.as_str()) {
+        if source.nested {
             continue;
         }
         for item in &source.items {

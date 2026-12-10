@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{bail, Result};
-use proto::sync::{
+use proto::instance::{
     InstanceSyncStatus, SyncConfig, SyncOption, SyncOverrides, SyncSource, SyncUnit,
 };
 use proto::warning::WarningInfo;
@@ -31,13 +31,11 @@ impl Engine {
     /// How many of the instance's sessions are still running — the sessions
     /// that hold its shared files open.
     pub(crate) fn running_sessions(&self, id: &str) -> u32 {
-        let prefix = proto::naming::instance_session_prefix(id);
+        let prefix = proto::wire::instance_session_prefix(id);
         self.processes()
             .list()
             .iter()
-            .filter(|p| {
-                p.id.starts_with(&prefix) && p.state == proto::process::ProcessState::Running
-            })
+            .filter(|p| p.id.starts_with(&prefix) && p.state == proto::entry::ProcessState::Running)
             .count() as u32
     }
 

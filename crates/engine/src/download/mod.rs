@@ -17,7 +17,7 @@ use std::sync::Arc;
 use anyhow::{anyhow, bail, Context, Result};
 use futures_util::StreamExt;
 use host::vetting::{Limits, Policy};
-use proto::download::{Checksum, DownloadProgress};
+use proto::daemon::{Checksum, DownloadProgress};
 use tokio::io::AsyncWriteExt;
 
 use crate::net;
@@ -264,7 +264,7 @@ async fn serve_from_cache(
 #[cfg(test)]
 mod tests {
     use kernel::vetting::Hosts;
-    use proto::download::HashAlgorithm;
+    use proto::daemon::HashAlgorithm;
     use proto::error::ErrorInfo;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;

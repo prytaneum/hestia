@@ -1,14 +1,13 @@
 use proto::accounts::AccountList;
-use proto::contract::Empty;
 use proto::entry::{
     EntryFlavors, EntryFlavorsParams, EntryLoaders, EntryLoadersParams, EntryVersions,
-    EntryVersionsParams,
+    EntryVersionsParams, ProcessList,
 };
-use proto::java::{
-    JavaInstall, JavaInstallParams, JavaList, JavaReleases, JavaUninstall, JavaUninstallParams,
+use proto::game::{
+    Edition, JavaInstall, JavaInstallParams, JavaList, JavaReleases, JavaUninstall,
+    JavaUninstallParams,
 };
-use proto::minecraft::Edition;
-use proto::process::ProcessList;
+use proto::wire::Empty;
 use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::game::{

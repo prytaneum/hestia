@@ -13,7 +13,7 @@ use proto::content::{
     ServerContentRemove, ServerContentSetVersion, ServerContentUpdate, VersionQuery,
 };
 use proto::error::{EntryKind, EntryTarget};
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
 
 use crate::{job_id, IpcError, Session};
 

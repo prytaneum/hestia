@@ -6,7 +6,7 @@ use std::sync::Arc;
 use engine::ProcessSupervisor;
 use host::HostWork;
 use proto::error::EntryKind;
-use proto::naming::{INSTANCES_PLUGIN, SERVERS_PLUGIN};
+use proto::wire::{INSTANCES_PLUGIN, SERVERS_PLUGIN};
 
 pub fn processes(supervisor: Arc<ProcessSupervisor>) -> HostWork {
     Arc::new(move |plugin: &str| match plugin {
@@ -52,9 +52,9 @@ pub(crate) mod tests {
     #[tokio::test]
     async fn a_live_entry_process_keeps_its_kinds_plugin_from_being_disabled() {
         use host::PluginError;
+        use proto::entry::ProcessSpec;
         use proto::error::EntryKind;
-        use proto::naming::{INSTANCES_PLUGIN, SERVERS_PLUGIN};
-        use proto::process::ProcessSpec;
+        use proto::wire::{INSTANCES_PLUGIN, SERVERS_PLUGIN};
 
         let home = tempfile::tempdir().unwrap();
         let engine = engine::Engine::new(Some(home.path()));

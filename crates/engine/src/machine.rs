@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use proto::host::HostInfoResult;
+use proto::daemon::HostInfoResult;
 use sysinfo::{MemoryRefreshKind, System};
 
 pub fn info() -> HostInfoResult {

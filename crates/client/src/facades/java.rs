@@ -5,22 +5,22 @@ pub struct Java<'a> {
 }
 
 impl Java<'_> {
-    pub async fn releases(&self) -> Result<Vec<proto::java::JavaRelease>, IpcError> {
+    pub async fn releases(&self) -> Result<Vec<proto::game::JavaRelease>, IpcError> {
         self.session
-            .call::<proto::java::JavaReleases>(&proto::Empty {})
+            .call::<proto::game::JavaReleases>(&proto::Empty {})
             .await
     }
 
-    pub async fn list(&self) -> Result<Vec<proto::java::JavaRuntime>, IpcError> {
+    pub async fn list(&self) -> Result<Vec<proto::game::JavaRuntime>, IpcError> {
         self.session
-            .call::<proto::java::JavaList>(&proto::Empty {})
+            .call::<proto::game::JavaList>(&proto::Empty {})
             .await
     }
 
     pub async fn uninstall(&self, major: i32) -> Result<(), IpcError> {
-        let params = proto::java::JavaUninstallParams { major };
+        let params = proto::game::JavaUninstallParams { major };
         self.session
-            .call::<proto::java::JavaUninstall>(&params)
+            .call::<proto::game::JavaUninstall>(&params)
             .await?;
         Ok(())
     }
@@ -41,9 +41,9 @@ impl Java<'_> {
         force: bool,
         provider: Option<&str>,
         id: &str,
-        on_progress: impl Fn(&proto::java::JavaInstallProgress) + Send + Sync + 'static,
-    ) -> Result<(proto::java::JavaRuntime, bool), IpcError> {
-        use proto::java::{JavaInstall, JavaInstallParams};
+        on_progress: impl Fn(&proto::game::JavaInstallProgress) + Send + Sync + 'static,
+    ) -> Result<(proto::game::JavaRuntime, bool), IpcError> {
+        use proto::game::{JavaInstall, JavaInstallParams};
 
         let id = match id.is_empty() {
             true => job_id("java-install"),

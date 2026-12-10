@@ -1,6 +1,6 @@
 //! `job.*` — the jobs the daemon is running.
 
-use proto::job::{JobCancel, JobCancelParams, JobInfo, JobList};
+use proto::wire::{JobCancel, JobCancelParams, JobInfo, JobList};
 
 use crate::{IpcError, Session};
 

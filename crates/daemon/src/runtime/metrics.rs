@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use proto::process::{ProcessMetrics, ProcessMetricsEvent, ProcessState};
+use proto::entry::{ProcessMetrics, ProcessMetricsEvent, ProcessState};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use super::Runtime;

@@ -173,7 +173,7 @@ impl<'a> Generator<'a> {
                 .waits
                 .get(&format!("{interface}.{}", function.name))
                 .copied()
-                .unwrap_or(proto::contract::DEFAULT_TIMEOUT.as_secs()),
+                .unwrap_or(proto::wire::DEFAULT_TIMEOUT.as_secs()),
         };
         self.table.functions.push(Function {
             interface: interface.to_owned(),
@@ -385,7 +385,7 @@ fn contract_timeouts() -> BTreeMap<String, u64> {
                 }
                 None => {
                     assert!(!body.contains("TIMEOUT"), "{name}: unreadable TIMEOUT");
-                    proto::contract::DEFAULT_TIMEOUT.as_secs()
+                    proto::wire::DEFAULT_TIMEOUT.as_secs()
                 }
             };
             timeouts.insert(name, seconds);

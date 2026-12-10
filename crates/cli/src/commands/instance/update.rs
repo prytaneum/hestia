@@ -3,8 +3,8 @@
 
 use anyhow::Result;
 use client::proto::error::EntryKind;
+use client::proto::game::Edition;
 use client::proto::instance::InstanceUpdateParams;
-use client::proto::minecraft::Edition;
 use client::Client;
 
 use super::entry;
@@ -25,7 +25,7 @@ pub(super) async fn run(
         mc::fetch_versions(client, EntryKind::Instance, Edition::Java, &info.flavor).await?;
     let version = mc::pick_version(versions.clone(), version)?;
     let is_downgrade =
-        client::proto::minecraft::downgrade_between(&versions, &info.game_version, &version)
+        client::proto::game::downgrade_between(&versions, &info.game_version, &version)
             == Some(true);
     if is_downgrade && !downgrade {
         mc::confirm_downgrade(

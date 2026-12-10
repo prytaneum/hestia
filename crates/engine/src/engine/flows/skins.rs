@@ -7,7 +7,7 @@
 use anyhow::{bail, Context, Result};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
-use proto::skins::{Cape, Skin, SkinSource, SkinVariant};
+use proto::accounts::{Cape, Skin, SkinSource, SkinVariant};
 
 use super::Engine;
 use crate::skins::{defaults, mojang, validate_skin_png, LibraryEntry};

@@ -7,9 +7,9 @@
 use std::sync::Arc;
 
 use proto::content::{ContentUpdatesFoundEvent, ServerContentUpdate};
+use proto::daemon::NetworkState;
 use proto::error::EntryKind;
-use proto::naming::{CONTENT_PLUGIN, INSTANCES_PLUGIN, SERVERS_PLUGIN};
-use proto::net::NetworkState;
+use proto::wire::{CONTENT_PLUGIN, INSTANCES_PLUGIN, SERVERS_PLUGIN};
 
 use super::{server_process_id, ContentJob, JobEntry, JobKind, Runtime};
 

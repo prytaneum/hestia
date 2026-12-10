@@ -1,4 +1,4 @@
-use proto::tasks::TaskAction;
+use proto::server::TaskAction;
 
 use crate::Plugins;
 use kernel::grant::tables::servers::{BACKUP, CONSOLE, CONTROL, RESTORE};

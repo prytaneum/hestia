@@ -1,7 +1,6 @@
 //! What a plugin reads goes out as the WIT records; secrets and paths never do.
 
-use proto::instance::{InstanceDetails, InstanceInfo, ServerEntry, WorldInfo};
-use proto::screenshot::Screenshot;
+use proto::instance::{InstanceDetails, InstanceInfo, Screenshot, ServerEntry, WorldInfo};
 
 use super::bindings::hestia::instances::types as wit;
 

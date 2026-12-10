@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use proto::net::{NetworkState, NetworkStatus};
+use proto::daemon::{NetworkState, NetworkStatus};
 use reqwest::Method;
 use tokio::sync::watch;
 

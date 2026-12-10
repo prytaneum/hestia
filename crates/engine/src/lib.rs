@@ -61,7 +61,7 @@ pub use process::run_relay;
 pub use process::{
     ExitObserver, ProcessEvents, ProcessSupervisor, StartError, StartObserver, StdinError,
 };
-pub use proto::profile::{
+pub use proto::game::{
     AssetIndex, InstanceProfile, Library, Native, ServerJar, ServerLaunch, ServerProfile,
     ServerRuntime,
 };

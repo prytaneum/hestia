@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use proto::error::ErrorInfo;
-use proto::job::JobStarted;
 use proto::plugin::{
     Choice, PluginAnswer, PluginBadges, PluginDisable, PluginEnable, PluginEntries, PluginGrant,
     PluginIconRead, PluginInspect, PluginInspectRelease, PluginInstall, PluginInstallRelease,
@@ -11,6 +10,7 @@ use proto::plugin::{
     PluginUiFrameResult, PluginUiStateRead, PluginUiStateWrite, PluginUpdateApply,
     PluginUpdateInspect, PluginUpdates,
 };
+use proto::wire::JobStarted;
 use proto::Empty;
 
 use crate::runtime::entries::resolve_scope;

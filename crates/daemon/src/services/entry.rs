@@ -3,14 +3,13 @@
 
 use proto::entry::{
     EntryConfigListResult, EntryConfigValue, EntryFlavors, EntryLoaders, EntryRenamed,
-    EntryVersions, InstanceConfigGet, InstanceConfigList, InstanceConfigSet, InstanceLogs,
-    InstanceRemove, InstanceRename, InstanceStop, ServerConfigGet, ServerConfigList,
-    ServerConfigSet, ServerLogs, ServerRemove, ServerRename, ServerStop,
+    EntryVersions, InstanceConfigGet, InstanceConfigList, InstanceConfigSet, InstanceIconSet,
+    InstanceLogs, InstanceRemove, InstanceRename, InstanceStop, ProcessState, ServerConfigGet,
+    ServerConfigList, ServerConfigSet, ServerIconSet, ServerLogs, ServerRemove, ServerRename,
+    ServerStop,
 };
 use proto::error::{EntryKind, ErrorInfo, Field};
-use proto::icon::{InstanceIconSet, ServerIconSet};
-use proto::minecraft::{ConfigEntry, FlavorsResult};
-use proto::process::ProcessState;
+use proto::game::{ConfigEntry, FlavorsResult};
 use proto::Empty;
 
 use super::guards::{entry_for, entry_held, side_for, Hold, Intent};

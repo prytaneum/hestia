@@ -1,6 +1,6 @@
 use host::{Builtin, Descriptor};
 use kernel::grant::tables::servers;
-use proto::naming::SERVERS_PLUGIN;
+use proto::wire::SERVERS_PLUGIN;
 
 pub struct Servers;
 

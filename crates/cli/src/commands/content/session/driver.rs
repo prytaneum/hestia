@@ -8,7 +8,7 @@ use client::proto::content::{
     InstalledContent, SearchQuery, SearchResult, VersionQuery,
 };
 use client::proto::error::EntryTarget;
-use client::proto::minecraft::ProvisionProgress;
+use client::proto::game::ProvisionProgress;
 use client::proto::warning::WarningInfo;
 use client::Client;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};

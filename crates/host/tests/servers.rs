@@ -7,7 +7,7 @@ use host::{
 };
 use proto::error::{EntryTarget, ErrorInfo};
 use proto::plugin::{Choice, EntryScope, PluginState};
-use proto::tasks::TaskAction;
+use proto::server::TaskAction;
 use serde_json::{json, Value};
 
 mod fixture {

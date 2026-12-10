@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use anyhow::Result;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
+use proto::entry::{EntryIcon, IconSource};
 use proto::error::ErrorInfo;
-use proto::icon::{EntryIcon, IconSource};
 
 use super::content::entry::EntryRef;
 use super::transfer::daemon_local_path;

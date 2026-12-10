@@ -9,9 +9,8 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use host::vetting::Policy;
-use proto::content::{ModpackFile, SideSupport};
-use proto::minecraft::{ConfigEntry, ProvisionPhase};
-use proto::provider::pack::OverrideTrees;
+use proto::content::{ModpackFile, OverrideTrees, SideSupport};
+use proto::game::{ConfigEntry, ProvisionPhase};
 use proto::warning::WarningInfo;
 
 use crate::archive::{Extracted, Reader};
@@ -192,7 +191,7 @@ mod tests {
 
     fn extract(archive: &mut Archive, side: Side, dest: &Path) -> Vec<Extracted> {
         let cancel = crate::cancel::Cancel::new();
-        let noop = |_: &proto::minecraft::ProvisionProgress| {};
+        let noop = |_: &proto::game::ProvisionProgress| {};
         let job = Job::new(&noop, &cancel);
         archive
             .extract_overrides(side, &job, |path| Some(dest.join(path)))
@@ -223,7 +222,7 @@ mod tests {
         std::fs::write(dest.join("config/mine.toml"), "my edit").unwrap();
 
         let cancel = crate::cancel::Cancel::new();
-        let noop = |_: &proto::minecraft::ProvisionProgress| {};
+        let noop = |_: &proto::game::ProvisionProgress| {};
         let job = Job::new(&noop, &cancel);
         let written = pack
             .extract_overrides(Side::Client, &job, |path| {
@@ -246,7 +245,7 @@ mod tests {
         let dest_dir = temp("escape");
         let dest = dest_dir.path();
         let cancel = crate::cancel::Cancel::new();
-        let noop = |_: &proto::minecraft::ProvisionProgress| {};
+        let noop = |_: &proto::game::ProvisionProgress| {};
         let job = Job::new(&noop, &cancel);
 
         assert!(pack

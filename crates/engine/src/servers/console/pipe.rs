@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use proto::error::{EntryKind, ErrorInfo, Field, Reason};
-use proto::naming::server_process_id;
+use proto::wire::server_process_id;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
 use crate::process::{ProcessSupervisor, StdinError};

@@ -1,14 +1,17 @@
 import { call } from './core/ipc';
-import type { EntryRenamed } from './types/entry';
+import type {
+  EntryIcon,
+  EntryRenamed,
+  IconSource,
+  ProcessLogLine,
+} from './types/entry';
 import type { EntryKind, EntryTarget } from './types/error';
-import type { EntryIcon, IconSource } from './types/icon';
 import type {
   ConfigEntry,
   Edition,
   FlavorsResult,
   GameVersion,
-} from './types/minecraft';
-import type { ProcessLogLine } from './types/process';
+} from './types/game';
 
 export function flavors(kind: EntryKind): Promise<FlavorsResult> {
   return call('entry.flavors', { kind });

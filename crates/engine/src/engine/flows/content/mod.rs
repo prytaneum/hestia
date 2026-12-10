@@ -34,7 +34,7 @@ use crate::engine::{Engine, Repin};
 use crate::game::materialize::OnProgress;
 use crate::game::Side;
 use crate::transfer;
-use proto::minecraft::Edition;
+use proto::game::Edition;
 
 impl Engine {
     /// Install a batch of content into an entry — each item a platform project,

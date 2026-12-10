@@ -6,7 +6,7 @@ use std::future::Future;
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
-use proto::process::ProcessStartedEvent;
+use proto::entry::ProcessStartedEvent;
 use proto::server::ServerReadyEvent;
 use proto::Topic;
 use serde_json::Value;

@@ -17,7 +17,7 @@ use proto::content::{
     ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
 };
 
-use proto::minecraft::{Artifact, Edition, GameVersion};
+use proto::game::{Artifact, Edition, GameVersion};
 
 pub fn loopback() -> Arc<Policy> {
     let hosts = Hosts::new::<&str>(&[], &[])
@@ -276,7 +276,7 @@ pub fn version(project: &str, files: &Files, game: &str, deps: &[&str]) -> Conte
         game_versions: vec![game.to_string()],
         loaders: vec!["fabric".to_string()],
         files: vec![proto::content::ContentFile {
-            artifact: proto::minecraft::Artifact {
+            artifact: proto::game::Artifact {
                 url: files.url(&format!("{project}.jar")),
                 filename: format!("{project}.jar"),
                 size: Files::BODY.len() as u64,

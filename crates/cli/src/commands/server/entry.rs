@@ -1,8 +1,8 @@
 //! Selecting a server and rendering one: the vocabulary the verb modules share.
 
 use anyhow::{bail, Context, Result};
+use client::proto::entry::{ProcessInfo, ProcessState};
 use client::proto::error::EntryKind;
-use client::proto::process::{ProcessInfo, ProcessState};
 use client::proto::server::{
     JvmArgsSource, PortProtocol, ServerDetails, ServerInfo, ServerPingResult, ServerPort,
 };

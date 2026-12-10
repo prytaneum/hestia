@@ -30,9 +30,9 @@ use std::time::Instant;
 use engine::{Engine, InstanceRecord, ProcessIo, ServerRecord};
 use entries::Pinned;
 use host::{Limits, Plugins, Sandbox};
+use proto::entry::{ProcessInfo, ProcessSpec};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::InstanceInfo;
-use proto::process::{ProcessInfo, ProcessSpec};
 use proto::server::ServerInfo;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::Notify;
@@ -58,8 +58,8 @@ pub use schedules::spawn_plugin_schedules;
 pub use surface::Surface;
 pub use updates::spawn_update_watcher;
 
-use proto::naming::SERVER_PROCESS_PREFIX;
-pub use proto::naming::{
+use proto::wire::SERVER_PROCESS_PREFIX;
+pub use proto::wire::{
     instance_id_of_session, instance_process_id, instance_session_id, instance_session_prefix,
     server_process_id,
 };
@@ -164,7 +164,7 @@ pub async fn stop_server(
 pub fn server_info(
     engine: &Engine,
     record: ServerRecord,
-    process: Option<proto::process::ProcessInfo>,
+    process: Option<proto::entry::ProcessInfo>,
 ) -> ServerInfo {
     let ready = record.ready();
     let accepts = engine.server_accepts(record.edition, &record.profile.flavor);
@@ -193,7 +193,7 @@ pub fn server_info(
 pub fn instance_info(
     engine: &Engine,
     record: InstanceRecord,
-    sessions: Vec<proto::process::ProcessInfo>,
+    sessions: Vec<proto::entry::ProcessInfo>,
 ) -> InstanceInfo {
     let accepts = engine.instance_accepts(&record.profile.flavor);
     let icon = engine.instances().icon(&record);
@@ -287,10 +287,10 @@ impl Runtime {
         let cancellations = Cancellations::default();
         let session_engine = engine.clone();
         let session_plugins = plugins.clone();
-        let on_exit: ExitObserver = Arc::new(move |info: &proto::process::ProcessInfo| {
+        let on_exit: ExitObserver = Arc::new(move |info: &proto::entry::ProcessInfo| {
             if let Some(server) = info.id.strip_prefix(SERVER_PROCESS_PREFIX) {
                 let success =
-                    info.state == proto::process::ProcessState::Exited && info.exit_code == Some(0);
+                    info.state == proto::entry::ProcessState::Exited && info.exit_code == Some(0);
                 session_plugins.server_stopped(server, success, info.exit_code);
                 return;
             }
@@ -309,7 +309,7 @@ impl Runtime {
             session_plugins.instance_exited(&instance_id, &info.id, elapsed);
         });
         let start_plugins = plugins.clone();
-        let on_start: StartObserver = Arc::new(move |info: &proto::process::ProcessInfo| {
+        let on_start: StartObserver = Arc::new(move |info: &proto::entry::ProcessInfo| {
             if let Some(server) = info.id.strip_prefix(SERVER_PROCESS_PREFIX) {
                 start_plugins.server_started(server);
             }
@@ -372,7 +372,7 @@ impl Runtime {
     }
 
     /// Every live session of an instance, newest first.
-    pub fn instance_sessions(&self, id: &str) -> Vec<proto::process::ProcessInfo> {
+    pub fn instance_sessions(&self, id: &str) -> Vec<proto::entry::ProcessInfo> {
         let prefix = instance_session_prefix(id);
         let mut sessions: Vec<_> = self
             .processes
@@ -387,14 +387,14 @@ impl Runtime {
     pub fn process_running(&self, id: &str) -> bool {
         self.processes()
             .status(id)
-            .is_some_and(|info| info.state == proto::process::ProcessState::Running)
+            .is_some_and(|info| info.state == proto::entry::ProcessState::Running)
     }
 
     /// True while any session of the instance is still running.
     pub fn instance_running(&self, id: &str) -> bool {
         self.instance_sessions(id)
             .iter()
-            .any(|p| p.state == proto::process::ProcessState::Running)
+            .any(|p| p.state == proto::entry::ProcessState::Running)
     }
 
     /// Stop every session of an instance; returns how many were signalled.

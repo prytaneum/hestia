@@ -13,11 +13,10 @@ use std::sync::Arc;
 use anyhow::{bail, Result};
 use minecraft::data::properties;
 use proto::content::{ContentKind, InstalledContent, UntrackedFile};
+use proto::entry::{KeyKind, KeyRule, LogSource, StopMethod};
 use proto::error::{ErrorInfo, Reason, Unsupported};
+use proto::game::Edition;
 use proto::instance::WorldInfo;
-use proto::keys::{KeyKind, KeyRule};
-use proto::minecraft::Edition;
-use proto::process::{LogSource, StopMethod};
 use proto::server::{ServerPingResult, ServerPort};
 
 use crate::cancel::Job;
@@ -340,7 +339,7 @@ mod tests {
     #[test]
     fn a_world_import_is_bedrock_only() {
         let cancel = crate::cancel::Cancel::new();
-        let report = |_: &proto::minecraft::ProvisionProgress| {};
+        let report = |_: &proto::game::ProvisionProgress| {};
         let error = import_world(
             Edition::Java,
             Path::new("."),

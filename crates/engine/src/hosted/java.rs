@@ -6,7 +6,7 @@ use async_trait::async_trait;
 use host::game::{Arch, Os};
 use host::Provider;
 use proto::error::ErrorInfo;
-use proto::java::JavaRelease;
+use proto::game::JavaRelease;
 
 use crate::java::{JavaPackage, JavaProvider, JavaTarget};
 

@@ -32,7 +32,7 @@ pub(crate) fn allocate_id(taken: impl Fn(&str) -> bool) -> Result<String> {
 /// [`name_taken`]), so a rename moves the directory. Falls back to the id for a
 /// name with no sluggable characters, which create forbids.
 pub(crate) fn dir_name(id: &str, name: &str) -> String {
-    proto::naming::slugify(name).unwrap_or_else(|| id.to_string())
+    proto::wire::slugify(name).unwrap_or_else(|| id.to_string())
 }
 
 /// True when `name` collides with an existing entry's display name once both
@@ -48,9 +48,9 @@ pub(crate) fn name_taken<'a>(name: &str, existing: impl IntoIterator<Item = &'a 
 }
 
 /// Reduce a display name to a filesystem-safe slug (the shared rule lives in
-/// `proto::naming`); it names the entry's directory ([`dir_name`]).
+/// `proto::wire`); it names the entry's directory ([`dir_name`]).
 pub(crate) fn slugify(name: &str) -> Result<String> {
-    match proto::naming::slugify(name) {
+    match proto::wire::slugify(name) {
         Some(slug) => Ok(slug),
         None => bail!("name '{name}' has no usable characters"),
     }
@@ -131,7 +131,7 @@ impl<R: Entry> Store<R> {
     pub fn get(&self, reference: &str) -> Option<R> {
         self.list()
             .into_iter()
-            .find(|r| proto::naming::reference_matches(reference, r.id(), r.name()))
+            .find(|r| proto::wire::reference_matches(reference, r.id(), r.name()))
     }
 
     pub fn require(&self, reference: &str) -> Result<R> {

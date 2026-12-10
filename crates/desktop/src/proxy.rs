@@ -9,7 +9,7 @@
 //! the app page is given, and the frame CSPs and `frame::navigation` refuse the scheme.
 
 use base64::Engine as _;
-use client::proto::image::{ImageFetch, ImageFetchParams};
+use client::proto::daemon::{ImageFetch, ImageFetchParams};
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
 

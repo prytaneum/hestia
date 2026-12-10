@@ -1,12 +1,11 @@
 use proto::content::ContentKind;
-use proto::download::{Checksum, HashAlgorithm};
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::entry::{ProcessInfo, ProcessState};
 use proto::error::EntryKind;
-use proto::java::{JavaRelease, JavaRuntime};
-use proto::minecraft::{Artifact, Edition, Flavor, GameVersion, VersionKind};
-use proto::process::{ProcessInfo, ProcessState};
-use proto::profile::{
-    ArgsFile, AssetIndex, InstanceProfile, Library, Native, OsArgsFile, ServerJar, ServerLaunch,
-    ServerProfile, ServerRuntime,
+use proto::game::{
+    ArgsFile, Artifact, AssetIndex, Edition, Flavor, GameVersion, InstanceProfile, JavaRelease,
+    JavaRuntime, Library, Native, OsArgsFile, ServerJar, ServerLaunch, ServerProfile,
+    ServerRuntime, VersionKind,
 };
 
 use super::bindings::exports::hestia::game::{flavor_provider as fp, java_provider as jp};
@@ -128,7 +127,7 @@ impl From<proto::accounts::Account> for wit::Account {
 }
 
 pub(super) fn process(info: ProcessInfo) -> Option<wit::Process> {
-    let entry = proto::naming::entry_of_process(&info.id)?.to_owned();
+    let entry = proto::wire::entry_of_process(&info.id)?.to_owned();
     Some(wit::Process {
         id: info.id,
         entry,

@@ -13,7 +13,7 @@ use crate::content::install;
 use crate::edition::accepted_kinds;
 use crate::engine::Engine;
 use crate::game::Side;
-use proto::minecraft::Edition;
+use proto::game::Edition;
 
 /// Which entry a content or pack flow is about. The side is a value the flow
 /// matches on, not a verb it duplicates.

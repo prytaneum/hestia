@@ -15,7 +15,7 @@ use proto::content::{
 };
 
 use proto::error::ErrorInfo;
-use proto::minecraft::{Artifact, ProvisionPhase};
+use proto::game::{Artifact, ProvisionPhase};
 use uuid::Uuid;
 
 use super::super::download::Download;

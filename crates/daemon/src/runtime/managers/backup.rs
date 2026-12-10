@@ -1,7 +1,7 @@
-use proto::backup::{BackupDone, BackupKind};
 use proto::error::EntryKind;
-use proto::job::Job;
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
+use proto::server::{BackupDone, BackupKind};
+use proto::wire::Job;
 
 use super::job::{Admitted, Spec};
 use crate::runtime::Claim;

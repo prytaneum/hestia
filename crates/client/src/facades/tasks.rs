@@ -1,9 +1,8 @@
 //! `server.task.*` — what a server runs on a schedule.
 
-use proto::server::ServerRef;
-use proto::tasks::{
-    ServerTask, ServerTaskList, ServerTaskRemove, ServerTaskRemoveParams, ServerTaskSave,
-    ServerTaskSaveParams,
+use proto::server::{
+    ServerRef, ServerTask, ServerTaskList, ServerTaskRemove, ServerTaskRemoveParams,
+    ServerTaskSave, ServerTaskSaveParams,
 };
 
 use crate::{IpcError, Session};

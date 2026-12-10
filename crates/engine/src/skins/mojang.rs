@@ -9,8 +9,8 @@
 //! as Modrinth's implementation.
 
 use anyhow::{bail, Context, Result};
+use proto::accounts::SkinVariant;
 use proto::error::Service;
-use proto::skins::SkinVariant;
 use reqwest::{Method, RequestBuilder};
 use serde_json::{json, Value};
 

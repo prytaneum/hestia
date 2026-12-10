@@ -10,10 +10,10 @@ use anyhow::Result;
 use host::vetting::Policy;
 use minecraft::artifact::safe_join;
 use proto::content::{
-    ContentFailure, ContentKind, ContentProject, InstalledContent, ModpackFile, ResolvedModpack,
+    ContentFailure, ContentKind, ContentProject, InstalledContent, InstalledModpack, ModpackFile,
+    ModpackOverride, ResolvedModpack,
 };
-use proto::minecraft::ProvisionPhase;
-use proto::modpack::{InstalledModpack, ModpackOverride};
+use proto::game::ProvisionPhase;
 use proto::warning::WarningInfo;
 
 use super::super::content::entry::{content_target, EntryContent};

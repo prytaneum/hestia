@@ -6,10 +6,12 @@ use host::{
     Chain, GuestError, HostCalls, Limits, PluginError, Plugins, Provider, Providers, Reply,
     Sandbox, SandboxError, Settled,
 };
-use proto::content::{ContentDone, ContentKind, ContentListResult, InstalledContent, SearchResult};
+use proto::content::{
+    ContentDone, ContentKind, ContentListResult, InstalledContent, PackMember, PoolItem,
+    SearchResult, WriteQuery,
+};
 use proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use proto::plugin::{Choice, EntryScope, PluginState};
-use proto::provider::pack::{PackMember, PoolItem, WriteQuery};
 use serde_json::{json, Value};
 
 mod fixture {

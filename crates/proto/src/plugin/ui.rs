@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::registry::PluginTarget;
-use crate::change::Scope;
-use crate::contract::Contract;
+use crate::wire::{Contract, Scope};
 
 /// What the user chose about a plugin's UI. The daemon keeps it, so every desktop agrees.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]

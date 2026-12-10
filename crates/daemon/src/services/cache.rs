@@ -1,6 +1,6 @@
 //! The content-addressed download cache.
 
-use proto::cache::{CacheClear, CacheEntry, CacheInfo, CacheInfoResult, CacheList, CacheUsage};
+use proto::daemon::{CacheClear, CacheEntry, CacheInfo, CacheInfoResult, CacheList, CacheUsage};
 use proto::Empty;
 
 use crate::runtime::Channels;

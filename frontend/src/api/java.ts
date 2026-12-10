@@ -1,6 +1,6 @@
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
-import type { JavaInstallDone, JavaRelease, JavaRuntime } from './types/java';
+import type { JavaInstallDone, JavaRelease, JavaRuntime } from './types/game';
 
 export function releases(): Promise<JavaRelease[]> {
   return call('java.releases');

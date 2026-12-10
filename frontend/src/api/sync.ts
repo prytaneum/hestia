@@ -5,7 +5,7 @@ import type {
   SyncOption,
   SyncSource,
   SyncUnit,
-} from './types/sync';
+} from './types/instance';
 
 export function get(): Promise<SyncConfig> {
   return call('sync.get');

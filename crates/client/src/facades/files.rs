@@ -1,6 +1,6 @@
 //! `server.files.*` — a server's game directory as a file tree.
 
-use proto::files::{
+use proto::server::{
     FileEntry, ServerFileParams, ServerFileTransferParams, ServerFileWriteParams,
     ServerFilesCompress, ServerFilesCompressParams, ServerFilesCopy, ServerFilesExtract,
     ServerFilesImport, ServerFilesImportParams, ServerFilesList, ServerFilesMkdir, ServerFilesMove,

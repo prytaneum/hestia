@@ -1,11 +1,11 @@
 //! Liveness, identity, daemon lifecycle, and the event subscription channel.
 
-use proto::app::{AppInfo, AppInfoResult};
+use proto::daemon::{
+    AppInfo, AppInfoResult, DaemonStatus, DaemonStatusResult, DaemonStop, DaemonStopResult, Ping,
+    PingResult,
+};
 
-use proto::daemon::{DaemonStatus, DaemonStatusResult, DaemonStop, DaemonStopResult};
-use proto::events::{EventsSubscribe, EventsSubscribeResult};
-use proto::health::{Ping, PingResult};
-use proto::job::{JobCancel, JobCancelResult, JobList};
+use proto::wire::{EventsSubscribe, EventsSubscribeResult, JobCancel, JobCancelResult, JobList};
 use proto::Empty;
 
 use crate::runtime::Channels;

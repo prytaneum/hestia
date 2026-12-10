@@ -15,7 +15,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
 
 use crate::content::gate::InstallGate;
 

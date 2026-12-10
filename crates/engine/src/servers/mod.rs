@@ -18,12 +18,10 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use minecraft::data::properties;
 use minecraft::launch::{self, LaunchPlan};
+use proto::entry::EntryIcon;
 use proto::error::{EntryKind, ErrorInfo};
-use proto::icon::EntryIcon;
-use proto::minecraft::Edition;
-use proto::profile::{ServerProfile, ServerRuntime};
-use proto::server::ServerPort;
-use proto::tasks::ServerTask;
+use proto::game::{Edition, ServerProfile, ServerRuntime};
+use proto::server::{ServerPort, ServerTask};
 use serde::{Deserialize, Serialize};
 
 use crate::config::jvm::JavaSettings;

@@ -21,7 +21,7 @@ use client::proto::content::{
     ContentFailure, ContentProject, ContentVersion, InstalledContent, SearchQuery,
 };
 use client::proto::error::EntryTarget;
-use client::proto::minecraft::ProvisionProgress;
+use client::proto::game::ProvisionProgress;
 use client::proto::warning::WarningInfo;
 use client::Client;
 use ratatui::crossterm::event::{KeyEvent, MouseEvent, MouseEventKind};

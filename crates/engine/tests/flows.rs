@@ -9,12 +9,13 @@ mod pack;
 use crate::fixture;
 
 use engine::{Cancel, EntryRef, Job, LaunchRequest, ServerCreateSpec};
-use proto::content::{ContentAddItem, ContentAddSpec, ContentDone, ContentKind};
+use proto::content::{
+    ContentAddItem, ContentAddSpec, ContentDone, ContentKind, ModpackMove, ModpackRef,
+    ModpackTarget,
+};
 use proto::error::ErrorInfo;
-use proto::instance::QuickPlay;
-use proto::minecraft::{Artifact, Edition, ProvisionProgress};
-use proto::modpack::{ModpackMove, ModpackRef, ModpackTarget};
-use proto::sync::SyncUnit;
+use proto::game::{Artifact, Edition, ProvisionProgress};
+use proto::instance::{QuickPlay, SyncUnit};
 
 impl fixture::Flavor {
     fn resolving(id: &'static str) -> Self {
@@ -710,7 +711,7 @@ async fn a_file_kept_local_can_later_move_to_a_source_that_recognises_it() {
 #[tokio::test]
 async fn an_imported_profile_is_resolved_for_the_host_not_carried_from_the_exporter() {
     use engine::{Library, Native};
-    use proto::transfer::ExportFormat;
+    use proto::instance::ExportFormat;
 
     let home = tempfile::tempdir().expect("temp home");
     let drops = tempfile::tempdir().expect("temp drops");
@@ -793,8 +794,8 @@ async fn with_referenceable_mod(
     files: &fixture::Files,
 ) -> (engine::Engine, String) {
     let mut version = fixture::version("sodium", files, "1.21", &[]);
-    version.files[0].artifact.checksum = Some(proto::download::Checksum {
-        algorithm: proto::download::HashAlgorithm::Sha1,
+    version.files[0].artifact.checksum = Some(proto::daemon::Checksum {
+        algorithm: proto::daemon::HashAlgorithm::Sha1,
         hex: BODY_SHA1.into(),
     });
     let source = fixture::Source {
@@ -825,7 +826,7 @@ async fn export_archive(
     engine
         .export_instance(
             id,
-            &proto::transfer::ExportFormat::Hestia,
+            &proto::instance::ExportFormat::Hestia,
             &drops.to_string_lossy(),
             &[],
             &job(&cancel, &report),

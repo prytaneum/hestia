@@ -4,7 +4,7 @@
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
-use client::proto::tasks::{ServerTask, TaskAction};
+use client::proto::server::{ServerTask, TaskAction};
 use client::Client;
 
 use crate::ui::{self, Cell, View};

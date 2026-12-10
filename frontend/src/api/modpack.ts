@@ -1,6 +1,5 @@
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
-import type { EntryTarget } from './types/error';
 import type {
   InstalledModpack,
   ModpackDone,
@@ -10,7 +9,8 @@ import type {
   ModpackRemoveResult,
   ModpackTarget,
   ModpackUpdate,
-} from './types/modpack';
+} from './types/content';
+import type { EntryTarget } from './types/error';
 
 export type PackRef = Partial<ModpackRef>;
 

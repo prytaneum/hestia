@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use sha2::Digest;
 
-use proto::provider::Provider;
-use proto::transfer::{ExportFormat, ImportFormat};
+use proto::content::Provider;
+use proto::instance::{ExportFormat, ImportFormat};
 use proto::warning::WarningInfo;
 use serde_json::{json, Value};
 
@@ -718,7 +718,7 @@ async fn a_version_change_that_moves_the_pack_asks_the_gate_before_the_entry_mov
                 loader_version: None,
                 allow_downgrade: true,
             },
-            proto::modpack::PackPolicy::Move,
+            proto::content::PackPolicy::Move,
             &job(&cancel, &report).with_gate(&gate),
         )
         .await

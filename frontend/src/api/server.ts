@@ -1,8 +1,8 @@
 import { call } from './core/ipc';
 import { type JobRun, runJob } from './core/jobs';
-import type { BackupInfo } from './types/backup';
 import type { WorldInfo } from './types/instance';
 import type {
+  BackupInfo,
   ServerCommandCompleteResult,
   ServerCreateParams,
   ServerDetails,

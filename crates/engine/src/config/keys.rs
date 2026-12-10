@@ -1,8 +1,8 @@
 //! The rules a settable key's value is checked against.
 
 use minecraft::launch::jvm::parse_jvm_args;
+use proto::entry::{KeyKind, KeyRule};
 use proto::error::{ErrorInfo, Reason};
-use proto::keys::{KeyKind, KeyRule};
 
 use super::jvm::normalize_memory;
 

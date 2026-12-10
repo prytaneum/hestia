@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use proto::transfer::ArchiveEntry;
+use proto::instance::ArchiveEntry;
 
 use super::exclude::Rules;
 use crate::archive;

@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use client::proto::content::{ContentAddItem, ContentAddSpec, ContentKind};
+use client::proto::entry::{ProcessSpec, ProcessState};
 use client::proto::error::{EntryKind, EntryTarget, ErrorInfo};
-use client::proto::process::{ProcessSpec, ProcessState};
 use client::{Client, ProcessEvent};
 
 /// A spawned daemon that is stopped and reaped on drop.
@@ -391,7 +391,7 @@ async fn a_successful_mutation_publishes_what_it_changed() {
     let mut events = client.session().listen(None);
     client
         .session()
-        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .call::<client::proto::wire::EventsSubscribe>(&Default::default())
         .await
         .expect("events.subscribe");
 
@@ -1087,9 +1087,9 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
 #[tokio::test]
 async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_export_or_a_removed_one(
 ) {
+    use client::proto::game::InstanceProfile;
+    use client::proto::instance::ExportFormat;
     use client::proto::plugin::{Choice, EntryScope};
-    use client::proto::profile::InstanceProfile;
-    use client::proto::transfer::ExportFormat;
 
     let home = temp_home();
     let (ex, other) = {
@@ -1675,7 +1675,7 @@ async fn an_update_a_plugin_asked_for_does_not_ask_that_plugin_to_flag_the_resta
 
 #[tokio::test]
 async fn a_plugin_guarding_content_installs_vetoes_or_warns_once_the_install_is_resolved() {
-    use client::proto::minecraft::ProvisionPhase;
+    use client::proto::game::ProvisionPhase;
     use client::proto::plugin::{Choice, EntryScope};
     use client::proto::warning::WarningInfo;
 
@@ -1986,7 +1986,7 @@ async fn browsing_lists_the_catalogue_and_applies_what_an_index_revokes() {
     let mut events = client.session().listen(None);
     client
         .session()
-        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .call::<client::proto::wire::EventsSubscribe>(&Default::default())
         .await
         .expect("events.subscribe");
     plugin
@@ -2311,7 +2311,7 @@ async fn a_plugins_ui_state_outlives_a_restart_and_an_update_but_not_a_disable_o
     let mut events = client.session().listen(None);
     client
         .session()
-        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .call::<client::proto::wire::EventsSubscribe>(&Default::default())
         .await
         .expect("events.subscribe");
     changed_before_marker(&client, &mut events, "-Xmx1G").await;
@@ -2432,7 +2432,7 @@ async fn a_plugins_badges_outlive_a_restart_and_an_update_keeps_only_the_pages_i
     let mut events = client.session().listen(None);
     client
         .session()
-        .call::<client::proto::events::EventsSubscribe>(&Default::default())
+        .call::<client::proto::wire::EventsSubscribe>(&Default::default())
         .await
         .expect("events.subscribe");
     changed_before_marker(&client, &mut events, "-Xmx1G").await;
@@ -2604,10 +2604,10 @@ async fn a_refused_secret_never_echoes_its_value() {
 async fn listing_icon(
     client: &Client,
     plugin: &str,
-) -> Result<client::proto::image::ImageFetchResult, client::IpcError> {
+) -> Result<client::proto::daemon::ImageFetchResult, client::IpcError> {
     client
         .session()
-        .call::<client::proto::image::ImageFetch>(&client::proto::image::ImageFetchParams {
+        .call::<client::proto::daemon::ImageFetch>(&client::proto::daemon::ImageFetchParams {
             repository: "main".into(),
             plugin: plugin.into(),
             ..Default::default()
@@ -2618,7 +2618,7 @@ async fn listing_icon(
 #[tokio::test]
 async fn a_listing_icon_is_held_to_its_index_and_served_from_the_cache_offline_and_after_a_restart()
 {
-    use client::proto::image::{ImageFetch, ImageFetchParams};
+    use client::proto::daemon::{ImageFetch, ImageFetchParams};
     use sha2::{Digest, Sha256};
 
     let home = temp_home();
@@ -3275,7 +3275,7 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
 
 #[tokio::test]
 async fn an_image_a_plugin_draws_is_held_to_its_grant_and_its_own_package() {
-    use client::proto::image::{ImageFetch, ImageFetchParams};
+    use client::proto::daemon::{ImageFetch, ImageFetchParams};
     use client::proto::plugin::{PluginUiBundle, PluginUiBundleParams};
 
     let (daemon, client) = spawn_daemon().await;

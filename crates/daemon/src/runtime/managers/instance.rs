@@ -4,12 +4,12 @@ use std::sync::Arc;
 use engine::{Engine, InstanceUpdateSpec, LaunchRequest, Wrapper};
 use host::instances::{Hooked, Vetoed};
 use host::Plugins;
+use proto::entry::{LogSource, ProcessSpec};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::{
     InstanceLaunch, InstanceLaunchDone, InstanceUpdate, InstanceUpdateDone, InstanceUpdateParams,
     QuickPlay,
 };
-use proto::process::{LogSource, ProcessSpec};
 
 use super::gate::Gate;
 use super::job::{Admitted, Spec};

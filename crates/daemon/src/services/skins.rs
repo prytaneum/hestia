@@ -2,7 +2,7 @@
 //! picker. Every change relays to Mojang with the account's token, so the
 //! handlers stay thin over the engine's skin flows.
 
-use proto::skins::{
+use proto::accounts::{
     CapeClear, CapeEquip, SkinAdd, SkinEquip, SkinList, SkinListResult, SkinRemove, SkinReset,
     SkinUpdate,
 };

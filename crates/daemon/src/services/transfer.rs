@@ -6,11 +6,11 @@
 //! anything to race.
 
 use proto::error::{ErrorInfo, Field};
-use proto::job::JobStarted;
-use proto::transfer::{
+use proto::instance::{
     InstanceExport, InstanceExportContents, InstanceExportFormats, InstanceImport,
     InstanceImportInspect,
 };
+use proto::wire::JobStarted;
 
 use super::guards::{instance_for, instance_held, Hold, Intent};
 use crate::runtime::{Channels, ExportOrder, JobKind};

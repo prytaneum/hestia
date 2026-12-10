@@ -8,10 +8,9 @@ use anyhow::{bail, Context, Result};
 use minecraft::data::{properties, world::java as world};
 use minecraft::protocol::ping;
 use proto::content::ContentKind;
+use proto::entry::{KeyRule, LogSource, StopMethod};
 use proto::error::ErrorInfo;
 use proto::instance::WorldInfo;
-use proto::keys::KeyRule;
-use proto::process::{LogSource, StopMethod};
 use proto::server::{PortProtocol, ServerPingResult, ServerPort};
 
 use super::{table, ProcessIo, INT_MAX};

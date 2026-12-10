@@ -1,7 +1,7 @@
 //! Mojang's `rules` vocabulary: which of a manifest's libraries and arguments
 //! apply to a machine.
 
-use proto::rules::{Rule, RuleAction};
+use proto::game::{Rule, RuleAction};
 use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,7 +76,7 @@ pub(crate) fn allow_manifest(rules: &Value) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use proto::rules::OsRule;
+    use proto::game::OsRule;
     use serde_json::json;
 
     use super::*;

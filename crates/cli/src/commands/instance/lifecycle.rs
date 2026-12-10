@@ -189,7 +189,7 @@ pub(crate) async fn logs(
     let info = entry::fetch(client, instance).await?;
     let key = target
         .clone()
-        .unwrap_or_else(|| client::proto::naming::instance_process_id(&info.id));
+        .unwrap_or_else(|| client::proto::wire::instance_process_id(&info.id));
     crate::commands::lifecycle::follow_logs(client, "instance", &info.name, &key, target.is_some())
         .await
 }

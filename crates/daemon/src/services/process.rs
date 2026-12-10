@@ -1,10 +1,10 @@
 //! The raw supervisor surface: start, stop, and inspect any supervised process.
 
-use proto::error::ErrorInfo;
-use proto::process::{
+use proto::entry::{
     ProcessList, ProcessLogs, ProcessSpec, ProcessStart, ProcessStartResult, ProcessStatus,
     ProcessStop,
 };
+use proto::error::ErrorInfo;
 use proto::Empty;
 
 use crate::runtime::{Channels, StartError};

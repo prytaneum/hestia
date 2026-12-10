@@ -5,8 +5,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use proto::game::{InstanceProfile, ServerJar, ServerLaunch};
 use proto::instance::QuickPlay;
-use proto::profile::{InstanceProfile, ServerJar, ServerLaunch};
 
 use crate::rules::host_os;
 use jvm::heap_fits;
@@ -350,10 +350,10 @@ fn push_unique(entries: &mut Vec<String>, entry: String) {
 
 #[cfg(test)]
 mod tests {
-    use proto::minecraft::Artifact;
+    use proto::game::Artifact;
 
     use super::*;
-    use proto::profile::{ArgsFile, AssetIndex, Library, OsArgsFile};
+    use proto::game::{ArgsFile, AssetIndex, Library, OsArgsFile};
 
     fn account() -> LaunchAccount {
         LaunchAccount {

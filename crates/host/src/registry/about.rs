@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use proto::daemon::ImageFetchResult;
 use proto::error::IoOp;
-use proto::image::ImageFetchResult;
 use proto::plugin::{PluginIcon, PluginReadme};
 
 use super::{blocking, find, Kind, Plugins};

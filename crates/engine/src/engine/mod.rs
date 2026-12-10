@@ -15,7 +15,7 @@ pub use flows::{
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use proto::minecraft::{ConfigEntry, Edition};
+use proto::game::{ConfigEntry, Edition};
 
 use crate::accounts::Accounts;
 use crate::config::Config;

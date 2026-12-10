@@ -2,11 +2,11 @@
 //! and remove answer inline. Backups are a server feature — instances have
 //! none — `instance.export` is what they have instead.
 
-use proto::backup::{
+use proto::error::ErrorInfo;
+use proto::server::{
     ServerBackupCreate, ServerBackupList, ServerBackupRemove, ServerBackupRestore,
 };
-use proto::error::ErrorInfo;
-use proto::job::JobStarted;
+use proto::wire::JobStarted;
 use proto::Empty;
 
 use super::guards::{require_backup, server_for, server_held, Hold, Intent};

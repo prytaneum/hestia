@@ -248,7 +248,7 @@ impl Manifest {
         if !crate::id::is_plugin(&manifest.id) {
             return Err(ManifestError::Id(manifest.id));
         }
-        if proto::naming::CLI_VERBS.contains(&manifest.id.as_str()) {
+        if proto::wire::CLI_VERBS.contains(&manifest.id.as_str()) {
             return Err(ManifestError::Verb(manifest.id));
         }
         commands::validate(&manifest.commands, &manifest.schedules)?;

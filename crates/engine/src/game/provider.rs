@@ -11,11 +11,10 @@ use anyhow::{bail, Result};
 use async_trait::async_trait;
 use host::vetting::Policy;
 use proto::content::ContentKind;
-use proto::minecraft::{Edition, GameVersion, Requirement};
+use proto::game::{Edition, GameVersion, InstanceProfile, Requirement, ServerProfile};
 
 use crate::download::Cache;
 use crate::game::materialize::OnProgress;
-use proto::profile::{InstanceProfile, ServerProfile};
 
 /// What a flavor needs to put on disk whatever its profile cannot simply name.
 /// Given to [`FlavorProvider::install`].

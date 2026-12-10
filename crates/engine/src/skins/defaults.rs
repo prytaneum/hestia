@@ -3,7 +3,7 @@
 //! `https://textures.minecraft.net/texture/<key>`, so the table is keys and
 //! names only, and equipping one is a by-URL skin change.
 
-use proto::skins::SkinVariant;
+use proto::accounts::SkinVariant;
 
 pub struct DefaultSkin {
     pub key: &'static str,

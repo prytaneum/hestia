@@ -16,7 +16,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
-use proto::skins::SkinVariant;
+use proto::accounts::SkinVariant;
 use serde::{Deserialize, Serialize};
 
 use self::mojang::Profile;

@@ -1,5 +1,5 @@
 use crate::{Event, IpcError};
-use proto::process::{
+use proto::entry::{
     ProcessExitEvent, ProcessInfo, ProcessList, ProcessLogLine, ProcessLogs, ProcessLogsParams,
     ProcessMetrics, ProcessRef, ProcessSpec, ProcessStart, ProcessStartResult, ProcessStartedEvent,
     ProcessStatus, ProcessStop,
@@ -60,7 +60,7 @@ impl Process<'_> {
     /// the entry across stops and starts — its processes come and go on the one
     /// stream. The stream ends when the connection closes or the receiver drops.
     pub async fn subscribe(&self, id: &str) -> Result<UnboundedReceiver<ProcessEvent>, IpcError> {
-        use proto::process::ProcessOutputEvent;
+        use proto::entry::ProcessOutputEvent;
 
         let listener = self.session.listen_subscribed(Some(id)).await?;
         Ok(pump(listener, |event, tx| match event.topic.as_str() {
@@ -89,7 +89,7 @@ impl Process<'_> {
     pub async fn subscribe_metrics(
         &self,
     ) -> Result<UnboundedReceiver<Vec<ProcessMetrics>>, IpcError> {
-        use proto::process::ProcessMetricsEvent;
+        use proto::entry::ProcessMetricsEvent;
 
         let listener = self.session.listen_subscribed(None).await?;
         Ok(pump(listener, |event, tx| {
@@ -122,7 +122,7 @@ impl Process<'_> {
                 );
             }
             if let Ok(out) =
-                serde_json::from_value::<proto::process::ProcessOutputEvent>(event.payload.clone())
+                serde_json::from_value::<proto::entry::ProcessOutputEvent>(event.payload.clone())
             {
                 for line in &out.lines {
                     on_output(line);

@@ -7,8 +7,8 @@
 use std::fs;
 use std::path::Path;
 
+use proto::entry::{ProcessInfo, ProcessSpec, ProcessState};
 use proto::error::EntryKind;
-use proto::process::{ProcessInfo, ProcessSpec, ProcessState};
 use serde::{Deserialize, Serialize};
 
 use super::{identity, secrets};

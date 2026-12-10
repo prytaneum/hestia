@@ -28,14 +28,12 @@ use std::path::Path;
 use anyhow::Result;
 use host::content::Candidate;
 use proto::content::{
-    ContentFailure, ContentKind, ContentProject, InstalledContent, ModpackFile, ResolvedModpack,
+    ContentFailure, ContentKind, ContentProject, InstalledContent, InstalledModpack, ModpackFile,
+    ModpackFilePreview, ModpackFit, ModpackMove, ModpackRef, ModpackRemoveResult, ModpackTarget,
+    ModpackUpdate, PackPolicy, ResolvedModpack,
 };
 use proto::error::{EntryKind, ErrorInfo};
-use proto::minecraft::Edition;
-use proto::modpack::{
-    InstalledModpack, ModpackFilePreview, ModpackFit, ModpackMove, ModpackRef, ModpackRemoveResult,
-    ModpackTarget, ModpackUpdate, PackPolicy,
-};
+use proto::game::Edition;
 use proto::warning::WarningInfo;
 
 use super::content::entry::{EntryContent, EntryRef};
@@ -492,7 +490,7 @@ impl Engine {
             version_number: resolved.version_number.clone(),
             game_version: resolved.game_version.clone(),
             same_pack: same_pack(&current, &fetched),
-            downgrade: proto::minecraft::downgrade_between(
+            downgrade: proto::game::downgrade_between(
                 &versions,
                 &ctx.game_version,
                 &resolved.game_version,

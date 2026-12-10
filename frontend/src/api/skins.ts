@@ -1,5 +1,5 @@
 import { call } from './core/ipc';
-import type { Skin, SkinListResult, SkinVariant } from './types/skins';
+import type { Skin, SkinListResult, SkinVariant } from './types/accounts';
 
 export function list(account = ''): Promise<SkinListResult> {
   return call('skin.list', { account });

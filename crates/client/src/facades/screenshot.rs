@@ -1,6 +1,6 @@
 //! `screenshot.*` — every instance's screenshots as one listing.
 
-use proto::screenshot::{
+use proto::instance::{
     Screenshot as Shot, ScreenshotDelete, ScreenshotDeleteParams, ScreenshotList,
     ScreenshotListParams,
 };

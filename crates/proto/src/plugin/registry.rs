@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::change::Scope;
-use crate::contract::{Contract, Empty};
+use crate::wire::{Contract, Empty, Scope};
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -93,7 +92,7 @@ impl Contract for PluginGrant {
 pub struct PluginIcon {
     /// Absent when the package carries none.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub image: Option<crate::image::ImageFetchResult>,
+    pub image: Option<crate::daemon::ImageFetchResult>,
 }
 
 /// Read from the installed package or the built-in, never the network.

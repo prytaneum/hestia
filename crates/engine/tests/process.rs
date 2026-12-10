@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use engine::ProcessSupervisor;
-use proto::process::{LogSource, ProcessSpec, ProcessState, StopMethod};
+use proto::entry::{LogSource, ProcessSpec, ProcessState, StopMethod};
 
 /// A directory that removes itself when the test ends, named after the test so
 /// a leftover under a debugger says which one left it.

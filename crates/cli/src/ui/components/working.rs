@@ -2,7 +2,7 @@
 //! detail under it, fed by `ProvisionProgress` events while a job runs
 //! inside a fullscreen session.
 
-use client::proto::minecraft::ProvisionProgress;
+use client::proto::game::ProvisionProgress;
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Color, Style};
 use ratatui::text::Line;

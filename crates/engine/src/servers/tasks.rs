@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use anyhow::{bail, Result};
 use proto::error::{ErrorInfo, Field, Reason};
-use proto::tasks::{ServerTask, TaskAction};
+use proto::server::{ServerTask, TaskAction};
 
 use super::Servers;
 use crate::entry;

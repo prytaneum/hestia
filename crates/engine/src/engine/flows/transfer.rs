@@ -14,10 +14,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use proto::content::ContentFailure;
+use proto::content::{ContentFailure, ModpackTarget};
 use proto::error::{ErrorInfo, Field, Reason};
-use proto::modpack::ModpackTarget;
-use proto::transfer::{ArchiveEntry, ArchiveInfo, ExportFormat, ExportFormatInfo, ImportFormat};
+use proto::instance::{ArchiveEntry, ArchiveInfo, ExportFormat, ExportFormatInfo, ImportFormat};
 use proto::warning::WarningInfo;
 
 use super::pick_name;
@@ -82,7 +81,7 @@ impl Engine {
             .into_iter()
             .filter(|pack| !pack.info().extension.is_empty())
             .map(|pack| ExportFormatInfo {
-                format: ExportFormat::Provider(proto::provider::Provider::new(
+                format: ExportFormat::Provider(proto::content::Provider::new(
                     pack.id(),
                     &pack.info().name,
                 )),

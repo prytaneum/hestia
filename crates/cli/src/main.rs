@@ -384,7 +384,7 @@ mod tests {
             .flat_map(|sub| std::iter::once(sub.get_name()).chain(sub.get_all_aliases()))
             .chain(["help"])
             .collect();
-        let reserved: BTreeSet<&str> = proto::naming::CLI_VERBS.into_iter().collect();
+        let reserved: BTreeSet<&str> = proto::wire::CLI_VERBS.into_iter().collect();
         assert_eq!(parsed, reserved);
     }
 }

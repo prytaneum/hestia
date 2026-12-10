@@ -3,13 +3,12 @@ use std::sync::Arc;
 use anyhow::Result;
 use async_trait::async_trait;
 use engine::{Hosts, Loaders, PackProvider, Policy, Reader, Vetted};
-use proto::content::{ModpackFile, ResolvedModpack};
-use proto::download::{Checksum, HashAlgorithm};
-use proto::minecraft::Artifact;
-use proto::provider::pack::{
-    ManifestDelegate, OverrideTrees, PackCopy, PackInfo, PackMember, PackRead, PackWritten,
-    WriteQuery,
+use proto::content::{
+    ManifestDelegate, ModpackFile, OverrideTrees, PackCopy, PackInfo, PackMember, PackRead,
+    PackWritten, ResolvedModpack, WriteQuery,
 };
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::game::Artifact;
 use serde_json::Value;
 
 pub const OWNER: &str = "replay-pack";

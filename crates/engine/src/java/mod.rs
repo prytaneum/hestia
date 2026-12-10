@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
-use proto::java::{JavaInstallPhase, JavaInstallProgress, JavaRelease, JavaRuntime};
+use proto::game::{JavaInstallPhase, JavaInstallProgress, JavaRelease, JavaRuntime};
 use serde::{Deserialize, Serialize};
 
 use crate::download::Downloader;

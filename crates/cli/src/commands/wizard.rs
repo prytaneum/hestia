@@ -9,12 +9,12 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::Result;
+use client::proto::entry::KeyKind;
 use client::proto::error::EntryKind;
-use client::proto::instance::InstanceInfo;
-use client::proto::keys::KeyKind;
-use client::proto::minecraft::{
+use client::proto::game::{
     ConfigEntry, Edition, EditionCatalogue, GameVersion, ProvisionProgress, VersionKind,
 };
+use client::proto::instance::InstanceInfo;
 use client::proto::server::{ServerCreateParams, ServerDone};
 use client::Client;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -946,8 +946,8 @@ fn version_picker(versions: &[GameVersion]) -> Picker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use client::proto::keys::KeyRule;
-    use client::proto::minecraft::Flavor;
+    use client::proto::entry::KeyRule;
+    use client::proto::game::Flavor;
 
     fn catalogue(edition: Edition, rules: Vec<KeyRule>) -> EditionCatalogue {
         EditionCatalogue {

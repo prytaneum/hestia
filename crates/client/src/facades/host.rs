@@ -5,9 +5,9 @@ pub struct Host<'a> {
 }
 
 impl Host<'_> {
-    pub async fn info(&self) -> Result<proto::host::HostInfoResult, IpcError> {
+    pub async fn info(&self) -> Result<proto::daemon::HostInfoResult, IpcError> {
         self.session
-            .call::<proto::host::HostInfo>(&proto::Empty {})
+            .call::<proto::daemon::HostInfo>(&proto::Empty {})
             .await
     }
 }

@@ -446,7 +446,7 @@ plugin.
 ## The gate
 
 The gate is the daemon's `RouterCalls`, not a handler. An adapter can only call a contract that implements
-`proto::access::EntryAccess` (and `JobAccess` for a job), which has no defaults: `touches` lists the `EntryTarget`s
+`proto::wire::EntryAccess` (and `JobAccess` for a job), which has no defaults: `touches` lists the `EntryTarget`s
 (kind and reference) a call acts on, and `creates` the ones it made, a contract that does neither returning an empty
 list on purpose. `RouterCalls` resolves each target through the engine to the entry's stable id and refuses the call
 with `entry_out_of_scope` (the plugin sees `denied(<permission of the interface>)`) unless every one is inside the scope
@@ -568,6 +568,6 @@ Everything a command run shows (`plugin.notice`, `plugin.question`, `plugin.link
 passed to the host through the `Services` calls, so a front-end that started the run subscribes to that id and draws
 only its own, and counts as a surface only for that run's questions; the CLI does this for `hestia <plugin> <command>`,
 the desktop still draws every plugin's. A plugin id may not equal a top-level `hestia` command
-(`proto::naming::CLI_VERBS`, kept equal to the parser by a CLI test). Commands and schedules are exports, so an update
+(`proto::wire::CLI_VERBS`, kept equal to the parser by a CLI test). Commands and schedules are exports, so an update
 that adds the `commands` or `on-schedule` export widens the grant and asks again; only an enabled plugin runs either, so
 a directory install left `failed` while developer mode is off answers no command and ticks no schedule.

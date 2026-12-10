@@ -1,4 +1,4 @@
-import type { GameVersion } from './types/minecraft';
+import type { GameVersion } from './types/game';
 
 export function downgradeBetween(
   versions: GameVersion[],

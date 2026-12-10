@@ -7,8 +7,7 @@ use std::time::Duration;
 use anyhow::{bail, Context, Result};
 use minecraft::data::properties;
 use minecraft::launch;
-use proto::minecraft::{ProvisionPhase, ProvisionProgress};
-use proto::profile::ServerRuntime;
+use proto::game::{ProvisionPhase, ProvisionProgress, ServerRuntime};
 
 use super::{ServerRecord, Servers};
 use crate::game::materialize::OnProgress;

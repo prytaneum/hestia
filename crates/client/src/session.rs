@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use proto::error::{EntryKind, ErrorInfo};
-use proto::job::{Job, JobEvent, JobState};
+use proto::wire::{Job, JobEvent, JobState};
 use proto::Contract;
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
@@ -262,7 +262,7 @@ impl Session {
         scope: Option<&str>,
         draws_plugins: bool,
     ) -> Result<Listener, IpcError> {
-        use proto::events::{EventsSubscribe, EventsSubscribeParams};
+        use proto::wire::{EventsSubscribe, EventsSubscribeParams};
 
         let listener = self.listen(scope);
         self.call::<EventsSubscribe>(&EventsSubscribeParams {
@@ -314,7 +314,7 @@ impl Session {
             draws_plugins,
             || async { self.call::<C>(params).await.map(|_| ()) },
             move |event: &Event| {
-                if event.topic != proto::job::TOPIC {
+                if event.topic != proto::wire::JOB_TOPIC {
                     on_other(event);
                     return None;
                 }
@@ -416,7 +416,7 @@ impl Shared {
             self.listeners.lock().unwrap().retain(|(scope, tx)| {
                 let wanted = match scope {
                     None => true,
-                    Some(scope) => id.is_some_and(|id| proto::naming::process_in_scope(scope, id)),
+                    Some(scope) => id.is_some_and(|id| proto::wire::process_in_scope(scope, id)),
                 };
                 !wanted || tx.send(event.clone()).is_ok()
             });

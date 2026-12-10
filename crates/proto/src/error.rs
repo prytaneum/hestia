@@ -14,8 +14,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::content::{ContentKind, RequiredSetting};
-use crate::provider::Provider;
+use crate::content::{ContentKind, Provider, RequiredSetting};
 
 /// A launcher entry that resolves by reference.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -734,12 +733,12 @@ pub enum ErrorInfo {
     /// settings go missing quietly, so the choice is refused back to the caller
     /// with the instances it could have meant.
     SyncSourceRequired {
-        unit: crate::sync::SyncUnit,
+        unit: crate::instance::SyncUnit,
         candidates: Vec<String>,
     },
     /// An edit to a shared copy nobody reads: the unit is off in the catalogue.
     SyncUnitDisabled {
-        unit: crate::sync::SyncUnit,
+        unit: crate::instance::SyncUnit,
     },
 
     PluginNotFound {

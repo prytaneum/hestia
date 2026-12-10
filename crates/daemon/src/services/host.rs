@@ -1,6 +1,6 @@
 //! The machine the daemon runs on.
 
-use proto::host::HostInfo;
+use proto::daemon::HostInfo;
 use proto::Empty;
 
 use crate::runtime::Channels;

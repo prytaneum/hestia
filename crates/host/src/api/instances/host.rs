@@ -1,4 +1,4 @@
-use proto::contract::Empty;
+use proto::content::PackPolicy;
 use proto::entry::{
     EntryConfigGetParams, EntryConfigSetParams, EntryRenameParams, EntryStopParams,
     InstanceConfigGet, InstanceConfigSet, InstanceRemove, InstanceRename, InstanceStop,
@@ -7,10 +7,9 @@ use proto::error::{EntryKind, EntryTarget};
 use proto::instance::{
     InstanceCreate, InstanceCreateParams, InstanceInfoQuery, InstanceLaunch, InstanceLaunchParams,
     InstanceList, InstanceRef, InstanceServers, InstanceUpdate, InstanceUpdateParams,
-    InstanceWorlds,
+    InstanceWorlds, ScreenshotList, ScreenshotListParams,
 };
-use proto::modpack::PackPolicy;
-use proto::screenshot::{ScreenshotList, ScreenshotListParams};
+use proto::wire::Empty;
 use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::instances::{instance_launch, instance_manage, instance_read, types};

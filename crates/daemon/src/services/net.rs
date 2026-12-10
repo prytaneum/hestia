@@ -1,6 +1,6 @@
 //! Network reachability.
 
-use proto::net::NetStatus;
+use proto::daemon::NetStatus;
 use proto::Empty;
 
 use crate::runtime::Channels;

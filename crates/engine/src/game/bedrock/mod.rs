@@ -8,13 +8,12 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use host::vetting::Policy;
-use proto::minecraft::{Artifact, Edition, GameVersion};
+use proto::game::{Artifact, Edition, GameVersion, ServerProfile, ServerRuntime};
 
 use super::catalogue::bedrock;
 use super::materialize::OnProgress;
 use super::provider::{FlavorInfo, FlavorProvider, InstallRequest, Side, SERVER_ONLY};
 use crate::net::hosts;
-use proto::profile::{ServerProfile, ServerRuntime};
 
 pub(crate) mod import;
 

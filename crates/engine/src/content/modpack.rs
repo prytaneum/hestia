@@ -13,7 +13,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use proto::modpack::{InstalledModpack, ModpackOverride};
+use proto::content::{InstalledModpack, ModpackOverride};
 
 use crate::content::install;
 use crate::entry;

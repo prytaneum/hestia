@@ -16,7 +16,23 @@ flowchart LR
 
 ## proto: the contracts
 
-Pure data: no I/O, no async; serde derive is the codec. One module per domain, listed in `crates/proto/src/lib.rs`.
+Pure data: no I/O, no async; serde derive is the codec. One module directory per domain, listed in
+`crates/proto/src/lib.rs`. Its files are private and re-exported by the directory's `mod.rs`, so a type is
+`proto::<domain>::Type`; the barrel generator skips a nested `pub mod`.
+
+| Module     | Holds                                                                              |
+|------------|------------------------------------------------------------------------------------|
+| `wire`     | the contract traits, jobs, events, change scopes, entry access, naming, globs      |
+| `daemon`   | the daemon itself: status, health, config, cache, downloads, network, images, host |
+| `accounts` | accounts, skins and capes                                                          |
+| `entry`    | what both kinds of entry share: contracts, processes, icons, config keys, disk     |
+| `server`   | server contracts, backups, scheduled tasks, files                                  |
+| `instance` | instance contracts, screenshots, sync, transfer                                    |
+| `game`     | Minecraft, Java, launch profiles and rules                                         |
+| `content`  | content, modpacks, providers and pack formats                                      |
+| `plugin`   | plugins                                                                            |
+| `error`    | `ErrorInfo`                                                                        |
+| `warning`  | `WarningInfo`                                                                      |
 
 ```rust
 pub trait Contract {
@@ -36,12 +52,12 @@ pub trait Contract {
 | `CHANGES: Option<Scope>`     | the state a mutating call changes; the registrar publishes `changed { scope }` after success              |
 | `Empty`                      | the `{}` payload                                                                                          |
 
-Shared vocabularies that are not domains of their own:
+Vocabularies shared across domains:
 
-- **`minecraft`**: `Edition`, `Flavor`, `GameVersion`, `Artifact`, `ProvisionProgress` and the per-edition catalogue
+- **`game`**: `Edition`, `Flavor`, `GameVersion`, `Artifact`, `ProvisionProgress` and the per-edition catalogue
   (`entry.flavors` answers one catalogue per edition).
 - **`content`**: the normalized third-party content types. A front-end never sees a platform's raw shape.
-- **`naming`**: rules both sides must apply identically: `reference_matches` and supervisor process keys.
+- **`wire`'s naming rules**, which both sides must apply identically: `reference_matches` and supervisor process keys.
 - **`error::ErrorInfo`, `warning::WarningInfo`**: exhaustive vocabularies, so no failure or caveat is prose written at a
   call site.
 

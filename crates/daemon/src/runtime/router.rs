@@ -9,8 +9,8 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use client::transport::protocol::{Request, Response};
-use proto::change::{ChangedEvent, Scope};
 use proto::error::{EntryKind, EntryTarget, ErrorInfo};
+use proto::wire::{ChangedEvent, Scope};
 use proto::Contract;
 use serde_json::Value;
 use tracing::Instrument;
@@ -304,8 +304,8 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use client::transport::protocol::Request;
-    use proto::change::ChangedEvent;
-    use proto::profile::ServerProfile;
+    use proto::game::ServerProfile;
+    use proto::wire::ChangedEvent;
     use serde_json::{json, Value};
     use tokio::sync::mpsc::unbounded_channel;
 

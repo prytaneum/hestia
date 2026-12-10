@@ -1,4 +1,4 @@
-use proto::java::{JavaInstall, JavaInstallDone};
+use proto::game::{JavaInstall, JavaInstallDone};
 
 use super::job::{Admitted, Spec};
 use crate::runtime::JobKind;

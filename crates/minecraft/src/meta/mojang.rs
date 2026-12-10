@@ -2,9 +2,8 @@
 //! the extractors that turn a version's JSON into launch-profile pieces.
 
 use anyhow::{Context, Result};
-use proto::download::{Checksum, HashAlgorithm};
-use proto::minecraft::{Artifact, VersionKind};
-use proto::profile::{AssetIndex, Library, Native};
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::game::{Artifact, AssetIndex, Library, Native, VersionKind};
 use serde_json::Value;
 
 use crate::rules::{allow_manifest as rules_allow, host_os};

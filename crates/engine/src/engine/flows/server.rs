@@ -5,10 +5,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use minecraft::data::properties;
 use minecraft::launch::LaunchPlan;
-use proto::backup::BackupKind;
-use proto::minecraft::ProvisionPhase;
 
-use proto::server::{JvmArgsSource, ServerDetails, ServerPingResult};
+use proto::server::{BackupKind, JvmArgsSource, ServerDetails, ServerPingResult};
 use proto::warning::WarningInfo;
 
 use super::{guard_downgrade, phase_progress, pick_name};
@@ -19,7 +17,7 @@ use crate::entry::usage;
 use crate::game::materialize::{self, OnProgress};
 use crate::game::Side;
 use crate::servers::ServerRecord;
-use proto::profile::{ServerJar, ServerProfile, ServerRuntime};
+use proto::game::{ProvisionPhase, ServerJar, ServerProfile, ServerRuntime};
 
 impl Engine {
     /// Create a fully provisioned server: resolve the profile, register the

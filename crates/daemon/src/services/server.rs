@@ -3,12 +3,12 @@
 //! installs in `content`.
 
 use proto::error::{ErrorInfo, Field};
-use proto::job::JobStarted;
 use proto::server::{
     ServerCommand, ServerCommandComplete, ServerCommandResult, ServerCreate, ServerDetail,
     ServerList, ServerPing, ServerProperties, ServerRestart, ServerStart, ServerStartResult,
     ServerStatus, ServerUpdate, ServerWorldImport, ServerWorlds,
 };
+use proto::wire::JobStarted;
 use proto::Empty;
 
 use super::guards::{require_running, server_for, server_held, server_running, Hold, Intent};

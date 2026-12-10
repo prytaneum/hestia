@@ -14,11 +14,11 @@
 
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
-use client::proto::content::{ContentFailure, ContentKind, SearchQuery, SearchSort};
-use client::proto::error::{EntryKind, EntryTarget};
-use client::proto::modpack::{
-    InstalledModpack, ModpackDone, ModpackMove, ModpackRef, ModpackTarget, PackPolicy,
+use client::proto::content::{
+    ContentFailure, ContentKind, InstalledModpack, ModpackDone, ModpackMove, ModpackRef,
+    ModpackTarget, PackPolicy, SearchQuery, SearchSort,
 };
+use client::proto::error::{EntryKind, EntryTarget};
 use client::Client;
 
 use super::content::BrowseCmd;

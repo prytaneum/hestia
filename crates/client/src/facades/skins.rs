@@ -1,4 +1,4 @@
-use proto::skins::{
+use proto::accounts::{
     Cape, CapeClear, CapeClearParams, CapeEquip, CapeEquipParams, Skin, SkinAdd, SkinAddParams,
     SkinList, SkinListParams, SkinRemove, SkinRemoveParams, SkinReset, SkinResetParams, SkinUpdate,
     SkinUpdateParams, SkinVariant,

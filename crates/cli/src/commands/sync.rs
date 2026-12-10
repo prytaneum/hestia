@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use clap::{Subcommand, ValueEnum};
-use client::proto::sync::{InstanceSyncStatus, SyncConfig, SyncUnit, UnitState};
+use client::proto::instance::{InstanceSyncStatus, SyncConfig, SyncUnit, UnitState};
 use client::Client;
 
 use crate::ui::{self, Cell, View};

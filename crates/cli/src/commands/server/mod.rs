@@ -21,7 +21,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use client::proto::content::ContentKind;
 use client::proto::error::{EntryKind, EntryTarget};
-use client::proto::minecraft::Edition;
+use client::proto::game::Edition;
 use client::Client;
 
 use crate::commands::content::{self, ContentCmd};

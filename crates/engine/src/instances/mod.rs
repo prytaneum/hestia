@@ -10,16 +10,15 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
+use proto::entry::{EntryIcon, KeyRule};
 use proto::error::EntryKind;
-use proto::icon::EntryIcon;
-use proto::keys::KeyRule;
-use proto::sync::SyncOverrides;
+use proto::instance::SyncOverrides;
 use serde::{Deserialize, Serialize};
 
 use crate::config::jvm::{JavaSettings, JVM_ARGS_KEY, MEMORY_KEY};
 use crate::entry::{icon, Entry, Store};
 use common::schema::Document;
-use proto::profile::InstanceProfile;
+use proto::game::InstanceProfile;
 
 pub(crate) mod recent;
 

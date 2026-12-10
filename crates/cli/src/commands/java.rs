@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use clap::Subcommand;
-use client::proto::java::JavaInstallPhase;
+use client::proto::game::JavaInstallPhase;
 
 use crate::ui::{self, ByteReporter, Cell, Spinner, View};
 

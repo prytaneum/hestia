@@ -1,7 +1,7 @@
 //! The `sync.*` channels: the catalogue, what can seed it, the shared options,
 //! and each instance's standing. The reconcile itself runs in the launch flow.
 
-use proto::sync::{
+use proto::instance::{
     InstanceSyncKeys, InstanceSyncKeysParams, InstanceSyncUnit, InstanceSyncUnitParams,
     SyncDisable, SyncDisableParams, SyncEnable, SyncEnableParams, SyncGet, SyncKeys,
     SyncKeysParams, SyncOptionSet, SyncOptionSetParams, SyncOptionsGet, SyncOptionsResult,

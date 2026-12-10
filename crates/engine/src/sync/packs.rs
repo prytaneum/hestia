@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use proto::content::ContentKind;
-pub use proto::sync::SharedPack as Pack;
+pub use proto::instance::SharedPack as Pack;
 use serde::{Deserialize, Serialize};
 
 use common::schema::{self, Document};

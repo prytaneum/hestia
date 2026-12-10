@@ -6,7 +6,7 @@
 //! modpack install that creates its entry has none.
 
 use proto::error::EntryKind;
-use proto::transfer::{ExportDone, ExportFormat, ImportDone, InstanceExport, InstanceImport};
+use proto::instance::{ExportDone, ExportFormat, ImportDone, InstanceExport, InstanceImport};
 
 use super::job::{Admitted, Spec};
 use crate::runtime::{instance_info, Claim};

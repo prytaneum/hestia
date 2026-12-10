@@ -1,7 +1,7 @@
 use proto::content::{
-    ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
+    ContentKind, ContentProject, ContentVersion, PackMember, PackRead, PackWritten, SearchQuery,
+    SearchResult, VersionQuery, WriteQuery,
 };
-use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 use wasmtime::component::{Component, Instance, InstancePre};
 use wasmtime::Store;
 

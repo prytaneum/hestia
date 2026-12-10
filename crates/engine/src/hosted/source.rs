@@ -9,7 +9,7 @@ use proto::content::{
     ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
 };
 use proto::error::ErrorInfo;
-use proto::minecraft::Edition;
+use proto::game::Edition;
 use reqwest::Url;
 
 use crate::content::provider::{ContentProvider, UrlRef};

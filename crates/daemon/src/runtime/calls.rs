@@ -3,7 +3,7 @@ use std::sync::{Arc, Weak};
 use client::transport::protocol::Request;
 use host::{Chain, HostCalls, Reply, Settled};
 use proto::error::{EntryTarget, ErrorInfo};
-use proto::job::{JobEvent, JobStarted, JobState};
+use proto::wire::{JobEvent, JobStarted, JobState};
 use serde_json::Value;
 use tokio::sync::mpsc::unbounded_channel;
 
@@ -166,7 +166,7 @@ impl Running {
             &key,
             Arc::new(move |topic: &str, payload: &Value| {
                 let ours = payload.get("channel").and_then(Value::as_str) == Some(channel);
-                if topic == proto::job::TOPIC && ours {
+                if topic == proto::wire::JOB_TOPIC && ours {
                     let _ = events.send(payload.clone());
                 }
             }),
@@ -252,7 +252,7 @@ mod tests {
         type Params = proto::Empty;
         type Result = JobStarted;
     }
-    impl proto::job::Job for Work {
+    impl proto::wire::Job for Work {
         type Progress = ();
         type Done = Finished;
     }
@@ -277,7 +277,7 @@ mod tests {
                     }),
                 };
                 runtime.hub().publish(&Event {
-                    topic: proto::job::TOPIC.to_owned(),
+                    topic: proto::wire::JOB_TOPIC.to_owned(),
                     payload: serde_json::to_value(done).unwrap(),
                 });
             });
@@ -302,10 +302,10 @@ mod tests {
         assert!(matches!(missing, Err(ErrorInfo::UnknownChannel { .. })));
     }
 
-    use proto::access::{EntryAccess, JobAccess};
     use proto::error::{EntryKind, EntryTarget};
+    use proto::game::ServerProfile;
     use proto::plugin::{Choice, EntryScope};
-    use proto::profile::ServerProfile;
+    use proto::wire::{EntryAccess, JobAccess};
     use proto::Contract;
 
     #[derive(Serialize, Deserialize, Default, Clone, Debug)]
@@ -354,7 +354,7 @@ mod tests {
         type Params = Entry;
         type Result = JobStarted;
     }
-    impl proto::job::Job for Build {
+    impl proto::wire::Job for Build {
         type Progress = ();
         type Done = Entry;
     }
@@ -462,7 +462,7 @@ mod tests {
                     state: JobState::Done(p),
                 };
                 runtime.hub().publish(&Event {
-                    topic: proto::job::TOPIC.to_owned(),
+                    topic: proto::wire::JOB_TOPIC.to_owned(),
                     payload: serde_json::to_value(done).unwrap(),
                 });
             });

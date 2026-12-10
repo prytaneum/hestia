@@ -4,7 +4,7 @@
 use anyhow::Result;
 use minecraft::meta::mojang::{parse_manifest, ManifestEntry};
 use proto::error::Service;
-use proto::minecraft::{GameVersion, VersionKind};
+use proto::game::{GameVersion, VersionKind};
 use serde_json::Value;
 
 use super::fetch_json;

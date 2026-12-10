@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use client::transport::protocol::{decode_request, encode_response, DecodeError};
 use client::transport::{self, endpoint::default_endpoint, Connection, Listener};
-use proto::change::{ChangedEvent, Scope};
+use proto::wire::{ChangedEvent, Scope};
 use tracing::Instrument;
 
 use crate::runtime::{CallContext, Caller, Changed, Router, RouterCalls, Runtime};
@@ -51,10 +51,7 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
             ids: Vec::new(),
         });
         for process in unsupervised {
-            if let Some(server) = process
-                .id
-                .strip_prefix(proto::naming::SERVER_PROCESS_PREFIX)
-            {
+            if let Some(server) = process.id.strip_prefix(proto::wire::SERVER_PROCESS_PREFIX) {
                 restoring.plugins().server_stopped(server, false, None);
             }
         }

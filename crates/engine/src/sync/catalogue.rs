@@ -1,6 +1,6 @@
 //! The syncable units, the file each one is, and the version each needs.
 
-use proto::sync::SyncUnit;
+use proto::instance::SyncUnit;
 
 use minecraft::version;
 

@@ -14,8 +14,8 @@ use proto::content::{
     ServerContentSetVersion, ServerContentUpdate,
 };
 use proto::error::{EntryKind, ErrorInfo, Field};
-use proto::job::{Job, JobStarted};
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
+use proto::wire::{Job, JobStarted};
 use proto::Empty;
 
 use super::guards::{

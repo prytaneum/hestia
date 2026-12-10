@@ -4,7 +4,7 @@
 use anyhow::Result;
 use minecraft::meta::bedrock::{host, merge, parse_feed, parse_links, resolve_url, Build, Host};
 use proto::error::{ErrorInfo, Service, Unsupported};
-use proto::minecraft::{GameVersion, VersionKind};
+use proto::game::{GameVersion, VersionKind};
 
 use super::fetch_json;
 use crate::net::hosts;

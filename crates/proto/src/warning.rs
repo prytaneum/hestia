@@ -32,14 +32,14 @@ pub enum WarningInfo {
     /// `requires` is the version that would share it.
     SyncUnitUnsupported {
         instance: String,
-        unit: crate::sync::SyncUnit,
+        unit: crate::instance::SyncUnit,
         requires: String,
     },
     /// A synced unit could not be reconciled at all, so this launch runs on
     /// whatever the instance already had. `detail` is operational English,
     /// shown as secondary text.
     SyncUnitSkipped {
-        unit: crate::sync::SyncUnit,
+        unit: crate::instance::SyncUnit,
         detail: String,
     },
     /// Game-directory files the pack owns were left as the user edited them, so

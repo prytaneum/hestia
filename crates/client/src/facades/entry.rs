@@ -2,12 +2,11 @@ use proto::entry::{
     EntryConfigGetParams, EntryConfigSetParams, EntryFlavors, EntryFlavorsParams, EntryLoaders,
     EntryLoadersParams, EntryLogsParams, EntryRenameParams, EntryRenamed, EntryStopParams,
     EntryVersions, EntryVersionsParams, InstanceConfigGet, InstanceConfigList, InstanceConfigSet,
-    InstanceLogs, InstanceRemove, InstanceRename, InstanceStop, ServerConfigGet, ServerConfigList,
-    ServerConfigSet, ServerLogs, ServerRemove, ServerRename, ServerStop,
+    InstanceLogs, InstanceRemove, InstanceRename, InstanceStop, ProcessLogLine, ServerConfigGet,
+    ServerConfigList, ServerConfigSet, ServerLogs, ServerRemove, ServerRename, ServerStop,
 };
 use proto::error::{EntryKind, EntryTarget};
-use proto::minecraft::{ConfigEntry, Edition, EditionCatalogue, GameVersion};
-use proto::process::ProcessLogLine;
+use proto::game::{ConfigEntry, Edition, EditionCatalogue, GameVersion};
 
 use crate::{IpcError, Session};
 

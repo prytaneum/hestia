@@ -3,8 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
-use proto::screenshot::Screenshot;
-use proto::sync::SyncUnit;
+use proto::instance::{Screenshot, SyncUnit};
 
 use crate::engine::Engine;
 use crate::instances::InstanceRecord;

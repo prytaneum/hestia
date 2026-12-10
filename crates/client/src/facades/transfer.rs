@@ -2,8 +2,8 @@
 //! `Instance` for the same reason `Modpack` is: the channels are `instance.*`,
 //! but the concern is not the instance store.
 
-use proto::minecraft::ProvisionProgress;
-use proto::transfer::{
+use proto::game::ProvisionProgress;
+use proto::instance::{
     ArchiveInfo, ArchiveRef, ExportDone, ExportFormat, ExportFormatInfo, ImportDone,
     InstanceExport, InstanceExportFormats, InstanceExportParams, InstanceImport,
     InstanceImportInspect, InstanceImportParams,

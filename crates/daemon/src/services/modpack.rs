@@ -7,16 +7,16 @@
 
 use std::path::Path;
 
-use proto::error::{ErrorInfo, Field};
-use proto::job::{Job, JobStarted};
-use proto::minecraft::ProvisionProgress;
-use proto::modpack::{
+use proto::content::{
     EntryModpackUpdateParams, InstanceModpackCheckUpdate, InstanceModpackInstall,
     InstanceModpackPreviewUpdate, InstanceModpackRemove, InstanceModpackStatus,
     InstanceModpackUpdate, ModpackDone, ModpackRef, ModpackStatusResult, ModpackTarget,
     ModpackUpdateResult, ServerModpackCheckUpdate, ServerModpackInstall,
     ServerModpackPreviewUpdate, ServerModpackRemove, ServerModpackStatus, ServerModpackUpdate,
 };
+use proto::error::{ErrorInfo, Field};
+use proto::game::ProvisionProgress;
+use proto::wire::{Job, JobStarted};
 
 use super::guards::{entry_for, entry_held, instance_held, server_held, Hold, Intent};
 use crate::runtime::{Channels, HandlerContext, JobKind, ModpackJob, ServiceResult};

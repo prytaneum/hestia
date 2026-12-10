@@ -6,7 +6,7 @@ mod guest;
 use engine::{error_info, Cancel, Engine, InstallRequest, JavaTarget, Job, ServerRuntime, Side};
 use proto::content::{ContentKind, SearchQuery, VersionQuery};
 use proto::error::ErrorInfo;
-use proto::minecraft::Edition;
+use proto::game::Edition;
 
 async fn install_request_error(engine: &Engine, version: &str, built: &[&str]) -> String {
     let dir = tempfile::tempdir().expect("entry dir");

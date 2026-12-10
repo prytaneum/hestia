@@ -6,16 +6,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
-use client::proto::backup::BackupInfo;
 use client::proto::content::EntryUpdates;
-use client::proto::disk::DiskBreakdown;
+use client::proto::entry::{DiskBreakdown, ProcessInfo, ProcessState};
 use client::proto::error::{EntryKind, EntryTarget, ErrorInfo};
-use client::proto::instance::WorldInfo;
-use client::proto::minecraft::{
+use client::proto::game::{
     ConfigEntry, Edition, EditionCatalogue, Flavor, GameVersion, ProvisionPhase, ProvisionProgress,
     VersionKind,
 };
-use client::proto::process::{ProcessInfo, ProcessState};
+use client::proto::instance::WorldInfo;
+use client::proto::server::BackupInfo;
 use client::{Client, IpcError};
 
 use crate::commands::content::format::kind_plural;
@@ -399,7 +398,7 @@ pub fn find_by_reference<T>(
 ) -> Option<T> {
     items.into_iter().find(|item| {
         let (id, name) = id_and_name(item);
-        client::proto::naming::reference_matches(reference, id, name)
+        client::proto::wire::reference_matches(reference, id, name)
     })
 }
 

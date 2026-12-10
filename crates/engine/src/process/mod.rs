@@ -24,11 +24,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use host::HeldProgram;
-use proto::error::EntryKind;
-use proto::process::{
+use proto::entry::{
     LogSource, LogStream, ProcessExitEvent, ProcessInfo, ProcessLogLine, ProcessSpec,
     ProcessStartedEvent, ProcessState, StopMethod,
 };
+use proto::error::EntryKind;
 use tokio::process::{Child, Command};
 use tokio::sync::Notify;
 
@@ -245,7 +245,7 @@ impl ProcessSupervisor {
         if !is_safe_id(&spec.id) {
             return Err(StartError::InvalidId(spec.id.clone()));
         }
-        if kind.is_none() && proto::naming::is_entry_process_id(&spec.id) {
+        if kind.is_none() && proto::wire::is_entry_process_id(&spec.id) {
             return Err(StartError::ReservedId(spec.id.clone()));
         }
 

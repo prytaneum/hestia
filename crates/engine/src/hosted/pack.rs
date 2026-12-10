@@ -8,8 +8,8 @@ use host::vetting::Policy;
 use host::Provider;
 use kernel::jvm::{self, JvmError};
 use minecraft::loaders::Loaders;
+use proto::content::{PackInfo, PackMember, PackRead, PackWritten, WriteQuery};
 use proto::error::ErrorInfo;
-use proto::provider::pack::{PackInfo, PackMember, PackRead, PackWritten, WriteQuery};
 use proto::warning::WarningInfo;
 
 use crate::archive::Reader;
@@ -299,7 +299,7 @@ impl PackProvider for Hosted {
 
 #[cfg(test)]
 mod tests {
-    use proto::provider::pack::{PackCopy, PoolItem};
+    use proto::content::{PackCopy, PoolItem};
 
     use super::*;
 

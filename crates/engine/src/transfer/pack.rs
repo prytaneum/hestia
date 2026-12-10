@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use proto::provider::pack::{PackInstance, PoolItem, WriteQuery};
+use proto::content::{PackInstance, PoolItem, WriteQuery};
 use proto::warning::WarningInfo;
 
 use super::exclude::Rules;

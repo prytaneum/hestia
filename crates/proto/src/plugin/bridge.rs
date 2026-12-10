@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::contract::{Contract, Topic};
+use crate::wire::{Contract, Topic};
 use crate::Empty;
 
 /// The `plugin-error` case a UI module sees, as it crosses the wire (`{ tag, val? }`).

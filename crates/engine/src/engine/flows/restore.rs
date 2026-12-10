@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use proto::content::InstalledContent;
-use proto::download::{Checksum, HashAlgorithm};
-use proto::minecraft::{Artifact, ProvisionPhase};
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::game::{Artifact, ProvisionPhase};
 use proto::warning::WarningInfo;
 
 use super::download::Download;

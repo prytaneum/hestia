@@ -291,7 +291,7 @@ impl Content {
             .collect()
     }
 
-    pub fn ensure_serves(&self, source: &str, edition: proto::minecraft::Edition) -> Result<()> {
+    pub fn ensure_serves(&self, source: &str, edition: proto::game::Edition) -> Result<()> {
         let provider = self.provider(source)?;
         if provider.editions().contains(&edition) {
             return Ok(());
@@ -485,7 +485,7 @@ mod tests {
     use super::*;
     use proto::content::SourceFileRef;
     use proto::error::ErrorInfo;
-    use proto::minecraft::Edition;
+    use proto::game::Edition;
 
     struct Recogniser {
         id: &'static str,

@@ -1,13 +1,12 @@
-use proto::instance::{AddressPing, AddressPingParams};
+use proto::game::{ConfigEntry, ProvisionProgress};
 use proto::instance::{
-    InstanceCreate, InstanceCreateParams, InstanceDetails, InstanceInfo, InstanceInfoQuery,
-    InstanceLaunch, InstanceLaunchDone, InstanceLaunchParams, InstanceList, InstanceRecent,
-    InstanceRef, InstanceServerEdit, InstanceServerEditParams, InstanceServerRef,
-    InstanceServerRemove, InstanceServers, InstanceServersArrange, InstanceServersArrangeParams,
-    InstanceServersWriteResult, InstanceUpdate, InstanceUpdateDone, InstanceUpdateParams,
-    InstanceWorlds, QuickPlay, RecentPlay, Replace, ServerEntry, WorldInfo,
+    AddressPing, AddressPingParams, InstanceCreate, InstanceCreateParams, InstanceDetails,
+    InstanceInfo, InstanceInfoQuery, InstanceLaunch, InstanceLaunchDone, InstanceLaunchParams,
+    InstanceList, InstanceRecent, InstanceRef, InstanceServerEdit, InstanceServerEditParams,
+    InstanceServerRef, InstanceServerRemove, InstanceServers, InstanceServersArrange,
+    InstanceServersArrangeParams, InstanceServersWriteResult, InstanceUpdate, InstanceUpdateDone,
+    InstanceUpdateParams, InstanceWorlds, QuickPlay, RecentPlay, Replace, ServerEntry, WorldInfo,
 };
-use proto::minecraft::{ConfigEntry, ProvisionProgress};
 use proto::server::ServerPingResult;
 
 use crate::{job_id, IpcError, Session};

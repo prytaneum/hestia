@@ -4,7 +4,7 @@
 
 use engine::FileTree;
 use proto::error::{ErrorInfo, Field};
-use proto::files::{
+use proto::server::{
     FileReadResult, ServerFilesCompress, ServerFilesCopy, ServerFilesExtract, ServerFilesImport,
     ServerFilesList, ServerFilesMkdir, ServerFilesMove, ServerFilesRead, ServerFilesRemove,
     ServerFilesWrite,

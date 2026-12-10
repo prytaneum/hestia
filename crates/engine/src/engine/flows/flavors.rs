@@ -3,7 +3,7 @@
 
 use anyhow::{bail, Result};
 use proto::error::ErrorInfo;
-use proto::minecraft::{Edition, EditionCatalogue, Flavor};
+use proto::game::{Edition, EditionCatalogue, Flavor};
 
 use super::Engine;
 use crate::edition;

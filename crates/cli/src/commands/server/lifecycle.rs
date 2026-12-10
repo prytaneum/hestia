@@ -80,7 +80,7 @@ pub(crate) async fn logs(
         return Ok(());
     }
     let info = client.server().status(server).await?;
-    let key = client::proto::naming::server_process_id(&info.id);
+    let key = client::proto::wire::server_process_id(&info.id);
     crate::commands::lifecycle::follow_logs(client, "server", &info.name, &key, false).await
 }
 

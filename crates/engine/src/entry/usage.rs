@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use common::fs::walk_files;
 use proto::content::ContentKind;
-use proto::disk::DiskBreakdown;
+use proto::entry::DiskBreakdown;
 
 use crate::content::install::kind_dir;
 use crate::servers::backup;

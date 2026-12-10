@@ -8,7 +8,7 @@ use proto::content::{
     ContentDone, ContentFailure, ContentKind, ContentVersion, InstalledContent, UntrackedFile,
     VersionQuery, LOCAL_SOURCE,
 };
-use proto::minecraft::ProvisionPhase;
+use proto::game::ProvisionPhase;
 use proto::warning::WarningInfo;
 
 use super::super::batch::gather_ordered;

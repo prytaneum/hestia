@@ -7,7 +7,7 @@ use std::sync::Arc;
 use anyhow::{bail, Result};
 use host::vetting::Policy;
 use proto::error::ErrorInfo;
-use proto::minecraft::{Artifact, ProvisionPhase, ProvisionProgress};
+use proto::game::{Artifact, ProvisionPhase, ProvisionProgress};
 
 use super::batch::{gather_ordered, Batch};
 use crate::cancel::Job;

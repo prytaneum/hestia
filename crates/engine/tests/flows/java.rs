@@ -4,8 +4,8 @@ use std::sync::Arc;
 use crate::fixture;
 use async_trait::async_trait;
 use engine::{Adoptium, Cancel, Java, JavaPackage, JavaProvider, JavaTarget};
-use proto::download::{Checksum, HashAlgorithm};
-use proto::java::JavaRelease;
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::game::JavaRelease;
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

@@ -175,7 +175,7 @@ fn error_value(error: &anyhow::Error) -> Value {
 #[cfg(test)]
 mod tests {
     use anyhow::Context;
-    use client::proto::process::ProcessState;
+    use client::proto::entry::ProcessState;
     use client::IpcError;
 
     use super::*;

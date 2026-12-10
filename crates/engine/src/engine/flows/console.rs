@@ -2,7 +2,7 @@
 //! what a half-typed line could continue with.
 
 use anyhow::Result;
-use proto::minecraft::Edition;
+use proto::game::Edition;
 use proto::server::ServerCommandCompleteResult;
 
 use crate::edition;

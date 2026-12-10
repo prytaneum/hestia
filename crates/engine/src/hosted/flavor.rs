@@ -11,7 +11,6 @@ use host::game::{FlavorDecl, Side as PluginSide};
 use host::vetting::Policy;
 use host::Provider;
 use minecraft::artifact::safe_join;
-use proto::minecraft::GameVersion;
 
 use crate::download::Downloader;
 use crate::game::materialize::OnProgress;
@@ -20,7 +19,7 @@ use crate::game::{
     SERVER_ONLY,
 };
 use proto::error::ErrorInfo;
-use proto::profile::{InstanceProfile, ServerLaunch, ServerProfile, ServerRuntime};
+use proto::game::{GameVersion, InstanceProfile, ServerLaunch, ServerProfile, ServerRuntime};
 
 pub(super) struct Hosted {
     provider: Provider,

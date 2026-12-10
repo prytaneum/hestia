@@ -10,7 +10,7 @@
 
 use anyhow::Result;
 use clap::Subcommand;
-use client::proto::process::{ProcessInfo, ProcessState};
+use client::proto::entry::{ProcessInfo, ProcessState};
 use client::Client;
 
 use crate::commands::connect;

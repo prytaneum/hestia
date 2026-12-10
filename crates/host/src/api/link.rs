@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use proto::access::{EntryAccess, JobAccess};
+use proto::wire::{EntryAccess, JobAccess};
 use serde_json::Value;
 
 use super::calls::HostCalls;

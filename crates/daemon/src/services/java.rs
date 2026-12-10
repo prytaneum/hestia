@@ -1,8 +1,8 @@
 //! Java runtime management: the provider catalogue plus install/uninstall.
 
 use proto::error::{ErrorInfo, Field, Reason};
-use proto::java::{JavaInstall, JavaList, JavaReleases, JavaUninstall};
-use proto::job::JobStarted;
+use proto::game::{JavaInstall, JavaList, JavaReleases, JavaUninstall};
+use proto::wire::JobStarted;
 use proto::Empty;
 
 use crate::runtime::Channels;

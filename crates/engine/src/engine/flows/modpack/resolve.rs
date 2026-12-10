@@ -8,12 +8,11 @@ use std::sync::Arc;
 use anyhow::{bail, Result};
 use host::vetting::Policy;
 use proto::content::{
-    ContentKind, ContentProject, ContentVersion, ResolvedModpack, VersionQuery, LOCAL_SOURCE,
+    ContentKind, ContentProject, ContentVersion, InstalledModpack, ModpackMove, ModpackRef,
+    PackRead, ResolvedModpack, VersionQuery, LOCAL_SOURCE,
 };
 use proto::error::ErrorInfo;
-use proto::minecraft::{Artifact, ConfigEntry, ProvisionPhase};
-use proto::modpack::{InstalledModpack, ModpackMove, ModpackRef};
-use proto::provider::pack::PackRead;
+use proto::game::{Artifact, ConfigEntry, ProvisionPhase};
 use uuid::Uuid;
 
 use super::super::content::entry::{content_target, EntryContent};

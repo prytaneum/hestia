@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{bail, Result};
 use minecraft::data::properties::PROPERTIES;
 use proto::error::{ErrorInfo, Field, FileFault, IoOp, Reason};
-use proto::files::FileEntry;
+use proto::server::FileEntry;
 
 use crate::archive;
 

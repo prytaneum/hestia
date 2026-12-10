@@ -8,31 +8,28 @@
 //! all-Rust cutover there is no C++ oracle, so the fixtures are maintained by
 //! hand as the authoritative wire contract.)
 
-use proto::accounts::{Account, AccountLoginBeginResult};
-use proto::app::AppInfoResult;
-use proto::backup::BackupInfo;
-use proto::cache::{CacheEntry, CacheInfoResult};
+use proto::accounts::{Account, AccountLoginBeginResult, Cape, Skin};
 use proto::content::{
     ContentAddSpec, ContentDone, ContentProject, ContentVersion, EntryContentAddParams,
     InstalledContent, SearchQuery,
 };
-use proto::daemon::{DaemonStatusResult, DaemonStopParams};
+use proto::daemon::{
+    AppInfoResult, CacheEntry, CacheInfoResult, DaemonStatusResult, DaemonStopParams,
+    ImageFetchParams,
+};
+use proto::entry::{
+    ProcessExitEvent, ProcessInfo, ProcessMetricsEvent, ProcessOutputEvent, ProcessSpec,
+};
 use proto::error::ErrorInfo;
-use proto::image::ImageFetchParams;
+use proto::game::{JavaInstallProgress, JavaRuntime, ProvisionProgress};
 use proto::instance::{InstanceInfo, InstanceLaunchParams, RecentPlay, ServerEntry};
-use proto::java::{JavaInstallProgress, JavaRuntime};
-use proto::job::{JobEvent, JobInfo};
-use proto::minecraft::ProvisionProgress;
 use proto::plugin::{
     Catalogue, InstalledGrant, PluginIcon, PluginInfo, PluginRunParams, PluginUiCallParams,
     PluginUiConsoleParams, PluginUiEvent, PluginUiFetchParams, PluginUiFetched, PluginUiReply,
     UpdateInspection,
 };
-use proto::process::{
-    ProcessExitEvent, ProcessInfo, ProcessMetricsEvent, ProcessOutputEvent, ProcessSpec,
-};
-use proto::server::{ServerInfo, ServerPingResult};
-use proto::skins::{Cape, Skin};
+use proto::server::{BackupInfo, ServerInfo, ServerPingResult};
+use proto::wire::{JobEvent, JobInfo};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;

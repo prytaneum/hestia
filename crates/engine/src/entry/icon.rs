@@ -13,8 +13,8 @@ use anyhow::{bail, Context, Result};
 use host::vetting::Limits;
 use image::ImageFormat;
 use kernel::vetting::Refusal;
+use proto::entry::{EntryIcon, IconBackground, IconGenerator};
 use proto::error::ErrorInfo;
-use proto::icon::{EntryIcon, IconBackground, IconGenerator};
 
 use crate::net::{self, hosts};
 use common::schema::{self, Document};

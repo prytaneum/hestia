@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use client::proto::minecraft::{ProvisionPhase, ProvisionProgress};
+use client::proto::game::{ProvisionPhase, ProvisionProgress};
 use ratatui::crossterm::cursor::{Hide, MoveToColumn, Show};
 use ratatui::crossterm::style::{Print, Stylize};
 use ratatui::crossterm::terminal::{Clear, ClearType};

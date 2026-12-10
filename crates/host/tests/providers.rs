@@ -9,9 +9,9 @@ use host::{
     Chain, GuestError, HostCalls, Limits, PluginError, Plugins, Provider, Providers, Reply,
     Sandbox, SandboxError, Settled,
 };
+use proto::entry::ProcessInfo;
 use proto::error::{EntryTarget, ErrorInfo};
 use proto::plugin::{Choice, EntryScope, PluginState};
-use proto::process::ProcessInfo;
 use reqwest::Url;
 use serde_json::Value;
 use tokio::sync::Notify;

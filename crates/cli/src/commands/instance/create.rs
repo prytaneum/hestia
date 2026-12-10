@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 use client::proto::error::EntryKind;
-use client::proto::minecraft::{ConfigEntry, Edition};
+use client::proto::game::{ConfigEntry, Edition};
 use client::Client;
 
 use super::entry;

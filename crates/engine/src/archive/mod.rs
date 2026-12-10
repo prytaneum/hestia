@@ -19,9 +19,9 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use proto::download::HashAlgorithm;
+use proto::daemon::HashAlgorithm;
 use proto::error::{ArchiveFault, ArchiveFormat};
-use proto::minecraft::{ProvisionPhase, ProvisionProgress};
+use proto::game::{ProvisionPhase, ProvisionProgress};
 use zip::write::SimpleFileOptions;
 
 use crate::cancel::Job;

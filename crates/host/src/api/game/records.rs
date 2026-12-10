@@ -1,6 +1,6 @@
 use proto::content::ContentKind;
-use proto::download::Checksum;
-use proto::minecraft::{Artifact, Edition};
+use proto::daemon::Checksum;
+use proto::game::{Artifact, Edition};
 
 use kernel::Os;
 

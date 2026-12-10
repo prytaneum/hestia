@@ -1,6 +1,6 @@
 //! The screenshots across every instance that shares them.
 
-use proto::screenshot::{
+use proto::instance::{
     ScreenshotDelete, ScreenshotList, ScreenshotListParams, ScreenshotListResult,
 };
 

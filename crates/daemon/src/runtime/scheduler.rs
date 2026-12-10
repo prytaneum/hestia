@@ -6,9 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use proto::backup::ServerBackupCreate;
-use proto::server::{ServerCommand, ServerRestart};
-use proto::tasks::TaskAction;
+use proto::server::{ServerBackupCreate, ServerCommand, ServerRestart, TaskAction};
 use proto::Contract;
 
 use super::{server_process_id, BackupJob, JobKind, Runtime};
@@ -120,10 +118,10 @@ async fn run_due_tasks(runtime: &Runtime) {
 mod tests {
     use std::sync::Arc;
 
+    use proto::entry::{LogSource, ProcessSpec};
     use proto::error::EntryKind;
-    use proto::process::{LogSource, ProcessSpec};
-    use proto::profile::ServerProfile;
-    use proto::tasks::{ServerTask, TaskAction};
+    use proto::game::ServerProfile;
+    use proto::server::{ServerTask, TaskAction};
 
     use super::*;
 
@@ -185,7 +183,7 @@ mod tests {
         (stamped, claimable)
     }
 
-    const SERVERS: &str = proto::naming::SERVERS_PLUGIN;
+    const SERVERS: &str = proto::wire::SERVERS_PLUGIN;
 
     #[tokio::test]
     async fn a_due_task_of_a_server_is_skipped_while_servers_is_off() {

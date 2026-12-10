@@ -1,6 +1,5 @@
-use proto::access::{EntryAccess, JobAccess};
 use proto::error::{EntryKind, EntryTarget};
-use proto::job::{Job, JobStarted};
+use proto::wire::{EntryAccess, Job, JobAccess, JobStarted};
 use proto::Contract;
 use serde::{Deserialize, Serialize};
 

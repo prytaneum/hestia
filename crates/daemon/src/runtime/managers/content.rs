@@ -4,8 +4,8 @@ use engine::{Engine, Repin};
 use host::Chain;
 use proto::content::{ContentAddSpec, ContentDone, ContentKind};
 use proto::error::{EntryKind, ErrorInfo};
-use proto::job::{Job, JobSubject};
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
+use proto::wire::{Job, JobSubject};
 
 use super::gate::Gate;
 use super::job::{Admitted, Spec};

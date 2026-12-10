@@ -1,6 +1,4 @@
-use proto::java::JavaRelease;
-use proto::minecraft::GameVersion;
-use proto::profile::{InstanceProfile, ServerProfile};
+use proto::game::{GameVersion, InstanceProfile, JavaRelease, ServerProfile};
 use wasmtime::component::{Component, Instance, InstancePre};
 use wasmtime::Store;
 

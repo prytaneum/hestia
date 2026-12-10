@@ -28,7 +28,7 @@ use crate::content::install;
 use crate::entry;
 use crate::instances::InstanceRecord;
 use common::schema::{self, Document};
-use proto::profile::InstanceProfile;
+use proto::game::InstanceProfile;
 
 pub(crate) const MANIFEST: &str = "hestia.instance.json";
 
@@ -216,7 +216,7 @@ mod tests {
     }
 
     fn job_for(cancel: &crate::cancel::Cancel) -> Job<'_> {
-        static NOOP: fn(&proto::minecraft::ProvisionProgress) = |_| {};
+        static NOOP: fn(&proto::game::ProvisionProgress) = |_| {};
         Job::new(&NOOP, cancel)
     }
 
@@ -232,8 +232,8 @@ mod tests {
         write(&data_dir, "saves/world/level.dat", "nbt");
         write(&entry_dir, "logs/session-1.log", "noise");
         write(&data_dir, "crash-reports/crash.txt", "noise");
-        let generator = proto::icon::IconGenerator {
-            background: proto::icon::IconBackground::Color {
+        let generator = proto::entry::IconGenerator {
+            background: proto::entry::IconBackground::Color {
                 value: "#336699".to_string(),
             },
             symbol: "chest".to_string(),

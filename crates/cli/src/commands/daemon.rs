@@ -2,7 +2,7 @@
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
-use client::proto::process::ProcessState;
+use client::proto::entry::ProcessState;
 use client::Client;
 
 use crate::exit::ExitStatus;
@@ -161,8 +161,8 @@ fn summarize(running: &[String]) -> String {
     }
 }
 
-fn network_cell(status: Option<client::proto::net::NetworkStatus>) -> Cell {
-    use client::proto::net::NetworkState;
+fn network_cell(status: Option<client::proto::daemon::NetworkStatus>) -> Cell {
+    use client::proto::daemon::NetworkState;
     let Some(status) = status else {
         return Cell::absent("unknown");
     };

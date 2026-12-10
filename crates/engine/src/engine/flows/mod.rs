@@ -36,7 +36,7 @@ pub use transfer::{ExportOutcome, ImportOutcome};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use proto::minecraft::{ProvisionPhase, ProvisionProgress};
+use proto::game::{ProvisionPhase, ProvisionProgress};
 
 use super::Engine;
 use crate::download::{Meter, Tally};
@@ -97,10 +97,10 @@ fn guard_downgrade(
     name: &str,
     from: &str,
     to: &str,
-    versions: &[proto::minecraft::GameVersion],
+    versions: &[proto::game::GameVersion],
     allowed: bool,
 ) -> Result<()> {
-    if !allowed && proto::minecraft::downgrade_between(versions, from, to) == Some(true) {
+    if !allowed && proto::game::downgrade_between(versions, from, to) == Some(true) {
         anyhow::bail!(
             "moving '{name}' from {from} back to {to} is a downgrade, and Minecraft cannot \
              load {data} written by a newer version; confirm the downgrade to proceed"

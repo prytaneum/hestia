@@ -4,8 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::grant::{Dependency, GrantedPermission, GrantedSchedule, Inspection};
 use super::registry::{PluginInfo, PluginTarget};
-use crate::change::Scope;
-use crate::contract::{Contract, Empty};
+use crate::wire::{Contract, Empty, Scope};
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]

@@ -3,19 +3,16 @@ use proto::content::{
     ContentVersions, EntryContentAddParams, EntryContentCheckUpdatesParams,
     EntryContentEnableParams, EntryContentHoldParams, EntryContentListParams,
     EntryContentRemoveParams, EntryContentSetVersionParams, EntryContentUpdateParams,
-    InstanceContentAdd, InstanceContentCheckUpdates, InstanceContentEnable, InstanceContentHold,
-    InstanceContentList, InstanceContentRemove, InstanceContentSetVersion, InstanceContentUpdate,
-    ProjectParams, ServerContentAdd, ServerContentCheckUpdates, ServerContentEnable,
+    EntryModpackUpdateParams, InstanceContentAdd, InstanceContentCheckUpdates,
+    InstanceContentEnable, InstanceContentHold, InstanceContentList, InstanceContentRemove,
+    InstanceContentSetVersion, InstanceContentUpdate, InstanceModpackInstall,
+    InstanceModpackInstallParams, InstanceModpackUpdate, ModpackDone, ModpackMove, ModpackRef,
+    ModpackTarget, ProjectParams, ServerContentAdd, ServerContentCheckUpdates, ServerContentEnable,
     ServerContentHold, ServerContentList, ServerContentRemove, ServerContentSetVersion,
-    ServerContentUpdate,
+    ServerContentUpdate, ServerModpackInstall, ServerModpackInstallParams, ServerModpackUpdate,
 };
-use proto::contract::Empty;
 use proto::error::{EntryKind, EntryTarget};
-use proto::modpack::{
-    EntryModpackUpdateParams, InstanceModpackInstall, InstanceModpackInstallParams,
-    InstanceModpackUpdate, ModpackDone, ModpackMove, ModpackRef, ModpackTarget,
-    ServerModpackInstall, ServerModpackInstallParams, ServerModpackUpdate,
-};
+use proto::wire::Empty;
 use wasmtime::component::{HasSelf, Linker};
 
 use super::bindings::hestia::content::{content_install, content_read, types};

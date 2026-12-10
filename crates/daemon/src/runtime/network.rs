@@ -9,7 +9,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use proto::net::{NetworkState, NetworkStatus};
+use proto::daemon::{NetworkState, NetworkStatus};
 
 use super::Runtime;
 

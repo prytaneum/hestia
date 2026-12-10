@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use proto::error::{ErrorInfo, ValueKind};
-use proto::naming;
+use proto::wire;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -112,7 +112,7 @@ pub struct InstanceSettings {
 /// The launcher-wide JVM defaults, addressed by the kebab-case config keys
 /// `defaults.memory` / `defaults.jvm-args`. Serializes camelCase like every
 /// other struct (`jvmArgs` on disk); the dotted-path get/set translates the
-/// kebab key to the camel field via `naming::config_key_to_field`. Plain
+/// kebab key to the camel field via `wire::config_key_to_field`. Plain
 /// strings so both keys always resolve.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
@@ -253,7 +253,7 @@ impl Config {
         let current = self.settings.lock().unwrap();
         let settings =
             serde_json::to_value(&*current).unwrap_or_else(|_| Value::Object(Default::default()));
-        naming::settings_to_config_keys(settings)
+        wire::settings_to_config_keys(settings)
     }
 }
 
@@ -273,7 +273,7 @@ fn find_node_mut<'a>(root: &'a mut Value, key: &str) -> Option<&'a mut Value> {
         }
         node = node
             .as_object_mut()?
-            .get_mut(&naming::config_key_to_field(segment))?;
+            .get_mut(&wire::config_key_to_field(segment))?;
     }
     Some(node)
 }

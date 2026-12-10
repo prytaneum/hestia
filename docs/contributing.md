@@ -21,7 +21,7 @@ are touching.
 
 | Seam           | Where                                                  | What                                                  |
 |----------------|--------------------------------------------------------|-------------------------------------------------------|
-| Wire contract  | `crates/proto/src/<domain>.rs`                         | a struct + `impl Contract` (serde codec)              |
+| Wire contract  | `crates/proto/src/<domain>/`                           | a struct + `impl Contract` (serde codec)              |
 | Engine domain  | `crates/engine/src/<domain>/`                          | a module hung off the `Engine` aggregate              |
 | Daemon channel | `crates/daemon/src/services/<domain>.rs`               | one `on.handle::<C>(…)` in that domain's `register()` |
 | Client facade  | `crates/client/src/facades/<domain>.rs`                | a one-liner over `Session::call::<C>()`               |
@@ -32,8 +32,10 @@ are touching.
 
 ## Add a wire contract
 
-One module per domain in `crates/proto`; add `pub mod <domain>;` to `lib.rs`. A contract names its channel once and pairs
-it with `Params`/`Result`.
+One module directory per domain in `crates/proto` ([the list](architecture/wire.md#proto-the-contracts)). A new file is
+a private `mod` in its domain's `mod.rs`, re-exported with `pub use`; a nested `pub mod` would be left out of the
+generated TypeScript. A new domain also needs `pub mod <domain>;` in `lib.rs`. A contract names its channel once and
+pairs it with `Params`/`Result`.
 
 ```rust
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -54,7 +56,7 @@ impl Contract for InstanceList {
 Rules:
 
 - **A feature's contracts name their plugin** with `const OWNERS: &'static [&'static str]`
-  (`proto::naming::SERVERS_PLUGIN`, `INSTANCES_PLUGIN`, `CONTENT_PLUGIN`); the router answers `plugin_disabled` while
+  (`proto::wire::SERVERS_PLUGIN`, `INSTANCES_PLUGIN`, `CONTENT_PLUGIN`); the router answers `plugin_disabled` while
   any owner is off. A verb both kinds share is two contracts over one params type (`ServerStop`, `InstanceStop`; content
   and modpack verbs name `content` and the kind's plugin), registered once with
   `on.twins::<ServerStop, InstanceStop, _, _>(…)`, which sets `target.kind` from the channel.
@@ -170,8 +172,8 @@ A one-liner over `Session::call::<C>()` in `crates/client/src/facades/<domain>.r
 
 ```rust
 impl Instance<'_> {
-    pub async fn list(&self) -> Result<Vec<proto::instances::Instance>, IpcError> {
-        self.session.call::<proto::instances::InstanceList>(&proto::Empty {}).await
+    pub async fn list(&self) -> Result<Vec<proto::instance::Instance>, IpcError> {
+        self.session.call::<proto::instance::InstanceList>(&proto::Empty {}).await
     }
 }
 ```
@@ -378,7 +380,7 @@ impl Builtin for Example {
   refused.
 - Work that outlives the daemon (a server or game process) is not counted in memory. The daemon hands the registry a
   host-work check (`Plugins::with_host_work`), answered from the supervisor's live processes by the entry kind each was
-  started with (`ProcessSupervisor::start_entry`) and the plugin ids in `proto::naming` (`SERVERS_PLUGIN`,
+  started with (`ProcessSupervisor::start_entry`) and the plugin ids in `proto::wire` (`SERVERS_PLUGIN`,
   `INSTANCES_PLUGIN`). A raw process (`process.start`) cannot take an id in the `server-` or `instance-` namespace, in
   any letter case, so it cannot pose as an entry.
 
@@ -387,7 +389,7 @@ impl Builtin for Example {
 `servers`, `instances` and `content` are the models: the code stays in its crates, and the descriptor is what makes it a
 plugin. To carve another out of the core:
 
-1. **The plugin.** Add its id to `proto::naming` (`SERVERS_PLUGIN`, ...) and a `Builtin` in
+1. **The plugin.** Add its id to `proto::wire` (`SERVERS_PLUGIN`, ...) and a `Builtin` in
    `crates/engine/src/builtin/<id>.rs`, listed in `builtins()` (the recipe above). `requires` only what it cannot work
    without: `content` requires neither entry plugin, so it works on the entries of whichever is enabled.
 2. **Own every contract.** Each contract of the feature sets `OWNERS`. A channel both kinds of entry share is split by

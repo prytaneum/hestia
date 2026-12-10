@@ -3,7 +3,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::process::Stdio;
 
-use proto::process::ProcessSpec;
+use proto::entry::ProcessSpec;
 use tokio::io::AsyncWriteExt;
 use tokio::net::unix::pipe;
 

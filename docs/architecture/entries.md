@@ -58,7 +58,7 @@ generated one. It moves, exports and is removed with the entry; an entry made fr
 
 The `id` is a UUIDv7 hex string minted at create, never a path component. The directory is `slugify(name)`. A rename
 rewrites the name and moves the directory (refused unless the entry is stopped and idle); the id, and everything keyed
-by it, does not change. You address an entry by name: `proto::naming::reference_matches` resolves an exact id or any
+by it, does not change. You address an entry by name: `proto::wire::reference_matches` resolves an exact id or any
 spelling that slugs to the display name, so the daemon and every front-end resolve identically.
 
 ## Records and settings

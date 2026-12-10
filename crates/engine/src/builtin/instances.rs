@@ -1,6 +1,6 @@
 use host::{Builtin, Descriptor};
 use kernel::grant::tables::instances;
-use proto::naming::INSTANCES_PLUGIN;
+use proto::wire::INSTANCES_PLUGIN;
 
 pub struct Instances;
 

@@ -2,7 +2,7 @@
 //! scheduler loop in `runtime/scheduler.rs` is what runs them.
 
 use proto::error::ErrorInfo;
-use proto::tasks::{ServerTaskList, ServerTaskRemove, ServerTaskSave};
+use proto::server::{ServerTaskList, ServerTaskRemove, ServerTaskSave};
 use proto::Empty;
 
 use super::guards::{server_for, Intent};

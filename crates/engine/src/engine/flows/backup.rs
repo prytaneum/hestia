@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use proto::backup::{BackupInfo, BackupKind};
-use proto::minecraft::{Edition, ProvisionPhase, ProvisionProgress};
+use proto::game::{Edition, ProvisionPhase, ProvisionProgress, ServerRuntime};
+use proto::server::{BackupInfo, BackupKind};
 
 use crate::edition;
 use crate::engine::Engine;
@@ -17,7 +17,6 @@ use crate::game::bedrock;
 use crate::game::materialize::OnProgress;
 use crate::servers::backup::{self, Truncation};
 use crate::servers::ServerRecord;
-use proto::profile::ServerRuntime;
 
 impl Engine {
     /// Archive a server's `data/` into its `backups/`. With `live` (the

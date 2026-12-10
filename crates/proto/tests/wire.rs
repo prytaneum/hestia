@@ -1,6 +1,6 @@
 //! A checksum is validated where it enters, before anything downloads against it.
 
-use proto::download::{Checksum, HashAlgorithm};
+use proto::daemon::{Checksum, HashAlgorithm};
 
 #[test]
 fn checksum_validation() {
@@ -23,8 +23,8 @@ fn checksum_validation() {
 
 #[test]
 fn a_provider_owned_name_is_externally_tagged() {
+    use proto::content::Provider;
     use proto::error::Service;
-    use proto::provider::Provider;
 
     let open = serde_json::to_value(Service::Provider(Provider::new("fabric", "Fabric"))).unwrap();
     assert_eq!(

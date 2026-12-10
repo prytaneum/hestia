@@ -1,7 +1,7 @@
 use engine::{Engine, ServerCreateSpec, ServerRecord, ServerUpdateSpec};
 use host::Chain;
+use proto::entry::ProcessState;
 use proto::error::EntryKind;
-use proto::process::ProcessState;
 use proto::server::{
     ServerCreate, ServerCreateParams, ServerDone, ServerUpdate, ServerUpdateParams,
     ServerWorldImport, ServerWorldImportParams,

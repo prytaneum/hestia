@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
-use proto::download::HashAlgorithm;
+use proto::daemon::HashAlgorithm;
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
 

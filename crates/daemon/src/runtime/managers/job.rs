@@ -7,9 +7,8 @@ use std::sync::{Arc, Mutex};
 
 use client::transport::protocol::Event;
 use proto::error::EntryKind;
-use proto::java::{JavaInstallPhase, JavaInstallProgress};
-use proto::job::{Job, JobEvent, JobInfo, JobState, JobSubject};
-use proto::minecraft::{ProvisionPhase, ProvisionProgress};
+use proto::game::{JavaInstallPhase, JavaInstallProgress, ProvisionPhase, ProvisionProgress};
+use proto::wire::{Job, JobEvent, JobInfo, JobState, JobSubject};
 
 use crate::runtime::{Cancellations, Claim, Claims, ProcessSupervisor};
 
@@ -89,7 +88,7 @@ fn job_event<C: Job>(
         state,
     };
     Event {
-        topic: proto::job::TOPIC.to_string(),
+        topic: proto::wire::JOB_TOPIC.to_string(),
         payload: serde_json::to_value(&event).unwrap_or_default(),
     }
 }
@@ -364,9 +363,9 @@ mod tests {
         impl proto::Contract for Test {
             const CHANNEL: &'static str = "test.start";
             type Params = proto::Empty;
-            type Result = proto::job::JobStarted;
+            type Result = proto::wire::JobStarted;
         }
-        impl proto::job::Job for Test {
+        impl proto::wire::Job for Test {
             type Progress = Progress;
             type Done = Done;
         }

@@ -1,10 +1,10 @@
-use proto::backup::{BackupInfo, BackupKind};
-use proto::files::FileEntry;
+use proto::entry::ProcessState;
+use proto::game::Edition;
 use proto::instance::WorldInfo;
-use proto::minecraft::Edition;
-use proto::process::ProcessState;
-use proto::server::{ServerCreateParams, ServerDetails, ServerInfo, ServerPingResult};
-use proto::tasks::{ServerTask, TaskAction};
+use proto::server::{
+    BackupInfo, BackupKind, FileEntry, ServerCreateParams, ServerDetails, ServerInfo,
+    ServerPingResult, ServerTask, TaskAction,
+};
 
 use super::bindings::hestia::servers::types as wit;
 

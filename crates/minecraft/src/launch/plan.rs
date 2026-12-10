@@ -4,8 +4,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use proto::minecraft::Artifact;
-use proto::profile::Library;
+use proto::game::{Artifact, Library};
 
 use crate::artifact::safe_join;
 

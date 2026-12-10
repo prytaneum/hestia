@@ -7,14 +7,14 @@ use std::sync::Arc;
 use client::transport::protocol::Request;
 use engine::{Cancel, EntryRef, Job};
 use proto::content::{ContentAddItem, ContentAddSpec, ContentKind};
-use proto::job::{JobEvent, JobState};
-use proto::minecraft::ProvisionProgress;
+use proto::game::ProvisionProgress;
+use proto::wire::{JobEvent, JobState};
 use serde_json::{json, Value};
 use tokio::sync::mpsc::unbounded_channel;
 
 use super::{CallContext, Caller, Changed, Runtime};
 
-const CONTENT: &str = proto::naming::CONTENT_PLUGIN;
+const CONTENT: &str = proto::wire::CONTENT_PLUGIN;
 
 struct Setup {
     runtime: Arc<Runtime>,
@@ -100,7 +100,7 @@ async fn an_update_check_asks_upstream_only_while_content_is_on() {
 async fn a_plugin_that_reads_updates_never_starts_one_but_a_person_checking_does() {
     let s = setup(true).await;
     let engine = s.runtime.engine();
-    let profile = proto::profile::ServerProfile {
+    let profile = proto::game::ServerProfile {
         flavor: "fabric".into(),
         game_version: "1.21".into(),
         ..Default::default()
@@ -173,7 +173,7 @@ async fn a_launch_updates_content_only_while_content_is_on_and_always_deploys_wh
         s.runtime.hub().listen(
             "gating",
             Arc::new(move |topic: &str, payload: &Value| {
-                if topic == proto::job::TOPIC {
+                if topic == proto::wire::JOB_TOPIC {
                     let _ = events.send(payload.clone());
                 }
             }),

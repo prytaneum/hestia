@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine as _;
+use proto::daemon::ImageFetch;
 use proto::error::IoOp;
-use proto::image::ImageFetch;
 use proto::plugin::{PluginState, PluginUiBundleResult, UiMessages};
 use proto::Contract;
 use tokio::sync::OwnedSemaphorePermit;

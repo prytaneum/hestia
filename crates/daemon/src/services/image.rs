@@ -1,7 +1,7 @@
 //! Remote images, fetched on the webview's behalf.
 
+use proto::daemon::{ImageFetch, ImageFetchParams};
 use proto::error::{ErrorInfo, Field};
-use proto::image::{ImageFetch, ImageFetchParams};
 
 use crate::runtime::Channels;
 

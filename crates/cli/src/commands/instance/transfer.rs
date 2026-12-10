@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
-use client::proto::transfer::{ArchiveInfo, ExportFormat, ExportFormatInfo, ImportFormat};
+use client::proto::instance::{ArchiveInfo, ExportFormat, ExportFormatInfo, ImportFormat};
 use client::Client;
 
 use super::entry;

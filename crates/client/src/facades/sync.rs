@@ -7,53 +7,61 @@ pub struct Sync<'a> {
 }
 
 impl Sync<'_> {
-    pub async fn get(&self) -> Result<proto::sync::SyncConfig, IpcError> {
+    pub async fn get(&self) -> Result<proto::instance::SyncConfig, IpcError> {
         self.session
-            .call::<proto::sync::SyncGet>(&proto::Empty {})
+            .call::<proto::instance::SyncGet>(&proto::Empty {})
             .await
     }
 
     pub async fn sources(
         &self,
-        unit: proto::sync::SyncUnit,
-    ) -> Result<Vec<proto::sync::SyncSource>, IpcError> {
-        let params = proto::sync::SyncSourcesParams { unit };
-        self.session.call::<proto::sync::SyncSources>(&params).await
+        unit: proto::instance::SyncUnit,
+    ) -> Result<Vec<proto::instance::SyncSource>, IpcError> {
+        let params = proto::instance::SyncSourcesParams { unit };
+        self.session
+            .call::<proto::instance::SyncSources>(&params)
+            .await
     }
 
     /// `source` may be empty only when at most one instance holds the file.
     pub async fn enable(
         &self,
-        unit: proto::sync::SyncUnit,
+        unit: proto::instance::SyncUnit,
         source: &str,
-    ) -> Result<proto::sync::SyncConfig, IpcError> {
-        let params = proto::sync::SyncEnableParams {
+    ) -> Result<proto::instance::SyncConfig, IpcError> {
+        let params = proto::instance::SyncEnableParams {
             unit,
             source: source.to_string(),
         };
-        self.session.call::<proto::sync::SyncEnable>(&params).await
+        self.session
+            .call::<proto::instance::SyncEnable>(&params)
+            .await
     }
 
     pub async fn disable(
         &self,
-        unit: proto::sync::SyncUnit,
-    ) -> Result<proto::sync::SyncConfig, IpcError> {
-        let params = proto::sync::SyncDisableParams { unit };
-        self.session.call::<proto::sync::SyncDisable>(&params).await
+        unit: proto::instance::SyncUnit,
+    ) -> Result<proto::instance::SyncConfig, IpcError> {
+        let params = proto::instance::SyncDisableParams { unit };
+        self.session
+            .call::<proto::instance::SyncDisable>(&params)
+            .await
     }
 
     pub async fn set_unsynced(
         &self,
         unsynced: BTreeSet<String>,
-    ) -> Result<proto::sync::SyncConfig, IpcError> {
-        let params = proto::sync::SyncKeysParams { unsynced };
-        self.session.call::<proto::sync::SyncKeys>(&params).await
+    ) -> Result<proto::instance::SyncConfig, IpcError> {
+        let params = proto::instance::SyncKeysParams { unsynced };
+        self.session
+            .call::<proto::instance::SyncKeys>(&params)
+            .await
     }
 
-    pub async fn options(&self) -> Result<Vec<proto::sync::SyncOption>, IpcError> {
+    pub async fn options(&self) -> Result<Vec<proto::instance::SyncOption>, IpcError> {
         Ok(self
             .session
-            .call::<proto::sync::SyncOptionsGet>(&proto::Empty {})
+            .call::<proto::instance::SyncOptionsGet>(&proto::Empty {})
             .await?
             .options)
     }
@@ -62,22 +70,22 @@ impl Sync<'_> {
         &self,
         key: &str,
         value: &str,
-    ) -> Result<Vec<proto::sync::SyncOption>, IpcError> {
-        let params = proto::sync::SyncOptionSetParams {
+    ) -> Result<Vec<proto::instance::SyncOption>, IpcError> {
+        let params = proto::instance::SyncOptionSetParams {
             key: key.to_string(),
             value: value.to_string(),
         };
         Ok(self
             .session
-            .call::<proto::sync::SyncOptionSet>(&params)
+            .call::<proto::instance::SyncOptionSet>(&params)
             .await?
             .options)
     }
 
-    pub async fn packs(&self) -> Result<Vec<proto::sync::SharedPack>, IpcError> {
+    pub async fn packs(&self) -> Result<Vec<proto::instance::SharedPack>, IpcError> {
         Ok(self
             .session
-            .call::<proto::sync::SyncPacks>(&proto::Empty {})
+            .call::<proto::instance::SyncPacks>(&proto::Empty {})
             .await?
             .packs)
     }
@@ -86,10 +94,10 @@ impl Sync<'_> {
         &self,
         pack: &str,
         enabled: bool,
-    ) -> Result<Vec<proto::sync::SharedPack>, IpcError> {
+    ) -> Result<Vec<proto::instance::SharedPack>, IpcError> {
         Ok(self
             .session
-            .call::<proto::sync::SyncPackSet>(&proto::sync::SyncPackSetParams {
+            .call::<proto::instance::SyncPackSet>(&proto::instance::SyncPackSetParams {
                 pack: pack.to_string(),
                 enabled,
             })
@@ -97,19 +105,22 @@ impl Sync<'_> {
             .packs)
     }
 
-    pub async fn remove_pack(&self, pack: &str) -> Result<Vec<proto::sync::SharedPack>, IpcError> {
+    pub async fn remove_pack(
+        &self,
+        pack: &str,
+    ) -> Result<Vec<proto::instance::SharedPack>, IpcError> {
         Ok(self
             .session
-            .call::<proto::sync::SyncPackRemove>(&proto::sync::SyncPackRemoveParams {
+            .call::<proto::instance::SyncPackRemove>(&proto::instance::SyncPackRemoveParams {
                 pack: pack.to_string(),
             })
             .await?
             .packs)
     }
 
-    pub async fn status(&self) -> Result<Vec<proto::sync::InstanceSyncStatus>, IpcError> {
+    pub async fn status(&self) -> Result<Vec<proto::instance::InstanceSyncStatus>, IpcError> {
         self.session
-            .call::<proto::sync::SyncStatus>(&proto::Empty {})
+            .call::<proto::instance::SyncStatus>(&proto::Empty {})
             .await
     }
 
@@ -117,16 +128,16 @@ impl Sync<'_> {
     pub async fn set_instance_unit(
         &self,
         instance: &str,
-        unit: proto::sync::SyncUnit,
+        unit: proto::instance::SyncUnit,
         shared: Option<bool>,
-    ) -> Result<proto::sync::InstanceSyncStatus, IpcError> {
-        let params = proto::sync::InstanceSyncUnitParams {
+    ) -> Result<proto::instance::InstanceSyncStatus, IpcError> {
+        let params = proto::instance::InstanceSyncUnitParams {
             instance: instance.to_string(),
             unit,
             shared,
         };
         self.session
-            .call::<proto::sync::InstanceSyncUnit>(&params)
+            .call::<proto::instance::InstanceSyncUnit>(&params)
             .await
     }
 
@@ -134,13 +145,13 @@ impl Sync<'_> {
         &self,
         instance: &str,
         unsynced: BTreeSet<String>,
-    ) -> Result<proto::sync::InstanceSyncStatus, IpcError> {
-        let params = proto::sync::InstanceSyncKeysParams {
+    ) -> Result<proto::instance::InstanceSyncStatus, IpcError> {
+        let params = proto::instance::InstanceSyncKeysParams {
             instance: instance.to_string(),
             unsynced,
         };
         self.session
-            .call::<proto::sync::InstanceSyncKeys>(&params)
+            .call::<proto::instance::InstanceSyncKeys>(&params)
             .await
     }
 }

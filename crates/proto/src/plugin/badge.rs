@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::contract::{Contract, Empty};
+use crate::wire::{Contract, Empty};
 
 /// A mark on one of an enabled plugin's `nav` pages.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]

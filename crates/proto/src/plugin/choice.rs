@@ -3,8 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 use super::registry::PluginInfo;
-use crate::change::Scope;
-use crate::contract::Contract;
+use crate::wire::{Contract, Scope};
 
 /// `ids` is empty when `all` is set.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]

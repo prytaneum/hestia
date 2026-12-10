@@ -62,8 +62,8 @@ pub trait ContentProvider: Send + Sync {
     /// What this platform catalogues; a front-end offers it for those alone.
     fn kinds(&self) -> Vec<ContentKind>;
     /// The game editions its catalogue is for.
-    fn editions(&self) -> Vec<proto::minecraft::Edition> {
-        vec![proto::minecraft::Edition::Java]
+    fn editions(&self) -> Vec<proto::game::Edition> {
+        vec![proto::game::Edition::Java]
     }
     /// Whether it can serve as configured — a required plugin setting is set.
     fn available(&self) -> bool {

@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::contract::Contract;
-use crate::job::{Job, JobStarted};
+use crate::wire::{Contract, Job, JobStarted};
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]

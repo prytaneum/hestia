@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use client::proto::contract::DEFAULT_TIMEOUT;
+use client::proto::wire::DEFAULT_TIMEOUT;
 use client::{Client, IpcError};
 use serde::Serialize;
 use serde_json::Value;

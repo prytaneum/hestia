@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use anyhow::{Context, Result};
-use proto::sync::{SyncConfig, SyncOption, SyncOverrides, SyncUnit, UnitState, UnitStatus};
+use proto::instance::{SyncConfig, SyncOption, SyncOverrides, SyncUnit, UnitState, UnitStatus};
 use proto::warning::WarningInfo;
 
 use state::Catalogue;

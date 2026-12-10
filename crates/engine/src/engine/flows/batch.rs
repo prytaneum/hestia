@@ -5,7 +5,7 @@ use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use futures_util::StreamExt;
-use proto::minecraft::{ProvisionPhase, ProvisionProgress};
+use proto::game::{ProvisionPhase, ProvisionProgress};
 
 use super::phase_progress;
 use crate::cancel::Job;

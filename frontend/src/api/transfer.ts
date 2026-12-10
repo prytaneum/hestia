@@ -7,7 +7,7 @@ import type {
   ExportFormat,
   ExportFormatInfo,
   ImportDone,
-} from './types/transfer';
+} from './types/instance';
 
 export function exportFormats(): Promise<ExportFormatInfo[]> {
   return call('instance.export.formats');

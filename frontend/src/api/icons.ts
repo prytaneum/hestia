@@ -1,6 +1,6 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { invokeCommand } from './core/ipc';
-import type { EntryIcon } from './types/icon';
+import type { EntryIcon } from './types/entry';
 
 export async function allowed<T extends { icon?: EntryIcon }>(
   entries: T[],

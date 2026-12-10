@@ -3,11 +3,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
 use host::{Answer, Badge, GuestError, Marked, NoticeLevel as Level, PluginError, Services};
-use proto::change::{ChangedEvent, Scope};
 use proto::error::ErrorInfo;
 use proto::plugin::{
     NoticeLevel, PluginLink, PluginNotice, PluginQuestion, PluginQuestionClosed, PluginRunProgress,
 };
+use proto::wire::{ChangedEvent, Scope};
 use tokio::sync::{oneshot, watch};
 
 use super::{EventHub, PluginCommand, Runtime};

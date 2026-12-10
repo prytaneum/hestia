@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
-use proto::sync::{SyncConfig, SyncUnit, SyncUnitConfig};
+use proto::instance::{SyncConfig, SyncUnit, SyncUnitConfig};
 use serde::{Deserialize, Serialize};
 
 use super::catalogue;

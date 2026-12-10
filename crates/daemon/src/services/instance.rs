@@ -2,15 +2,14 @@
 //! supervisor. What a server shares lives in `entry`, content installs in
 //! `content`.
 
+use proto::entry::ProcessState;
 use proto::error::{EntryKind, ErrorInfo, Field};
 use proto::instance::{
     AddressPing, InstanceCreate, InstanceInfoQuery, InstanceLaunch, InstanceList, InstanceRecent,
     InstanceServerEdit, InstanceServerRemove, InstanceServers, InstanceServersArrange,
     InstanceServersWriteResult, InstanceUpdate, InstanceWorlds, Replace, ServerEntry,
 };
-use proto::job::JobStarted;
-use proto::naming::CONTENT_PLUGIN;
-use proto::process::ProcessState;
+use proto::wire::{JobStarted, CONTENT_PLUGIN};
 use proto::Empty;
 
 use super::guards::{instance_for, instance_held, Hold, Intent};

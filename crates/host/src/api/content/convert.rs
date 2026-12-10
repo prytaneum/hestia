@@ -1,15 +1,13 @@
 use proto::content::{
     ContentAddItem, ContentDependency, ContentDone, ContentFile, ContentKind, ContentProject,
-    ContentUpdate, ContentVersion, DependencyKind, GalleryImage, InstalledContent, ReleaseChannel,
-    SearchQuery, SearchResult, SearchSort, SideSupport, VersionQuery,
-};
-use proto::download::{Checksum, HashAlgorithm};
-use proto::error::EntryKind;
-use proto::minecraft::{Artifact, Edition};
-use proto::provider::pack::{
+    ContentUpdate, ContentVersion, DependencyKind, GalleryImage, InstalledContent,
     ManifestDelegate, OverrideTrees, PackCopy, PackInfo, PackInstance, PackMember, PackRead,
-    PackWritten, PoolItem, WriteQuery,
+    PackWritten, PoolItem, ReleaseChannel, SearchQuery, SearchResult, SearchSort, SideSupport,
+    VersionQuery, WriteQuery,
 };
+use proto::daemon::{Checksum, HashAlgorithm};
+use proto::error::EntryKind;
+use proto::game::{Artifact, Edition};
 
 use super::bindings::exports::hestia::content::pack_provider as pack;
 use super::bindings::hestia::content::types as wit;

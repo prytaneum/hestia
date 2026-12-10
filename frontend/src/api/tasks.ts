@@ -1,5 +1,5 @@
 import { call } from './core/ipc';
-import type { ServerTask } from './types/tasks';
+import type { ServerTask } from './types/server';
 
 export function list(server: string): Promise<ServerTask[]> {
   return call('server.task.list', { server });

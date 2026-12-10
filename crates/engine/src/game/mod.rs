@@ -14,10 +14,9 @@ use std::sync::Arc;
 use anyhow::Result;
 use minecraft::loaders::Loaders;
 use proto::error::ErrorInfo;
-use proto::minecraft::{Edition, Flavor, GameVersion};
+use proto::game::{Edition, Flavor, GameVersion, InstanceProfile, ServerProfile};
 
 use crate::roster::{RegisterError, Roster};
-use proto::profile::{InstanceProfile, ServerProfile};
 
 pub use provider::{unmet, FlavorInfo, FlavorProvider, InstallRequest, Loads, Prerequisite, Side};
 pub use provider::{BOTH_SIDES, CLIENT_ONLY, SERVER_ONLY};
