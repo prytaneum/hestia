@@ -9,6 +9,7 @@ mod fixtures;
 mod gating;
 mod harness;
 mod hooks;
+mod instances;
 mod plugins;
 mod process;
 mod ui;

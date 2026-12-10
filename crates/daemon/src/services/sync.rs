@@ -10,7 +10,7 @@ use proto::instance::{
 };
 use proto::Empty;
 
-use super::guards::{instance_held, Hold};
+use super::guards::{instance_held, instance_id_if_named, Hold, Intent};
 use crate::router::Channels;
 use crate::runtime::JobKind;
 
@@ -24,9 +24,10 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<SyncEnable, _, _>(|p: SyncEnableParams, ctx| async move {
+        let source = instance_id_if_named(&ctx, &p.source, Intent::Read)?;
         ctx.runtime
             .engine()
-            .enable_sync_unit(p.unit, &p.source)
+            .enable_sync_unit(p.unit, &source)
             .map_err(engine::error_info)
     });
 

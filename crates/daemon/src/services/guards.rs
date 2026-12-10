@@ -135,6 +135,19 @@ pub(super) fn instance_for(
     Ok(record)
 }
 
+/// The id [`instance_for`] resolves, or blank where a blank reference names no
+/// single instance.
+pub(super) fn instance_id_if_named(
+    ctx: &HandlerContext,
+    reference: &str,
+    intent: Intent,
+) -> Result<String, ErrorInfo> {
+    match reference.trim() {
+        "" => Ok(String::new()),
+        _ => Ok(instance_for(ctx, reference, intent)?.id),
+    }
+}
+
 pub(super) fn instance_held(
     ctx: &HandlerContext,
     reference: &str,

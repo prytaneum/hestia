@@ -77,13 +77,11 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<InstanceWorlds, _, _>(|p, ctx| async move {
+        let record = instance_for(&ctx, &p.instance, Intent::Read)?;
         ctx.runtime
             .engine()
-            .instance_worlds(&p.instance)
-            .map_err(|_| ErrorInfo::EntryNotFound {
-                entry: EntryKind::Instance,
-                reference: p.instance.clone(),
-            })
+            .instance_worlds(&record.id)
+            .map_err(engine::error_info)
     });
 
     on.handle::<InstanceRecent, _, _>(|_: Empty, ctx| async move {
@@ -91,18 +89,20 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<InstanceServers, _, _>(|p, ctx| async move {
+        let record = instance_for(&ctx, &p.instance, Intent::Read)?;
         ctx.runtime
             .engine()
-            .instance_servers(&p.instance)
+            .instance_servers(&record.id)
             .map_err(engine::error_info)
     });
 
     on.handle::<InstanceServerEdit, _, _>(|p, ctx| async move {
+        let record = instance_for(&ctx, &p.instance, Intent::Idle)?;
         let written = ctx
             .runtime
             .engine()
             .edit_instance_server(
-                &p.instance,
+                &record.id,
                 &p.server,
                 ServerEntry {
                     name: p.name,
@@ -116,19 +116,21 @@ pub(super) fn register(on: &mut Channels<'_>) {
     });
 
     on.handle::<InstanceServerRemove, _, _>(|p, ctx| async move {
+        let record = instance_for(&ctx, &p.instance, Intent::Idle)?;
         let written = ctx
             .runtime
             .engine()
-            .remove_instance_server(&p.instance, &p.server)
+            .remove_instance_server(&record.id, &p.server)
             .map_err(engine::error_info)?;
         Ok(server_list_result(written))
     });
 
     on.handle::<InstanceServersArrange, _, _>(|p, ctx| async move {
+        let record = instance_for(&ctx, &p.instance, Intent::Idle)?;
         let written = ctx
             .runtime
             .engine()
-            .arrange_instance_servers(&p.instance, &p.order)
+            .arrange_instance_servers(&record.id, &p.order)
             .map_err(engine::error_info)?;
         Ok(server_list_result(written))
     });
