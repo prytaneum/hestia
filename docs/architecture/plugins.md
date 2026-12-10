@@ -256,7 +256,7 @@ replay, an expired or malformed index) lands in `failed` with the reason. Reposi
 may take five minutes (`TIMEOUT`).
 
 **The stored index.** Every index `accept` takes, and the one `repo add` fetches, is also written as
-`meta/indexes/<repository>/index.json` and `index.json.minisig` (through `common::atomic`); `repo remove` deletes the
+`meta/indexes/<repository>/index.json` and `index.json.minisig` (through `common::fs::atomic`); `repo remove` deletes the
 directory. It is regenerable, so it sits under `meta/`. When the fetch fails (the repository is unreachable, vetting or
 offline mode refuses the request, or it answers an HTTP error status: all `TrustError::Fetch`; or an I/O failure),
 browse loads the stored copy, re-verifies it under the pinned key (signature, repository, subject, and a sequence equal
@@ -522,7 +522,7 @@ preopen and holds the plugin's own files (`<data_home>/sandbox/<id>/`); settings
 `<data_home>/plugins/<id>/`, apart from `/data` so no link in it reaches them, read once and kept in memory per plugin
 (`secrets.json` owner-only, a file that is not a valid document set aside, one that cannot be read failing the call
 rather than reading as empty; the same holds for `plugins.json` and `repositories.json`). On Windows owner-only is a
-protected DACL for the current user and SYSTEM (`common::fsys`). An id is lowercase letters, digits and `-`, never a
+protected DACL for the current user and SYSTEM (`common::fs`). An id is lowercase letters, digits and `-`, never a
 name Windows reserves, and a plugin id never a route of the plugin manager (`kernel::id`). The grant, not `secrets`,
 refuses a plugin the user did not grant it. `data.try-lock` takes a named lock that lasts until `unlock` or the end of the call, however it ends. `messages` renders at most 16
 arguments into 4 KiB. `notify`, `confirm` and `open-url` never draw anything themselves: the daemon publishes

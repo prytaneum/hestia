@@ -22,7 +22,8 @@ flowchart LR
 - **`main.rs`** is bootstrap only: clap (`serve`, the default, plus `ping` and `stop`), logging, dispatch. `hestiad
   stop` is a graceful self-stop that leaves supervised processes running, so the Windows installer can quiesce the
   daemon without the CLI.
-- **`server.rs`** binds the endpoint and accepts connections, rejecting any peer that is not `authorized()`. Each
+- **`server.rs`** binds the endpoint ([`client::transport`](wire.md#clienttransport-transport-and-envelope)) and
+  accepts connections, rejecting any peer that is not `authorized()`. Each
   connection gets an id and an outbound mpsc channel drained by a writer task, so a streaming channel such as
   `events.subscribe` is an ordinary handler that pushes onto it. The loop runs under `tokio::select!` against
   `daemon.stop` and an OS signal.

@@ -424,7 +424,7 @@ base-uri 'none'`, so `style-src` and `img-src` fall to `'none'`.
 [Decision 0011](../decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md) proves it in the real webviews:
 `crates/desktop/isolation/` drives the binary built with the test-only `isolation` feature through `tauri-driver`, in
 its own workflow, `isolation.yml`, which is not part of the release gate. The workflow runs when the sources of any
-crate it builds and runs change: `desktop`, `daemon`, `engine`, `host`, `kernel`, `proto`, `client`, `ipc` and
+crate it builds and runs change: `desktop`, `daemon`, `engine`, `minecraft`, `host`, `kernel`, `proto`, `client` and
 `common`. It also runs for `packages/ui`, `frontend` and `Cargo.lock`. It attacks the real frame, not a stand-in: the harness points the
 daemon the app starts at a throwaway data home, installs a component-less fixture plugin whose module is
 `isolation/module.ts` (built with `@hestia/ui`, one self-contained file), and loads

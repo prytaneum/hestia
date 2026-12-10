@@ -42,30 +42,28 @@ One cargo workspace under `crates/*`. An arrow is a dependency; a missing arrow 
 
 ```mermaid
 flowchart TD
-    client --> proto & ipc & common
-    ipc --> common
+    client --> proto & common
     kernel --> proto & common
     host --> kernel & proto & common
     minecraft --> proto & common
     engine --> proto & common & kernel & host & minecraft
     cli --> client & common & proto & kernel
-    daemon --> engine & host & kernel & proto & ipc & common & client
-    tray --> client & common & ipc
+    daemon --> engine & host & kernel & proto & common & client
+    tray --> client & common
     desktop -.->|"webview to bridge"| client
 ```
 
 | Crate     | Role                                                                                              |
 |-----------|---------------------------------------------------------------------------------------------------|
 | `proto`   | wire contracts and domain types (serde), shared verbatim by both sides                            |
-| `ipc`     | transport (socket or pipe) and the JSON envelope; reads `common` only to scope the endpoint       |
 | `common`  | identity, paths, logging, crash reports, document schema ([below](#cross-cutting-code))           |
 | `kernel`  | a plugin's rules: manifest, package, grant, trust, destination rules ([below](#the-plugin-kernel)) |
 | `host`    | runs plugins: the registry, `Builtin`, the WASM sandbox, the vetted HTTP client                   |
 | `sdk`     | `hestia-sdk`, the guest side of `hestia:kernel`; built for `wasm32-wasip2`, not a default member  |
-| `client`  | typed SDK, one facade per domain over a `Session`; re-exports `proto`                             |
+| `client`  | typed SDK, one facade per domain over a `Session`; the socket or pipe transport and JSON envelope (`transport`); re-exports `proto` |
 | `minecraft` | what is true of the game: versions, rules, launch plans, server protocols, game files; no launcher state |
 | `engine`  | the launcher core; knows no socket; lists the built-in plugins it compiles in                     |
-| `daemon`  | `hestiad`: router, services, job managers, the plugin registry, autostart; links `client` (ping)  |
+| `daemon`  | `hestiad`: router, services, job managers, the plugin registry, autostart; links `client` (transport, ping) |
 | `cli`     | `hestia`; links `kernel` and not `host`: the author's commands apply the host's rules, no WASM    |
 | `desktop` | Tauri shell; the UI is the root `frontend/`                                                       |
 | `tray`    | `hestia-tray`                                                                                     |
@@ -135,14 +133,15 @@ The socket lives elsewhere: the runtime directory is ephemeral and per session, 
 | `app`      | `NAME`, `ID`, `TRAY_ID`, `VENDOR`, `CHANNEL`, `VERSION`, `user_agent()`                                     |
 | `paths`    | the data-home resolution above, `sibling_binary`, `install_scope`, `log_dir`, `config_path`                 |
 | `logging`  | `init_logging(console_level, Option<FileLog>)`: the subscriber, the crash hook, a `LogGuard`                |
-| `crash`    | the panic hook and `record()` for crashes that never touch the Rust stack (webview errors)                  |
+| `logging::crash` | the panic hook and `record()` for crashes that never touch the Rust stack (webview errors)            |
 | `time`     | local-time stamps for logs and reports; backup archives are named in UTC                                    |
 | `appimage` | `image()`, `host_env()`, `sidecar_env()`: the AppImage launcher's environment, undone where it matters      |
-| `atomic`   | write-through-a-temp-and-rename                                                                             |
+| `fs`       | owner-only permissions, link-refusing reads, retried rename and remove, the file walk                       |
+| `fs::atomic` | write-through-a-temp-and-rename                                                                           |
 | `raster`   | `icon()`: a PNG or WebP's format from its header alone (square, 32 to 512 px, 256 KiB), never decoded       |
 | `schema`   | `Document`, `load`/`save` with the `schemaVersion` stamp, quarantine of unreadable files and its notices    |
 
-`install_scope` names the anchor of a portable or debug build. `ipc` scopes the daemon endpoint with it. A build using
+`install_scope` names the anchor of a portable or debug build. `client::transport` scopes the daemon endpoint with it. A build using
 the per-user directory answers `None`.
 
 **Logging.** Each binary writes to `<data_home>/logs/<binary>/` through up to three sinks:

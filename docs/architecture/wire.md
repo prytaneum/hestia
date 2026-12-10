@@ -2,13 +2,13 @@
 
 *[← Architecture](../architecture.md)*
 
-Every front-end action crosses one seam, owned by three crates: **`proto`** defines the payloads, **`ipc`** carries the
-bytes, **`client`** is the typed SDK. Each channel has exactly one definition, shared by both sides, so a mismatch is a
-compile error.
+Every front-end action crosses one seam, owned by two crates: **`proto`** defines the payloads, **`client`** carries the
+bytes (`client::transport`) and is the typed SDK. Each channel has exactly one definition, shared by both sides, so a
+mismatch is a compile error.
 
 ```mermaid
 flowchart LR
-    F["front-end"] --> FAC["client facade"] --> SESS["Session"] --> ENV["ipc envelope<br/>{v, channel, payload, id}"]
+    F["front-end"] --> FAC["client facade"] --> SESS["Session"] --> ENV["envelope<br/>{v, channel, payload, id}"]
     ENV --> R["daemon router"] --> H["handler"] --> E["engine"]
     PROTO["proto: Contract"] -.->|"same types"| SESS
     PROTO -.-> H
@@ -56,14 +56,16 @@ and writes `frontend/src/api/types/channels.ts`: `Channels` (channel to params a
 `TIMEOUTS`. It exits non-zero on a block it cannot read. A struct-level `#[serde(default)]` request is emitted
 `Partial<...>`. The frontend's `call`, `runJob` and event bus are typed against this table.
 
-## ipc: transport and envelope
+## client::transport: transport and envelope
+
+The daemon listens and every front-end connects through this one module, so framing, envelope and endpoint cannot drift.
 
 | Module      | Owns                                                                                                                    |
 |-------------|-------------------------------------------------------------------------------------------------------------------------|
 | `transport` | Unix socket or Windows named pipe, length-framed reader and writer, `Peer` (the verified identity)                      |
 | `protocol`  | the JSON envelope, encoded and decoded in one place: request `{v, channel, payload, id?}`, response `{v, ok, payload \| error, id?}`, event `{event, payload}` |
 | `endpoint`  | `$XDG_RUNTIME_DIR/hestia/hestiad.sock`, else `/tmp/hestia-<uid>/...`; on Windows the pipe `\\.\pipe\hestia-<user SID>-hestiad`, created first-instance-only, local clients only, with an access list for the user and the system, and a client checks that the server process is the same user; scoped by `install_scope` for portable and debug builds |
-| `errors`    | the client-facing `IpcError` and the two codes a client branches on                                                     |
+| `error`     | `IpcError`, re-exported as `client::IpcError`                                                                           |
 
 `PROTOCOL_VERSION` is `1`, same major only. The decode functions return a typed `DecodeError` (`Malformed` or
 `IncompatibleVersion`) and never construct a frame for a foreign or missing version. The daemon answers

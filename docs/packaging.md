@@ -172,7 +172,8 @@ image around the original's runtime.
   them, so the job empties both through `TAURI_CONFIG` instead of compiling sidecars it never ships. `deny` runs `cargo-deny`. The workflow also declares
   `workflow_call`, so the release can reuse it verbatim.
 - [`isolation.yml`](../.github/workflows/isolation.yml) — a workflow of its own, on pushes and pull requests that touch
-  the crates it builds and runs (`desktop`, `daemon`, `engine`, `host`, `kernel`, `proto`, `client`, `ipc`, `common`),
+  the crates it builds and runs (`desktop`, `daemon`, `engine`, `minecraft`, `host`, `kernel`, `proto`, `client`,
+  `common`),
   `packages/ui`, `frontend`, `Cargo.lock` or the workflow itself, and not part of the release gate. Four builds (Linux
   and Windows, each from the release origin and the dev page) of the desktop with the `isolation` feature and the daemon
   it starts, each driven through `tauri-driver` (pinned; Windows also installs the matching Edge driver) to check that

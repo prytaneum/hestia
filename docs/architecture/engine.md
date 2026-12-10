@@ -3,7 +3,7 @@
 *[← Architecture](../architecture.md)*
 
 The engine is the launcher itself: config, downloads, Java, accounts, game providers, entry stores, content, process
-supervision. It is daemon-internal. It links neither `ipc` nor `client` and knows no socket exists. What is true of
+supervision. It is daemon-internal. It does not link `client` and knows no socket exists. What is true of
 Minecraft itself is the [`minecraft` crate](minecraft.md#the-minecraft-crate); the engine passes it the state it needs.
 
 Larger domains have their own pages: [Minecraft providers](minecraft.md), [Servers and instances](entries.md),
