@@ -11,7 +11,7 @@ use proto::minecraft::{Edition, GameVersion};
 
 use super::meta::mojang;
 use super::profile::{InstanceProfile, ServerJar, ServerLaunch, ServerProfile, ServerRuntime};
-use super::provider::{FlavorInfo, FlavorProvider, ResolveRequest, BOTH_SIDES};
+use super::provider::{FlavorInfo, FlavorProvider, BOTH_SIDES};
 use crate::net::hosts;
 
 pub(super) const ID: &str = "vanilla";
@@ -45,11 +45,11 @@ impl FlavorProvider for Vanilla {
         hosts::mojang()
     }
 
-    async fn resolve_server(&self, request: &ResolveRequest<'_>) -> Result<ServerProfile> {
-        let version = mojang::version_json(&request.version).await?;
+    async fn resolve_server(&self, game: &str, _: Option<&str>) -> Result<ServerProfile> {
+        let version = mojang::version_json(game).await?;
         Ok(ServerProfile {
             flavor: ID.to_string(),
-            game_version: request.version.clone(),
+            game_version: game.to_string(),
             loader_version: None,
             runtime: ServerRuntime::Java {
                 jar: ServerJar::Download(mojang::server_artifact(&version)?),
@@ -60,11 +60,11 @@ impl FlavorProvider for Vanilla {
         })
     }
 
-    async fn resolve_client(&self, request: &ResolveRequest<'_>) -> Result<InstanceProfile> {
-        let version = mojang::version_json(&request.version).await?;
+    async fn resolve_client(&self, game: &str, _: Option<&str>) -> Result<InstanceProfile> {
+        let version = mojang::version_json(game).await?;
         Ok(InstanceProfile {
             flavor: ID.to_string(),
-            game_version: request.version.clone(),
+            game_version: game.to_string(),
             loader_version: None,
             client: mojang::client_artifact(&version)?,
             libraries: mojang::libraries(&version),

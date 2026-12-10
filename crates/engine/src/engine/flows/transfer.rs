@@ -286,9 +286,7 @@ impl Engine {
             .resolve_instance(
                 &flavor,
                 &descriptor.game_version,
-                Some(descriptor.loader_version.clone()).filter(|v| !v.is_empty()),
-                &super::meta_dir(self.data_home()),
-                Some(&self.cache),
+                Some(descriptor.loader_version.as_str()).filter(|v| !v.is_empty()),
             )
             .await?;
         let carried = recipe.carried;

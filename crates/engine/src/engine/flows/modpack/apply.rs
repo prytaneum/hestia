@@ -71,10 +71,9 @@ impl Engine {
 
         let patterns = exclude::OverridePatterns::new(&settings.overrides_exclusions);
         let policy = archive.policy();
-        let (mut supplied, mut failures, mut vetted) = self
+        let (mut supplied, mut failures) = self
             .fetch_pack_content(ctx, &managed, resolved, &policy, job)
             .await;
-        warnings.append(&mut vetted);
         let mut overrides = self
             .fetch_loose_files(ctx, &loose, previous.as_ref(), &patterns, &policy, job)
             .await;
@@ -200,7 +199,7 @@ impl Engine {
         resolved: &ResolvedModpack,
         policy: &Arc<Policy>,
         job: &Job<'_>,
-    ) -> (Vec<Supplied>, Vec<ContentFailure>, Vec<WarningInfo>) {
+    ) -> (Vec<Supplied>, Vec<ContentFailure>) {
         let mut named = HashSet::new();
         let mut queued: Vec<(Supplied, &ModpackFile)> = files
             .iter()
@@ -224,7 +223,6 @@ impl Engine {
         self.hydrate(&mut identities).await;
 
         let mut failures = Vec::new();
-        let warnings = Vec::new();
         let mut downloads = Vec::new();
         for (pending, file) in queued {
             let label = pending.label();
@@ -264,7 +262,7 @@ impl Engine {
                 }),
             }
         }
-        (supplied, failures, warnings)
+        (supplied, failures)
     }
 
     /// The index files that are not managed-kind content — a pack shipping its

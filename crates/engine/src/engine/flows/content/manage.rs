@@ -79,7 +79,6 @@ impl Engine {
         held: bool,
         on_progress: OnProgress<'_>,
     ) -> Result<ContentDone> {
-        let warnings = Vec::new();
         let mut downloads = Vec::new();
         for (item, version) in planned {
             match self.plan_release(ctx, item.kind, &item.title, &version) {
@@ -118,7 +117,7 @@ impl Engine {
         Ok(ContentDone {
             items: updated,
             failures,
-            warnings,
+            warnings: Vec::new(),
         })
     }
 

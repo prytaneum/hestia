@@ -9,14 +9,14 @@ use proto::minecraft::ProvisionPhase;
 use proto::server::{JvmArgsSource, ServerDetails, ServerPingResult};
 use proto::warning::WarningInfo;
 
-use super::{guard_downgrade, meta_dir, phase_progress, pick_name};
+use super::{guard_downgrade, phase_progress, pick_name};
 use crate::edition;
 use crate::engine::{Engine, ServerCreateSpec, ServerUpdateSpec};
 use crate::jvm::JavaSettings;
 use crate::minecraft::launch::LaunchPlan;
 use crate::minecraft::materialize::{self, OnProgress};
 use crate::minecraft::profile::{ServerJar, ServerProfile, ServerRuntime};
-use crate::minecraft::{JavaInstall, Side};
+use crate::minecraft::Side;
 use crate::properties;
 use crate::servers::ServerRecord;
 use crate::usage;
@@ -43,9 +43,7 @@ impl Engine {
                 spec.edition,
                 &spec.flavor,
                 &spec.version,
-                spec.loader_version,
-                &meta_dir(self.data_home()),
-                Some(&self.cache),
+                spec.loader_version.as_deref(),
             )
             .await?;
         let name = pick_name(&spec.name, &format!("{}-{}", spec.flavor, spec.version));
@@ -119,9 +117,7 @@ impl Engine {
                 record.edition,
                 &record.profile.flavor,
                 &spec.version,
-                spec.loader_version,
-                &meta_dir(self.data_home()),
-                Some(&self.cache),
+                spec.loader_version.as_deref(),
             )
             .await?;
         if self.servers.data_dir(&record).is_dir() {
@@ -189,24 +185,12 @@ impl Engine {
             .await?;
         }
         let schema = self.servers.schema_path(record);
-        let vanilla = fetched.map(|artifact| data.join(&artifact.filename));
         let built: Vec<String> = record
             .profile
             .built()
             .into_iter()
             .map(str::to_string)
             .collect();
-        let java_install =
-            record
-                .profile
-                .runtime
-                .java_major()
-                .zip(java)
-                .map(|(java_major, java)| JavaInstall {
-                    minecraft_jar: vanilla.as_deref(),
-                    java_major,
-                    java,
-                });
         self.minecraft
             .install(
                 Side::Server,
@@ -216,11 +200,8 @@ impl Engine {
                     game_version: &record.profile.game_version,
                     loader_version: record.profile.loader_version.as_deref(),
                     root: &data,
-                    meta: &meta_dir(self.data_home()),
                     built: &built,
-                    java: java_install,
                     cache: Some(&self.cache),
-                    processes: self.processes(),
                     schema: Some(&schema),
                 },
                 on_progress,

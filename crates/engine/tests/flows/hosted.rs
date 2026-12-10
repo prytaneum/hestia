@@ -3,27 +3,20 @@ use std::sync::Arc;
 use crate::fixture;
 
 mod guest;
-use engine::{
-    error_info, Cancel, Engine, InstallRequest, JavaTarget, Job, ProcessSupervisor, ServerRuntime,
-    Side,
-};
+use engine::{error_info, Cancel, Engine, InstallRequest, JavaTarget, Job, ServerRuntime, Side};
 use proto::content::{ContentKind, SearchQuery, VersionQuery};
 use proto::error::ErrorInfo;
 use proto::minecraft::Edition;
 
 async fn install_request_error(engine: &Engine, version: &str, built: &[&str]) -> String {
     let dir = tempfile::tempdir().expect("entry dir");
-    let processes = ProcessSupervisor::new(dir.path().join("processes"));
     let built: Vec<String> = built.iter().map(|path| path.to_string()).collect();
     let request = InstallRequest {
         game_version: version,
         loader_version: None,
         root: dir.path(),
-        meta: dir.path(),
         built: &built,
-        java: None,
         cache: None,
-        processes: &processes,
         schema: None,
     };
     let cancel = Cancel::new();
@@ -68,7 +61,7 @@ async fn a_plugin_flavor_lists_resolves_and_names_nothing_outside_its_entry_or_h
     );
 
     let profile = minecraft
-        .resolve_server(Edition::Java, "loom", "1.21", None, home.path(), None)
+        .resolve_server(Edition::Java, "loom", "1.21", None)
         .await
         .expect("resolves");
     assert_eq!(profile.flavor, "flavor.loom");
@@ -81,7 +74,7 @@ async fn a_plugin_flavor_lists_resolves_and_names_nothing_outside_its_entry_or_h
             Edition::Java
         };
         let error = minecraft
-            .resolve_server(edition, flavor, version, None, home.path(), None)
+            .resolve_server(edition, flavor, version, None)
             .await
             .expect_err("a path outside the entry is refused");
         assert!(

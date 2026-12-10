@@ -16,8 +16,8 @@ use crate::download::Downloader;
 use crate::minecraft::materialize::{safe_join, OnProgress};
 use crate::minecraft::profile::{InstanceProfile, ServerLaunch, ServerProfile, ServerRuntime};
 use crate::minecraft::{
-    FlavorInfo, FlavorProvider, InstallRequest, Prerequisite, ResolveRequest, Side, BOTH_SIDES,
-    CLIENT_ONLY, SERVER_ONLY,
+    FlavorInfo, FlavorProvider, InstallRequest, Prerequisite, Side, BOTH_SIDES, CLIENT_ONLY,
+    SERVER_ONLY,
 };
 use proto::error::ErrorInfo;
 
@@ -122,14 +122,14 @@ impl FlavorProvider for Hosted {
             .map_err(ErrorInfo::from)?)
     }
 
-    async fn resolve_server(&self, request: &ResolveRequest<'_>) -> Result<ServerProfile> {
+    async fn resolve_server(
+        &self,
+        version: &str,
+        loader_version: Option<&str>,
+    ) -> Result<ServerProfile> {
         let profile = self
             .provider
-            .resolve_server(
-                &self.local,
-                &request.version,
-                request.loader_version.as_deref(),
-            )
+            .resolve_server(&self.local, version, loader_version)
             .await
             .map_err(ErrorInfo::from)?;
         confined(&profile)?;
@@ -139,14 +139,14 @@ impl FlavorProvider for Hosted {
         })
     }
 
-    async fn resolve_client(&self, request: &ResolveRequest<'_>) -> Result<InstanceProfile> {
+    async fn resolve_client(
+        &self,
+        version: &str,
+        loader_version: Option<&str>,
+    ) -> Result<InstanceProfile> {
         let profile = self
             .provider
-            .resolve_client(
-                &self.local,
-                &request.version,
-                request.loader_version.as_deref(),
-            )
+            .resolve_client(&self.local, version, loader_version)
             .await
             .map_err(ErrorInfo::from)?;
         Ok(InstanceProfile {

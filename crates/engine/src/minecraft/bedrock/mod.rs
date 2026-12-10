@@ -13,9 +13,7 @@ use proto::minecraft::{Artifact, Edition, GameVersion};
 use super::materialize::OnProgress;
 use super::meta::bedrock;
 use super::profile::{ServerProfile, ServerRuntime};
-use super::provider::{
-    FlavorInfo, FlavorProvider, InstallRequest, ResolveRequest, Side, SERVER_ONLY,
-};
+use super::provider::{FlavorInfo, FlavorProvider, InstallRequest, Side, SERVER_ONLY};
 use crate::net::hosts;
 
 pub(crate) mod nbt;
@@ -85,13 +83,13 @@ impl FlavorProvider for Bedrock {
         hosts::bedrock()
     }
 
-    async fn resolve_server(&self, request: &ResolveRequest<'_>) -> Result<ServerProfile> {
-        let url = bedrock::download_url(&request.version).await?;
+    async fn resolve_server(&self, version: &str, _: Option<&str>) -> Result<ServerProfile> {
+        let url = bedrock::download_url(version).await?;
         Ok(ServerProfile {
             flavor: ID.to_string(),
-            game_version: request.version.clone(),
+            game_version: version.to_string(),
             loader_version: None,
-            runtime: runtime(&request.version, url),
+            runtime: runtime(version, url),
         })
     }
 

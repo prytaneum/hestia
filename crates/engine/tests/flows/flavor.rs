@@ -30,7 +30,7 @@ async fn a_flavor_a_plugin_registers_resolves_by_its_bare_name_until_it_leaves()
         "acme.loom"
     );
     let profile = minecraft
-        .resolve_server(Edition::Java, "loom", "1.21", None, home.path(), None)
+        .resolve_server(Edition::Java, "loom", "1.21", None)
         .await
         .expect("resolves");
     assert_eq!(profile.flavor, "acme.loom");

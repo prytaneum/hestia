@@ -115,13 +115,7 @@ impl Engine {
         )?;
         let profile = self
             .minecraft
-            .resolve_instance(
-                &record.profile.flavor,
-                version,
-                loader_version,
-                &meta_dir(self.data_home()),
-                Some(&self.cache),
-            )
+            .resolve_instance(&record.profile.flavor, version, loader_version.as_deref())
             .await?;
         self.instances.update(&record.id, profile)
     }
@@ -139,13 +133,7 @@ impl Engine {
         self.ensure_flavor_ready(Side::Client, Edition::Java, flavor)?;
         let profile = self
             .minecraft
-            .resolve_instance(
-                flavor,
-                version,
-                loader_version,
-                &meta_dir(self.data_home()),
-                Some(&self.cache),
-            )
+            .resolve_instance(flavor, version, loader_version.as_deref())
             .await?;
         let name = pick_name(name, &format!("{flavor}-{version}"));
         let record = self.instances.create(&name, profile)?;
@@ -332,15 +320,8 @@ impl Engine {
                         game_version: &record.profile.game_version,
                         loader_version: record.profile.loader_version.as_deref(),
                         root: &meta,
-                        meta: &meta,
                         built: &built_libraries,
-                        java: Some(crate::minecraft::JavaInstall {
-                            minecraft_jar: Some(&client_jar),
-                            java_major: record.profile.java_major,
-                            java: &java,
-                        }),
                         cache: None,
-                        processes: self.processes(),
                         schema: None,
                     },
                     &job,

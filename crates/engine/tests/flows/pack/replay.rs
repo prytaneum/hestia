@@ -115,17 +115,13 @@ impl PackProvider for Replay {
             .map(|entries| entries.iter().map(file).collect())
             .unwrap_or_default();
         let trees = &manifest["trees"];
-        let name = match manifest["echoLoaders"] == true {
-            true => loaders.keys_of(ID).join(","),
-            false => text(&manifest, "name"),
-        };
         let loader = manifest["loader"]
             .as_str()
             .map(|key| loaders.flavor_of(ID, key).unwrap_or(key).to_string());
         Ok(Vetted {
             read: PackRead {
                 pack: ResolvedModpack {
-                    name,
+                    name: text(&manifest, "name"),
                     version_number: text(&manifest, "versionId"),
                     game_version: text(&manifest, "gameVersion"),
                     loader,

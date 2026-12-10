@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use std::path::Path;
 use std::sync::Arc;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, Result};
 use async_trait::async_trait;
 use kernel::vetting::Policy;
 use proto::content::ContentKind;
@@ -16,56 +16,22 @@ use proto::minecraft::{Edition, GameVersion, Requirement};
 use crate::cache::Cache;
 use crate::minecraft::materialize::OnProgress;
 use crate::minecraft::profile::{InstanceProfile, ServerProfile};
-use crate::process::ProcessSupervisor;
 
-/// A resolution request: a game version and, for modloaders, an optional pinned
-/// loader version (the newest stable loader is chosen when absent). `meta` and
-/// `cache` let a flavor keep what it must read to resolve (NeoForge's installer).
-pub struct ResolveRequest<'a> {
-    pub version: String,
-    pub loader_version: Option<String>,
-    pub meta: &'a Path,
-    pub cache: Option<&'a Cache>,
-}
-
-/// What a flavor needs to build whatever its profile cannot simply name — the
-/// patched jar a NeoForge loader runs, or a Spigot server nobody may
-/// redistribute. Given to [`FlavorProvider::install`].
+/// What a flavor needs to put on disk whatever its profile cannot simply name.
+/// Given to [`FlavorProvider::install`].
 pub struct InstallRequest<'a> {
     pub game_version: &'a str,
     pub loader_version: Option<&'a str>,
     /// Where this entry's install writes: `meta/` for a client, the server's
     /// own data directory otherwise.
     pub root: &'a Path,
-    /// The shared `meta/` root, for work no single entry owns.
-    pub meta: &'a Path,
-    /// What the profile names as built, which the flavor's build must produce:
-    /// the server jar's filename, or the path of each built client library.
+    /// What the profile names as built, which the install must produce: the
+    /// server jar's filename, or the path of each built client library.
     pub built: &'a [String],
-    /// What a Java-based install builds with; `None` for a native server.
-    pub java: Option<JavaInstall<'a>>,
     pub cache: Option<&'a Cache>,
-    pub processes: &'a ProcessSupervisor,
     /// Where a native server install stores the `server.properties` it ships,
-    /// the schema its settings are checked against; unused otherwise.
+    /// the schema its settings are checked against.
     pub schema: Option<&'a Path>,
-}
-
-pub struct JavaInstall<'a> {
-    /// The vanilla jar for this side, already materialized; none for a server
-    /// whose own jar is built.
-    pub minecraft_jar: Option<&'a Path>,
-    pub java_major: i32,
-    pub java: &'a Path,
-}
-
-impl<'a> InstallRequest<'a> {
-    /// For a flavor whose install runs Java tooling.
-    pub fn java_install(&self) -> Result<&JavaInstall<'a>> {
-        self.java
-            .as_ref()
-            .context("this install needs a Java runtime")
-    }
 }
 
 /// The third-party content a flavor's own loader consumes: mods for a
@@ -205,18 +171,26 @@ pub trait FlavorProvider: Send + Sync {
     async fn loader_versions(&self, _game: &str) -> Result<Vec<String>> {
         Ok(Vec::new())
     }
-    async fn resolve_server(&self, _request: &ResolveRequest<'_>) -> Result<ServerProfile> {
+    /// Without a `loader_version` the flavor picks its newest stable one.
+    async fn resolve_server(
+        &self,
+        _version: &str,
+        _loader_version: Option<&str>,
+    ) -> Result<ServerProfile> {
         bail!("unknown server flavor: {}", self.info().id)
     }
-    async fn resolve_client(&self, _request: &ResolveRequest<'_>) -> Result<InstanceProfile> {
+    async fn resolve_client(
+        &self,
+        _version: &str,
+        _loader_version: Option<&str>,
+    ) -> Result<InstanceProfile> {
         bail!("unknown instance flavor: {}", self.info().id)
     }
 
     /// A profile persists, so this is asked again whenever its files are fetched.
     fn download_policy(&self, url: &str) -> Arc<Policy>;
 
-    /// Build whatever the profile cannot name — the patched jar a NeoForge
-    /// client runs, which exists nowhere to download. Idempotent: a client
+    /// Put on disk whatever the profile cannot name. Idempotent: a client
     /// install runs on every launch and must cost nothing once done.
     async fn install(
         &self,

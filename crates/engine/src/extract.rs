@@ -3,7 +3,6 @@
 //! platform.
 
 use std::fs::File;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
@@ -53,7 +52,7 @@ fn unpack(archive: &Path, dest: &Path, links: bool) -> Result<()> {
         .unwrap_or_default();
 
     if name.ends_with(".zip") {
-        extract_zip(archive, dest)
+        extract_zip_under(archive, Path::new(""), dest, |_, _| Ok(()))
     } else if name.ends_with(".tar.gz") || name.ends_with(".tgz") {
         extract_tar_gz(archive, dest, links)
     } else {
@@ -80,17 +79,6 @@ fn extract_tar_gz(archive: &Path, dest: &Path, links: bool) -> Result<()> {
     Ok(())
 }
 
-fn extract_zip(archive: &Path, dest: &Path) -> Result<()> {
-    extract_zip_capped(archive, dest, u64::MAX)
-}
-
-/// Extract a zip, failing once it has written more than `max_bytes`. The bytes
-/// are counted as they are written: an entry's declared size is the archive's
-/// own claim and a zip bomb lies about it.
-pub fn extract_zip_capped(archive: &Path, dest: &Path, max_bytes: u64) -> Result<()> {
-    extract_zip_members(archive, Path::new(""), dest, max_bytes, |_, _| Ok(()))
-}
-
 /// Extract the zip members under `root` into `dest` with `root` stripped
 /// (an empty `root` takes everything). `after_file(done, total)` runs after
 /// each file with uncompressed byte counts and may abort the extraction.
@@ -98,22 +86,11 @@ pub fn extract_zip_under(
     archive: &Path,
     root: &Path,
     dest: &Path,
-    after_file: impl FnMut(u64, u64) -> Result<()>,
-) -> Result<()> {
-    extract_zip_members(archive, root, dest, u64::MAX, after_file)
-}
-
-fn extract_zip_members(
-    archive: &Path,
-    root: &Path,
-    dest: &Path,
-    max_bytes: u64,
     mut after_file: impl FnMut(u64, u64) -> Result<()>,
 ) -> Result<()> {
     let file = File::open(archive).with_context(|| format!("cannot open {}", archive.display()))?;
     let mut zip = zip::ZipArchive::new(file).context("opening zip archive")?;
     std::fs::create_dir_all(dest)?;
-    let mut remaining = max_bytes;
 
     let mut members = Vec::new();
     let mut total = 0;
@@ -143,14 +120,7 @@ fn extract_zip_members(
                 std::fs::create_dir_all(parent)?;
             }
             let mut writer = File::create(&out)?;
-            let written = std::io::copy(
-                &mut (&mut entry).take(remaining.saturating_add(1)),
-                &mut writer,
-            )?;
-            if written > remaining {
-                bail!("archive expands past {max_bytes} bytes");
-            }
-            remaining -= written;
+            std::io::copy(&mut entry, &mut writer)?;
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;

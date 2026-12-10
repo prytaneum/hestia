@@ -20,22 +20,18 @@ pub(crate) mod servers;
 mod vanilla;
 pub(crate) mod world;
 
-use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Result;
 use proto::error::ErrorInfo;
 use proto::minecraft::{Edition, Flavor, GameVersion};
 
-use crate::cache::Cache;
 use crate::roster::{RegisterError, Roster};
 use profile::{InstanceProfile, ServerProfile};
 
 pub use loaders::Loaders;
-pub use provider::{unmet, InstallRequest, JavaInstall, Prerequisite, Side};
-pub use provider::{
-    FlavorInfo, FlavorProvider, Loads, ResolveRequest, BOTH_SIDES, CLIENT_ONLY, SERVER_ONLY,
-};
+pub use provider::{unmet, FlavorInfo, FlavorProvider, InstallRequest, Loads, Prerequisite, Side};
+pub use provider::{BOTH_SIDES, CLIENT_ONLY, SERVER_ONLY};
 
 /// The Java majors Minecraft launch profiles ever require: 8 (pre-1.17),
 /// 16 (1.17), 17 (1.18–1.20.4), 21 (1.20.5+). Catalogue surfaces (the
@@ -198,18 +194,11 @@ impl Minecraft {
         edition: Edition,
         flavor: &str,
         version: &str,
-        loader_version: Option<String>,
-        meta: &Path,
-        cache: Option<&Cache>,
+        loader_version: Option<&str>,
     ) -> Result<ServerProfile> {
         tracing::info!(flavor, version, ?loader_version, "resolving server profile");
         self.provider(Side::Server, edition, flavor)?
-            .resolve_server(&ResolveRequest {
-                version: version.to_string(),
-                loader_version,
-                meta,
-                cache,
-            })
+            .resolve_server(version, loader_version)
             .await
     }
 
@@ -217,9 +206,7 @@ impl Minecraft {
         &self,
         flavor: &str,
         version: &str,
-        loader_version: Option<String>,
-        meta: &Path,
-        cache: Option<&Cache>,
+        loader_version: Option<&str>,
     ) -> Result<InstanceProfile> {
         tracing::info!(
             flavor,
@@ -228,18 +215,10 @@ impl Minecraft {
             "resolving instance profile"
         );
         self.provider(Side::Client, Edition::Java, flavor)?
-            .resolve_client(&ResolveRequest {
-                version: version.to_string(),
-                loader_version,
-                meta,
-                cache,
-            })
+            .resolve_client(version, loader_version)
             .await
     }
 
-    /// Build whatever a flavor's profile could not simply name (NeoForge's
-    /// locally-patched game jar). Idempotent, so the launch path calls it every
-    /// time rather than tracking whether it has run.
     pub async fn install(
         &self,
         side: Side,

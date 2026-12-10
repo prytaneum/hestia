@@ -317,23 +317,17 @@ async fn a_reads_jvm_settings_apply_to_the_instance_the_import_creates() {
 }
 
 #[tokio::test]
-async fn a_read_is_offered_the_loader_keys_of_its_format_and_its_loader_is_the_flavor_they_map_to()
-{
+async fn a_reads_loader_key_is_the_flavor_declaring_it() {
     let (home, drops) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let engine = rig(home.path(), &fixture::Files::serve().await).await;
 
     let mut manifest = replay(json!([]));
-    manifest["echoLoaders"] = json!(true);
     manifest["loader"] = json!("replay-fabric");
     let inspected = engine
         .inspect_archive(&archive(drops.path(), manifest, &[]).to_string_lossy())
         .await
         .expect("inspect");
 
-    assert_eq!(
-        inspected.name, "replay-fabric",
-        "only the keys flavors declare for this format are offered"
-    );
     assert_eq!(
         inspected.loader, "fabric",
         "an inspect names the flavor, as an import does"

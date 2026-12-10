@@ -23,7 +23,7 @@ use crate::jvm::JavaSettings;
 use crate::minecraft::launch::{self, LaunchPlan};
 use crate::minecraft::materialize::{self, OnProgress};
 use crate::minecraft::profile::{ServerProfile, ServerRuntime};
-use crate::process::{Outcome, ProcessSupervisor, Task};
+use crate::process::{ProcessSupervisor, Task};
 use crate::properties;
 use crate::registry::{self, Entry, Store};
 use common::schema::Document;
@@ -363,30 +363,18 @@ impl Servers {
         };
         let plan =
             launch::server_schema_plan(jar, java, &self.data_dir(record), scratch, &record.jvm);
-        let outcome = processes
+        processes
             .run(
                 Task {
-                    deadline: Some(GENERATE_TIMEOUT),
-                    ..Task::new(
-                        format!("schema-{}", record.id),
-                        &plan.program,
-                        plan.args.clone(),
-                        plan.cwd.clone(),
-                        ProvisionPhase::Server,
-                    )
+                    id: format!("schema-{}", record.id),
+                    program: &plan.program,
+                    args: plan.args.clone(),
+                    cwd: plan.cwd.clone(),
+                    deadline: GENERATE_TIMEOUT,
                 },
                 job,
             )
-            .await?;
-        match outcome {
-            Outcome::TimedOut => {
-                tracing::debug!(id = %record.id, "server.properties schema run timed out (no EULA gate?)");
-            }
-            Outcome::Exited(code) => {
-                tracing::debug!(id = %record.id, ?code, "server.properties schema run exited");
-            }
-        }
-        Ok(())
+            .await
     }
 
     /// Move a server onto a freshly resolved profile, under the `updating`

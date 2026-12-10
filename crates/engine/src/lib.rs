@@ -51,7 +51,6 @@ pub use cancel::{is_cancelled, Cancel, Cancelled, Job};
 pub use config::{Config, ConfigError, Settings};
 pub use content::provider::{ContentProvider, InstalledFile, LatestQuery, LocalFile, UrlRef};
 pub use content::Content;
-pub use download::Downloader;
 pub use edition::{config_rules, has_console, process_io, ProcessIo};
 pub use engine::{
     Checked, Engine, EntryRef, ExportOutcome, ImportOutcome, InstanceUpdateSpec, LaunchRequest,
@@ -71,8 +70,8 @@ pub use minecraft::profile::{
     ServerRuntime,
 };
 pub use minecraft::{
-    FlavorInfo, FlavorProvider, InstallRequest, JavaInstall, Loaders, Loads, Minecraft,
-    ResolveRequest, Side, BOTH_SIDES, CLIENT_ONLY, REQUIRED_JAVA_MAJORS, SERVER_ONLY,
+    FlavorInfo, FlavorProvider, InstallRequest, Loaders, Loads, Minecraft, Side,
+    REQUIRED_JAVA_MAJORS,
 };
 pub use net::Network;
 #[cfg(windows)]
@@ -87,4 +86,3 @@ pub use sync::Sync;
 pub use tasks::Schedule;
 pub use transfer::archive::Reader;
 pub use transfer::{PackProvider, Vetted};
-pub use usage::dir_size;

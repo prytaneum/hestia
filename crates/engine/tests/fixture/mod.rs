@@ -102,10 +102,10 @@ impl FlavorProvider for Flavor {
     fn download_policy(&self, _url: &str) -> Arc<Policy> {
         loopback()
     }
-    async fn resolve_server(&self, request: &engine::ResolveRequest<'_>) -> Result<ServerProfile> {
+    async fn resolve_server(&self, version: &str, _: Option<&str>) -> Result<ServerProfile> {
         Ok(ServerProfile {
             flavor: self.info.id.to_string(),
-            game_version: request.version.clone(),
+            game_version: version.to_string(),
             runtime: ServerRuntime::Java {
                 jar: ServerJar::Download(self.primary()?),
                 launch: ServerLaunch::Jar,
@@ -115,19 +115,16 @@ impl FlavorProvider for Flavor {
             ..ServerProfile::default()
         })
     }
-    async fn resolve_client(
-        &self,
-        request: &engine::ResolveRequest<'_>,
-    ) -> Result<InstanceProfile> {
+    async fn resolve_client(&self, version: &str, _: Option<&str>) -> Result<InstanceProfile> {
         let client = self.primary()?;
         Ok(InstanceProfile {
             flavor: self.info.id.to_string(),
-            game_version: request.version.clone(),
+            game_version: version.to_string(),
             asset_index: AssetIndex {
-                id: request.version.clone(),
+                id: version.to_string(),
                 artifact: Artifact {
                     url: client.url.replace("client.jar", "assets.json"),
-                    filename: format!("{}.json", request.version),
+                    filename: format!("{version}.json"),
                     ..Artifact::default()
                 },
                 total_size: 0,
