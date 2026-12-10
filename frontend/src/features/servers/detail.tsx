@@ -235,7 +235,7 @@ function ServerDetail({
                   disabled={!server.ready || start.isPending || job !== null}
                   title={job ? busyReason(job) : undefined}
                   data-icon="inline-start"
-                  className="bg-ember text-ember-foreground hover:bg-ember/90"
+                  variant="ember"
                   onClick={() => start.mutate()}
                 >
                   <PlayIcon weight="fill" />

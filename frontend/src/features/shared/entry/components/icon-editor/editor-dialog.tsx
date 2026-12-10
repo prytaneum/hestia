@@ -302,7 +302,7 @@ export function IconEditorDialog({
         </Button>
         <Button
           type="button"
-          className="bg-ember text-ember-foreground hover:bg-ember/90"
+          variant="ember"
           onClick={saveIcon}
           disabled={saving}
         >

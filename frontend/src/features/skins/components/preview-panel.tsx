@@ -78,7 +78,8 @@ export function PreviewPanel({
             <Button
               size="sm"
               data-icon="inline-start"
-              className="flex-1 bg-ember text-ember-foreground hover:bg-ember/90"
+              variant="ember"
+              className="flex-1"
               onClick={onApply}
             >
               <CheckIcon weight="bold" />

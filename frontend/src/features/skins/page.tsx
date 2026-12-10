@@ -248,7 +248,7 @@ export function SkinsPage() {
             size="sm"
             data-icon="inline-start"
             disabled={!signedIn}
-            className="bg-ember text-ember-foreground hover:bg-ember/90"
+            variant="ember"
             onClick={() => fileRef.current?.click()}
           >
             <PlusIcon weight="bold" />

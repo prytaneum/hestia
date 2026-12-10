@@ -325,7 +325,7 @@ export function ContentInstallDialog({
                 <Button
                   type="button"
                   disabled={!canAdvance}
-                  className="bg-ember text-ember-foreground hover:bg-ember/90"
+                  variant="ember"
                   onClick={install}
                 >
                   {m['app.action.install']()}
@@ -335,7 +335,7 @@ export function ContentInstallDialog({
                   type="button"
                   data-icon="inline-end"
                   disabled={!canAdvance}
-                  className="bg-ember text-ember-foreground hover:bg-ember/90"
+                  variant="ember"
                   onClick={() => dispatch({ type: 'step', step: step + 1 })}
                 >
                   {m['app.action.next']()}

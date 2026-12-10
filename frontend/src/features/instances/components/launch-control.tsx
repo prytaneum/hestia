@@ -116,10 +116,8 @@ export function LaunchControl({
       data-icon="inline-start"
       disabled={disabled || launching !== null}
       title={disabled ? disabledReason : undefined}
-      className={cn(
-        'bg-ember text-ember-foreground hover:bg-ember/90',
-        IDLE[size].height,
-      )}
+      variant="ember"
+      className={IDLE[size].height}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();

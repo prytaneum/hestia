@@ -200,7 +200,7 @@ export function EditSkinDialog({
         </Button>
         <Button
           disabled={!canSave}
-          className="bg-ember text-ember-foreground hover:bg-ember/90"
+          variant="ember"
           onClick={() =>
             onSave({ name: name.trim(), variant, texture, capeId })
           }

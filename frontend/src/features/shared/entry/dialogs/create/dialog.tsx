@@ -172,20 +172,13 @@ export function CreateEntryDialog({
         </Button>
       )}
       {step === 'details' ? (
-        <Button
-          type="submit"
-          className="bg-ember text-ember-foreground hover:bg-ember/90"
-        >
+        <Button type="submit" variant="ember">
           {kind === 'server'
             ? m['entry.create.server_title']()
             : m['entry.create.instance_title']()}
         </Button>
       ) : (
-        <Button
-          type="submit"
-          data-icon="inline-end"
-          className="bg-ember text-ember-foreground hover:bg-ember/90"
-        >
+        <Button type="submit" data-icon="inline-end" variant="ember">
           {m['app.action.next']()}
           <CaretRightIcon />
         </Button>

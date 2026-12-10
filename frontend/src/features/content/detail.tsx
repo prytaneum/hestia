@@ -93,7 +93,7 @@ export function ProjectDetailPage({
         actions={
           <Button
             data-icon="inline-start"
-            className="bg-ember text-ember-foreground hover:bg-ember/90"
+            variant="ember"
             onClick={() => setInstallOpen(true)}
           >
             <PlusIcon weight="bold" />

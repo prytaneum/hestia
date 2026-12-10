@@ -169,7 +169,7 @@ function ActionButton({
         e.stopPropagation();
         entry.onStart?.();
       }}
-      className="bg-ember text-ember-foreground hover:bg-ember/90"
+      variant="ember"
     >
       {entry.busy ? <Spinner /> : <PlayIcon weight="fill" />}
       {!square &&

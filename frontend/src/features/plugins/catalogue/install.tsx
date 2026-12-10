@@ -94,13 +94,8 @@ export function InstallAction({
   return (
     <Button
       size={size}
-      variant={size === 'xs' ? 'outline' : 'default'}
+      variant={size === 'xs' ? 'outline' : 'ember'}
       data-icon="inline-start"
-      className={
-        size === 'xs'
-          ? undefined
-          : 'bg-ember text-ember-foreground hover:bg-ember/90'
-      }
       disabled={install.busy || offline}
       aria-label={m['plugin.manager.catalogue.install.label']({ name })}
       onClick={install.start}
