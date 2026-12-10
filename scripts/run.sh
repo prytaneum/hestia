@@ -175,11 +175,11 @@ if [ "$what" = desktop ]; then
   join
   [ -d frontend/node_modules ] || (cd frontend && bun install)
   if [ "$mode" = release ]; then
-    scripts/sidecars.sh --ensure
+    scripts/sidecars.sh
     (cd crates/desktop && cargo tauri build --no-bundle)
     ./target/release/hestia-desktop
   else
-    scripts/sidecars.sh --ensure --debug
+    scripts/sidecars.sh --debug
     (cd crates/desktop && cargo tauri dev)
   fi
   exit $?

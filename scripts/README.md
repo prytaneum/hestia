@@ -30,7 +30,7 @@ having.
 
 | Helper             | Used by                                                          |
 |--------------------|------------------------------------------------------------------|
-| `lib/common.sh`    | sourced first by every verb: strict mode, the repo root as cwd, `log`/`die` |
+| `lib/common.sh`    | sourced first by every verb: strict mode, the repo root as cwd, `log`/`die`/`host_triple` |
 
 The barrels and the channel table `gen-types.sh` writes come from Rust, `cargo xtask barrels` and
 `cargo xtask channels` (`crates/xtask`).

@@ -6,7 +6,7 @@
 
 action="${1:-all}"
 
-triple="$(rustc -vV | sed -n 's/^host: //p')"
+triple="$(host_triple)"
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*) os=windows ;;

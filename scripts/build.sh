@@ -18,9 +18,9 @@ done
 # staged, or its build script fails on the missing resource paths.
 case "$target" in
   cli|daemon) cargo build "$@" ;;
-  desktop) scripts/sidecars.sh --ensure "$sidecar_profile"
+  desktop) scripts/sidecars.sh "$sidecar_profile"
            (cd crates/desktop && cargo tauri build "$@") ;;
-  all)     scripts/sidecars.sh --ensure "$sidecar_profile"
+  all)     scripts/sidecars.sh "$sidecar_profile"
            cargo build "$@"
            cargo build -p desktop "$@" ;;
   *) echo "usage: $0 [cli|daemon|desktop|all] [cargo flags]" >&2; exit 1 ;;

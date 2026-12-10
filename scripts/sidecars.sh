@@ -5,14 +5,12 @@
 #   scripts/sidecars.sh                 # host target, release
 #   scripts/sidecars.sh <target-triple> # cross target (passed to cargo --target)
 #   scripts/sidecars.sh --debug         # host target, debug (dev sidecars)
-#   scripts/sidecars.sh --ensure        # ensure the staged set is current
 . "$(dirname "$0")/lib/common.sh"
 
 profile="release"
 triple=""
 for arg in "$@"; do
   case "$arg" in
-    --ensure) ;;
     --debug) profile="debug" ;;
     --release) profile="release" ;;
     *) triple="$arg" ;;
@@ -20,7 +18,7 @@ for arg in "$@"; do
 done
 
 cross=1
-[ -n "$triple" ] || { triple="$(rustc -vV | sed -n 's/^host: //p')"; cross=0; }
+[ -n "$triple" ] || { triple="$(host_triple)"; cross=0; }
 [ -n "$triple" ] || die "could not determine target triple"
 
 build_args=()
