@@ -66,7 +66,7 @@ pub fn describe(saves_dir: &Path, folder: &str) -> WorldInfo {
     let mut world = WorldInfo {
         folder: folder.to_string(),
         name: folder.to_string(),
-        size_bytes: common::fsys::dir_size(&dir),
+        size_bytes: common::fs::dir_size(&dir),
         icon: read_icon(&dir.join(ICON)),
         ..WorldInfo::default()
     };

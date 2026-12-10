@@ -184,7 +184,7 @@ impl Bundle {
             .map_err(|error| unreadable(name, error))?
             .file_type();
         if kind.is_file() {
-            let bytes = common::fsys::read_regular_beneath(root, Path::new(name), self.remaining())
+            let bytes = common::fs::read_regular_beneath(root, Path::new(name), self.remaining())
                 .map_err(|error| unreadable(name, error))?
                 .ok_or_else(|| BundleError::NotAFile(name.to_owned()))?;
             return self.insert(name, bytes);

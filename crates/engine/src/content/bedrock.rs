@@ -494,7 +494,7 @@ fn write_world_list(
             .with_context(|| format!("cannot create {}", parent.display()))?;
     }
     let body = serde_json::to_vec_pretty(&next).context("the pack list serializes")?;
-    common::atomic::write(&file, &body)
+    common::fs::atomic::write(&file, &body)
         .with_context(|| format!("cannot write {}", file.display()))?;
     tracing::debug!(path = %file.display(), packs = next.len(), "world pack list rewritten");
     Ok(())

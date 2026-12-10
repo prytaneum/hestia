@@ -12,7 +12,7 @@ use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
 use serde::{Deserialize, Serialize};
 
 use crate::reclaim::{self, Reclaimed};
-use common::fsys::dir_size;
+use common::fs::dir_size;
 use common::schema::{self, Document};
 
 /// The length to copy each listed file to, keyed by its path under `data/`.
@@ -46,7 +46,7 @@ pub fn backups_dir(entry_dir: &Path) -> PathBuf {
 
 /// Drop any `.part` archive an interrupted create left behind.
 pub fn reclaim(entry_dir: &Path) -> Reclaimed {
-    reclaim::suffixed(&backups_dir(entry_dir), common::atomic::SUFFIX)
+    reclaim::suffixed(&backups_dir(entry_dir), common::fs::atomic::SUFFIX)
 }
 
 /// Settle what an interrupted restore left beside `data_dir`. A restore sets the
@@ -122,7 +122,7 @@ pub fn create(
     }
     let id = allocate_id(entry_dir, kind);
     let path = dir.join(format!("{id}{EXTENSION}"));
-    let part = common::atomic::staged(&path);
+    let part = common::fs::atomic::staged(&path);
 
     let written = write_archive(&part, data_dir, exclude, truncate, on_progress);
     if let Err(e) = written {

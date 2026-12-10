@@ -96,13 +96,13 @@ pub fn run(args: PackArgs) -> Result<()> {
     let author = key::load(&args.key)?;
     let packed = package(&kernel::table(), &source, &author)?;
     if packed.manifest != source.manifest {
-        common::atomic::write(&source.dir.join(MANIFEST), &packed.manifest)
+        common::fs::atomic::write(&source.dir.join(MANIFEST), &packed.manifest)
             .context("cannot write plugin.toml")?;
     }
     let out = args
         .out
         .unwrap_or_else(|| source.dir.join(&packed.file_name));
-    common::atomic::write(&out, &packed.archive)
+    common::fs::atomic::write(&out, &packed.archive)
         .with_context(|| format!("cannot write {}", out.display()))?;
     ui::show(View::line(format!("wrote {} (signed)", out.display())))
 }

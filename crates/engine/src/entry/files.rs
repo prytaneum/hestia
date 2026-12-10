@@ -97,7 +97,7 @@ impl FileTree {
             bail!(rejected(path, FileFault::TooLarge));
         }
         create_parent(&file, path)?;
-        common::atomic::write(&file, content.as_ref()).map_err(io(IoOp::Write, path))?;
+        common::fs::atomic::write(&file, content.as_ref()).map_err(io(IoOp::Write, path))?;
         tracing::debug!(path, bytes = content.len(), "file written");
         Ok(())
     }
@@ -188,7 +188,7 @@ impl FileTree {
             .map(|path| self.existing(path))
             .collect::<Result<Vec<_>>>()?;
 
-        let part = common::atomic::staged(&target);
+        let part = common::fs::atomic::staged(&target);
         let mut writer = archive::Writer::create(&target)?;
         for source in &sources {
             let Some(name) = source.file_name().and_then(|n| n.to_str()) else {

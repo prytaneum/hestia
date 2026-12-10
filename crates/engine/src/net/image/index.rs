@@ -74,7 +74,7 @@ impl Index {
         if let Some(parent) = self.path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        if let Err(error) = common::atomic::write(&self.path, &bytes) {
+        if let Err(error) = common::fs::atomic::write(&self.path, &bytes) {
             tracing::warn!(%error, "could not persist the image index");
         }
     }

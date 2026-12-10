@@ -24,7 +24,7 @@ pub fn save(url: &str, body: &str) {
         return;
     };
     if std::fs::create_dir_all(dir).is_ok() {
-        let _ = common::atomic::write(&entry_path(dir, url), body.as_bytes());
+        let _ = common::fs::atomic::write(&entry_path(dir, url), body.as_bytes());
     }
 }
 

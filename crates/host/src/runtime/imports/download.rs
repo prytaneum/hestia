@@ -100,14 +100,14 @@ impl Staged {
         if let Some(parent) = target.parent().filter(|p| !p.as_os_str().is_empty()) {
             dir.create_dir_all(parent).map_err(failed)?;
         }
-        let part = common::atomic::staged(&target);
-        match common::fsys::retry(|| dir.remove_file(&part)) {
+        let part = common::fs::atomic::staged(&target);
+        match common::fs::retry(|| dir.remove_file(&part)) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
                 return Err(failed(error))
             }
             _ => {}
         }
-        let file = common::fsys::retry(|| {
+        let file = common::fs::retry(|| {
             dir.open_with(&part, OpenOptions::new().write(true).create_new(true))
         })
         .map_err(failed)?;
@@ -133,7 +133,7 @@ impl Staged {
     }
 
     pub(in crate::runtime) fn commit(mut self) -> std::io::Result<()> {
-        common::fsys::retry(|| self.dir.rename(&self.part, &self.dir, &self.target))?;
+        common::fs::retry(|| self.dir.rename(&self.part, &self.dir, &self.target))?;
         self.committed = true;
         Ok(())
     }
@@ -142,7 +142,7 @@ impl Staged {
 impl Drop for Staged {
     fn drop(&mut self) {
         if !self.committed {
-            let _ = common::fsys::retry(|| self.dir.remove_file(&self.part));
+            let _ = common::fs::retry(|| self.dir.remove_file(&self.part));
         }
     }
 }

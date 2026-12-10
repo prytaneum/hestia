@@ -83,7 +83,7 @@ impl<'a> Downloader<'a> {
             }
         }
 
-        let part = common::atomic::staged(destination);
+        let part = common::fs::atomic::staged(destination);
         let _ = tokio::fs::remove_file(&part).await;
         let outcome = self.fill_part(url, &part, checksum, on_progress).await;
         let from_cache = match outcome {
@@ -333,7 +333,7 @@ mod tests {
             .await
             .expect_err("checksum mismatch");
         assert!(detail(mismatch).contains("checksum mismatch"));
-        assert!(!other.exists() && !common::atomic::staged(&other).exists());
+        assert!(!other.exists() && !common::fs::atomic::staged(&other).exists());
 
         let unhashed = Downloader::new(None, policy(false))
             .fetch(&url, &other, None, progress)

@@ -112,7 +112,7 @@ impl Skins {
         validate_skin_png(png)?;
         let dir = self.dir();
         fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
-        common::atomic::write(&self.blob_path(key), png)?;
+        common::fs::atomic::write(&self.blob_path(key), png)?;
 
         let mut file = load(dir);
         let entry = LibraryEntry {

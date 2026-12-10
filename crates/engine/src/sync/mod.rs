@@ -113,7 +113,7 @@ impl Sync {
         }
         let kept = self.dir().join(BACKUPS).join(id);
         let target = kept.join(file);
-        let staging = common::atomic::staged(&target);
+        let staging = common::fs::atomic::staged(&target);
         reconcile::copy_file(&source, &staging)?;
         std::fs::rename(&staging, &target)
             .with_context(|| format!("cannot keep a copy of {}", source.display()))?;

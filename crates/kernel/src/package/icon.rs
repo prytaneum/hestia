@@ -78,7 +78,7 @@ impl Icon {
     }
 
     pub fn read(path: &Path) -> Result<Self, IconError> {
-        Icon::checked(path, common::fsys::read_regular(path, raster::MAX_BYTES))
+        Icon::checked(path, common::fs::read_regular(path, raster::MAX_BYTES))
     }
 
     /// The file `plugin.toml` names, which no link on its path may leave `dir` to reach.
@@ -92,7 +92,7 @@ impl Icon {
         let relative = Path::new(key);
         let icon = Icon::checked(
             &dir.join(relative),
-            common::fsys::read_regular_beneath(dir, relative, raster::MAX_BYTES),
+            common::fs::read_regular_beneath(dir, relative, raster::MAX_BYTES),
         )?;
         Icon::agree(manifest, Some(&icon))?;
         Ok(Some(icon))

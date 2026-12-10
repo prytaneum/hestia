@@ -194,12 +194,12 @@ pub fn try_load<T: Document>(path: &Path) -> Result<Option<T>, SchemaError> {
 /// failure or a crash leaves the previous version intact rather than a
 /// half-written one.
 pub fn save<T: Document>(path: &Path, document: &T) -> Result<(), SchemaError> {
-    write(path, document, crate::atomic::write)
+    write(path, document, crate::fs::atomic::write)
 }
 
 /// [`save`], owner-only where permissions exist. For anything holding a token.
 pub fn save_private<T: Document>(path: &Path, document: &T) -> Result<(), SchemaError> {
-    write(path, document, crate::atomic::write_private)
+    write(path, document, crate::fs::atomic::write_private)
 }
 
 fn write<T: Document>(
@@ -242,7 +242,7 @@ fn stamp<T: Document>(value: &Value) -> Result<u32, SchemaError> {
 /// the caller must not go on to write over it.
 fn set_aside<T: Document>(path: &Path, error: SchemaError) -> Result<(), SchemaError> {
     let destination = aside_path(path);
-    match crate::fsys::rename(path, &destination) {
+    match crate::fs::rename(path, &destination) {
         Ok(()) => {
             tracing::warn!(
                 path = %path.display(),

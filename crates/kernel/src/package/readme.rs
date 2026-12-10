@@ -52,7 +52,7 @@ impl Readme {
         if path.symlink_metadata().is_err() {
             return Ok(None);
         }
-        Readme::checked(&path, common::fsys::read_regular(&path, MAX_BYTES)).map(Some)
+        Readme::checked(&path, common::fs::read_regular(&path, MAX_BYTES)).map(Some)
     }
 
     /// The file `plugin.toml` names, which no link on its path may leave `dir` to reach.
@@ -66,7 +66,7 @@ impl Readme {
         let relative = Path::new(key);
         Readme::checked(
             &dir.join(relative),
-            common::fsys::read_regular_beneath(dir, relative, MAX_BYTES),
+            common::fs::read_regular_beneath(dir, relative, MAX_BYTES),
         )
         .map(Some)
     }

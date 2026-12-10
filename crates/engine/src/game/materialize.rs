@@ -241,7 +241,7 @@ fn unpack_native(jar: &Path, dest: &Path, exclude: &[String]) -> Result<()> {
         if let Some(parent) = out.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let staging = common::atomic::staged(&out);
+        let staging = common::fs::atomic::staged(&out);
         let mut writer = std::fs::File::create(&staging)
             .with_context(|| format!("cannot write {}", staging.display()))?;
         std::io::copy(&mut entry, &mut writer)?;

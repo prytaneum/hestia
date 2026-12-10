@@ -3,9 +3,8 @@
 
 pub mod app;
 pub mod appimage;
-pub mod atomic;
 pub mod crash;
-pub mod fsys;
+pub mod fs;
 pub mod logging;
 pub mod paths;
 pub mod process;

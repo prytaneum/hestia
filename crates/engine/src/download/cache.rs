@@ -103,7 +103,7 @@ impl Cache {
         let Some(blob) = self.vacancy(checksum) else {
             return;
         };
-        match common::atomic::write(&blob, bytes) {
+        match common::fs::atomic::write(&blob, bytes) {
             Ok(()) => tracing::debug!(hex = %checksum.hex, "cached blob"),
             Err(e) => tracing::warn!(hex = %checksum.hex, "failed to cache blob: {e}"),
         }

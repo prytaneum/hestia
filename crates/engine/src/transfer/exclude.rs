@@ -56,7 +56,7 @@ impl Rules {
     fn skipped(&self, relative: &str) -> bool {
         let name = relative.rsplit('/').next().unwrap_or(relative);
         if SKIP_NAMES.contains(&name)
-            || name.ends_with(common::atomic::SUFFIX)
+            || name.ends_with(common::fs::atomic::SUFFIX)
             || name.starts_with(".discard-")
         {
             return true;

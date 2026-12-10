@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use common::fsys::walk_files;
+use common::fs::walk_files;
 use proto::content::ContentKind;
 use proto::disk::DiskBreakdown;
 

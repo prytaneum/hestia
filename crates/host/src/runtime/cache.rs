@@ -57,7 +57,7 @@ impl Cache {
     }
 
     pub fn forget(&self, plugin: &str) {
-        if let Err(error) = common::fsys::remove_file(self.path(plugin)) {
+        if let Err(error) = common::fs::remove_file(self.path(plugin)) {
             if error.kind() != std::io::ErrorKind::NotFound {
                 tracing::warn!(plugin, %error, "cannot remove cached component");
             }
@@ -99,8 +99,8 @@ impl Cache {
     }
 
     fn store(&self, path: &Path, entry: &[u8]) -> std::io::Result<()> {
-        common::fsys::create_private_dir(&self.dir)?;
-        common::atomic::write_private(path, entry)
+        common::fs::create_private_dir(&self.dir)?;
+        common::fs::atomic::write_private(path, entry)
     }
 }
 
@@ -132,8 +132,8 @@ fn install_key(file: &Path) -> Result<[u8; KEY_BYTES], SandboxError> {
     let key = fresh_key()?;
     let saved = file
         .parent()
-        .map_or(Ok(()), common::fsys::create_private_dir)
-        .and_then(|()| common::atomic::write_private(file, &key));
+        .map_or(Ok(()), common::fs::create_private_dir)
+        .and_then(|()| common::fs::atomic::write_private(file, &key));
     if let Err(error) = saved {
         tracing::warn!(%error, "cannot save the plugin cache key");
     }

@@ -92,7 +92,7 @@ impl Repository {
         )
         .context("the new index would not be accepted")?;
         let write = |file: &str, bytes: &[u8]| {
-            common::atomic::write(&self.file(file), bytes)
+            common::fs::atomic::write(&self.file(file), bytes)
                 .with_context(|| format!("cannot write {file}"))
         };
         for (name, bytes) in files {

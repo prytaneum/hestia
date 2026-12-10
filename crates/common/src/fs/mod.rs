@@ -1,3 +1,5 @@
+pub mod atomic;
+
 use std::fs::{DirBuilder, File};
 use std::io::{self, Read};
 use std::path::{Component, Path};

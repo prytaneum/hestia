@@ -1,7 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use common::{atomic, fsys};
+use common::fs::{self, atomic};
 use kernel::{Index, Signer, TrustError};
 
 use super::fetch::{INDEX_MAX, SIGNATURE_MAX};
@@ -39,7 +39,7 @@ impl Indexes {
         let Some(dir) = self.dir(repository) else {
             return Ok(());
         };
-        match fsys::remove_dir_all(dir) {
+        match fs::remove_dir_all(dir) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
             _ => Ok(()),
         }
@@ -54,9 +54,9 @@ impl Indexes {
             return Ok(None);
         };
         let unreadable = |error: io::Error| TrustError::Stored(error.to_string());
-        let body = fsys::read_regular(&dir.join(BODY), INDEX_MAX).map_err(unreadable)?;
+        let body = fs::read_regular(&dir.join(BODY), INDEX_MAX).map_err(unreadable)?;
         let signature =
-            fsys::read_regular(&dir.join(SIGNATURE), SIGNATURE_MAX).map_err(unreadable)?;
+            fs::read_regular(&dir.join(SIGNATURE), SIGNATURE_MAX).map_err(unreadable)?;
         let (Some(body), Some(signature)) = (body, signature) else {
             return Ok(None);
         };

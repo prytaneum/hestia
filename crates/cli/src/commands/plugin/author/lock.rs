@@ -262,7 +262,7 @@ pub fn changes(before: &Lock, built: &Lock) -> String {
 }
 
 pub fn write(dir: &Path, lock: &Lock) -> std::io::Result<()> {
-    common::atomic::write(&dir.join(LOCK), lock.render().as_bytes())
+    common::fs::atomic::write(&dir.join(LOCK), lock.render().as_bytes())
 }
 
 pub fn mismatch(dir: &Path, built: &Lock) -> Option<String> {

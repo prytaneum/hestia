@@ -108,7 +108,7 @@ pub fn save(proc_dir: &Path, record: &ProcessRecord) {
     let path = proc_dir.join(FILE);
     let result = serde_json::to_vec_pretty(record)
         .map_err(std::io::Error::other)
-        .and_then(|json| common::atomic::write_private(&path, &json));
+        .and_then(|json| common::fs::atomic::write_private(&path, &json));
     if let Err(e) = result {
         tracing::warn!(id = %record.id, "cannot persist process record: {e}");
     }

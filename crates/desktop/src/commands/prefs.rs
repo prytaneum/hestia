@@ -47,7 +47,7 @@ fn save(path: &Path, values: &Map) -> Result<(), CallError> {
         std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(values)?;
-    common::atomic::write(path, format!("{text}\n").as_bytes())?;
+    common::fs::atomic::write(path, format!("{text}\n").as_bytes())?;
     Ok(())
 }
 

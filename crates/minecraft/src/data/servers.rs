@@ -55,7 +55,8 @@ fn bytes(file: &Path) -> Result<Option<Vec<u8>>> {
 }
 
 fn commit(file: &Path, bytes: &[u8]) -> Result<()> {
-    common::atomic::write(file, bytes).with_context(|| format!("cannot write {}", file.display()))
+    common::fs::atomic::write(file, bytes)
+        .with_context(|| format!("cannot write {}", file.display()))
 }
 
 pub fn path(game_dir: &Path) -> PathBuf {

@@ -74,7 +74,7 @@ pub(crate) fn write(
         });
     }
     let target = entry_dir.join(format!("{STEM}.{extension}"));
-    common::atomic::write(&target, image)
+    common::fs::atomic::write(&target, image)
         .with_context(|| format!("cannot write {}", target.display()))?;
     for stale in stored(entry_dir).filter(|path| *path != target) {
         remove(&stale)?;

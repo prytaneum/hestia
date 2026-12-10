@@ -114,7 +114,7 @@ impl Writer {
             std::fs::create_dir_all(parent)
                 .with_context(|| format!("cannot create {}", parent.display()))?;
         }
-        let part = common::atomic::staged(target);
+        let part = common::fs::atomic::staged(target);
         let file =
             File::create(&part).with_context(|| format!("cannot create {}", part.display()))?;
         Ok(Writer {
@@ -355,7 +355,7 @@ impl Reader {
             std::fs::create_dir_all(parent)
                 .with_context(|| format!("cannot create {}", parent.display()))?;
         }
-        let temp = common::atomic::staged(target);
+        let temp = common::fs::atomic::staged(target);
         let mut hasher = hash.then(|| Hasher::new(HashAlgorithm::Sha1));
         let placed = (|| -> Result<()> {
             let mut out =

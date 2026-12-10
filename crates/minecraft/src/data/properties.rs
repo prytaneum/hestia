@@ -181,7 +181,7 @@ pub fn merge_properties(path: &Path, entries: &[(&str, String)]) -> Result<()> {
             None => lines.push(entry),
         }
     }
-    common::atomic::write(path, (lines.join("\n") + "\n").as_bytes())
+    common::fs::atomic::write(path, (lines.join("\n") + "\n").as_bytes())
         .with_context(|| format!("cannot write {}", path.display()))
 }
 
