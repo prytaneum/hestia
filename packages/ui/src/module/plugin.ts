@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { Entry } from './protocol';
+import type { Entry } from '../shared/protocol';
 import { serve } from './runtime';
 
 export interface Invocation {

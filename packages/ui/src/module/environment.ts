@@ -1,4 +1,4 @@
-import type { Environment } from './protocol';
+import type { Environment } from '../shared/protocol';
 
 export const DEFAULT_ENVIRONMENT: Environment = {
   appearance: 'light',

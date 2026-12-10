@@ -1,5 +1,5 @@
 import { createContext, useContext as useReactContext } from 'react';
-import type { Entry, Environment } from './protocol';
+import type { Entry, Environment } from '../shared/protocol';
 
 export interface Context {
   appearance: Environment['appearance'];

@@ -1,4 +1,4 @@
-import { host } from './wire/client';
+import { host } from '../wire/client';
 
 /**
  * Asks the plugin's own WASM through its `ui-requests` export (10 s, no job), about no entry. In a

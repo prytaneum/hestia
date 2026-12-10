@@ -1,9 +1,9 @@
 import { createElement } from 'react';
 import { expect, it } from 'vitest';
-import { Button, fetch, navigate } from '../src';
-import { mockHost } from '../src/mock';
-import { toBase64 } from '../src/wire/codec';
-import example from './author/example';
+import { Button, fetch, navigate } from '../../src';
+import { mockHost } from '../../src/tools/mock';
+import { toBase64 } from '../../src/wire/codec';
+import example from '../author/example';
 
 const server = {
   id: 'smp',

@@ -8,9 +8,9 @@ import {
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin, type ResolvedConfig, type Rolldown } from 'vite';
-import { table } from './api/table';
+import { table } from '../api/table';
+import { KERNEL_VERSION, UI_VERSION } from '../shared/version';
 import { load, NAME, type Registered } from './sandbox';
-import { KERNEL_VERSION, UI_VERSION } from './version';
 
 export interface Options {
   /** The directory with `plugin.toml` and the packaged `ui/`; the Vite project's parent by default. */
@@ -20,10 +20,10 @@ export interface Options {
 }
 
 const DEFAULT_ENTRY = 'ui/index.js';
-const SOURCE = dirname(fileURLToPath(import.meta.url));
+const SOURCE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = join(SOURCE, 'api');
-const FETCH = join(SOURCE, 'fetch.ts');
-const ELEMENTS = join(SOURCE, 'elements.tsx');
+const FETCH = join(SOURCE, 'module', 'fetch.ts');
+const ELEMENTS = join(SOURCE, 'module', 'elements.tsx');
 const SLOTS = ['nav', 'entry', 'detail'] as const;
 const KERNEL = 'hestia:kernel';
 const HTTP = 'wasi:http';
@@ -40,7 +40,6 @@ interface Manifest {
 const interfaces = new Set(table.functions.map((fn) => fn.interface));
 const topics = new Set(table.topics.map((topic) => topic.interface));
 
-/** A bundler module id names a file, possibly with a query. */
 const fileOf = (id: string) => resolve(id.split('?')[0]);
 
 function parseManifest(text: string): Manifest {

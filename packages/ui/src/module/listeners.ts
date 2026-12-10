@@ -7,7 +7,7 @@ import {
   type RemoteNodeSerialization,
   UPDATE_PROPERTY_TYPE_EVENT_LISTENER,
 } from '@remote-dom/core';
-import { mapRecord } from './protocol';
+import { mapRecord } from '../shared/protocol';
 
 type Listener = (...args: unknown[]) => unknown;
 

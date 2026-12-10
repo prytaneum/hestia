@@ -1,10 +1,14 @@
 import { expect, it, vi } from 'vitest';
-import { bootstrap, decodeEntry, type WorkerHandle } from '../src/bootstrap';
-import { connectWorker, type WorkerHandlers } from '../src/host';
-import { definePlugin } from '../src/plugin';
-import type { FromFrame, ToFrame } from '../src/protocol';
-import { serve } from '../src/runtime';
-import { environment, until } from './support';
+import {
+  bootstrap,
+  decodeEntry,
+  type WorkerHandle,
+} from '../../src/frame/bootstrap';
+import { connectWorker, type WorkerHandlers } from '../../src/host';
+import { definePlugin } from '../../src/module/plugin';
+import { serve } from '../../src/module/runtime';
+import type { FromFrame, ToFrame } from '../../src/shared/protocol';
+import { environment, until } from '../support';
 
 type Listener = Parameters<
   Parameters<typeof bootstrap>[0]['window']['addEventListener']

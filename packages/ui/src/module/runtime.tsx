@@ -5,16 +5,21 @@ import {
 } from '@remote-dom/core/elements';
 import { type ComponentType, createElement, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { type ConsoleTarget, forwardConsole } from '../shared/console';
+import { hello } from '../shared/hello';
+import type {
+  Entry,
+  Environment,
+  FromWorker,
+  ToWorker,
+} from '../shared/protocol';
+import { bind, usedPackages } from '../wire/client';
 import { createBridge } from './bridge';
-import { type ConsoleTarget, forwardConsole } from './console';
 import { ContextProvider, RootContext } from './context';
 import { ROOT_TAG } from './elements';
 import { environment, setEnvironment, watchEnvironment } from './environment';
-import { hello } from './hello';
 import { createListeners, type Tree } from './listeners';
 import type { Plugin } from './plugin';
-import type { Entry, Environment, FromWorker, ToWorker } from './protocol';
-import { bind, usedPackages } from './wire/client';
 
 interface Mounted {
   root: Root;

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { connectWorker, hostHello, type WorkerHandlers } from '../src/host';
-import { until } from './support';
+import { connectWorker, hostHello, type WorkerHandlers } from '../../src/host';
+import { until } from '../support';
 
 const element = (id: string, children: unknown[] = []) => ({
   id,

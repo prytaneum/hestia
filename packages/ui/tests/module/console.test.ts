@@ -1,8 +1,12 @@
 import { expect, it, vi } from 'vitest';
-import { forwardConsole, LINE_BYTES, LINES_PER_SECOND } from '../src/console';
-import type { FromWorker } from '../src/protocol';
-import { serve } from '../src/runtime';
-import { environment, until } from './support';
+import { serve } from '../../src/module/runtime';
+import {
+  forwardConsole,
+  LINE_BYTES,
+  LINES_PER_SECOND,
+} from '../../src/shared/console';
+import type { FromWorker } from '../../src/shared/protocol';
+import { environment, until } from '../support';
 
 it('forwards a module console capped at 20 lines a second and 2 KiB a line, counting the dropped when their second ends', () => {
   vi.useFakeTimers();

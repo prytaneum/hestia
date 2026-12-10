@@ -9,17 +9,17 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./host": "./src/host.ts",
-    "./bootstrap": "./src/bootstrap.ts",
-    "./frame": "./src/frame.ts",
-    "./vite": "./src/vite.ts",
-    "./mock": "./src/mock.ts",
+    "./host": "./src/host/index.ts",
+    "./bootstrap": "./src/frame/bootstrap.ts",
+    "./frame": "./src/frame/index.ts",
+    "./vite": "./src/tools/vite.ts",
+    "./mock": "./src/tools/mock.ts",
     "./api/*": "./src/api/*.ts",
     "./wire": "./src/wire/codec.ts",
     "./wire/generate": "./src/wire/generate.ts"
   },
   "scripts": {
-    "build": "bun build src/boot.ts --outfile dist/boot.js --minify",
+    "build": "bun build src/frame/boot.ts --outfile dist/boot.js --minify",
     "test": "bun --bun vitest run",
     "typecheck": "tsc --noEmit",
     "check": "biome check"

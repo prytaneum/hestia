@@ -6,7 +6,7 @@ fn bundle_frame_bootstrap() {
     println!("cargo:rerun-if-changed=../../packages/ui/src");
     let status = Command::new("bun")
         .current_dir("../../packages/ui")
-        .args(["build", "src/boot.ts", "--minify", "--outfile"])
+        .args(["build", "src/frame/boot.ts", "--minify", "--outfile"])
         .arg(&out)
         .status()
         .expect("bun is needed to bundle the plugin frame bootstrap");

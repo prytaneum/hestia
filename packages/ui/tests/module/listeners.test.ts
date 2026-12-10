@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createListeners } from '../src/listeners';
+import { createListeners } from '../../src/module/listeners';
 
 type Listener = (...args: never[]) => unknown;
 

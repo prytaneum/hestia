@@ -1,8 +1,6 @@
 import { NODE_TYPE_TEXT } from '@remote-dom/core';
 import { RemoteReceiver } from '@remote-dom/core/receivers';
-import { table } from './api/table';
-import { ROOT_TAG } from './elements';
-import { DEFAULT_ENVIRONMENT } from './environment';
+import { table } from '../api/table';
 import {
   checkElement,
   connectWorker,
@@ -13,11 +11,13 @@ import {
   GESTURE_MS,
   hostHello,
   type WorkerHandlers,
-} from './host';
-import { isHeaders } from './inbound';
-import type { Plugin } from './plugin';
-import { run } from './runtime';
-import { fromBase64 } from './wire/codec';
+} from '../host';
+import { isHeaders } from '../host/inbound';
+import { ROOT_TAG } from '../module/elements';
+import { DEFAULT_ENVIRONMENT } from '../module/environment';
+import type { Plugin } from '../module/plugin';
+import { run } from '../module/runtime';
+import { fromBase64 } from '../wire/codec';
 
 export interface Script {
   environment?: Partial<Environment>;

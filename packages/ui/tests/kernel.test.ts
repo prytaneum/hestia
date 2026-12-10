@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { TAGS } from '../src/error';
-import { KERNEL_VERSION } from '../src/version';
+import { TAGS } from '../src/shared/error';
+import { KERNEL_VERSION } from '../src/shared/version';
 
 const WIT = join(import.meta.dirname, '..', '..', '..', 'crates', 'sdk', 'wit');
 const read = (...path: string[]) => readFileSync(join(WIT, ...path), 'utf8');

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { load } from '../src/sandbox';
+import { load } from '../../src/tools/sandbox';
 
 const read = (body: string) =>
   Object.keys(load(`var HestiaModule = { actions: ${body} };`).actions ?? {});

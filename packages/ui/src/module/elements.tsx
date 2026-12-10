@@ -16,8 +16,8 @@ import {
   type Handlers,
   handlerOf,
   tagOf,
-} from './definitions';
-import type { Infer } from './schema';
+} from '../shared/definitions';
+import type { Infer } from '../shared/schema';
 
 export const ROOT_TAG = 'hestia-root';
 

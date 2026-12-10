@@ -10,7 +10,7 @@ import {
   UPDATE_PROPERTY_TYPE_EVENT_LISTENER,
   UPDATE_PROPERTY_TYPE_PROPERTY,
 } from '@remote-dom/core';
-import type { FromWorker } from './protocol';
+import type { FromWorker } from '../shared/protocol';
 
 type Loose = Record<string, unknown>;
 const isObject = (v: unknown): v is Loose =>

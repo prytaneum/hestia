@@ -5,7 +5,7 @@
 **Decision.** A plugin's UI is code in a sandbox that describes a tree of allowlisted elements; the desktop validates
 the tree against the element's schema and draws it with Hestia's own components. Elements are Remote DOM custom elements
 (`@remote-dom/core`, pinned `1.12.1`) with plain-data properties and one detail object per event, defined once in
-`@hestia/ui` and imported by both sides. The React bindings are ours (`src/elements.tsx`), not `@remote-dom/react`.
+`@hestia/ui` and imported by both sides. The React bindings are ours (`src/module/elements.tsx`), not `@remote-dom/react`.
 
 **Why.** The module never touches the app's DOM, so the grant holds on every call, the look is native and an accessible
 name is required by the schema instead of hoped for. `@remote-dom/react@1.2.3` peers React 17 and 18 and pulls

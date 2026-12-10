@@ -1,7 +1,7 @@
-export { navigate, request, run } from './calls';
-export type { Context } from './context';
-export { useContext } from './context';
-export type { Props } from './elements';
+export { navigate, request, run } from './module/calls';
+export type { Context } from './module/context';
+export { useContext } from './module/context';
+export type { Props } from './module/elements';
 export {
   Badge,
   Button,
@@ -23,11 +23,11 @@ export {
   Table,
   Tabs,
   Text,
-} from './elements';
-export { HestiaError } from './error';
-export { fetch } from './fetch';
-export { type Args, t } from './messages';
-export { definePlugin, type Invocation, type Plugin } from './plugin';
-export type { Entry } from './protocol';
-export { useRequest } from './requests';
-export { KERNEL_VERSION, UI_VERSION } from './version';
+} from './module/elements';
+export { fetch } from './module/fetch';
+export { type Args, t } from './module/messages';
+export { definePlugin, type Invocation, type Plugin } from './module/plugin';
+export { useRequest } from './module/requests';
+export { HestiaError } from './shared/error';
+export type { Entry } from './shared/protocol';
+export { KERNEL_VERSION, UI_VERSION } from './shared/version';

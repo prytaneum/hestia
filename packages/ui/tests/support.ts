@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { Environment } from '../src/protocol';
+import type { Environment } from '../src/shared/protocol';
 
 export const environment: Environment = {
   appearance: 'light',

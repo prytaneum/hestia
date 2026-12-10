@@ -1,5 +1,5 @@
-import { host } from './wire/client';
-import { fromBase64, toBase64 } from './wire/codec';
+import { host } from '../wire/client';
+import { fromBase64, toBase64 } from '../wire/codec';
 
 const MAX_REDIRECTS = 20;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);

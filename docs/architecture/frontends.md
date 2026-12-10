@@ -635,24 +635,28 @@ drift from the author's types. [Decision 0013](../decisions/0013-plugin-ui-is-re
 |------------------------|----------------|-------------------------------------------------------------------------------|
 | `@hestia/ui`           | the module     | `definePlugin`, the elements as components, `t`, `useContext`, `HestiaError`  |
 | `@hestia/ui/host`      | the desktop    | allowlist and schemas, hello gate, worker link, protocol types                |
-| `@hestia/ui/bootstrap` | the frame      | `bootstrap`; `src/boot.ts`, which the desktop's `build.rs` bundles into it    |
+| `@hestia/ui/bootstrap` | the frame      | `bootstrap`; `src/frame/boot.ts`, which the desktop's `build.rs` bundles      |
 | `@hestia/ui/frame`     | a `Frame` page | `connect`, then `request`, `run`, `fetch` and the generated `api/*` modules   |
 | `@hestia/ui/wire`      | both           | the wire codec and client generator ([0012])                                  |
 
 [0012]: ../decisions/0012-wire-json-from-the-wit-table.md
 
-**Elements.** `src/definitions.ts` names each element, its properties as schemas (`src/schema.ts`: accessible names are
+`src/` is laid out by who runs the code: `host/` (the desktop), `frame/` (the frame bootstrap and a `Frame` page),
+`module/` (the plugin's own module, behind `index.ts`), `tools/` (the Vite plugin and the mock host an author runs),
+`shared/` (what more than one of them reads: protocol, versions, hello, element definitions), beside `api/` and `wire/`.
+
+**Elements.** `src/shared/definitions.ts` names each element, its properties as schemas (`src/shared/schema.ts`: accessible names are
 `name()`, a non-empty string) and its events. The React props type is inferred from it, so a tree missing `alt`, `label`
 or `title` fails `tsc` and `checkElement` alike. Properties are plain data and an event carries one detail object, never
-a function. `src/elements.tsx` registers a Remote DOM element per definition and wraps it in a React component; the
-bindings are our own, not `@remote-dom/react@1.2.3`, which peers React 17 and 18. React 19 sets properties on custom
+a function. `src/module/elements.tsx` registers a Remote DOM element per definition and wraps it in a React component;
+the bindings are our own, not `@remote-dom/react@1.2.3`, which peers React 17 and 18. React 19 sets properties on custom
 elements itself but derives an event name from `onRowAction` and routes known names (`onChange`, `onInput`, `onSelect`)
 through its delegated events, so the wrapper strips the handlers and attaches them to the element itself.
 
 **The worker.** `definePlugin` registers the module and, inside a worker, waits for the bootstrap's `start`, which
-transfers the bridge port; `src/runtime.tsx` then sends the hello (`{ ui, packages }`, the versions table), renders each
+transfers the bridge port; `src/module/runtime.tsx` then sends the hello (`{ ui, packages }`, the versions table), renders each
 `render` order into a Remote DOM root with `react-dom`, and relays calls, subscriptions and listener invocations over
-the port. The polyfill (`@remote-dom/core/polyfill`, pinned `1.12.1`) is loaded first by `src/shim.ts`, which also
+the port. The polyfill (`@remote-dom/core/polyfill`, pinned `1.12.1`) is loaded first by `src/module/shim.ts`, which also
 defines `Element.prototype.style`, which `react-dom` reads when it loads, and `HTMLIFrameElement`, which it reads when
 it commits; the polyfill defines neither.
 

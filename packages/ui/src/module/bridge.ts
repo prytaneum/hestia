@@ -1,6 +1,6 @@
-import { HestiaError } from './error';
-import type { Fetched, FromWorker, ToWorker } from './protocol';
-import type { Host } from './wire/client';
+import { HestiaError } from '../shared/error';
+import type { Fetched, FromWorker, ToWorker } from '../shared/protocol';
+import type { Host } from '../wire/client';
 
 interface Pending {
   resolve(value: unknown): void;

@@ -1,9 +1,8 @@
 import type { RemoteMutationRecord } from '@remote-dom/core';
-import { table } from './api/table';
-import { type Definition, definitions, tagOf } from './definitions';
-import { toWire } from './error';
-import { gate, hello as hostHello, type Verdict } from './hello';
-import { isId, parse } from './inbound';
+import { table } from '../api/table';
+import { type Definition, definitions, tagOf } from '../shared/definitions';
+import { toWire } from '../shared/error';
+import { gate, hello as hostHello, type Verdict } from '../shared/hello';
 import {
   type ConsoleLevel,
   type Entry,
@@ -13,15 +12,15 @@ import {
   type Hello,
   mapRecord,
   type ToWorker,
-} from './protocol';
-import { type Issue, shape } from './schema';
+} from '../shared/protocol';
+import { type Issue, shape } from '../shared/schema';
+import { isId, parse } from './inbound';
 
-export { clip as clipConsoleText, LINE_BYTES } from './console';
-export type { Handlers, Name } from './definitions';
-export { definitions, handlerOf, tagOf } from './definitions';
-export type { Verdict } from './hello';
-export { gate as gateWorker, hello as hostHello } from './hello';
-export { parse as parseWorkerMessage } from './inbound';
+export { clip as clipConsoleText, LINE_BYTES } from '../shared/console';
+export type { Handlers, Name } from '../shared/definitions';
+export { definitions, handlerOf, tagOf } from '../shared/definitions';
+export type { Verdict } from '../shared/hello';
+export { gate as gateWorker, hello as hostHello } from '../shared/hello';
 export type {
   Catalogue,
   ConsoleLevel,
@@ -35,8 +34,9 @@ export type {
   Hello,
   ToFrame,
   ToWorker,
-} from './protocol';
-export type { Infer, Issue } from './schema';
+} from '../shared/protocol';
+export type { Infer, Issue } from '../shared/schema';
+export { parse as parseWorkerMessage } from './inbound';
 
 /** How long after a press on a drawn element the host still honours the module's `navigate`. */
 export const GESTURE_MS = 5000;

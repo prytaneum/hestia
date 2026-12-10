@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { HestiaError } from '../src/error';
-import { connect, type Page, request } from '../src/frame';
-import { until } from './support';
+import { connect, type Page, request } from '../../src/frame';
+import { HestiaError } from '../../src/shared/error';
+import { until } from '../support';
 
 it('joins the host on the first init from the embedding window and asks over its port', async () => {
   const parent = {};

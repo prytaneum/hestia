@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { expect, it } from 'vitest';
-import { Button, Image, Table } from '../src';
-import { accept as acceptHello } from '../src/hello';
-import { checkElement } from '../src/host';
+import { Button, Image, Table } from '../../src';
+import { checkElement } from '../../src/host';
+import { accept as acceptHello } from '../../src/shared/hello';
 
 it('refuses a tree that lacks an accessible name, in the types and in the schema', () => {
   // @ts-expect-error

@@ -4,10 +4,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { expect, it } from 'vitest';
-import { hestia } from '../src/vite';
+import { hestia } from '../../src/tools/vite';
 
-const src = fileURLToPath(new URL('../src', import.meta.url));
-const root = fileURLToPath(new URL('./author', import.meta.url));
+const src = fileURLToPath(new URL('../../src', import.meta.url));
+const root = fileURLToPath(new URL('../author', import.meta.url));
 
 const MANIFEST = `id = "demo"
 name = "Demo"
@@ -37,7 +37,10 @@ async function built(
     resolve: {
       alias: [
         { find: /^@hestia\/ui$/, replacement: join(src, 'index.ts') },
-        { find: /^@hestia\/ui\/frame$/, replacement: join(src, 'frame.ts') },
+        {
+          find: /^@hestia\/ui\/frame$/,
+          replacement: join(src, 'frame/index.ts'),
+        },
         { find: /^@hestia\/ui\/api\/(.*)$/, replacement: `${src}/api/$1.ts` },
       ],
     },

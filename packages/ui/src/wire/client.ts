@@ -1,4 +1,4 @@
-import type { Fetched, FetchRequest } from '../protocol';
+import type { Fetched, FetchRequest } from '../shared/protocol';
 import { decode, encode, type Table } from './codec';
 
 /** The bridge to the daemon, in wire JSON. */

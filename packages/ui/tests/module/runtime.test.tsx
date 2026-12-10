@@ -12,14 +12,14 @@ import {
   t,
   useContext,
   useRequest,
-} from '../src';
-import { connectWorker, type WorkerHandlers } from '../src/host';
-import type { Plugin } from '../src/plugin';
-import type { Entry, Fetched, Hello } from '../src/protocol';
-import { run } from '../src/runtime';
-import { environment, until } from './support';
-import { size } from './wire/generated/shapes/calls';
-import { onSampleChanged } from './wire/generated/shapes/on-sample-changed';
+} from '../../src';
+import { connectWorker, type WorkerHandlers } from '../../src/host';
+import type { Plugin } from '../../src/module/plugin';
+import { run } from '../../src/module/runtime';
+import type { Entry, Fetched, Hello } from '../../src/shared/protocol';
+import { environment, until } from '../support';
+import { size } from '../wire/generated/shapes/calls';
+import { onSampleChanged } from '../wire/generated/shapes/on-sample-changed';
 
 type Node = {
   type: number;

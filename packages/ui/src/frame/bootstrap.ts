@@ -1,5 +1,5 @@
+import type { FromFrame, ToFrame } from '../shared/protocol';
 import { type Embedded, onInit } from './init';
-import type { FromFrame, ToFrame } from './protocol';
 
 export interface WorkerHandle {
   postMessage(message: unknown, transfer: Transferable[]): void;

@@ -1,5 +1,5 @@
+import type { Catalogue } from '../shared/protocol';
 import { environment } from './environment';
-import type { Catalogue } from './protocol';
 
 export type Args = Readonly<Record<string, string | number>>;
 

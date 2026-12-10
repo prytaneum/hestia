@@ -1,6 +1,6 @@
 import { useContext as useReactContext } from 'react';
+import { host } from '../wire/client';
 import { RootContext } from './context';
-import { host } from './wire/client';
 
 /**
  * `request` bound to the view that calls the hook. The host adds the entry of the view it drew

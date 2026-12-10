@@ -7,7 +7,7 @@ import { basename, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { KERNEL_VERSION, UI_VERSION } from '../../../packages/ui/src/version.ts';
+import { KERNEL_VERSION, UI_VERSION } from '../../../packages/ui/src/shared/version.ts';
 
 const { values: args } = parseArgs({
   options: {

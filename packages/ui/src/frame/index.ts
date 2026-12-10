@@ -1,10 +1,10 @@
-import { createBridge } from './bridge';
+import { createBridge } from '../module/bridge';
+import type { ToWorker } from '../shared/protocol';
+import { bind } from '../wire/client';
 import { type Embedded, onInit } from './init';
-import type { ToWorker } from './protocol';
-import { bind } from './wire/client';
 
-export { request, run } from './calls';
-export { fetch } from './fetch';
+export { request, run } from '../module/calls';
+export { fetch } from '../module/fetch';
 
 export type Page = Embedded;
 
