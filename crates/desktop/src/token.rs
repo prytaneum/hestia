@@ -8,9 +8,8 @@ pub(crate) fn random_hex(len: usize) -> Option<String> {
     Some(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// What the `hestia-image` scheme demands of every request. Only the trusted app page is handed it
-/// (`image_token`); a plugin's frame, `Frame` document or worker never sees it, so the shell asks
-/// the daemon for an image on no plugin's behalf.
+/// Demanded by every `hestia-image` request. Only the app page is handed it; a plugin's
+/// frame, `Frame` page or worker never is.
 pub struct ImageToken(String);
 
 impl ImageToken {

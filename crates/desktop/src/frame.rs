@@ -1,28 +1,20 @@
-//! The `hestia-plugin` scheme: `hestia-plugin://localhost/<plugin>/<digest>/frame.html`
-//! (`http://hestia-plugin.localhost/…` on WebView2) answers with the document of a plugin's
-//! hidden UI frame. The daemon re-derives the digest the user approved from the stored package
-//! before it hands over the module's entry script, so a package altered at rest gets no frame.
+//! The `hestia-plugin` scheme (`http://hestia-plugin.localhost/…` on WebView2):
+//! `/<plugin>/<digest>/frame.html` is a plugin's hidden UI frame, and
+//! `/<plugin>/<digest>/assets/<path>` a file of its `assets/` for a visible `Frame` (plugins
+//! holding `ui:frame` only). The daemon re-derives the approved digest from the stored package,
+//! so a package altered at rest is served nothing.
 //!
-//! The document carries its own CSP header rather than inheriting the app's, and the entry
-//! rides in it as base64 of its UTF-8, so nothing in it can end the element or change on the
-//! way: the frame's bootstrap decodes it and starts it as a blob worker, which the frame's
-//! `script-src` nonce also governs. A refusal carries the same lockdown and is never cached.
-//!
-//! `/<plugin>/<digest>/assets/<path>` serves a file of the plugin's `assets/` to a visible
-//! `Frame`, from the same verified package and only to a plugin holding `ui:frame`. Each file
-//! carries a CSP that lets it load scripts, styles and images from that one directory and
-//! nothing else (an SVG, which is only ever an image, gets `script-src 'none'`). The digest in the
-//! URL names the bytes, so a file is cached for a year; the daemon holds each read to one of the
-//! plugin's UI slots and answers `plugin_busy` when none frees up, which is a 503 here.
+//! Every response carries its own CSP rather than inheriting the app's. The entry script rides
+//! in the frame document as base64, so nothing in it can end the element or change on the way.
 
 use base64::Engine as _;
 use client::proto::plugin::{
     PluginUiAsset, PluginUiAssetParams, PluginUiFrame, PluginUiFrameParams,
 };
 use tauri::http::{header, HeaderValue, Request, Response, StatusCode};
-use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
+use tauri::{AppHandle, UriSchemeContext, UriSchemeResponder};
 
-use crate::bridge::{self, Bridge, CallError};
+use crate::bridge::{self, CallError};
 #[cfg(feature = "isolation")]
 use crate::probe::variant_for;
 use crate::proxy::{self, status};
@@ -92,7 +84,7 @@ async fn frame(app: &AppHandle, uri: &str, plugin: &str, digest: &str) -> Respon
         Ok(entry) => entry,
         Err(error) => return denied(plugin, &error, "frame"),
     };
-    let Some(nonce) = nonce() else {
+    let Some(nonce) = random_hex(16) else {
         return refused(StatusCode::INTERNAL_SERVER_ERROR);
     };
     tracing::debug!(plugin, "plugin frame served");
@@ -194,8 +186,7 @@ async fn asset_body(
     digest: &str,
     path: &str,
 ) -> Result<Vec<u8>, CallError> {
-    let bridge = app.state::<Bridge>();
-    let client = bridge::acquire(app, &bridge).await?;
+    let client = bridge::acquire(app).await?;
     let params = PluginUiAssetParams {
         plugin: plugin.to_owned(),
         digest: digest.to_owned(),
@@ -207,8 +198,8 @@ async fn asset_body(
         .map_err(|error| CallError::other(error.to_string()))
 }
 
-/// What a page may load besides itself: scripts, styles and images from the plugin's own
-/// `assets/` directory at this digest, never inline and never from another path or plugin.
+/// Only the plugin's own `assets/` directory at this digest: never inline, never another
+/// path or plugin.
 fn document_policy(asked: &Asked) -> String {
     let own = format!("{}/{}/{}/assets/", asked.origin, asked.plugin, asked.digest);
     format!(
@@ -233,8 +224,7 @@ fn content_type(path: &str) -> Option<&'static str> {
 }
 
 async fn entry(app: &AppHandle, plugin: &str, digest: &str) -> Result<String, CallError> {
-    let bridge = app.state::<Bridge>();
-    let client = bridge::acquire(app, &bridge).await?;
+    let client = bridge::acquire(app).await?;
     let params = PluginUiFrameParams {
         plugin: plugin.to_owned(),
         digest: digest.to_owned(),
@@ -259,10 +249,6 @@ fn document(entry: &str, nonce: &str, probe: Option<&str>) -> String {
          <script nonce=\"{nonce}\">{BOOTSTRAP}</script>{probe}",
         base64::engine::general_purpose::STANDARD.encode(entry)
     )
-}
-
-fn nonce() -> Option<String> {
-    random_hex(16)
 }
 
 #[cfg(test)]

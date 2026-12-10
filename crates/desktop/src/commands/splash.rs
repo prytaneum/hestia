@@ -1,11 +1,6 @@
-//! The launch splash: a small window that reports the app's real boot.
-//!
-//! The main window is created hidden and revealed the moment every stage of
-//! [`Boot`] has finished. The splash is created hidden too and appears only
-//! when boot outlasts `SHOW_AFTER`, so reopening the app on a daemon that is
-//! already serving opens straight into it. `arm`'s backstop reveals the app if
-//! the webview never reports, because a frontend that fails to boot must still
-//! leave the user a window rather than an invisible process.
+//! The launch splash. The main window stays hidden until every stage of [`Boot`] has
+//! finished; the splash shows only when boot outlasts `SHOW_AFTER`. `FALLBACK` reveals the
+//! app anyway, so a frontend that fails to boot is not an invisible process.
 
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -29,8 +24,8 @@ pub enum Daemon {
     Done,
 }
 
-/// The stages the webview reports: its first route has rendered, then the
-/// queries that route issued have settled.
+/// Reported by the webview: its first route has rendered, then that route's queries
+/// have settled.
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(rename_all = "snake_case")]
 pub enum Stage {
@@ -38,7 +33,7 @@ pub enum Stage {
     Library,
 }
 
-/// The boot as the splash renders it; sent whole on every change.
+/// Sent to the splash page whole on every change.
 #[derive(Serialize, Clone, Copy, Default, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Boot {

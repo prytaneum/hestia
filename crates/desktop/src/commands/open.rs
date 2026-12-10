@@ -1,22 +1,14 @@
-//! Files the shell hands the app.
-//!
-//! Installing hestia claims `.hestia`, so double-clicking an instance archive
-//! launches the app with that path as an argument — or, when a window is
-//! already open, hands it to the running instance instead (single-instance).
-//! Both routes land here, and the webview learns about it the same way in
-//! either case: it takes whatever is pending at boot, and listens for the
-//! event afterwards.
+//! A `.hestia` archive the app is opened with, at launch or through single-instance. The
+//! webview takes a pending one at boot and listens for the event afterwards.
 
 use std::sync::Mutex;
 
 use tauri::{Emitter, Manager, State};
 
-/// The topic the webview listens on for a file opened while it was running.
-pub const ARCHIVE_OPENED: &str = "archive-opened";
+/// The webview event for a file opened while the app was running.
+const ARCHIVE_OPENED: &str = "archive-opened";
 
-/// A path the shell was given before the webview was ready to hear about it.
-/// Taken exactly once — a second read is a fresh boot's business, not a replay
-/// of the last one.
+/// A path given before the webview could listen. Taken exactly once.
 #[derive(Default)]
 pub struct PendingArchive(Mutex<Option<String>>);
 
@@ -30,9 +22,7 @@ impl PendingArchive {
     }
 }
 
-/// The archive path this launch carries, if any. Anything that is not an
-/// existing file is ignored: the argument list also holds flags, and a path
-/// that has since been moved is not worth an error the user cannot act on.
+/// The first argument that is an existing file; flags and moved paths are ignored.
 pub fn archive_from(argv: &[String]) -> Option<String> {
     argv.iter()
         .skip(1)
@@ -40,20 +30,14 @@ pub fn archive_from(argv: &[String]) -> Option<String> {
         .cloned()
 }
 
-/// Route an opened file to the webview, or hold it until the webview asks.
 pub fn deliver(app: &tauri::AppHandle, path: String) {
     tracing::info!(path, "an archive was opened with the app");
-    let pending: State<'_, PendingArchive> = app.state();
-    match app.emit(ARCHIVE_OPENED, &path) {
-        Ok(()) => {}
-        Err(e) => {
-            tracing::warn!(error = %e, "cannot deliver the opened archive; holding it");
-            pending.set(path);
-        }
+    if let Err(e) = app.emit(ARCHIVE_OPENED, &path) {
+        tracing::warn!(error = %e, "cannot deliver the opened archive; holding it");
+        app.state::<PendingArchive>().set(path);
     }
 }
 
-/// The archive the app was opened with, cleared as it is read.
 #[tauri::command]
 pub fn pending_archive(pending: State<'_, PendingArchive>) -> Option<String> {
     pending.take()

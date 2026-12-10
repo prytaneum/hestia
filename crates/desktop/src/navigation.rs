@@ -1,12 +1,7 @@
-//! The shell's own wall around a `Frame` page's navigations, which does not depend on the CSP.
-//!
-//! The main window's `frame-src` should hold a sandboxed page to the plugin scheme, but a dev build
-//! on WebKitGTK showed a page navigating itself to `hestia-image:` and to a loopback URL with no
-//! violation at all. Every navigation the main webview decides, in any of its frames (WebKitGTK's
-//! policy decision covers subframes, and wry hands the handler only the URL), is therefore allowed
-//! only to the app's own origin, the plugin scheme and `about:blank`.
-//!
-//! The sign-in window is another webview and goes to Microsoft; it is not held to this.
+//! A wall around a `Frame` page's navigations that does not depend on the CSP: a WebKitGTK dev
+//! build let a page navigate itself past `frame-src` with no violation. wry hands the handler only
+//! the URL, so every navigation of the main webview, in any frame, may go only to the app's own
+//! origin, the plugin scheme and `about:blank`. The sign-in webview is not held to this.
 
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Runtime, Url};
@@ -16,7 +11,7 @@ use crate::frame;
 const MAIN: &str = "main";
 const DEV_PORT: u16 = 1420;
 
-pub(crate) fn allows(url: &Url, dev: bool) -> bool {
+fn allows(url: &Url, dev: bool) -> bool {
     let plugin_host = format!("{}.localhost", frame::SCHEME);
     match (url.scheme(), url.host_str()) {
         ("about", _) => url.as_str() == "about:blank",

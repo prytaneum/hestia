@@ -1,13 +1,6 @@
-//! The daemon bridge: one shared client connection held as Tauri state, a
-//! generic `ipc_call` command that forwards the frontend's typed calls over
-//! the socket, and daemon-event forwarding into the webview.
-//!
-//! The shell deliberately does not mirror the client facades as one Tauri
-//! command per channel: the daemon already validates every payload through
-//! the wire contract (`bad_request` / `unknown_channel`), so a per-channel
-//! Rust layer would only add a third naming seam that can drift. The typed
-//! surface is the frontend's `src/api/`, checked against a table generated
-//! from the contracts.
+//! The daemon bridge: one shared client connection, a generic `ipc_call` for the frontend's
+//! typed calls, and daemon events forwarded into the webview. There is deliberately no Tauri
+//! command per channel: the daemon validates every payload against the wire contract.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -22,9 +15,8 @@ use tokio::sync::Mutex;
 use crate::commands::splash;
 
 /// The webview event carrying every daemon push: `{ topic, payload }`.
-pub const EVENT_CHANNEL: &str = "hestia:event";
-/// The webview event carrying connection-state transitions.
-pub const CONNECTION_CHANNEL: &str = "hestia:connection";
+const EVENT_CHANNEL: &str = "hestia:event";
+const CONNECTION_CHANNEL: &str = "hestia:connection";
 
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
 const STOP_WAIT: Duration = Duration::from_secs(30);
@@ -93,7 +85,6 @@ impl CallError {
         self.info.get("kind").and_then(Value::as_str) == Some("plugin_busy")
     }
 
-    /// Answered without touching the socket while the daemon is known down.
     fn offline() -> Self {
         CallError {
             code: "connection_lost".into(),
@@ -132,28 +123,21 @@ impl From<serde_json::Error> for CallError {
     }
 }
 
-impl From<reqwest::Error> for CallError {
-    fn from(error: reqwest::Error) -> Self {
-        CallError::other(error.to_string())
-    }
-}
-
 #[tauri::command]
 pub async fn ipc_call(
     app: AppHandle,
-    bridge: State<'_, Bridge>,
     channel: String,
     payload: Value,
     timeout_ms: Option<u64>,
 ) -> Result<Value, CallError> {
-    let client = acquire(&app, &bridge).await?;
+    let client = acquire(&app).await?;
     let timeout = timeout_ms.map_or(DEFAULT_TIMEOUT, Duration::from_millis);
     let response = match client.session().call_raw(&channel, payload, timeout).await {
         Ok(response) => response,
         Err(error) => {
             tracing::warn!(channel, %error, "call failed");
             if client.session().is_closed() {
-                release(&app, &bridge, &client).await;
+                release(&app, &client).await;
             }
             return Err(error.into());
         }
@@ -161,9 +145,8 @@ pub async fn ipc_call(
     Ok(client::must(response)?.payload)
 }
 
-/// Watch the shared connection: notice a lost daemon between calls and
-/// reconnect to one that comes back (never spawning — a deliberately stopped
-/// daemon must stay stopped) so event forwarding resumes with it.
+/// Notices a lost daemon and reconnects to one that comes back, never spawning: a
+/// deliberately stopped daemon must stay stopped.
 pub fn watch(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
@@ -173,8 +156,7 @@ pub fn watch(app: AppHandle) {
             match state.client.as_ref() {
                 Some(client) if client.session().is_closed() => {
                     tracing::info!("daemon connection lost");
-                    state.client = None;
-                    announce(&app, &mut state, ConnectionState::Disconnected);
+                    disconnect(&app, &mut state);
                 }
                 Some(_) => {}
                 None => {
@@ -185,9 +167,8 @@ pub fn watch(app: AppHandle) {
     });
 }
 
-/// Bring the daemon up at shell start: opening the desktop is a deliberate
-/// launch, so it spawns `hestiad` when none is running. `ipc_call` still never
-/// spawns. Each step is reported to the launch splash.
+/// Opening the desktop is a deliberate launch, so this spawns `hestiad` when none is
+/// running. `ipc_call` still never spawns.
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let bridge = app.state::<Bridge>();
@@ -206,14 +187,14 @@ pub fn start(app: AppHandle) {
     });
 }
 
-pub(crate) async fn acquire(app: &AppHandle, bridge: &Bridge) -> Result<Arc<Client>, CallError> {
+pub(crate) async fn acquire(app: &AppHandle) -> Result<Arc<Client>, CallError> {
+    let bridge = app.state::<Bridge>();
     let mut state = bridge.state.lock().await;
     if let Some(client) = state.client.as_ref() {
         if !client.session().is_closed() {
             return Ok(client.clone());
         }
-        state.client = None;
-        announce(app, &mut state, ConnectionState::Disconnected);
+        disconnect(app, &mut state);
     }
     if state.backing_off() {
         return Err(CallError::offline());
@@ -222,7 +203,6 @@ pub(crate) async fn acquire(app: &AppHandle, bridge: &Bridge) -> Result<Arc<Clie
     adopt(app, &mut state, connected)
 }
 
-/// Start the daemon and adopt the connection — the start button's trigger.
 #[tauri::command]
 pub async fn start_daemon(app: AppHandle, bridge: State<'_, Bridge>) -> Result<(), CallError> {
     let mut state = bridge.state.lock().await;
@@ -259,7 +239,6 @@ async fn ensure_started(app: &AppHandle, state: &mut Connection) -> Result<(), C
     adopt(app, state, started).map(|_| ())
 }
 
-/// Record a connect attempt's outcome and announce the resulting state.
 fn adopt(
     app: &AppHandle,
     state: &mut Connection,
@@ -280,6 +259,11 @@ fn adopt(
     }
 }
 
+fn disconnect(app: &AppHandle, state: &mut Connection) {
+    state.client = None;
+    announce(app, state, ConnectionState::Disconnected);
+}
+
 /// Only transitions reach the webview; a repeat is noise it would react to.
 fn announce(app: &AppHandle, state: &mut Connection, next: ConnectionState) {
     if state.announced == Some(next) {
@@ -289,7 +273,8 @@ fn announce(app: &AppHandle, state: &mut Connection, next: ConnectionState) {
     let _ = app.emit(CONNECTION_CHANNEL, next);
 }
 
-async fn release(app: &AppHandle, bridge: &Bridge, lost: &Arc<Client>) {
+async fn release(app: &AppHandle, lost: &Arc<Client>) {
+    let bridge = app.state::<Bridge>();
     let mut state = bridge.state.lock().await;
     if state
         .client
@@ -297,17 +282,14 @@ async fn release(app: &AppHandle, bridge: &Bridge, lost: &Arc<Client>) {
         .is_some_and(|held| Arc::ptr_eq(held, lost))
     {
         tracing::info!("daemon connection released");
-        state.client = None;
-        announce(app, &mut state, ConnectionState::Disconnected);
+        disconnect(app, &mut state);
     }
 }
 
-/// Connect to a running daemon and wire event forwarding; never spawns.
 async fn connect(app: &AppHandle) -> Result<Arc<Client>, CallError> {
     attach(app, Client::connect().await?).await
 }
 
-/// Forward every daemon event into the webview and subscribe to all of them.
 async fn attach(app: &AppHandle, client: Client) -> Result<Arc<Client>, CallError> {
     let client = Arc::new(client);
     let emitter = app.clone();

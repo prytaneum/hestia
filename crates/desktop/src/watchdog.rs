@@ -1,14 +1,10 @@
-//! The shell's watch over a `Frame` page, which runs in the app's own web process and cannot be
-//! stopped from inside it. While a page of a plugin is shown the app page says so (`frame_shown`)
-//! and beats about once a second (`frame_beat`); a frozen page cannot beat, so a silence past
-//! `LIMIT` while a page is shown restarts the web content and keeps the plugins for the reloaded
-//! page to ask about once (`frame_hung`). No beat is expected while no page is shown.
+//! The watch over a `Frame` page, which runs in the app's own web process and cannot be stopped
+//! from inside it. While a page is shown the app page beats about once a second; a silence past
+//! `LIMIT` restarts the web content, and the reloaded page asks which plugins hung (`frame_hung`).
 //!
-//! A hidden page is throttled by the webview and beats late or never, so the page says when its
-//! document is hidden (`frame_visible`) and no beat is expected until it is visible again or the
-//! window gains focus; a page that froze while hidden then has `LIMIT` from the focus to beat. A
-//! gap between two ticks of the shell's own timer longer than `LIMIT` means the process or the
-//! machine was suspended, and starts the silence afresh.
+//! The webview throttles a hidden page's timers, so no beat is expected until the document is
+//! visible or the window focused again. A gap between the shell's own ticks past `LIMIT` is a
+//! suspend, and starts the silence afresh.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -61,17 +57,17 @@ impl Watch {
         self.grace(now);
     }
 
-    fn silent(&mut self, now: Instant, limit: Duration) -> bool {
+    fn silent(&mut self, now: Instant) -> bool {
         let suspended = self
             .ticked
             .replace(now)
-            .is_some_and(|before| now.saturating_duration_since(before) > limit);
+            .is_some_and(|before| now.saturating_duration_since(before) > LIMIT);
         if suspended {
             self.grace(now);
             return false;
         }
         let Some(last) = self.last else { return false };
-        if !self.expecting() || now.saturating_duration_since(last) < limit {
+        if !self.expecting() || now.saturating_duration_since(last) < LIMIT {
             return false;
         }
         self.hung = std::mem::take(&mut self.shown);
@@ -126,7 +122,7 @@ pub fn start(app: AppHandle) {
         loop {
             tokio::time::sleep(TICK).await;
             let watch = app.state::<FrameWatch>();
-            if watch.with(|inner| inner.silent(Instant::now(), LIMIT)) {
+            if watch.with(|inner| inner.silent(Instant::now())) {
                 tracing::warn!("a frame page stopped answering; restarting the web content");
                 restart::web_content(&app);
             }
@@ -163,9 +159,9 @@ mod tests {
                     Event::Beat => watch.beat(now),
                 }
             }
-            if watch.silent(at(tick), LIMIT) {
+            if watch.silent(at(tick)) {
                 assert_eq!(watch.hung, ["tour"]);
-                assert!(!watch.silent(at(tick + 1), LIMIT), "recovers once");
+                assert!(!watch.silent(at(tick + 1)), "recovers once");
                 return Some(tick);
             }
         }

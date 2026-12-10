@@ -1,10 +1,5 @@
-//! Desktop-local preferences, written straight into the hestia data home.
-//!
-//! Front-end UI state (a dismissed first-run overlay, remembered view) is not
-//! the daemon's concern, so it never crosses the socket: these commands resolve
-//! the same data home the engine uses (`common::paths`, honouring `--home` /
-//! `$HESTIA_HOME` / the persisted pointer) and read/write `prefs.json` there
-//! directly. Schema-less — the front-end owns its own keys.
+//! Front-end UI state in `<data_home>/prefs.json`. It never crosses the socket, and is
+//! schema-less: the front-end owns its keys.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -52,9 +47,9 @@ fn save(path: &Path, values: &Map) -> Result<(), CallError> {
 }
 
 #[tauri::command]
-pub fn prefs_list() -> Result<Value, CallError> {
+pub fn prefs_list() -> Map {
     let _guard = LOCK.lock().unwrap();
-    Ok(serde_json::to_value(load(&path())).unwrap_or_else(|_| Value::Object(Default::default())))
+    load(&path())
 }
 
 #[tauri::command]

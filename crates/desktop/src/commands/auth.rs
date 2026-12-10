@@ -1,36 +1,23 @@
-//! Microsoft sign-in over the sisu flow, orchestrated shell-side.
-//!
-//! Unlike every other daemon call — which the frontend makes through the
-//! generic `ipc_call` bridge — sign-in cannot live purely in the frontend:
-//! it opens a webview at Microsoft's sign-in page and must read that
-//! external, cross-origin webview's URL to catch the `?code=` redirect, and
-//! only the Rust side can read a cross-origin webview's location. So this one
-//! command drives the two daemon calls (`account.login.begin` →
-//! `account.login.complete`) around a native sign-in window, exactly as
-//! Modrinth's launcher does.
+//! Microsoft sign-in is a shell command because only the shell can read the cross-origin
+//! sign-in window's URL to catch the `?code=` redirect.
 
 use std::time::{Duration, Instant};
 
 use client::proto::accounts::{Account, LoginMethod};
-use tauri::{AppHandle, Manager, State, UserAttentionType, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, UserAttentionType, WebviewUrl, WebviewWindowBuilder};
 
-use crate::bridge::{acquire, Bridge, CallError};
+use crate::bridge::{acquire, CallError};
 
-/// The MSA desktop reply URL the sisu flow redirects to with the OAuth code
-/// (the engine's `REPLY_URL`). Reaching it means the user has signed in.
+/// Where the sisu flow redirects with the OAuth code; the engine's `REPLY_URL`.
 const REDIRECT_PREFIX: &str = "https://login.live.com/oauth20_desktop.srf";
 const SIGNIN_LABEL: &str = "signin";
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const FLOW_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
-/// Sign in a Microsoft account. Returns the stored account, or `None` when the
-/// user closes the sign-in window before completing (a cancel, not an error).
+/// `None` when the user closes the sign-in window: a cancel, not an error.
 #[tauri::command]
-pub async fn account_login_sisu(
-    app: AppHandle,
-    bridge: State<'_, Bridge>,
-) -> Result<Option<Account>, CallError> {
-    let client = acquire(&app, &bridge).await?;
+pub async fn account_login_sisu(app: AppHandle) -> Result<Option<Account>, CallError> {
+    let client = acquire(&app).await?;
     tracing::info!("sisu sign-in started");
     let begin = client.accounts().begin_login(LoginMethod::Sisu).await?;
     if begin.url.is_empty() {

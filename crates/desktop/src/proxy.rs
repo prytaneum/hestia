@@ -1,35 +1,19 @@
-//! The `hestia-image` scheme: `hestia-image://localhost/fetch?u=<encoded url>[&s=<source>]`
-//! (`http://hestia-image.localhost/…` on WebView2) answers with a remote image
-//! the daemon fetched through `image.fetch`. `s` names the content source that
-//! listed the image and is passed on as is; without it the image is no source's.
-//! `r=<repository>&p=<plugin>` replace `u`: the daemon looks that listing's icon up itself,
-//! so the webview never names its URL.
+//! The `hestia-image` scheme: `hestia-image://localhost/fetch?u=<url>[&s=<source>]`
+//! (`http://hestia-image.localhost/…` on WebView2) answers with an image the daemon fetched
+//! through `image.fetch`; all fetch policy is the daemon's. `r=<repository>&p=<plugin>` name a
+//! listing's icon, so the webview never names its URL; `p=<plugin>` with `u=` or
+//! `a=<assets/ path>&d=<bundle digest>` is an image a plugin's UI draws.
 //!
-//! `p=<plugin>` with `u` or `a=<assets/ path>&d=<bundle digest>` (and no `r` or `s`) is an image a
-//! plugin's UI draws: the daemon holds a `u` to that plugin's granted hosts and reads an `a` from
-//! its package at that digest. Only the receiver builds such a URL, from the plugin of the frame it
-//! drew. The plugin's own code cannot ask for one, by two independent walls
-//! (`crates/desktop/isolation` checks both, even when handed a URL that carries the token):
-//!
-//! - **The token.** Every request carries `t=<token>`, a random value drawn at launch that only the
-//!   trusted app page is given (`image_token`); a request without it answers 403 before the daemon
-//!   is asked. A plugin's frame, `Frame` document or worker is never given it.
-//! - **The CSP.** A worker's `connect-src` is `'none'`; a frame document's `img-src` falls to
-//!   `default-src 'none'`; a `Frame` document's `img-src` is its own `assets/` directory plus `data:`,
-//!   and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone,
-//!   and by the shell's own navigation guard (`navigation.rs`), since on WebKitGTK the dev page's CSP
-//!   alone did not refuse a page navigating itself to this scheme.
-//!
-//! Shell plumbing like the bridge: all policy (https only, public hosts, a
-//! plugin source's granted hosts, size, sniffing, caching) is the daemon's, so
-//! the webview never contacts an image host itself.
+//! A plugin's own code must never reach this scheme. Two independent walls hold that, and
+//! `crates/desktop/isolation` checks both: every request needs the launch token `t=`, which only
+//! the app page is given, and the frame CSPs and the navigation guard refuse the scheme.
 
 use base64::Engine as _;
 use client::proto::image::{ImageFetch, ImageFetchParams};
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder};
 
-use crate::bridge::{self, Bridge, CallError};
+use crate::bridge::{self, CallError};
 use crate::token::ImageToken;
 
 pub const SCHEME: &str = "hestia-image";
@@ -99,8 +83,7 @@ fn admitted(uri: &str, token: &ImageToken) -> Result<ImageFetchParams, StatusCod
 }
 
 async fn fetch(app: &AppHandle, params: ImageFetchParams) -> Result<(String, Vec<u8>), CallError> {
-    let bridge = app.state::<Bridge>();
-    let client = bridge::acquire(app, &bridge).await?;
+    let client = bridge::acquire(app).await?;
     let fetched = client.session().call::<ImageFetch>(&params).await?;
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(fetched.bytes)
