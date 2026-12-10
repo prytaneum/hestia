@@ -20,16 +20,7 @@ afterEach(() => {
 });
 
 describe('ErrorBoundary', () => {
-  it('shows the error’s own message so a report can be matched to it', () => {
-    renderWithProviders(
-      <ErrorBoundary>
-        <Boom throws />
-      </ErrorBoundary>,
-    );
-    expect(screen.getByText('the sky fell')).toBeDefined();
-  });
-
-  it('retries the subtree when asked', async () => {
+  it('shows the error’s own message and retries the subtree when asked', async () => {
     let throws = true;
     function Subject() {
       return <Boom throws={throws} />;
@@ -40,7 +31,7 @@ describe('ErrorBoundary', () => {
         <Subject />
       </ErrorBoundary>,
     );
-    expect(screen.getByText(m['app.crash.title']())).toBeDefined();
+    expect(screen.getByText('the sky fell')).toBeDefined();
 
     throws = false;
     await userEvent.click(

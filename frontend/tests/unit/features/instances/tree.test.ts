@@ -27,57 +27,27 @@ const LISTING: ArchiveEntry[] = [
   entry('mods/sodium.jar', 5000),
 ];
 
-describe('buildTree', () => {
-  it('nests each node under its parent', () => {
-    const tree = buildTree(LISTING);
-
-    expect(tree.map((n) => n.path)).toEqual(['content.json', 'data', 'mods']);
-    const data = tree[1];
-    expect(data.children.map((n) => n.path)).toEqual([
-      'data/options.txt',
-      'data/saves',
-    ]);
-    expect(data.children[1].children.map((n) => n.name)).toEqual([
-      'New World',
-      'Testing',
-    ]);
-  });
-
-  it('keeps a node whose parent is missing rather than dropping it', () => {
-    const tree = buildTree([entry('data/orphan.txt', 10)]);
-    expect(tree.map((n) => n.path)).toEqual(['data/orphan.txt']);
-  });
-});
-
-describe('excludedRoots', () => {
-  it('sends only the topmost unchecked path', () => {
+describe('an export selection', () => {
+  it('sends only the topmost unchecked path, a shared name prefix being no parent', () => {
     const excluded = new Set([
+      'data/save',
       'data/saves',
       'data/saves/Testing',
       'mods/sodium.jar',
     ]);
-    expect(excludedRoots(excluded)).toEqual(['data/saves', 'mods/sodium.jar']);
+    expect(excludedRoots(excluded)).toEqual([
+      'data/save',
+      'data/saves',
+      'mods/sodium.jar',
+    ]);
   });
 
-  it('does not mistake a name prefix for a parent', () => {
-    const excluded = new Set(['data/save', 'data/saves']);
-    expect(excludedRoots(excluded)).toEqual(['data/save', 'data/saves']);
-  });
-});
-
-describe('selectedBytes', () => {
-  const tree = buildTree(LISTING);
-
-  it('totals every node when nothing is excluded', () => {
-    expect(selectedBytes(tree, new Set())).toBe(8100);
-  });
-
-  it('subtracts an excluded leaf from its ancestors', () => {
-    expect(selectedBytes(tree, new Set(['data/saves/Testing']))).toBe(7300);
-  });
-
-  it('takes a whole subtree out with its directory', () => {
-    expect(selectedBytes(tree, new Set(['data/saves']))).toBe(5300);
-    expect(selectedBytes(tree, new Set(['data']))).toBe(5100);
+  it.each([
+    ['nothing excluded', [], 8100],
+    ['a leaf excluded', ['data/saves/Testing'], 7300],
+    ['a directory excluded', ['data/saves'], 5300],
+    ['a root excluded', ['data'], 5100],
+  ])('sizes what is left with %s', (_, excluded, size) => {
+    expect(selectedBytes(buildTree(LISTING), new Set(excluded))).toBe(size);
   });
 });

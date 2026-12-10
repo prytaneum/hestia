@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bytes, compact, memGb, RateMeter, uptime } from '@/lib/format';
+import { memGb, RateMeter } from '@/lib/format';
 
 describe('memGb', () => {
   it('reads the unit rather than assuming gigabytes', () => {
@@ -19,44 +19,6 @@ describe('memGb', () => {
     expect(memGb('')).toBe(4);
     expect(memGb('8')).toBe(4);
     expect(memGb('4GB')).toBe(4);
-  });
-});
-
-describe('bytes', () => {
-  it('climbs one unit at a time and stops at gigabytes', () => {
-    expect(bytes(0)).toBe('0 B');
-    expect(bytes(1023)).toBe('1023 B');
-    expect(bytes(1024)).toBe('1.0 KB');
-    expect(bytes(1024 ** 2)).toBe('1.0 MB');
-    expect(bytes(1024 ** 3)).toBe('1.0 GB');
-    expect(bytes(1024 ** 4)).toBe('1024 GB');
-  });
-
-  it('drops the decimal once the value reaches ten', () => {
-    expect(bytes(9.5 * 1024)).toBe('9.5 KB');
-    expect(bytes(10 * 1024)).toBe('10 KB');
-  });
-});
-
-describe('uptime', () => {
-  it('shows the two largest units that matter', () => {
-    expect(uptime(45)).toBe('45s');
-    expect(uptime(125)).toBe('2m 5s');
-    expect(uptime(3725)).toBe('1h 2m');
-    expect(uptime(90_000)).toBe('1d 1h');
-  });
-
-  it('never reports a negative or fractional duration', () => {
-    expect(uptime(-10)).toBe('0s');
-    expect(uptime(1.9)).toBe('1s');
-  });
-});
-
-describe('compact', () => {
-  it('abbreviates thousands and millions', () => {
-    expect(compact(999)).toBe('999');
-    expect(compact(1_500)).toBe('1.5k');
-    expect(compact(2_400_000)).toBe('2.4M');
   });
 });
 

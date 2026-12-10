@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import type { ServerProperty } from '@/api';
 import { propertyControl } from '@/features/servers/lib';
 
@@ -11,22 +11,17 @@ const property = (over: Partial<ServerProperty>): ServerProperty => ({
   ...over,
 });
 
-describe('choosing a control for a property', () => {
-  it('reads it off the shape of the default, whatever the key is', () => {
-    expect(propertyControl(property({ default: 'true' }))).toBe('toggle');
-    expect(propertyControl(property({ default: '-1' }))).toBe('number');
-    expect(propertyControl(property({ default: 'world' }))).toBe('text');
-    expect(propertyControl(property({ default: '' }))).toBe('text');
-  });
-
-  it('keeps the default’s shape when the value has drifted from it', () => {
-    expect(
-      propertyControl(property({ default: 'false', value: 'maybe' })),
-    ).toBe('toggle');
-  });
-
-  it('falls back to the value for a key the version does not define', () => {
-    expect(propertyControl(property({ value: 'true' }))).toBe('toggle');
-    expect(propertyControl(property({ value: 'leftover' }))).toBe('text');
-  });
-});
+it.each([
+  [{ default: 'true' }, 'toggle'],
+  [{ default: '-1' }, 'number'],
+  [{ default: 'world' }, 'text'],
+  [{ default: '' }, 'text'],
+  [{ default: 'false', value: 'maybe' }, 'toggle'],
+  [{ value: 'true' }, 'toggle'],
+  [{ value: 'leftover' }, 'text'],
+])(
+  'reads the control off the default, else the value: %j is a %s',
+  (over, control) => {
+    expect(propertyControl(property(over))).toBe(control);
+  },
+);
