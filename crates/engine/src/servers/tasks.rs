@@ -1,5 +1,5 @@
-//! The scheduled-task vocabulary: how a task's schedule is written, and when
-//! it comes due. Running one is the daemon's business; this only decides.
+//! A server's scheduled tasks: how a schedule is written, when it comes due, and
+//! the records of the tasks themselves. Running one is the daemon's business.
 
 use std::time::Duration;
 
@@ -7,12 +7,61 @@ use anyhow::{bail, Result};
 use proto::error::{ErrorInfo, Field, Reason};
 use proto::tasks::{ServerTask, TaskAction};
 
+use super::Servers;
+use crate::entry;
+
 const DAY_SECONDS: i64 = 86_400;
 
 const MIN_INTERVAL: Duration = Duration::from_secs(5 * 60);
 
-/// Parse an interval: digits followed by one unit char (m/h/d), at least five
-/// minutes.
+impl Servers {
+    /// A new task when its id is empty, else in place of the one it names. A new
+    /// task, or one whose schedule moved, counts from `now` — otherwise it would
+    /// fire at once.
+    pub fn save_task(&self, id: &str, task: ServerTask, now: i64) -> Result<ServerTask> {
+        self.store.mutate(id, |record| {
+            let mut task = checked(task)?;
+            match record.tasks.iter_mut().find(|stored| stored.id == task.id) {
+                Some(stored) => {
+                    task.last_run_unix = match stored.schedule == task.schedule {
+                        true => stored.last_run_unix,
+                        false => now,
+                    };
+                    *stored = task.clone();
+                }
+                None => {
+                    task.id = entry::allocate_id(|candidate| {
+                        record.tasks.iter().any(|stored| stored.id == candidate)
+                    })?;
+                    task.last_run_unix = now;
+                    record.tasks.push(task.clone());
+                }
+            }
+            tracing::info!(server = %record.id, task = %task.id, schedule = %task.schedule, "task saved");
+            Ok(task)
+        })
+    }
+
+    /// False when the server has no task with that id.
+    pub fn remove_task(&self, id: &str, task_id: &str) -> Result<bool> {
+        self.store.mutate(id, |record| {
+            let before = record.tasks.len();
+            record.tasks.retain(|task| task.id != task_id);
+            Ok(record.tasks.len() != before)
+        })
+    }
+
+    pub fn mark_task_run(&self, id: &str, task_id: &str, now: i64) -> Result<()> {
+        self.store.mutate(id, |record| {
+            if let Some(task) = record.tasks.iter_mut().find(|task| task.id == task_id) {
+                task.last_run_unix = now;
+            }
+            Ok(())
+        })
+    }
+}
+
+/// Digits and one unit char (m/h/d), at least five minutes.
 fn parse_interval(value: &str) -> Option<Duration> {
     let trimmed = value.trim();
     let unit_seconds = match trimmed.chars().last()? {
@@ -83,7 +132,7 @@ fn malformed() -> anyhow::Error {
 }
 
 /// Check a task before it is stored and return it normalised.
-pub fn checked(mut task: ServerTask) -> Result<ServerTask> {
+fn checked(mut task: ServerTask) -> Result<ServerTask> {
     Schedule::parse(&task.schedule)?;
     task.schedule = task.schedule.trim().to_ascii_lowercase();
     task.command = task.command.trim().trim_start_matches('/').to_string();

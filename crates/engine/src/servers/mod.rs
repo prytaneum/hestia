@@ -1,43 +1,37 @@
-//! Persistent Minecraft server store: each server lives at `<dir>/<slug>/` (the
-//! name slugged; the id is opaque) — the `server.json` record beside `data/`,
-//! the working directory the game
-//! itself runs in (jar, `eula.txt`, `server.properties`, the world). The root
-//! is reserved for managed content directories (`mods/`, `plugins/`,
-//! `configs/`, `backups/`); every directory appears on demand. Listing scans
-//! the parent — the disk is the registry.
+//! The server store: `<dir>/<slug>/` holds the `server.json` record, the managed
+//! content directories and `backups/`, beside `data/`, the working directory the
+//! game runs in.
 
-use std::collections::HashSet;
+pub(crate) mod backup;
+mod config;
+mod ports;
+pub(crate) mod properties;
+mod schema;
+mod tasks;
+
+pub(crate) use ports::Ports;
+pub use ports::{PortProbe, Transport};
+pub use tasks::Schedule;
+
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
-use proto::error::EntryKind;
+use proto::error::{EntryKind, ErrorInfo};
 use proto::icon::EntryIcon;
-use proto::minecraft::{Edition, ProvisionPhase, ProvisionProgress};
-use proto::server::{ServerPort, ServerProperty};
+use proto::minecraft::Edition;
+use proto::profile::{ServerProfile, ServerRuntime};
+use proto::server::ServerPort;
 use proto::tasks::ServerTask;
 use serde::{Deserialize, Serialize};
 
 use crate::edition;
-use crate::entry::{self, icon, Entry, Store};
+use crate::entry::{icon, Entry, Store};
 use crate::jvm::JavaSettings;
 use crate::minecraft::launch::{self, LaunchPlan};
-use crate::minecraft::materialize::{self, OnProgress};
-use crate::process::{ProcessSupervisor, Task};
+use crate::minecraft::materialize;
 use common::schema::Document;
-use proto::profile::{ServerProfile, ServerRuntime};
 
-pub(crate) mod backup;
-pub(crate) mod properties;
-mod tasks;
-
-pub use tasks::Schedule;
-
-const SCHEMA: &str = "schema.properties";
-const SCHEMA_RUN: &str = ".schema";
 const DATA: &str = "data";
-const PORT_SPAN: u16 = 100;
-
-const GENERATE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -46,22 +40,17 @@ pub struct RconConfig {
     pub password: String,
 }
 
-/// Where a server is in its lifecycle. The disk is the registry, so this has to
-/// survive a crash *and* say which kind of unfinished it is: a create that never
-/// completed holds nothing of the user's and is an orphan to discard, while an
-/// update that never completed belongs to a real server with a world and must be
-/// left alone. A single `ready: bool` conflated the two, and a daemon killed
-/// mid-create left a permanently un-startable entry nothing ever reconciled.
+/// Where a server is in its lifecycle, persisted so startup can tell the two
+/// unfinished states apart.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum ServerPhase {
     /// The create job is still provisioning files; nothing here is the user's.
     #[default]
     Provisioning,
-    /// Fully provisioned and startable.
     Ready,
-    /// A version update is in flight over an entry that was ready — it has a
-    /// world, so it is never discarded; updating again recovers it.
+    /// A version update is in flight over an entry that has a world, so it is
+    /// never discarded; updating again recovers it.
     Updating,
 }
 
@@ -71,7 +60,7 @@ pub struct ServerRecord {
     pub id: String,
     pub name: String,
     pub created_unix: i64,
-    /// Fixed at create; every edition-specific behaviour follows from it.
+    /// Fixed at create.
     #[serde(default)]
     pub edition: Edition,
     #[serde(default)]
@@ -85,10 +74,8 @@ pub struct ServerRecord {
     /// Claimed at first start; internal, so it may be reallocated freely.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rcon: Option<RconConfig>,
-    /// Per-entry JVM tuning (memory, extra flags) injected at each start.
     #[serde(default)]
     pub jvm: JavaSettings,
-    /// What the daemon runs on a schedule while the server is up.
     #[serde(default)]
     pub tasks: Vec<ServerTask>,
     pub profile: ServerProfile,
@@ -99,7 +86,6 @@ impl Document for ServerRecord {
 }
 
 impl ServerRecord {
-    /// Whether the server can be started: fully provisioned, nothing in flight.
     pub fn ready(&self) -> bool {
         self.phase == ServerPhase::Ready
     }
@@ -128,7 +114,7 @@ pub struct Servers {
 
 impl Servers {
     pub fn new(dir: PathBuf) -> Self {
-        Servers::with_probe(dir, can_bind)
+        Servers::with_probe(dir, ports::can_bind)
     }
 
     /// A store that asks `probe`, not the host, whether a port can be bound.
@@ -139,14 +125,10 @@ impl Servers {
         }
     }
 
-    /// The server's directory, named for its current display name, so a rename
-    /// moves it; the id stays the entry's stable internal key.
     pub fn server_dir(&self, record: &ServerRecord) -> PathBuf {
         self.store.entry_dir(record)
     }
 
-    /// The server's working directory — everything the game itself reads and
-    /// writes (jar, libraries, `eula.txt`, `server.properties`, the world).
     pub fn data_dir(&self, record: &ServerRecord) -> PathBuf {
         self.server_dir(record).join(DATA)
     }
@@ -155,24 +137,11 @@ impl Servers {
         icon::read(&self.server_dir(record))
     }
 
-    /// The `server.properties` schema derived for this server's version. Absent
-    /// when the generation run could not produce one, in which case `config_set`
-    /// validates nothing.
-    pub fn schema_path(&self, record: &ServerRecord) -> PathBuf {
-        self.server_dir(record).join(SCHEMA)
-    }
-
-    /// Whether this server has a validatable property schema. False means every
-    /// unmanaged key is accepted — see [`Servers::config_set`].
-    pub fn has_schema(&self, record: &ServerRecord) -> bool {
-        self.schema_path(record).is_file()
-    }
-
     pub fn list(&self) -> Vec<ServerRecord> {
         self.store.list()
     }
 
-    /// Find one server by id or name (any spelling that slugs the same).
+    /// By id or name (any spelling that slugs the same).
     pub fn get(&self, reference: &str) -> Option<ServerRecord> {
         self.store.get(reference)
     }
@@ -186,8 +155,7 @@ impl Servers {
         edition::ports(record)
     }
 
-    /// Register a new server: allocate its id from the name, claim its game
-    /// port, create its directory, and write the (not yet ready) record.
+    /// Register a server still `Provisioning`, claiming its game port.
     pub fn create(
         &self,
         name: &str,
@@ -219,15 +187,14 @@ impl Servers {
         let (base, transport) = edition::game_port_base(edition);
         match requested {
             Some(port) if ports.unavailable(port, transport) => {
-                bail!(proto::error::ErrorInfo::PortUnavailable { port })
+                bail!(ErrorInfo::PortUnavailable { port })
             }
             Some(port) => Ok(port),
             None => ports.allocate(base, transport),
         }
     }
 
-    /// Every port any server's record claims (game, IPv6 and rcon), except
-    /// `exclude`'s own.
+    /// Every port any server's record claims, except `exclude`'s own.
     fn claimed_ports(&self, exclude: Option<&str>) -> Ports {
         let claimed = self
             .list()
@@ -242,10 +209,7 @@ impl Servers {
             })
             .flatten()
             .collect();
-        Ports {
-            claimed,
-            probe: self.probe,
-        }
+        Ports::new(claimed, self.probe)
     }
 
     /// Reconcile `server.properties` with the record's claimed ports before a
@@ -259,8 +223,8 @@ impl Servers {
         })
     }
 
-    /// Create the server's data directory and record the EULA acceptance the
-    /// caller obtained from the user.
+    /// Create the data directory and record the EULA acceptance the caller
+    /// obtained from the user.
     pub fn provision(&self, record: &ServerRecord) -> Result<()> {
         let data = self.data_dir(record);
         std::fs::create_dir_all(&data)
@@ -271,121 +235,8 @@ impl Servers {
         Ok(())
     }
 
-    /// Seed the live file with the keys the shipped schema has and it lacks.
-    pub(crate) fn seed_from_schema(&self, record: &ServerRecord) {
-        let schema = properties::read_properties(&self.schema_path(record));
-        let live = self.data_dir(record).join(properties::PROPERTIES);
-        if let Err(e) = properties::seed_properties(&live, &schema) {
-            tracing::warn!(id = %record.id, error = format!("{e:#}"), "cannot seed server.properties");
-        }
-    }
-
-    /// Run the server once to derive this version's `server.properties`
-    /// **schema** and seed the live file with any key it is missing.
-    /// Best-effort: a server with no schema accepts any property key rather
-    /// than rejecting every one, so a failure here degrades validation instead
-    /// of failing the operation — the caller reports it by asking
-    /// [`Servers::has_schema`].
-    pub(crate) async fn derive_properties_schema(
-        &self,
-        record: &ServerRecord,
-        java: &Path,
-        processes: &ProcessSupervisor,
-        on_progress: OnProgress<'_>,
-    ) {
-        on_progress.report(&ProvisionProgress {
-            phase: ProvisionPhase::Server,
-            current: 0,
-            total: 0,
-            detail: "generating server.properties".into(),
-            ..ProvisionProgress::default()
-        });
-        match self
-            .generate_schema(record, java, processes, on_progress)
-            .await
-        {
-            Ok(schema) if schema.is_empty() => {
-                tracing::warn!(id = %record.id, "the schema run wrote no server.properties");
-            }
-            Ok(schema) => {
-                let keys = schema.len();
-                if let Err(e) = properties::seed_properties(
-                    &self.data_dir(record).join(properties::PROPERTIES),
-                    &schema,
-                ) {
-                    tracing::warn!(id = %record.id, error = format!("{e:#}"), "cannot seed server.properties");
-                }
-                tracing::info!(id = %record.id, keys, "server.properties schema derived");
-            }
-            Err(e) => {
-                tracing::warn!(id = %record.id, error = format!("{e:#}"), "server.properties schema generation failed");
-            }
-        }
-    }
-
-    /// Run the server once in a throwaway directory to make it write the
-    /// complete `server.properties` for exactly its version, and store that
-    /// pristine file as the schema. The run has no `eula.txt`, so the gate stops
-    /// it right after the write, before it binds ports or generates a world; and
-    /// it has no properties file to round-trip, so what it writes is the keys
-    /// this version knows rather than a rewrite of the values the user set.
-    async fn generate_schema(
-        &self,
-        record: &ServerRecord,
-        java: &Path,
-        processes: &ProcessSupervisor,
-        job: OnProgress<'_>,
-    ) -> Result<Vec<(String, String)>> {
-        let scratch = self.server_dir(record).join(SCHEMA_RUN);
-        let _ = std::fs::remove_dir_all(&scratch);
-        std::fs::create_dir_all(&scratch)
-            .with_context(|| format!("cannot create {}", scratch.display()))?;
-        let generated = self
-            .run_schema_generation(record, java, &scratch, processes, job)
-            .await;
-        let pristine = scratch.join(properties::PROPERTIES);
-        let schema = properties::read_properties(&pristine);
-        if !schema.is_empty() {
-            std::fs::copy(&pristine, self.schema_path(record))
-                .context("cannot store the properties schema")?;
-        }
-        let _ = std::fs::remove_dir_all(&scratch);
-        generated?;
-        Ok(schema)
-    }
-
-    async fn run_schema_generation(
-        &self,
-        record: &ServerRecord,
-        java: &Path,
-        scratch: &Path,
-        processes: &ProcessSupervisor,
-        job: OnProgress<'_>,
-    ) -> Result<()> {
-        let ServerRuntime::Java { jar, .. } = &record.profile.runtime else {
-            bail!("only a Java server has a properties schema to derive");
-        };
-        let plan =
-            launch::server_schema_plan(jar, java, &self.data_dir(record), scratch, &record.jvm);
-        processes
-            .run(
-                Task {
-                    id: format!("schema-{}", record.id),
-                    program: &plan.program,
-                    args: plan.args.clone(),
-                    cwd: plan.cwd.clone(),
-                    deadline: GENERATE_TIMEOUT,
-                },
-                job,
-            )
-            .await
-    }
-
-    /// Move a server onto a freshly resolved profile, under the `updating`
-    /// gate: a crash anywhere before [`Servers::finish_update`] leaves a record
-    /// that says so rather than one that looks finished, and updating again
-    /// recovers it. Name, ports, JVM settings, and the world on disk are
-    /// untouched. Returns the swapped record and the jar it replaces.
+    /// Swap the profile and mark the record `Updating` until
+    /// [`Servers::finish_update`]. Returns the record and the jar it replaces.
     pub fn begin_update(&self, id: &str, profile: ServerProfile) -> Result<(ServerRecord, String)> {
         self.store.mutate(id, |record| {
             materialize::validate_filename(profile.runtime.filename())?;
@@ -413,8 +264,6 @@ impl Servers {
         self.mark_phase(id, ServerPhase::Ready)
     }
 
-    /// Move a server to another lifecycle phase, persisted immediately — the
-    /// disk is the registry, and startup recovery reads exactly this.
     pub fn mark_phase(&self, id: &str, phase: ServerPhase) -> Result<ServerRecord> {
         self.store.mutate(id, |record| {
             record.phase = phase;
@@ -422,16 +271,10 @@ impl Servers {
         })
     }
 
-    /// Reconcile records a crash left mid-lifecycle. No job survives a restart,
-    /// so anything still `Provisioning` belongs to a create that will never
-    /// finish — an entry that never existed as far as the user is concerned, and
-    /// which otherwise persists forever as an un-startable orphan holding a port
-    /// claim. It is discarded, the same conclusion `provision_server` reaches
-    /// when the create fails while the daemon is alive.
-    ///
-    /// An `Updating` record is left alone: it was a real, ready server before
-    /// the update began, so its world is on disk. Updating it again recovers it.
-    /// Returns the names discarded.
+    /// Settle the records a crash left mid-lifecycle: a `Provisioning` one is a
+    /// create that never finished and is discarded (it would hold its port for
+    /// ever); an `Updating` one has a world and is kept. Returns the names
+    /// discarded.
     pub fn reconcile(&self) -> Vec<String> {
         let mut discarded = Vec::new();
         for record in self.list() {
@@ -462,68 +305,17 @@ impl Servers {
         discarded
     }
 
-    /// Rename a server: rewrite the display name and move its directory to the
-    /// new slug. The id is stable, so ports, rcon, the process, and JVM
-    /// settings are untouched. The caller guarantees it is stopped and not busy.
+    /// The caller guarantees the server is stopped and not busy.
     pub fn rename(&self, reference: &str, new_name: &str) -> Result<ServerRecord> {
         self.store.rename(reference, new_name)
     }
 
-    /// Store a scheduled task: a new one when its id is empty, else in place
-    /// of the one it names. A new task, or one whose schedule moved, counts
-    /// from `now` — otherwise an interval would fire at once and a daily time
-    /// already past would too.
-    pub fn save_task(&self, id: &str, task: ServerTask, now: i64) -> Result<ServerTask> {
-        self.store.mutate(id, |record| {
-            let mut task = tasks::checked(task)?;
-            match record.tasks.iter_mut().find(|stored| stored.id == task.id) {
-                Some(stored) => {
-                    task.last_run_unix = match stored.schedule == task.schedule {
-                        true => stored.last_run_unix,
-                        false => now,
-                    };
-                    *stored = task.clone();
-                }
-                None => {
-                    task.id = entry::allocate_id(|candidate| {
-                        record.tasks.iter().any(|stored| stored.id == candidate)
-                    })?;
-                    task.last_run_unix = now;
-                    record.tasks.push(task.clone());
-                }
-            }
-            tracing::info!(server = %record.id, task = %task.id, schedule = %task.schedule, "task saved");
-            Ok(task)
-        })
-    }
-
-    /// Returns false when the server has no task with that id.
-    pub fn remove_task(&self, id: &str, task_id: &str) -> Result<bool> {
-        self.store.mutate(id, |record| {
-            let before = record.tasks.len();
-            record.tasks.retain(|task| task.id != task_id);
-            Ok(record.tasks.len() != before)
-        })
-    }
-
-    /// Stamp a task as run, so its schedule counts from here.
-    pub fn mark_task_run(&self, id: &str, task_id: &str, now: i64) -> Result<()> {
-        self.store.mutate(id, |record| {
-            if let Some(task) = record.tasks.iter_mut().find(|task| task.id == task_id) {
-                task.last_run_unix = now;
-            }
-            Ok(())
-        })
-    }
-
-    /// Delete a server's directory (jar, world and all). Returns false when no
-    /// server matches.
+    /// False when no server matches.
     pub fn remove(&self, reference: &str) -> Result<bool> {
         self.store.remove(reference)
     }
 
-    /// `java` is the resolved runtime a Java server launches on; a native
-    /// server has none and ignores it.
+    /// `java` is the runtime a Java server launches on; a native one ignores it.
     pub fn launch_plan(
         &self,
         record: &ServerRecord,
@@ -540,153 +332,5 @@ impl Servers {
                 executable, env, ..
             } => Ok(launch::native_plan(executable, env, &dir)),
         }
-    }
-
-    fn require_java_key(record: &ServerRecord, key: &str) -> Result<()> {
-        if record.jvm.get(key).is_some() && record.profile.runtime.java_major().is_none() {
-            bail!(proto::error::ErrorInfo::ConfigKeyNotApplicable {
-                key: key.to_string()
-            });
-        }
-        Ok(())
-    }
-
-    /// Read one setting: a reserved JVM key from the record, or any other key
-    /// from `server.properties`. `Ok(None)` means the key is not set.
-    pub fn config_get(&self, id: &str, key: &str) -> Result<Option<String>> {
-        let record = self.store.require(id)?;
-        Self::require_java_key(&record, key)?;
-        if let Some(value) = record.jvm.get(key) {
-            return Ok(value);
-        }
-        Ok(properties::read_property(
-            &self.data_dir(&record).join(properties::PROPERTIES),
-            key,
-        ))
-    }
-
-    /// Write one setting: a reserved JVM key onto the record, or a
-    /// `server.properties` key through to the file. A property key must exist in
-    /// the **schema** the server itself generated for its version — not in the
-    /// live file, which also carries keys no current version knows — so a typo
-    /// cannot silently drift the file. A server with no derived schema accepts
-    /// any unmanaged key rather than rejecting every one. The hestia-managed
-    /// keys are rejected. A property value must satisfy the curated rule for its
-    /// key; a key the table does not know takes any string. An empty value
-    /// clears a JVM key. Settings take effect on the next start.
-    pub fn config_set(&self, id: &str, key: &str, value: &str) -> Result<()> {
-        self.store.mutate(id, |record| {
-            Self::require_java_key(record, key)?;
-            if record.jvm.set(key, value)? {
-                return Ok(());
-            }
-            if edition::managed_keys(record.edition).contains(&key) {
-                bail!(
-                    "'{key}' is managed by hestia (the game port is fixed at create with -p; \
-                     rcon is configured automatically)"
-                );
-            }
-            let file = self.data_dir(record).join(properties::PROPERTIES);
-            let schema = self.schema_path(record);
-            if schema.is_file() {
-                if properties::read_property(&schema, key).is_none() {
-                    bail!(proto::error::ErrorInfo::ConfigKeyUnknown {
-                        key: key.to_string()
-                    });
-                }
-            } else {
-                tracing::debug!(
-                    id = %record.id,
-                    key,
-                    "no properties schema to validate against; accepting the key"
-                );
-            }
-            edition::check_setting(record.edition, &file, key, value)?;
-            properties::merge_properties(&file, &[(key, value.to_string())])
-        })
-    }
-
-    /// The reserved JVM settings (always shown) followed by every current
-    /// `server.properties` entry.
-    pub fn config_list(&self, id: &str) -> Result<Vec<(String, String)>> {
-        let record = self.store.require(id)?;
-        let mut entries = match record.profile.runtime.java_major() {
-            Some(_) => record.jvm.entries(),
-            None => Vec::new(),
-        };
-        entries.extend(properties::read_properties(
-            &self.data_dir(&record).join(properties::PROPERTIES),
-        ));
-        Ok(entries)
-    }
-
-    /// Every `server.properties` key this server knows: the ones its version's
-    /// schema defines, plus any the live file carries beyond it, each with the
-    /// value in effect.
-    pub fn properties(&self, id: &str) -> Result<Vec<ServerProperty>> {
-        let record = self.store.require(id)?;
-        Ok(properties::describe_properties(
-            &properties::read_properties(&self.data_dir(&record).join(properties::PROPERTIES)),
-            &properties::read_properties(&self.schema_path(&record)),
-            edition::managed_keys(record.edition),
-        ))
-    }
-}
-
-/// What must be free on a port: TCP, UDP, or both.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Transport {
-    Tcp,
-    Udp,
-    TcpAndUdp,
-}
-
-/// Whether the host would let `port` be bound for `transport` right now.
-pub type PortProbe = fn(u16, Transport) -> bool;
-
-fn can_bind(port: u16, transport: Transport) -> bool {
-    match transport {
-        Transport::Tcp => std::net::TcpListener::bind(("0.0.0.0", port)).is_ok(),
-        Transport::Udp => std::net::UdpSocket::bind(("0.0.0.0", port)).is_ok(),
-        Transport::TcpAndUdp => can_bind(port, Transport::Tcp) && can_bind(port, Transport::Udp),
-    }
-}
-
-pub(crate) struct Ports {
-    claimed: HashSet<u16>,
-    probe: PortProbe,
-}
-
-impl Ports {
-    pub(crate) fn unavailable(&self, port: u16, transport: Transport) -> bool {
-        self.claimed.contains(&port) || !(self.probe)(port, transport)
-    }
-
-    pub(crate) fn allocate(&self, base: u16, transport: Transport) -> Result<u16> {
-        (base..base.saturating_add(PORT_SPAN))
-            .find(|port| !self.unavailable(*port, transport))
-            .with_context(|| format!("no free port in {base}..{}", base.saturating_add(PORT_SPAN)))
-    }
-
-    pub(crate) fn claim(&mut self, port: u16) {
-        self.claimed.insert(port);
-    }
-}
-
-#[cfg(test)]
-mod transport_tests {
-    use super::*;
-
-    #[test]
-    fn a_bedrock_game_port_needs_tcp_and_udp_free() {
-        let tcp = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
-        let port = tcp.local_addr().unwrap().port();
-        let mut ports = Ports {
-            claimed: HashSet::new(),
-            probe: can_bind,
-        };
-        assert!(ports.unavailable(port, Transport::TcpAndUdp));
-        ports.claim(port.wrapping_add(1));
-        assert!(ports.unavailable(port.wrapping_add(1), Transport::Udp));
     }
 }
