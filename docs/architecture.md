@@ -59,7 +59,7 @@ flowchart TD
 | `common`  | identity, paths, logging, crash reports, document schema ([below](#cross-cutting-code))           |
 | `kernel`  | a plugin's rules: manifest, package, grant, trust, destination rules ([below](#the-plugin-kernel)) |
 | `host`    | runs plugins: the registry, `Builtin`, the WASM sandbox, the vetted HTTP client                   |
-| `sdk`     | `hestia-sdk`, the guest side of `hestia:kernel`; built for `wasm32-wasip2`, not a default member  |
+| `sdk`     | `hestia-sdk`, the guest side of `hestia:kernel`; built natively (its mock) and, by plugins, for `wasm32-wasip2` |
 | `client`  | typed SDK, one facade per domain over a `Session`; the socket or pipe transport and JSON envelope (`transport`); re-exports `proto` |
 | `minecraft` | what is true of the game: versions, rules, launch plans, server protocols, game files; no launcher state |
 | `engine`  | the launcher core; knows no socket; lists the built-in plugins it compiles in                     |
@@ -240,20 +240,20 @@ Rust (edition 2021) under `rustfmt`, `clippy -D warnings` and `cargo-deny`.
 | `crates/minecraft/src/**`              | unit tests beside the code: launch plans, version and rule reading, catalogue parsing, game file formats  |
 | `crates/client/tests/`                 | the SDK against a scripted daemon: marshalling, typed failures, timeouts, version mismatch, every way a job settles |
 | `crates/daemon/tests/e2e.rs`           | a client-to-daemon round trip over a real socket                                          |
-| `crates/engine/tests/fixture/`         | the native flavor, content source and pack format the flow tests drive                    |
-| `frontend/tests/`                      | the message catalogue and a few pure conversions                                          |
+| `crates/engine/tests/fixture/`         | the native flavor and content source the flow tests drive; the pack format is in `flows/pack/replay.rs` |
+| `frontend/tests/`                      | the message catalogue, pure helpers, and screens rendered against the mock daemon         |
 | `packages/ui/tests/`                   | the `@hestia/ui` allowlist, hello and worker link, the worker runtime and the frame bootstrap, the wire codec against the host's vectors |
 | `crates/desktop/isolation/`            | the real plugin frame and its worker reach no IPC or network and a fixture module draws a page, in both webviews (`isolation.yml`) |
 
 ```bash
-cargo build                                    # every member but desktop
+cargo build                                    # every member but desktop and xtask
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
 The frontend chain (`bun run generate:messages`, `check`, `typecheck`, `test`, `build`) is in
 [contributing.md](contributing.md). CI runs `check` (fmt, clippy, test and the production-feature checks, on Linux and
-Windows), `frontend`, `ui` (`check`, `typecheck`, `test` and `build` in `packages/ui`), `desktop` and `deny`; `isolation.yml` runs the real-webview frame check when `crates/desktop` or `frontend` changes
+Windows), `plugin-example` (`examples/typescript`), `frontend`, `ui` (`check`, `typecheck`, `test` and `build` in `packages/ui`), `desktop` and `deny`; `isolation.yml` runs the real-webview frame check when `crates/desktop` or `frontend` changes
 ([0011](decisions/0011-frame-isolation-is-proven-in-the-real-webviews.md)). See [packaging.md](packaging.md).
 
 ## Recording a decision

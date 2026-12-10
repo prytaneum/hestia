@@ -98,8 +98,8 @@ The host owns the archive: a provider never touches the filesystem. It maps the 
 path and tree stays inside the entry, and does all the writing. A `memory` or `jvmArgs` the settings reject, or an icon
 that is not a plain archive path to an image of at most 10 MiB, is dropped and reported (`PackSettingDropped`,
 `PackIconDropped`). Export warnings become `PackExportWarned`. `instance.export.formats` lists every format an export
-can use, and front-ends build their pickers from it. Tests register the native `fixture::pack::Replay` format
-(`crates/engine/tests/fixture/pack.rs`).
+can use, and front-ends build their pickers from it. Tests register the native `Replay` format
+(`crates/engine/tests/flows/pack/replay.rs`).
 
 ## An import is a create
 

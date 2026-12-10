@@ -40,7 +40,7 @@ pairs it with `Params`/`Result`.
 ```rust
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
-pub struct Instance {
+pub struct InstanceInfo {
     pub id: String,
     pub name: String,
 }
@@ -49,7 +49,7 @@ pub struct InstanceList;
 impl Contract for InstanceList {
     const CHANNEL: &'static str = "instance.list";
     type Params = Empty;
-    type Result = Vec<Instance>;
+    type Result = Vec<InstanceInfo>;
 }
 ```
 
@@ -109,8 +109,8 @@ pub fn instances(&self) -> &Instances { &self.instances }
   list, so adding one is a module and a line in that list. Express what needs the aggregate as data the flow matches on.
 - The flavor, content, Java and pack seams are open to providers registered at runtime under an owner (see
   [Minecraft providers](architecture/minecraft.md), [content](architecture/content.md) and
-  [transfer](architecture/transfer.md)). Tests drive them with the native stand-ins in `crates/engine/tests/fixture/`,
-  so a flow runs without the network. Flavors, Java distributions, content sources and pack formats beyond the
+  [transfer](architecture/transfer.md)). Tests drive them with native stand-ins (`crates/engine/tests/fixture/`, and
+  `tests/flows/pack/replay.rs` for a pack format), so a flow runs without the network. Flavors, Java distributions, content sources and pack formats beyond the
   built-ins come from WASM plugins (`crates/engine/src/hosted/`).
 
 ## Persist something, or change its shape
@@ -124,8 +124,8 @@ impl Document for InstanceRecord {
 }
 ```
 
-For a record under an entry directory that is all: `registry::read_record`/`write_record`/`scan` take the name from
-`NAME`. A document with its own path (settings, accounts) calls `schema::load`/`save` directly. An additive field needs
+For a record under an entry directory that is all: `entry::store`'s `read_record`/`write_record`/`scan` take the name
+from `NAME`. A document with its own path (settings, accounts) calls `schema::load`/`save` directly. An additive field needs
 no migration (`#[serde(default)]`); there is no migration chain until a released document first needs one.
 
 ---
@@ -160,8 +160,8 @@ impl Job for JavaInstall {
 }
 ```
 
-Then add a `start_*` function on `Jobs` (model: `Jobs::start_java_install` in `jobs/java.rs`) that hands
-`Jobs::run::<JavaInstall>` a `Spec` and a closure returning the `Done` payload. The runner publishes the `job` events;
+Then add a `start_*` function on `Admitted` (model: `Admitted::start_java_install` in `jobs/java.rs`) that hands
+`Admitted::run::<JavaInstall>` a `Spec` and a closure returning the `Done` payload. The runner publishes the `job` events;
 the handler answers `JobStarted { id }`. A job that changes an entry takes its claim in the handler
 (`guards::server_held` / `instance_held` / `entry_held`) and passes it in the `Spec`. Document on the contract what a
 cancel leaves behind.
@@ -173,7 +173,7 @@ folders mirror `proto`'s domains; a domain with a single facade is one file.
 
 ```rust
 impl Instance<'_> {
-    pub async fn list(&self) -> Result<Vec<proto::instance::Instance>, IpcError> {
+    pub async fn list(&self) -> Result<Vec<proto::instance::InstanceInfo>, IpcError> {
         self.session.call::<proto::instance::InstanceList>(&proto::Empty {}).await
     }
 }
@@ -213,7 +213,8 @@ async fn list() -> Result<()> {
 ```
 
 - `commands/` holds command modules only. What several of them share goes in `crates/cli/src/support/`, one concept per
-  file (`daemon`, `entry`, `catalogue`, `cells`, `job`, `process`, `config`, the create `wizard`).
+  file (`daemon`, `entry`, `catalogue`, `cells`, `names`, `args`, `job`, `process`, `config`, `updates`, `eula`,
+  `browser`, the create `wizard`).
 - `support::daemon::connect()` needs a running daemon and never spawns one; `start()` is the deliberate `daemon start`
   path.
 - `ui::select` is an interactive pick and errors off a terminal, so offer an argument as the fallback.

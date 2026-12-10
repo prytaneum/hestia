@@ -199,7 +199,7 @@ shown as untracked.
 
 A pack installs into a new or existing entry from a project, a page URL or a local file. `pack.rs` owns the opened
 `Archive` (its root and the override trees to extract), apart from the source that served it and the format that read
-it. The zip is read by the reader import and export share (`transfer/archive.rs`), which validates every path before
+it. The zip is read by the reader import and export share (`archive/`), which validates every path before
 the first write.
 
 - **Formats are pack providers.** Core reads no pack format. Each format is a registered
