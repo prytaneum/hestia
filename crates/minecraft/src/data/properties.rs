@@ -1,3 +1,6 @@
+//! A server's `server.properties`: reading it, rewriting keys without touching
+//! other lines, and the rules between its keys.
+
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
@@ -5,13 +8,13 @@ use anyhow::{bail, Context, Result};
 use proto::server::ServerProperty;
 
 /// Never sent to a front-end: nothing there needs the console's credential.
-pub(crate) const SECRET: &[&str] = &["rcon.password"];
+const SECRET: &[&str] = &["rcon.password"];
 
-pub(crate) const PROPERTIES: &str = "server.properties";
+pub const PROPERTIES: &str = "server.properties";
 
 /// Parse `server.properties` into key/value pairs, skipping blank and comment
 /// lines. Values are kept verbatim; the split is on the first `=`.
-pub(crate) fn read_properties(path: &Path) -> Vec<(String, String)> {
+pub fn read_properties(path: &Path) -> Vec<(String, String)> {
     std::fs::read_to_string(path)
         .unwrap_or_default()
         .lines()
@@ -28,7 +31,7 @@ pub(crate) fn read_properties(path: &Path) -> Vec<(String, String)> {
 
 /// The union of the schema's keys and the live file's, ordered by key, each
 /// with the live value (the schema's default when the file has none).
-pub(crate) fn describe_properties(
+pub fn describe_properties(
     live: &[(String, String)],
     schema: &[(String, String)],
     managed: &[&str],
@@ -60,7 +63,7 @@ pub(crate) fn describe_properties(
         .collect()
 }
 
-pub(crate) fn read_property(path: &Path, key: &str) -> Option<String> {
+pub fn read_property(path: &Path, key: &str) -> Option<String> {
     read_properties(path)
         .into_iter()
         .find(|(k, _)| k == key)
@@ -90,7 +93,7 @@ fn prop_is_survival(value: &str) -> bool {
 /// `gamemode=survival`: reject a `config set` to any of the three keys that
 /// would leave them contradicting, so the file can never drift into a state
 /// the game silently overrides at runtime. `key`/`value` is the pending edit.
-pub(crate) fn check_hardcore_invariant(properties: &Path, key: &str, value: &str) -> Result<()> {
+pub fn check_hardcore_invariant(properties: &Path, key: &str, value: &str) -> Result<()> {
     if key != "hardcore" && !HARDCORE_PINNED.contains(&key) {
         return Ok(());
     }
@@ -132,7 +135,7 @@ pub(crate) fn check_hardcore_invariant(properties: &Path, key: &str, value: &str
 /// The server's world directory name (`level-name`, default `world`), read from
 /// `server.properties` in `data_dir`. This is where the server keeps its world,
 /// and so where datapacks install.
-pub(crate) fn level_name(data_dir: &Path) -> String {
+pub fn level_name(data_dir: &Path) -> String {
     read_property(&data_dir.join(PROPERTIES), "level-name")
         .filter(|name| !name.trim().is_empty())
         .unwrap_or_else(|| "world".to_string())
@@ -144,7 +147,7 @@ pub(crate) fn level_name(data_dir: &Path) -> String {
 /// starts out as the full schema. Keys no current version knows stay in the
 /// file: it holds values, and deleting lines the user or a mod may own is worse
 /// than the drift.
-pub(crate) fn seed_properties(path: &Path, schema: &[(String, String)]) -> Result<()> {
+pub fn seed_properties(path: &Path, schema: &[(String, String)]) -> Result<()> {
     let present: HashSet<String> = read_properties(path).into_iter().map(|(k, _)| k).collect();
     let missing: Vec<(&str, String)> = schema
         .iter()
@@ -160,7 +163,7 @@ pub(crate) fn seed_properties(path: &Path, schema: &[(String, String)]) -> Resul
 /// Rewrite `entries` into the properties file, preserving every other line
 /// (user edits included) and appending keys not yet present. The data
 /// directory appears on demand with the file.
-pub(crate) fn merge_properties(path: &Path, entries: &[(&str, String)]) -> Result<()> {
+pub fn merge_properties(path: &Path, entries: &[(&str, String)]) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("cannot create {}", parent.display()))?;

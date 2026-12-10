@@ -23,8 +23,8 @@ use crate::archive::Reader;
 use crate::cancel::Job;
 use crate::content::{install, pack, LocalFile};
 use crate::engine::Engine;
+use crate::game::{materialize, Side};
 use crate::jvm::{JVM_ARGS_KEY, MEMORY_KEY};
-use crate::minecraft::{materialize, Side};
 use crate::transfer::{Detected, Kind, PackProvider};
 
 const STAGING: &str = "tmp";

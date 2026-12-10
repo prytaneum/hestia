@@ -14,13 +14,13 @@ mod edition;
 mod engine;
 mod entry;
 mod error;
+mod game;
 pub mod host;
 mod hosted;
 mod instances;
 mod java;
 mod jvm;
 mod keys;
-mod minecraft;
 mod net;
 mod process;
 pub mod quarantine;
@@ -48,15 +48,15 @@ pub use engine::{
 };
 pub use entry::FileTree;
 pub use error::error_info;
+pub use game::{
+    FlavorInfo, FlavorProvider, InstallRequest, Loads, Minecraft, Side, REQUIRED_JAVA_MAJORS,
+};
 pub use instances::{InstanceRecord, Instances};
 pub use java::{Adoptium, Java, JavaInstallOutcome, JavaPackage, JavaProvider, JavaTarget};
 pub use jvm::JavaSettings;
 pub use kernel::vetting::{Hosts, Policy};
 pub use minecraft::launch::{LaunchPlan, Wrapper};
-pub use minecraft::{
-    FlavorInfo, FlavorProvider, InstallRequest, Loaders, Loads, Minecraft, Side,
-    REQUIRED_JAVA_MAJORS,
-};
+pub use minecraft::loaders::Loaders;
 pub use net::Network;
 #[cfg(windows)]
 pub use process::run_relay;

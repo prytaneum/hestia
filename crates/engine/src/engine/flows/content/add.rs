@@ -24,7 +24,7 @@ use super::phase_progress;
 use crate::content::pool::Pool;
 use crate::content::{bedrock, gate, inspect, install, record, Identified, LocalFile};
 use crate::engine::Engine;
-use crate::minecraft::materialize::{self, OnProgress};
+use crate::game::materialize::{self, OnProgress};
 
 /// One platform selector of a batch, resolved from its item: where it came
 /// from (`given`, for failure reporting), which source serves it, and the

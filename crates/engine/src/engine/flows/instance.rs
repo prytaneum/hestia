@@ -6,6 +6,12 @@ use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use kernel::vetting::{Hosts, Policy};
+use minecraft::artifact;
+use minecraft::data::world::java as world;
+use minecraft::launch::plan::{self, PlanInput};
+use minecraft::launch::{self, quickplay, InstancePaths, LaunchAccount, LaunchPlan, Wrapper};
+use minecraft::log4j;
+use minecraft::protocol::ping;
 use proto::error::{ErrorInfo, Field, Reason};
 use proto::instance::{InstanceDetails, QuickPlay, WorldInfo};
 use proto::minecraft::{ConfigEntry, Edition, ProvisionPhase, ProvisionProgress};
@@ -17,12 +23,9 @@ use crate::content::install;
 use crate::download::Tally;
 use crate::engine::Engine;
 use crate::entry::usage;
+use crate::game::materialize::{self, OnProgress};
+use crate::game::Side;
 use crate::instances::InstanceRecord;
-use crate::minecraft::launch::{self, InstancePaths, LaunchAccount, LaunchPlan, Wrapper};
-use crate::minecraft::log4j;
-use crate::minecraft::materialize::{self, OnProgress};
-use crate::minecraft::plan::{self, PlanInput};
-use crate::minecraft::{ping, quickplay, world, Side};
 use proto::profile::Library;
 
 /// Per-session files under the instance root, not `data/`, so a backup and an
@@ -242,7 +245,7 @@ impl Engine {
                 assets: &store.objects,
                 objects_root: &assets_root.join("objects"),
             },
-            materialize::present,
+            artifact::present,
         )?;
         let built_libraries: Vec<String> = record
             .profile
@@ -310,7 +313,7 @@ impl Engine {
             flavor
                 .install(
                     Side::Client,
-                    &crate::minecraft::InstallRequest {
+                    &crate::game::InstallRequest {
                         game_version: &record.profile.game_version,
                         loader_version: record.profile.loader_version.as_deref(),
                         root: &meta,

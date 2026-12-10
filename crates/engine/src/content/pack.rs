@@ -17,7 +17,7 @@ use proto::warning::WarningInfo;
 use crate::archive::{Extracted, Reader};
 use crate::cancel::Job;
 use crate::entry::icon;
-use crate::minecraft::Side;
+use crate::game::Side;
 
 /// The directories whose files a side takes, in write order: the shared trees
 /// first, so a tree of the side's own wins a path both name.

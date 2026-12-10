@@ -19,7 +19,7 @@ use crate::content::pool::Pool;
 use crate::content::{gate, install, record, Identified, LocalFile};
 use crate::edition;
 use crate::engine::{Engine, Repin};
-use crate::minecraft::materialize::OnProgress;
+use crate::game::materialize::OnProgress;
 
 impl Engine {
     /// Move matched platform items to a newer version — the newest compatible

@@ -14,7 +14,7 @@ use proto::java::{JavaInstallPhase, JavaInstallProgress, JavaRelease, JavaRuntim
 use serde::{Deserialize, Serialize};
 
 use crate::download::Downloader;
-use crate::minecraft::materialize;
+use crate::game::materialize;
 use crate::roster::{RegisterError, Roster};
 
 pub use adoptium::Adoptium;

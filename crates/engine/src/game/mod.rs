@@ -4,31 +4,21 @@
 //! what they fetch under `meta/`.
 
 pub(crate) mod bedrock;
-pub(crate) mod launch;
-mod loaders;
-pub(crate) mod log4j;
 pub(crate) mod materialize;
 mod meta;
-pub(crate) mod multiplayer;
-pub(crate) mod ping;
-pub(crate) mod plan;
 mod provider;
-pub(crate) mod quickplay;
-pub(crate) mod rules;
 mod vanilla;
-pub(crate) mod version;
-pub(crate) mod world;
 
 use std::sync::Arc;
 
 use anyhow::Result;
+use minecraft::loaders::Loaders;
 use proto::error::ErrorInfo;
 use proto::minecraft::{Edition, Flavor, GameVersion};
 
 use crate::roster::{RegisterError, Roster};
 use proto::profile::{InstanceProfile, ServerProfile};
 
-pub use loaders::Loaders;
 pub use provider::{unmet, FlavorInfo, FlavorProvider, InstallRequest, Loads, Prerequisite, Side};
 pub use provider::{BOTH_SIDES, CLIENT_ONLY, SERVER_ONLY};
 
@@ -81,7 +71,15 @@ impl Minecraft {
 
     /// How the interchange formats name the registered flavors' loaders.
     pub fn loaders(&self) -> Loaders {
-        Loaders::of(&self.flavors.snapshot())
+        let flavors = self.flavors.snapshot();
+        Loaders::of(flavors.iter().map(|provider| {
+            let info = provider.info();
+            let keys = info
+                .interchange
+                .iter()
+                .map(|(format, key)| (format.as_ref(), key.as_ref()));
+            (info.id.as_ref(), keys)
+        }))
     }
 
     pub fn flavors(&self, side: Side, edition: Edition) -> Vec<Flavor> {

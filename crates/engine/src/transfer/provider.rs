@@ -10,7 +10,7 @@ use proto::provider::pack::{PackInfo, PackRead, PackWritten, WriteQuery};
 use proto::warning::WarningInfo;
 
 use crate::archive::Reader;
-use crate::minecraft::Loaders;
+use minecraft::loaders::Loaders;
 
 pub struct Vetted {
     pub read: PackRead,

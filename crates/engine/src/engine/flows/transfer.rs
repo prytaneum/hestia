@@ -338,7 +338,7 @@ impl Engine {
     }
 
     fn archive_flavor(&self, loader: &str) -> Result<String> {
-        self.supported_flavor(crate::minecraft::Side::Client, loader)
+        self.supported_flavor(crate::game::Side::Client, loader)
             .ok_or_else(|| {
                 ErrorInfo::ArchiveUnsupported {
                     loader: loader.to_string(),

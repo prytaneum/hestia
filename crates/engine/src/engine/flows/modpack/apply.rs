@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use kernel::vetting::Policy;
+use minecraft::artifact::safe_join;
 use proto::content::{
     ContentFailure, ContentKind, ContentProject, InstalledContent, ModpackFile, ResolvedModpack,
 };
@@ -23,7 +24,7 @@ use crate::config::ModpackSettings;
 use crate::content::pool::Pool;
 use crate::content::{exclude, install, modpack, pack, record};
 use crate::engine::Engine;
-use crate::minecraft::{materialize, Side};
+use crate::game::{materialize, Side};
 
 impl Engine {
     /// The install itself, once the entry exists: refuse a pack the entry
@@ -284,7 +285,7 @@ impl Engine {
             if patterns.excludes(&file.path) || !named.insert(file.path.as_str()) {
                 continue;
             }
-            let target = match materialize::safe_join(&ctx.data_dir, &file.path) {
+            let target = match safe_join(&ctx.data_dir, &file.path) {
                 Ok(path) => path,
                 Err(e) => {
                     tracing::warn!(path = %file.path, error = %e, "unsafe modpack file path");

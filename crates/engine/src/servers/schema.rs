@@ -5,12 +5,13 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
+use minecraft::data::properties;
+use minecraft::launch;
 use proto::minecraft::{ProvisionPhase, ProvisionProgress};
 use proto::profile::ServerRuntime;
 
-use super::{properties, ServerRecord, Servers};
-use crate::minecraft::launch;
-use crate::minecraft::materialize::OnProgress;
+use super::{ServerRecord, Servers};
+use crate::game::materialize::OnProgress;
 use crate::process::{ProcessSupervisor, Task};
 
 const SCHEMA: &str = "schema.properties";

@@ -5,6 +5,8 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use anyhow::{bail, Context, Result};
+use minecraft::data::{properties, world::java as world};
+use minecraft::protocol::ping;
 use proto::content::ContentKind;
 use proto::error::ErrorInfo;
 use proto::instance::WorldInfo;
@@ -15,9 +17,9 @@ use proto::server::{PortProtocol, ServerPingResult, ServerPort};
 use super::{table, ProcessIo, INT_MAX};
 use crate::console::Transport as ConsoleTransport;
 use crate::engine::Engine;
-use crate::minecraft::{ping, world, Side};
+use crate::game::Side;
 use crate::servers::backup::Truncation;
-use crate::servers::{properties, Ports, RconConfig, ServerRecord, Transport};
+use crate::servers::{Ports, RconConfig, ServerRecord, Transport};
 
 pub(super) const GAME_PORT_BASE: u16 = 25565;
 const RCON_PORT_BASE: u16 = 25575;

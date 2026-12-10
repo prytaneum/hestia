@@ -31,8 +31,8 @@ use crate::archive::Reader;
 use crate::content::inspect::modpack_refusal;
 use crate::content::{gate, install};
 use crate::engine::{Engine, Repin};
-use crate::minecraft::materialize::OnProgress;
-use crate::minecraft::Side;
+use crate::game::materialize::OnProgress;
+use crate::game::Side;
 use crate::transfer;
 use proto::minecraft::Edition;
 

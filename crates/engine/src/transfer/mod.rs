@@ -34,7 +34,7 @@ use crate::cancel::Job;
 use crate::content::pack::shallowest;
 use crate::instances::InstanceRecord;
 use crate::jvm::JavaSettings;
-use crate::minecraft::Loaders;
+use minecraft::loaders::Loaders;
 use proto::profile::InstanceProfile;
 pub use provider::{PackProvider, Vetted};
 

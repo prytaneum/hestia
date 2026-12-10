@@ -24,7 +24,7 @@ use crate::content::provider::{InstalledFile, LatestQuery};
 use crate::content::updates::{Latest, UpdateKey};
 use crate::content::{install, modpack};
 use crate::engine::Engine;
-use crate::minecraft::materialize::OnProgress;
+use crate::game::materialize::OnProgress;
 
 /// One installed item asked about under its entry's game version and loaders.
 struct Probe {

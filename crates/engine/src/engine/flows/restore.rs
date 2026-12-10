@@ -13,7 +13,7 @@ use super::download::Download;
 use crate::cancel::Job;
 use crate::content::install;
 use crate::engine::Engine;
-use crate::minecraft::materialize;
+use crate::game::materialize;
 
 impl Engine {
     /// A fetch that fails, or whose bytes do not match the recorded SHA-1, fails

@@ -6,14 +6,18 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use proto::instance::QuickPlay;
-
-use super::rules::host_os;
-use crate::jvm::heap_fits;
 use proto::profile::{InstanceProfile, ServerJar, ServerLaunch};
+
+use crate::rules::host_os;
+use jvm::heap_fits;
+
+pub mod jvm;
+pub mod plan;
+pub mod quickplay;
 
 // Mojang's rule vocabulary spells the classpath separator per-OS; keep ours in
 // lockstep with the JVM's.
-pub(crate) const CLASSPATH_SEPARATOR: &str = if cfg!(windows) { ";" } else { ":" };
+const CLASSPATH_SEPARATOR: &str = if cfg!(windows) { ";" } else { ":" };
 
 /// A ready-to-spawn process: program + args + working directory + environment.
 #[derive(Debug, Clone)]
@@ -102,12 +106,12 @@ pub struct InstancePaths<'a> {
     /// What `${game_assets}` resolves to: the mirrored tree for a legacy index
     /// (`materialize::ensure_assets`), otherwise `assets_root`.
     pub game_assets: &'a Path,
-    /// A per-session Log4j2 config (`crate::minecraft::log4j`) redirecting the
+    /// A per-session Log4j2 config ([`crate::log4j`]) redirecting the
     /// game's own log to a private file; `None` keeps the version's default
     /// (`logs/latest.log`).
     pub log_config: Option<&'a Path>,
     /// Where the game reports what the session joins
-    /// (`crate::minecraft::quickplay`); `None` for a client too old to.
+    /// ([`quickplay`]); `None` for a client too old to.
     pub quick_play_log: Option<&'a Path>,
 }
 
@@ -197,7 +201,7 @@ pub const QUICK_PLAY_SINCE: (u64, u64, u64) = (1, 20, 0);
 /// no: it may well support them, but nothing here can tell, and refusing is the
 /// answer that cannot silently drop the player at the title screen.
 pub fn supports_quick_play(game_version: &str) -> bool {
-    super::version::parse(game_version).is_some_and(|v| v >= QUICK_PLAY_SINCE)
+    crate::version::parse(game_version).is_some_and(|v| v >= QUICK_PLAY_SINCE)
 }
 
 /// The client invocation: substituted JVM args, the main class, then
@@ -231,17 +235,17 @@ pub fn instance_plan(
     if let Some(config) = paths.log_config {
         args.push(format!(
             "{}{}",
-            super::log4j::CONFIG_PROPERTY,
+            crate::log4j::CONFIG_PROPERTY,
             config.to_string_lossy()
         ));
-        args.push(super::log4j::NO_LOOKUPS_PROPERTY.to_string());
+        args.push(crate::log4j::NO_LOOKUPS_PROPERTY.to_string());
     }
     args.extend(jvm_flags);
     let jvm_end = args.len();
     args.push(profile.main_class.clone());
     args.extend(profile.game_args.iter().map(|a| substitute(a, &vars)));
     if let Some(log) = paths.quick_play_log {
-        args.push(super::quickplay::ARGUMENT.to_string());
+        args.push(quickplay::ARGUMENT.to_string());
         args.push(log.to_string_lossy().into_owned());
     }
     if let Some(quick_play) = quick_play {

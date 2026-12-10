@@ -2,10 +2,11 @@
 //! keys, behind one get/set surface.
 
 use anyhow::{bail, Result};
+use minecraft::data::properties;
 use proto::error::ErrorInfo;
 use proto::server::ServerProperty;
 
-use super::{properties, ServerRecord, Servers};
+use super::{ServerRecord, Servers};
 use crate::edition;
 
 impl Servers {

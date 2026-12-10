@@ -1736,6 +1736,7 @@ dependencies = [
  "image",
  "kernel",
  "libc",
+ "minecraft",
  "p256",
  "proto",
  "reqwest",
@@ -3541,6 +3542,24 @@ checksum = "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e"
 dependencies = [
  "mime",
  "unicase",
+]
+
+[[package]]
+name = "minecraft"
+version = "1.0.0-beta.3"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "common",
+ "fastnbt",
+ "flate2",
+ "proto",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

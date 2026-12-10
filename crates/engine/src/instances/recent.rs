@@ -1,7 +1,7 @@
 //! What an instance's sessions joined lately — the history behind the
 //! cross-instance "recently played" list.
 //!
-//! The game reports only its latest join ([`crate::minecraft::quickplay`]), so
+//! The game reports only its latest join ([`minecraft::launch::quickplay`]), so
 //! each one is folded in here as it is seen. The record sits in the entry root:
 //! it follows the instance through a rename and goes when the instance does.
 
@@ -9,26 +9,17 @@ use std::cmp::Reverse;
 use std::path::Path;
 
 use anyhow::Result;
-use proto::instance::{GameMode, QuickPlay};
 use serde::{Deserialize, Serialize};
 
 use crate::entry;
 use common::schema::Document;
+use minecraft::launch::quickplay::Play;
 
 /// How many targets are kept, per instance and in the list across all of them —
 /// the official launcher's five slots.
 pub(crate) const LIMIT: usize = 5;
 
 pub(crate) const FILE: &str = "recent.json";
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Play {
-    pub target: QuickPlay,
-    pub name: String,
-    pub game_mode: GameMode,
-    pub played_unix: i64,
-}
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -76,6 +67,8 @@ pub(crate) fn record(entry_dir: &Path, joins: Vec<Play>) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use proto::instance::{GameMode, QuickPlay};
+
     use super::*;
 
     fn play(folder: &str, played_unix: i64) -> Play {

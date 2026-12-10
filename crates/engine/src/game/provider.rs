@@ -14,7 +14,7 @@ use proto::content::ContentKind;
 use proto::minecraft::{Edition, GameVersion, Requirement};
 
 use crate::download::Cache;
-use crate::minecraft::materialize::OnProgress;
+use crate::game::materialize::OnProgress;
 use proto::profile::{InstanceProfile, ServerProfile};
 
 /// What a flavor needs to put on disk whatever its profile cannot simply name.

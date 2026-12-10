@@ -7,14 +7,15 @@ use kernel::content::PackDecl;
 use kernel::jvm::{self, JvmError};
 use kernel::vetting::Policy;
 use kernel::Provider;
+use minecraft::loaders::Loaders;
 use proto::error::ErrorInfo;
 use proto::provider::pack::{PackInfo, PackMember, PackRead, PackWritten, WriteQuery};
 use proto::warning::WarningInfo;
 
 use crate::archive::Reader;
 use crate::content::pack::is_safe_path;
+use crate::game::materialize;
 use crate::jvm::{JVM_ARGS_KEY, MEMORY_KEY};
-use crate::minecraft::{materialize, Loaders};
 use crate::transfer::{PackProvider, Vetted};
 
 const MEMBER_LIMIT: usize = 4 * 1024 * 1024;

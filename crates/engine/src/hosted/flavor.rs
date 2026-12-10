@@ -10,11 +10,12 @@ use async_trait::async_trait;
 use kernel::game::{FlavorDecl, Side as PluginSide};
 use kernel::vetting::Policy;
 use kernel::Provider;
+use minecraft::artifact::safe_join;
 use proto::minecraft::GameVersion;
 
 use crate::download::Downloader;
-use crate::minecraft::materialize::{safe_join, OnProgress};
-use crate::minecraft::{
+use crate::game::materialize::OnProgress;
+use crate::game::{
     FlavorInfo, FlavorProvider, InstallRequest, Prerequisite, Side, BOTH_SIDES, CLIENT_ONLY,
     SERVER_ONLY,
 };

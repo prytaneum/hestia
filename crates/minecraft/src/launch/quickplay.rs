@@ -3,18 +3,26 @@
 //! Given `--quickPlayPath`, a 1.20+ client rewrites that file every time it
 //! enters a world, a server or a Realm — whether or not the launch asked for
 //! one. It holds only the latest join (a one-element array), so it reads as
-//! "what this session is in", never as a history; [`crate::instances::recent`] keeps that.
+//! "what this session is in", never as a history; whoever reads it keeps that.
 
 use std::path::{Path, PathBuf};
 
 use proto::instance::{GameMode, QuickPlay};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-use crate::instances::recent::Play;
-
-pub(crate) const ARGUMENT: &str = "--quickPlayPath";
+pub const ARGUMENT: &str = "--quickPlayPath";
 
 const SUFFIX: &str = ".quickplay.json";
+
+/// One join a session reported.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Play {
+    pub target: QuickPlay,
+    pub name: String,
+    pub game_mode: GameMode,
+    pub played_unix: i64,
+}
 
 #[derive(Deserialize)]
 struct Entry {
@@ -37,14 +45,14 @@ enum Kind {
 
 /// One file per session, beside its log: concurrent sessions of an instance
 /// would otherwise overwrite each other's latest join.
-pub(crate) fn log_path(session_dir: &Path, session_seq: u32) -> PathBuf {
+pub fn log_path(session_dir: &Path, session_seq: u32) -> PathBuf {
     session_dir.join(format!("session-{session_seq}{SUFFIX}"))
 }
 
 /// The latest join of every session that has written a log under
 /// `session_dir`. A log caught mid-rewrite, or one this build cannot read, is
 /// skipped: the next read sees it whole.
-pub(crate) fn joins(session_dir: &Path) -> Vec<Play> {
+pub fn joins(session_dir: &Path) -> Vec<Play> {
     std::fs::read_dir(session_dir)
         .into_iter()
         .flatten()

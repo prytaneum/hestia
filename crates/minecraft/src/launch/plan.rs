@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use proto::minecraft::Artifact;
-
-use super::materialize::safe_join;
 use proto::profile::Library;
+
+use crate::artifact::safe_join;
 
 /// One object of an asset index.
 #[derive(Debug, Clone)]
@@ -152,7 +152,7 @@ mod tests {
                 assets: &assets,
                 objects_root: &objects,
             },
-            super::super::materialize::present,
+            crate::artifact::present,
         )
         .unwrap();
 

@@ -3,6 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use minecraft::data::properties;
+use minecraft::launch::LaunchPlan;
 use proto::backup::BackupKind;
 use proto::minecraft::ProvisionPhase;
 
@@ -13,11 +15,10 @@ use super::{guard_downgrade, phase_progress, pick_name};
 use crate::edition;
 use crate::engine::{Engine, ServerCreateSpec, ServerUpdateSpec};
 use crate::entry::usage;
+use crate::game::materialize::{self, OnProgress};
+use crate::game::Side;
 use crate::jvm::JavaSettings;
-use crate::minecraft::launch::LaunchPlan;
-use crate::minecraft::materialize::{self, OnProgress};
-use crate::minecraft::Side;
-use crate::servers::{properties, ServerRecord};
+use crate::servers::ServerRecord;
 use proto::profile::{ServerJar, ServerProfile, ServerRuntime};
 
 impl Engine {
@@ -195,7 +196,7 @@ impl Engine {
                 Side::Server,
                 record.edition,
                 &record.profile.flavor,
-                &crate::minecraft::InstallRequest {
+                &crate::game::InstallRequest {
                     game_version: &record.profile.game_version,
                     loader_version: record.profile.loader_version.as_deref(),
                     root: &data,

@@ -3,18 +3,19 @@
 //! what is missing: an artifact is skipped when present at the expected size,
 //! and libraries and assets are fetched from the lists `plan` found missing.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use futures_util::StreamExt;
 use kernel::vetting::Policy;
+use minecraft::artifact::{present, safe_join};
+use minecraft::launch::plan::AssetObject;
 use proto::download::{Checksum, HashAlgorithm};
 use proto::minecraft::{Artifact, ProvisionPhase, ProvisionProgress};
 use serde_json::Value;
 
-use super::plan::AssetObject;
 use crate::download::{Cache, Downloader, Meter, PolicyFor, Tally};
 use proto::profile::{AssetIndex, Library, Native};
 
@@ -31,26 +32,6 @@ pub fn validate_filename(name: &str) -> Result<()> {
         bail!("artifact has an unsafe filename: '{name}'");
     }
     Ok(())
-}
-
-/// Join an upstream-supplied relative path under `root`, rejecting anything
-/// absolute or traversing.
-pub fn safe_join(root: &Path, relative: &str) -> Result<PathBuf> {
-    let rel = Path::new(relative);
-    if relative.is_empty()
-        || rel.is_absolute()
-        || rel.components().any(|c| !matches!(c, Component::Normal(_)))
-    {
-        bail!("unsafe artifact path: '{relative}'");
-    }
-    Ok(root.join(rel))
-}
-
-pub(crate) fn present(path: &Path, size: u64) -> bool {
-    match std::fs::metadata(path) {
-        Ok(m) => m.is_file() && (size == 0 || m.len() == size),
-        Err(_) => false,
-    }
 }
 
 /// Ensure one artifact at `destination`, reporting byte progress under `phase`.

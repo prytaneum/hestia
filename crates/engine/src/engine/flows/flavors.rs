@@ -7,7 +7,7 @@ use proto::minecraft::{Edition, EditionCatalogue, Flavor};
 
 use super::Engine;
 use crate::edition;
-use crate::minecraft::{unmet, Side};
+use crate::game::{unmet, Side};
 
 impl Engine {
     pub async fn flavors(&self, side: Side, edition: Edition) -> Vec<Flavor> {

@@ -5,7 +5,6 @@
 pub(crate) mod backup;
 mod config;
 mod ports;
-pub(crate) mod properties;
 mod schema;
 mod tasks;
 
@@ -16,6 +15,8 @@ pub use tasks::Schedule;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
+use minecraft::data::properties;
+use minecraft::launch::{self, LaunchPlan};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::icon::EntryIcon;
 use proto::minecraft::Edition;
@@ -26,9 +27,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::edition;
 use crate::entry::{icon, Entry, Store};
+use crate::game::materialize;
 use crate::jvm::JavaSettings;
-use crate::minecraft::launch::{self, LaunchPlan};
-use crate::minecraft::materialize;
 use common::schema::Document;
 
 const DATA: &str = "data";

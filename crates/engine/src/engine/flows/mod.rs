@@ -40,7 +40,7 @@ use proto::minecraft::{ProvisionPhase, ProvisionProgress};
 
 use super::Engine;
 use crate::download::{Meter, Tally};
-use crate::minecraft::materialize::OnProgress;
+use crate::game::materialize::OnProgress;
 
 impl Engine {
     /// The installed runtime for `major`, installing it when missing.

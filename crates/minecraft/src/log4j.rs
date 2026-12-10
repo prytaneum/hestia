@@ -21,7 +21,7 @@ pub const NO_LOOKUPS_PROPERTY: &str = "-Dlog4j2.formatMsgNoLookups=true";
 
 /// Render a Log4j2 config that logs to the console and to `log_file`.
 pub fn session_config(log_file: &Path) -> String {
-    include_str!("../../assets/session_log4j2.xml")
+    include_str!("../assets/session_log4j2.xml")
         .replace("@LOG_FILE@", &xml_escape(&log_file.to_string_lossy()))
 }
 

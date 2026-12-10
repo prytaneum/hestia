@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{bail, Result};
+use minecraft::data::properties;
 use proto::content::{ContentKind, InstalledContent, UntrackedFile};
 use proto::error::{ErrorInfo, Reason, Unsupported};
 use proto::instance::WorldInfo;
@@ -22,12 +23,12 @@ use proto::server::{ServerPingResult, ServerPort};
 use crate::cancel::Job;
 use crate::console::Transport as ConsoleTransport;
 use crate::engine::Engine;
+use crate::game::{Loads, Side};
 use crate::jvm::JavaSettings;
 use crate::keys::{self, invalid, rule};
-use crate::minecraft::{Loads, Side};
 use crate::process::ProcessSupervisor;
 use crate::servers::backup::Truncation;
-use crate::servers::{properties, Ports, ServerRecord, Transport};
+use crate::servers::{Ports, ServerRecord, Transport};
 
 const INT_MAX: i64 = i32::MAX as i64;
 

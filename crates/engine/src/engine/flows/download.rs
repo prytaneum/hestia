@@ -13,7 +13,7 @@ use super::batch::{gather_ordered, Batch};
 use crate::cancel::Job;
 use crate::content::install;
 use crate::engine::Engine;
-use crate::minecraft::materialize;
+use crate::game::materialize;
 
 /// A file to fetch to `target`; `label` and `source` name it if its author has
 /// opted out of distribution.

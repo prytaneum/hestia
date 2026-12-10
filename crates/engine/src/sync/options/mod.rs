@@ -14,7 +14,7 @@ pub use settings::LOCAL_BY_DEFAULT;
 
 use super::document::Document;
 use super::reconcile;
-use crate::minecraft::version;
+use minecraft::version;
 
 pub fn merge(
     baseline: &Path,

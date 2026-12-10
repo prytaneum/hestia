@@ -11,9 +11,10 @@ use proto::naming;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::jvm::{normalize_memory, parse_jvm_args, JavaSettings};
+use crate::jvm::{normalize_memory, JavaSettings};
 use crate::keys::invalid;
 use common::schema::{self, Document};
+use minecraft::launch::jvm::parse_jvm_args;
 
 /// The config schema. A setting is a typed field with its default; a nested
 /// struct becomes a sub-object. The reserved keys (home, autostart) are routed

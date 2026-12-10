@@ -16,7 +16,7 @@ use crate::archive::{self, Member, Writer, Written};
 use crate::cancel::Job;
 use crate::content::install;
 use crate::download::checksum;
-use crate::minecraft::Loaders;
+use minecraft::loaders::Loaders;
 
 /// A file's size and SHA-512, in one read. Pack formats name their files by
 /// SHA-512 beside the SHA-1 hestia stores, so it is hashed on demand rather

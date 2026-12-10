@@ -5,11 +5,11 @@
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{bail, Result};
+use minecraft::data::properties::PROPERTIES;
 use proto::error::{ErrorInfo, Field, FileFault, IoOp, Reason};
 use proto::files::FileEntry;
 
 use crate::archive;
-use crate::servers::properties::PROPERTIES;
 
 /// The most a file is read or written whole at — an editor's worth, not a
 /// world's.

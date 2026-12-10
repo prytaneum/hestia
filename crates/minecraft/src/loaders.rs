@@ -4,10 +4,6 @@
 //! registered flavor declares the key per format id, so the formats read the
 //! registry instead of keeping a table that a new flavor would have to edit.
 
-use std::sync::Arc;
-
-use super::provider::FlavorProvider;
-
 #[derive(Debug, Clone)]
 struct Entry {
     flavor: String,
@@ -28,23 +24,26 @@ impl Entry {
 pub struct Loaders(Vec<Entry>);
 
 impl Loaders {
-    /// A key one flavor already claimed stays with it: the roster lists the
-    /// launcher's own flavors first, so a plugin's flavor cannot take over the
-    /// loader of one it did not replace.
-    pub(super) fn of(flavors: &[Arc<dyn FlavorProvider>]) -> Self {
+    /// Each flavor's id with its `(format id, key)` claims. A key one flavor
+    /// already claimed stays with it, so the caller lists the launcher's own
+    /// flavors first: a plugin's flavor then cannot take over the loader of one
+    /// it did not replace.
+    pub fn of<'a, K>(flavors: impl IntoIterator<Item = (&'a str, K)>) -> Self
+    where
+        K: IntoIterator<Item = (&'a str, &'a str)>,
+    {
         let mut claimed: Vec<(String, String)> = Vec::new();
         let mut entries = Vec::new();
-        for info in flavors.iter().map(|provider| provider.info()) {
-            let keys: Vec<(String, String)> = info
-                .interchange
-                .iter()
+        for (flavor, claims) in flavors {
+            let keys: Vec<(String, String)> = claims
+                .into_iter()
                 .map(|(format, key)| (format.to_string(), key.to_string()))
                 .filter(|claim| !claimed.contains(claim))
                 .collect();
             claimed.extend(keys.iter().cloned());
             if !keys.is_empty() {
                 entries.push(Entry {
-                    flavor: info.id.to_string(),
+                    flavor: flavor.to_string(),
                     keys,
                 });
             }

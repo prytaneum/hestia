@@ -5,13 +5,14 @@
 use std::path::PathBuf;
 
 use anyhow::{bail, Result};
+use minecraft::data::properties;
 use proto::content::{ContentAddSpec, ContentKind, ContentProject, SideSupport};
 use proto::error::EntryKind;
 
 use crate::content::install;
 use crate::edition::accepted_kinds;
 use crate::engine::Engine;
-use crate::minecraft::Side;
+use crate::game::Side;
 use proto::minecraft::Edition;
 
 /// Which entry a content or pack flow is about. The side is a value the flow
@@ -69,7 +70,7 @@ impl EntryContent {
     /// instance's save folders.
     pub(in crate::engine::flows) fn worlds(&self) -> Vec<String> {
         match self.side {
-            Side::Server => vec![crate::servers::properties::level_name(&self.data_dir)],
+            Side::Server => vec![properties::level_name(&self.data_dir)],
             Side::Client => crate::instances::save_worlds(&self.data_dir),
         }
     }

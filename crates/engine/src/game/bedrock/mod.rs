@@ -16,8 +16,7 @@ use super::provider::{FlavorInfo, FlavorProvider, InstallRequest, Side, SERVER_O
 use crate::net::hosts;
 use proto::profile::{ServerProfile, ServerRuntime};
 
-pub(crate) mod nbt;
-pub(crate) mod world;
+pub(crate) mod import;
 
 const ID: &str = "vanilla";
 

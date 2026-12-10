@@ -1,14 +1,17 @@
+//! Mojang's `rules` vocabulary: which of a manifest's libraries and arguments
+//! apply to a machine.
+
 use proto::rules::{Rule, RuleAction};
 use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Target {
-    pub os: String,
-    pub arch: String,
+struct Target {
+    os: String,
+    arch: String,
 }
 
 /// Host OS in Mojang's rule vocabulary (`os.name`).
-pub(crate) fn host_os() -> &'static str {
+pub fn host_os() -> &'static str {
     if cfg!(target_os = "windows") {
         "windows"
     } else if cfg!(target_os = "macos") {
@@ -19,7 +22,7 @@ pub(crate) fn host_os() -> &'static str {
 }
 
 /// Host architecture in the vocabulary of a rule's `os.arch`.
-pub(crate) fn host_arch() -> &'static str {
+fn host_arch() -> &'static str {
     if cfg!(target_arch = "x86_64") {
         "x86_64"
     } else if cfg!(target_arch = "x86") {
@@ -31,7 +34,7 @@ pub(crate) fn host_arch() -> &'static str {
     }
 }
 
-pub(crate) fn host_target() -> Target {
+fn host_target() -> Target {
     Target {
         os: host_os().to_string(),
         arch: host_arch().to_string(),
@@ -42,7 +45,7 @@ pub(crate) fn host_target() -> Target {
 /// the last rule that applies decides, and nothing allows it until one does. A
 /// rule applies when its `os` matches (a missing `name` or `arch` matches any);
 /// one that names `features` is skipped, since no feature is enabled.
-pub(crate) fn allow(rules: &[Rule], target: &Target) -> bool {
+fn allow(rules: &[Rule], target: &Target) -> bool {
     if rules.is_empty() {
         return true;
     }
@@ -64,7 +67,7 @@ pub(crate) fn allow(rules: &[Rule], target: &Target) -> bool {
 
 /// [`allow`] for the `rules` array of a Mojang manifest on this machine. A
 /// value that is not a list of rules does not gate anything.
-pub(crate) fn allow_manifest(rules: &Value) -> bool {
+pub fn allow_manifest(rules: &Value) -> bool {
     match serde_json::from_value::<Vec<Rule>>(rules.clone()) {
         Ok(rules) => allow(&rules, &host_target()),
         Err(_) => true,

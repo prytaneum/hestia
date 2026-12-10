@@ -13,7 +13,7 @@ use proto::minecraft::Edition;
 use reqwest::Url;
 
 use crate::content::provider::{ContentProvider, UrlRef};
-use crate::minecraft::materialize;
+use crate::game::materialize;
 
 pub(super) struct Hosted {
     provider: Provider,

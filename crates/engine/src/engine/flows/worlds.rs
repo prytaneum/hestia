@@ -1,13 +1,13 @@
 //! A server's worlds: what it has, and bringing a Bedrock `.mcworld` in.
 
 use anyhow::Result;
+use minecraft::data::properties;
 use proto::instance::WorldInfo;
 
 use super::transfer::daemon_local_path;
 use crate::cancel::Job;
 use crate::edition;
 use crate::engine::Engine;
-use crate::servers::properties;
 
 const LEVEL_NAME: &str = "level-name";
 

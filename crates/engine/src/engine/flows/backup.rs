@@ -13,8 +13,8 @@ use proto::minecraft::{Edition, ProvisionPhase, ProvisionProgress};
 
 use crate::edition;
 use crate::engine::Engine;
-use crate::minecraft::bedrock;
-use crate::minecraft::materialize::OnProgress;
+use crate::game::bedrock;
+use crate::game::materialize::OnProgress;
 use crate::servers::backup::{self, Truncation};
 use crate::servers::ServerRecord;
 use proto::profile::ServerRuntime;

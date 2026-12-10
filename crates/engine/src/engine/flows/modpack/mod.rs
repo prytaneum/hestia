@@ -43,8 +43,8 @@ use crate::cancel::Job;
 use crate::content::{gate, install, modpack, pack};
 use crate::engine::{Engine, InstanceUpdateSpec, ServerCreateSpec, ServerUpdateSpec};
 use crate::entry;
+use crate::game::Side;
 use crate::instances::InstanceRecord;
-use crate::minecraft::Side;
 use crate::servers::ServerRecord;
 
 /// What a finished install or update produced. `entry` is the entry's id —

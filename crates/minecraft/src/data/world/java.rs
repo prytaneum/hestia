@@ -18,6 +18,8 @@ use std::path::Path;
 use proto::instance::{Difficulty, GameMode, WorldInfo};
 use serde::Deserialize;
 
+use super::read_icon;
+
 const LEVEL_DAT: &str = "level.dat";
 const ICON: &str = "icon.png";
 
@@ -111,14 +113,6 @@ fn gunzip(bytes: &[u8]) -> Option<Vec<u8>> {
         .read_to_end(&mut out)
         .ok()
         .map(|_| out)
-}
-
-pub(crate) fn read_icon(path: &Path) -> String {
-    use base64::Engine;
-    match std::fs::read(path) {
-        Ok(bytes) => base64::engine::general_purpose::STANDARD.encode(bytes),
-        Err(_) => String::new(),
-    }
 }
 
 fn game_mode(value: i32) -> GameMode {

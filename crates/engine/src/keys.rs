@@ -1,7 +1,8 @@
+use minecraft::launch::jvm::parse_jvm_args;
 use proto::error::{ErrorInfo, Reason};
 use proto::keys::{KeyKind, KeyRule};
 
-use crate::jvm::{normalize_memory, parse_jvm_args};
+use crate::jvm::normalize_memory;
 
 pub(crate) fn rule(key: &str, kind: KeyKind) -> KeyRule {
     KeyRule {

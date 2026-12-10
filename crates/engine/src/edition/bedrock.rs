@@ -8,6 +8,7 @@ use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
+use minecraft::data::{properties, world::bedrock as world};
 use proto::content::ContentKind;
 use proto::error::ErrorInfo;
 use proto::instance::WorldInfo;
@@ -18,9 +19,9 @@ use proto::server::{PortProtocol, ServerPingResult, ServerPort};
 use super::{table, ProcessIo, INT_MAX};
 use crate::cancel::Job;
 use crate::engine::Engine;
-use crate::minecraft::bedrock::world;
+use crate::game::bedrock::import::import;
 use crate::servers::backup::Truncation;
-use crate::servers::{properties, Ports, ServerRecord, Transport};
+use crate::servers::{Ports, ServerRecord, Transport};
 
 pub(super) const GAME_PORT_BASE: u16 = 19132;
 const SECOND_PORT_BASE: u16 = 19133;
@@ -265,7 +266,7 @@ pub(super) fn worlds(data_dir: &Path, active: &str) -> Vec<WorldInfo> {
 }
 
 pub(super) fn import_world(data_dir: &Path, archive: &Path, job: &Job<'_>) -> Result<WorldInfo> {
-    world::import(data_dir, archive, job)
+    import(data_dir, archive, job)
 }
 
 /// The `N/M` a `list` reply opens with (`There are 0/10 players online:`).

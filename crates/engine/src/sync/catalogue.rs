@@ -2,7 +2,7 @@
 
 use proto::sync::SyncUnit;
 
-use crate::minecraft::version;
+use minecraft::version;
 
 pub const ALL: &[SyncUnit] = &[
     SyncUnit::Options,

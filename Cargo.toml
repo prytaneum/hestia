@@ -10,6 +10,7 @@ default-members = [
     "crates/engine",
     "crates/ipc",
     "crates/kernel",
+    "crates/minecraft",
     "crates/proto",
     "crates/sdk",
     "crates/tray",
@@ -29,6 +30,7 @@ common = { path = "crates/common" }
 client = { path = "crates/client" }
 engine = { path = "crates/engine" }
 kernel = { path = "crates/kernel", default-features = false }
+minecraft = { path = "crates/minecraft" }
 
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
