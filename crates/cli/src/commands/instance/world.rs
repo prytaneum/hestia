@@ -1,12 +1,12 @@
-//! The instance's save worlds: listing them as each `level.dat` describes
-//! itself, and launching straight into one (Quick Play).
+//! The instance's save worlds: listing them and launching straight into one.
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use client::proto::instance::QuickPlay;
 use client::Client;
 
-use crate::commands::mc;
+use super::LaunchFlags;
+use crate::support::cells::{last_played_cell, world_mode_cell};
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -15,57 +15,25 @@ pub enum WorldCmd {
     Play {
         /// World folder under `data/saves/` (prompts when omitted)
         world: Option<String>,
-        #[arg(long, help = "Account name or uuid (default: the switched-to account)")]
-        account: Option<String>,
-        #[arg(short, long, help = "Return immediately instead of following the logs")]
-        detach: bool,
-        #[arg(
-            long,
-            help = "Launch another session even if one is already running (needs 'config set \
-                    instance.multi-session true')"
-        )]
-        new_session: bool,
-        #[arg(
-            long,
-            help = "Play without signing in: singleplayer only, on the last known account"
-        )]
-        offline: bool,
+        #[command(flatten)]
+        flags: LaunchFlags,
     },
 }
 
 pub(super) async fn run(client: &Client, instance: &str, cmd: WorldCmd) -> Result<()> {
     match cmd {
-        WorldCmd::Play {
-            world,
-            account,
-            detach,
-            new_session,
-            offline,
-        } => {
+        WorldCmd::Play { world, flags } => {
             let folder = match world {
                 Some(folder) => folder,
                 None => pick(client, instance).await?,
             };
-            super::launch(
-                client,
-                super::Launch {
-                    reference: instance,
-                    account: account.as_deref().unwrap_or_default(),
-                    new_session,
-                    detach,
-                    quick_play: Some(QuickPlay::World(folder)),
-                    offline,
-                    ..super::Launch::default()
-                },
-            )
-            .await
+            flags
+                .launch(client, instance, Some(QuickPlay::World(folder)))
+                .await
         }
     }
 }
 
-/// The instance's save worlds, as each `level.dat` describes itself. A
-/// first-class verb, not just the datapack picker's private read: every daemon
-/// capability gets a scriptable form.
 pub(super) async fn list(client: &Client, instance: &str) -> Result<()> {
     let worlds = client.instance().worlds(instance).await?;
     if worlds.is_empty() {
@@ -78,8 +46,8 @@ pub(super) async fn list(client: &Client, instance: &str) -> Result<()> {
                 world.name.clone().into(),
                 world.folder.clone().into(),
                 world.version.clone().into(),
-                mc::world_mode_cell(world),
-                mc::last_played_cell(world.last_played_unix),
+                world_mode_cell(world),
+                last_played_cell(world.last_played_unix),
                 Cell::bytes(world.size_bytes),
             ]
         })
@@ -91,8 +59,6 @@ pub(super) async fn list(client: &Client, instance: &str) -> Result<()> {
     ))
 }
 
-/// A world is named by its folder on the wire, but recognised by its in-game
-/// name — so the picker shows both.
 async fn pick(client: &Client, instance: &str) -> Result<String> {
     let worlds = client.instance().worlds(instance).await?;
     if worlds.is_empty() {

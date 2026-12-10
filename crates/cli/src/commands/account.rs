@@ -1,4 +1,4 @@
-//! `hestia account …` — Microsoft/Minecraft sign-in and account switching.
+//! `hestia account …`.
 
 use std::process::Stdio;
 
@@ -7,6 +7,8 @@ use clap::Subcommand;
 use client::proto::accounts::{Account, LoginMethod};
 use client::Client;
 
+use crate::support::browser::open_browser;
+use crate::support::daemon::connect;
 use crate::ui::{self, Cell, Spinner, View};
 
 #[derive(Subcommand)]
@@ -30,10 +32,10 @@ pub enum AccountCmd {
 }
 
 pub async fn run(cmd: AccountCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         AccountCmd::Login => {
-            let account = device_code_login(&client).await?;
+            let account = login(&client).await?;
             ui::show(View::line(format!(
                 "Signed in as {} ({})",
                 account.name, account.uuid
@@ -80,13 +82,6 @@ pub async fn run(cmd: AccountCmd) -> Result<()> {
     Ok(())
 }
 
-/// Interactive sign-in for a launch whose account's tokens expired, reusing the
-/// device-code flow. Returns the re-signed account.
-pub(crate) async fn reauth(client: &Client) -> Result<Account> {
-    device_code_login(client).await
-}
-
-/// Interactive account picker for a `switch` without an argument.
 async fn pick_account(client: &Client) -> Result<String> {
     let listing = client.accounts().list().await?;
     if listing.accounts.is_empty() {
@@ -107,7 +102,8 @@ async fn pick_account(client: &Client) -> Result<String> {
     Ok(listing.accounts[index].uuid.clone())
 }
 
-async fn device_code_login(client: &Client) -> Result<Account> {
+/// The device-code sign-in.
+pub(super) async fn login(client: &Client) -> Result<Account> {
     let flow = client
         .accounts()
         .begin_login(LoginMethod::DeviceCode)
@@ -127,8 +123,7 @@ async fn device_code_login(client: &Client) -> Result<Account> {
     Ok(client.accounts().complete_login(&flow.id, "").await?)
 }
 
-/// Best-effort copy through the platform's own clipboard tool; returns whether
-/// one accepted the text.
+/// Best effort through the platform's own clipboard tool.
 fn copy_clipboard(text: &str) -> bool {
     let candidates: &[(&str, &[&str])] = if cfg!(target_os = "macos") {
         &[("pbcopy", &[])]
@@ -153,24 +148,4 @@ fn copy_clipboard(text: &str) -> bool {
         }
     }
     false
-}
-
-pub(super) fn open_browser(url: &str) {
-    if !url.starts_with("https://") || url.contains(['"', '\'']) {
-        return;
-    }
-    let mut command = if cfg!(target_os = "macos") {
-        let mut c = std::process::Command::new("open");
-        c.arg(url);
-        c
-    } else if cfg!(windows) {
-        let mut c = std::process::Command::new("cmd");
-        c.args(["/C", "start", "", url]);
-        c
-    } else {
-        let mut c = std::process::Command::new("xdg-open");
-        c.arg(url);
-        c
-    };
-    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).spawn();
 }

@@ -2,12 +2,14 @@
 
 mod commands;
 mod exit;
+mod support;
 mod ui;
 
 use std::path::Path;
 use std::process::ExitCode;
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use client::proto::content::ContentKind;
 use common::LogLevel;
 
 use crate::exit::ExitStatus;
@@ -287,9 +289,6 @@ fn is_broken_pipe(error: &anyhow::Error) -> bool {
         .any(|e| e.kind() == std::io::ErrorKind::BrokenPipe)
 }
 
-/// Run the command and report how the shell should read it. Only the state
-/// queries answer anything but [`ExitStatus::Active`] — see `exit.rs` for the
-/// contract.
 async fn dispatch(command: Command) -> anyhow::Result<ExitStatus> {
     match command {
         Command::Daemon { cmd } => return commands::daemon::run(cmd).await,
@@ -320,22 +319,17 @@ async fn dispatch(command: Command) -> anyhow::Result<ExitStatus> {
             session,
         } => commands::lifecycle::logs(target, session, tail, follow).await,
         Command::Rename { target, new_name } => commands::lifecycle::rename(target, new_name).await,
-        Command::Mod { cmd } => {
-            commands::content::run_browse(client::proto::content::ContentKind::Mod, cmd).await
-        }
+        Command::Mod { cmd } => commands::content::run_browse(ContentKind::Mod, cmd).await,
         Command::Modpack { cmd } => commands::modpack::run(cmd).await,
         Command::Resourcepack { cmd } => {
-            commands::content::run_browse(client::proto::content::ContentKind::ResourcePack, cmd)
-                .await
+            commands::content::run_browse(ContentKind::ResourcePack, cmd).await
         }
-        Command::Shader { cmd } => {
-            commands::content::run_browse(client::proto::content::ContentKind::Shader, cmd).await
-        }
+        Command::Shader { cmd } => commands::content::run_browse(ContentKind::Shader, cmd).await,
         Command::Datapack { cmd } => {
-            commands::content::run_browse(client::proto::content::ContentKind::DataPack, cmd).await
+            commands::content::run_browse(ContentKind::DataPack, cmd).await
         }
         Command::ServerPlugin { cmd } => {
-            commands::content::run_browse(client::proto::content::ContentKind::Plugin, cmd).await
+            commands::content::run_browse(ContentKind::Plugin, cmd).await
         }
         Command::Search {
             query,
@@ -344,7 +338,7 @@ async fn dispatch(command: Command) -> anyhow::Result<ExitStatus> {
             source,
         } => {
             commands::content::run_browse(
-                client::proto::content::ContentKind::Mod,
+                ContentKind::Mod,
                 commands::content::BrowseCmd::Search {
                     query,
                     loader,

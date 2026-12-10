@@ -1,10 +1,13 @@
-//! `hestia sync …` — the settings shared across instances.
+//! `hestia sync …`: the settings shared across instances.
+
+use std::collections::BTreeSet;
 
 use anyhow::Result;
 use clap::{Subcommand, ValueEnum};
 use client::proto::instance::{InstanceSyncStatus, SyncConfig, SyncUnit, UnitState};
 use client::Client;
 
+use crate::support::daemon::connect;
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -75,7 +78,7 @@ pub enum Unit {
 }
 
 impl Unit {
-    pub(crate) fn proto(self) -> SyncUnit {
+    fn proto(self) -> SyncUnit {
         match self {
             Unit::Options => SyncUnit::Options,
             Unit::Servers => SyncUnit::Servers,
@@ -151,15 +154,17 @@ pub async fn instance_action(client: &Client, id: &str, cmd: SyncAction) -> Resu
     if !status.unsynced.is_empty() {
         ui::show(View::note(format!(
             "settings it keeps to itself: {}",
-            status
-                .unsynced
-                .iter()
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(", ")
+            joined(&status.unsynced)
         )))?;
     }
     Ok(())
+}
+
+fn joined(keys: &BTreeSet<String>) -> String {
+    keys.iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 async fn pin_key(
@@ -184,7 +189,7 @@ async fn pin_key(
 }
 
 pub async fn run(cmd: SyncCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         SyncCmd::Status => status(&client).await,
         SyncCmd::On { unit, from } => enable(&client, unit.proto(), from).await,
@@ -287,12 +292,7 @@ async fn status(client: &Client) -> Result<()> {
     if !config.unsynced.is_empty() {
         ui::show(View::note(format!(
             "settings kept per-instance: {}",
-            config
-                .unsynced
-                .iter()
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(", ")
+            joined(&config.unsynced)
         )))?;
     }
     render_instances(client.sync().status().await?)
@@ -346,8 +346,8 @@ fn render_instances(instances: Vec<InstanceSyncStatus>) -> Result<()> {
     ))
 }
 
-/// The shared copy has to start as someone's, so a source is picked before the
-/// call rather than letting the first launch decide.
+/// The source is picked here so the first launch does not decide whose copy the
+/// shared one starts from.
 async fn enable(client: &Client, unit: SyncUnit, from: Option<String>) -> Result<()> {
     let source = match from {
         Some(name) => name,

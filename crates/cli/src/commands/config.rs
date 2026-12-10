@@ -1,10 +1,11 @@
-//! `hestia config …` — typed settings plus the reserved home/autostart keys.
+//! `hestia config …`.
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
 use proto::daemon::HOME_KEY;
 use serde_json::Value;
 
+use crate::support::daemon::{await_stopped, connect, start};
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -18,7 +19,7 @@ pub enum ConfigCmd {
 }
 
 pub async fn run(cmd: ConfigCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         ConfigCmd::Get { key } => match client.config().get(&key).await? {
             Some(Value::String(s)) => ui::show(View::line(s))?,
@@ -33,9 +34,9 @@ pub async fn run(cmd: ConfigCmd) -> Result<()> {
             }
             client.config().set(&key, parsed).await?;
             if key == HOME_KEY {
-                super::await_stopped(&client).await?;
+                await_stopped(&client).await?;
                 drop(client);
-                super::start().await?;
+                start().await?;
             }
         }
         ConfigCmd::List => {
@@ -48,7 +49,6 @@ pub async fn run(cmd: ConfigCmd) -> Result<()> {
     Ok(())
 }
 
-/// Flatten a settings tree into KEY/VALUE rows, sub-objects as dotted paths.
 fn flatten(node: &Value, prefix: &str, rows: &mut Vec<Vec<Cell>>) {
     if let Value::Object(map) = node {
         for (key, value) in map {

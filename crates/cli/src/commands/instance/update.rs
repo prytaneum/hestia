@@ -1,5 +1,4 @@
-//! `hestia instance update` — move a stopped instance to another version. The
-//! new files download at the next launch; a downgrade confirms first.
+//! `instance <name> update`: move a stopped instance to another version.
 
 use anyhow::Result;
 use client::proto::error::EntryKind;
@@ -8,8 +7,8 @@ use client::proto::instance::InstanceUpdateParams;
 use client::Client;
 
 use super::entry;
-use crate::commands::mc;
 use crate::commands::modpack;
+use crate::support::catalogue::{confirm_downgrade, fetch_versions, pick_version};
 use crate::ui::{self, ProvisionReporter, View};
 
 pub(super) async fn run(
@@ -20,16 +19,15 @@ pub(super) async fn run(
     downgrade: bool,
     keep_pack: bool,
 ) -> Result<()> {
-    let info = entry::pick_instance(client.instance().list().await?, Some(instance))?;
-    let versions =
-        mc::fetch_versions(client, EntryKind::Instance, Edition::Java, &info.flavor).await?;
-    let version = mc::pick_version(versions.clone(), version)?;
+    let info = entry::require(client, &instance).await?;
+    let versions = fetch_versions(client, EntryKind::Instance, Edition::Java, &info.flavor).await?;
+    let version = pick_version(versions.clone(), version)?;
     let is_downgrade =
         client::proto::game::downgrade_between(&versions, &info.game_version, &version)
             == Some(true);
     if is_downgrade && !downgrade {
-        mc::confirm_downgrade(
-            client::proto::error::EntryKind::Instance,
+        confirm_downgrade(
+            EntryKind::Instance,
             &info.name,
             &info.game_version,
             &version,

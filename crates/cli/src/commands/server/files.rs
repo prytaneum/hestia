@@ -1,6 +1,5 @@
-//! `hestia server <name> files …` — the server's game directory as a file
-//! tree. Paths are relative to that directory and `/`-separated; `upload`
-//! takes paths on this machine and copies them in.
+//! `hestia server <name> files …`. Paths are relative to the game directory and
+//! `/`-separated; `upload` takes paths on this machine.
 
 use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
@@ -164,8 +163,7 @@ fn parent_of(path: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Round-trip `content` through the user's editor; `None` when it came back
-/// unchanged.
+/// `None` when the content came back from the editor unchanged.
 fn edit(path: &str, content: &str) -> Result<Option<String>> {
     if !std::io::stdin().is_terminal() {
         bail!("editing needs a terminal — pipe into `files write` instead");

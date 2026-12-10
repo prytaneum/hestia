@@ -1,9 +1,5 @@
-//! Third-party content: the kind-first browse commands (`hestia mod search`,
-//! `resourcepack info`, …) and the shared per-entry management grammar
-//! (`hestia instance mod add|list|remove|update`, `server mod …`). Browsing
-//! hits a content source directly; management installs into a server or
-//! instance over the daemon. Every argument omitted on a terminal is asked for
-//! interactively; piped invocations must pass it.
+//! Third-party content: the kind-first browse commands (`hestia mod search`, …)
+//! and the per-entry management grammar (`<server|instance> <name> mod add`, …).
 
 mod browse;
 pub mod format;
@@ -14,12 +10,13 @@ use anyhow::Result;
 use clap::ValueEnum;
 use client::proto::content::{RequiredSetting, SearchSort};
 
-use crate::commands::connect;
-use crate::commands::names::Names;
+use crate::support::catalogue::kind_plural;
+use crate::support::daemon::connect;
+use crate::support::names::Names;
 use crate::ui::{self, Cell, View};
 
 pub use browse::{run_browse, BrowseCmd};
-pub(crate) use manage::update;
+pub(super) use manage::update;
 pub use manage::{run_entry, ContentCmd};
 
 const PAGE: u32 = 20;
@@ -45,7 +42,6 @@ impl From<SortArg> for SearchSort {
     }
 }
 
-/// `hestia sources`. A source waiting on a setting is listed with the setting.
 pub async fn run_sources() -> Result<()> {
     let client = connect().await?;
     let sources = client.content().sources().await?;
@@ -64,7 +60,7 @@ pub async fn run_sources() -> Result<()> {
                 Cell::list(
                     s.kinds
                         .iter()
-                        .map(|k| format::kind_plural(*k))
+                        .map(|k| kind_plural(*k))
                         .collect::<Vec<_>>()
                         .join(", "),
                     &s.kinds,

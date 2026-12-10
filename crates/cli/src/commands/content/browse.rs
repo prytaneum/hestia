@@ -1,6 +1,5 @@
-//! The discovery half: `hestia <kind> search|info|versions` against a content
-//! source. On a terminal, search opens the fullscreen browse session; piped
-//! it prints one page of results plainly.
+//! `hestia <kind> search|info|versions`. On a terminal a search without a query
+//! opens the fullscreen browser.
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -11,7 +10,7 @@ use client::Client;
 
 use super::format::{channel_cell, compact_cell, side_cell, truncate};
 use super::{session, SortArg, PAGE};
-use crate::commands::connect;
+use crate::support::daemon::connect;
 use crate::ui::{self, Cell, Spinner, View};
 
 /// The browse grammar shared by every content kind (`mod`, `modpack`,
@@ -69,7 +68,6 @@ pub enum BrowseCmd {
     },
 }
 
-/// `hestia <kind> search|info|versions`.
 pub async fn run_browse(kind: ContentKind, cmd: BrowseCmd) -> Result<()> {
     let client = connect().await?;
     match cmd {
@@ -134,7 +132,6 @@ pub async fn run_browse(kind: ContentKind, cmd: BrowseCmd) -> Result<()> {
     }
 }
 
-/// Print one page of search results plainly (the piped path).
 async fn search_page(client: &Client, query: SearchQuery) -> Result<()> {
     let result = {
         let _spinner = Spinner::start("searching");

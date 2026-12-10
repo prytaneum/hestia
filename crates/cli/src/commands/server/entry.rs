@@ -1,4 +1,4 @@
-//! Selecting a server and rendering one: the vocabulary the verb modules share.
+//! Finding a server and rendering one.
 
 use anyhow::{bail, Context, Result};
 use client::proto::entry::{ProcessInfo, ProcessState};
@@ -9,27 +9,20 @@ use client::proto::server::{
 use client::Client;
 use serde_json::json;
 
-use crate::commands::mc;
-use crate::commands::names::Names;
+use crate::commands::updates::{update_counts, updates_cell};
+use crate::support::catalogue::edition_label;
+use crate::support::cells::disk_rows;
+use crate::support::entry::find_by_reference;
+use crate::support::names::Names;
 use crate::ui::{self, Cell, View};
 
-pub(super) fn pick_server(
-    servers: Vec<ServerInfo>,
-    provided: Option<String>,
-) -> Result<ServerInfo> {
+pub(super) async fn require(client: &Client, reference: &str) -> Result<ServerInfo> {
+    let servers = client.server().list().await?;
     if servers.is_empty() {
         bail!("no servers yet (hestia server create)");
     }
-    if let Some(reference) = provided {
-        return mc::find_by_reference(servers, &reference, |s| (&s.id, &s.name))
-            .with_context(|| format!("no server matches '{reference}'"));
-    }
-    let labels: Vec<String> = servers
-        .iter()
-        .map(|s| mc::entry_label(&s.name, &s.flavor, &s.game_version))
-        .collect();
-    let index = ui::select("select a server", &labels)?;
-    Ok(servers.into_iter().nth(index).expect("selector index"))
+    find_by_reference(servers, reference, |s| (&s.id, &s.name))
+        .with_context(|| format!("no server matches '{reference}'"))
 }
 
 pub(super) fn running_process(info: &ServerInfo) -> Option<ProcessInfo> {
@@ -44,19 +37,19 @@ pub(super) async fn list(client: &Client) -> Result<()> {
         return ui::show(View::empty("no servers yet (hestia server create)"));
     }
     let names = Names::flavors(client, EntryKind::Server).await?;
-    let updates = mc::update_counts(client, EntryKind::Server).await;
+    let updates = update_counts(client, EntryKind::Server).await;
     let rows = servers
         .iter()
         .map(|s| {
             vec![
                 s.name.clone().into(),
                 names.show(&s.flavor).into(),
-                Cell::token(mc::edition_label(s.edition), &s.edition),
+                Cell::token(edition_label(s.edition), &s.edition),
                 s.game_version.clone().into(),
                 Cell::maybe(s.loader_version.clone(), "-"),
-                address_label(s).into(),
+                address(s.game_port).into(),
                 state_cell(s),
-                mc::updates_cell(&updates, &s.id),
+                updates_cell(&updates, &s.id),
             ]
         })
         .collect();
@@ -82,11 +75,11 @@ pub(super) async fn show_status(
         ("flavor", names.show(&info.flavor).into()),
         (
             "edition",
-            Cell::token(mc::edition_label(info.edition), &info.edition),
+            Cell::token(edition_label(info.edition), &info.edition),
         ),
         ("version", info.game_version.clone().into()),
         ("loader", Cell::maybe(info.loader_version.clone(), "-")),
-        ("address", address_label(info).into()),
+        ("address", address(info.game_port).into()),
         (
             "console",
             Cell::flag(
@@ -131,23 +124,20 @@ pub(super) async fn show_info(client: &Client, info: &ServerDetails) -> Result<(
         ("flavor", names.show(&info.flavor).into()),
         ("version", info.game_version.clone().into()),
         ("loader", Cell::maybe(info.loader_version.clone(), "-")),
-        ("address", format!("localhost:{}", info.game_port).into()),
+        ("address", address(info.game_port).into()),
     ];
     if let Some(java) = info.java_major {
         rows.insert(5, ("java", Cell::count(java)));
         rows.push(("jvm args", jvm_args_cell(info)));
     }
-    rows.extend(mc::disk_rows(info.disk_bytes, &info.disk_breakdown));
+    rows.extend(disk_rows(info.disk_bytes, &info.disk_breakdown));
     rows.push(("folder", info.entry_dir.clone().into()));
     rows.push(("data", info.data_dir.clone().into()));
     ui::show(View::detail(rows))?;
     ui::show_warnings(&info.warnings)
 }
 
-/// The flags the server starts with, named by where they came from. A flavor's
-/// own recommendation is the one source the user never typed, so saying which
-/// layer won is the point — `config get jvm-args` answers for the setting, this
-/// answers for the launch.
+/// The flags the server starts with and which layer they came from.
 fn jvm_args_cell(info: &ServerDetails) -> Cell {
     let source = match info.jvm_args_source {
         JvmArgsSource::None => return Cell::absent("-"),
@@ -178,15 +168,22 @@ fn ports_label(ports: &[ServerPort]) -> Option<String> {
     })
 }
 
-fn address_label(info: &ServerInfo) -> String {
-    format!("localhost:{}", info.game_port)
+fn address(game_port: u16) -> String {
+    format!("localhost:{game_port}")
 }
 
+/// `--json` carries the process's own state token, `stopped` when it never started.
 fn state_cell(info: &ServerInfo) -> Cell {
     if !info.ready {
         return Cell::token("provisioning", &"provisioning");
     }
-    mc::process_state_cell(&info.process)
+    match &info.process {
+        Some(p) if p.state == ProcessState::Running => {
+            Cell::token(format!("running (pid {})", p.pid), &p.state)
+        }
+        Some(p) => Cell::token("stopped", &p.state),
+        None => Cell::token("stopped", &"stopped"),
+    }
 }
 
 #[cfg(test)]

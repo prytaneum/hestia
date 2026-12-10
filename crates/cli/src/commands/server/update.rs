@@ -1,6 +1,5 @@
-//! `hestia server update` — move a server to another version. A running server
-//! confirms a restart, which the daemon performs around the update; a downgrade
-//! confirms separately.
+//! `server <name> update`: move a server to another version. The daemon
+//! performs the restart of a running one around the update.
 
 use anyhow::{bail, Context, Result};
 use client::proto::error::EntryKind;
@@ -8,8 +7,8 @@ use client::proto::server::ServerUpdateParams;
 use client::Client;
 
 use super::entry;
-use crate::commands::mc;
 use crate::commands::modpack;
+use crate::support::catalogue::{confirm_downgrade, fetch_versions, pick_version};
 use crate::ui::{self, ProvisionReporter, View};
 
 pub(super) async fn run(
@@ -21,24 +20,18 @@ pub(super) async fn run(
     restart: bool,
     keep_pack: bool,
 ) -> Result<()> {
-    let info = entry::pick_server(client.server().list().await?, Some(server))?;
+    let info = entry::require(client, &server).await?;
     let was_running = entry::running_process(&info).is_some();
     if was_running && !restart {
         confirm_update_restart(&info.name)?;
     }
-    let versions =
-        mc::fetch_versions(client, EntryKind::Server, info.edition, &info.flavor).await?;
-    let version = mc::pick_version(versions.clone(), version)?;
+    let versions = fetch_versions(client, EntryKind::Server, info.edition, &info.flavor).await?;
+    let version = pick_version(versions.clone(), version)?;
     let is_downgrade =
         client::proto::game::downgrade_between(&versions, &info.game_version, &version)
             == Some(true);
     if is_downgrade && !downgrade {
-        mc::confirm_downgrade(
-            client::proto::error::EntryKind::Server,
-            &info.name,
-            &info.game_version,
-            &version,
-        )?;
+        confirm_downgrade(EntryKind::Server, &info.name, &info.game_version, &version)?;
     }
     let params = ServerUpdateParams {
         server: info.id,

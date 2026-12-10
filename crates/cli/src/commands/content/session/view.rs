@@ -10,7 +10,8 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragra
 use ratatui::Frame;
 
 use super::{ContentSession, Focus, Overlay};
-use crate::commands::content::format::{compact, kind_plural, side_label};
+use crate::commands::content::format::{compact, side_label};
+use crate::support::catalogue::kind_plural;
 use crate::ui::components::modal;
 use crate::ui::markdown;
 

@@ -1,9 +1,5 @@
-//! The instance's multiplayer list — the servers the in-game list shows —
-//! and joining one straight from a launch (Quick Play).
-//!
-//! The list is the game's own `servers.dat`, so an edit made while a session is
-//! open is answered with a warning rather than refused — the daemon says so on
-//! the result and it is shown like any other degraded outcome.
+//! The instance's multiplayer list. It is the game's own `servers.dat`, so an
+//! edit made while a session is open comes back as a warning, not a refusal.
 
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
@@ -11,11 +7,9 @@ use client::proto::instance::{QuickPlay, ServerEntry};
 use client::Client;
 use futures_util::stream::{self, StreamExt};
 
+use super::LaunchFlags;
 use crate::ui::{self, Cell, View};
 
-/// How many entries are pinged at once when listing. The list is short and each
-/// ping has its own timeout, so a handful of connections keeps a stale entry
-/// from holding up the ones behind it.
 const PING_CONCURRENCY: usize = 8;
 
 #[derive(Subcommand)]
@@ -24,21 +18,8 @@ pub enum ServerCmd {
     Play {
         /// Server name or address from the list (prompts when omitted)
         server: Option<String>,
-        #[arg(long, help = "Account name or uuid (default: the switched-to account)")]
-        account: Option<String>,
-        #[arg(short, long, help = "Return immediately instead of following the logs")]
-        detach: bool,
-        #[arg(
-            long,
-            help = "Launch another session even if one is already running (needs 'config set \
-                    instance.multi-session true')"
-        )]
-        new_session: bool,
-        #[arg(
-            long,
-            help = "Play without signing in: singleplayer only, on the last known account"
-        )]
-        offline: bool,
+        #[command(flatten)]
+        flags: LaunchFlags,
     },
     /// Add a server to the instance's multiplayer list
     Add {
@@ -76,30 +57,14 @@ pub enum ServerCmd {
 
 pub(super) async fn run(client: &Client, instance: &str, cmd: ServerCmd) -> Result<()> {
     match cmd {
-        ServerCmd::Play {
-            server,
-            account,
-            detach,
-            new_session,
-            offline,
-        } => {
+        ServerCmd::Play { server, flags } => {
             let address = match server {
                 Some(server) => resolve_address(client, instance, &server).await?,
                 None => pick(client, instance).await?,
             };
-            super::launch(
-                client,
-                super::Launch {
-                    reference: instance,
-                    account: account.as_deref().unwrap_or_default(),
-                    new_session,
-                    detach,
-                    quick_play: Some(QuickPlay::Server(address)),
-                    offline,
-                    ..super::Launch::default()
-                },
-            )
-            .await
+            flags
+                .launch(client, instance, Some(QuickPlay::Server(address)))
+                .await
         }
         ServerCmd::Add {
             name,
@@ -151,8 +116,7 @@ pub(super) async fn run(client: &Client, instance: &str, cmd: ServerCmd) -> Resu
     }
 }
 
-/// The instance's multiplayer list, each entry with what the server itself
-/// answers right now — the same status the in-game list shows.
+/// The list, each entry with what the server answers right now.
 pub(super) async fn list(client: &Client, instance: &str) -> Result<()> {
     let servers = visible(client.instance().servers(instance).await?);
     if servers.is_empty() {
@@ -180,9 +144,8 @@ pub(super) async fn list(client: &Client, instance: &str) -> Result<()> {
     )
 }
 
-/// The list's order with `server` lifted to `position`, counting from 1. The
-/// whole arrangement is what the daemon takes, so the move is resolved here
-/// against the list that was just read.
+/// The daemon takes the whole arrangement: the order with `server` lifted to
+/// `position`, counting from 1.
 fn moved(servers: &[ServerEntry], server: &str, position: u32) -> Result<Vec<String>> {
     if position == 0 || position as usize > servers.len() {
         bail!("positions run from 1 to {}", servers.len());
@@ -209,8 +172,6 @@ fn moved(servers: &[ServerEntry], server: &str, position: u32) -> Result<Vec<Str
     Ok(order)
 }
 
-/// Ping every entry at once, bounded — an unreachable entry costs its own
-/// timeout rather than the whole list's.
 async fn ping_all(client: &Client, servers: &[ServerEntry]) -> Vec<Option<String>> {
     stream::iter(servers)
         .map(|server| async move {
@@ -244,8 +205,8 @@ async fn pick(client: &Client, instance: &str) -> Result<String> {
         .address)
 }
 
-/// The address of a list entry, or the argument itself when it names no entry —
-/// so `server play mc.example.net` joins an address that was never saved.
+/// The address of a list entry, or the argument itself when it names none, so
+/// an address that was never saved still joins.
 async fn resolve_address(client: &Client, instance: &str, reference: &str) -> Result<String> {
     let servers = client.instance().servers(instance).await?;
     Ok(matching(&servers, reference)
@@ -273,8 +234,7 @@ fn matching<'a>(servers: &'a [ServerEntry], reference: &str) -> Option<&'a Serve
         })
 }
 
-/// The rows the in-game list shows: the game keeps hidden scratch entries of
-/// its own (direct-connect), which are not the player's servers.
+/// The game keeps hidden entries of its own (direct-connect) that its list never shows.
 fn visible(servers: Vec<ServerEntry>) -> Vec<ServerEntry> {
     servers.into_iter().filter(|s| !s.hidden).collect()
 }

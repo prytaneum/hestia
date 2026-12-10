@@ -1,9 +1,10 @@
-//! `hestia screenshot …` — the shots every instance took, read where they are.
+//! `hestia screenshot …`.
 
 use anyhow::Result;
 use clap::Subcommand;
 
-use crate::commands::mc::age_cell;
+use crate::support::cells::age_cell;
+use crate::support::daemon::connect;
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -26,7 +27,7 @@ pub enum ScreenshotCmd {
 }
 
 pub async fn run(cmd: ScreenshotCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         ScreenshotCmd::List { instance } => {
             let taken = client

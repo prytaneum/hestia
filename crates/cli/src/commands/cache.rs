@@ -1,8 +1,9 @@
-//! `hestia cache …` — the checksummed download cache.
+//! `hestia cache …`.
 
 use anyhow::Result;
 use clap::Subcommand;
 
+use crate::support::daemon::connect;
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -16,7 +17,7 @@ pub enum CacheCmd {
 }
 
 pub async fn run(cmd: CacheCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         CacheCmd::Info => {
             let info = client.cache().info().await?;

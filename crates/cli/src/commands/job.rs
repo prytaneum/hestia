@@ -1,9 +1,10 @@
-//! `hestia job …` — the daemon's running jobs.
+//! `hestia job …`.
 
 use anyhow::Result;
 use clap::Subcommand;
 
-use crate::commands::mc::age_cell;
+use crate::support::cells::age_cell;
+use crate::support::daemon::connect;
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -18,7 +19,7 @@ pub enum JobCmd {
 }
 
 pub async fn run(cmd: JobCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         JobCmd::List => {
             let jobs = client.jobs().list().await?;

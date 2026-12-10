@@ -1,4 +1,4 @@
-//! `hestia java …` — release lines, install/uninstall, and installed runtimes.
+//! `hestia java …`.
 
 use std::sync::Arc;
 
@@ -6,6 +6,8 @@ use anyhow::Result;
 use clap::Subcommand;
 use client::proto::game::JavaInstallPhase;
 
+use crate::support::daemon::connect;
+use crate::support::job::cancellable;
 use crate::ui::{self, ByteReporter, Cell, Spinner, View};
 
 #[derive(Subcommand)]
@@ -29,7 +31,7 @@ pub enum JavaCmd {
 }
 
 pub async fn run(cmd: JavaCmd) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     match cmd {
         JavaCmd::Releases => {
             let releases = {
@@ -87,7 +89,7 @@ pub async fn run(cmd: JavaCmd) -> Result<()> {
                     JavaInstallPhase::Extracting => progress.phase("extracting…"),
                 }
             });
-            let result = super::cancellable(&client, &id, install).await;
+            let result = cancellable(&client, &id, install).await;
             reporter.finish();
             if matches!(result, Err(client::IpcError::Cancelled)) {
                 return ui::show(View::note(format!("java {major} install cancelled")));

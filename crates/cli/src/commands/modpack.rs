@@ -1,16 +1,5 @@
-//! `hestia modpack …` — browse a source's modpacks, install one into a new or
-//! existing entry, and drive the pack an entry already runs.
-//!
-//! Installing is the hot path and reads as one line: `hestia modpack install
-//! <pack>` builds a whole instance from it, because a pack pins its own loader
-//! and game version and so knows what entry it wants. Everything it needs but
-//! was not given is asked for on a terminal — the pack itself through a
-//! searchable picker over live search results — and piped invocations error
-//! naming the flag, so scripts stay explicit.
-//!
-//! What an entry does with the pack it has (`status`, `update`, `remove`) is
-//! entry-first like every other per-entry verb: `hestia instance <name> modpack
-//! update`.
+//! `hestia modpack …` (browse and install), and the entry-first
+//! `<server|instance> <name> modpack …` for the pack an entry runs.
 
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
@@ -21,10 +10,12 @@ use client::proto::content::{
 use client::proto::error::{EntryKind, EntryTarget};
 use client::Client;
 
-use super::content::BrowseCmd;
-use super::{connect, content, mc};
-use crate::ui::components::PickerItem;
-use crate::ui::{self, Cell, ProvisionReporter, Spinner, View};
+use super::content::{self, BrowseCmd};
+use crate::support::args::is_url;
+use crate::support::catalogue::confirm_downgrade;
+use crate::support::daemon::connect;
+use crate::support::entry::find_by_reference;
+use crate::ui::{self, Cell, PickerItem, ProvisionReporter, Spinner, View};
 
 /// `hestia modpack <search|info|versions|install>`. The first three are the
 /// shared browse grammar every content kind has; `install` is the modpack-only
@@ -235,7 +226,7 @@ pub fn pack_policy(keep_pack: bool) -> PackPolicy {
 }
 
 /// Pack content a version change could not install.
-pub fn show_failures(failures: &[ContentFailure]) -> Result<()> {
+pub(super) fn show_failures(failures: &[ContentFailure]) -> Result<()> {
     for failure in failures {
         ui::show(View::note(format!(
             "could not install {}: {}",
@@ -245,9 +236,8 @@ pub fn show_failures(failures: &[ContentFailure]) -> Result<()> {
     Ok(())
 }
 
-/// Ask before a pack file does what its flags did not allow: replace the pack
-/// with another one, or take the entry back a game version. Errors when stdin
-/// is not a terminal, so a script must pass the flag.
+/// Ask before a pack file does what the flags did not allow: replace the pack,
+/// or take the entry back a game version.
 async fn confirm_file_update(
     client: &Client,
     entry: &EntryTarget,
@@ -274,7 +264,7 @@ async fn confirm_file_update(
         }
     }
     if preview.downgrade && !to.allow_downgrade {
-        super::mc::confirm_downgrade(entry.kind, name, &pack.game_version, &preview.game_version)?;
+        confirm_downgrade(entry.kind, name, &pack.game_version, &preview.game_version)?;
     }
     Ok(ModpackMove {
         path,
@@ -284,8 +274,7 @@ async fn confirm_file_update(
     })
 }
 
-/// A positional that names a file on disk, as its absolute path — the same
-/// rule `install` reads its own argument by.
+/// The absolute path, when the argument names a file on disk.
 fn pack_file(given: &str) -> Option<Result<String>> {
     std::path::Path::new(given).is_file().then(|| {
         Ok(std::fs::canonicalize(given)
@@ -295,7 +284,7 @@ fn pack_file(given: &str) -> Option<Result<String>> {
     })
 }
 
-pub async fn update(client: &Client, entry: &EntryTarget, to: ModpackMove) -> Result<()> {
+async fn update(client: &Client, entry: &EntryTarget, to: ModpackMove) -> Result<()> {
     let done = ProvisionReporter::run(None, async |on_progress| {
         client.modpack().update(entry, to, on_progress).await
     })
@@ -341,10 +330,7 @@ async fn remove(client: &Client, entry: &EntryTarget, keep_content: bool) -> Res
     Ok(())
 }
 
-/// Turn what the caller gave into a reference the daemon takes. A path that
-/// exists is a local pack file, anything with a scheme is a URL, and the rest
-/// is a project on the chosen source — so the one positional argument covers
-/// all three without the caller picking a flag for it.
+/// A URL, else an existing path as a pack file, else a project on the source.
 async fn pack_ref(client: &Client, args: &InstallArgs) -> Result<ModpackRef> {
     let source = args.source.clone().unwrap_or_default();
     let version = args.version.clone().unwrap_or_default();
@@ -357,7 +343,7 @@ async fn pack_ref(client: &Client, args: &InstallArgs) -> Result<ModpackRef> {
             ..ModpackRef::default()
         });
     };
-    if given.starts_with("http://") || given.starts_with("https://") {
+    if is_url(&given) {
         return Ok(ModpackRef {
             source,
             url: given,
@@ -379,9 +365,6 @@ async fn pack_ref(client: &Client, args: &InstallArgs) -> Result<ModpackRef> {
     })
 }
 
-/// Ask what to install: a query, then a searchable picker over the hits. The
-/// picker shows downloads and the blurb, because a pack's name alone rarely
-/// says whether it is the one you meant.
 async fn search_for_pack(client: &Client, source: &str) -> Result<String> {
     if !ui::interactive_output() {
         bail!("name a modpack to install (a slug, a URL, or a pack file path)");
@@ -421,9 +404,7 @@ async fn search_for_pack(client: &Client, source: &str) -> Result<String> {
     Ok(hits[picked].id.clone())
 }
 
-/// Creating a server needs the EULA asserted. On a terminal that is a question;
-/// piped it is a refusal naming the flag, so a script cannot accept it by
-/// accident.
+/// Piped, this refuses, so a script cannot accept the EULA by accident.
 fn confirm_eula(args: &InstallArgs) -> Result<bool> {
     if args.into.is_some() {
         return Ok(false);
@@ -438,7 +419,7 @@ fn confirm_eula(args: &InstallArgs) -> Result<bool> {
 
 async fn is_server(client: &Client, reference: &str) -> Result<bool> {
     let servers = client.server().list().await?;
-    Ok(mc::find_by_reference(servers, reference, |s| (&s.id, &s.name)).is_some())
+    Ok(find_by_reference(servers, reference, |s| (&s.id, &s.name)).is_some())
 }
 
 fn report(done: ModpackDone, to_server: bool) -> Result<()> {

@@ -1,14 +1,18 @@
-//! `hestia updates` — every entry's content updates, as the daemon's own checks
-//! found them. The daemon checks at startup, when the network returns, as an
-//! instance launches and when an entry's content is listed, so this answers at
-//! once without asking upstream.
+//! `hestia updates`: the content updates the daemon's own checks already found,
+//! so nothing here asks upstream. The server and instance lists count them.
+
+use std::collections::HashMap;
 
 use anyhow::{bail, Result};
 use clap::Args;
-use client::proto::error::EntryKind;
+use client::proto::content::EntryUpdates;
+use client::proto::error::{EntryKind, ErrorInfo};
+use client::{Client, IpcError};
 
-use crate::commands::content::{self, format::kind_plural};
-use crate::ui::{self, View};
+use crate::commands::content;
+use crate::support::catalogue::kind_plural;
+use crate::support::daemon::connect;
+use crate::ui::{self, Cell, View};
 
 #[derive(Args)]
 pub struct Updates {
@@ -19,8 +23,8 @@ pub struct Updates {
 }
 
 pub async fn run(args: Updates) -> Result<()> {
-    let client = super::connect().await?;
-    let entries: Vec<_> = super::mc::known_updates(&client)
+    let client = connect().await?;
+    let entries: Vec<_> = known_updates(&client)
         .await?
         .into_iter()
         .filter(|e| e.updates.iter().any(|u| u.updatable))
@@ -34,7 +38,7 @@ pub async fn run(args: Updates) -> Result<()> {
             e.updates.iter().filter(|u| u.updatable).map(|u| {
                 vec![
                     e.name.clone(),
-                    entry_label(e.target.kind).to_string(),
+                    e.target.kind.to_string(),
                     u.title.clone(),
                     kind_plural(u.kind).to_string(),
                     u.current_version_number.clone(),
@@ -94,9 +98,44 @@ pub async fn run(args: Updates) -> Result<()> {
     Ok(())
 }
 
-fn entry_label(kind: EntryKind) -> &'static str {
-    match kind {
-        EntryKind::Server => "server",
-        EntryKind::Instance => "instance",
+/// Known update counts by entry id. Empty when the daemon cannot say: a list
+/// view must not fail over one column.
+pub(super) async fn update_counts(client: &Client, kind: EntryKind) -> HashMap<String, usize> {
+    match client.content().available_updates(kind).await {
+        Ok(entries) => entries
+            .into_iter()
+            .map(|e| {
+                let count = e.updates.iter().filter(|u| u.updatable).count();
+                (e.target.entry, count)
+            })
+            .collect(),
+        Err(e) => {
+            tracing::debug!(error = %e, "no update counts");
+            HashMap::new()
+        }
     }
+}
+
+pub(super) fn updates_cell(counts: &HashMap<String, usize>, id: &str) -> Cell {
+    match counts.get(id).filter(|n| **n > 0) {
+        Some(count) => Cell::count(*count),
+        None => Cell::absent("-"),
+    }
+}
+
+/// A disabled plugin or a signed-out account leaves its kind out.
+async fn known_updates(client: &Client) -> Result<Vec<EntryUpdates>, IpcError> {
+    let mut known = Vec::new();
+    for kind in [EntryKind::Server, EntryKind::Instance] {
+        match client.content().available_updates(kind).await {
+            Ok(entries) => known.extend(entries),
+            Err(error)
+                if matches!(
+                    client::error_info(&error),
+                    ErrorInfo::PluginDisabled { .. } | ErrorInfo::SignInRequired
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(known)
 }

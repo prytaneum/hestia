@@ -1,6 +1,5 @@
-//! `hestia server <name> task …` — what the daemon runs on a schedule while
-//! the server is up: a restart, a console command or a backup. A schedule is an interval
-//! (`30m`, `6h`, `1d`) or a daily time (`04:30`, this machine's clock).
+//! `hestia server <name> task …`: what the daemon runs on a schedule while the
+//! server is up.
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
@@ -130,7 +129,7 @@ async fn toggle(client: &Client, server: &str, id: &str, enabled: bool) -> Resul
     )))
 }
 
-/// A task by the trailing characters of its id, as `list` prints them.
+/// A task by the trailing characters of its id.
 async fn find(client: &Client, server: &str, id: &str) -> Result<ServerTask> {
     let mut matches = client
         .tasks()

@@ -11,7 +11,9 @@ use serde_json::{Map, Value};
 use tokio::sync::mpsc::unbounded_channel;
 use tokio::task::JoinHandle;
 
-use super::account::open_browser;
+use crate::support::browser::open_browser;
+use crate::support::daemon::connect;
+use crate::support::job::cancellable;
 use crate::ui::{self, View};
 
 fn command_of(plugin: &PluginInfo) -> Command {
@@ -83,7 +85,7 @@ pub async fn run(words: Vec<String>, cli: Command) -> Result<()> {
     let Some(name) = words.first().cloned() else {
         bail!("no plugin named");
     };
-    let client = match super::connect().await {
+    let client = match connect().await {
         Ok(client) => client,
         Err(error) => {
             let typo = unrecognised(&cli, &name);
@@ -139,7 +141,7 @@ pub async fn run(words: Vec<String>, cli: Command) -> Result<()> {
             let _ = seen.send(event.clone());
         },
     );
-    let outcome = super::cancellable(&client, &id, async {
+    let outcome = cancellable(&client, &id, async {
         let mut job = std::pin::pin!(job);
         let mut asking: Option<Asking> = None;
         loop {

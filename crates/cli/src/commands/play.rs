@@ -1,35 +1,19 @@
-//! `hestia play` — the happy path: launch an instance. With no argument the
-//! sole instance launches directly; several prompt an interactive pick.
-//!
-//! `--world` / `--server` / `--realm` skip the menus and join on start (Quick
-//! Play), the same targets the entry-first `instance <name> world|server play`
-//! verbs take. `--recent` picks both the instance and the target from what was
-//! played lately.
+//! `hestia play` — launch an instance: the sole one directly, a pick among
+//! several, or what was played lately with `--recent`.
 
 use anyhow::{bail, Result};
 
-use crate::commands::{instance, mc};
+use crate::commands::instance;
+use crate::support::daemon::connect;
+use crate::support::entry::entry_label;
 use crate::ui;
 
 #[derive(clap::Args)]
 pub struct Play {
     /// Instance name or id; the sole instance launches directly
     instance: Option<String>,
-    #[arg(long, help = "Account name or uuid (default: the switched-to account)")]
-    account: Option<String>,
-    #[arg(short, long, help = "Return immediately instead of following the logs")]
-    detach: bool,
-    #[arg(
-        long,
-        help = "Launch another session even if one is already running (needs 'config set \
-                instance.multi-session true')"
-    )]
-    new_session: bool,
-    #[arg(
-        long,
-        help = "Play without signing in: singleplayer only, on the last known account"
-    )]
-    offline: bool,
+    #[command(flatten)]
+    flags: instance::LaunchFlags,
     #[command(flatten)]
     join: instance::Join,
     #[arg(
@@ -41,7 +25,7 @@ pub struct Play {
 }
 
 pub async fn run(play: Play) -> Result<()> {
-    let client = super::connect().await?;
+    let client = connect().await?;
     let (reference, quick_play) = if play.recent {
         let recent = instance::recent::pick(&client).await?;
         (recent.instance, Some(recent.target))
@@ -52,19 +36,7 @@ pub async fn run(play: Play) -> Result<()> {
         };
         (reference, play.join.target())
     };
-    instance::launch(
-        &client,
-        instance::Launch {
-            reference: &reference,
-            account: play.account.as_deref().unwrap_or_default(),
-            new_session: play.new_session,
-            detach: play.detach,
-            quick_play,
-            offline: play.offline,
-            ..instance::Launch::default()
-        },
-    )
-    .await
+    play.flags.launch(&client, &reference, quick_play).await
 }
 
 async fn pick_instance(client: &client::Client) -> Result<String> {
@@ -75,7 +47,7 @@ async fn pick_instance(client: &client::Client) -> Result<String> {
         _ => {
             let labels: Vec<String> = instances
                 .iter()
-                .map(|i| mc::entry_label(&i.name, &i.flavor, &i.game_version))
+                .map(|i| entry_label(&i.name, &i.flavor, &i.game_version))
                 .collect();
             let index = ui::select("what do you want to play?", &labels)?;
             Ok(instances[index].name.clone())

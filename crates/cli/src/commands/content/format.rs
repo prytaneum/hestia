@@ -4,9 +4,9 @@ use client::proto::content::{
     ContentKind, ContentVersion, InstalledContent, ReleaseChannel, SideSupport,
 };
 
-use crate::commands::names::Names;
-use crate::ui::components::{Picker, PickerItem};
-use crate::ui::Cell;
+use crate::support::names::Names;
+use crate::ui::components::Picker;
+use crate::ui::{Cell, PickerItem};
 
 pub(super) fn source_label(
     item: &InstalledContent,
@@ -44,20 +44,8 @@ pub(super) fn channel_label(channel: ReleaseChannel) -> &'static str {
     }
 }
 
-pub fn kind_plural(kind: ContentKind) -> &'static str {
-    match kind {
-        ContentKind::Mod => "mods",
-        ContentKind::Modpack => "modpacks",
-        ContentKind::ResourcePack => "resourcepacks",
-        ContentKind::Shader => "shaders",
-        ContentKind::DataPack => "datapacks",
-        ContentKind::Plugin => "plugins",
-        ContentKind::BehaviorPack => "behaviorpacks",
-    }
-}
-
-/// A large count in compact units (180204729 → "180.2M").
-pub(crate) fn compact(n: u64) -> String {
+/// 180204729 → `180.2M`.
+pub(in crate::commands) fn compact(n: u64) -> String {
     if n >= 1_000_000 {
         format!("{:.1}M", n as f64 / 1_000_000.0)
     } else if n >= 1_000 {
@@ -77,17 +65,14 @@ pub(super) fn truncate(text: &str, max: usize) -> String {
     out
 }
 
-/// A world's folder name — the last component of the stored path
-/// (`saves/<name>` for an instance, the level-name dir for a server), which is
-/// also how the world pickers and `Target::worlds` name it. `None` for content
-/// with no world.
+/// The folder name of a stored world path (`saves/<name>`), which is how the
+/// pickers name it.
 pub(super) fn world_name(world: &str) -> Option<&str> {
     let name = world.rsplit('/').next().unwrap_or(world);
     (!name.is_empty()).then_some(name)
 }
 
-/// How an item's world targeting reads in a listing: the folder names it
-/// mirrors into, or `all` for a datapack that follows every world.
+/// The worlds a datapack loads in, `all` when it follows every world.
 pub(super) fn world_label(item: &InstalledContent) -> String {
     if item.kind != ContentKind::DataPack {
         return "-".to_string();
@@ -103,8 +88,7 @@ pub(super) fn world_label(item: &InstalledContent) -> String {
     }
 }
 
-/// `--json` carries the folder names, an empty list for `all` (the wire's own
-/// meaning), and null for content with no world.
+/// `--json`: the folder names, `[]` for `all`, null for content with no world.
 pub(super) fn world_cell(item: &InstalledContent) -> Cell {
     if item.kind != ContentKind::DataPack {
         return Cell::absent(world_label(item));
@@ -121,12 +105,11 @@ pub(super) fn channel_cell(channel: ReleaseChannel) -> Cell {
     Cell::token(channel_label(channel), &channel)
 }
 
-pub(crate) fn compact_cell(n: u64) -> Cell {
+pub(super) fn compact_cell(n: u64) -> Cell {
     Cell::typed(compact(n), n)
 }
 
-/// Build a searchable version picker over a project's versions, paired with the
-/// versions themselves so the selected index maps back to one.
+/// The picker, with the versions its indices point into.
 pub(super) fn version_picker(versions: &[ContentVersion]) -> (Picker, Vec<ContentVersion>) {
     let items: Vec<PickerItem> = versions
         .iter()

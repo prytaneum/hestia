@@ -8,10 +8,10 @@ use notify::{RecursiveMode, Watcher};
 use proto::plugin::{Choice, Grant, PluginSource};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 
-use super::super::{approve, choose, show_plan, state_name, ChoiceArgs};
+use super::super::approval::{approve, choose, show_plan, state_name, ChoiceArgs};
 use super::log;
 use super::project::{build_all, Profile, COMPONENT, LOCK, MANIFEST};
-use crate::commands::connect;
+use crate::support::daemon::connect;
 use crate::ui::{self, View};
 
 const SETTLE: Duration = Duration::from_millis(300);

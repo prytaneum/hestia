@@ -212,7 +212,10 @@ async fn list() -> Result<()> {
 }
 ```
 
-- `connect()` needs a running daemon and never spawns one; `start()` is the deliberate `daemon start` path.
+- `commands/` holds command modules only. What several of them share goes in `crates/cli/src/support/`, one concept per
+  file (`daemon`, `entry`, `catalogue`, `cells`, `job`, `process`, `config`, the create `wizard`).
+- `support::daemon::connect()` needs a running daemon and never spawns one; `start()` is the deliberate `daemon start`
+  path.
 - `ui::select` is an interactive pick and errors off a terminal, so offer an argument as the fallback.
 - Past a handful of verbs, make the domain a directory: `mod.rs` keeps the `Subcommand` enum and dispatch, each verb
   group gets a file (see `commands/server/`).

@@ -1,9 +1,10 @@
 //! The fullscreen create wizard shared by `server create` and
-//! `instance create`: step pages under a breadcrumb — flavor → version →
-//! name → settings → confirm — with Esc walking back, given arguments
-//! prefilling (and skipping) steps, and provisioning progress rendered in the
-//! same session, ending on the created entry's summary. It opens whenever a
-//! create is interactive and flavor, version, name or (server) EULA is missing.
+//! `instance create`: edition → flavor → version → name → settings → confirm,
+//! then provisioning progress in the same session. Esc walks back, and given
+//! arguments prefill and skip steps.
+
+mod driver;
+mod view;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -11,68 +12,67 @@ use std::collections::HashMap;
 use anyhow::Result;
 use client::proto::entry::KeyKind;
 use client::proto::error::EntryKind;
-use client::proto::game::{
-    ConfigEntry, Edition, EditionCatalogue, GameVersion, ProvisionProgress, VersionKind,
-};
+use client::proto::game::{ConfigEntry, Edition, EditionCatalogue, GameVersion, ProvisionProgress};
 use client::proto::instance::InstanceInfo;
 use client::proto::server::{ServerCreateParams, ServerDone};
 use client::Client;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
-use ratatui::text::{Line, Span};
-use ratatui::widgets::{List, ListItem, ListState, Paragraph};
 use ratatui::Frame;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
+use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 
-use crate::commands::mc::{edition_label, flavor_detail, flavor_label, kind_label};
-use crate::commands::names::Names;
-use crate::ui::components::working::draw_working;
-use crate::ui::components::{Picker, PickerItem, SelectList, TextInput};
+use crate::support::catalogue::{edition_label, flavor_detail, flavor_label, version_item};
+use crate::support::names::Names;
+use crate::ui::components::{Picker, SelectList, TextInput};
 use crate::ui::session::{self, Flow, Screen};
+use driver::{drive, AppEvent, InstanceCreate, Request};
 
-const EULA_URL: &str = "https://aka.ms/MinecraftEULA";
-
-/// How a settings field edits: free text, or cycling through fixed choices.
 #[derive(Clone)]
-pub enum FieldKind {
+enum FieldKind {
     Text,
     Number,
     Choice(Vec<String>),
 }
 
-/// The seed's slot for a server's listed name; the chosen edition's
-/// `nameKey` replaces it, and it is dropped when the edition has none.
+/// The slot for a server's listed name; the chosen edition's `nameKey` replaces
+/// it, and it is dropped when the edition has none.
 pub const NAME_FIELD: &str = "listed-name";
 
-/// One settings row, prefilled from the command's flags. An empty value is
-/// not sent — the entry keeps whatever its own default is; `hint` says where
-/// that default comes from (dim, in place of a value). Defaults the game owns
-/// are deliberately not spelled out here: they vary per version and only
-/// exist once that version's server generates its own file.
+/// One settings row, prefilled from the command's flags. An empty value is not
+/// sent, and `hint` says where the default comes from. The game's own defaults
+/// are not spelled out: they vary per version.
 #[derive(Clone)]
 pub struct Field {
-    pub key: Cow<'static, str>,
-    pub label: &'static str,
-    pub hint: &'static str,
-    pub kind: FieldKind,
-    pub value: String,
+    key: Cow<'static, str>,
+    label: &'static str,
+    hint: &'static str,
+    kind: FieldKind,
+    value: String,
 }
 
 impl Field {
-    pub fn text(
+    fn new(
         key: &'static str,
         label: &'static str,
         hint: &'static str,
+        kind: FieldKind,
         value: Option<String>,
     ) -> Field {
         Field {
             key: key.into(),
             label,
             hint,
-            kind: FieldKind::Text,
+            kind,
             value: value.unwrap_or_default(),
         }
+    }
+
+    pub fn text(
+        key: &'static str,
+        label: &'static str,
+        hint: &'static str,
+        value: Option<String>,
+    ) -> Field {
+        Field::new(key, label, hint, FieldKind::Text, value)
     }
 
     pub fn number(
@@ -81,13 +81,7 @@ impl Field {
         hint: &'static str,
         value: Option<String>,
     ) -> Field {
-        Field {
-            key: key.into(),
-            label,
-            hint,
-            kind: FieldKind::Number,
-            value: value.unwrap_or_default(),
-        }
+        Field::new(key, label, hint, FieldKind::Number, value)
     }
 
     pub fn choice(
@@ -97,20 +91,13 @@ impl Field {
         options: &[&str],
         value: Option<String>,
     ) -> Field {
-        Field {
-            key: key.into(),
-            label,
-            hint,
-            kind: FieldKind::Choice(options.iter().map(|o| o.to_string()).collect()),
-            value: value.unwrap_or_default(),
-        }
+        let options = options.iter().map(|o| o.to_string()).collect();
+        Field::new(key, label, hint, FieldKind::Choice(options), value)
     }
 }
 
-/// Everything the wizard starts from: the per-edition catalogues, the argument
-/// prefills, and the settings schema for this entry kind. `edition` is
-/// prefilled when the command named one; with several catalogues and none
-/// named, the wizard asks.
+/// The per-edition catalogues, the argument prefills and the settings fields.
+/// With several catalogues and no `edition`, the wizard asks.
 pub struct WizardSeed {
     pub kind: EntryKind,
     pub catalogues: Vec<EditionCatalogue>,
@@ -126,38 +113,8 @@ pub struct WizardSeed {
 }
 
 pub enum WizardOutcome {
-    /// The whole create result, warnings included — the wizard's caller reports
-    /// them exactly as the flag path does.
     Server(Box<ServerDone>),
     Instance(Box<InstanceInfo>),
-}
-
-enum Request {
-    Versions { edition: Edition, flavor: String },
-    CreateServer(Box<ServerCreateParams>),
-    CreateInstance(Box<InstanceCreate>),
-}
-
-struct InstanceCreate {
-    name: String,
-    flavor: String,
-    version: String,
-    loader: Option<String>,
-    config: Vec<ConfigEntry>,
-}
-
-enum AppEvent {
-    Versions {
-        edition: Edition,
-        flavor: String,
-        versions: Vec<GameVersion>,
-    },
-    Progress(ProvisionProgress),
-    ServerCreated(Box<ServerDone>),
-    InstanceCreated(Box<InstanceInfo>),
-    Failed {
-        message: String,
-    },
 }
 
 /// Run the create wizard; `None` when the user backed out.
@@ -169,66 +126,6 @@ pub async fn run(client: &Client, seed: WizardSeed) -> Result<Option<WizardOutco
     let driver = drive(client, kind, request_rx, event_tx);
     let (outcome, ()) = tokio::join!(session::run_async(screen, Some(event_rx)), driver);
     outcome
-}
-
-async fn drive(
-    client: &Client,
-    kind: EntryKind,
-    mut requests: UnboundedReceiver<Request>,
-    events: UnboundedSender<AppEvent>,
-) {
-    while let Some(request) = requests.recv().await {
-        let event = match request {
-            Request::Versions { edition, flavor } => {
-                match client.entry().versions(kind, edition, &flavor).await {
-                    Ok(versions) => AppEvent::Versions {
-                        edition,
-                        flavor,
-                        versions,
-                    },
-                    Err(e) => AppEvent::Failed {
-                        message: e.to_string(),
-                    },
-                }
-            }
-            Request::CreateServer(params) => {
-                let progress = events.clone();
-                match client
-                    .server()
-                    .create(*params, move |p| {
-                        let _ = progress.send(AppEvent::Progress(p.clone()));
-                    })
-                    .await
-                {
-                    Ok(info) => AppEvent::ServerCreated(Box::new(info)),
-                    Err(e) => AppEvent::Failed {
-                        message: e.to_string(),
-                    },
-                }
-            }
-            Request::CreateInstance(create) => {
-                match client
-                    .instance()
-                    .create(
-                        &create.name,
-                        &create.flavor,
-                        &create.version,
-                        create.loader.clone(),
-                        create.config.clone(),
-                    )
-                    .await
-                {
-                    Ok(info) => AppEvent::InstanceCreated(Box::new(info)),
-                    Err(e) => AppEvent::Failed {
-                        message: e.to_string(),
-                    },
-                }
-            }
-        };
-        if events.send(event).is_err() {
-            break;
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -250,18 +147,6 @@ const STEPS: [Step; 6] = [
     Step::Settings,
     Step::Confirm,
 ];
-
-fn step_label(step: Step) -> &'static str {
-    match step {
-        Step::Edition => "edition",
-        Step::Flavor => "flavor",
-        Step::Version => "version",
-        Step::Name => "name",
-        Step::Settings => "settings",
-        Step::Confirm => "confirm",
-        Step::Working => "",
-    }
-}
 
 struct WizardScreen {
     seed: WizardSeed,
@@ -405,7 +290,14 @@ impl WizardScreen {
         format!("{}-{}", names.show(&self.flavor), self.version)
     }
 
-    /// Per-step setup when navigation lands on it.
+    fn chosen_name(&self) -> String {
+        if self.name.is_empty() {
+            self.default_name()
+        } else {
+            self.name.text().trim().to_string()
+        }
+    }
+
     fn entered_step(&mut self) {
         self.status = None;
         if self.current() == Step::Version {
@@ -443,7 +335,6 @@ impl WizardScreen {
         Flow::Continue
     }
 
-    /// Parse-check the settings values; an error keeps the step with a note.
     fn validate_settings(&self) -> Result<(), String> {
         for field in &self.fields {
             if field.value.is_empty() {
@@ -494,11 +385,7 @@ impl WizardScreen {
     }
 
     fn create(&mut self) {
-        let name = if self.name.is_empty() {
-            self.default_name()
-        } else {
-            self.name.text().trim().to_string()
-        };
+        let name = self.chosen_name();
         match self.seed.kind {
             EntryKind::Server => {
                 let port = self.field_value("port").parse::<u16>().ok();
@@ -707,240 +594,12 @@ impl Screen for WizardScreen {
     }
 
     fn draw(&mut self, frame: &mut Frame) {
-        let [header, body, footer] = Layout::vertical([
-            Constraint::Length(2),
-            Constraint::Min(0),
-            Constraint::Length(1),
-        ])
-        .areas(frame.area());
-        self.draw_breadcrumb(frame, header);
-
-        match self.current() {
-            Step::Edition => {
-                self.edition_list.render(frame, body);
-                hint(frame, footer, "↑/↓ move · enter next · esc cancel");
-            }
-            Step::Flavor => {
-                self.flavor_list.render(frame, body);
-                hint(frame, footer, "↑/↓ move · enter next · esc cancel");
-            }
-            Step::Version => {
-                match self.picker.as_mut() {
-                    Some(picker) => picker.render(frame, body, "version"),
-                    None => frame.render_widget(
-                        Paragraph::new(Line::styled(
-                            "fetching versions…",
-                            Style::default().fg(Color::DarkGray),
-                        )),
-                        body,
-                    ),
-                }
-                hint(
-                    frame,
-                    footer,
-                    "type to filter · tab snapshots · enter next · esc back",
-                );
-            }
-            Step::Name => {
-                let [row, _] =
-                    Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(body);
-                let label = Span::styled("name: ", Style::default().fg(Color::Cyan));
-                let [label_area, field_area] = Layout::horizontal([
-                    Constraint::Length(label.width() as u16),
-                    Constraint::Min(0),
-                ])
-                .areas(row);
-                frame.render_widget(Paragraph::new(label), label_area);
-                self.name.render(frame, field_area);
-                if self.name.is_empty() {
-                    frame.render_widget(
-                        Paragraph::new(self.default_name())
-                            .style(Style::default().fg(Color::DarkGray)),
-                        field_area,
-                    );
-                }
-                hint(frame, footer, "enter next · esc back");
-            }
-            Step::Settings => {
-                self.draw_settings(frame, body);
-                let text = match self.editing.is_some() {
-                    true => "enter accept · esc cancel edit",
-                    false => "↑/↓ move · enter edit/next · space cycle · esc back",
-                };
-                hint(frame, footer, text);
-            }
-            Step::Confirm => {
-                self.draw_confirm(frame, body);
-                let text = match self.seed.kind {
-                    EntryKind::Server => "enter create · space toggle eula · esc back",
-                    EntryKind::Instance => "enter create · esc back",
-                };
-                hint(frame, footer, text);
-            }
-            Step::Working => {
-                let label = match self.seed.kind {
-                    EntryKind::Server => "provisioning",
-                    EntryKind::Instance => "creating",
-                };
-                draw_working(frame, label, self.progress.as_ref());
-            }
-        }
+        self.render(frame);
     }
-}
-
-impl WizardScreen {
-    fn draw_breadcrumb(&self, frame: &mut Frame, area: Rect) {
-        let mut spans = vec![
-            Span::styled(
-                format!("create {}", self.seed.kind),
-                Style::default()
-                    .fg(Color::Cyan)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(" · ", Style::default().fg(Color::DarkGray)),
-        ];
-        for (i, step) in STEPS.iter().enumerate() {
-            if *step == Step::Edition && !self.asks_edition() {
-                continue;
-            }
-            if spans.len() > 2 {
-                spans.push(Span::styled(" ▸ ", Style::default().fg(Color::DarkGray)));
-            }
-            let style = match i.cmp(&self.step.min(STEPS.len() - 1)) {
-                std::cmp::Ordering::Less => Style::default().fg(Color::DarkGray),
-                std::cmp::Ordering::Equal => Style::default()
-                    .fg(Color::Cyan)
-                    .add_modifier(Modifier::BOLD),
-                std::cmp::Ordering::Greater => Style::default()
-                    .fg(Color::DarkGray)
-                    .add_modifier(Modifier::DIM),
-            };
-            spans.push(Span::styled(step_label(*step), style));
-        }
-        frame.render_widget(Paragraph::new(Line::from(spans)), area);
-        if let Some(status) = &self.status {
-            let [_, status_row] =
-                Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(area);
-            frame.render_widget(
-                Paragraph::new(Line::styled(
-                    status.clone(),
-                    Style::default().fg(Color::Yellow),
-                )),
-                status_row,
-            );
-        }
-    }
-
-    fn draw_settings(&mut self, frame: &mut Frame, area: Rect) {
-        let width = self.fields.iter().map(|f| f.label.len()).max().unwrap_or(0);
-        let mut rows: Vec<ListItem> = Vec::new();
-        for (i, field) in self.fields.iter().enumerate() {
-            let mut spans = vec![Span::styled(
-                format!("{:width$}  ", field.label),
-                Style::default().fg(Color::DarkGray),
-            )];
-            if let Some(editing) = self.editing.as_ref().filter(|_| i == self.settings_cursor) {
-                spans.push(Span::raw(format!("{}▏", editing.text())));
-            } else if field.value.is_empty() {
-                spans.push(Span::styled(
-                    field.hint,
-                    Style::default()
-                        .fg(Color::DarkGray)
-                        .add_modifier(Modifier::DIM),
-                ));
-            } else {
-                spans.push(Span::raw(field.value.clone()));
-            }
-            rows.push(ListItem::new(Line::from(spans)));
-        }
-        rows.push(ListItem::new(Line::from("continue")));
-        let mut state = ListState::default();
-        state.select(Some(self.settings_cursor));
-        let list = List::new(rows).highlight_symbol("> ").highlight_style(
-            Style::default()
-                .fg(Color::Cyan)
-                .add_modifier(Modifier::BOLD),
-        );
-        frame.render_stateful_widget(list, area, &mut state);
-    }
-
-    fn confirm_rows(&self) -> Vec<(String, String)> {
-        let mut rows = Vec::new();
-        if self.asks_edition() {
-            rows.push(("edition".to_string(), edition_label(self.edition).into()));
-        }
-        rows.extend([
-            ("flavor".to_string(), self.flavor.clone()),
-            ("version".to_string(), self.version.clone()),
-            (
-                "name".to_string(),
-                if self.name.is_empty() {
-                    self.default_name()
-                } else {
-                    self.name.text().trim().to_string()
-                },
-            ),
-        ]);
-        if let Some(loader) = &self.seed.loader {
-            rows.push(("loader".to_string(), loader.clone()));
-        }
-        for field in &self.fields {
-            if !field.value.is_empty() {
-                rows.push((field.label.to_string(), field.value.clone()));
-            }
-        }
-        for entry in &self.seed.extra {
-            rows.push((entry.key.clone(), entry.value.clone()));
-        }
-        rows
-    }
-
-    fn draw_confirm(&self, frame: &mut Frame, area: Rect) {
-        let rows = self.confirm_rows();
-        let width = rows.iter().map(|(k, _)| k.len()).max().unwrap_or(0);
-        let dim = Style::default().fg(Color::DarkGray);
-        let mut lines: Vec<Line> = rows
-            .iter()
-            .map(|(key, value)| {
-                Line::from(vec![
-                    Span::styled(format!("{key:width$}  "), dim),
-                    Span::raw(value.clone()),
-                ])
-            })
-            .collect();
-        if self.seed.kind == EntryKind::Server {
-            lines.push(Line::raw(""));
-            let mark = if self.eula { "[x]" } else { "[ ]" };
-            lines.push(Line::styled(
-                format!("{mark} accept the Minecraft EULA ({EULA_URL})"),
-                match self.eula {
-                    true => Style::default().fg(Color::Green),
-                    false => Style::default().fg(Color::Yellow),
-                },
-            ));
-        }
-        frame.render_widget(Paragraph::new(lines), area);
-    }
-}
-
-fn hint(frame: &mut Frame, area: Rect, text: &str) {
-    frame.render_widget(
-        Paragraph::new(Line::from(text)).style(Style::default().fg(Color::DarkGray)),
-        area,
-    );
 }
 
 fn version_picker(versions: &[GameVersion]) -> Picker {
-    Picker::new(
-        versions
-            .iter()
-            .map(|v| PickerItem {
-                label: v.id.clone(),
-                tag: kind_label(v.kind).to_string(),
-                stable: v.kind == VersionKind::Release,
-            })
-            .collect(),
-    )
+    Picker::new(versions.iter().map(version_item).collect())
 }
 
 #[cfg(test)]
@@ -997,25 +656,28 @@ mod tests {
         WizardScreen::new(seed, tx)
     }
 
-    fn both() -> Vec<EditionCatalogue> {
-        vec![
-            catalogue(Edition::Java, vec![]),
-            catalogue(Edition::Bedrock, bedrock_rules()),
-        ]
-    }
-
     #[test]
-    fn several_editions_start_on_the_edition_step() {
-        assert_eq!(screen(both(), None).current(), Step::Edition);
-    }
-
-    #[test]
-    fn one_edition_or_a_named_one_skips_the_edition_step() {
-        let one = screen(vec![catalogue(Edition::Java, vec![])], None);
-        assert_eq!(one.current(), Step::Flavor);
-        let named = screen(both(), Some(Edition::Bedrock));
-        assert_eq!(named.current(), Step::Flavor);
-        assert_eq!(named.edition, Edition::Bedrock);
+    fn the_edition_step_is_asked_only_among_several_unnamed_editions() {
+        let one = || vec![catalogue(Edition::Java, vec![])];
+        let both = || {
+            vec![
+                catalogue(Edition::Java, vec![]),
+                catalogue(Edition::Bedrock, bedrock_rules()),
+            ]
+        };
+        for (catalogues, named, step, edition) in [
+            (both(), None, Step::Edition, Edition::Java),
+            (one(), None, Step::Flavor, Edition::Java),
+            (
+                both(),
+                Some(Edition::Bedrock),
+                Step::Flavor,
+                Edition::Bedrock,
+            ),
+        ] {
+            let screen = screen(catalogues, named);
+            assert_eq!((screen.current(), screen.edition), (step, edition));
+        }
     }
 
     #[test]

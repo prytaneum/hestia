@@ -1,11 +1,13 @@
-//! `hestia daemon …` — daemon lifecycle.
+//! `hestia daemon …`.
 
 use anyhow::{bail, Result};
 use clap::Subcommand;
+use client::proto::daemon::{NetworkState, NetworkStatus};
 use client::proto::entry::ProcessState;
 use client::Client;
 
 use crate::exit::ExitStatus;
+use crate::support::daemon::{await_stopped, connect_running, start};
 use crate::ui::{self, Cell, View};
 
 #[derive(Subcommand)]
@@ -32,7 +34,7 @@ pub enum DaemonCmd {
 pub async fn run(cmd: DaemonCmd) -> Result<ExitStatus> {
     match cmd {
         DaemonCmd::Status => {
-            return match super::connect_running().await {
+            return match connect_running().await {
                 Ok(client) => {
                     let s = client.daemon().status().await?;
                     ui::show(View::status(
@@ -61,14 +63,14 @@ pub async fn run(cmd: DaemonCmd) -> Result<ExitStatus> {
             }
         }
         DaemonCmd::Start => {
-            let client = super::start().await?;
+            let client = start().await?;
             let info = client.app().info().await?;
             ui::show(View::line(format!(
                 "hestiad running ({} {})",
                 info.name, info.version
             )))?;
         }
-        DaemonCmd::Stop { all, keep } => match super::connect_running().await {
+        DaemonCmd::Stop { all, keep } => match connect_running().await {
             Ok(client) => {
                 let (stop_processes, running) = stop_choice(&client, all, keep).await?;
                 client.daemon().stop(stop_processes).await?;
@@ -84,11 +86,11 @@ pub async fn run(cmd: DaemonCmd) -> Result<ExitStatus> {
             Err(_) => ui::show(View::line("hestiad is not running"))?,
         },
         DaemonCmd::Restart => {
-            if let Ok(client) = super::connect_running().await {
+            if let Ok(client) = connect_running().await {
                 let _ = client.daemon().stop(false).await;
-                super::await_stopped(&client).await?;
+                await_stopped(&client).await?;
             }
-            let client = super::start().await?;
+            let client = start().await?;
             let info = client.app().info().await?;
             ui::show(View::line(format!(
                 "hestiad restarted ({} {})",
@@ -99,11 +101,8 @@ pub async fn run(cmd: DaemonCmd) -> Result<ExitStatus> {
     Ok(ExitStatus::Active)
 }
 
-/// Resolve what `daemon stop` means this time. Stopping the daemon has three
-/// meanings, not two — stop it alone, stop it with its workloads, or *ask* —
-/// and with workloads running the user's intent is genuinely ambiguous, so an
-/// unqualified stop never guesses: it prompts on a terminal and refuses when
-/// piped, naming both flags. With nothing running there is nothing to decide.
+/// Whether to stop the workloads too, and what is running. An unqualified stop
+/// never guesses: it asks on a terminal and refuses when piped.
 async fn stop_choice(client: &Client, all: bool, keep: bool) -> Result<(bool, Vec<String>)> {
     if all {
         return Ok((true, Vec::new()));
@@ -161,8 +160,7 @@ fn summarize(running: &[String]) -> String {
     }
 }
 
-fn network_cell(status: Option<client::proto::daemon::NetworkStatus>) -> Cell {
-    use client::proto::daemon::NetworkState;
+fn network_cell(status: Option<NetworkStatus>) -> Cell {
     let Some(status) = status else {
         return Cell::absent("unknown");
     };

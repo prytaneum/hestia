@@ -1,30 +1,28 @@
-//! Top-level lifecycle shortcuts: `hestia start|stop|restart|logs|rename <name>`.
-//!
-//! A server and an instance are driven the same way day to day, but they live
-//! in separate registries with different verbs (`server start` vs `instance
-//! launch`). These verb-first shortcuts resolve a name across both so the
-//! common actions do not force the caller to first recall which kind a name is.
+//! `hestia start|stop|restart|logs|rename <name>`: verbs that resolve a name
+//! across servers and instances.
 
 use anyhow::{bail, Result};
 use client::proto::error::{EntryKind, EntryTarget, ErrorInfo};
-use client::{Client, IpcError, ProcessEvent};
+use client::{Client, IpcError};
 
-use super::{connect, instance, mc, server};
-use crate::ui::{self, Spinner, View};
+use super::{instance, server};
+use crate::support::daemon::connect;
+use crate::support::entry::{find_by_reference, rename_entry};
 
-/// Resolve a name (or id) to the single server or instance it identifies,
-/// erroring when it matches both or neither. A signed-out account refuses the
-/// instance list, which only matters when the name is not a server.
+/// The server or instance `name` identifies, an error when it matches both or
+/// neither. A signed-out account refuses the instance list, which only matters
+/// when the name is not a server.
 async fn resolve(client: &Client, name: &str) -> Result<EntryKind> {
     let servers = client
         .server()
         .list()
         .await
-        .map(|servers| mc::find_by_reference(servers, name, |s| (&s.id, &s.name)).is_some());
-    let instances =
-        client.instance().list().await.map(|instances| {
-            mc::find_by_reference(instances, name, |i| (&i.id, &i.name)).is_some()
-        });
+        .map(|servers| find_by_reference(servers, name, |s| (&s.id, &s.name)).is_some());
+    let instances = client
+        .instance()
+        .list()
+        .await
+        .map(|instances| find_by_reference(instances, name, |i| (&i.id, &i.name)).is_some());
     classify(name, servers, instances)
 }
 
@@ -90,17 +88,13 @@ pub async fn start(
     match resolve(&client, &name).await? {
         EntryKind::Server => server::console::start_attached(client, &name, detach).await,
         EntryKind::Instance => {
-            instance::launch(
-                &client,
-                instance::Launch {
-                    reference: &name,
-                    account: account.as_deref().unwrap_or_default(),
-                    detach,
-                    offline,
-                    ..instance::Launch::default()
-                },
-            )
-            .await
+            let flags = instance::LaunchFlags {
+                account,
+                detach,
+                new_session: false,
+                offline,
+            };
+            flags.launch(&client, &name, None).await
         }
     }
 }
@@ -159,7 +153,6 @@ pub async fn logs(
     }
 }
 
-/// A server runs a single process, so `--session` is meaningless for one.
 fn reject_server_session(session: &Option<String>) -> Result<()> {
     if session.is_some() {
         bail!("--session applies to instances only; a server runs a single process");
@@ -171,65 +164,6 @@ pub async fn rename(name: String, new_name: String) -> Result<()> {
     let client = connect().await?;
     let kind = resolve(&client, &name).await?;
     rename_entry(&client, EntryTarget::new(kind, name), &new_name).await
-}
-
-pub(crate) async fn rename_entry(
-    client: &Client,
-    target: EntryTarget,
-    new_name: &str,
-) -> Result<()> {
-    let renamed = {
-        let _spinner = Spinner::start(format!("renaming '{}'", target.entry));
-        client.entry().rename(&target, new_name).await?
-    };
-    ui::show(View::line(format!(
-        "{} '{}' renamed to '{}' (id {})",
-        target.kind, target.entry, renamed.name, renamed.id
-    )))
-}
-
-pub(crate) async fn remove_entry(client: &Client, target: EntryTarget) -> Result<()> {
-    {
-        let _spinner = Spinner::start(format!("removing '{}'", target.entry));
-        client.entry().remove(&target).await?;
-    }
-    ui::show(View::line(format!(
-        "{} '{}' removed",
-        target.kind, target.entry
-    )))
-}
-
-/// Stream a process's output until Ctrl-C; a stop ends it only when `one_session`.
-pub(crate) async fn follow_logs(
-    client: &Client,
-    noun: &str,
-    name: &str,
-    key: &str,
-    one_session: bool,
-) -> Result<()> {
-    ui::json::stream()?;
-    let mut events = client.process().subscribe(key).await?;
-    loop {
-        tokio::select! {
-            event = events.recv() => match event {
-                Some(ProcessEvent::Output(line)) => ui::show(View::line(line.line))?,
-                Some(ProcessEvent::Started(e)) => ui::show(View::note(format!(
-                    "{noun} '{name}' started (pid {})",
-                    e.pid
-                )))?,
-                Some(ProcessEvent::Exit(_)) => {
-                    ui::show(View::note(format!("{noun} '{name}' stopped")))?;
-                    if one_session {
-                        return Ok(());
-                    }
-                }
-                None => bail!("connection to the daemon lost"),
-            },
-            _ = tokio::signal::ctrl_c() => {
-                return ui::show(View::note(format!("stopped following {noun} '{name}'")));
-            }
-        }
-    }
 }
 
 #[cfg(test)]

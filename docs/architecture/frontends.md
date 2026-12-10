@@ -22,7 +22,8 @@ running; the tray and desktop leave workloads running, because a menu item canno
 
 A thin client on clap's derive API. `main.rs` defines a `Command` enum; each variant is a module under `commands/`
 exposing a `Subcommand` and a `run()`. A domain with many verbs is a directory whose `mod.rs` holds only grammar and
-dispatch. The user reference is [cli.md](../cli.md).
+dispatch. What several commands share is in `support/`, and `ui/` draws. The user reference is
+[cli.md](../cli.md).
 
 ## Grammar
 

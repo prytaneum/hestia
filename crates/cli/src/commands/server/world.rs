@@ -1,13 +1,13 @@
-//! `hestia server <name> world …` — the worlds a server holds, and bringing one
-//! in from a `.mcworld` (Bedrock).
+//! `hestia server <name> world …`.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use clap::Subcommand;
 use client::proto::instance::WorldInfo;
 use client::proto::server::ServerWorldImportParams;
 use client::Client;
 
-use crate::commands::mc;
+use crate::support::args::canonical;
+use crate::support::cells::{last_played_cell, world_mode_cell};
 use crate::ui::{self, Cell, ProvisionReporter, View};
 
 const HEADER: [&str; 7] = ["", "NAME", "FOLDER", "MODE", "VERSION", "PLAYED", "SIZE"];
@@ -57,21 +57,17 @@ fn row(active: bool, world: &WorldInfo) -> Vec<Cell> {
         Cell::flag(active, if active { "*" } else { " " }),
         world.name.clone().into(),
         world.folder.clone().into(),
-        mc::world_mode_cell(world),
+        world_mode_cell(world),
         Cell::maybe(Some(&world.version).filter(|v| !v.is_empty()), "-"),
-        mc::last_played_cell(world.last_played_unix),
+        last_played_cell(world.last_played_unix),
         Cell::bytes(world.size_bytes),
     ]
 }
 
 async fn import(client: &Client, server: &str, file: String, activate: bool) -> Result<()> {
-    let path = std::fs::canonicalize(&file)
-        .with_context(|| format!("cannot read {file}"))?
-        .to_string_lossy()
-        .into_owned();
     let params = ServerWorldImportParams {
         server: server.to_string(),
-        path,
+        path: canonical(&file)?,
         activate,
         id: String::new(),
     };

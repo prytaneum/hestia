@@ -1,5 +1,4 @@
-//! `hestia server create` — the wizard for whatever is missing, or the fully
-//! specified flag path, and the create-time settings.
+//! `hestia server create`: the wizard for whatever is missing, else the flags.
 
 use anyhow::{bail, Context, Result};
 use client::proto::error::EntryKind;
@@ -8,9 +7,11 @@ use client::proto::server::ServerCreateParams;
 use client::Client;
 
 use super::entry;
-use crate::commands::mc;
-use crate::commands::names::Names;
-use crate::commands::wizard::{self, Field, WizardOutcome, WizardSeed};
+use crate::support::catalogue::{
+    catalogue_for, fetch_catalogues, fetch_versions, pick_flavor, pick_version, EditionArg,
+};
+use crate::support::names::Names;
+use crate::support::wizard::{self, Field, WizardOutcome, WizardSeed};
 use crate::ui::{self, ProvisionReporter, View};
 
 const EULA_URL: &str = "https://aka.ms/MinecraftEULA";
@@ -24,7 +25,7 @@ pub struct CreateArgs {
         value_enum,
         help = "Game edition (default: java; prompts when omitted in the wizard)"
     )]
-    edition: Option<mc::EditionArg>,
+    edition: Option<EditionArg>,
     /// Flavor id (see the `flavors` subcommand)
     flavor: Option<String>,
     /// Game version (e.g. 1.21.1)
@@ -100,15 +101,12 @@ pub(super) async fn run(client: &Client, args: CreateArgs) -> Result<()> {
         bail!("pass --eula to accept the Minecraft EULA ({EULA_URL})");
     }
     let edition = args.edition.map_or(Edition::Java, Edition::from);
-    let catalogue = mc::catalogue_for(
-        mc::fetch_catalogues(client, EntryKind::Server).await?,
-        edition,
-    )?;
+    let catalogue = catalogue_for(fetch_catalogues(client, EntryKind::Server).await?, edition)?;
     let catalogue_names_servers = catalogue.name_key.is_some();
     let names = Names::of(catalogue.flavors.iter().map(|f| f.id.clone()));
-    let flavor = mc::pick_flavor(catalogue.flavors, args.flavor)?;
-    let versions = mc::fetch_versions(client, EntryKind::Server, edition, &flavor).await?;
-    let version = mc::pick_version(versions, args.version)?;
+    let flavor = pick_flavor(catalogue.flavors, args.flavor)?;
+    let versions = fetch_versions(client, EntryKind::Server, edition, &flavor).await?;
+    let version = pick_version(versions, args.version)?;
     let name = args
         .name
         .unwrap_or_else(|| format!("{}-{version}", names.show(&flavor)));
@@ -150,11 +148,9 @@ pub(super) async fn run(client: &Client, args: CreateArgs) -> Result<()> {
     ui::show_warnings(&done.warnings)
 }
 
-/// The interactive path: the fullscreen step wizard, prefilled from whatever
-/// flags were given.
 async fn run_wizard(client: &Client, args: CreateArgs) -> Result<()> {
     let edition = args.edition.map(Edition::from);
-    let catalogues = mc::fetch_catalogues(client, EntryKind::Server).await?;
+    let catalogues = fetch_catalogues(client, EntryKind::Server).await?;
     let extra = build_config(None, [], args.prop)?;
     let seed = WizardSeed {
         kind: EntryKind::Server,
@@ -209,10 +205,8 @@ async fn run_wizard(client: &Client, args: CreateArgs) -> Result<()> {
     }
 }
 
-/// Fold the create-time settings into one entries list: `--memory`, then the
-/// dedicated property flags, then `--prop KEY=VALUE` (split on the first `=`;
-/// a missing `=` is an error). Entries apply in order, so a `--prop` naming
-/// the same key as a dedicated flag wins.
+/// Entries apply in order, so a `--prop` naming the same key as a dedicated
+/// flag wins.
 fn build_config(
     memory: Option<String>,
     flags: impl IntoIterator<Item = (String, Option<String>)>,

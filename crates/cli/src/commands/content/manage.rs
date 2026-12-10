@@ -1,28 +1,24 @@
-//! The management half: install, list, remove, and update content inside a
-//! server or an instance over the daemon.
+//! Install, list, remove and update the content of a server or an instance.
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Subcommand};
 use client::proto::content::{
     ContentAddItem, ContentAddSpec, ContentDone, ContentFailure, ContentKind, ContentListResult,
-    ContentUpdate, InstalledContent,
+    ContentUpdate, InstalledContent, SearchQuery,
 };
 use client::proto::error::{EntryKind, EntryTarget};
+use client::proto::instance::WorldInfo;
 use client::Client;
 use serde_json::json;
 
-use client::proto::content::SearchQuery;
-use client::proto::instance::WorldInfo;
-
-use super::format::{kind_plural, source_label, world_cell, world_label};
+use super::format::{source_label, world_cell, world_label};
 use super::{session, PAGE};
-use crate::commands::mc;
-use crate::commands::names::Names;
+use crate::support::args::{canonical, is_url};
+use crate::support::catalogue::kind_plural;
+use crate::support::entry::find_by_reference;
+use crate::support::names::Names;
 use crate::ui::{self, Cell, ProvisionReporter, View};
 
-/// The per-entry management grammar shared by every installable kind under a
-/// server or instance. The entry is fixed by the enclosing `server <name>` /
-/// `instance <name>` context, so these verbs name only the item.
 #[derive(Subcommand)]
 pub enum ContentCmd {
     /// Install content (a project slug/id, a source URL, or a local --file)
@@ -95,7 +91,6 @@ pub enum ContentCmd {
     },
 }
 
-/// What `add` installs and how.
 #[derive(Args)]
 pub struct AddArgs {
     /// Project slug/id or a source project URL (prompts to search when omitted)
@@ -123,7 +118,6 @@ pub struct AddArgs {
     world: Vec<String>,
 }
 
-/// `hestia <server|instance> <name> <kind> add|list|remove|update`.
 pub async fn run_entry(
     client: &Client,
     entry: EntryKind,
@@ -195,10 +189,7 @@ async fn add(
     };
     let file = file.or_else(|| item.clone().filter(|i| is_local_pack(i)));
     if let Some(path) = file {
-        add_item.path = std::fs::canonicalize(&path)
-            .with_context(|| format!("cannot read {path}"))?
-            .to_string_lossy()
-            .into_owned();
+        add_item.path = canonical(&path)?;
     } else {
         let reference = item.unwrap_or_default();
         if is_url(&reference) {
@@ -226,9 +217,7 @@ async fn add(
     ui::show_warnings(&done.warnings)
 }
 
-/// The interactive install path: the fullscreen search → review → install
-/// session, seeded with the entry's own loader and game version as fixed
-/// search filters.
+/// The fullscreen session, its search pinned to the entry's loader and game version.
 async fn add_session(
     client: &Client,
     entry: EntryKind,
@@ -276,8 +265,6 @@ async fn add_session(
     }
 }
 
-/// Which worlds an installed datapack loads in, as a trailing clause; empty for
-/// every other kind.
 fn worlds_suffix(item: &InstalledContent) -> String {
     match item.kind == ContentKind::DataPack {
         true => format!(" ({})", world_label(item)),
@@ -285,8 +272,7 @@ fn worlds_suffix(item: &InstalledContent) -> String {
     }
 }
 
-/// Print what a batch installed, removed, and failed; errors (a non-zero
-/// exit) when nothing landed at all.
+/// Errors when every item of the batch failed.
 pub(super) fn show_install_report(
     name: &str,
     installed: &[InstalledContent],
@@ -414,8 +400,7 @@ async fn list(client: &Client, entry: EntryKind, kind: ContentKind, reference: &
     Ok(())
 }
 
-/// The newer version an item could move to, and whether it is held there.
-/// `--json` carries both, the version null when there is none.
+/// `--json` carries the newer version (null when there is none) and `held`.
 fn update_cell(item: &InstalledContent, updates: &[ContentUpdate]) -> Cell {
     let newer = updates
         .iter()
@@ -462,7 +447,7 @@ async fn remove(
     Ok(())
 }
 
-pub(crate) async fn update(
+pub async fn update(
     client: &Client,
     entry: EntryKind,
     kind: ContentKind,
@@ -474,10 +459,7 @@ pub(crate) async fn update(
         Some(file) if items.len() != 1 => {
             bail!("--file updates exactly one item; name the one to update from {file}")
         }
-        Some(file) => std::fs::canonicalize(&file)
-            .with_context(|| format!("cannot read {file}"))?
-            .to_string_lossy()
-            .into_owned(),
+        Some(file) => canonical(&file)?,
         None => String::new(),
     };
     let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
@@ -645,10 +627,6 @@ fn pick_installed(items: Vec<InstalledContent>) -> Result<String> {
     })
 }
 
-/// Choose the save world(s) for an instance datapack: the given `--world`
-/// flags when present, otherwise an interactive multi-select over the
-/// instance's worlds (which errors when stdin is not a terminal, so scripts
-/// must pass `--world`).
 async fn pick_worlds(client: &Client, id: &str, world: Vec<String>) -> Result<Vec<String>> {
     let flags: Vec<String> = world.into_iter().filter(|w| !w.is_empty()).collect();
     if !flags.is_empty() {
@@ -667,8 +645,6 @@ async fn pick_worlds(client: &Client, id: &str, world: Vec<String>) -> Result<Ve
         .collect())
 }
 
-/// A save world for a picker line: its in-game name, plus the folder when they
-/// differ (the folder is what gets installed into).
 fn save_label(world: &WorldInfo) -> String {
     if world.name == world.folder {
         world.folder.clone()
@@ -677,15 +653,13 @@ fn save_label(world: &WorldInfo) -> String {
     }
 }
 
-/// What a content command needs to know about its entry.
-pub(super) struct EntryInfo {
-    pub id: String,
-    pub name: String,
-    pub flavor: String,
-    pub game_version: String,
+struct EntryInfo {
+    id: String,
+    name: String,
+    flavor: String,
+    game_version: String,
 }
 
-/// Resolve a known server/instance reference to its record essentials.
 async fn resolve_entry(client: &Client, entry: EntryKind, reference: &str) -> Result<EntryInfo> {
     let entries: Vec<EntryInfo> = match entry {
         EntryKind::Server => client
@@ -713,12 +687,8 @@ async fn resolve_entry(client: &Client, entry: EntryKind, reference: &str) -> Re
             })
             .collect(),
     };
-    mc::find_by_reference(entries, reference, |e| (&e.id, &e.name))
+    find_by_reference(entries, reference, |e| (&e.id, &e.name))
         .with_context(|| format!("no {entry} matches '{reference}'"))
-}
-
-fn is_url(reference: &str) -> bool {
-    reference.starts_with("http://") || reference.starts_with("https://")
 }
 
 /// A Bedrock pack archive named on the command line is a file, not a project slug.

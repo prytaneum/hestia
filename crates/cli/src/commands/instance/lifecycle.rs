@@ -1,19 +1,18 @@
-//! Launching an instance and driving it through the supervisor: launch, stop,
-//! restart, remove, and its captured output.
+//! Launching an instance and driving it through the supervisor.
 
 use anyhow::{bail, Context, Result};
+use client::proto::entry::ProcessState;
 use client::proto::error::{EntryKind, EntryTarget};
 use client::proto::instance::{InstanceLaunchDone, QuickPlay, Replace};
 use client::Client;
 
 use super::entry;
-use crate::commands::process;
+use crate::support::process::{follow_logs, monitor as monitor_process};
 use crate::ui::{self, ProvisionReporter, Spinner, View};
 
-/// Launch `reference`, rendering preparation progress, then follow its output
-/// until it exits or Ctrl-C (unless detached or piped); shared with
-/// `hestia play`.
-pub async fn launch(client: &Client, options: Launch<'_>) -> Result<()> {
+/// Launch, then follow the output until it exits or Ctrl-C (unless detached or
+/// piped).
+pub(super) async fn launch(client: &Client, options: Launch<'_>) -> Result<()> {
     let reference = options.reference;
     let detach = options.detach;
     let launched = launch_once(client, &options).await?;
@@ -38,13 +37,12 @@ pub async fn launch(client: &Client, options: Launch<'_>) -> Result<()> {
     for line in backfill {
         ui::show(View::line(line.line))?;
     }
-    crate::commands::lifecycle::follow_logs(client, "instance", reference, &process_id, true).await
+    follow_logs(client, "instance", reference, &process_id, true).await
 }
 
-/// One launch's inputs. Named fields: `new_session`, `detach` and `offline` are
-/// adjacent bools a positional call could swap without the compiler noticing.
+/// One launch's inputs, as named fields so its adjacent bools cannot be swapped.
 #[derive(Default)]
-pub struct Launch<'a> {
+pub(super) struct Launch<'a> {
     pub reference: &'a str,
     pub account: &'a str,
     pub new_session: bool,
@@ -54,7 +52,7 @@ pub struct Launch<'a> {
     pub replace: Option<Replace>,
 }
 
-/// Launch; on an `unauthorized` (expired sign-in) offer to re-auth and retry once.
+/// Launch; on an expired sign-in offer to re-auth and retry once.
 async fn launch_once(client: &Client, options: &Launch<'_>) -> Result<InstanceLaunchDone> {
     let mut retried = false;
     loop {
@@ -87,7 +85,7 @@ async fn launch_once(client: &Client, options: &Launch<'_>) -> Result<InstanceLa
                 if !ui::confirm("Sign in again now?", "sign in", "cancel")? {
                     bail!("sign-in required to play");
                 }
-                crate::commands::account::reauth(client).await?;
+                crate::commands::account::login(client).await?;
                 retried = true;
             }
             Err(e) => return Err(e.into()),
@@ -99,7 +97,11 @@ fn is_unauthorized(err: &client::IpcError) -> bool {
     matches!(err, client::IpcError::Daemon { code, .. } if code == client::errors::UNAUTHORIZED)
 }
 
-pub(crate) async fn stop(client: &Client, instance: &str, session: Option<String>) -> Result<()> {
+pub(in crate::commands) async fn stop(
+    client: &Client,
+    instance: &str,
+    session: Option<String>,
+) -> Result<()> {
     let target = resolve_session(client, instance, &session).await?;
     {
         let _spinner = Spinner::start(format!("stopping '{instance}'"));
@@ -111,13 +113,13 @@ pub(crate) async fn stop(client: &Client, instance: &str, session: Option<String
     match target {
         Some(id) => ui::show(View::line(format!(
             "instance '{instance}' session {} stopped",
-            entry::session_handle_of(&id)
+            entry::session_handle(&id)
         ))),
         None => ui::show(View::line(format!("instance '{instance}' stopped"))),
     }
 }
 
-pub(crate) async fn restart(
+pub(in crate::commands) async fn restart(
     client: &Client,
     instance: &str,
     session: Option<String>,
@@ -141,8 +143,7 @@ pub(crate) async fn restart(
     .await
 }
 
-/// Resolve an optional `--session` handle to a full process id against the live
-/// instance; `None` stays `None` (all sessions / newest).
+/// `None` stays `None` (all sessions / newest).
 async fn resolve_session(
     client: &Client,
     instance: &str,
@@ -161,11 +162,9 @@ fn instance_target(instance: &str) -> EntryTarget {
     EntryTarget::new(EntryKind::Instance, instance)
 }
 
-/// Read (or follow) an instance's captured output. A named `--session` is one
-/// process and its exit ends the follow; without one the subject is the
-/// **instance**, so the stream survives a session ending and picks up the next
-/// launch — and can be started against a stopped instance.
-pub(crate) async fn logs(
+/// A named `--session` is one process and its exit ends the follow; without one
+/// the stream survives a session ending and picks up the next launch.
+pub(in crate::commands) async fn logs(
     client: &Client,
     instance: &str,
     session: Option<String>,
@@ -190,33 +189,26 @@ pub(crate) async fn logs(
     let key = target
         .clone()
         .unwrap_or_else(|| client::proto::wire::instance_process_id(&info.id));
-    crate::commands::lifecycle::follow_logs(client, "instance", &info.name, &key, target.is_some())
-        .await
+    follow_logs(client, "instance", &info.name, &key, target.is_some()).await
 }
 
-/// Run the fullscreen resource monitor over one running session (named, else
-/// the newest), filtering the daemon's metrics stream to it.
-pub(crate) async fn monitor(
+/// Monitor the named session, else the newest running one.
+pub(super) async fn monitor(
     client: &Client,
     instance: &str,
     session: Option<String>,
 ) -> Result<()> {
     let target = resolve_session(client, instance, &session).await?;
     let info = entry::fetch(client, instance).await?;
-    let process_id = follow_target(&info, &target)?;
+    let process_id = match target {
+        Some(id) => id,
+        None => info
+            .sessions
+            .iter()
+            .find(|p| p.state == ProcessState::Running)
+            .map(|p| p.id.clone())
+            .with_context(|| format!("instance '{}' is not running", info.name))?,
+    };
     let title = format!("{} — resources", info.name);
-    process::monitor_process(client, process_id, title).await
-}
-
-/// The process id to follow: the named session, else the newest running one.
-fn follow_target(
-    info: &client::proto::instance::InstanceInfo,
-    target: &Option<String>,
-) -> Result<String> {
-    match target {
-        Some(id) => Ok(id.clone()),
-        None => entry::running_process(info)
-            .map(|p| p.id)
-            .with_context(|| format!("instance '{}' is not running", info.name)),
-    }
+    monitor_process(client, process_id, title).await
 }

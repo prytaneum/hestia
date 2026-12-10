@@ -1,11 +1,10 @@
-//! What was played lately across every instance: listing it, and picking one
-//! to go back to.
+//! What was played lately across every instance.
 
 use anyhow::{bail, Result};
 use client::proto::instance::{QuickPlay, RecentPlay};
 use client::Client;
 
-use crate::commands::mc;
+use crate::support::cells::age_cell;
 use crate::ui::{self, Cell, View};
 
 pub(super) async fn list(client: &Client) -> Result<()> {
@@ -22,7 +21,7 @@ pub(super) async fn list(client: &Client) -> Result<()> {
                 target(&play.target).into(),
                 play.instance_name.clone().into(),
                 Cell::token(play.game_mode.to_string(), &play.game_mode),
-                mc::age_cell(play.played_unix),
+                age_cell(play.played_unix),
             ]
         })
         .collect();
@@ -33,7 +32,7 @@ pub(super) async fn list(client: &Client) -> Result<()> {
     ))
 }
 
-pub async fn pick(client: &Client) -> Result<RecentPlay> {
+pub(in crate::commands) async fn pick(client: &Client) -> Result<RecentPlay> {
     let plays = client.instance().recent().await?;
     if plays.is_empty() {
         bail!(EMPTY);

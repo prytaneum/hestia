@@ -1,18 +1,12 @@
-//! `hestia server …` — create fully provisioned servers and drive them through
-//! the daemon. Creation walks through flavor/version pickers (and the EULA
-//! confirm) when arguments are omitted.
-//!
-//! The grammar is entry-first: catalogue verbs (`create`, `list`, `versions`,
-//! `flavors`) take no entry, while everything that acts on one server reads as
-//! `server <name> <action>` so the name always sits in the same slot. This
-//! module is the grammar and the dispatch; each verb group lives beside it.
+//! `hestia server …`: the grammar and the dispatch; each verb group lives
+//! beside it.
 
 mod backup;
-pub(crate) mod console;
+pub(super) mod console;
 mod create;
 mod entry;
 mod files;
-pub(crate) mod lifecycle;
+pub(super) mod lifecycle;
 mod tasks;
 mod update;
 mod world;
@@ -25,10 +19,17 @@ use client::proto::game::Edition;
 use client::Client;
 
 use crate::commands::content::{self, ContentCmd};
-use crate::commands::mc;
 use crate::commands::modpack::EntryModpackCmd;
+use crate::commands::updates::update_counts;
 use crate::exit::ExitStatus;
-use crate::ui::Spinner;
+use crate::support::catalogue::{
+    fetch_flavors, fetch_versions, list_flavors, list_versions, pick_flavor, pick_version,
+    EditionArg,
+};
+use crate::support::config::{run_config, ConfigCmd};
+use crate::support::daemon::connect;
+use crate::support::entry::{remove_entry, rename_entry};
+use crate::ui::{self, Spinner, View};
 
 pub use backup::BackupCmd;
 pub use create::CreateArgs;
@@ -49,7 +50,7 @@ pub enum ServerCmd {
     /// Game versions a flavor offers (prompts for the flavor when omitted)
     Versions {
         #[arg(long, value_enum, default_value = "java")]
-        edition: mc::EditionArg,
+        edition: EditionArg,
         /// Flavor id (see the `flavors` subcommand)
         flavor: Option<String>,
         #[arg(long, help = "Include snapshots and old versions")]
@@ -60,7 +61,7 @@ pub enum ServerCmd {
     /// Loader builds a flavor offers for a version (modloaders only)
     Loaders {
         #[arg(long, value_enum, default_value = "java")]
-        edition: mc::EditionArg,
+        edition: EditionArg,
         /// Flavor id; prompts when omitted
         flavor: Option<String>,
         /// Game version the loaders must support; prompts when omitted
@@ -123,7 +124,7 @@ enum ServerAction {
     /// Get, set, or list settings (memory, jvm-args, server.properties)
     Config {
         #[command(subcommand)]
-        cmd: mc::ConfigCmd,
+        cmd: ConfigCmd,
     },
     /// Archive, restore, or manage the server's backups
     Backup {
@@ -219,11 +220,11 @@ pub async fn run(cmd: ServerCmd) -> Result<ExitStatus> {
                 Ok(parsed) => parsed,
                 Err(err) => err.exit(),
             };
-            let client = super::connect().await?;
+            let client = connect().await?;
             run_action(client, name, action).await
         }
         catalogue => {
-            let client = super::connect().await?;
+            let client = connect().await?;
             match catalogue {
                 ServerCmd::Create(args) => create::run(&client, *args).await,
                 ServerCmd::List => entry::list(&client).await,
@@ -231,10 +232,8 @@ pub async fn run(cmd: ServerCmd) -> Result<ExitStatus> {
                     edition,
                     flavor,
                     all,
-                } => {
-                    mc::list_versions(&client, EntryKind::Server, edition.into(), flavor, all).await
-                }
-                ServerCmd::Flavors => mc::list_flavors(&client, EntryKind::Server).await,
+                } => list_versions(&client, EntryKind::Server, edition.into(), flavor, all).await,
+                ServerCmd::Flavors => list_flavors(&client, EntryKind::Server).await,
                 ServerCmd::Loaders {
                     edition,
                     flavor,
@@ -256,7 +255,7 @@ async fn run_action(client: Client, name: String, action: ServerAction) -> Resul
         } else {
             None
         };
-        let updates = mc::update_counts(&client, EntryKind::Server).await;
+        let updates = update_counts(&client, EntryKind::Server).await;
         let pending = updates.get(&info.id).copied().unwrap_or_default();
         entry::show_status(&client, &info, ping.as_ref(), pending).await?;
         return Ok(ExitStatus::running(running));
@@ -284,7 +283,7 @@ async fn run_unit_action(client: Client, name: String, action: ServerAction) -> 
             console::show_reply(&reply)
         }
         ServerAction::Config { cmd } => {
-            mc::run_config(&client, EntryTarget::new(EntryKind::Server, name), cmd).await
+            run_config(&client, EntryTarget::new(EntryKind::Server, name), cmd).await
         }
         ServerAction::Backup { cmd } => backup::run(&client, &name, cmd).await,
         ServerAction::Files { cmd } => files::run(&client, &name, cmd).await,
@@ -343,11 +342,11 @@ async fn run_unit_action(client: Client, name: String, action: ServerAction) -> 
         }
         ServerAction::Rename { new_name } => {
             let target = EntryTarget::new(EntryKind::Server, name);
-            crate::commands::lifecycle::rename_entry(&client, target, &new_name).await
+            rename_entry(&client, target, &new_name).await
         }
         ServerAction::Remove => {
             let target = EntryTarget::new(EntryKind::Server, name);
-            crate::commands::lifecycle::remove_entry(&client, target).await
+            remove_entry(&client, target).await
         }
     }
 }
@@ -358,10 +357,10 @@ async fn loaders(
     flavor: Option<String>,
     version: Option<String>,
 ) -> Result<()> {
-    let flavors = mc::fetch_flavors(client, EntryKind::Server, edition).await?;
-    let flavor = mc::pick_flavor(flavors, flavor)?;
-    let versions = mc::fetch_versions(client, EntryKind::Server, edition, &flavor).await?;
-    let version = mc::pick_version(versions, version)?;
+    let flavors = fetch_flavors(client, EntryKind::Server, edition).await?;
+    let flavor = pick_flavor(flavors, flavor)?;
+    let versions = fetch_versions(client, EntryKind::Server, edition, &flavor).await?;
+    let version = pick_version(versions, version)?;
     let loaders = {
         let _spinner = Spinner::start("fetching loaders");
         client
@@ -370,11 +369,11 @@ async fn loaders(
             .await?
     };
     if loaders.is_empty() {
-        return crate::ui::show(crate::ui::View::note(format!(
+        return ui::show(View::note(format!(
             "{flavor} has no pickable loader version for {version} (the latest is used)"
         )));
     }
-    crate::ui::show(crate::ui::View::table(
+    ui::show(View::table(
         format!("{flavor} loaders for {version}"),
         ["LOADER"],
         loaders.into_iter().map(|l| vec![l]).collect(),

@@ -1,6 +1,4 @@
-//! `hestia instance create` — the wizard for whatever is missing, or the fully
-//! specified flag path, and the create-time JVM settings. The record is cheap;
-//! files materialise at the first launch.
+//! `hestia instance create`: the wizard for whatever is missing, else the flags.
 
 use anyhow::Result;
 use client::proto::error::EntryKind;
@@ -8,9 +6,11 @@ use client::proto::game::{ConfigEntry, Edition};
 use client::Client;
 
 use super::entry;
-use crate::commands::mc;
-use crate::commands::names::Names;
-use crate::commands::wizard::{self, Field, WizardOutcome, WizardSeed};
+use crate::support::catalogue::{
+    catalogue_for, fetch_catalogues, fetch_flavors, fetch_versions, pick_flavor, pick_version,
+};
+use crate::support::names::Names;
+use crate::support::wizard::{self, Field, WizardOutcome, WizardSeed};
 use crate::ui::{self, Spinner, View};
 
 pub(super) async fn run(
@@ -25,11 +25,11 @@ pub(super) async fn run(
     if ui::is_interactive() && !fully_specified {
         return run_wizard(client, flavor, version, loader, name, memory).await;
     }
-    let flavors = mc::fetch_flavors(client, EntryKind::Instance, Edition::Java).await?;
+    let flavors = fetch_flavors(client, EntryKind::Instance, Edition::Java).await?;
     let names = Names::of(flavors.iter().map(|f| f.id.clone()));
-    let flavor = mc::pick_flavor(flavors, flavor)?;
-    let versions = mc::fetch_versions(client, EntryKind::Instance, Edition::Java, &flavor).await?;
-    let version = mc::pick_version(versions, version)?;
+    let flavor = pick_flavor(flavors, flavor)?;
+    let versions = fetch_versions(client, EntryKind::Instance, Edition::Java, &flavor).await?;
+    let version = pick_version(versions, version)?;
     let name = name.unwrap_or_else(|| format!("{}-{version}", names.show(&flavor)));
     let config = memory
         .map(|memory| ConfigEntry {
@@ -50,8 +50,6 @@ pub(super) async fn run(
     entry::show_info(client, &instance).await
 }
 
-/// The interactive path: the fullscreen step wizard, prefilled from whatever
-/// flags were given.
 async fn run_wizard(
     client: &Client,
     flavor: Option<String>,
@@ -60,8 +58,8 @@ async fn run_wizard(
     name: Option<String>,
     memory: Option<String>,
 ) -> Result<()> {
-    let catalogue = mc::catalogue_for(
-        mc::fetch_catalogues(client, EntryKind::Instance).await?,
+    let catalogue = catalogue_for(
+        fetch_catalogues(client, EntryKind::Instance).await?,
         Edition::Java,
     )?;
     let seed = WizardSeed {

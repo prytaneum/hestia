@@ -1,5 +1,4 @@
-//! The server console over RCON: `attach` (interactive) and the one-shot
-//! `command`'s reply rendering.
+//! The server console over RCON: `attach` and the one-shot `command`'s reply.
 
 use std::sync::Arc;
 
@@ -10,11 +9,13 @@ use client::{Client, ProcessEvent};
 use super::entry;
 use crate::ui::{self, View};
 
-/// Start the server, then attach its console. Detached (or piped) it prints
-/// the started line and returns; attaching prints nothing until the session
-/// ends — output written between the shell prompt and the alternate screen
-/// gets duplicated into scrollback by some terminals.
-pub(crate) async fn start_attached(client: Client, server: &str, detach: bool) -> Result<()> {
+/// Attaching prints nothing until the session ends: some terminals duplicate
+/// output written before the alternate screen into scrollback.
+pub(in crate::commands) async fn start_attached(
+    client: Client,
+    server: &str,
+    detach: bool,
+) -> Result<()> {
     if detach || !ui::interactive_output() {
         return super::lifecycle::start(&client, server).await;
     }
@@ -22,9 +23,11 @@ pub(crate) async fn start_attached(client: Client, server: &str, detach: bool) -
     attach(client, server).await
 }
 
-/// Stop, start again, and attach — the attach-path twin of
-/// `lifecycle::restart`.
-pub(crate) async fn restart_attached(client: Client, server: &str, detach: bool) -> Result<()> {
+pub(in crate::commands) async fn restart_attached(
+    client: Client,
+    server: &str,
+    detach: bool,
+) -> Result<()> {
     if detach || !ui::interactive_output() {
         return super::lifecycle::restart(&client, server).await;
     }
@@ -32,9 +35,7 @@ pub(crate) async fn restart_attached(client: Client, server: &str, detach: bool)
     attach(client, server).await
 }
 
-/// Attach an interactive console to a running server: its live output above
-/// an input line; Esc detaches without touching the server.
-pub(crate) async fn attach(client: Client, server: &str) -> Result<()> {
+pub(super) async fn attach(client: Client, server: &str) -> Result<()> {
     if ui::json::active() {
         bail!("attach is an interactive console and does not support --json (use `server logs -f --json` and `server command`)");
     }

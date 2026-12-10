@@ -1,10 +1,7 @@
-//! `hestia instance <name> export` and `hestia instance import` — moving an
-//! instance out of the launcher as one file, and bringing one back.
+//! `instance <name> export` and `instance import`.
 //!
-//! Paths are resolved against *this* process's working directory before they
-//! are sent. The daemon is a separate process and refuses a relative path
-//! outright, so `-o ./cozy.hestia` has to mean what the person typing it
-//! expects rather than whatever the daemon's cwd happens to be.
+//! Paths are made absolute here: the daemon does not share this working
+//! directory and refuses a relative one.
 
 use std::path::{Path, PathBuf};
 
@@ -15,8 +12,7 @@ use client::Client;
 use super::entry;
 use crate::ui::{self, ProvisionReporter, View};
 
-/// Export one instance. An empty destination lets the daemon file it under its
-/// own `exports/`, which is the only directory it is sure it may write to.
+/// An empty destination lets the daemon file it under its own `exports/`.
 pub(super) async fn export(
     client: &Client,
     instance: String,
@@ -24,7 +20,7 @@ pub(super) async fn export(
     output: Option<PathBuf>,
     exclude: Vec<String>,
 ) -> Result<()> {
-    let info = entry::pick_instance(client.instance().list().await?, Some(instance))?;
+    let info = entry::require(client, &instance).await?;
     let format = pick_format(client, format.as_deref()).await?;
     let destination = match output {
         Some(path) => absolute(&path)?.to_string_lossy().into_owned(),
@@ -49,9 +45,6 @@ pub(super) async fn export(
     ui::show_warnings(&exported.warnings)
 }
 
-/// Import an archive as a new instance. The format is detected, so this takes a
-/// file and nothing else; what it turned out to be is reported before the work
-/// starts, since an archive from elsewhere is often a surprise.
 pub(super) async fn import(client: &Client, path: PathBuf, name: Option<String>) -> Result<()> {
     let path = absolute(&path)?;
     if !path.is_file() {
@@ -86,9 +79,7 @@ pub(super) async fn import(client: &Client, path: PathBuf, name: Option<String>)
     ui::show_warnings(&imported.warnings)
 }
 
-/// The name the new instance takes: the one asked for, else the archive's own
-/// — prompted for when that is already taken, so a collision is answered
-/// rather than merely reported.
+/// The requested name, else the archive's own, prompted for when it is taken.
 fn pick_name(archive: &ArchiveInfo, requested: Option<String>) -> Result<String> {
     if let Some(name) = requested {
         return Ok(name);
@@ -154,8 +145,6 @@ async fn pick_format(client: &Client, value: Option<&str>) -> Result<ExportForma
     }
 }
 
-/// Resolve against this process's working directory, since the daemon's own is
-/// unrelated to the caller's.
 fn absolute(path: &Path) -> Result<PathBuf> {
     if path.is_absolute() {
         return Ok(path.to_path_buf());
