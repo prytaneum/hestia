@@ -5,9 +5,11 @@
 
 mod cache;
 pub(crate) mod checksum;
+mod tally;
 
 pub(crate) use cache::IMAGE_INDEX;
 pub use cache::{Cache, CacheEntry, CacheUsage};
+pub(crate) use tally::{Meter, Tally};
 
 use std::path::Path;
 use std::sync::Arc;

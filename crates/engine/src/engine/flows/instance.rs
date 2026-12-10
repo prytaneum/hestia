@@ -14,13 +14,14 @@ use proto::warning::WarningInfo;
 use super::{guard_downgrade, meta_dir, pick_name};
 use crate::cancel::Job;
 use crate::content::install;
+use crate::download::Tally;
 use crate::engine::Engine;
 use crate::entry::usage;
 use crate::instances::InstanceRecord;
 use crate::minecraft::launch::{self, InstancePaths, LaunchAccount, LaunchPlan, Wrapper};
 use crate::minecraft::log4j;
 use crate::minecraft::materialize::{self, OnProgress};
-use crate::minecraft::plan::{self, PlanInput, Tally};
+use crate::minecraft::plan::{self, PlanInput};
 use crate::minecraft::{ping, quickplay, world, Side};
 use proto::profile::Library;
 

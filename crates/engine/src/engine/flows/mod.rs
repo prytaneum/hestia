@@ -39,8 +39,8 @@ use anyhow::{Context, Result};
 use proto::minecraft::{ProvisionPhase, ProvisionProgress};
 
 use super::Engine;
+use crate::download::{Meter, Tally};
 use crate::minecraft::materialize::OnProgress;
-use crate::minecraft::plan::{Meter, Tally};
 
 impl Engine {
     /// The installed runtime for `major`, installing it when missing.

@@ -14,8 +14,8 @@ use proto::download::{Checksum, HashAlgorithm};
 use proto::minecraft::{Artifact, ProvisionPhase, ProvisionProgress};
 use serde_json::Value;
 
-use super::plan::{AssetObject, Meter, Tally};
-use crate::download::{Cache, Downloader, PolicyFor};
+use super::plan::AssetObject;
+use crate::download::{Cache, Downloader, Meter, PolicyFor, Tally};
 use proto::profile::{AssetIndex, Library, Native};
 
 const ASSET_HOST: &str = "https://resources.download.minecraft.net";
