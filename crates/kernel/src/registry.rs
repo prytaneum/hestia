@@ -31,7 +31,7 @@ mod catalogue;
 mod console;
 mod dependencies;
 mod events;
-pub(crate) use events::{Hook, Point};
+pub(crate) use events::{topic, Hook, Point};
 mod guests;
 mod listing;
 mod permissions;

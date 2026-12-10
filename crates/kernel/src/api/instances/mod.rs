@@ -14,11 +14,13 @@ mod table;
 use wasmtime::component::{Component, InstancePre};
 
 #[cfg(feature = "sandbox")]
+pub use super::reason::Vetoed;
+#[cfg(feature = "sandbox")]
 use bindings::exports::hestia::instances::{
     before_launch, on_instance_changed, on_instance_exited, on_instance_launched,
 };
 #[cfg(feature = "sandbox")]
-pub use hook::{Hooked, Vetoed, Wrapper};
+pub use hook::{Hooked, Wrapper};
 #[cfg(feature = "sandbox")]
 pub(crate) use host::link;
 pub use table::{table, PACKAGE};

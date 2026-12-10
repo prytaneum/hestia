@@ -15,9 +15,11 @@ mod table;
 mod tasks;
 
 #[cfg(feature = "sandbox")]
+pub use super::reason::Vetoed;
+#[cfg(feature = "sandbox")]
 pub(crate) use exports::check_exports;
 #[cfg(feature = "sandbox")]
-pub use hook::{Hooked, Vetoed};
+pub use hook::Hooked;
 #[cfg(feature = "sandbox")]
 pub(crate) use host::link;
 pub use table::{table, PACKAGE};

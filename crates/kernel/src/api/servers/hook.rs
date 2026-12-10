@@ -6,7 +6,7 @@ use wasmtime::Store;
 use super::bindings::exports::hestia::servers::before_server_start::{GuestIndices, Verdict};
 use super::bindings::hestia::servers::types::JvmSetting;
 use super::table::PATCH;
-use crate::api::reason::shown;
+use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::grant::jvm::{self, JvmError};
 use crate::registry::{Hook, Point};
@@ -77,7 +77,7 @@ impl Extension for BeforeServerStart {
                 Err(error) => return Ok(Err(error)),
             };
             match verdict {
-                Verdict::Veto(reason) => self.folding().veto = Some(shown(&reason)),
+                Verdict::Veto(reason) => self.folding().veto = Some(reason),
                 Verdict::Proceed(settings) => {
                     let granted = store.data().jvm_granted(PATCH);
                     let mut asked = Vec::with_capacity(settings.len());
@@ -114,16 +114,9 @@ impl Point for BeforeServerStart {
 }
 
 impl Hook for BeforeServerStart {
-    fn vetoed(&self) -> bool {
-        self.folding().veto.is_some()
+    fn veto(&self) -> Option<String> {
+        self.folding().veto.clone()
     }
-}
-
-/// `reason` is capped and has no control characters.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Vetoed {
-    pub plugin: String,
-    pub reason: String,
 }
 
 /// `jvm` holds the arguments already checked against each plugin's grant and the allowlist; the
@@ -142,16 +135,14 @@ impl Plugins {
             server: [server.to_owned()],
             folding: Mutex::default(),
         };
-        let plugin = self.fold(&hook, chain).await;
-        let Folding { settings, veto } = hook
+        let vetoed = self.fold(&hook, chain).await;
+        let Folding { settings, .. } = hook
             .folding
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner);
         Hooked {
             jvm: settings.into_iter().map(|asked| asked.token).collect(),
-            vetoed: plugin
-                .zip(veto)
-                .map(|(plugin, reason)| Vetoed { plugin, reason }),
+            vetoed,
         }
     }
 }

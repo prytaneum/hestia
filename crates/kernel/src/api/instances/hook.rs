@@ -7,7 +7,7 @@ use wasmtime::Store;
 use super::bindings::exports::hestia::instances::before_launch;
 use super::bindings::hestia::instances::types::{Adjustment, Verdict};
 use super::table::PATCH;
-use crate::api::reason::shown;
+use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::grant::jvm;
 use crate::registry::{Hook, Point};
@@ -25,13 +25,6 @@ pub struct Wrapper {
     pub path: String,
     pub args: Vec<String>,
     pub program: HeldProgram,
-}
-
-/// `reason` is capped and has no control characters.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Vetoed {
-    pub plugin: String,
-    pub reason: String,
 }
 
 /// `wrappers` are in plugin-id order, the first outermost.
@@ -129,7 +122,7 @@ impl Extension for BeforeLaunch {
                 Err(error) => return Ok(Err(error)),
             };
             match verdict {
-                Verdict::Veto(reason) => self.folding().veto = Some(shown(&reason)),
+                Verdict::Veto(reason) => self.folding().veto = Some(reason),
                 Verdict::Proceed(adjustment) => {
                     let state = store.data();
                     let granted = Granted {
@@ -167,8 +160,8 @@ impl Point for BeforeLaunch {
 }
 
 impl Hook for BeforeLaunch {
-    fn vetoed(&self) -> bool {
-        self.folding().veto.is_some()
+    fn veto(&self) -> Option<String> {
+        self.folding().veto.clone()
     }
 }
 
@@ -181,21 +174,15 @@ impl Plugins {
             instance: [instance.to_owned()],
             folding: Mutex::default(),
         };
-        let plugin = self.fold(&hook, chain).await;
-        let Folding {
-            jvm,
-            wrappers,
-            veto,
-        } = hook
+        let vetoed = self.fold(&hook, chain).await;
+        let Folding { jvm, wrappers, .. } = hook
             .folding
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner);
         Hooked {
             jvm,
             wrappers,
-            vetoed: plugin
-                .zip(veto)
-                .map(|(plugin, reason)| Vetoed { plugin, reason }),
+            vetoed,
         }
     }
 }

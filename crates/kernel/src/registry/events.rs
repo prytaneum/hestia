@@ -7,7 +7,7 @@ use tokio::sync::Notify;
 
 use super::guests::Guest;
 use super::{Kind, Plugins};
-use crate::api::reason::shown;
+use crate::api::reason::{shown, Vetoed};
 use crate::api::Chain;
 use crate::grant::{unversioned, Gate};
 use crate::runtime::Extension;
@@ -29,8 +29,48 @@ pub(crate) trait Point: Extension {
 }
 
 pub(crate) trait Hook: Point {
-    fn vetoed(&self) -> bool;
+    /// The reason, once a plugin has stopped what the hook is about.
+    fn veto(&self) -> Option<String>;
 }
+
+/// Makes a binding's own type the event of `$interface`, about the entry its `$entry` names, so
+/// a guest and a UI subscription are told the same thing.
+macro_rules! topic {
+    ($payload:ty, $guest:ident, $interface:expr, $entry:ident) => {
+        impl crate::runtime::Extension for $payload {
+            fn budget(&self) -> crate::runtime::Budget {
+                crate::runtime::Budget::Event
+            }
+
+            fn call<'a>(
+                &'a self,
+                store: &'a mut wasmtime::Store<crate::runtime::State>,
+                instance: &'a wasmtime::component::Instance,
+                pre: &'a wasmtime::component::InstancePre<crate::runtime::State>,
+            ) -> crate::runtime::extension::Outcome<'a> {
+                Box::pin(async move {
+                    let topic = $guest::GuestIndices::new(pre)?.load(&mut *store, instance)?;
+                    topic.call_handle(&mut *store, self).await
+                })
+            }
+        }
+
+        impl crate::registry::Point for $payload {
+            fn interface(&self) -> &'static str {
+                $interface
+            }
+
+            fn entries(&self) -> &[String] {
+                std::slice::from_ref(&self.$entry)
+            }
+
+            fn payload(&self) -> Option<serde_json::Value> {
+                serde_json::to_value(self).ok()
+            }
+        }
+    };
+}
+pub(crate) use topic;
 
 #[derive(Default)]
 pub(crate) struct Inbox {
@@ -115,7 +155,7 @@ impl Plugins {
         }
     }
 
-    pub(crate) async fn fold(&self, hook: &dyn Hook, chain: &Chain) -> Option<String> {
+    pub(crate) async fn fold(&self, hook: &dyn Hook, chain: &Chain) -> Option<Vetoed> {
         debug_assert!(
             !is_topic(hook),
             "{}: a hook is not named on-*",
@@ -137,9 +177,12 @@ impl Plugins {
                 );
                 continue;
             }
-            if hook.vetoed() {
+            if let Some(reason) = hook.veto() {
                 tracing::info!(plugin = guest.id, "hook vetoed");
-                return Some(guest.id.clone());
+                return Some(Vetoed {
+                    plugin: guest.id.clone(),
+                    reason: shown(&reason),
+                });
             }
         }
         None

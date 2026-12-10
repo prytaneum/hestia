@@ -4,6 +4,7 @@ use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
 
 use super::bindings::exports::hestia::probe::{before_echo, on_echoed, on_entry_opened};
+use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
 use crate::runtime::extension::{Budget, Extension, Outcome};
@@ -119,8 +120,8 @@ impl Point for BeforeEcho {
 }
 
 impl Hook for BeforeEcho {
-    fn vetoed(&self) -> bool {
-        self.folding().veto.is_some()
+    fn veto(&self) -> Option<String> {
+        self.folding().veto.clone()
     }
 }
 
@@ -128,12 +129,6 @@ impl Hook for BeforeEcho {
 pub struct Hooked {
     pub text: String,
     pub vetoed: Option<Vetoed>,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct Vetoed {
-    pub plugin: String,
-    pub reason: String,
 }
 
 impl Plugins {
@@ -154,13 +149,8 @@ impl Plugins {
             text: text.to_owned(),
             veto: None,
         }));
-        let plugin = self.fold(&hook, chain).await;
-        let Folding { text, veto } = hook.0.into_inner().unwrap_or_else(PoisonError::into_inner);
-        Hooked {
-            text,
-            vetoed: plugin
-                .zip(veto)
-                .map(|(plugin, reason)| Vetoed { plugin, reason }),
-        }
+        let vetoed = self.fold(&hook, chain).await;
+        let Folding { text, .. } = hook.0.into_inner().unwrap_or_else(PoisonError::into_inner);
+        Hooked { text, vetoed }
     }
 }

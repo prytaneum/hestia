@@ -9,7 +9,7 @@ use super::bindings::exports::hestia::content::before_content_install::{
     Candidate as WitCandidate, GuestIndices, Request, Verdict,
 };
 use super::bindings::hestia::content::types as wit;
-use crate::api::reason::shown;
+use crate::api::reason::{shown, Vetoed};
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
 use crate::runtime::extension::{Budget, Extension, Outcome};
@@ -43,13 +43,6 @@ pub struct InstallCheck {
 pub struct Warned {
     pub plugin: String,
     pub detail: String,
-}
-
-/// `reason` is capped and has no control characters.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Vetoed {
-    pub plugin: String,
-    pub reason: String,
 }
 
 /// The plugins' answer: what they warned about, and the first veto, which stops the install.
@@ -124,7 +117,7 @@ impl Extension for BeforeContentInstall {
                         detail: shown(&text),
                     });
                 }
-                Verdict::Veto(text) => self.folding().veto = Some(shown(&text)),
+                Verdict::Veto(text) => self.folding().veto = Some(text),
             }
             Ok(Ok(()))
         })
@@ -142,8 +135,8 @@ impl Point for BeforeContentInstall {
 }
 
 impl Hook for BeforeContentInstall {
-    fn vetoed(&self) -> bool {
-        self.folding().veto.is_some()
+    fn veto(&self) -> Option<String> {
+        self.folding().veto.clone()
     }
 }
 
@@ -156,16 +149,11 @@ impl Plugins {
             check,
             folding: Mutex::default(),
         };
-        let plugin = self.fold(&hook, chain).await;
-        let Folding { warnings, veto } = hook
+        let vetoed = self.fold(&hook, chain).await;
+        let Folding { warnings, .. } = hook
             .folding
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner);
-        Hooked {
-            warnings,
-            vetoed: plugin
-                .zip(veto)
-                .map(|(plugin, reason)| Vetoed { plugin, reason }),
-        }
+        Hooked { warnings, vetoed }
     }
 }
