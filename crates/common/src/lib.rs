@@ -3,7 +3,6 @@
 
 pub mod app;
 pub mod appimage;
-pub mod crash;
 pub mod fs;
 pub mod logging;
 pub mod paths;

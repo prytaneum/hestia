@@ -19,6 +19,6 @@ pub fn crash_report(
     location: String,
     detail: String,
 ) -> Option<String> {
-    common::crash::record(&kind, &message, &location, &detail)
+    common::logging::crash::record(&kind, &message, &location, &detail)
         .map(|path| path.display().to_string())
 }

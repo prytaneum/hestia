@@ -1,3 +1,5 @@
+pub mod crash;
+
 use std::io::{self, IsTerminal};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -215,7 +217,7 @@ pub fn init_logging(console_level: LogLevel, file: Option<FileLog>) -> LogGuard 
         ),
         None => (None, None, crate::app::NAME.to_lowercase()),
     };
-    crate::crash::install(crash_dir, log_path, &binary);
+    crash::install(crash_dir, log_path, &binary);
 
     tracing::info!(
         version = crate::app::VERSION_LABEL,
