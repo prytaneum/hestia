@@ -14,9 +14,8 @@ import { layoutMorph, listContainer } from '@/lib/motion';
 import { isServerRunning, runningSessions } from '@/lib/sessions';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
+import type { View } from '../lib/list-search';
 import { type EntryCardModel, EntryTile } from './entry-card';
-
-export type View = 'grid' | 'list';
 
 export type CardActions = {
   busy: boolean;

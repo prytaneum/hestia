@@ -13,7 +13,6 @@ export {
   flavorGroup,
   flavorsOf,
   ResourceCards,
-  type View,
   ViewToggle,
   WorldRow,
 } from './components';
@@ -31,6 +30,7 @@ export { useInstanceCards, useServerCards } from './hooks/use-entry-cards';
 export {
   entryListProps,
   flavorSearch,
+  type View,
   validateEntryListSearch,
   viewSearch,
 } from './lib';

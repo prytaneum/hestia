@@ -7,7 +7,6 @@ export {
   flavorsOf,
   instanceToCard,
   serverToCard,
-  type View,
   ViewToggle,
 } from './collection';
 export { EditionBadge } from './edition-badge';

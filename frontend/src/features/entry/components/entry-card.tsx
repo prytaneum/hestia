@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { useProviderNamer } from '@/queries/catalogue';
 import { type Job, useBusyJob } from '@/queries/jobs';
-import type { View } from './collection';
+import type { View } from '../lib/list-search';
 import { EditionBadge } from './edition-badge';
 import { EntryContextMenu } from './entry-menu';
 import { busyReason, EntryJobChip } from './job-chip';

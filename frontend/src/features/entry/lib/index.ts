@@ -24,6 +24,7 @@ export {
 export {
   entryListProps,
   flavorSearch,
+  type View,
   validateEntryListSearch,
   viewSearch,
 } from './list-search';
