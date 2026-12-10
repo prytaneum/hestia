@@ -4,9 +4,8 @@ import type { InstalledContent } from "./InstalledContent";
 import type { WarningInfo } from "./WarningInfo";
 
 /**
- * What a content install, update or version change settled with. Cancelling
- * one keeps the items already installed — the batch is per-item, and each one
- * that completed is real.
+ * How a content install, update or version change ended. A cancel keeps the
+ * items already installed.
  */
 export type ContentDone = { items: Array<InstalledContent>, failures: Array<ContentFailure>, 
 /**

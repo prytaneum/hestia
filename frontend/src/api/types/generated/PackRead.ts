@@ -4,9 +4,7 @@ import type { OverrideTrees } from "./OverrideTrees";
 import type { ResolvedModpack } from "./ResolvedModpack";
 
 /**
- * What the archive is: the pack it describes, the trees it writes straight
- * into the game directory, and, when the pack names its files in a form only
- * a content source understands, which source resolves them.
+ * What a pack provider read from an archive.
  */
 export type PackRead = { 
 /**

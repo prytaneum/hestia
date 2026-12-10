@@ -2,9 +2,6 @@
 import type { ErrorInfo } from "./ErrorInfo";
 import type { JobSubject } from "./JobSubject";
 
-/**
- * One event of one job.
- */
 export type JobEvent<P, D> = { id: string, 
 /**
  * The start contract's `CHANNEL`, so an observer that did not start the job
@@ -14,8 +11,4 @@ channel: string,
 /**
  * The entry the job acts on, when it acts on one.
  */
-subject?: JobSubject, } & ({ "state": "progress" } & P | { "state": "done" } & D | { "state": "failed", 
-/**
- * The structured cause a front-end localizes from.
- */
-error: ErrorInfo, } | { "state": "cancelled" });
+subject?: JobSubject, } & ({ "state": "progress" } & P | { "state": "done" } & D | { "state": "failed", error: ErrorInfo, } | { "state": "cancelled" });

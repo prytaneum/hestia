@@ -3,10 +3,8 @@ import type { ContentKind } from "./ContentKind";
 import type { EntryTarget } from "./EntryTarget";
 
 /**
- * `items` names what to uninstall, resolved together so a reference matching
- * nothing removes none of them. `worlds` narrows a datapack removal to those
- * save worlds — the pack stops loading in them and its copies there go; it is
- * uninstalled outright when no world is left targeting it. Rejected for the
- * kinds that have no worlds.
+ * All `items` resolve before any is removed. `worlds` narrows a datapack
+ * removal; the pack is uninstalled once no world targets it. Other kinds
+ * refuse `worlds`.
  */
 export type EntryContentRemoveParams = { target: EntryTarget, kind: ContentKind, items: Array<string>, worlds: Array<string>, };

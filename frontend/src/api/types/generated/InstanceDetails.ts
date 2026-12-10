@@ -2,17 +2,16 @@
 import type { DiskBreakdown } from "./DiskBreakdown";
 
 /**
- * An instance's static, informational view: its descriptor, on-disk
- * locations, and footprint — everything independent of the live sessions.
- * The disk figure is a directory walk, so this is fetched on demand.
+ * Everything that does not depend on the live sessions. The disk figure is a
+ * directory walk, so this is never listed.
  */
 export type InstanceDetails = { id: string, name: string, flavor: string, gameVersion: string, loaderVersion?: string, javaMajor: number, createdUnix: number, 
 /**
- * Unix time of the most recent launch; `None` until first played.
+ * `None` until first played.
  */
 lastPlayedUnix?: number, 
 /**
- * Cumulative seconds played across every observed session.
+ * Across every observed session.
  */
 playtimeSeconds: number, 
 /**
@@ -22,8 +21,4 @@ entryDir: string,
 /**
  * The game's working directory (`instances/<id>/data/`).
  */
-dataDir: string, 
-/**
- * The entry's total on-disk footprint, in bytes.
- */
-diskBytes: number, diskBreakdown: DiskBreakdown, };
+dataDir: string, diskBytes: number, diskBreakdown: DiskBreakdown, };

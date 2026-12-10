@@ -2,9 +2,8 @@
 import type { Provider } from "./Provider";
 
 /**
- * What an export writes. `Hestia` is hestia's own archive — the instance's
- * record, files and local content, with tracked content downloaded again on
- * import; a `Provider` is a format other launchers read, contributed by a pack
- * provider, and carries only what that format can express. A request names a provider by its `id`.
+ * What an export writes. `Hestia` carries the record, files and local content,
+ * and downloads tracked content again on import; a `Provider` format carries
+ * only what it can express. A request names a provider by its `id`.
  */
 export type ExportFormat = "hestia" | { "provider": Provider };

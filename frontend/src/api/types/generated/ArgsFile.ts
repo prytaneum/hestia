@@ -2,8 +2,7 @@
 import type { OsArgsFile } from "./OsArgsFile";
 
 /**
- * The argument file a server launches from, with the files other operating
- * systems use in its place. Every path is relative to the data directory: the
- * file names its libraries relatively.
+ * The argument file a server launches from. Paths are relative to the data
+ * directory, as are the libraries the file names.
  */
 export type ArgsFile = { path: string, alternatives: Array<OsArgsFile>, };

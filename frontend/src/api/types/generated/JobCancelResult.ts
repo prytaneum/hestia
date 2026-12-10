@@ -2,8 +2,6 @@
 
 export type JobCancelResult = { 
 /**
- * False when no job of that id is running — it already finished, or never
- * existed. Not an error: asking to cancel something already over is a
- * normal race, not a mistake.
+ * False when no job of that id is running, which is not an error.
  */
 cancelled: boolean, };

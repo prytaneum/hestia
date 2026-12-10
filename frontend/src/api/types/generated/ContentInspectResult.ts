@@ -3,8 +3,8 @@ import type { ContentKind } from "./ContentKind";
 import type { ContentMatch } from "./ContentMatch";
 
 /**
- * A local file's import classification: `valid` when installable as
- * single-file content, `kind` the detected kind (absent for a valid archive of
- * an unrecognised shape — the caller then chooses), and `reason` set when not.
+ * `valid` means installable as single-file content. `kind` is absent for a
+ * valid archive of unrecognised shape, so the caller chooses; `reason` is set
+ * when not valid.
  */
 export type ContentInspectResult = { valid: boolean, kind?: ContentKind, filename: string, reason: string, matches: Array<ContentMatch>, };

@@ -4,8 +4,7 @@ import type { GalleryImage } from "./GalleryImage";
 import type { SideSupport } from "./SideSupport";
 
 /**
- * A project, as a search hit or a detail. `body` (the long description) is only
- * filled by the detail call; `icon_url`/`gallery` carry images for the desktop UI.
+ * A search hit or a detail. `body` is filled by the detail call alone.
  */
 export type ContentProject = { source: string, id: string, slug: string, 
 /**

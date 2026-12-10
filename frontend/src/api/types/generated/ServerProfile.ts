@@ -2,6 +2,6 @@
 import type { ServerRuntime } from "./ServerRuntime";
 
 /**
- * The resolved launch profile for a Minecraft *server*.
+ * The resolved launch profile of a server.
  */
 export type ServerProfile = { flavor: string, gameVersion: string, loaderVersion?: string, runtime: ServerRuntime, };

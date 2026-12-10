@@ -3,7 +3,4 @@ import type { ContentDependency } from "./ContentDependency";
 import type { ContentFile } from "./ContentFile";
 import type { ReleaseChannel } from "./ReleaseChannel";
 
-/**
- * A downloadable version of a project.
- */
 export type ContentVersion = { source: string, id: string, projectId: string, name: string, versionNumber: string, channel: ReleaseChannel, gameVersions: Array<string>, loaders: Array<string>, featured: boolean, datePublished: string, downloads: number, files: Array<ContentFile>, dependencies: Array<ContentDependency>, };

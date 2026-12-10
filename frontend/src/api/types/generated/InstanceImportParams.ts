@@ -2,8 +2,7 @@
 
 export type InstanceImportParams = { 
 /**
- * An absolute, daemon-local archive path. The daemon reads the file, so
- * only a path it can see is meaningful.
+ * An absolute, daemon-local archive path.
  */
 path: string, 
 /**

@@ -4,9 +4,8 @@ import type { Flavor } from "./Flavor";
 import type { KeyRule } from "./KeyRule";
 
 /**
- * One edition's slice of the catalogue: the providers it offers and the
- * property rules its entries are validated against. A flavor id is unique
- * only within its edition.
+ * One edition's slice of the catalogue. A flavor id is unique only within its
+ * edition.
  */
 export type EditionCatalogue = { edition: Edition, rules: Array<KeyRule>, flavors: Array<Flavor>, 
 /**

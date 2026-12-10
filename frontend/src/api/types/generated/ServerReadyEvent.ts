@@ -4,8 +4,4 @@
  * A started server answered a Server List Ping, so it accepts players. Sent once
  * per start, and again for a server the daemon re-adopts after a restart.
  */
-export type ServerReadyEvent = { 
-/**
- * The server's id.
- */
-id: string, };
+export type ServerReadyEvent = { id: string, };

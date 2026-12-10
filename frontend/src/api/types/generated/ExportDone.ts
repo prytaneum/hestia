@@ -3,7 +3,6 @@ import type { WarningInfo } from "./WarningInfo";
 
 export type ExportDone = { 
 /**
- * Where the archive was written — the daemon picked it when the request
- * named no destination, so this is the only place the caller learns it.
+ * Where the archive was written.
  */
 path: string, sizeBytes: number, files: number, warnings: Array<WarningInfo>, };

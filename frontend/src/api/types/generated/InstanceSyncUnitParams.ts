@@ -2,8 +2,7 @@
 import type { SyncUnit } from "./SyncUnit";
 
 /**
- * `shared` unset follows the catalogue, which is how a front-end tells "this
- * instance opted out" from "this unit is off".
+ * `shared` unset follows the catalogue.
  */
 export type InstanceSyncUnitParams = { 
 /**

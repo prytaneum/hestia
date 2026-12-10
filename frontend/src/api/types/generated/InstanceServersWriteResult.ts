@@ -3,8 +3,6 @@ import type { ServerEntry } from "./ServerEntry";
 import type { WarningInfo } from "./WarningInfo";
 
 /**
- * A write to the multiplayer list, with what it could not guarantee. A running
- * session owns `servers.dat` and rewrites it wholesale when it exits, so an
- * edit made underneath one is reported as degraded rather than refused.
+ * An edit made under a running session is reported as a warning, not refused.
  */
 export type InstanceServersWriteResult = { servers: Array<ServerEntry>, warnings: Array<WarningInfo>, };

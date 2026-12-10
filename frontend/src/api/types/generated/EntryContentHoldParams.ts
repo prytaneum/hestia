@@ -3,8 +3,6 @@ import type { ContentKind } from "./ContentKind";
 import type { EntryTarget } from "./EntryTarget";
 
 /**
- * Hold one installed item at its version, or release it. A held item is
- * passed by "update all" and auto-update until it is released or updated by
- * name.
+ * A held item is passed by "update all" and auto-update.
  */
 export type EntryContentHoldParams = { target: EntryTarget, kind: ContentKind, item: string, held: boolean, };

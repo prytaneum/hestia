@@ -2,8 +2,7 @@
 import type { InstalledModpack } from "./InstalledModpack";
 
 /**
- * The pack an entry runs, absent when it was not built from one. A pack is not
- * a per-entry requirement, so "none" is an ordinary answer rather than a
+ * `pack` is absent when the entry was not built from one, which is not a
  * `not_found`.
  */
 export type ModpackStatusResult = { pack?: InstalledModpack, };

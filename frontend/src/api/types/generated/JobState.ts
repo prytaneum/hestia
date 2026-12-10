@@ -5,8 +5,4 @@ import type { ErrorInfo } from "./ErrorInfo";
  * Where a job is. A cancelled job is not a failure: nothing went wrong, and
  * what a cancel leaves behind is documented on each start contract.
  */
-export type JobState<P, D> = { "state": "progress" } & P | { "state": "done" } & D | { "state": "failed", 
-/**
- * The structured cause a front-end localizes from.
- */
-error: ErrorInfo, } | { "state": "cancelled" };
+export type JobState<P, D> = { "state": "progress" } & P | { "state": "done" } & D | { "state": "failed", error: ErrorInfo, } | { "state": "cancelled" };

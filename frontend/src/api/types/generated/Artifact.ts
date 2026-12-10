@@ -2,7 +2,7 @@
 import type { Checksum } from "./Checksum";
 
 /**
- * A single downloadable file, the shared shape for every artifact in a profile.
+ * A downloadable file.
  */
 export type Artifact = { url: string, filename: string, size: number, checksum?: Checksum, 
 /**

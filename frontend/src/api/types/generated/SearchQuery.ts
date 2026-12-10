@@ -3,8 +3,8 @@ import type { ContentKind } from "./ContentKind";
 import type { SearchSort } from "./SearchSort";
 
 /**
- * A paginated search over a source. `source` empty selects the default source;
- * `limit` is clamped to `1..=100` by the provider.
+ * An empty `source` selects the default; the provider clamps `limit` to
+ * `1..=100`.
  */
 export type SearchQuery = { source: string, kind: ContentKind, query: string, 
 /**

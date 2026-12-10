@@ -3,21 +3,19 @@ import type { GameMode } from "./GameMode";
 import type { QuickPlay } from "./QuickPlay";
 
 /**
- * Something a session joined, as the game's own Quick Play log reported it —
- * the launch that returns to it is `instance` started with `target`.
+ * Something a session joined, from the game's Quick Play log. Launching
+ * `instance` with `target` returns to it.
  */
 export type RecentPlay = { 
 /**
- * The instance's stable id.
+ * The instance's id.
  */
 instance: string, instanceName: string, target: QuickPlay, 
 /**
- * The world's, server's or Realm's display name.
+ * The display name of the world, server or Realm.
  */
 name: string, gameMode: GameMode, playedUnix: number, 
 /**
- * The world's or the listed server's icon, base64-encoded PNG; empty when
- * it has none. Inlined for the same reason a world's is — see
- * [`WorldInfo::icon`].
+ * Base64 PNG or empty, inlined as [`WorldInfo::icon`] is.
  */
 icon: string, };

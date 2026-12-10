@@ -2,13 +2,9 @@
 import type { InstalledContent } from "./InstalledContent";
 import type { UntrackedFile } from "./UntrackedFile";
 
-/**
- * The installed items of one kind, plus the untracked files beside them.
- */
 export type ContentListResult = { items: Array<InstalledContent>, untracked: Array<UntrackedFile>, 
 /**
- * Sources some of `items` came from that no provider serves any more (a
- * plugin that offered one was removed). Those items still load; they
- * cannot be updated or re-versioned until the source returns.
+ * Sources of some `items` that nothing serves any more. Those items still
+ * load but cannot be updated.
  */
 unavailableSources: Array<string>, };

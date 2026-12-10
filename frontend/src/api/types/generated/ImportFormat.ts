@@ -2,8 +2,6 @@
 import type { Provider } from "./Provider";
 
 /**
- * What an archive turned out to be, recognised from a marker file inside it
- * rather than from its extension — the extension is whatever the person who
- * sent it happened to save it as.
+ * What an archive turned out to be, whatever its extension says.
  */
 export type ImportFormat = "hestia" | { "provider": Provider };

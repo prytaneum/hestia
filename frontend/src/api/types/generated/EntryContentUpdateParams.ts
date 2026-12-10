@@ -3,8 +3,7 @@ import type { ContentKind } from "./ContentKind";
 import type { EntryTarget } from "./EntryTarget";
 
 /**
- * `items` empty updates every platform-sourced item of the kind; naming
- * several updates exactly those, in one job. A `path` instead updates the one
- * named local item from that file, keeping how the entry holds it.
+ * Empty `items` updates every platform-sourced item of the kind. A `path`
+ * updates the one named local item from that file.
  */
 export type EntryContentUpdateParams = { target: EntryTarget, kind: ContentKind, items: Array<string>, path: string, id: string, };

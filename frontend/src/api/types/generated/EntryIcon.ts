@@ -2,7 +2,7 @@
 import type { IconGenerator } from "./IconGenerator";
 
 /**
- * The icon an entry wears, read where it lies.
+ * An entry's icon, kept in the entry's directory.
  */
 export type EntryIcon = { path: string, 
 /**

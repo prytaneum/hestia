@@ -4,10 +4,8 @@ import type { JvmArgsSource } from "./JvmArgsSource";
 import type { WarningInfo } from "./WarningInfo";
 
 /**
- * A server's static, informational view: its descriptor, on-disk locations,
- * and footprint — everything that does not depend on the live process. The
- * disk figure is a directory walk, so this is fetched on demand, never in a
- * list.
+ * Everything that does not depend on the live process. The disk figure is a
+ * directory walk, so this is never listed.
  */
 export type ServerDetails = { id: string, name: string, flavor: string, gameVersion: string, loaderVersion?: string, javaMajor?: number, createdUnix: number, gamePort: number, 
 /**
@@ -17,20 +15,13 @@ entryDir: string,
 /**
  * The game's working directory (`servers/<id>/data/`).
  */
-dataDir: string, 
+dataDir: string, diskBytes: number, diskBreakdown: DiskBreakdown, 
 /**
- * The entry's total on-disk footprint, in bytes.
- */
-diskBytes: number, diskBreakdown: DiskBreakdown, 
-/**
- * The JVM flags this server actually starts with, and which layer supplied
- * them. A flavor can recommend its own (Paper ships a tuned G1GC set), so
- * `config get jvm-args` reporting "unset" is true of the *setting* while
- * the server still runs with flags — this is where that is visible.
+ * The JVM flags the server actually starts with, which may come from the
+ * flavor even when the `jvm-args` setting is unset.
  */
 jvmArgs: Array<string>, jvmArgsSource: JvmArgsSource, 
 /**
- * Standing degraded state — a create's warnings scroll past, so `info`
- * keeps reporting the ones that are still true.
+ * The warnings that are still true.
  */
 warnings: Array<WarningInfo>, };

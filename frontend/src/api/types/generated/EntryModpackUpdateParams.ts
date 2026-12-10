@@ -3,9 +3,6 @@ import type { EntryTarget } from "./EntryTarget";
 import type { ModpackMove } from "./ModpackMove";
 
 /**
- * Move an entry's pack to another published version. An empty `version` takes
- * the newest. A pack update carries the entry's game version with it — that is
- * what updating a pack means — so the same `allow_downgrade` gate the plain
- * version update uses applies when the new pack targets an older game version.
+ * A pack update carries the entry's game version with it.
  */
 export type EntryModpackUpdateParams = { target: EntryTarget, to: ModpackMove, id: string, };

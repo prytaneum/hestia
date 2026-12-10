@@ -6,7 +6,6 @@ import type { WarningInfo } from "./WarningInfo";
 
 export type ImportDone = { format: ImportFormat, instance: InstanceInfo, 
 /**
- * Per-item failures of an import that installs content (a pack's mods):
- * the rest of the instance landed, these did not.
+ * Content that could not be installed; the rest of the instance landed.
  */
 failures: Array<ContentFailure>, warnings: Array<WarningInfo>, };

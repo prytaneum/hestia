@@ -4,9 +4,7 @@ import type { ServerJar } from "./ServerJar";
 import type { ServerLaunch } from "./ServerLaunch";
 
 /**
- * How a server runs: on a Java runtime from a jar, or as a native executable
- * unpacked from a downloaded archive. A variant, so Java-only machinery cannot
- * be applied to a server that has no Java.
+ * A variant, so Java-only machinery cannot reach a server that has no Java.
  */
 export type ServerRuntime = { "type": "java", jar: ServerJar, launch: ServerLaunch, javaMajor: number, 
 /**

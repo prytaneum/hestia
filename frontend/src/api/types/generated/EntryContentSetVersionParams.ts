@@ -3,9 +3,7 @@ import type { ContentKind } from "./ContentKind";
 import type { EntryTarget } from "./EntryTarget";
 
 /**
- * Re-pin one installed item to a specific published `version` (id or number).
- * The swap re-installs that version like an update, applying at the next
- * start/launch; runs as a content job.
+ * `version` is an id or a number. It applies at the next start or launch.
  */
 export type EntryContentSetVersionParams = { target: EntryTarget, kind: ContentKind, item: string, version: string, 
 /**

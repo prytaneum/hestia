@@ -3,28 +3,20 @@ import type { Difficulty } from "./Difficulty";
 import type { GameMode } from "./GameMode";
 
 /**
- * One save world of an instance, described from its own `level.dat` rather than
- * from the directory listing: the folder name is what the game reads, but the
- * *world* is what the player recognises, and only the save itself knows its
- * display name, the version that wrote it, or when it was last opened.
- *
- * Every field but `folder` is best-effort — a world whose `level.dat` is
- * missing, truncated, or from a layout we cannot read still lists, carrying
- * only its folder. `read` is false in that case, so a front-end can say so
- * instead of rendering confident defaults.
+ * One save world, described from its `level.dat`. Every field but `folder` is
+ * best-effort: a world that cannot be read still lists, with `read` false.
  */
 export type WorldInfo = { 
 /**
- * The directory under `data/saves/` — the identity every other call takes
- * (a datapack installs by folder, not by display name).
+ * The directory under `data/saves/`: the identity every other call takes.
  */
 folder: string, 
 /**
- * `LevelName`: the in-game name, which need not match the folder.
+ * `LevelName`, which need not match the folder.
  */
 name: string, 
 /**
- * Whether `level.dat` could be read; false leaves the rest at defaults.
+ * Whether `level.dat` could be read.
  */
 read: boolean, 
 /**
@@ -36,18 +28,12 @@ version: string, gameMode: GameMode, difficulty: Difficulty, hardcore: boolean,
  */
 cheats: boolean, 
 /**
- * `LastPlayed`, in seconds (the save stores milliseconds); `None` when the
- * save does not carry it.
+ * `LastPlayed` in seconds; the save stores milliseconds.
  */
-lastPlayedUnix?: number, 
+lastPlayedUnix?: number, sizeBytes: number, 
 /**
- * The world directory's footprint, in bytes — a directory walk.
- */
-sizeBytes: number, 
-/**
- * The world's own `icon.png` (the in-game thumbnail), base64-encoded and
- * empty when the save has none. Inlined rather than served as a path: the
- * alternative widens the webview's asset-protocol reach to the whole data
- * home, which also holds `accounts.json`.
+ * The save's `icon.png` as base64, or empty. Inlined because serving a path
+ * would open the webview's asset protocol to the whole data home, which
+ * also holds `accounts.json`.
  */
 icon: string, };

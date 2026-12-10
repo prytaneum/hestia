@@ -12,26 +12,21 @@ account: string,
  */
 id: string, 
 /**
- * Launch another session even when one is already running. Off by default:
- * a running instance is refused unless the caller opts into concurrency.
+ * Without it a running instance is refused.
  */
 newSession: boolean, 
 /**
- * Skip the menus and join a world or a server on start. Absent launches to
- * the title screen; the game only understands this from 1.20 on, so an
- * older instance refuses rather than silently ignoring it.
+ * Refused before 1.20.
  */
 quickPlay?: QuickPlay, 
 /**
- * Launch without contacting Microsoft, using the signed-in account's name
- * and uuid with an unusable token. Singleplayer works; the game refuses
- * multiplayer, which is what an unauthenticated session is entitled to.
+ * Launch without contacting Microsoft, with an unusable token: singleplayer
+ * only.
  */
 offline: boolean, 
 /**
- * Stop running sessions first and launch once they have exited: a restart
- * done by the job itself, after the account check, so an expired sign-in
- * fails before the game is stopped. A launch that replaces the only
- * running session needs no `new_session`.
+ * Stop sessions first, after the account check, so an expired sign-in fails
+ * before the game is stopped. Replacing the only session needs no
+ * `new_session`.
  */
 replace?: Replace, };

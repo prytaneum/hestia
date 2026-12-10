@@ -5,7 +5,7 @@ import type { Library } from "./Library";
 import type { Native } from "./Native";
 
 /**
- * The resolved launch profile for a Minecraft *client* (instance).
+ * The resolved launch profile of an instance.
  */
 export type InstanceProfile = { flavor: string, gameVersion: string, loaderVersion?: string, client: Artifact, libraries: Array<Library>, 
 /**

@@ -3,25 +3,16 @@ import type { ContentKind } from "./ContentKind";
 import type { Requirement } from "./Requirement";
 
 /**
- * A distribution offered by a domain: the first level of the `available`
- * selector (`vanilla`, `fabric`, …).
- *
- * Everything a front-end needs to render the choice travels with it — the
- * blurb explaining what it is and the content kinds an entry of it would
- * accept — so shipping a flavor is a daemon-side change alone. A front-end
- * that kept its own table of either would drift the moment one was added,
- * which is the same no-drift rule `ServerInfo::accepts` follows.
+ * A distribution (`vanilla`, `fabric`, …). Everything needed to render the
+ * choice travels with it, so a front-end keeps no flavor table.
  */
 export type Flavor = { id: string, name: string, 
 /**
- * One line saying what this distribution is and what it costs to run,
- * authored beside the provider. English; a front-end with its own
- * translation for a known id may prefer it.
+ * One English line from the provider; a front-end may prefer its own
+ * translation for a known id.
  */
 summary: string, accepts: Array<ContentKind>, 
 /**
- * What this flavor needs installed that is **not** on this machine; empty
- * when it is ready to use. Resolved as the catalogue is built, so a
- * front-end warns before the user commits rather than after.
+ * What is still missing on this machine; empty when ready to use.
  */
 requires: Array<Requirement>, };

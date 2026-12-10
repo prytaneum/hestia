@@ -12,8 +12,4 @@ item: string,
 /**
  * The resolved project title, when resolution got that far.
  */
-title: string, 
-/**
- * The structured cause a front-end localizes from.
- */
-error: ErrorInfo, };
+title: string, error: ErrorInfo, };

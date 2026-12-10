@@ -2,9 +2,7 @@
 import type { ImportFormat } from "./ImportFormat";
 
 /**
- * What an archive says about itself, without importing it: enough for a
- * front-end to name the instance it is about to create and to say what the
- * archive actually is before anything is written.
+ * What an archive says about itself, read without importing it.
  */
 export type ArchiveInfo = { format: ImportFormat, 
 /**
@@ -16,7 +14,6 @@ name: string, gameVersion: string,
  */
 loader: string, loaderVersion: string, 
 /**
- * Whether a name is already taken by an existing instance, so a front-end
- * can ask for another one before starting a job that would be refused.
+ * An import under this name would be refused.
  */
 nameTaken: boolean, };

@@ -5,9 +5,8 @@
  */
 export type ServerPingResult = { playersOnline: number, playersMax: number, motd: string, version: string, 
 /**
- * The server's icon as the ping answered it: base64-encoded PNG with the
- * `data:` prefix stripped, so it reads the same as a cached
- * [`crate::instance::ServerEntry::icon`]. Empty when the server sends
- * none, or sends one this build will not inline.
+ * Base64 PNG without the `data:` prefix, like
+ * [`crate::instance::ServerEntry::icon`]. Empty when the server sends none,
+ * or one this build will not inline.
  */
 favicon: string, };

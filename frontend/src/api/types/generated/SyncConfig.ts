@@ -2,10 +2,7 @@
 import type { SyncUnitConfig } from "./SyncUnitConfig";
 
 /**
- * The catalogue and where the shared copies live. A unit is off until it is
- * enabled with a source, so there is no launcher-wide switch.
- *
- * `unsynced` is the `options.txt` keys no instance shares. It sits beside the
- * units because only the options unit has keys.
+ * The catalogue and where the shared copies live. `unsynced` is the
+ * `options.txt` keys no instance shares.
  */
 export type SyncConfig = { sharedDir: string, units: Array<SyncUnitConfig>, unsynced: Array<string>, };

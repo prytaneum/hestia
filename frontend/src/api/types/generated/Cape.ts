@@ -2,6 +2,6 @@
 
 export type Cape = { id: string, name: string, 
 /**
- * The Mojang-hosted texture URL.
+ * A Mojang-hosted URL.
  */
 texture: string, equipped: boolean, };

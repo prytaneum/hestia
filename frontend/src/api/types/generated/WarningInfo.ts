@@ -2,12 +2,12 @@
 import type { SyncUnit } from "./SyncUnit";
 
 /**
- * One degraded outcome. The `kind` tag is the wire discriminant; front-ends
- * switch on it exhaustively.
+ * A degraded outcome of an operation that succeeded. Anything the user should
+ * know about a result goes here, not in a daemon log line. Front-ends switch
+ * on `kind` exhaustively and localize from the typed fields.
  */
 export type WarningInfo = { "kind": "properties_schema_missing", name: string, } | { "kind": "sync_unit_unsupported", instance: string, unit: SyncUnit, requires: string, } | { "kind": "sync_unit_skipped", unit: SyncUnit, detail: string, } | { "kind": "modpack_overrides_kept", count: number, paths: Array<string>, } | { "kind": "modpack_files_excluded", count: number, files: Array<string>, } | { "kind": "import_content_missing", count: number, files: Array<string>, } | { "kind": "document_quarantined", document: string, path: string, 
 /**
- * Operational English naming the schema problem, shown as secondary
- * text: the version it declared, or why it would not parse.
+ * Operational English naming the schema problem.
  */
 detail: string, } | { "kind": "server_list_in_use", instance: string, sessions: number, } | { "kind": "launched_offline", account: string, } | { "kind": "session_not_verified", account: string, } | { "kind": "server_not_restarted", server: string, detail: string, } | { "kind": "content_not_updated", count: number, files: Array<string>, } | { "kind": "pack_not_moved", pack: string, version_number: string, pack_game_version: string, target: string, } | { "kind": "pack_export_warned", pack: string, detail: string, } | { "kind": "content_install_warned", plugin: string, detail: string, } | { "kind": "pack_setting_dropped", pack: string, setting: string, detail: string, } | { "kind": "pack_icon_dropped", pack: string, detail: string, } | { "kind": "plugin_import_deprecated", interface: string, deprecated_in: string, };

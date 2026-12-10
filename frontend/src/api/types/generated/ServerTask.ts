@@ -7,7 +7,7 @@ export type ServerTask = {
  */
 id: string, action: TaskAction, 
 /**
- * The console command; unused by a restart.
+ * Used by [`TaskAction::Command`] alone.
  */
 command: string, 
 /**

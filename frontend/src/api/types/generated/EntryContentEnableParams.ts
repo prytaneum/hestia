@@ -3,9 +3,7 @@ import type { ContentKind } from "./ContentKind";
 import type { EntryTarget } from "./EntryTarget";
 
 /**
- * Enable or disable one installed item (matched by project id, slug, filename,
- * or title). Disabling drops it from the game's load dirs while keeping the
- * managed copy and provenance; enabling restores the mirror. `worlds` scopes a
- * datapack toggle to those save worlds, leaving the others as they are.
+ * `item` is a project id, slug, filename or title. `worlds` scopes a datapack
+ * toggle to those save worlds.
  */
 export type EntryContentEnableParams = { target: EntryTarget, kind: ContentKind, item: string, enabled: boolean, worlds: Array<string>, };

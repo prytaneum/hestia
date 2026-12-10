@@ -4,18 +4,11 @@ import type { Edition } from "./Edition";
 import type { RequiredSetting } from "./RequiredSetting";
 
 /**
- * A source platform a plugin provides — the first selector level. A
- * source that is registered but cannot serve yet is listed too, with the
- * setting it waits on in `requires_setting`; a front-end offers the others, and
- * `kinds` is what this one catalogues, so it is offered for those kinds alone.
+ * A content platform a plugin provides. One that cannot serve yet is listed
+ * too, with `requires_setting` set.
  */
 export type ContentSource = { id: string, name: string, kinds: Array<ContentKind>, 
 /**
- * The game editions its catalogue is for; a front-end offers it to entries of those alone.
+ * The game editions its catalogue is for.
  */
-editions: Array<Edition>, 
-/**
- * The setting the user has not set yet, which is why the source does not
- * serve; absent once it can.
- */
-requiresSetting?: RequiredSetting, };
+editions: Array<Edition>, requiresSetting?: RequiredSetting, };

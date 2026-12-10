@@ -2,7 +2,6 @@
 import type { ContentProject } from "./ContentProject";
 
 /**
- * A source page URL resolved to what it names: the project, and the version it
- * pins when the URL is a version page (empty for a project page).
+ * `version_id` is empty unless the URL was a version page.
  */
 export type ResolvedUrl = { project: ContentProject, versionId: string, };

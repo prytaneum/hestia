@@ -8,8 +8,7 @@ export type InstanceExportParams = {
 instance: string, format: ExportFormat, 
 /**
  * Absolute, daemon-local destination file. Empty writes into the data
- * home's `exports/` under a generated name — the daemon's own directory is
- * the only place it can be sure it may write.
+ * home's `exports/` under a generated name.
  */
 destination: string, 
 /**

@@ -2,6 +2,6 @@
 import type { ContentProject } from "./ContentProject";
 
 /**
- * A page of search hits. `total` is the full match count for paging.
+ * `total` counts every match, not just this page.
  */
 export type SearchResult = { hits: Array<ContentProject>, offset: number, limit: number, total: number, };

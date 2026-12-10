@@ -6,8 +6,7 @@ import type { ProcessInfo } from "./ProcessInfo";
 import type { ServerPort } from "./ServerPort";
 
 /**
- * A managed server: the stored record plus, when it has been started, the
- * supervised process snapshot.
+ * The stored record plus, once started, the process snapshot.
  */
 export type ServerInfo = { id: string, name: string, flavor: string, gameVersion: string, loaderVersion?: string, edition: Edition, javaMajor?: number, createdUnix: number, 
 /**
@@ -27,8 +26,6 @@ ports: Array<ServerPort>,
  */
 console: boolean, 
 /**
- * The content kinds this server can take, composed from its flavor's own
- * loader and its side. Carried rather than re-derived, so a front-end
- * never has to keep its own copy of the flavor table in step.
+ * The content kinds this server can take, from its flavor and side.
  */
 accepts: Array<ContentKind>, icon?: EntryIcon, process?: ProcessInfo, };

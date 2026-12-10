@@ -15,11 +15,6 @@ source: string, projectId: string, slug: string, name: string, versionId: string
  */
 loader: string, loaderVersion: string, iconUrl: string, installedUnix: number, 
 /**
- * The managed content filenames the pack installed — the pool items it
- * tagged `modpack:<name>`.
+ * The filenames of the managed content the pack installed.
  */
-files: Array<string>, 
-/**
- * What it wrote into the game directory, with the hashes it wrote.
- */
-overrides: Array<ModpackOverride>, };
+files: Array<string>, overrides: Array<ModpackOverride>, };

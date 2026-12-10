@@ -6,12 +6,7 @@ import type { WarningInfo } from "./WarningInfo";
 /**
  * A finished create or update.
  */
-export type ServerDone = { server: ServerInfo, 
-/**
- * Degraded outcomes of a create or update that nonetheless succeeded — a
- * front-end shows these under the success line.
- */
-warnings: Array<WarningInfo>, 
+export type ServerDone = { server: ServerInfo, warnings: Array<WarningInfo>, 
 /**
  * Content a pack moved along with an update could not install; the update
  * continues past them.

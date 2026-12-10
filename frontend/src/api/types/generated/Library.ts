@@ -2,8 +2,7 @@
 import type { Artifact } from "./Artifact";
 
 /**
- * A classpath dependency, resolved to its download and its path under the
- * libraries root (Maven layout).
+ * A library and its path under the libraries root (Maven layout).
  */
 export type Library = { name: string, path: string, artifact: Artifact, 
 /**

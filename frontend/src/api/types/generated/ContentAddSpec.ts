@@ -3,9 +3,8 @@ import type { ContentAddItem } from "./ContentAddItem";
 import type { ContentKind } from "./ContentKind";
 
 /**
- * What to install: one or more items of one `kind` from one `source`,
- * installed in a single job. Items that fail are reported per item on the
- * done event; the rest of the batch proceeds.
+ * A batch installed in one job. A failed item is reported on the done event
+ * and the rest proceeds.
  */
 export type ContentAddSpec = { kind: ContentKind, source: string, items: Array<ContentAddItem>, 
 /**

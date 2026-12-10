@@ -4,21 +4,19 @@ import type { EntryIcon } from "./EntryIcon";
 import type { ProcessInfo } from "./ProcessInfo";
 
 /**
- * A managed instance: the stored record plus, when launched, its live sessions.
- * An instance can run more than once concurrently (each launch is a session),
- * so this is a list, not a single process.
+ * The stored record plus its live sessions; an instance can run more than once
+ * at a time.
  */
 export type InstanceInfo = { id: string, name: string, flavor: string, gameVersion: string, loaderVersion?: string, javaMajor: number, createdUnix: number, 
 /**
- * Unix time of the most recent launch; `None` until first played — the
- * signal the desktop uses to show a first-launch progress modal.
+ * `None` until first played.
  */
 lastPlayedUnix?: number, 
 /**
- * Cumulative seconds played across every session the daemon has observed.
+ * Across every session the daemon has observed.
  */
 playtimeSeconds: number, 
 /**
- * The content kinds this instance can take — see [`ServerInfo::accepts`].
+ * The content kinds this instance can take.
  */
 accepts: Array<ContentKind>, icon?: EntryIcon, sessions: Array<ProcessInfo>, };

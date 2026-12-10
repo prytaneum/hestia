@@ -2,8 +2,7 @@
 import type { ProcessLogLine } from "./ProcessLogLine";
 
 /**
- * A batch of a process's output lines, coalesced per tail poll so a chatty
- * process (a game's startup log) can't flood subscribers with an event per
- * line.
+ * Output lines batched per tail poll, so a chatty process cannot flood
+ * subscribers with an event per line.
  */
 export type ProcessOutputEvent = { id: string, lines: Array<ProcessLogLine>, };

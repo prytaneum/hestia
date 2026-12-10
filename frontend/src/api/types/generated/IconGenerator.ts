@@ -2,8 +2,7 @@
 import type { IconBackground } from "./IconBackground";
 
 /**
- * The background and symbol a generated icon was baked from — what lets an
- * editor reopen on the icon as it looks. The symbol is a front-end catalogue
- * id the daemon does not interpret.
+ * What a generated icon was baked from, so an editor can reopen on it. The
+ * symbol is a front-end catalogue id the daemon does not interpret.
  */
 export type IconGenerator = { background: IconBackground, symbol: string, };

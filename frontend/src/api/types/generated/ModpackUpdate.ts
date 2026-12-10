@@ -2,8 +2,7 @@
 import type { ModpackFit } from "./ModpackFit";
 
 /**
- * Whether the pack an entry runs has a newer published version, and which one
- * an unpinned update would move it to.
+ * `latest_*` is where an unpinned update would move the pack.
  */
 export type ModpackUpdate = { currentVersionId: string, currentVersionNumber: string, latestVersionId: string, latestVersionNumber: string, updatable: boolean, 
 /**
