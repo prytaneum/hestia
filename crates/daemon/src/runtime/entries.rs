@@ -1,6 +1,9 @@
 //! Entries as the daemon names and shows them.
 
+use std::sync::Arc;
+
 use engine::{Engine, InstanceRecord, ServerRecord};
+use host::Plugins;
 use proto::entry::ProcessInfo;
 use proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use proto::instance::InstanceInfo;
@@ -44,6 +47,13 @@ impl Entry {
             EntryKind::Server => engine::EntryRef::Server(&self.id),
             EntryKind::Instance => engine::EntryRef::Instance(&self.id),
         }
+    }
+}
+
+pub fn entry_changed(plugins: &Arc<Plugins>, kind: EntryKind, id: &str) {
+    match kind {
+        EntryKind::Server => plugins.server_changed(id),
+        EntryKind::Instance => plugins.instance_changed(id),
     }
 }
 

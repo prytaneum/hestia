@@ -21,7 +21,7 @@ use tokio::sync::Notify;
 
 pub use cancellations::Cancellations;
 pub use claims::{create_key, Claim, Claims, JobKind};
-pub use entries::{instance_info, resolve_scope, server_info, stable_id, Entry};
+pub use entries::{entry_changed, instance_info, resolve_scope, server_info, stable_id, Entry};
 pub use event_hub::EventHub;
 pub use process::{jvm_hooked, launch_server, start_error, stop_server};
 pub use surface::Surface;

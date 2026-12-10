@@ -1,9 +1,9 @@
-//! Maps a channel name to a typed handler and routes a decoded request to it. An
-//! unknown channel or a handler failure becomes a protocol-level error response,
-//! so the caller always gets a well-formed `Response` back.
+//! Routes a decoded request to its channel's handler; the caller always gets a
+//! well-formed `Response` back.
 
 mod calls;
 mod changed;
+mod channels;
 mod context;
 #[cfg(all(test, unix))]
 mod gating;
@@ -11,24 +11,20 @@ mod pinned;
 
 pub use calls::RouterCalls;
 pub use changed::Changed;
+pub use channels::Channels;
 pub use context::{CallContext, Caller, HandlerContext};
 pub use pinned::Pinned;
 
-use std::any::TypeId;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
 use client::transport::protocol::{Request, Response};
-use proto::error::{EntryKind, EntryTarget, ErrorInfo};
-use proto::wire::{ChangedEvent, Scope};
-use proto::Contract;
+use proto::error::{EntryKind, ErrorInfo};
 use serde_json::Value;
 use tracing::Instrument;
 
-/// A handler's typed failure is the canonical `ErrorInfo` — the same value the
-/// socket carries and a front-end localizes.
 pub type ServiceResult<T> = Result<T, ErrorInfo>;
 
 pub fn error_response(info: ErrorInfo) -> Response {
@@ -133,162 +129,6 @@ impl Router {
         .instrument(span)
         .await
     }
-}
-
-/// The registrar handed to every service: binds a typed contract handler onto the
-/// router. The channel name and payload shapes come from the contract, so a
-/// service physically cannot drift from the client SDK.
-pub struct Channels<'r> {
-    router: &'r mut Router,
-}
-
-impl<'r> Channels<'r> {
-    pub fn new(router: &'r mut Router) -> Self {
-        Channels { router }
-    }
-
-    /// Register a handler for contract `C`: decode `C::Params` (a malformed
-    /// payload answers `bad_request`), invoke `f`, and encode the returned
-    /// `C::Result`. The handler returns an `ErrorInfo` variant for a typed failure.
-    pub fn handle<C, F, Fut>(&mut self, f: F)
-    where
-        C: Contract + 'static,
-        C::Params: Send,
-        F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
-        Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
-    {
-        self.bind::<C, F, Fut>(None, f);
-    }
-
-    /// An absent `target.kind` takes the channel's kind before the payload
-    /// decodes and a different one is refused, so the channel the owner gate
-    /// checked decides the side.
-    pub fn handle_for<C, F, Fut>(&mut self, f: F)
-    where
-        C: Contract + 'static,
-        C::Params: Send,
-        F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
-        Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
-    {
-        let kind = match C::CHANNEL.split_once('.') {
-            Some(("server", _)) => EntryKind::Server,
-            Some(("instance", _)) => EntryKind::Instance,
-            _ => panic!("{} is not a server or instance channel", C::CHANNEL),
-        };
-        self.bind::<C, F, Fut>(Some(kind), f);
-    }
-
-    pub fn twins<S, I, F, Fut>(&mut self, f: F)
-    where
-        S: Contract + 'static,
-        I: Contract<Params = S::Params, Result = S::Result> + 'static,
-        S::Params: Send,
-        F: Fn(S::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
-        Fut: Future<Output = ServiceResult<S::Result>> + Send + 'static,
-    {
-        self.handle_for::<S, F, Fut>(f.clone());
-        self.handle_for::<I, F, Fut>(f);
-    }
-
-    fn bind<C, F, Fut>(&mut self, kind: Option<EntryKind>, f: F)
-    where
-        C: Contract + 'static,
-        C::Params: Send,
-        F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
-        Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
-    {
-        let handler: Handler = Arc::new(move |req: Request, ctx: HandlerContext| {
-            let f = f.clone();
-            Box::pin(async move {
-                let mut payload = req.payload;
-                if let Some(kind) = kind {
-                    if let Err(refusal) = aim::<C>(&mut payload, kind) {
-                        return error_response(refusal);
-                    }
-                }
-                let params: C::Params = match serde_json::from_value(payload) {
-                    Ok(p) => p,
-                    Err(e) => {
-                        return error_response(ErrorInfo::MalformedRequest {
-                            detail: e.to_string(),
-                        })
-                    }
-                };
-                let runtime = ctx.runtime.clone();
-                let changed = ctx.changed.clone();
-                match f(params, ctx).await {
-                    Ok(result) => {
-                        let payload = serde_json::to_value(result).unwrap_or(Value::Null);
-                        if let Some(scope) = C::CHANGES {
-                            if scope == Scope::Entries {
-                                for id in changed.instances() {
-                                    if runtime.engine().instances().get(&id).is_some() {
-                                        runtime.plugins().instance_changed(&id);
-                                    }
-                                }
-                                for id in changed.servers() {
-                                    if runtime.engine().servers().get(&id).is_some() {
-                                        runtime.plugins().server_changed(&id);
-                                    }
-                                }
-                            }
-                            runtime.hub().publish_topic(&ChangedEvent {
-                                scope,
-                                ids: changed.ids(),
-                            });
-                        }
-                        Response::success(payload)
-                    }
-                    Err(info) => error_response(info),
-                }
-            })
-        });
-        self.router.routes.insert(
-            C::CHANNEL.to_string(),
-            Route {
-                owners: C::OWNERS,
-                kind,
-                handler,
-            },
-        );
-    }
-}
-
-/// A kind already there must be `kind`; it is never overwritten.
-fn aim<C: Contract + 'static>(payload: &mut Value, kind: EntryKind) -> ServiceResult<()> {
-    let direct = TypeId::of::<C::Params>() == TypeId::of::<EntryTarget>();
-    let wanted = serde_json::to_value(kind).unwrap_or(Value::Null);
-    let target = if direct {
-        Some(payload)
-    } else {
-        match payload {
-            Value::Object(fields) => Some(
-                fields
-                    .entry("target")
-                    .and_modify(|target| {
-                        if target.is_null() {
-                            *target = Value::Object(Default::default());
-                        }
-                    })
-                    .or_insert_with(|| Value::Object(Default::default())),
-            ),
-            _ => None,
-        }
-    };
-    if let Some(Value::Object(target)) = target {
-        match target.get("kind") {
-            Some(given) if *given != wanted => {
-                return Err(ErrorInfo::MalformedRequest {
-                    detail: format!("{} takes a {kind} target", C::CHANNEL),
-                });
-            }
-            Some(_) => {}
-            None => {
-                target.insert("kind".to_string(), wanted);
-            }
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]

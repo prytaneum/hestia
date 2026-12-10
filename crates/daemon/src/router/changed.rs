@@ -1,7 +1,5 @@
-//! The entities one request resolved, so the `changed` event it publishes can
-//! name them. A handler never builds the list: resolving an entry through the
-//! guards records its stable id, because a caller may have named it by display
-//! name and a rename changes the id.
+//! The entries one request resolved, so its `changed` event can name them by
+//! stable id: a caller may use the display name, and a rename changes the id.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -20,20 +18,11 @@ impl Changed {
         self.0.lock().unwrap().keys().cloned().collect()
     }
 
-    pub fn instances(&self) -> Vec<String> {
-        self.of(EntryKind::Instance)
-    }
-
-    pub fn servers(&self) -> Vec<String> {
-        self.of(EntryKind::Server)
-    }
-
-    fn of(&self, wanted: EntryKind) -> Vec<String> {
+    pub fn entries(&self) -> Vec<(EntryKind, String)> {
         let resolved = self.0.lock().unwrap();
         resolved
             .iter()
-            .filter(|(_, kind)| **kind == wanted)
-            .map(|(id, _)| id.clone())
+            .map(|(id, kind)| (*kind, id.clone()))
             .collect()
     }
 }

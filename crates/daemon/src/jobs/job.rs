@@ -9,7 +9,7 @@ use proto::game::ProvisionProgress;
 use proto::wire::{Job, JobEvent, JobInfo, JobState, JobSubject};
 
 use super::progress::{coalesce_progress, Coalescible};
-use crate::runtime::{Cancellations, Claim, Claims, EventHub};
+use crate::runtime::{entry_changed, Cancellations, Claim, Claims, EventHub};
 
 fn job_event<C: Job>(
     id: &str,
@@ -232,10 +232,7 @@ impl Admitted<'_> {
                 Ok(done) => {
                     tracing::info!(job = %job_id, kind, "job done");
                     if let (true, Some(JobSubject { kind, id })) = (rewrites, &subject) {
-                        match kind {
-                            EntryKind::Instance => plugins.instance_changed(id),
-                            EntryKind::Server => plugins.server_changed(id),
-                        }
+                        entry_changed(&plugins, *kind, id);
                     }
                     job_event::<C>(&job_id, &subject, JobState::Done(&done))
                 }

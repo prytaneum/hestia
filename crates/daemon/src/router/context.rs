@@ -1,5 +1,3 @@
-//! What a request carries into its handler.
-
 use std::fmt;
 use std::sync::Arc;
 
@@ -75,7 +73,6 @@ pub struct HandlerContext {
 }
 
 impl HandlerContext {
-    /// An [`Admission`](host::Admission) comes from `Plugins::admit` only.
     pub fn new(call: CallContext, admission: host::Admission) -> Self {
         HandlerContext { call, admission }
     }
