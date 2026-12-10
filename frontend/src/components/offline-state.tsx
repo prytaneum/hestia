@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 
 import { Empty } from '@/components/empty';
 import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { useNetwork } from '@/queries/net';
 
