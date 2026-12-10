@@ -22,9 +22,8 @@ use super::super::download::Download;
 use super::entry::{content_target, datapack_worlds, side_gate, EntryContent};
 use super::phase_progress;
 use crate::content::pool::Pool;
-use crate::content::{bedrock, inspect, install, record, Identified, LocalFile};
+use crate::content::{bedrock, gate, inspect, install, record, Identified, LocalFile};
 use crate::engine::Engine;
-use crate::gate;
 use crate::minecraft::materialize::{self, OnProgress};
 
 /// One platform selector of a batch, resolved from its item: where it came

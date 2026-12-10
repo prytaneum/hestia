@@ -16,11 +16,12 @@ use proto::keys::KeyRule;
 use proto::sync::SyncOverrides;
 use serde::{Deserialize, Serialize};
 
-use crate::icon;
+use crate::entry::{icon, Entry, Store};
 use crate::jvm::{JavaSettings, JVM_ARGS_KEY, MEMORY_KEY};
-use crate::minecraft::profile::InstanceProfile;
-use crate::registry::{Entry, Store};
 use common::schema::Document;
+use proto::profile::InstanceProfile;
+
+pub(crate) mod recent;
 
 pub(crate) const DATA: &str = "data";
 

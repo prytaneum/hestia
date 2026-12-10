@@ -16,10 +16,9 @@ use super::add::{failure, file_name, import_file, moved_candidate, release_of};
 use super::entry::EntryContent;
 use super::phase_progress;
 use crate::content::pool::Pool;
-use crate::content::{install, record, Identified, LocalFile};
+use crate::content::{gate, install, record, Identified, LocalFile};
 use crate::edition;
 use crate::engine::{Engine, Repin};
-use crate::gate;
 use crate::minecraft::materialize::OnProgress;
 
 impl Engine {

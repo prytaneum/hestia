@@ -19,12 +19,12 @@ use uuid::Uuid;
 use super::super::content::entry::{content_target, EntryContent};
 use super::super::phase_progress;
 use super::{pack_display_name, same_pack, FileIdentity, Supplied};
+use crate::archive::Reader;
 use crate::cancel::Job;
 use crate::content::{install, pack, LocalFile};
 use crate::engine::Engine;
 use crate::jvm::{JVM_ARGS_KEY, MEMORY_KEY};
 use crate::minecraft::{materialize, Side};
-use crate::transfer::archive::Reader;
 use crate::transfer::{Detected, Kind, PackProvider};
 
 const STAGING: &str = "tmp";

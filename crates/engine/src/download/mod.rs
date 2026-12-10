@@ -3,6 +3,12 @@
 //! checksummed fetch is served from it when possible (re-verified on the way out)
 //! and feeds it after a successful download.
 
+mod cache;
+pub(crate) mod checksum;
+
+pub(crate) use cache::IMAGE_INDEX;
+pub use cache::{Cache, CacheEntry, CacheUsage};
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -12,9 +18,8 @@ use kernel::vetting::{Limits, Policy};
 use proto::download::{Checksum, DownloadProgress};
 use tokio::io::AsyncWriteExt;
 
-use crate::cache::Cache;
-use crate::checksum::Hasher;
 use crate::net;
+use checksum::Hasher;
 
 /// Why a transfer stopped, kept apart from the message so a caller that has to
 /// answer typed (a plugin) can tell a missing file from a refusal. Always

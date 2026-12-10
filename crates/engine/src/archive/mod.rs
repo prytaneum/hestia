@@ -1,13 +1,17 @@
-//! The zip plumbing import and export share: planning a directory tree into
-//! archive members, writing them through a `.part` that is renamed on success,
-//! and reading members back — for an instance import and for a modpack's
-//! override trees alike — validating every path before the first write.
+//! Zip reading and writing, and whole-archive extraction ([`extract_archive`]).
+//! Writing goes through a `.part` renamed on success; reading validates every
+//! path before the first write.
 //!
-//! Symlinks are **followed**, unlike the server backup's tar. An instance's
-//! `data/saves` is routinely a link into the shared store (`sync`), and an
-//! export that carried the link rather than the worlds would hand someone an
-//! archive with no game data in it. Following links means guarding against
-//! cycles, which the planner does by remembering the directories it has been in.
+//! The planner **follows** symlinks, unlike the server backup's tar: an
+//! instance's `data/saves` may be a link, and an export carrying the link rather
+//! than the worlds would hold no game data. It remembers visited directories to
+//! stop cycles.
+
+mod extract;
+
+pub(crate) use extract::{
+    extract_archive, extract_archive_unlinked, extract_zip_under, member_paths,
+};
 
 use std::collections::HashSet;
 use std::fs::File;
@@ -21,8 +25,8 @@ use proto::minecraft::{ProvisionPhase, ProvisionProgress};
 use zip::write::SimpleFileOptions;
 
 use crate::cancel::Job;
-use crate::checksum::Hasher;
 use crate::content::pack::is_safe_path;
+use crate::download::checksum::Hasher;
 
 /// One planned archive member: the file to read and what it is called inside
 /// the archive.

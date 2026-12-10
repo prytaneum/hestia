@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use proto::minecraft::ProvisionProgress;
 
-use crate::gate::InstallGate;
+use crate::content::gate::InstallGate;
 
 /// The error a cancelled operation returns. Distinguished from a failure by
 /// [`is_cancelled`], so a caller can publish "cancelled" rather than "error".

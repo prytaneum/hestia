@@ -28,7 +28,7 @@ pub fn describe(worlds_dir: &Path, folder: &str) -> WorldInfo {
     let mut world = WorldInfo {
         folder: folder.to_string(),
         name: folder.to_string(),
-        size_bytes: crate::usage::dir_size(&dir),
+        size_bytes: crate::entry::usage::dir_size(&dir),
         icon: read_icon(&dir.join(ICON)),
         ..WorldInfo::default()
     };
@@ -120,7 +120,7 @@ fn unpack(
     staging: &Path,
     job: &Job<'_>,
 ) -> Result<String> {
-    crate::extract::extract_zip_under(archive, root, staging, |done, total| {
+    crate::archive::extract_zip_under(archive, root, staging, |done, total| {
         job.check()?;
         job.report(&ProvisionProgress {
             phase: ProvisionPhase::Extract,

@@ -9,15 +9,14 @@ mod loaders;
 pub(crate) mod log4j;
 pub(crate) mod materialize;
 mod meta;
+pub(crate) mod multiplayer;
 pub(crate) mod ping;
 pub(crate) mod plan;
-pub mod profile;
 mod provider;
 pub(crate) mod quickplay;
-pub(crate) mod rcon;
 pub(crate) mod rules;
-pub(crate) mod servers;
 mod vanilla;
+pub(crate) mod version;
 pub(crate) mod world;
 
 use std::sync::Arc;
@@ -27,7 +26,7 @@ use proto::error::ErrorInfo;
 use proto::minecraft::{Edition, Flavor, GameVersion};
 
 use crate::roster::{RegisterError, Roster};
-use profile::{InstanceProfile, ServerProfile};
+use proto::profile::{InstanceProfile, ServerProfile};
 
 pub use loaders::Loaders;
 pub use provider::{unmet, FlavorInfo, FlavorProvider, InstallRequest, Loads, Prerequisite, Side};

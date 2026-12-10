@@ -1,7 +1,7 @@
 //! The instance's multiplayer list: reading `servers.dat`, editing it, and
 //! saying when an edit is at risk.
 //!
-//! The file is the running game's, not ours ([`crate::minecraft::servers`]),
+//! The file is the running game's, not ours ([`crate::minecraft::multiplayer`]),
 //! so a write while a session is open is reported as a degraded outcome rather
 //! than refused — the edit is made, and the caller is told the game will
 //! overwrite it when it exits.
@@ -14,7 +14,7 @@ use proto::warning::WarningInfo;
 
 use crate::engine::Engine;
 use crate::instances::InstanceRecord;
-use crate::minecraft::{ping, servers};
+use crate::minecraft::{multiplayer as servers, ping};
 
 impl Engine {
     /// The instance's multiplayer list, in the order the game shows it.

@@ -15,14 +15,14 @@ use super::{guard_downgrade, meta_dir, pick_name};
 use crate::cancel::Job;
 use crate::content::install;
 use crate::engine::Engine;
+use crate::entry::usage;
 use crate::instances::InstanceRecord;
 use crate::minecraft::launch::{self, InstancePaths, LaunchAccount, LaunchPlan};
 use crate::minecraft::log4j;
 use crate::minecraft::materialize::{self, OnProgress};
 use crate::minecraft::plan::{self, PlanInput, Tally};
-use crate::minecraft::profile::Library;
 use crate::minecraft::{ping, quickplay, world, Side};
-use crate::usage;
+use proto::profile::Library;
 
 /// Per-session files under the instance root, not `data/`, so a backup and an
 /// export leave them behind.

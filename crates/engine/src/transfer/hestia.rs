@@ -20,15 +20,15 @@ use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::archive::{self, Reader, Writer, Written};
 use super::exclude::Rules;
 use super::{Blueprint, Carried, Descriptor, Recipe, Source, Target};
+use crate::archive::{self, Reader, Writer, Written};
 use crate::cancel::Job;
 use crate::content::install;
+use crate::entry;
 use crate::instances::InstanceRecord;
-use crate::minecraft::profile::InstanceProfile;
-use crate::registry;
 use common::schema::{self, Document};
+use proto::profile::InstanceProfile;
 
 pub(crate) const MANIFEST: &str = "hestia.instance.json";
 
@@ -127,7 +127,7 @@ fn invalid(reason: ArchiveFault) -> ErrorInfo {
 /// The path an export writes to when the caller named none: the instance's
 /// slug and the time it was taken, so repeated exports never collide.
 pub(crate) fn default_destination(dir: &Path, record: &InstanceRecord, extension: &str) -> PathBuf {
-    let slug = registry::dir_name(&record.id, &record.name);
+    let slug = entry::dir_name(&record.id, &record.name);
     let stamp = common::utc_stamp(common::now_unix());
     dir.join(format!("{slug}-{stamp}.{extension}"))
 }
@@ -181,7 +181,6 @@ pub(crate) fn export(source: &Source<'_>, destination: &Path, job: &Job<'_>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::minecraft::profile::InstanceProfile;
     use proto::content::InstalledContent;
 
     fn temp(tag: &str) -> tempfile::TempDir {
@@ -239,7 +238,7 @@ mod tests {
             },
             symbol: "chest".to_string(),
         };
-        crate::icon::write(&entry_dir, b"\x89PNG\r\n\x1a\n", Some(&generator)).unwrap();
+        entry::icon::write(&entry_dir, b"\x89PNG\r\n\x1a\n", Some(&generator)).unwrap();
 
         let record = record();
         let archive_path = dir.path().join("cozy.hestia");
@@ -285,7 +284,7 @@ mod tests {
         );
         assert!(restored.path().join("data/saves/world/level.dat").is_file());
         assert_eq!(
-            crate::icon::read(restored.path()).and_then(|icon| icon.generator),
+            entry::icon::read(restored.path()).and_then(|icon| icon.generator),
             Some(generator),
             "the icon travels, and reopens in the editor as it was composed"
         );

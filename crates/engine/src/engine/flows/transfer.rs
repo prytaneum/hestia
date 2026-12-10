@@ -21,13 +21,13 @@ use proto::transfer::{ArchiveEntry, ArchiveInfo, ExportFormat, ExportFormatInfo,
 use proto::warning::WarningInfo;
 
 use super::pick_name;
+use crate::archive::{self, Reader};
 use crate::cancel::Job;
 use crate::content::pack;
 use crate::engine::Engine;
+use crate::entry;
 use crate::instances::InstanceRecord;
-use crate::registry;
 use crate::roster::RegisterError;
-use crate::transfer::archive::{self, Reader};
 use crate::transfer::PackProvider;
 use crate::transfer::{
     self, contents, hestia, Blueprint, Descriptor, Detected, Exporter, Kind, Recipe, Source, Target,
@@ -360,7 +360,7 @@ impl Engine {
     }
 
     pub(super) fn instance_name_taken(&self, name: &str) -> bool {
-        registry::name_taken(name, self.instances.list().iter().map(|r| r.name.as_str()))
+        entry::name_taken(name, self.instances.list().iter().map(|r| r.name.as_str()))
     }
 }
 

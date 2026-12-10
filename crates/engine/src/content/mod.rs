@@ -5,6 +5,7 @@
 
 pub(crate) mod bedrock;
 pub(crate) mod exclude;
+pub(crate) mod gate;
 pub(crate) mod icon;
 pub(crate) mod inspect;
 pub(crate) mod install;

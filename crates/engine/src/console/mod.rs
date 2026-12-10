@@ -3,6 +3,7 @@
 
 mod complete;
 mod pipe;
+mod rcon;
 
 pub use complete::{candidates, is_end, redirect, Typed};
 
@@ -11,9 +12,9 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
 
-use crate::minecraft::rcon::Rcon;
 use crate::process::ProcessSupervisor;
 use crate::servers::RconConfig;
+use rcon::Rcon;
 
 const MAX_USAGES: usize = 256;
 // Bukkit servers replace `help` with a paged index; vanilla's stays namespaced.

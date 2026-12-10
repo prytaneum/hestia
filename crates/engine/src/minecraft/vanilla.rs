@@ -10,9 +10,9 @@ use kernel::vetting::Policy;
 use proto::minecraft::{Edition, GameVersion};
 
 use super::meta::mojang;
-use super::profile::{InstanceProfile, ServerJar, ServerLaunch, ServerProfile, ServerRuntime};
 use super::provider::{FlavorInfo, FlavorProvider, BOTH_SIDES};
 use crate::net::hosts;
+use proto::profile::{InstanceProfile, ServerJar, ServerLaunch, ServerProfile, ServerRuntime};
 
 pub(super) const ID: &str = "vanilla";
 

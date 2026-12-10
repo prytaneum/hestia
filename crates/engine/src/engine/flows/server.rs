@@ -12,14 +12,13 @@ use proto::warning::WarningInfo;
 use super::{guard_downgrade, phase_progress, pick_name};
 use crate::edition;
 use crate::engine::{Engine, ServerCreateSpec, ServerUpdateSpec};
+use crate::entry::usage;
 use crate::jvm::JavaSettings;
 use crate::minecraft::launch::LaunchPlan;
 use crate::minecraft::materialize::{self, OnProgress};
-use crate::minecraft::profile::{ServerJar, ServerProfile, ServerRuntime};
 use crate::minecraft::Side;
-use crate::properties;
-use crate::servers::ServerRecord;
-use crate::usage;
+use crate::servers::{properties, ServerRecord};
+use proto::profile::{ServerJar, ServerProfile, ServerRuntime};
 
 impl Engine {
     /// Create a fully provisioned server: resolve the profile, register the
@@ -229,7 +228,7 @@ impl Engine {
         let record = self.servers.ensure_start_config(&record.id)?;
         let data_dir = self.servers.data_dir(&record);
         let entry_dir = self.servers.server_dir(&record);
-        let level = crate::properties::level_name(&data_dir);
+        let level = properties::level_name(&data_dir);
         edition::sync_content(record.edition, &entry_dir, &data_dir, &level)?;
         let java = record
             .profile

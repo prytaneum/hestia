@@ -20,7 +20,7 @@ use proto::skins::SkinVariant;
 use serde::{Deserialize, Serialize};
 
 use self::mojang::Profile;
-use crate::registry;
+use crate::entry;
 use common::schema::Document;
 
 // Absorbs bursts of skin.list reads; Mojang's profile API rate-limits hard.
@@ -238,11 +238,11 @@ fn validate_key(key: &str) -> Result<()> {
 }
 
 fn load(dir: &std::path::Path) -> LibraryFile {
-    registry::read_record(dir).unwrap_or_default()
+    entry::read_record(dir).unwrap_or_default()
 }
 
 fn save(dir: &std::path::Path, file: &LibraryFile) -> Result<()> {
-    registry::write_record(dir, file)
+    entry::write_record(dir, file)
 }
 
 #[cfg(test)]

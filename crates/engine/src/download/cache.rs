@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use proto::download::{Checksum, HashAlgorithm};
 
-use crate::checksum::Hasher;
+use super::checksum::Hasher;
 
 pub struct CacheEntry {
     pub checksum: Checksum,

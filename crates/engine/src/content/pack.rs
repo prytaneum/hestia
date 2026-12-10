@@ -14,9 +14,9 @@ use proto::minecraft::{ConfigEntry, ProvisionPhase};
 use proto::provider::pack::OverrideTrees;
 use proto::warning::WarningInfo;
 
+use crate::archive::{Extracted, Reader};
 use crate::cancel::Job;
-use crate::icon;
-use crate::transfer::archive::{Extracted, Reader};
+use crate::entry::icon;
 
 /// Which side an install is for — which of the two side-specific override trees
 /// applies, and which `env` field decides whether a file is wanted.
@@ -172,7 +172,7 @@ mod tests {
     fn archive(entries: &[(&str, &str)], root: &str) -> Archive {
         let dir = temp("zip");
         let path = dir.path().join("pack.zip");
-        let mut writer = crate::transfer::archive::Writer::create(&path).unwrap();
+        let mut writer = crate::archive::Writer::create(&path).unwrap();
         for (name, body) in entries {
             writer.add_bytes(name, body.as_bytes()).unwrap();
         }

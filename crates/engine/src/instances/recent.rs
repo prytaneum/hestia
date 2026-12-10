@@ -12,7 +12,7 @@ use anyhow::Result;
 use proto::instance::{GameMode, QuickPlay};
 use serde::{Deserialize, Serialize};
 
-use crate::registry;
+use crate::entry;
 use common::schema::Document;
 
 /// How many targets are kept, per instance and in the list across all of them —
@@ -42,7 +42,7 @@ impl Document for Recent {
 
 /// Most recent first.
 pub(crate) fn load(entry_dir: &Path) -> Vec<Play> {
-    registry::read_record::<Recent>(entry_dir)
+    entry::read_record::<Recent>(entry_dir)
         .map(|recent| recent.plays)
         .unwrap_or_default()
 }
@@ -71,7 +71,7 @@ pub(crate) fn record(entry_dir: &Path, joins: Vec<Play>) -> Result<()> {
     }
     plays.sort_by_key(|play| Reverse(play.played_unix));
     plays.truncate(LIMIT);
-    registry::write_record(entry_dir, &Recent { plays })
+    entry::write_record(entry_dir, &Recent { plays })
 }
 
 #[cfg(test)]

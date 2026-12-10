@@ -2,6 +2,8 @@
 
 use proto::sync::SyncUnit;
 
+use crate::minecraft::version;
+
 pub const ALL: &[SyncUnit] = &[
     SyncUnit::Options,
     SyncUnit::Servers,
@@ -50,10 +52,10 @@ pub fn supports(unit: SyncUnit, game_version: &str) -> bool {
     let Some(floor) = requires(unit) else {
         return true;
     };
-    if crate::version::predates_releases(game_version) {
+    if version::predates_releases(game_version) {
         return false;
     }
-    crate::version::parse(game_version).is_none_or(|version| version >= floor)
+    version::parse(game_version).is_none_or(|version| version >= floor)
 }
 
 /// 1.20.5 replaced item tags with components; neither era reads the other.
@@ -63,9 +65,9 @@ pub fn era(unit: SyncUnit, game_version: &str) -> &'static str {
     if unit != SyncUnit::Hotbars {
         return "";
     }
-    match crate::version::parse(game_version) {
+    match version::parse(game_version) {
         Some(version) if version < COMPONENT_ITEMS_SINCE => "legacy",
-        None if crate::version::predates_releases(game_version) => "legacy",
+        None if version::predates_releases(game_version) => "legacy",
         _ => "components",
     }
 }

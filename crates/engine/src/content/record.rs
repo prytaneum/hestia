@@ -9,7 +9,7 @@ use std::path::Path;
 
 use proto::content::{ContentKind, ContentProject, InstalledContent};
 
-use crate::content::icon;
+use super::icon;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Project {

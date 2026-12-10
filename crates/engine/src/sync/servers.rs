@@ -7,7 +7,7 @@ use anyhow::Result;
 use fastnbt::Value;
 
 use super::reconcile;
-use crate::minecraft::servers::{self, Row};
+use crate::minecraft::multiplayer::{self as servers, Row};
 
 pub fn merge(baseline_dir: &Path, store_dir: &Path, data_dir: &Path) -> Result<()> {
     let stored = servers::read_rows(store_dir)?;

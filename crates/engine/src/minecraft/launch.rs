@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 
 use proto::instance::QuickPlay;
 
-use super::profile::{InstanceProfile, ServerJar, ServerLaunch};
 use super::rules::host_os;
 use crate::jvm::{heap_fits, JavaSettings};
+use proto::profile::{InstanceProfile, ServerJar, ServerLaunch};
 
 // Mojang's rule vocabulary spells the classpath separator per-OS; keep ours in
 // lockstep with the JVM's.
@@ -197,7 +197,7 @@ pub const QUICK_PLAY_SINCE: (u64, u64, u64) = (1, 20, 0);
 /// no: it may well support them, but nothing here can tell, and refusing is the
 /// answer that cannot silently drop the player at the title screen.
 pub fn supports_quick_play(game_version: &str) -> bool {
-    crate::version::parse(game_version).is_some_and(|v| v >= QUICK_PLAY_SINCE)
+    super::version::parse(game_version).is_some_and(|v| v >= QUICK_PLAY_SINCE)
 }
 
 /// The client invocation: substituted JVM args, the main class, then
@@ -348,8 +348,8 @@ fn push_unique(entries: &mut Vec<String>, entry: String) {
 mod tests {
     use proto::minecraft::Artifact;
 
-    use super::super::profile::{ArgsFile, AssetIndex, Library, OsArgsFile, ServerJar};
     use super::*;
+    use proto::profile::{ArgsFile, AssetIndex, Library, OsArgsFile};
 
     fn account() -> LaunchAccount {
         LaunchAccount {

@@ -23,7 +23,7 @@ use reqwest::Url;
 use sha2::{Digest, Sha256};
 
 use super::{fetch, network, read};
-use crate::cache::{Cache, IMAGE_INDEX};
+use crate::download::{Cache, IMAGE_INDEX};
 use index::{Entry, Index};
 
 const MAX_BYTES: u64 = 10 * 1024 * 1024;

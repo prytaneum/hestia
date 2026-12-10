@@ -9,7 +9,7 @@ use kernel::vetting::Policy;
 use proto::provider::pack::{PackInfo, PackRead, PackWritten, WriteQuery};
 use proto::warning::WarningInfo;
 
-use super::archive::Reader;
+use crate::archive::Reader;
 use crate::minecraft::Loaders;
 
 pub struct Vetted {

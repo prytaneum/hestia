@@ -8,14 +8,14 @@ use anyhow::{Context, Result};
 use proto::provider::pack::{PackInstance, PoolItem, WriteQuery};
 use proto::warning::WarningInfo;
 
-use super::archive::{self, Member, Writer, Written};
 use super::exclude::Rules;
 use super::pool::Pooled;
 use super::provider::PackProvider;
 use super::{loader_of, pool, Source};
+use crate::archive::{self, Member, Writer, Written};
 use crate::cancel::Job;
-use crate::checksum;
 use crate::content::install;
+use crate::download::checksum;
 use crate::minecraft::Loaders;
 
 /// A file's size and SHA-512, in one read. Pack formats name their files by

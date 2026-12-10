@@ -15,10 +15,8 @@ use proto::minecraft::{Artifact, ProvisionPhase, ProvisionProgress};
 use serde_json::Value;
 
 use super::plan::{AssetObject, Meter, Tally};
-use super::profile::{AssetIndex, Library, Native};
-
-use crate::cache::Cache;
-use crate::download::{Downloader, PolicyFor};
+use crate::download::{Cache, Downloader, PolicyFor};
+use proto::profile::{AssetIndex, Library, Native};
 
 const ASSET_HOST: &str = "https://resources.download.minecraft.net";
 const CONCURRENT_FETCHES: usize = 16;

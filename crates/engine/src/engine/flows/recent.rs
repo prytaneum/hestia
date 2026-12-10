@@ -6,9 +6,9 @@ use std::cmp::Reverse;
 use proto::instance::{QuickPlay, RecentPlay, ServerEntry};
 
 use crate::engine::Engine;
+use crate::instances::recent::{self, Play};
 use crate::instances::InstanceRecord;
-use crate::minecraft::{launch, quickplay, servers, world};
-use crate::recent::{self, Play};
+use crate::minecraft::{launch, multiplayer, quickplay, world};
 
 impl Engine {
     /// Fold what the instance's sessions last joined into its history. Run as a
@@ -55,7 +55,7 @@ impl Engine {
             .iter()
             .any(|play| matches!(play.target, QuickPlay::Server(_)))
         {
-            servers::read(&data_dir)
+            multiplayer::read(&data_dir)
         } else {
             Vec::new()
         };

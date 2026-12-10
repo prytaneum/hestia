@@ -8,7 +8,8 @@ use anyhow::{bail, Result};
 use proto::error::{ErrorInfo, Field, FileFault, IoOp, Reason};
 use proto::files::FileEntry;
 
-use crate::transfer::archive;
+use crate::archive;
+use crate::servers::properties::PROPERTIES;
 
 /// The most a file is read or written whole at — an editor's worth, not a
 /// world's.
@@ -227,7 +228,7 @@ impl FileTree {
             detail: format!("{from}: {e:#}"),
         };
         if self.for_plugin {
-            let members = crate::extract::member_paths(&source).map_err(failed)?;
+            let members = archive::member_paths(&source).map_err(failed)?;
             if members
                 .iter()
                 .any(|member| self.lands_on_secret(&target, member))
@@ -235,9 +236,9 @@ impl FileTree {
                 tracing::warn!(from, to, "refused an archive holding server.properties");
                 bail!(rejected(from, FileFault::OutsideEntry));
             }
-            crate::extract::extract_archive_unlinked(&source, &target).map_err(failed)?;
+            archive::extract_archive_unlinked(&source, &target).map_err(failed)?;
         } else {
-            crate::extract::extract_archive(&source, &target).map_err(failed)?;
+            archive::extract_archive(&source, &target).map_err(failed)?;
         }
         tracing::info!(from, to, "archive extracted");
         Ok(())
@@ -268,7 +269,7 @@ impl FileTree {
                     .and_then(|name| name.to_str())
                     .is_some_and(|name| {
                         name.trim_end_matches(['.', ' '])
-                            .eq_ignore_ascii_case(crate::properties::PROPERTIES)
+                            .eq_ignore_ascii_case(PROPERTIES)
                     })
         })
     }
@@ -327,7 +328,7 @@ impl FileTree {
         }
         if self.for_plugin
             && root
-                .join(crate::properties::PROPERTIES)
+                .join(PROPERTIES)
                 .canonicalize()
                 .is_ok_and(|secret| secret == real)
         {

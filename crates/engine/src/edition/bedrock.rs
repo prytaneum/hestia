@@ -3,7 +3,7 @@
 //! protocol. The game speaks NetherNet only — BDS 1.26 refuses RakNet clients —
 //! so `transport` is pinned at every start and the ports follow from it.
 
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
@@ -18,16 +18,26 @@ use proto::server::{PortProtocol, ServerPingResult, ServerPort};
 use super::{table, ProcessIo, INT_MAX};
 use crate::cancel::Job;
 use crate::engine::Engine;
-use crate::hold::{self, HoldError, Truncation};
 use crate::minecraft::bedrock::world;
-use crate::properties;
-use crate::servers::{Ports, ServerRecord, Transport};
+use crate::servers::backup::Truncation;
+use crate::servers::{properties, Ports, ServerRecord, Transport};
 
 pub(super) const GAME_PORT_BASE: u16 = 19132;
 const SECOND_PORT_BASE: u16 = 19133;
 pub(super) const RESUME: &str = "save resume";
 const HOLD_POLL: Duration = Duration::from_millis(500);
 const HOLD_LIMIT: Duration = Duration::from_secs(30);
+const READY: &str = "Data saved. Files are now ready to be copied.";
+
+#[derive(Debug, thiserror::Error)]
+enum HoldError {
+    #[error("the server did not finish saving within {0} seconds")]
+    NotReady(u64),
+    #[error("the server's file list is malformed: {0:?}")]
+    Malformed(String),
+    #[error("the server listed an unsafe path: {0:?}")]
+    UnsafePath(String),
+}
 
 /// Keys hestia owns: the ports, and the transport BDS 1.26 only serves one way.
 pub(super) const NAME_KEY: &str = "server-name";
@@ -182,8 +192,50 @@ pub(super) async fn status(engine: &Engine, record: &ServerRecord) -> Result<Ser
     })
 }
 
+/// The `save query` reply: `Ok(None)` while the server has not finished saving.
+/// Listed paths are relative to `worlds/` and come back prefixed with it, so they
+/// key against `data/`. Only plain relative components are accepted.
+fn parse_query(reply: &str) -> Result<Option<Truncation>, HoldError> {
+    let mut lines = reply.lines();
+    let Some(marker) = lines.by_ref().find(|line| line.contains(READY)) else {
+        return Ok(None);
+    };
+    let tail = marker.split_once(READY).map_or("", |(_, rest)| rest.trim());
+    let list = if tail.is_empty() {
+        lines
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .unwrap_or("")
+    } else {
+        tail
+    };
+    if list.is_empty() {
+        return Err(HoldError::Malformed(reply.to_string()));
+    }
+    list.split(", ")
+        .map(parse_listed)
+        .collect::<Result<_, _>>()
+        .map(Some)
+}
+
+fn parse_listed(entry: &str) -> Result<(PathBuf, u64), HoldError> {
+    let entry = entry.trim();
+    let malformed = || HoldError::Malformed(entry.to_string());
+    let (path, length) = entry.rsplit_once(':').ok_or_else(malformed)?;
+    let length = length.trim().parse().map_err(|_| malformed())?;
+    let relative = Path::new(path);
+    let plain = !path.is_empty()
+        && relative
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)));
+    if !plain {
+        return Err(HoldError::UnsafePath(path.to_string()));
+    }
+    Ok((Path::new("worlds").join(relative), length))
+}
+
 /// `save hold`, then `save query` until the server lists the files to copy and
-/// the length of each.
+/// the length of each (LevelDB keeps appending while held).
 pub(super) async fn pause_saves(engine: &Engine, server: &str) -> Result<Truncation> {
     tracing::info!(server, "holding world saves");
     engine.server_command(server, "save hold").await?;
@@ -192,7 +244,7 @@ pub(super) async fn pause_saves(engine: &Engine, server: &str) -> Result<Truncat
     loop {
         polls += 1;
         let reply = engine.server_command(server, "save query").await?;
-        if let Some(files) = hold::parse_query(&reply)? {
+        if let Some(files) = parse_query(&reply)? {
             tracing::debug!(
                 server,
                 polls,
@@ -227,6 +279,36 @@ fn parse_player_count(reply: &str) -> Option<(u32, u32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_save_query_lists_what_to_copy_once_the_files_are_ready() {
+        let files = "Bedrock level/db/000005.ldb:1234, Bedrock level/level.dat:2911";
+        let expected = Truncation::from([
+            (PathBuf::from("worlds/Bedrock level/db/000005.ldb"), 1234),
+            (PathBuf::from("worlds/Bedrock level/level.dat"), 2911),
+        ]);
+        for reply in [
+            format!("{READY}\n{files}"),
+            format!("{READY} \r\n  {files}  \r\n"),
+        ] {
+            assert_eq!(parse_query(&reply).unwrap().as_ref(), Some(&expected));
+        }
+        for pending in ["A previous save has not been completed.", ""] {
+            assert_eq!(parse_query(pending).unwrap(), None);
+        }
+        assert!(matches!(parse_query(READY), Err(HoldError::Malformed(_))));
+    }
+
+    #[test]
+    fn a_listed_path_that_leaves_the_worlds_is_refused() {
+        for bad in ["../x:1", "/etc/passwd:1", "a/../../x:1"] {
+            let reply = format!("{READY}\n{bad}");
+            assert!(
+                matches!(parse_query(&reply), Err(HoldError::UnsafePath(_))),
+                "{bad}"
+            );
+        }
+    }
 
     #[test]
     fn every_start_pins_nethernet_and_mirrors_the_second_port() {

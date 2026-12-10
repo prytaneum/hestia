@@ -3,14 +3,14 @@
 //! Given `--quickPlayPath`, a 1.20+ client rewrites that file every time it
 //! enters a world, a server or a Realm — whether or not the launch asked for
 //! one. It holds only the latest join (a one-element array), so it reads as
-//! "what this session is in", never as a history; [`crate::recent`] keeps that.
+//! "what this session is in", never as a history; [`crate::instances::recent`] keeps that.
 
 use std::path::{Path, PathBuf};
 
 use proto::instance::{GameMode, QuickPlay};
 use serde::Deserialize;
 
-use crate::recent::Play;
+use crate::instances::recent::Play;
 
 pub(crate) const ARGUMENT: &str = "--quickPlayPath";
 

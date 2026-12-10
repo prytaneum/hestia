@@ -11,8 +11,8 @@ use std::path::Path;
 
 use proto::transfer::ArchiveEntry;
 
-use super::archive;
 use super::exclude::Rules;
+use crate::archive;
 use crate::content::install;
 
 /// How deep the tree goes. Three levels reaches `data/saves/<world>` — the

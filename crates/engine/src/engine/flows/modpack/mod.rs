@@ -40,12 +40,11 @@ use proto::warning::WarningInfo;
 
 use super::content::entry::{EntryContent, EntryRef};
 use crate::cancel::Job;
-use crate::content::{install, modpack, pack};
+use crate::content::{gate, install, modpack, pack};
 use crate::engine::{Engine, InstanceUpdateSpec, ServerCreateSpec, ServerUpdateSpec};
-use crate::gate;
+use crate::entry;
 use crate::instances::InstanceRecord;
 use crate::minecraft::Side;
-use crate::registry;
 use crate::servers::ServerRecord;
 
 /// What a finished install or update produced. `entry` is the entry's id —
@@ -224,8 +223,7 @@ impl Engine {
                 let flavor = self.pack_flavor(&resolved, Side::Server)?;
                 job.check()?;
                 let servers = self.servers.list();
-                let taken =
-                    |n: &str| registry::name_taken(n, servers.iter().map(|r| r.name.as_str()));
+                let taken = |n: &str| entry::name_taken(n, servers.iter().map(|r| r.name.as_str()));
                 let created = self
                     .provision_server(
                         ServerCreateSpec {

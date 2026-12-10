@@ -1,6 +1,4 @@
-//! In-process archive extraction — the `tar` + `flate2` and `zip` crates replace
-//! shelling out to the system `tar`/`bsdtar`, so it behaves the same on every
-//! platform.
+//! In-process `.zip` and `.tar.gz` extraction, so every platform behaves alike.
 
 use std::fs::File;
 use std::path::{Path, PathBuf};

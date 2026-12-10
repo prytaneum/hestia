@@ -7,7 +7,7 @@ use super::transfer::daemon_local_path;
 use crate::cancel::Job;
 use crate::edition;
 use crate::engine::Engine;
-use crate::properties;
+use crate::servers::properties;
 
 const LEVEL_NAME: &str = "level-name";
 

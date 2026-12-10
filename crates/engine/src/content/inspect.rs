@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use proto::content::ContentKind;
 
 use super::bedrock;
-use crate::transfer::archive::Reader;
+use crate::archive::Reader;
 
 const MOD_MANIFESTS: [&str; 5] = [
     "fabric.mod.json",

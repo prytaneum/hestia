@@ -11,7 +11,6 @@
 //! what an archive leaves out are shared ([`exclude`]) so two exporters cannot
 //! drift on the question of what an instance's files actually are.
 
-pub mod archive;
 pub(crate) mod contents;
 pub(crate) mod exclude;
 pub(crate) mod hestia;
@@ -30,13 +29,13 @@ use proto::sync::SyncOverrides;
 use proto::transfer::ImportFormat;
 use proto::warning::WarningInfo;
 
+use crate::archive::{Reader, Written};
 use crate::cancel::Job;
 use crate::content::pack::shallowest;
 use crate::instances::InstanceRecord;
 use crate::jvm::JavaSettings;
-use crate::minecraft::profile::InstanceProfile;
 use crate::minecraft::Loaders;
-use archive::{Reader, Written};
+use proto::profile::InstanceProfile;
 pub use provider::{PackProvider, Vetted};
 
 /// What an archive says it is, before anything is written. Shown to whoever is

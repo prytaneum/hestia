@@ -27,13 +27,13 @@ use self::entry::EntryContent;
 pub(in crate::engine) use self::entry::EntryRef;
 use self::manage::{hold_items, list_content, remove_content, set_enabled, update_from_file};
 use super::phase_progress;
+use crate::archive::Reader;
 use crate::content::inspect::modpack_refusal;
-use crate::content::install;
+use crate::content::{gate, install};
 use crate::engine::{Engine, Repin};
-use crate::gate;
 use crate::minecraft::materialize::OnProgress;
 use crate::minecraft::Side;
-use crate::transfer::{self, archive::Reader};
+use crate::transfer;
 use proto::minecraft::Edition;
 
 impl Engine {

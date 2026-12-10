@@ -12,7 +12,7 @@ use proto::icon::{EntryIcon, IconSource};
 use super::content::entry::EntryRef;
 use super::transfer::daemon_local_path;
 use crate::engine::Engine;
-use crate::icon;
+use crate::entry::icon;
 
 impl Engine {
     pub fn set_entry_icon(&self, entry: EntryRef<'_>, source: &IconSource) -> Result<EntryIcon> {

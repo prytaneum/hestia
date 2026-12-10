@@ -9,7 +9,7 @@ use anyhow::Result;
 use proto::minecraft::{Artifact, ProvisionProgress};
 
 use super::materialize::safe_join;
-use super::profile::Library;
+use proto::profile::Library;
 
 /// One object of an asset index.
 #[derive(Debug, Clone)]

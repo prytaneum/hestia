@@ -14,12 +14,12 @@ use proto::minecraft::GameVersion;
 
 use crate::download::Downloader;
 use crate::minecraft::materialize::{safe_join, OnProgress};
-use crate::minecraft::profile::{InstanceProfile, ServerLaunch, ServerProfile, ServerRuntime};
 use crate::minecraft::{
     FlavorInfo, FlavorProvider, InstallRequest, Prerequisite, Side, BOTH_SIDES, CLIENT_ONLY,
     SERVER_ONLY,
 };
 use proto::error::ErrorInfo;
+use proto::profile::{InstanceProfile, ServerLaunch, ServerProfile, ServerRuntime};
 
 pub(super) struct Hosted {
     provider: Provider,

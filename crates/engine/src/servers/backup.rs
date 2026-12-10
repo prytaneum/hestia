@@ -1,12 +1,7 @@
-//! Server backups: gzipped tar archives of a server's `data/` directory
-//! under the entry root's `backups/` (appearing on demand, like the other
-//! managed content directories). An archive is named
-//! `<utc-stamp>-<kind>.tar.gz` — the disk is the registry, as with the entry
-//! stores. Creation skips the top-level names the caller can re-materialise
-//! (jar, libraries, logs); restore swaps the archive back in, carrying those
-//! same names over from the current tree.
+//! Server backups: gzipped tar archives of a server's `data/` under the entry
+//! root's `backups/`, named `<utc-stamp>-<kind>.tar.gz`.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -16,8 +11,12 @@ use proto::backup::{BackupInfo, BackupKind};
 use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
 use serde::{Deserialize, Serialize};
 
-use crate::hold::Truncation;
+use crate::entry::usage::dir_size;
+use crate::reclaim::{self, Reclaimed};
 use common::schema::{self, Document};
+
+/// The length to copy each listed file to, keyed by its path under `data/`.
+pub type Truncation = HashMap<PathBuf, u64>;
 
 const BACKUPS: &str = "backups";
 const EXTENSION: &str = ".tar.gz";
@@ -27,11 +26,7 @@ const EXTENSION: &str = ".tar.gz";
 const MANIFEST: &str = "hestia.backup.json";
 const SESSION_LOCK: &str = "session.lock";
 
-/// Progress for an archive/restore pass: `(files done, files total)`; total
-/// is 0 when unknown (restoring streams the archive once).
-/// Per-file archive progress. Returns `Err` to stop: a cancelled archive
-/// unwinds through the same path a write failure does, and the `.part` it was
-/// building is discarded rather than promoted.
+/// `(files done, files total)`, total 0 when unknown. `Err` stops the pass.
 pub type OnProgress<'a> = &'a (dyn Fn(u64, u64) -> Result<()> + Send + Sync);
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
@@ -49,11 +44,9 @@ pub fn backups_dir(entry_dir: &Path) -> PathBuf {
     entry_dir.join(BACKUPS)
 }
 
-/// Drop any `.part` archive left behind by an interrupted create. A partial
-/// archive is never promoted (the rename is the commit), so one on disk means
-/// the job that was writing it died — see `crate::reclaim`.
-pub fn reclaim(entry_dir: &Path) -> crate::reclaim::Reclaimed {
-    crate::reclaim::suffixed(&backups_dir(entry_dir), common::atomic::SUFFIX)
+/// Drop any `.part` archive an interrupted create left behind.
+pub fn reclaim(entry_dir: &Path) -> Reclaimed {
+    reclaim::suffixed(&backups_dir(entry_dir), common::atomic::SUFFIX)
 }
 
 /// Settle what an interrupted restore left beside `data_dir`. A restore sets the
@@ -61,8 +54,8 @@ pub fn reclaim(entry_dir: &Path) -> crate::reclaim::Reclaimed {
 /// kill in between leaves the user's only copy in the discard directory: it goes
 /// back when `data_dir` is missing, and is deleted only once `data_dir` exists.
 /// A `.restore-*` is never complete, so it is always dropped.
-pub fn recover(entry_dir: &Path, data_dir: &Path) -> crate::reclaim::Reclaimed {
-    let mut freed = crate::reclaim::Reclaimed::default();
+pub fn recover(entry_dir: &Path, data_dir: &Path) -> Reclaimed {
+    let mut freed = Reclaimed::default();
     let Ok(entries) = std::fs::read_dir(entry_dir) else {
         return freed;
     };
@@ -83,7 +76,7 @@ pub fn recover(entry_dir: &Path, data_dir: &Path) -> crate::reclaim::Reclaimed {
                 ),
             }
         } else if name.starts_with(".discard-") || name.starts_with(".restore-") {
-            let bytes = crate::usage::dir_size(&path);
+            let bytes = dir_size(&path);
             match std::fs::remove_dir_all(&path) {
                 Ok(()) => {
                     tracing::warn!(path = %path.display(), bytes, "removed a leftover restore directory");

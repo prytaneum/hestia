@@ -16,7 +16,7 @@ use anyhow::Result;
 use proto::modpack::{InstalledModpack, ModpackOverride};
 
 use crate::content::install;
-use crate::registry;
+use crate::entry;
 use common::schema::Document;
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -28,15 +28,15 @@ impl Document for Record {
 }
 
 pub(crate) fn load(entry_dir: &Path) -> Option<InstalledModpack> {
-    registry::read_record::<Record>(entry_dir).map(|record| record.0)
+    entry::read_record::<Record>(entry_dir).map(|record| record.0)
 }
 
 pub(crate) fn save(entry_dir: &Path, pack: &InstalledModpack) -> Result<()> {
-    registry::write_record(entry_dir, &Record(pack.clone()))
+    entry::write_record(entry_dir, &Record(pack.clone()))
 }
 
 pub(crate) fn clear(entry_dir: &Path) {
-    let path = registry::record_path::<Record>(entry_dir);
+    let path = entry::record_path::<Record>(entry_dir);
     if let Err(e) = std::fs::remove_file(&path) {
         if e.kind() != std::io::ErrorKind::NotFound {
             tracing::warn!(path = %path.display(), error = %e, "cannot remove the modpack record");

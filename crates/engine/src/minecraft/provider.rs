@@ -13,9 +13,9 @@ use kernel::vetting::Policy;
 use proto::content::ContentKind;
 use proto::minecraft::{Edition, GameVersion, Requirement};
 
-use crate::cache::Cache;
+use crate::download::Cache;
 use crate::minecraft::materialize::OnProgress;
-use crate::minecraft::profile::{InstanceProfile, ServerProfile};
+use proto::profile::{InstanceProfile, ServerProfile};
 
 /// What a flavor needs to put on disk whatever its profile cannot simply name.
 /// Given to [`FlavorProvider::install`].

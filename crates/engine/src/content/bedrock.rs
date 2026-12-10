@@ -15,7 +15,7 @@ use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
 use serde_json::{json, Value};
 
 use super::install;
-use crate::transfer::archive::{Reader, Writer};
+use crate::archive::{self, Reader, Writer};
 
 const BEHAVIOR_DIR: &str = "behavior_packs";
 const RESOURCE_DIR: &str = "resource_packs";
@@ -412,7 +412,7 @@ fn extract(managed: &Managed, dir: &Path) -> Result<()> {
     let _ = std::fs::remove_dir_all(&staging);
     let root = managed.root.trim_end_matches('/');
     let placed =
-        crate::extract::extract_zip_under(&managed.path, Path::new(root), &staging, |_, _| Ok(()))
+        archive::extract_zip_under(&managed.path, Path::new(root), &staging, |_, _| Ok(()))
             .and_then(|()| {
                 std::fs::write(staging.join(MARKER), &managed.sha1)
                     .context("cannot mark the extraction")

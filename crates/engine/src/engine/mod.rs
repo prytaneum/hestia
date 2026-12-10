@@ -18,17 +18,17 @@ use std::sync::Arc;
 use proto::minecraft::{ConfigEntry, Edition};
 
 use crate::accounts::Accounts;
-use crate::cache::Cache;
 use crate::config::Config;
 use crate::console::Consoles;
 use crate::content::Content;
+use crate::download::Cache;
 use crate::instances::Instances;
 use crate::java::Java;
 use crate::minecraft::Minecraft;
 use crate::net::image::ImageProxy;
 use crate::process::ProcessSupervisor;
 use crate::roster::Roster;
-use crate::servers::Servers;
+use crate::servers::{backup, Servers};
 use crate::skins::Skins;
 use crate::sync::Sync;
 use crate::transfer::PackProvider;
@@ -177,8 +177,8 @@ impl Engine {
         freed += crate::reclaim::contents(&self.pack_staging());
         for record in self.servers.list() {
             let dir = self.servers.server_dir(&record);
-            freed += crate::backup::reclaim(&dir);
-            freed += crate::backup::recover(&dir, &self.servers.data_dir(&record));
+            freed += backup::reclaim(&dir);
+            freed += backup::recover(&dir, &self.servers.data_dir(&record));
         }
         if !freed.is_empty() {
             tracing::info!(

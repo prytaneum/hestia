@@ -67,7 +67,7 @@ impl Rules {
         if relative == install::INDEX {
             return true;
         }
-        if relative == crate::recent::FILE {
+        if relative == crate::instances::recent::FILE {
             return true;
         }
         if relative

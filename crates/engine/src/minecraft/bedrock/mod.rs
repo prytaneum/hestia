@@ -12,9 +12,9 @@ use proto::minecraft::{Artifact, Edition, GameVersion};
 
 use super::materialize::OnProgress;
 use super::meta::bedrock;
-use super::profile::{ServerProfile, ServerRuntime};
 use super::provider::{FlavorInfo, FlavorProvider, InstallRequest, Side, SERVER_ONLY};
 use crate::net::hosts;
+use proto::profile::{ServerProfile, ServerRuntime};
 
 pub(crate) mod nbt;
 pub(crate) mod world;
@@ -133,7 +133,7 @@ impl FlavorProvider for Bedrock {
 fn unpack(archive: &Path, root: &Path, schema: Option<&Path>) -> Result<()> {
     let staging = root.join(STAGING);
     let _ = std::fs::remove_dir_all(&staging);
-    let merged = crate::extract::extract_archive(archive, &staging).and_then(|()| {
+    let merged = crate::archive::extract_archive(archive, &staging).and_then(|()| {
         let shipped = staging.join("server.properties");
         if let (Some(schema), true) = (schema, shipped.is_file()) {
             std::fs::copy(&shipped, schema).context("cannot store the properties schema")?;
@@ -285,7 +285,7 @@ mod tests {
 
     #[test]
     fn an_update_seeds_the_keys_it_introduces_and_keeps_the_users_values() {
-        use crate::properties::{read_properties, read_property, seed_properties};
+        use crate::servers::properties::{read_properties, read_property, seed_properties};
 
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();

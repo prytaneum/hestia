@@ -18,8 +18,8 @@ use serde::{Deserialize, Serialize};
 use sha1::Sha1;
 
 use super::bedrock;
-use crate::checksum;
-use crate::registry;
+use crate::download::checksum;
+use crate::entry;
 use common::schema::{self, Document};
 
 #[derive(Serialize, Deserialize, Default)]
@@ -184,13 +184,13 @@ fn candidate_paths(
 }
 
 pub(crate) fn load(entry_dir: &Path) -> Vec<InstalledContent> {
-    registry::read_record::<Index>(entry_dir)
+    entry::read_record::<Index>(entry_dir)
         .map(|i| i.items)
         .unwrap_or_default()
 }
 
 pub(crate) fn save(entry_dir: &Path, items: Vec<InstalledContent>) -> Result<()> {
-    registry::write_record(entry_dir, &Index { items })
+    entry::write_record(entry_dir, &Index { items })
 }
 
 pub(crate) fn managed_path(entry_dir: &Path, item: &InstalledContent) -> Result<PathBuf> {

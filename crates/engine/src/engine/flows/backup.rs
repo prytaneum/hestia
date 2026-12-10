@@ -11,14 +11,13 @@ use anyhow::{Context, Result};
 use proto::backup::{BackupInfo, BackupKind};
 use proto::minecraft::{Edition, ProvisionPhase, ProvisionProgress};
 
-use crate::backup;
 use crate::edition;
 use crate::engine::Engine;
-use crate::hold::Truncation;
 use crate::minecraft::bedrock;
 use crate::minecraft::materialize::OnProgress;
-use crate::minecraft::profile::ServerRuntime;
+use crate::servers::backup::{self, Truncation};
 use crate::servers::ServerRecord;
+use proto::profile::ServerRuntime;
 
 impl Engine {
     /// Archive a server's `data/` into its `backups/`. With `live` (the
@@ -191,7 +190,7 @@ async fn blocking_pass<T: Send + 'static>(
     phase: ProvisionPhase,
     panic_text: &'static str,
     on_progress: OnProgress<'_>,
-    work: impl FnOnce(crate::backup::OnProgress<'_>) -> Result<T> + Send + 'static,
+    work: impl FnOnce(backup::OnProgress<'_>) -> Result<T> + Send + 'static,
 ) -> Result<T> {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let cancel = on_progress.cancel().clone();
@@ -278,7 +277,7 @@ mod tests {
     async fn a_failing_pause_resumes_without_archiving() {
         let resumed = Cell::new(false);
         let result: Result<()> = with_saves_paused(
-            async { Err(crate::hold::HoldError::NotReady(30).into()) },
+            async { Err(anyhow::anyhow!("not ready")) },
             async {
                 resumed.set(true);
                 Ok(())

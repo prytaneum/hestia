@@ -18,15 +18,19 @@ use proto::tasks::ServerTask;
 use serde::{Deserialize, Serialize};
 
 use crate::edition;
-use crate::icon;
+use crate::entry::{self, icon, Entry, Store};
 use crate::jvm::JavaSettings;
 use crate::minecraft::launch::{self, LaunchPlan};
 use crate::minecraft::materialize::{self, OnProgress};
-use crate::minecraft::profile::{ServerProfile, ServerRuntime};
 use crate::process::{ProcessSupervisor, Task};
-use crate::properties;
-use crate::registry::{self, Entry, Store};
 use common::schema::Document;
+use proto::profile::{ServerProfile, ServerRuntime};
+
+pub(crate) mod backup;
+pub(crate) mod properties;
+mod tasks;
+
+pub use tasks::Schedule;
 
 const SCHEMA: &str = "schema.properties";
 const SCHEMA_RUN: &str = ".schema";
@@ -471,7 +475,7 @@ impl Servers {
     /// already past would too.
     pub fn save_task(&self, id: &str, task: ServerTask, now: i64) -> Result<ServerTask> {
         self.store.mutate(id, |record| {
-            let mut task = crate::tasks::checked(task)?;
+            let mut task = tasks::checked(task)?;
             match record.tasks.iter_mut().find(|stored| stored.id == task.id) {
                 Some(stored) => {
                     task.last_run_unix = match stored.schedule == task.schedule {
@@ -481,7 +485,7 @@ impl Servers {
                     *stored = task.clone();
                 }
                 None => {
-                    task.id = registry::allocate_id(|candidate| {
+                    task.id = entry::allocate_id(|candidate| {
                         record.tasks.iter().any(|stored| stored.id == candidate)
                     })?;
                     task.last_run_unix = now;
