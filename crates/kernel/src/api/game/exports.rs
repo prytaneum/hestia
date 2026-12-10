@@ -1,5 +1,3 @@
-use std::sync::{Mutex, PoisonError};
-
 use proto::java::JavaRelease;
 use proto::minecraft::GameVersion;
 use proto::profile::{InstanceProfile, ServerProfile};
@@ -12,7 +10,7 @@ use super::records::{Arch, FlavorDecl, JavaPackage, PlannedFile, Side};
 use crate::api::Chain;
 use crate::manifest::Os;
 use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{Loaded, Sandbox, SandboxError, State};
+use crate::runtime::{Kept, Loaded, Sandbox, SandboxError, State};
 
 pub const FLAVOR_PROVIDER: &str = "hestia:game/flavor-provider@0.1.0";
 pub const JAVA_PROVIDER: &str = "hestia:game/java-provider@0.1.0";
@@ -43,7 +41,7 @@ pub enum Flavored {
 
 struct FlavorCall<'a> {
     op: FlavorOp<'a>,
-    answer: Mutex<Option<Flavored>>,
+    answer: Kept<Flavored>,
 }
 
 impl Extension for FlavorCall<'_> {
@@ -104,9 +102,7 @@ impl Extension for FlavorCall<'_> {
                     .await?
                     .map(|files| Flavored::Plan(files.into_iter().map(Into::into).collect())),
             };
-            Ok(answer.map(|answer| {
-                *self.answer.lock().unwrap_or_else(PoisonError::into_inner) = Some(answer);
-            }))
+            Ok(self.answer.keep(answer))
         })
     }
 }
@@ -125,7 +121,7 @@ pub enum Javaed {
 
 struct JavaCall {
     op: JavaOp,
-    answer: Mutex<Option<Javaed>>,
+    answer: Kept<Javaed>,
 }
 
 impl Extension for JavaCall {
@@ -156,9 +152,7 @@ impl Extension for JavaCall {
                     .await?
                     .map(|package| Javaed::Package(package.into())),
             };
-            Ok(answer.map(|answer| {
-                *self.answer.lock().unwrap_or_else(PoisonError::into_inner) = Some(answer);
-            }))
+            Ok(self.answer.keep(answer))
         })
     }
 }
@@ -176,10 +170,6 @@ pub(crate) fn check_exports(
     Ok(())
 }
 
-fn unanswered() -> SandboxError {
-    SandboxError::Load(wasmtime::format_err!("the provider answered nothing"))
-}
-
 impl Sandbox {
     pub(crate) async fn flavor(
         &self,
@@ -189,13 +179,10 @@ impl Sandbox {
     ) -> Result<Flavored, SandboxError> {
         let call = FlavorCall {
             op,
-            answer: Mutex::new(None),
+            answer: Kept::default(),
         };
         self.extend(loaded, chain, &call).await?;
-        call.answer
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
-            .ok_or_else(unanswered)
+        call.answer.answered()
     }
 
     pub(crate) async fn java(
@@ -206,12 +193,9 @@ impl Sandbox {
     ) -> Result<Javaed, SandboxError> {
         let call = JavaCall {
             op,
-            answer: Mutex::new(None),
+            answer: Kept::default(),
         };
         self.extend(loaded, chain, &call).await?;
-        call.answer
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
-            .ok_or_else(unanswered)
+        call.answer.answered()
     }
 }

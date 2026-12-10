@@ -1,5 +1,3 @@
-use std::sync::{Mutex, PoisonError};
-
 use proto::content::{
     ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
 };
@@ -16,7 +14,7 @@ use super::hook::BEFORE_CONTENT_INSTALL;
 use super::records::{PackDecl, SourceDecl, UrlRef};
 use crate::api::Chain;
 use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{Loaded, Sandbox, SandboxError, State};
+use crate::runtime::{Kept, Loaded, Sandbox, SandboxError, State};
 
 pub(crate) const CONTENT_PROVIDER: &str = "hestia:content/content-provider@0.1.0";
 pub(crate) const PACK_PROVIDER: &str = "hestia:content/pack-provider@0.1.0";
@@ -39,7 +37,7 @@ pub enum Contented {
 
 struct ContentCall<'a> {
     op: ContentOp<'a>,
-    answer: Mutex<Option<Contented>>,
+    answer: Kept<Contented>,
 }
 
 impl Extension for ContentCall<'_> {
@@ -78,9 +76,7 @@ impl Extension for ContentCall<'_> {
                     .await?
                     .map(|found| Contented::Url(found.map(Into::into))),
             };
-            Ok(answer.map(|answer| {
-                *self.answer.lock().unwrap_or_else(PoisonError::into_inner) = Some(answer);
-            }))
+            Ok(self.answer.keep(answer))
         })
     }
 }
@@ -101,7 +97,7 @@ pub enum Packed {
 
 struct PackCall<'a> {
     op: PackOp<'a>,
-    answer: Mutex<Option<Packed>>,
+    answer: Kept<Packed>,
 }
 
 fn members(members: &[PackMember]) -> Vec<pack_provider::Member> {
@@ -137,9 +133,7 @@ impl Extension for PackCall<'_> {
                     .await?
                     .map(|written| Packed::Write(written.into())),
             };
-            Ok(answer.map(|answer| {
-                *self.answer.lock().unwrap_or_else(PoisonError::into_inner) = Some(answer);
-            }))
+            Ok(self.answer.keep(answer))
         })
     }
 }
@@ -164,10 +158,6 @@ pub(crate) fn check_exports(
     Ok(())
 }
 
-fn unanswered() -> SandboxError {
-    SandboxError::Load(wasmtime::format_err!("the provider answered nothing"))
-}
-
 impl Sandbox {
     pub(crate) async fn content(
         &self,
@@ -177,13 +167,10 @@ impl Sandbox {
     ) -> Result<Contented, SandboxError> {
         let call = ContentCall {
             op,
-            answer: Mutex::new(None),
+            answer: Kept::default(),
         };
         self.extend(loaded, chain, &call).await?;
-        call.answer
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
-            .ok_or_else(unanswered)
+        call.answer.answered()
     }
 
     pub(crate) async fn pack(
@@ -194,12 +181,9 @@ impl Sandbox {
     ) -> Result<Packed, SandboxError> {
         let call = PackCall {
             op,
-            answer: Mutex::new(None),
+            answer: Kept::default(),
         };
         self.extend(loaded, chain, &call).await?;
-        call.answer
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
-            .ok_or_else(unanswered)
+        call.answer.answered()
     }
 }

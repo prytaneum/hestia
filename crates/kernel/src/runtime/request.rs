@@ -1,10 +1,8 @@
-use std::sync::Mutex;
-
 use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
 
 use super::bindings::exports::hestia::kernel::ui_requests;
-use super::extension::{Budget, Extension, Outcome};
+use super::extension::{Budget, Extension, Kept, Outcome};
 use super::host::Call;
 use super::{Entry, Loaded, Sandbox, SandboxError, State};
 
@@ -13,7 +11,7 @@ struct Request<'a> {
     entry: Option<&'a str>,
     name: &'a str,
     args: &'a str,
-    answer: Mutex<Option<String>>,
+    answer: Kept<String>,
 }
 
 impl Extension for Request<'_> {
@@ -32,9 +30,7 @@ impl Extension for Request<'_> {
             let answer = guest
                 .call_request(&mut *store, self.entry, self.name, self.args)
                 .await?;
-            Ok(answer.map(|text| {
-                *self.answer.lock().unwrap_or_else(|e| e.into_inner()) = Some(text);
-            }))
+            Ok(self.answer.keep(answer))
         })
     }
 }
@@ -58,7 +54,7 @@ impl Sandbox {
             entry,
             name,
             args,
-            answer: Mutex::new(None),
+            answer: Kept::default(),
         };
         let call = Call {
             locale,
@@ -67,10 +63,6 @@ impl Sandbox {
         let budget = self.limits.request_timeout;
         self.run(loaded, budget, call, Entry::Extension(&request))
             .await?;
-        Ok(request
-            .answer
-            .into_inner()
-            .unwrap_or_else(|e| e.into_inner())
-            .unwrap_or_default())
+        Ok(request.answer.into_inner().unwrap_or_default())
     }
 }

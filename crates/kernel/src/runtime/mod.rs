@@ -61,7 +61,7 @@ use bindings::exports::hestia::kernel::{
 };
 use cache::Cache;
 pub use error::{GuestError, SandboxError};
-pub(crate) use extension::{Budget, Extension};
+pub(crate) use extension::{Budget, Extension, Kept};
 use host::Call;
 pub(crate) use host::PluginLog;
 pub(crate) use host::State;

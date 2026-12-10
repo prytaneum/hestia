@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use wasmtime::component::{Component, Instance, InstancePre};
 use wasmtime::Store;
 
@@ -8,13 +6,13 @@ use super::bindings::exports::hestia::probe::{before_echo, on_echoed, on_entry_o
 use super::events::{BEFORE_ECHO, ECHOED, ENTRY_OPENED};
 use crate::api::Chain;
 use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{Loaded, Sandbox, SandboxError, State};
+use crate::runtime::{Kept, Loaded, Sandbox, SandboxError, State};
 
 pub const FILLER: &str = "hestia:probe/filler@0.1.0";
 
 struct Fill<'a> {
     text: &'a str,
-    filled: Mutex<Option<String>>,
+    filled: Kept<String>,
 }
 
 impl Extension for Fill<'_> {
@@ -31,9 +29,7 @@ impl Extension for Fill<'_> {
         Box::pin(async move {
             let filler = GuestIndices::new(pre)?.load(&mut *store, instance)?;
             let filled = filler.call_fill(&mut *store, self.text).await?;
-            Ok(filled.map(|text| {
-                *self.filled.lock().unwrap_or_else(|e| e.into_inner()) = Some(text);
-            }))
+            Ok(self.filled.keep(filled))
         })
     }
 }
@@ -70,9 +66,9 @@ impl Sandbox {
         }
         let fill = Fill {
             text,
-            filled: Mutex::new(None),
+            filled: Kept::default(),
         };
         self.extend(loaded, chain, &fill).await?;
-        Ok(fill.filled.into_inner().unwrap_or_else(|e| e.into_inner()))
+        Ok(fill.filled.into_inner())
     }
 }

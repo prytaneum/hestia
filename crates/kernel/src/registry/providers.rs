@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use proto::content::{
@@ -11,7 +12,6 @@ use proto::profile::{InstanceProfile, ServerProfile};
 use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 
 use super::guests::Guest;
-use super::running::Entry;
 use super::{Kind, Plugins};
 use crate::api::content::{
     ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDE,
@@ -19,7 +19,7 @@ use crate::api::content::{
 };
 use crate::api::game::{
     Arch, FlavorDecl, FlavorOp, Flavored, JavaOp, JavaPackage, Javaed, Os, PlannedFile, Side,
-    FLAVOR_PROVIDE, JAVA_PROVIDE,
+    FLAVOR_PROVIDE, FLAVOR_PROVIDER, JAVA_PROVIDE, JAVA_PROVIDER,
 };
 use crate::api::Chain;
 use crate::error::PluginError;
@@ -78,25 +78,52 @@ impl Provider {
     }
 
     async fn flavored(&self, op: FlavorOp<'_>) -> Result<Flavored, PluginError> {
-        self.plugins()?.flavored(&self.plugin, op).await
+        self.call(
+            |sandbox, loaded| async move { sandbox.flavor(&loaded, Chain::calling(), op).await },
+        )
+        .await
     }
 
     async fn javaed(&self, op: JavaOp) -> Result<Javaed, PluginError> {
-        self.plugins()?.javaed(&self.plugin, op).await
+        self.call(
+            |sandbox, loaded| async move { sandbox.java(&loaded, Chain::calling(), op).await },
+        )
+        .await
     }
 
     async fn contented(&self, op: ContentOp<'_>) -> Result<Contented, PluginError> {
-        self.plugins()?.contented(&self.plugin, op).await
+        self.call(
+            |sandbox, loaded| async move { sandbox.content(&loaded, Chain::calling(), op).await },
+        )
+        .await
     }
 
     async fn packed(&self, op: PackOp<'_>) -> Result<Packed, PluginError> {
-        self.plugins()?.packed(&self.plugin, op).await
+        self.call(
+            |sandbox, loaded| async move { sandbox.pack(&loaded, Chain::calling(), op).await },
+        )
+        .await
     }
 
-    fn plugins(&self) -> Result<Arc<Plugins>, PluginError> {
-        self.plugins
-            .upgrade()
-            .ok_or_else(|| PluginError::NotEnabled(self.plugin.clone()))
+    /// Counts as running until it settles, and ends with a stop of the plugin.
+    async fn call<T, F>(
+        &self,
+        call: impl FnOnce(Arc<Sandbox>, Loaded) -> F,
+    ) -> Result<T, PluginError>
+    where
+        F: Future<Output = Result<T, SandboxError>>,
+    {
+        let id = self.plugin.as_str();
+        let off = || PluginError::NotEnabled(id.to_owned());
+        let plugins = self.plugins.upgrade().ok_or_else(off)?;
+        let mut entry = plugins.running.enter(id);
+        let (_, loaded) = plugins.running(id).ok_or_else(off)?;
+        let sandbox = plugins.sandbox()?.clone();
+        let outcome = tokio::select! {
+            outcome = call(sandbox, loaded) => outcome,
+            () = entry.halted() => Err(SandboxError::Stopped),
+        };
+        outcome.map_err(|source| plugins.failed(id, source))
     }
 
     pub async fn versions(&self, flavor: &str) -> Result<Vec<GameVersion>, PluginError> {
@@ -338,55 +365,38 @@ impl Plugins {
         }
     }
 
+    /// Asks the plugin what it provides. Only its trap limit fails this; any other failure
+    /// leaves that offer out.
     pub(super) async fn describe(
         &self,
         sandbox: &Sandbox,
         guest: &Guest,
         loaded: &Loaded,
     ) -> Result<(), SandboxError> {
+        let offers_of = |export, permission| loaded.exports(export) && loaded.holds(permission);
         let mut offers = Offers::default();
-        if loaded.exports(crate::api::game::FLAVOR_PROVIDER) && loaded.holds(FLAVOR_PROVIDE) {
-            match sandbox
-                .flavor(loaded, Chain::default(), FlavorOp::Declare)
-                .await
-            {
-                Ok(Flavored::Declared(flavors)) => offers.flavors = flavors,
-                Ok(_) => {}
-                Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
-                Err(error) => {
-                    tracing::warn!(plugin = guest.id, %error, "flavors not declared")
-                }
+        if offers_of(FLAVOR_PROVIDER, FLAVOR_PROVIDE) {
+            let asked = sandbox.flavor(loaded, Chain::default(), FlavorOp::Declare);
+            if let Some(Flavored::Declared(flavors)) = offered(guest, "flavors", asked.await)? {
+                offers.flavors = flavors;
             }
         }
-        if loaded.exports(crate::api::game::JAVA_PROVIDER) && loaded.holds(JAVA_PROVIDE) {
-            match sandbox.java(loaded, Chain::default(), JavaOp::Id).await {
-                Ok(Javaed::Id(id)) => offers.java = Some(id),
-                Ok(_) => {}
-                Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
-                Err(error) => tracing::warn!(plugin = guest.id, %error, "Java provider not named"),
+        if offers_of(JAVA_PROVIDER, JAVA_PROVIDE) {
+            let asked = sandbox.java(loaded, Chain::default(), JavaOp::Id);
+            if let Some(Javaed::Id(id)) = offered(guest, "Java provider", asked.await)? {
+                offers.java = Some(id);
             }
         }
-        if loaded.exports(CONTENT_PROVIDER) && loaded.holds(CONTENT_PROVIDE) {
-            match sandbox
-                .content(loaded, Chain::default(), ContentOp::Info)
-                .await
-            {
-                Ok(Contented::Info(decl)) => offers.source = Some(decl),
-                Ok(_) => {}
-                Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
-                Err(error) => {
-                    tracing::warn!(plugin = guest.id, %error, "content source not declared")
-                }
+        if offers_of(CONTENT_PROVIDER, CONTENT_PROVIDE) {
+            let asked = sandbox.content(loaded, Chain::default(), ContentOp::Info);
+            if let Some(Contented::Info(decl)) = offered(guest, "content source", asked.await)? {
+                offers.source = Some(decl);
             }
         }
-        if loaded.exports(PACK_PROVIDER) && loaded.holds(PACK_PROVIDE) {
-            match sandbox.pack(loaded, Chain::default(), PackOp::Info).await {
-                Ok(Packed::Info(decl)) => offers.pack = Some(decl),
-                Ok(_) => {}
-                Err(error @ SandboxError::TrapLimit(_)) => return Err(error),
-                Err(error) => {
-                    tracing::warn!(plugin = guest.id, %error, "pack format not declared")
-                }
+        if offers_of(PACK_PROVIDER, PACK_PROVIDE) {
+            let asked = sandbox.pack(loaded, Chain::default(), PackOp::Info);
+            if let Some(Packed::Info(decl)) = offered(guest, "pack format", asked.await)? {
+                offers.pack = Some(decl);
             }
         }
         guest.set_offers(offers);
@@ -408,52 +418,19 @@ impl Plugins {
         self.running(plugin)
             .map(|(_, loaded)| Arc::new(loaded.policy()))
     }
+}
 
-    fn begin(&self, id: &str) -> Result<(Loaded, Entry), PluginError> {
-        let entry = self.running.enter(id);
-        let (_, loaded) = self
-            .running(id)
-            .ok_or_else(|| PluginError::NotEnabled(id.to_owned()))?;
-        Ok((loaded, entry))
-    }
-
-    async fn flavored(&self, id: &str, op: FlavorOp<'_>) -> Result<Flavored, PluginError> {
-        let (loaded, mut entry) = self.begin(id)?;
-        let sandbox = self.sandbox()?;
-        let outcome = tokio::select! {
-            outcome = sandbox.flavor(&loaded, Chain::calling(), op) => outcome,
-            () = entry.halted() => Err(SandboxError::Stopped),
-        };
-        outcome.map_err(|source| self.failed(id, source))
-    }
-
-    async fn javaed(&self, id: &str, op: JavaOp) -> Result<Javaed, PluginError> {
-        let (loaded, mut entry) = self.begin(id)?;
-        let sandbox = self.sandbox()?;
-        let outcome = tokio::select! {
-            outcome = sandbox.java(&loaded, Chain::calling(), op) => outcome,
-            () = entry.halted() => Err(SandboxError::Stopped),
-        };
-        outcome.map_err(|source| self.failed(id, source))
-    }
-
-    async fn contented(&self, id: &str, op: ContentOp<'_>) -> Result<Contented, PluginError> {
-        let (loaded, mut entry) = self.begin(id)?;
-        let sandbox = self.sandbox()?;
-        let outcome = tokio::select! {
-            outcome = sandbox.content(&loaded, Chain::calling(), op) => outcome,
-            () = entry.halted() => Err(SandboxError::Stopped),
-        };
-        outcome.map_err(|source| self.failed(id, source))
-    }
-
-    async fn packed(&self, id: &str, op: PackOp<'_>) -> Result<Packed, PluginError> {
-        let (loaded, mut entry) = self.begin(id)?;
-        let sandbox = self.sandbox()?;
-        let outcome = tokio::select! {
-            outcome = sandbox.pack(&loaded, Chain::calling(), op) => outcome,
-            () = entry.halted() => Err(SandboxError::Stopped),
-        };
-        outcome.map_err(|source| self.failed(id, source))
+fn offered<T>(
+    guest: &Guest,
+    what: &str,
+    asked: Result<T, SandboxError>,
+) -> Result<Option<T>, SandboxError> {
+    match asked {
+        Ok(answer) => Ok(Some(answer)),
+        Err(error @ SandboxError::TrapLimit(_)) => Err(error),
+        Err(error) => {
+            tracing::warn!(plugin = guest.id, %error, "{what} not declared");
+            Ok(None)
+        }
     }
 }
