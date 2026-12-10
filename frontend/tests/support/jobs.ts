@@ -1,5 +1,3 @@
-import { clearSettledJobs } from '@/queries/jobs';
-
 const open: Array<() => void> = [];
 
 export function pendingJob<T = void>(): Promise<T> {
@@ -13,5 +11,4 @@ export async function resetJobs(): Promise<void> {
   open.length = 0;
   await Promise.resolve();
   await Promise.resolve();
-  clearSettledJobs();
 }

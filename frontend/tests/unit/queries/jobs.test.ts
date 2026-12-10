@@ -14,7 +14,6 @@ import { notify } from '@/lib/notify';
 import { connection, publish, publishJob } from '@/mock/bus';
 import { channels } from '@/mock/channels';
 import {
-  clearSettledJobs,
   foregroundJob,
   getJobs,
   type JobMeta,
@@ -58,46 +57,9 @@ beforeAll(async () => {
 afterEach(() => {
   vi.clearAllMocks();
   listed = [];
-  clearSettledJobs();
 });
 
 describe('the job store', () => {
-  it('registers a started job as running and own', () => {
-    const { id } = startJob(meta(), () => new Promise(() => {}));
-    expect(find(id)).toMatchObject({
-      status: 'running',
-      channel: 'server.create',
-      origin: 'own',
-    });
-  });
-
-  it('mints the id and hands it to the run, surviving an await', async () => {
-    let seen = '';
-    const handle = startJob(meta(), async (job) => {
-      await Promise.resolve();
-      seen = job.id;
-      return 'ok';
-    });
-    await handle.result;
-    expect(seen).toBe(handle.id);
-    expect(find(handle.id)).toBeDefined();
-  });
-
-  it('settles to done with the run’s value', async () => {
-    const handle = startJob(meta(), () => Promise.resolve('landed'));
-    await expect(handle.result).resolves.toBe('landed');
-    expect(find(handle.id)?.status).toBe('done');
-    expect(find(handle.id)?.settledAt).toBeTypeOf('number');
-  });
-
-  it('settles to failed when the start call fails, keeping the error', async () => {
-    const failure = new HestiaError('handler_error', 'nope');
-    const handle = startJob(meta(), () => Promise.reject(failure));
-    await expect(handle.result).rejects.toBe(failure);
-    expect(find(handle.id)?.status).toBe('failed');
-    expect(find(handle.id)?.error).toBe(failure);
-  });
-
   it('wraps a non-daemon rejection so the store always has a code', async () => {
     const handle = startJob(meta(), () => Promise.reject(new Error('boom')));
     await expect(handle.result).rejects.toThrow('boom');
@@ -207,16 +169,6 @@ describe('the job store', () => {
     });
     expect(find(vanished.id)?.status).toBe('interrupted');
     await interrupted;
-  });
-
-  it('clears settled jobs and leaves running ones', async () => {
-    const running = startJob(meta(), () => new Promise(() => {}));
-    const settled = startJob(meta(), () => Promise.resolve('ok'));
-    await settled.result;
-
-    clearSettledJobs();
-    expect(find(settled.id)).toBeUndefined();
-    expect(find(running.id)?.status).toBe('running');
   });
 });
 

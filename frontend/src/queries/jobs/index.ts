@@ -18,7 +18,6 @@ export {
 export {
   backgroundJob,
   cancelJob,
-  clearSettledJobs,
   foregroundJob,
   getJobs,
   type Job,

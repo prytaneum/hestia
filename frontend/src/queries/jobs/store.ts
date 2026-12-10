@@ -346,16 +346,6 @@ export async function cancelJob(id: string): Promise<void> {
   await jobApi.cancel(id);
 }
 
-export function clearSettledJobs(): void {
-  let changed = false;
-  for (const job of jobs.values()) {
-    if (job.status === 'running') continue;
-    jobs.delete(job.id);
-    changed = true;
-  }
-  if (changed) emit();
-}
-
 export function getJobs(): Job[] {
   return snapshot;
 }
