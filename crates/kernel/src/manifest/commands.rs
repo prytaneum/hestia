@@ -7,7 +7,7 @@ use proto::plugin::{ArgKind, ArgSpec, CommandSpec, GrantedSchedule};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::manifest::is_plain;
+use super::is_plain;
 
 pub(crate) const NAME_MAX: usize = 32;
 const SUMMARY_MAX: usize = 200;

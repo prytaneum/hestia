@@ -6,9 +6,8 @@ use super::{
     deniable, endpoint, jvm, package_of, paths, program, unversioned, Gate, GrantError, Permission,
     Table, FRAME, KERNEL_PACKAGE,
 };
-use crate::commands::ScheduleDecl;
-use crate::manifest::{Manifest, Scopes};
-use crate::shape::Shape;
+use crate::manifest::{Manifest, ScheduleDecl, Scopes};
+use crate::package::Shape;
 
 fn manifest_scope(permission: &Permission) -> Option<ScopeKind> {
     permission.scope.filter(|kind| *kind != ScopeKind::Entries)
@@ -550,7 +549,7 @@ pub(super) mod tests {
             [here]
         );
 
-        let none = crate::bundle::Bundle::default();
+        let none = crate::package::Bundle::default();
         let digest = |grant: &Grant| approval_digest("t", b"m", Some(b"w"), &none, grant, None);
         let mut pinned = spawning.clone();
         pinned.permissions[0].scope.as_mut().unwrap().programs[0].sha256 = "1".repeat(64);

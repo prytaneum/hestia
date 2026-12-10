@@ -9,10 +9,10 @@ use sha2::{Digest, Sha256};
 
 use super::error::TrustError;
 use super::signature::Signer;
-use crate::bundle::{Bundle, BundleError, BUNDLE_MAX, BUNDLE_MEMBERS_MAX, MODULE};
-use crate::icon::{Icon, FILE_NAMES};
 use crate::manifest::{COMPONENT_MAX, MANIFEST_MAX};
-use crate::readme::{Readme, FILE_NAME as README, MAX_BYTES as README_MAX};
+use crate::package::icon::FILE_NAMES;
+use crate::package::readme::{FILE_NAME as README, MAX_BYTES as README_MAX};
+use crate::package::{Bundle, BundleError, Icon, Readme, BUNDLE_MAX, BUNDLE_MEMBERS_MAX, MODULE};
 
 const MANIFEST: &str = "plugin.toml";
 const COMPONENT: &str = "plugin.wasm";

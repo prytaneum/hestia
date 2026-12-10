@@ -1,14 +1,9 @@
-mod catalogue;
-mod module;
-
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-pub use catalogue::{is_locale, Catalogue, CatalogueError};
-pub use module::{ModuleError, Registered, Slotted, UiModule};
-
+use super::{is_locale, Catalogue, CatalogueError, ModuleError, UiModule};
 use crate::grant::is_plain_name;
 
 pub const MODULE: &str = "ui/hestia.json";

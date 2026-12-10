@@ -11,7 +11,7 @@ mod table;
 pub mod tables;
 mod versions;
 
-use crate::shape::Shape;
+use crate::package::Shape;
 pub use approval::{additions, approval_digest, carry, check_choice, effective, widens};
 pub use derivation::{derive, derive_everywhere};
 pub use pin::{digest, hash, open, pin, Reserved};

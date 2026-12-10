@@ -7,7 +7,7 @@ use super::guests::{Component, Guest};
 use super::{find, Kind, Plugins};
 use crate::error::PluginError;
 use crate::runtime::{Invocation, JobOutcome, Loaded, SandboxError};
-use kernel::commands::CommandDecl;
+use kernel::manifest::CommandDecl;
 
 impl Plugins {
     pub fn check_command(&self, id: &str, command: &str, args: &str) -> Result<(), PluginError> {

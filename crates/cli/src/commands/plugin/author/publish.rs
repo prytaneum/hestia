@@ -265,7 +265,7 @@ fn add(args: &PublishArgs, package: &Path, url: &str, now: u64) -> Result<String
         .map(|icon| (format!("{name}.{}", icon.file_name()), icon.bytes()));
     let readme_file = archive.readme.as_ref().filter(|_| supplies).map(|readme| {
         (
-            format!("{name}.{}", kernel::readme::FILE_NAME),
+            format!("{name}.{}", kernel::package::readme::FILE_NAME),
             readme.bytes(),
         )
     });

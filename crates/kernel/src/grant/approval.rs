@@ -2,8 +2,8 @@ use proto::plugin::{Choice, Grant, GrantAdditions, GrantedPermission, Permission
 use sha2::{Digest, Sha256};
 
 use super::GrantError;
-use crate::bundle::Bundle;
-use crate::commands;
+use crate::manifest::commands;
+use crate::package::Bundle;
 
 /// Covers the id, the exact manifest and component bytes (`-` for no component), the bundle
 /// digest, every permission with its scope, requirements, optionality and, for a repository's
@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn rewording_the_prompt_or_tier_keeps_an_approval() {
         let mut grant = derived(&["hestia:kernel/secrets@0.1.0"], "").unwrap();
-        let none = crate::bundle::Bundle::default();
+        let none = crate::package::Bundle::default();
         let before = approval_digest("t", b"m", Some(b"w"), &none, &grant, None);
         grant.permissions[0].prompt = "Hestia's new wording".into();
         grant.permissions[0].tier = proto::plugin::Tier::Unrestricted;
@@ -637,7 +637,7 @@ mod tests {
             !widens(&wrapping, &before),
             "a program that stops wrapping never widens"
         );
-        let none = crate::bundle::Bundle::default();
+        let none = crate::package::Bundle::default();
         assert_ne!(
             approval_digest("t", b"m", Some(b"w"), &none, &before, None),
             approval_digest("t", b"m", Some(b"w"), &none, &wrapping, None),

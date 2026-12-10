@@ -7,10 +7,10 @@ use proto::error::IoOp;
 use proto::plugin::{Choice, Grant, PluginSource};
 use serde::{Deserialize, Serialize};
 
-use kernel::bundle::Catalogue;
-use kernel::icon::FILE_NAMES;
 use kernel::manifest::{COMPONENT_MAX, MANIFEST_MAX};
-use kernel::readme::FILE_NAME as README;
+use kernel::package::icon::FILE_NAMES;
+use kernel::package::readme::FILE_NAME as README;
+use kernel::package::Catalogue;
 use kernel::{assemble, same_key, Assembled, Bundle, Icon, Manifest, Readme, Shape};
 
 use crate::error::{PackageError, PluginError};

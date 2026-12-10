@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::guests::Guest;
 use super::Plugins;
-use kernel::commands::ScheduleDecl;
+use kernel::manifest::ScheduleDecl;
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

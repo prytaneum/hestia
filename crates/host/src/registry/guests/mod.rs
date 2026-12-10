@@ -15,8 +15,8 @@ use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
 use crate::install::{Approval, Package, Source};
 use crate::runtime::{Loaded, Reach};
-use kernel::bundle::Catalogue;
-use kernel::commands::{CommandDecl, ScheduleDecl};
+use kernel::manifest::{CommandDecl, ScheduleDecl};
+use kernel::package::Catalogue;
 use kernel::TrustError;
 
 const SECRETS: &str = "secrets";

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::Bundle;
+use super::bundle::Bundle;
 
 const TAG_MAX: usize = 35;
 

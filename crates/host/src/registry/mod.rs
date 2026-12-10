@@ -14,9 +14,8 @@ use crate::runtime::Sandbox;
 use crate::trust::{policy, Indexes, PolicyFor, Repositories, OFFICIAL_KEYS};
 use common::schema::{self, Document};
 use guests::Guest;
-use kernel::commands::CommandDecl;
 use kernel::grant::{self, tables, Reserved};
-use kernel::manifest::{is_plain, SUMMARY_MAX};
+use kernel::manifest::{is_plain, CommandDecl, SUMMARY_MAX};
 use kernel::{Icon, Signer, Table};
 use listing::Accepted;
 pub use listing::ListedFile;
@@ -165,7 +164,7 @@ impl Plugins {
             if !descriptor.summary.is_empty() && !is_plain(descriptor.summary, SUMMARY_MAX) {
                 return Err(invalid("has a summary a plugin could not have".into()));
             }
-            if descriptor.readme.len() as u64 > kernel::readme::MAX_BYTES {
+            if descriptor.readme.len() as u64 > kernel::package::readme::MAX_BYTES {
                 return Err(invalid("has a readme larger than a plugin's".into()));
             }
             if let Some(icon) = descriptor.icon {

@@ -1,12 +1,19 @@
+//! `plugin.toml` and what it declares.
+
+pub(crate) mod commands;
+pub(crate) mod contribute;
+
 use std::collections::BTreeMap;
 
 use proto::plugin::ScopeKind;
 use serde::Deserialize;
 
-use crate::bundle::{is_locale, is_script};
-use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
-use crate::contribute::{self, ContributeDecl, ContributeError};
 use crate::grant::is_plain_name;
+use crate::package::{is_locale, is_script};
+use commands::DeclError;
+pub use commands::{CommandDecl, ScheduleDecl};
+use contribute::ContributeDecl;
+pub use contribute::ContributeError;
 
 pub const MANIFEST_MAX: u64 = 64 << 10;
 pub const COMPONENT_MAX: u64 = 64 << 20;
@@ -316,8 +323,8 @@ pub fn is_plain(text: &str, max: usize) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::ContributeError;
     use super::{Manifest, ManifestError};
-    use crate::contribute::ContributeError;
 
     const HEAD: &str = "id = \"t\"\nname = \"t\"\nversion = \"1\"\n";
 

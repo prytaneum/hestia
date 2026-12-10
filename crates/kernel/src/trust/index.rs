@@ -8,7 +8,7 @@ use super::error::TrustError;
 use super::hplugin::ARCHIVE_MAX;
 use super::signature::Signer;
 use crate::manifest::{is_plain, NAME_MAX, SUMMARY_MAX};
-use crate::readme::MAX_BYTES as README_MAX;
+use crate::package::readme::MAX_BYTES as README_MAX;
 
 /// Longest an index may live from when it is fetched, so a stolen repository key cannot
 /// publish one that outlasts the key's rotation.

@@ -1,7 +1,6 @@
-use crate::bundle::{Bundle, BundleError, Catalogue, ModuleError, DEFAULT_ENTRY};
-use crate::contribute::{self, ContributeError};
+use super::{Bundle, BundleError, Catalogue, ModuleError, Shape, DEFAULT_ENTRY};
+use crate::manifest::contribute::{self, ContributeError};
 use crate::manifest::Manifest;
-use crate::shape::Shape;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AssembleError {

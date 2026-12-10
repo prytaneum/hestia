@@ -4,9 +4,9 @@ use common::schema::{self, Document, SchemaError};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
-use crate::commands::name_ok;
+use super::Shape;
 use crate::grant::{release, Export, KERNEL_PACKAGE};
-use crate::shape::Shape;
+use crate::manifest::commands::name_ok;
 
 const PACKAGES_MAX: usize = 16;
 const INTERFACES_MAX: usize = 256;

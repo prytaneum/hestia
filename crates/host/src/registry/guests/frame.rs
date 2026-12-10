@@ -15,8 +15,8 @@ use super::super::{find, Kind, Plugins};
 use super::{Guest, Ui};
 use crate::error::PluginError;
 use crate::vetting::Policy;
-use kernel::bundle::{is_page, Catalogue};
 use kernel::grant::FRAME;
+use kernel::package::{is_page, Catalogue};
 
 /// A third of the contract's timeout: the fetch itself takes up to half of it after the wait.
 const IMAGE_WAIT: Duration = Duration::from_secs(ImageFetch::TIMEOUT.as_secs() / 3);

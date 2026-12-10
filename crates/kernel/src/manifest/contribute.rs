@@ -4,9 +4,9 @@ use proto::error::EntryKind;
 use proto::plugin::{ActionSpec, ContributeTarget, Contributes, PageSlot, PageSpec, WidgetSpec};
 use serde::Deserialize;
 
-use crate::bundle::UiModule;
-use crate::commands::{name_ok, CommandDecl, NAME_MAX as ID_MAX};
-use crate::manifest::{is_plain, NAME_MAX};
+use super::commands::{name_ok, CommandDecl, NAME_MAX as ID_MAX};
+use super::{is_plain, NAME_MAX};
+use crate::package::UiModule;
 
 const PAGES_MAX: usize = 16;
 const ACTIONS_MAX: usize = 32;
