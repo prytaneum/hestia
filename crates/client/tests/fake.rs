@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use client::proto::error::ErrorInfo;
+use client::transport::protocol::{self, Event, Response};
+use client::transport::Connection;
 use client::Client;
-use ipc::protocol::{self, Event, Response};
-use ipc::Connection;
 use serde_json::{json, Value};
 
 pub enum Reply {

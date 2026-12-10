@@ -1,11 +1,10 @@
-use ipc::errors::IpcError;
 use proto::accounts::{
     Account, AccountList, AccountListResult, AccountLoginBegin, AccountLoginBeginParams,
     AccountLoginBeginResult, AccountLoginComplete, AccountLoginCompleteParams, AccountRemove,
     AccountRemoveParams, AccountSwitch, AccountSwitchParams, LoginMethod,
 };
 
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct Accounts<'a> {
     pub(crate) session: &'a Session,

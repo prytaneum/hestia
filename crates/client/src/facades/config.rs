@@ -1,7 +1,6 @@
-use ipc::errors::IpcError;
 use serde_json::Value;
 
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct Config<'a> {
     pub(crate) session: &'a Session,

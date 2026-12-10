@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-use ipc::Connection;
+use crate::transport::{self, Connection};
 
 /// Start the daemon detached from this process's session, so it outlives the
 /// front-end that spawned it.
@@ -26,7 +26,7 @@ pub fn spawn_daemon() -> std::io::Result<()> {
 /// Poll briefly for a freshly-spawned daemon's endpoint to appear.
 pub async fn connect_with_retry(endpoint: &std::path::Path) -> Option<Connection> {
     for attempt in 1..=60 {
-        if let Ok(conn) = ipc::connect(endpoint).await {
+        if let Ok(conn) = transport::connect(endpoint).await {
             tracing::debug!(attempt, "connected to the spawned daemon");
             return Some(conn);
         }

@@ -6,7 +6,6 @@
 //! entry the pack landed in. That id is the
 //! only way a caller learns which entry a *creating* install just made.
 
-use ipc::errors::IpcError;
 use proto::error::EntryTarget;
 use proto::minecraft::ProvisionProgress;
 use proto::modpack::{
@@ -20,7 +19,7 @@ use proto::modpack::{
     ServerModpackRemove, ServerModpackStatus, ServerModpackUpdate,
 };
 
-use crate::session::{job_id, Session};
+use crate::{job_id, IpcError, Session};
 
 pub struct Modpack<'a> {
     pub(crate) session: &'a Session,

@@ -17,7 +17,8 @@ const ENV_FILTER: &str = "HESTIA_LOG";
 const FIREHOSE_FILTER: &str = "trace,cranelift=info,regalloc2=info,wasmtime=info";
 
 const CRATES: [&str; 10] = [
-    "hestia", "desktop", "common", "client", "engine", "ipc", "proto", "kernel", "host", "plugin",
+    "hestia", "desktop", "common", "client", "engine", "minecraft", "proto", "kernel", "host",
+    "plugin",
 ];
 
 const FOREIGN_LEVEL: &str = "warn";

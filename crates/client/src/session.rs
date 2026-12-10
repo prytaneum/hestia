@@ -8,14 +8,15 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ipc::errors::IpcError;
-use ipc::protocol::{self, DecodeError, Event, Request, Response};
-use ipc::{Connection, FrameWriter};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::job::{Job, JobEvent, JobState};
 use proto::Contract;
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
+
+use crate::transport::protocol::{self, DecodeError, Event, Request, Response};
+use crate::transport::{Connection, FrameWriter};
+use crate::IpcError;
 
 /// How a job ended, other than well. Cancellation is kept apart from failure
 /// because nothing went wrong: a front-end must be able to say "cancelled"

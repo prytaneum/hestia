@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use client::transport::protocol::Event;
 use host::{UiFailure, UiSubscription};
-use ipc::protocol::Event;
 use proto::error::ErrorInfo;
 use proto::plugin::{
     PluginUiCall, PluginUiConsole, PluginUiEvent, PluginUiFetch, PluginUiPackages,

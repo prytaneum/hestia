@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use ipc::protocol::{decode_request, encode_response, DecodeError};
-use ipc::Connection;
+use client::transport::protocol::{decode_request, encode_response, DecodeError};
+use client::transport::{self, endpoint::default_endpoint, Connection, Listener};
 use proto::change::{ChangedEvent, Scope};
 use tracing::Instrument;
 
@@ -14,8 +14,8 @@ use crate::runtime::{CallContext, Caller, Changed, Router, RouterCalls, Runtime}
 use crate::services::make_router;
 
 pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
-    let endpoint = ipc::endpoint::default_endpoint();
-    let listener = match ipc::bind(&endpoint).await {
+    let endpoint = default_endpoint();
+    let listener = match transport::bind(&endpoint).await {
         Ok(l) => l,
         Err(e) => {
             tracing::error!("cannot start: {e}");
@@ -75,7 +75,7 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     0
 }
 
-async fn accept_loop(listener: ipc::Listener, router: Arc<Router>, runtime: Arc<Runtime>) {
+async fn accept_loop(listener: Listener, router: Arc<Router>, runtime: Arc<Runtime>) {
     loop {
         let (conn, peer) = match listener.accept().await {
             Ok(pair) => pair,

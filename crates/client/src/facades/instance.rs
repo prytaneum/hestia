@@ -1,4 +1,3 @@
-use ipc::errors::IpcError;
 use proto::instance::{AddressPing, AddressPingParams};
 use proto::instance::{
     InstanceCreate, InstanceCreateParams, InstanceDetails, InstanceInfo, InstanceInfoQuery,
@@ -11,7 +10,7 @@ use proto::instance::{
 use proto::minecraft::{ConfigEntry, ProvisionProgress};
 use proto::server::ServerPingResult;
 
-use crate::session::{job_id, Session};
+use crate::{job_id, IpcError, Session};
 
 pub struct Instance<'a> {
     pub(crate) session: &'a Session,

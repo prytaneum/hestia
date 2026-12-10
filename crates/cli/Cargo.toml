@@ -39,5 +39,4 @@ semver = { workspace = true }
 flate2 = { workspace = true }
 
 [dev-dependencies]
-ipc = { workspace = true }
 tracing-subscriber = { workspace = true }

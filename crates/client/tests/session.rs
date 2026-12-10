@@ -271,7 +271,7 @@ async fn a_job_subscribes_before_it_starts() {
 #[tokio::test]
 async fn a_dropped_daemon_wakes_its_waiters() {
     let (daemon, ours) = tokio::io::duplex(1024);
-    let client = client::Client::over(ipc::Connection::from_io(ours));
+    let client = client::Client::over(client::transport::Connection::from_io(ours));
     drop(daemon);
     tokio::task::yield_now().await;
 

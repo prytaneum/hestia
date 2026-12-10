@@ -779,7 +779,6 @@ dependencies = [
  "flate2",
  "futures-util",
  "hex",
- "ipc",
  "kernel",
  "minisign",
  "notify",
@@ -802,12 +801,14 @@ name = "client"
 version = "1.0.0-beta.3"
 dependencies = [
  "common",
- "ipc",
+ "libc",
  "proto",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1312,7 +1313,6 @@ dependencies = [
  "engine",
  "hex",
  "host",
- "ipc",
  "kernel",
  "libc",
  "minisign",
@@ -2986,19 +2986,6 @@ name = "io-lifetimes"
 version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2f0fb0570afe1fed943c5c3d4102d5358592d8625fda6a0007fdbe65a92fba96"
-
-[[package]]
-name = "ipc"
-version = "1.0.0-beta.3"
-dependencies = [
- "common",
- "libc",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "windows-sys 0.61.2",
-]
 
 [[package]]
 name = "ipnet"
@@ -6893,7 +6880,6 @@ dependencies = [
  "anyhow",
  "client",
  "common",
- "ipc",
  "ksni",
  "libc",
  "png",

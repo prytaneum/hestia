@@ -57,7 +57,7 @@ impl Request {
 
 /// A response: success carries a payload; failure carries the daemon's
 /// structured error (a serialized `proto::error::ErrorInfo`) as opaque JSON —
-/// `ipc` stays domain-free and never interprets it.
+/// the transport stays domain-free and never interprets it.
 #[derive(Debug, Clone)]
 pub struct Response {
     pub ok: bool,

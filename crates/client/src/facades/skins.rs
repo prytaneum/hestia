@@ -1,11 +1,10 @@
-use ipc::errors::IpcError;
 use proto::skins::{
     Cape, CapeClear, CapeClearParams, CapeEquip, CapeEquipParams, Skin, SkinAdd, SkinAddParams,
     SkinList, SkinListParams, SkinRemove, SkinRemoveParams, SkinReset, SkinResetParams, SkinUpdate,
     SkinUpdateParams, SkinVariant,
 };
 
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct Skins<'a> {
     pub(crate) session: &'a Session,

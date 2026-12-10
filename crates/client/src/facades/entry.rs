@@ -1,4 +1,3 @@
-use ipc::errors::IpcError;
 use proto::entry::{
     EntryConfigGetParams, EntryConfigSetParams, EntryFlavors, EntryFlavorsParams, EntryLoaders,
     EntryLoadersParams, EntryLogsParams, EntryRenameParams, EntryRenamed, EntryStopParams,
@@ -10,7 +9,7 @@ use proto::error::{EntryKind, EntryTarget};
 use proto::minecraft::{ConfigEntry, Edition, EditionCatalogue, GameVersion};
 use proto::process::ProcessLogLine;
 
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct Entry<'a> {
     pub(crate) session: &'a Session,

@@ -1,8 +1,6 @@
 use std::collections::BTreeSet;
 
-use ipc::errors::IpcError;
-
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct Sync<'a> {
     pub(crate) session: &'a Session,

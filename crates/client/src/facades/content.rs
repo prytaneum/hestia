@@ -1,4 +1,3 @@
-use ipc::errors::IpcError;
 use proto::content::{
     ContentAddSpec, ContentDone, ContentInspect, ContentInspectParams, ContentInspectResult,
     ContentKind, ContentListResult, ContentProject, ContentProjectGet, ContentResolveUrl,
@@ -16,7 +15,7 @@ use proto::content::{
 use proto::error::{EntryKind, EntryTarget};
 use proto::minecraft::ProvisionProgress;
 
-use crate::session::{job_id, Session};
+use crate::{job_id, IpcError, Session};
 
 pub struct Content<'a> {
     pub(crate) session: &'a Session,

@@ -1,6 +1,4 @@
-use ipc::errors::IpcError;
-
-use crate::session::{job_id, Session};
+use crate::{job_id, IpcError, Session};
 
 pub struct Java<'a> {
     pub(crate) session: &'a Session,

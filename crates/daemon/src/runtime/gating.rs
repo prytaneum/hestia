@@ -4,8 +4,8 @@ mod fixture;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+use client::transport::protocol::Request;
 use engine::{Cancel, EntryRef, Job};
-use ipc::protocol::Request;
 use proto::content::{ContentAddItem, ContentAddSpec, ContentKind};
 use proto::job::{JobEvent, JobState};
 use proto::minecraft::ProvisionProgress;

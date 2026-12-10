@@ -1,7 +1,7 @@
 use std::sync::{Arc, Weak};
 
+use client::transport::protocol::Request;
 use host::{Chain, HostCalls, Reply, Settled};
-use ipc::protocol::Request;
 use proto::error::{EntryTarget, ErrorInfo};
 use proto::job::{JobEvent, JobStarted, JobState};
 use serde_json::Value;
@@ -227,6 +227,7 @@ impl HostCalls for RouterCalls {
 
 #[cfg(test)]
 mod tests {
+    use client::transport::protocol::Event;
     use serde::{Deserialize, Serialize};
     use serde_json::json;
 
@@ -275,7 +276,7 @@ mod tests {
                         text: "finished".into(),
                     }),
                 };
-                runtime.hub().publish(&ipc::protocol::Event {
+                runtime.hub().publish(&Event {
                     topic: proto::job::TOPIC.to_owned(),
                     payload: serde_json::to_value(done).unwrap(),
                 });
@@ -460,7 +461,7 @@ mod tests {
                     subject: None,
                     state: JobState::Done(p),
                 };
-                runtime.hub().publish(&ipc::protocol::Event {
+                runtime.hub().publish(&Event {
                     topic: proto::job::TOPIC.to_owned(),
                     payload: serde_json::to_value(done).unwrap(),
                 });

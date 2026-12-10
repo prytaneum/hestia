@@ -1,10 +1,18 @@
-//! The transport seam: moves length-prefixed message frames over a per-user
-//! channel (Unix domain socket on POSIX, named pipe on Windows). Payload bytes
-//! are opaque; the JSON envelope lives one layer up. Async (tokio).
+//! The transport seam: the one public boundary between the daemon and every
+//! client. Moves length-prefixed message frames over a per-user channel (Unix
+//! domain socket on POSIX, named pipe on Windows). Payload bytes are opaque; the
+//! JSON envelope lives one layer up, in [`protocol`]. Nothing domain-specific
+//! lives here. Async (tokio).
+
+pub mod endpoint;
+pub mod error;
+#[cfg(windows)]
+mod identity;
+pub mod protocol;
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
 
-use crate::errors::IpcError;
+use error::IpcError;
 
 const MAX_FRAME: u32 = 16 * 1024 * 1024;
 
@@ -121,8 +129,8 @@ mod platform {
 
     use tokio::net::{UnixListener, UnixStream};
 
+    use super::error::IpcError;
     use super::{Connection, Peer};
-    use crate::errors::IpcError;
 
     pub async fn connect(endpoint: &Path) -> Result<Connection, IpcError> {
         let stream = UnixStream::connect(endpoint).await?;
@@ -231,9 +239,9 @@ mod platform {
 
     use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeServer, ServerOptions};
 
+    use super::error::IpcError;
+    use super::identity::{ensure_served_by_current_user, PipeSecurity};
     use super::{Connection, Peer};
-    use crate::errors::IpcError;
-    use crate::identity::{ensure_served_by_current_user, PipeSecurity};
 
     const ERROR_PIPE_BUSY: i32 = 231;
     const BUSY_RETRIES: u32 = 20;

@@ -55,7 +55,7 @@ pub fn default_endpoint() -> PathBuf {
         PathBuf::from(format!(
             r"{}{}-hestiad{}",
             common::app::PIPE_NAMESPACE,
-            crate::identity::user_tag(),
+            super::identity::user_tag(),
             scope_suffix()
         ))
     })

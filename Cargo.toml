@@ -9,7 +9,6 @@ default-members = [
     "crates/daemon",
     "crates/engine",
     "crates/host",
-    "crates/ipc",
     "crates/kernel",
     "crates/minecraft",
     "crates/proto",
@@ -26,7 +25,6 @@ publish = false
 
 [workspace.dependencies]
 proto = { path = "crates/proto" }
-ipc = { path = "crates/ipc" }
 common = { path = "crates/common" }
 client = { path = "crates/client" }
 engine = { path = "crates/engine" }

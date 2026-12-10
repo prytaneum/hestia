@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use ipc::protocol::{decode_request, encode_response, Response};
+use client::transport::protocol::{decode_request, encode_response, Response};
 
 #[cfg(unix)]
 fn endpoint(home: &Path) -> PathBuf {
@@ -17,7 +17,9 @@ fn endpoint(home: &Path) -> PathBuf {
 async fn a_command_of_a_disabled_plugin_prints_the_enable_hint_and_fails() {
     let home = tempfile::tempdir().expect("temp home");
     let socket = endpoint(home.path());
-    let listener = ipc::bind(&socket).await.expect("bind the fake daemon");
+    let listener = client::transport::bind(&socket)
+        .await
+        .expect("bind the fake daemon");
     tokio::spawn(async move {
         while let Ok((conn, _)) = listener.accept().await {
             tokio::spawn(async move {

@@ -10,18 +10,20 @@
 use std::fs::File;
 use std::path::Path;
 
+use client::transport::endpoint;
+
 pub struct Lock {
     _file: File,
 }
 
 pub fn acquire() -> Option<Lock> {
-    let dir = ipc::endpoint::runtime_dir();
+    let dir = endpoint::runtime_dir();
     std::fs::create_dir_all(&dir).ok()?;
     open_exclusive(&dir.join(lock_name())).map(|_file| Lock { _file })
 }
 
 fn lock_name() -> String {
-    let tag = common::paths::path_tag(&ipc::endpoint::default_endpoint());
+    let tag = common::paths::path_tag(&endpoint::default_endpoint());
     format!("tray-{tag}.lock")
 }
 

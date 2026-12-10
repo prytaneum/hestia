@@ -17,7 +17,6 @@ portable = ["common/portable"]
 [dependencies]
 engine = { workspace = true }
 proto = { workspace = true }
-ipc = { workspace = true }
 common = { workspace = true }
 kernel = { workspace = true }
 host = { workspace = true }

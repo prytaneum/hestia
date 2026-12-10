@@ -1,6 +1,4 @@
-use ipc::errors::IpcError;
-
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct Plugin<'a> {
     pub(crate) session: &'a Session,
@@ -190,7 +188,7 @@ impl Plugin<'_> {
         &self,
         params: &proto::plugin::PluginRunParams,
         on_progress: impl Fn(&proto::plugin::PluginRunProgress) + Send + Sync + 'static,
-        on_plugin: impl Fn(&ipc::protocol::Event) + Send + Sync + 'static,
+        on_plugin: impl Fn(&crate::Event) + Send + Sync + 'static,
     ) -> Result<(), IpcError> {
         self.session
             .run_job_drawing::<proto::plugin::PluginRun>(&params.id, params, on_progress, on_plugin)

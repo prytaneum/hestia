@@ -12,7 +12,6 @@ on:
       - crates/kernel/**
       - crates/proto/**
       - crates/client/**
-      - crates/ipc/**
       - crates/common/**
       - packages/ui/**
       - frontend/**
@@ -29,7 +28,6 @@ on:
       - crates/kernel/**
       - crates/proto/**
       - crates/client/**
-      - crates/ipc/**
       - crates/common/**
       - packages/ui/**
       - frontend/**

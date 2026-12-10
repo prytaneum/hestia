@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use ipc::protocol::{encode_event, Event};
+use client::transport::protocol::{encode_event, Event};
 use proto::Topic;
 use serde::Serialize;
 use serde_json::Value;

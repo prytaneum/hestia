@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use ipc::protocol::Event;
+use client::transport::protocol::Event;
 use proto::error::EntryKind;
 use proto::java::{JavaInstallPhase, JavaInstallProgress};
 use proto::job::{Job, JobEvent, JobInfo, JobState, JobSubject};

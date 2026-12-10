@@ -2,7 +2,6 @@
 //! `Instance` for the same reason `Modpack` is: the channels are `instance.*`,
 //! but the concern is not the instance store.
 
-use ipc::errors::IpcError;
 use proto::minecraft::ProvisionProgress;
 use proto::transfer::{
     ArchiveInfo, ArchiveRef, ExportDone, ExportFormat, ExportFormatInfo, ImportDone,
@@ -10,7 +9,7 @@ use proto::transfer::{
     InstanceImportInspect, InstanceImportParams,
 };
 
-use crate::session::{job_id, Session};
+use crate::{job_id, IpcError, Session};
 
 pub struct Transfer<'a> {
     pub(crate) session: &'a Session,

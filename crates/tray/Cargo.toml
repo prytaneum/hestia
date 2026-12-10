@@ -17,7 +17,6 @@ portable = ["common/portable"]
 [dependencies]
 client = { workspace = true }
 common = { workspace = true }
-ipc = { workspace = true }
 anyhow = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }

@@ -1,5 +1,4 @@
-use ipc::errors::IpcError;
-use ipc::protocol::Event;
+use crate::{Event, IpcError};
 use proto::process::{
     ProcessExitEvent, ProcessInfo, ProcessList, ProcessLogLine, ProcessLogs, ProcessLogsParams,
     ProcessMetrics, ProcessRef, ProcessSpec, ProcessStart, ProcessStartResult, ProcessStartedEvent,

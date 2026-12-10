@@ -8,7 +8,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use ipc::protocol::{Request, Response};
+use client::transport::protocol::{Request, Response};
 use proto::change::{ChangedEvent, Scope};
 use proto::error::{EntryKind, EntryTarget, ErrorInfo};
 use proto::Contract;
@@ -303,7 +303,7 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use ipc::protocol::Request;
+    use client::transport::protocol::Request;
     use proto::change::ChangedEvent;
     use proto::profile::ServerProfile;
     use serde_json::{json, Value};

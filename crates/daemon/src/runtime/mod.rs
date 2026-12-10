@@ -269,7 +269,7 @@ impl Runtime {
         .filter_map(common::paths::sibling_binary)
         .chain(std::env::current_exe().ok())
         .collect();
-        let own_endpoints = vec![ipc::endpoint::default_endpoint()
+        let own_endpoints = vec![client::transport::endpoint::default_endpoint()
             .to_string_lossy()
             .into_owned()];
         let plugins = Arc::new(

@@ -1,6 +1,4 @@
-use ipc::errors::IpcError;
-
-use crate::session::Session;
+use crate::{IpcError, Session};
 
 pub struct App<'a> {
     pub(crate) session: &'a Session,
