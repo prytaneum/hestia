@@ -67,6 +67,7 @@ flowchart TD
 | `cli`     | `hestia`; links `kernel` and not `host`: the author's commands apply the host's rules, no WASM    |
 | `desktop` | Tauri shell; the UI is the root `frontend/`                                                       |
 | `tray`    | `hestia-tray`                                                                                     |
+| `xtask`   | repository code generators, `cargo xtask` (the TypeScript wire tables); not a default member      |
 
 ## A request, end to end
 

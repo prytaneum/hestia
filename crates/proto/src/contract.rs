@@ -19,9 +19,9 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 pub trait Contract {
     const CHANNEL: &'static str;
     /// How long a caller waits for the reply. A contract whose handler blocks on
-    /// the network or the disk overrides it; `scripts/lib/gen-channels.py` reads
-    /// the override as `Duration::from_secs(<int> [* <int>]…)` into the
-    /// front-end's table, so keep that form.
+    /// the network or the disk overrides it; `cargo xtask channels` reads the
+    /// override as `Duration::from_secs(<int> [* <int>]…)` into the front-end's
+    /// table, so keep that form.
     const TIMEOUT: Duration = DEFAULT_TIMEOUT;
     /// The state a successful call changes. The daemon publishes it as a
     /// [`ChangedEvent`](crate::change::ChangedEvent) so other clients refresh;

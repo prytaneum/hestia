@@ -69,7 +69,7 @@ Rules:
 - **A result that is one list or one struct is that value, bare.** It stays a struct when it carries a second field, is
   an `Option`, `bool` or `Value`, or is a list on a mutating channel that may report `warnings`.
 - **A slow handler says so on its contract:** `const TIMEOUT: Duration = Duration::from_secs(120);`, written as
-  `Duration::from_secs(<int> [* <int>])` because `scripts/lib/gen-channels.py` reads it. The default is 10 s.
+  `Duration::from_secs(<int> [* <int>])` because `cargo xtask channels` reads it. The default is 10 s.
   `Session::call` and the desktop bridge both apply it; a job's start channel keeps the default.
 - **A call that mutates state another client renders** sets `const CHANGES: Option<Scope> = Some(Scope::…)`; the daemon
   then publishes `changed`, and the desktop maps the scope in `queries/core/invalidation.ts`.
@@ -511,8 +511,8 @@ cargo test
 
 The `host` crate's tests build their guest plugins for `wasm32-wasip2`; `rust-toolchain.toml` installs that target.
 
-Run these at the root without `-p` (every member but `desktop` is a default member; `-p` re-resolves features and
-compiles a second copy of the dependency tree). Narrow a test run by name: `cargo test content::`.
+Run these at the root without `-p` (every member but `desktop` and `xtask` is a default member; `-p` re-resolves
+features and compiles a second copy of the dependency tree). Narrow a test run by name: `cargo test content::`.
 
 `scripts/run.sh` is the one way to run a development build. Every form builds first and uses the same dev daemon:
 

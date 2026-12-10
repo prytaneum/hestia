@@ -31,7 +31,9 @@ having.
 | Helper             | Used by                                                          |
 |--------------------|------------------------------------------------------------------|
 | `lib/common.sh`    | sourced first by every verb: strict mode, the repo root as cwd, `log`/`die` |
-| `lib/gen-barrels.py` | `gen-types.sh` — the per-module barrels over the generated types |
+
+The barrels and the channel table `gen-types.sh` writes come from Rust, `cargo xtask barrels` and
+`cargo xtask channels` (`crates/xtask`).
 
 A verb starts with one line, and everything after it can assume the repo root:
 
