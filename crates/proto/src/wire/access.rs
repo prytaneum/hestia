@@ -14,13 +14,14 @@ pub trait JobAccess: Job + EntryAccess {
     fn creates_done(done: &Self::Done) -> Vec<EntryTarget>;
 }
 
-macro_rules! touches_nothing {
-    ($($contract:ty),+ $(,)?) => {$(
+/// [`EntryAccess`] for contracts that touch what their params name and create nothing.
+macro_rules! acts_on {
+    ($($contract:ty => |$params:pat_param| $touched:expr),+ $(,)?) => {$(
         impl $crate::wire::EntryAccess for $contract {
             fn touches(
-                _: &<$contract as $crate::wire::Contract>::Params,
+                $params: &<$contract as $crate::wire::Contract>::Params,
             ) -> Vec<$crate::error::EntryTarget> {
-                Vec::new()
+                $touched
             }
 
             fn creates(
@@ -32,22 +33,16 @@ macro_rules! touches_nothing {
     )+};
 }
 
-macro_rules! touches_target {
-    ($($contract:ty),+ $(,)?) => {$(
-        impl $crate::wire::EntryAccess for $contract {
-            fn touches(
-                params: &<$contract as $crate::wire::Contract>::Params,
-            ) -> Vec<$crate::error::EntryTarget> {
-                vec![params.target.clone()]
-            }
+macro_rules! touches_nothing {
+    ($($contract:ty),+ $(,)?) => {
+        $crate::wire::acts_on!($($contract => |_| Vec::new()),+);
+    };
+}
 
-            fn creates(
-                _: &<$contract as $crate::wire::Contract>::Result,
-            ) -> Vec<$crate::error::EntryTarget> {
-                Vec::new()
-            }
-        }
-    )+};
+macro_rules! touches_target {
+    ($($contract:ty),+ $(,)?) => {
+        $crate::wire::acts_on!($($contract => |params| vec![params.target.clone()]),+);
+    };
 }
 
 macro_rules! makes_nothing {
@@ -62,4 +57,4 @@ macro_rules! makes_nothing {
     )+};
 }
 
-pub(crate) use {makes_nothing, touches_nothing, touches_target};
+pub(crate) use {acts_on, makes_nothing, touches_nothing, touches_target};

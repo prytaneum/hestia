@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{EntryKind, EntryTarget};
-use crate::wire::{Contract, EntryAccess, Scope};
+use crate::wire::{acts_on, Contract, Scope};
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
@@ -44,15 +44,9 @@ impl Contract for ScreenshotList {
     type Result = ScreenshotListResult;
 }
 
-impl EntryAccess for ScreenshotList {
-    fn touches(params: &ScreenshotListParams) -> Vec<EntryTarget> {
-        vec![EntryTarget::new(EntryKind::Instance, &params.instance)]
-    }
-
-    fn creates(_: &ScreenshotListResult) -> Vec<EntryTarget> {
-        Vec::new()
-    }
-}
+acts_on!(
+    ScreenshotList => |p| vec![EntryTarget::new(EntryKind::Instance, &p.instance)],
+);
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]

@@ -6,7 +6,7 @@ mod job;
 mod naming;
 mod platform;
 
-pub(crate) use access::{makes_nothing, touches_nothing, touches_target};
+pub(crate) use access::{acts_on, makes_nothing, touches_nothing, touches_target};
 
 pub use access::*;
 pub use change::*;

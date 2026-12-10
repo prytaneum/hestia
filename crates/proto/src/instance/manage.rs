@@ -16,7 +16,7 @@ use crate::entry::{
 use crate::error::{EntryKind, EntryTarget};
 use crate::game::{ConfigEntry, ProvisionProgress};
 use crate::warning::WarningInfo;
-use crate::wire::{Contract, Empty, EntryAccess, Job, JobAccess, JobStarted, Scope};
+use crate::wire::{acts_on, makes_nothing, Contract, Empty, EntryAccess, Job, JobStarted, Scope};
 
 /// A managed instance: the stored record plus, when launched, its live sessions.
 /// An instance can run more than once concurrently (each launch is a session),
@@ -516,22 +516,8 @@ fn instance(entry: &str) -> Vec<EntryTarget> {
     vec![EntryTarget::new(EntryKind::Instance, entry)]
 }
 
-macro_rules! touches_instance {
-    ($($contract:ty => |$params:ident| $named:expr),+ $(,)?) => {$(
-        impl EntryAccess for $contract {
-            fn touches($params: &<$contract as Contract>::Params) -> Vec<EntryTarget> {
-                $named
-            }
-
-            fn creates(_: &<$contract as Contract>::Result) -> Vec<EntryTarget> {
-                Vec::new()
-            }
-        }
-    )+};
-}
-
-touches_instance!(
-    InstanceList => |_p| Vec::new(),
+acts_on!(
+    InstanceList => |_| Vec::new(),
     InstanceInfoQuery => |p| instance(&p.instance),
     InstanceWorlds => |p| instance(&p.instance),
     InstanceServers => |p| instance(&p.instance),
@@ -554,14 +540,4 @@ impl EntryAccess for InstanceCreate {
     }
 }
 
-impl JobAccess for InstanceUpdate {
-    fn creates_done(_: &InstanceUpdateDone) -> Vec<EntryTarget> {
-        Vec::new()
-    }
-}
-
-impl JobAccess for InstanceLaunch {
-    fn creates_done(_: &InstanceLaunchDone) -> Vec<EntryTarget> {
-        Vec::new()
-    }
-}
+makes_nothing!(InstanceUpdate, InstanceLaunch);

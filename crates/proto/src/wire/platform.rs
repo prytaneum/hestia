@@ -1,8 +1,7 @@
 use crate::accounts::AccountList;
 use crate::entry::{EntryFlavors, EntryLoaders, EntryVersions, ProcessList};
-use crate::error::EntryTarget;
 use crate::game::{JavaInstall, JavaList, JavaReleases, JavaUninstall};
-use crate::wire::{touches_nothing, Job, JobAccess};
+use crate::wire::{makes_nothing, touches_nothing};
 
 touches_nothing!(
     EntryFlavors,
@@ -16,8 +15,4 @@ touches_nothing!(
     ProcessList
 );
 
-impl JobAccess for JavaInstall {
-    fn creates_done(_: &<JavaInstall as Job>::Done) -> Vec<EntryTarget> {
-        Vec::new()
-    }
-}
+makes_nothing!(JavaInstall);

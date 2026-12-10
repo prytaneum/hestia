@@ -7,29 +7,15 @@ use crate::server::{
     ServerList, ServerPing, ServerRestart, ServerStart, ServerStatus, ServerTaskList,
     ServerTaskRemove, ServerTaskSave, ServerUpdate, ServerWorlds,
 };
-use crate::wire::{makes_nothing, Contract, EntryAccess, Job, JobAccess};
+use crate::wire::{acts_on, makes_nothing, Job, JobAccess};
 
 fn server(reference: &str) -> Vec<EntryTarget> {
     vec![EntryTarget::new(EntryKind::Server, reference)]
 }
 
-macro_rules! acts_on {
-    ($($contract:ty => |$params:ident| $touched:expr),+ $(,)?) => {$(
-        impl EntryAccess for $contract {
-            fn touches($params: &<$contract as Contract>::Params) -> Vec<EntryTarget> {
-                $touched
-            }
-
-            fn creates(_: &<$contract as Contract>::Result) -> Vec<EntryTarget> {
-                Vec::new()
-            }
-        }
-    )+};
-}
-
 acts_on!(
-    ServerList => |_p| Vec::new(),
-    ServerCreate => |_p| Vec::new(),
+    ServerList => |_| Vec::new(),
+    ServerCreate => |_| Vec::new(),
     ServerDetail => |p| server(&p.server),
     ServerStatus => |p| server(&p.server),
     ServerPing => |p| server(&p.server),
