@@ -46,9 +46,7 @@ pub struct JavaInstallProgress {
 }
 
 impl JavaInstallProgress {
-    /// Completion of the current phase in `0.0..=1.0`; a phase with unknown
-    /// extent (`total == 0`) reports 0. Keyed on with the phase by the daemon's
-    /// progress coalescing.
+    /// Completion of the current phase in `0.0..=1.0`, 0 when `total` is 0.
     pub fn ratio(&self) -> f64 {
         if self.total > 0 {
             (self.current as f64 / self.total as f64).clamp(0.0, 1.0)

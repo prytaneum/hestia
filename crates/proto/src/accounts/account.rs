@@ -1,5 +1,4 @@
-//! The accounts domain: Minecraft accounts signed in through Microsoft. Tokens
-//! never cross the wire — the daemon keeps them; clients see uuid and name.
+//! Tokens never cross the wire: the daemon keeps them, clients see uuid and name.
 
 use std::time::Duration;
 
@@ -118,8 +117,7 @@ impl Contract for AccountRemove {
     type Result = Empty;
 }
 
-/// An account finished signing in, or signed in again. The event names the
-/// profile only: tokens never leave the daemon.
+/// An account finished signing in, or signed in again.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

@@ -1,10 +1,5 @@
-//! Server backup contracts: archive a server's `data/` directory on demand,
-//! list/restore/remove the stored archives. Create and restore are jobs — the
-//! call answers with the job id and progress/done/error arrive as events, like
-//! the other provisioning jobs. Servers additionally back up on a schedule and
-//! before a version update — the schedule is a `Backup` task on the server
-//! (`crate::server`), not a channel of its own. Backups are a **server** feature: instances have none — an
-//! instance travels as one archive instead (`crate::instance`).
+//! Backups of a server's `data/`. Instances have none: they are exported as one
+//! archive instead.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,8 +7,7 @@ use crate::game::ProvisionProgress;
 use crate::server::ServerRef;
 use crate::wire::{Contract, Empty, Job, JobStarted, Scope};
 
-/// Why a backup was taken. Encoded into the archive's id, so the disk stays
-/// the registry.
+/// Why a backup was taken; encoded into the archive's id.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -44,7 +38,6 @@ impl BackupKind {
     }
 }
 
-/// One stored backup archive.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -77,7 +70,6 @@ pub struct ServerBackupRestoreParams {
     pub id: String,
 }
 
-/// Names one backup of one server (remove).
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

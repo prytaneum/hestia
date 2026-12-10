@@ -1,5 +1,3 @@
-//! A checksum is validated where it enters, before anything downloads against it.
-
 use proto::daemon::{Checksum, HashAlgorithm};
 
 #[test]

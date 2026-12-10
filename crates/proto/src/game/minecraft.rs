@@ -1,42 +1,26 @@
-//! Minecraft provider vocabulary shared by both sides of the socket. A *flavor*
-//! is a distribution (vanilla, fabric, …); a provider lists the game *versions*
-//! it supports. Servers and instances (clients) share this vocabulary; their
-//! contracts live in the `server` and `instance` modules.
-
 use serde::{Deserialize, Serialize};
 
 use crate::content::ContentKind;
 use crate::daemon::Checksum;
 use crate::entry::KeyRule;
 
-/// A distribution offered by a domain: the first level of the `available`
-/// selector (`vanilla`, `fabric`, …).
-///
-/// Everything a front-end needs to render the choice travels with it — the
-/// blurb explaining what it is and the content kinds an entry of it would
-/// accept — so shipping a flavor is a daemon-side change alone. A front-end
-/// that kept its own table of either would drift the moment one was added,
-/// which is the same no-drift rule `ServerInfo::accepts` follows.
+/// A distribution (`vanilla`, `fabric`, …). Everything needed to render the
+/// choice travels with it, so a front-end keeps no flavor table.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct Flavor {
     pub id: String,
     pub name: String,
-    /// One line saying what this distribution is and what it costs to run,
-    /// authored beside the provider. English; a front-end with its own
-    /// translation for a known id may prefer it.
+    /// One English line from the provider; a front-end may prefer its own
+    /// translation for a known id.
     pub summary: String,
     pub accepts: Vec<ContentKind>,
-    /// What this flavor needs installed that is **not** on this machine; empty
-    /// when it is ready to use. Resolved as the catalogue is built, so a
-    /// front-end warns before the user commits rather than after.
+    /// What is still missing on this machine; empty when ready to use.
     pub requires: Vec<Requirement>,
 }
 
-/// Something a flavor needs on the machine that Hestia cannot install itself —
-/// named as the user would recognise it, with where to get it. A front-end
-/// should never have to know what a given flavor depends on.
+/// Something a flavor needs that Hestia cannot install itself.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -45,8 +29,6 @@ pub struct Requirement {
     pub url: String,
 }
 
-/// One key/value setting, shared by the server and instance `config` channels
-/// and their create-time settings list.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -85,7 +67,7 @@ pub struct GameVersion {
     pub stable: bool,
 }
 
-/// A single downloadable file, the shared shape for every artifact in a profile.
+/// A downloadable file.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -101,10 +83,8 @@ pub struct Artifact {
     pub unhashed: bool,
 }
 
-/// Whether moving `from` → `to` is a downgrade, judged by their positions in a
-/// provider's newest-first version list — the catalogue is the ordering ground
-/// truth, so no version-string parsing can drift from upstream. `None` when
-/// either version is not listed.
+/// Judged by position in a provider's newest-first list, never by parsing the
+/// version strings. `None` when either version is not listed.
 pub fn downgrade_between(versions: &[GameVersion], from: &str, to: &str) -> Option<bool> {
     let position = |id: &str| versions.iter().position(|v| v.id == id);
     Some(position(to)? > position(from)?)
@@ -117,9 +97,8 @@ pub struct FlavorsResult {
     pub editions: Vec<EditionCatalogue>,
 }
 
-/// One edition's slice of the catalogue: the providers it offers and the
-/// property rules its entries are validated against. A flavor id is unique
-/// only within its edition.
+/// One edition's slice of the catalogue. A flavor id is unique only within its
+/// edition.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -147,11 +126,11 @@ pub enum ProvisionPhase {
     Libraries,
     Assets,
     Content,
-    /// Writing a modpack's own game-directory files (its `overrides/`).
+    /// A modpack's `overrides/`.
     Overrides,
-    /// Writing an instance's files into an export archive.
+    /// Writing an export archive.
     Archive,
-    /// Reading an imported archive's files back onto disk.
+    /// Reading an imported archive.
     Extract,
 }
 
@@ -181,11 +160,9 @@ pub struct ProvisionProgress {
 }
 
 impl ProvisionProgress {
-    /// Overall completion in `0.0..=1.0`. A multi-unit phase (`items > 0`)
-    /// fills monotonically across the whole batch — completed units plus the
-    /// current unit's fraction — so cached or instant units still advance the
-    /// bar instead of snapping back on each per-unit reset. Shared by the CLI
-    /// gauge, the daemon's progress coalescing, and the desktop's mirror.
+    /// Overall completion in `0.0..=1.0`. With `items` it counts finished items
+    /// plus the current one's fraction, so a per-item reset never moves it back.
+    /// The desktop mirrors this computation.
     pub fn ratio(&self) -> f64 {
         if self.overall_total > 0 {
             return (self.overall_current as f64 / self.overall_total as f64).clamp(0.0, 1.0);

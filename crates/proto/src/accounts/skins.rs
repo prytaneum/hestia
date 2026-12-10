@@ -1,7 +1,5 @@
-//! The skins domain: profile skins and capes for a signed-in Minecraft account,
-//! plus the daemon's local skin library. Desktop-facing — deliberately no CLI
-//! surface. Textures cross the wire as URLs (Mojang-hosted) or data URLs
-//! (library blobs); uploads carry the PNG as base64.
+//! Skins and capes of a signed-in account, and the daemon's local skin library.
+//! Deliberately no CLI surface.
 
 use std::time::Duration;
 
@@ -50,7 +48,7 @@ pub struct Skin {
 pub struct Cape {
     pub id: String,
     pub name: String,
-    /// The Mojang-hosted texture URL.
+    /// A Mojang-hosted URL.
     pub texture: String,
     pub equipped: bool,
 }

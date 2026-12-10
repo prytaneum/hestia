@@ -53,7 +53,6 @@ pub struct ProcessSpec {
     pub stop: StopMethod,
 }
 
-/// Where a supervised process is in its lifecycle.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
@@ -76,7 +75,6 @@ impl fmt::Display for ProcessState {
     }
 }
 
-/// A snapshot of one tracked process.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -93,7 +91,6 @@ pub struct ProcessInfo {
     pub owner: Option<String>,
 }
 
-/// Which stream a captured log line came from.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
@@ -128,7 +125,6 @@ impl Contract for ProcessStart {
     type Result = ProcessStartResult;
 }
 
-/// Names a single tracked process by id (stop / status / logs share it).
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -185,9 +181,8 @@ impl Topic for ProcessStartedEvent {
     const TOPIC: &'static str = "process.started";
 }
 
-/// A batch of a process's output lines, coalesced per tail poll so a chatty
-/// process (a game's startup log) can't flood subscribers with an event per
-/// line.
+/// Output lines batched per tail poll, so a chatty process cannot flood
+/// subscribers with an event per line.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

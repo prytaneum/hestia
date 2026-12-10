@@ -1,20 +1,5 @@
-//! Long-running operations.
-//!
-//! A job's start channel answers at once with [`JobStarted`]; the work then
-//! reports on the single `job` topic as [`JobEvent`]s carrying the job id, the
-//! start channel that began it, and the [`JobState`] it reached. The start
-//! contract declares what its progress and done payloads look like by
-//! implementing [`Job`].
-//!
-//! Every job is identified by the client-supplied job id its events carry.
-//! Cancellation reuses exactly that id, so there is **one** channel rather than
-//! a `cancel` verb per domain: a front-end cancels the run it started, whatever
-//! kind of run it was.
-//!
-//! A daemon job outlives the client that asked for it (see the "workloads
-//! outlive the daemon" note in the architecture doc), so a disconnect must never
-//! cancel anything. Cancelling is therefore an explicit act, like stopping a
-//! workload — this channel is the only way it happens.
+//! Long-running operations. A job outlives the client that started it, so a
+//! disconnect cancels nothing: `job.cancel` is the only way.
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -44,14 +29,10 @@ pub struct JobStarted {
 pub enum JobState<P, D> {
     Progress(P),
     Done(D),
-    Failed {
-        /// The structured cause a front-end localizes from.
-        error: ErrorInfo,
-    },
+    Failed { error: ErrorInfo },
     Cancelled,
 }
 
-/// One event of one job.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -68,7 +49,6 @@ pub struct JobEvent<P, D> {
     pub state: JobState<P, D>,
 }
 
-/// The entry a job acts on.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -120,9 +100,7 @@ pub struct JobCancelParams {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct JobCancelResult {
-    /// False when no job of that id is running — it already finished, or never
-    /// existed. Not an error: asking to cancel something already over is a
-    /// normal race, not a mistake.
+    /// False when no job of that id is running, which is not an error.
     pub cancelled: bool,
 }
 

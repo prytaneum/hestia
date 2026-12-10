@@ -7,6 +7,7 @@ use crate::wire::{Contract, Empty, Scope};
 /// store: the data-directory pointer and the login registration.
 pub const HOME_KEY: &str = "home";
 pub const AUTOSTART_KEY: &str = "autostart";
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(rename_all = "camelCase")]

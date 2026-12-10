@@ -1,7 +1,3 @@
-//! Network reachability — whether the daemon can reach upstream at all. A
-//! launcher is mostly network-bound, so this is a state the whole system reads
-//! rather than a conclusion each caller re-derives from its own failed request.
-
 use serde::{Deserialize, Serialize};
 
 use crate::wire::{Contract, Empty, Topic};
@@ -25,7 +21,6 @@ impl NetworkState {
     }
 }
 
-/// The reachability readout: the state, why it is that state, and since when.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -47,8 +42,6 @@ impl Contract for NetStatus {
     type Result = NetworkStatus;
 }
 
-/// Published on every transition; the readout is its own event payload, so the
-/// pushed and polled shapes cannot drift.
 impl Topic for NetworkStatus {
     const TOPIC: &'static str = "net.state";
 }

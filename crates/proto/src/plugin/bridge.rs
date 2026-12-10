@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::wire::{Contract, Topic};
 use crate::Empty;
 
-/// The `plugin-error` case a UI module sees, as it crosses the wire (`{ tag, val? }`).
+/// The `plugin-error` case a UI module sees.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "tag", content = "val", rename_all = "kebab-case")]

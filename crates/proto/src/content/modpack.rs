@@ -1,14 +1,6 @@
-//! Modpack contracts: installing a pack into a new or existing entry, what the
-//! entry then records about the pack it runs, and moving that pack to another
-//! published version.
-//!
-//! A pack is resolved through the ordinary content vocabulary
-//! ([`crate::content::ResolvedModpack`]) and then *installed*: its index files
-//! become ordinary managed content tagged `modpack:<name>`, while its
-//! `overrides/` land straight in the entry's game directory. Installing keeps
-//! one channel per side, because a server install carries an EULA and a port;
-//! every verb on an entry that already exists names it with an
-//! [`EntryTarget`], so the side is data rather than a second channel.
+//! A pack's index files become ordinary managed content; its `overrides/` land
+//! straight in the game directory. Install has its own params per side because
+//! a server install carries an EULA and a port.
 
 use std::time::Duration;
 
@@ -22,9 +14,8 @@ use crate::wire::{
     makes_nothing, touches_target, Contract, EntryAccess, Job, JobAccess, JobStarted, Scope,
 };
 
-/// Which pack to install: exactly one of `project` (a platform project,
-/// optionally pinned by `version`), `url` (a project or version page on a
-/// supported source), or `path` (a daemon-local `.mrpack` file).
+/// Exactly one of `project` (optionally pinned by `version`), `url` or `path`
+/// (a daemon-local pack file).
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -36,19 +27,13 @@ pub struct ModpackRef {
     pub path: String,
 }
 
-/// Where a pack install lands. Creating is the common case — a pack pins its
-/// own loader and game version, so the entry it wants may not exist yet.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum ModpackTarget {
-    /// Create the entry from the pack: its flavor, game version and loader
-    /// version all come from the pack index. An empty `name` takes the pack's.
+    /// Flavor and versions come from the pack; an empty `name` takes the pack's.
     Create { name: String },
-    /// Install into an existing entry. Its flavor and game version must already
-    /// match the pack's — both are baked into the entry's resolved profile, so
-    /// a mismatch is refused rather than silently producing an entry that
-    /// cannot launch.
+    /// The entry's flavor and game version must already match the pack's.
     Existing { entry: String },
 }
 
@@ -60,10 +45,8 @@ impl Default for ModpackTarget {
     }
 }
 
-/// One file the pack wrote straight into the entry's game directory — an index
-/// file outside a managed kind directory, or anything from `overrides/`. The
-/// `sha1` is what the launcher wrote, so an update can tell a pack-owned file
-/// from one the user has since edited.
+/// A file the pack wrote into the game directory. `sha1` is what was written,
+/// so an update can tell whether the user has since edited it.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -92,15 +75,12 @@ pub struct InstalledModpack {
     pub loader_version: String,
     pub icon_url: String,
     pub installed_unix: i64,
-    /// The managed content filenames the pack installed — the pool items it
-    /// tagged `modpack:<name>`.
+    /// The filenames of the managed content the pack installed.
     pub files: Vec<String>,
-    /// What it wrote into the game directory, with the hashes it wrote.
     pub overrides: Vec<ModpackOverride>,
 }
 
-/// The pack an entry runs, absent when it was not built from one. A pack is not
-/// a per-entry requirement, so "none" is an ordinary answer rather than a
+/// `pack` is absent when the entry was not built from one, which is not a
 /// `not_found`.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
@@ -110,8 +90,7 @@ pub struct ModpackStatusResult {
     pub pack: Option<InstalledModpack>,
 }
 
-/// Whether the pack an entry runs has a newer published version, and which one
-/// an unpinned update would move it to.
+/// `latest_*` is where an unpinned update would move the pack.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -173,10 +152,7 @@ pub struct ServerModpackInstallParams {
     pub id: String,
 }
 
-/// Move an entry's pack to another published version. An empty `version` takes
-/// the newest. A pack update carries the entry's game version with it — that is
-/// what updating a pack means — so the same `allow_downgrade` gate the plain
-/// version update uses applies when the new pack targets an older game version.
+/// A pack update carries the entry's game version with it.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -198,9 +174,8 @@ pub enum PackPolicy {
     Keep,
 }
 
-/// Where an update takes an entry's pack: another published `version` (empty
-/// for the newest), or a pack file at `path` — the only way a pack no source
-/// published can move at all. Naming both is refused.
+/// A published `version` (empty for the newest) or a pack file at `path`, never
+/// both.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -237,10 +212,9 @@ pub struct EntryModpackFileParams {
     pub path: String,
 }
 
-/// What moving an entry's pack to a local pack file would do, read before
-/// anything changes. A pack file carries a name and a free-text version but no
-/// id, so `same_pack` is the project where a source recognises both and the
-/// name otherwise — and two versions cannot be ordered, only shown.
+/// What updating from a local pack file would do. A file carries no id, so
+/// `same_pack` compares the project where a source recognises both and the name
+/// otherwise.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -263,8 +237,6 @@ pub struct EntryModpackRemoveParams {
     pub keep_content: bool,
 }
 
-/// What a pack removal took out. The entry itself stays — a pack is content it
-/// carries, not the entry's identity.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -411,12 +383,9 @@ impl Contract for InstanceModpackRemove {
     type Result = ModpackRemoveResult;
 }
 
-/// A finished pack install or update. `entry` is the entry it landed in — for a
-/// create that is the id the job just minted, which the caller has no other way
-/// to learn. Cancelling one that creates its entry discards the half-built
-/// entry, exactly as a failed create does; an install into an existing entry
-/// leaves whatever had already been written, which the next install or update
-/// reconciles.
+/// `entry` is the id it landed in. A cancel discards an entry the job was
+/// creating; an existing one keeps what was written until the next install or
+/// update.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(rename_all = "camelCase")]
@@ -424,8 +393,7 @@ pub struct ModpackDone {
     pub entry: String,
     pub entry_name: String,
     pub pack: InstalledModpack,
-    /// Per-file failures; the install continues past them, so a pack with one
-    /// dead download still produces a working entry minus that file.
+    /// The install continues past them.
     #[serde(default)]
     pub failures: Vec<ContentFailure>,
     #[serde(default)]

@@ -10,7 +10,6 @@ pub enum HashAlgorithm {
 }
 
 impl HashAlgorithm {
-    /// Length of the algorithm's digest in hex characters (40 / 64 / 128).
     pub fn hex_digest_length(self) -> usize {
         match self {
             HashAlgorithm::Sha1 => 40,
@@ -38,8 +37,6 @@ pub struct Checksum {
 }
 
 impl Checksum {
-    /// Well-formed when `hex` is exactly the algorithm's digest length and holds
-    /// only hex characters — one definition every caller validates against.
     pub fn is_valid(&self) -> bool {
         self.hex.len() == self.algorithm.hex_digest_length()
             && self.hex.bytes().all(|b| b.is_ascii_hexdigit())

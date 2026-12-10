@@ -1,12 +1,5 @@
-//! Shared settings across instances: a closed catalogue of the files Minecraft
-//! writes that are worth keeping the same everywhere. Each unit is turned on by
-//! itself, seeded from an instance the user names, and each instance may keep
-//! any unit — or any individual option key — to itself.
-//!
-//! Everything here is copied and merged, never linked.
-//!
-//! Sync is instance-only: a server's configuration is per-server
-//! infrastructure, managed through `server.config.*` and `server.properties`.
+//! Game files shared across instances. Everything is copied and merged, never
+//! linked. Servers have no sync.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -37,8 +30,6 @@ pub enum SyncUnit {
 }
 
 impl SyncUnit {
-    /// The subject of every warning and status line about the unit, so the
-    /// wording exists once.
     pub fn label(self) -> &'static str {
         match self {
             SyncUnit::Options => "the game options",
@@ -68,11 +59,8 @@ pub struct SyncUnitConfig {
     pub seeded_from: String,
 }
 
-/// The catalogue and where the shared copies live. A unit is off until it is
-/// enabled with a source, so there is no launcher-wide switch.
-///
-/// `unsynced` is the `options.txt` keys no instance shares. It sits beside the
-/// units because only the options unit has keys.
+/// The catalogue and where the shared copies live. `unsynced` is the
+/// `options.txt` keys no instance shares.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -212,7 +200,7 @@ pub struct SyncSourcesParams {
     pub unit: SyncUnit,
 }
 
-/// What a front-end fills its source picker from, before enabling a unit.
+/// The instances a unit can be seeded from.
 pub struct SyncSources;
 impl Contract for SyncSources {
     const CHANNEL: &'static str = "sync.sources";
@@ -359,8 +347,7 @@ impl Contract for SyncStatus {
     type Result = Vec<InstanceSyncStatus>;
 }
 
-/// `shared` unset follows the catalogue, which is how a front-end tells "this
-/// instance opted out" from "this unit is off".
+/// `shared` unset follows the catalogue.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

@@ -1,12 +1,5 @@
-//! Wire-compat golden tests. Each fixture under `tests/golden/` is a canonical
-//! JSON wire form for one `proto` type; the test decodes it into that type and
-//! re-encodes it, asserting the round-tripped value equals the fixture. A field
-//! renamed, dropped, added, or an enum string changed makes this fail — the
-//! guard that a `proto` type cannot silently drift from the shape on the socket.
-//!
-//! (The original plan captured these from the running C++ daemon; after the
-//! all-Rust cutover there is no C++ oracle, so the fixtures are maintained by
-//! hand as the authoritative wire contract.)
+//! The fixtures under `tests/golden/` are maintained by hand and are the
+//! authoritative wire form: change one only for an intended wire change.
 
 use proto::accounts::{Account, AccountLoginBeginResult, Cape, Skin};
 use proto::content::{
@@ -34,9 +27,6 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
-/// Decode `fixture` into `T`, re-encode it, and assert the value is unchanged.
-/// Object key order and whitespace are irrelevant (compared as `Value`); a
-/// changed field name, set, or enum string is not.
 fn round_trip<T: Serialize + DeserializeOwned>(name: &str, fixture: &str) {
     let expected: Value = serde_json::from_str(fixture)
         .unwrap_or_else(|e| panic!("{name}: fixture is not JSON: {e}"));

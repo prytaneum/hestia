@@ -1,16 +1,10 @@
-//! Providers: what fills one of the launcher's open registries (content
-//! sources, flavors, pack formats, Java distributions), whether built in or
-//! contributed by a plugin.
-//!
-//! [`Provider`] is the open form of a name a provider owns. Core vocabulary
-//! stays a closed enum variant; anything a provider supplies is a `Provider`, so
-//! adding one never edits an enum on the wire.
-
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// A provider-owned thing, named by a stable `id` and shown as `name`.
+/// A name a provider owns (content source, flavor, pack format, Java
+/// distribution). Core vocabulary stays a closed enum variant, so adding a
+/// provider never edits an enum on the wire.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]

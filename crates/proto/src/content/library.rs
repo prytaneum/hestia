@@ -1,9 +1,5 @@
-//! Third-party content vocabulary shared by both sides of the socket. A *source*
-//! is a platform (modrinth, curseforge, …); a source lists *projects* (mods,
-//! modpacks, resourcepacks, shaders), each with its downloadable *versions*, and
-//! resolves a modpack version into the file manifest a launcher installs. The
-//! types are normalized so a front-end never sees a platform's raw shape, and all
-//! carry `#[serde(default)]` so an older/newer peer decodes additive fields.
+//! Third-party content, normalized so a front-end never sees a platform's raw
+//! shape.
 
 use std::fmt;
 use std::time::Duration;
@@ -17,7 +13,6 @@ use crate::wire::{
     makes_nothing, touches_nothing, touches_target, Contract, Empty, Job, JobStarted, Scope, Topic,
 };
 
-/// What a project is — the second selector level after the source.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -70,10 +65,8 @@ pub enum ReleaseChannel {
     Alpha,
 }
 
-/// A source platform a plugin provides — the first selector level. A
-/// source that is registered but cannot serve yet is listed too, with the
-/// setting it waits on in `requires_setting`; a front-end offers the others, and
-/// `kinds` is what this one catalogues, so it is offered for those kinds alone.
+/// A content platform a plugin provides. One that cannot serve yet is listed
+/// too, with `requires_setting` set.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -81,10 +74,8 @@ pub struct ContentSource {
     pub id: String,
     pub name: String,
     pub kinds: Vec<ContentKind>,
-    /// The game editions its catalogue is for; a front-end offers it to entries of those alone.
+    /// The game editions its catalogue is for.
     pub editions: Vec<Edition>,
-    /// The setting the user has not set yet, which is why the source does not
-    /// serve; absent once it can.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requires_setting: Option<RequiredSetting>,
 }
@@ -120,8 +111,7 @@ pub struct GalleryImage {
     pub description: String,
 }
 
-/// A project, as a search hit or a detail. `body` (the long description) is only
-/// filled by the detail call; `icon_url`/`gallery` carry images for the desktop UI.
+/// A search hit or a detail. `body` is filled by the detail call alone.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -179,7 +169,6 @@ pub struct ContentDependency {
     pub kind: DependencyKind,
 }
 
-/// A downloadable version of a project.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -199,7 +188,6 @@ pub struct ContentVersion {
     pub dependencies: Vec<ContentDependency>,
 }
 
-/// How search results are ordered.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -212,8 +200,8 @@ pub enum SearchSort {
     Updated,
 }
 
-/// A paginated search over a source. `source` empty selects the default source;
-/// `limit` is clamped to `1..=100` by the provider.
+/// An empty `source` selects the default; the provider clamps `limit` to
+/// `1..=100`.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -230,7 +218,7 @@ pub struct SearchQuery {
     pub offset: u32,
 }
 
-/// A page of search hits. `total` is the full match count for paging.
+/// `total` counts every match, not just this page.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -241,8 +229,7 @@ pub struct SearchResult {
     pub total: u32,
 }
 
-/// The versions of a project, optionally filtered by game version and by loader:
-/// a version built for any of `loaders` matches, and empty filters none.
+/// A version built for any of `loaders` matches; empty filters none.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -271,10 +258,8 @@ pub struct ModpackFile {
     pub project: Option<ContentProject>,
 }
 
-/// A resolved modpack: the loader/game version it targets and the files it
-/// pulls from the network. A pack's own `overrides/` are carried inside the
-/// archive rather than listed here, so they stay an install-time concern (see
-/// [`crate::modpack`]) and never cross the wire.
+/// What a pack targets and the files it pulls from the network. Its
+/// `overrides/` stay inside the archive and never cross the wire.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -308,8 +293,7 @@ pub struct ResolveUrlParams {
     pub url: String,
 }
 
-/// A source page URL resolved to what it names: the project, and the version it
-/// pins when the URL is a version page (empty for a project page).
+/// `version_id` is empty unless the URL was a version page.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -335,20 +319,18 @@ pub struct InstalledContent {
     pub filename: String,
     pub sha1: String,
     pub url: String,
-    /// The project's icon, carried for the desktop UI. A local-file import has
-    /// no project, so it carries a `data:` URI of the icon its archive embeds,
-    /// or nothing.
+    /// The project's icon; a local-file import carries a `data:` URI of the one
+    /// its archive embeds, or nothing.
     pub icon_url: String,
     pub installed_unix: i64,
     /// For datapacks: the save worlds (relative to the entry's `data/`) the
     /// managed file is mirrored into, empty meaning every world the entry has.
     /// Always empty for the other kinds, which mirror into one flat dir.
     pub worlds: Vec<String>,
-    /// Who put the item in the pool: empty = user-installed; a modpack tags
-    /// its installs `modpack:<project>`.
+    /// Empty when user-installed; a modpack tags its installs
+    /// `modpack:<project>`, or `modpack:<name>` without a project.
     pub origin: String,
-    /// Whether the launch-time mirror places this item in the game's load dirs.
-    /// A disabled item keeps its managed copy and provenance, and is not loaded.
+    /// A disabled item keeps its managed copy but is not loaded.
     pub enabled: bool,
     /// For datapacks: worlds it targets but is not loaded in — the per-world
     /// twin of `enabled`. Empty for the other kinds.
@@ -358,38 +340,34 @@ pub struct InstalledContent {
     pub held: bool,
 }
 
-/// A file found in the entry's game directory that no index entry accounts for
-/// — dropped in by hand, so the launcher never touches it.
+/// A file dropped into the game directory by hand; the launcher never touches
+/// it.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct UntrackedFile {
     /// As it reads in the load dir; a datapack is `<world>/<file>`.
     pub name: String,
-    /// Absolute, on the daemon's host — what a co-located front-end reveals.
+    /// Absolute, on the daemon's host.
     pub path: String,
 }
 
-/// The installed items of one kind, plus the untracked files beside them.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct ContentListResult {
     pub items: Vec<InstalledContent>,
     pub untracked: Vec<UntrackedFile>,
-    /// Sources some of `items` came from that no provider serves any more (a
-    /// plugin that offered one was removed). Those items still load; they
-    /// cannot be updated or re-versioned until the source returns.
+    /// Sources of some `items` that nothing serves any more. Those items still
+    /// load but cannot be updated.
     pub unavailable_sources: Vec<String>,
 }
 
 pub const LOCAL_SOURCE: &str = "file";
 
-/// One thing to install: exactly one of `project` (a platform project,
-/// optionally pinned by `version`), `url` (a project/version page URL on a
-/// supported source), or `path` (a daemon-local file to import). `source`
-/// overrides the batch's for this item, so one batch may mix platforms; a URL
-/// always names its own source; for a `path` it picks whose match to track.
+/// Exactly one of `project` (optionally pinned by `version`), `url` or `path`
+/// (daemon-local). `source` overrides the batch's; a URL names its own; for a
+/// `path` it picks whose match to track.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -402,9 +380,8 @@ pub struct ContentAddItem {
     pub source: String,
 }
 
-/// What to install: one or more items of one `kind` from one `source`,
-/// installed in a single job. Items that fail are reported per item on the
-/// done event; the rest of the batch proceeds.
+/// A batch installed in one job. A failed item is reported on the done event
+/// and the rest proceeds.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -427,7 +404,6 @@ pub struct ContentFailure {
     pub item: String,
     /// The resolved project title, when resolution got that far.
     pub title: String,
-    /// The structured cause a front-end localizes from.
     pub error: ErrorInfo,
 }
 
@@ -449,11 +425,9 @@ pub struct EntryContentListParams {
     pub kind: ContentKind,
 }
 
-/// `items` names what to uninstall, resolved together so a reference matching
-/// nothing removes none of them. `worlds` narrows a datapack removal to those
-/// save worlds — the pack stops loading in them and its copies there go; it is
-/// uninstalled outright when no world is left targeting it. Rejected for the
-/// kinds that have no worlds.
+/// All `items` resolve before any is removed. `worlds` narrows a datapack
+/// removal; the pack is uninstalled once no world targets it. Other kinds
+/// refuse `worlds`.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -464,9 +438,8 @@ pub struct EntryContentRemoveParams {
     pub worlds: Vec<String>,
 }
 
-/// `items` empty updates every platform-sourced item of the kind; naming
-/// several updates exactly those, in one job. A `path` instead updates the one
-/// named local item from that file, keeping how the entry holds it.
+/// Empty `items` updates every platform-sourced item of the kind. A `path`
+/// updates the one named local item from that file.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -478,10 +451,8 @@ pub struct EntryContentUpdateParams {
     pub id: String,
 }
 
-/// Enable or disable one installed item (matched by project id, slug, filename,
-/// or title). Disabling drops it from the game's load dirs while keeping the
-/// managed copy and provenance; enabling restores the mirror. `worlds` scopes a
-/// datapack toggle to those save worlds, leaving the others as they are.
+/// `item` is a project id, slug, filename or title. `worlds` scopes a datapack
+/// toggle to those save worlds.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -493,9 +464,7 @@ pub struct EntryContentEnableParams {
     pub worlds: Vec<String>,
 }
 
-/// Hold one installed item at its version, or release it. A held item is
-/// passed by "update all" and auto-update until it is released or updated by
-/// name.
+/// A held item is passed by "update all" and auto-update.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -516,8 +485,7 @@ pub struct EntryUpdates {
     pub updates: Vec<ContentUpdate>,
 }
 
-/// A check found updates nothing had reported before: `fresh` counts the items
-/// that gained one. Published after a check, whatever triggered it.
+/// A check found updates nothing had reported before; `fresh` counts the items.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -528,10 +496,8 @@ impl Topic for ContentUpdatesFoundEvent {
     const TOPIC: &'static str = "content.updates_found";
 }
 
-/// Ask whether each platform-sourced item of the kind has a newer compatible
-/// version. An answer younger than the daemon's update TTL is served without
-/// asking upstream; `refresh` asks anyway. Network-bound on a miss, so a plain
-/// call with a long timeout rather than a job.
+/// An answer younger than the daemon's update TTL is served without asking
+/// upstream; `refresh` asks anyway.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -541,8 +507,6 @@ pub struct EntryContentCheckUpdatesParams {
     pub refresh: bool,
 }
 
-/// One installed item's update status: its current pin against the newest
-/// compatible version resolved upstream.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -556,13 +520,11 @@ pub struct ContentUpdate {
     pub current_version_number: String,
     pub latest_version_id: String,
     pub latest_version_number: String,
-    /// True when the newest compatible version differs from the current pin.
+    /// The newest compatible version differs from the current one.
     pub updatable: bool,
 }
 
-/// Re-pin one installed item to a specific published `version` (id or number).
-/// The swap re-installs that version like an update, applying at the next
-/// start/launch; runs as a content job.
+/// `version` is an id or a number. It applies at the next start or launch.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -739,9 +701,7 @@ impl Contract for InstanceContentHold {
     type Result = Empty;
 }
 
-/// Every server with an update the daemon already knows of, from what earlier
-/// checks found. Never asks upstream, so it answers at once — and an answer
-/// older than the TTL is still listed until a check replaces it.
+/// What earlier checks found, however old; never asks upstream.
 pub struct ServerContentAvailableUpdates;
 impl Contract for ServerContentAvailableUpdates {
     const CHANNEL: &'static str = "server.content.available_updates";
@@ -808,9 +768,8 @@ impl Job for InstanceContentSetVersion {
     type Done = ContentDone;
 }
 
-/// What a content install, update or version change settled with. Cancelling
-/// one keeps the items already installed — the batch is per-item, and each one
-/// that completed is real.
+/// How a content install, update or version change ended. A cancel keeps the
+/// items already installed.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(rename_all = "camelCase")]
@@ -871,9 +830,9 @@ pub struct ContentInspectParams {
     pub path: String,
 }
 
-/// A local file's import classification: `valid` when installable as
-/// single-file content, `kind` the detected kind (absent for a valid archive of
-/// an unrecognised shape — the caller then chooses), and `reason` set when not.
+/// `valid` means installable as single-file content. `kind` is absent for a
+/// valid archive of unrecognised shape, so the caller chooses; `reason` is set
+/// when not valid.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

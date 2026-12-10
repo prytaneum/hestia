@@ -42,9 +42,7 @@ pub struct OverrideTrees {
     pub server: Vec<String>,
 }
 
-/// What the archive is: the pack it describes, the trees it writes straight
-/// into the game directory, and, when the pack names its files in a form only
-/// a content source understands, which source resolves them.
+/// What a pack provider read from an archive.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]

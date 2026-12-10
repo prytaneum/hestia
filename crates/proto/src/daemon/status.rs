@@ -14,9 +14,7 @@ pub struct DaemonStatusResult {
     pub uptime_seconds: i64,
     pub home: PathBuf,
     pub log: PathBuf,
-    /// Documents this daemon could not read and set aside since it started. Not
-    /// caused by any one request, so they have no result of their own to ride
-    /// out on and are reported here instead.
+    /// Documents this daemon could not read and set aside since it started.
     pub quarantined: Vec<WarningInfo>,
 }
 
@@ -31,16 +29,8 @@ impl Contract for DaemonStatus {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct DaemonStopParams {
-    /// When false (the default), supervised processes keep running — the daemon
-    /// is restartable under live workloads, and stopping one is always a
-    /// deliberate act.
-    ///
-    /// This is a two-valued instruction because by the time a caller reaches the
-    /// channel it has decided. Deciding is the *front-end's* job: with workloads
-    /// running there is a third meaning — "ask me" — which the CLI resolves by
-    /// prompting (or refusing, when piped) before calling. A front-end that
-    /// sends `false` while a server is running is asserting that the user meant
-    /// to leave it running.
+    /// False (the default) leaves supervised processes running. The daemon never
+    /// asks: a front-end settles that with the user before calling.
     pub stop_processes: bool,
 }
 

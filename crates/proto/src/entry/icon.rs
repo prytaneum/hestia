@@ -1,6 +1,3 @@
-//! An entry's own icon: one image kept in the entry's directory, so it moves,
-//! exports and is removed with the entry it belongs to.
-
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -8,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::EntryTarget;
 use crate::wire::{Contract, Scope};
 
-/// The icon an entry wears, read where it lies.
+/// An entry's icon, kept in the entry's directory.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -22,9 +19,8 @@ pub struct EntryIcon {
     pub generator: Option<IconGenerator>,
 }
 
-/// The background and symbol a generated icon was baked from — what lets an
-/// editor reopen on the icon as it looks. The symbol is a front-end catalogue
-/// id the daemon does not interpret.
+/// What a generated icon was baked from, so an editor can reopen on it. The
+/// symbol is a front-end catalogue id the daemon does not interpret.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default, rename_all = "camelCase")]
@@ -59,7 +55,6 @@ impl Default for IconBackground {
     }
 }
 
-/// Where a new icon comes from.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "from", rename_all = "snake_case")]

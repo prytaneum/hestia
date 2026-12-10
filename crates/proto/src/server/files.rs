@@ -136,8 +136,7 @@ pub struct ServerFilesImportParams {
     pub sources: Vec<String>,
 }
 
-/// Copies files from elsewhere on the machine into the tree — what a hosted
-/// panel calls an upload.
+/// Copies files from elsewhere on the machine into the tree.
 pub struct ServerFilesImport;
 impl Contract for ServerFilesImport {
     const CHANNEL: &'static str = "server.files.import";

@@ -1,6 +1,4 @@
-//! Mojang-style `rules`: what gates a library or a launch argument on the
-//! machine it runs on. The host evaluates them, the same way for the game's own
-//! profile and for a plugin's.
+//! Mojang-style `rules`, gating a library or a launch argument by machine.
 
 use serde::{Deserialize, Serialize};
 

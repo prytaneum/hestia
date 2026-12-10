@@ -1,8 +1,5 @@
-//! Minecraft server contracts: the provision-at-create job and lifecycle over
-//! the daemon's process supervisor. What an instance shares is in `entry`.
-//! A server is provisioned fully at create time — profile resolved, the Java
-//! runtime ensured, the server jar downloaded, the EULA recorded — so `start`
-//! is an immediate spawn.
+//! A server is fully provisioned at create time, so `start` is an immediate
+//! spawn.
 
 use std::time::Duration;
 
@@ -33,8 +30,7 @@ pub struct ServerPort {
     pub protocol: PortProtocol,
 }
 
-/// A managed server: the stored record plus, when it has been started, the
-/// supervised process snapshot.
+/// The stored record plus, once started, the process snapshot.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -57,9 +53,7 @@ pub struct ServerInfo {
     pub ports: Vec<ServerPort>,
     /// True once RCON is configured, which happens at the first start.
     pub console: bool,
-    /// The content kinds this server can take, composed from its flavor's own
-    /// loader and its side. Carried rather than re-derived, so a front-end
-    /// never has to keep its own copy of the flavor table in step.
+    /// The content kinds this server can take, from its flavor and side.
     #[serde(default)]
     pub accepts: Vec<ContentKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -68,10 +62,8 @@ pub struct ServerInfo {
     pub process: Option<ProcessInfo>,
 }
 
-/// A server's static, informational view: its descriptor, on-disk locations,
-/// and footprint — everything that does not depend on the live process. The
-/// disk figure is a directory walk, so this is fetched on demand, never in a
-/// list.
+/// Everything that does not depend on the live process. The disk figure is a
+/// directory walk, so this is never listed.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -90,18 +82,14 @@ pub struct ServerDetails {
     pub entry_dir: String,
     /// The game's working directory (`servers/<id>/data/`).
     pub data_dir: String,
-    /// The entry's total on-disk footprint, in bytes.
     pub disk_bytes: u64,
     pub disk_breakdown: DiskBreakdown,
-    /// The JVM flags this server actually starts with, and which layer supplied
-    /// them. A flavor can recommend its own (Paper ships a tuned G1GC set), so
-    /// `config get jvm-args` reporting "unset" is true of the *setting* while
-    /// the server still runs with flags — this is where that is visible.
+    /// The JVM flags the server actually starts with, which may come from the
+    /// flavor even when the `jvm-args` setting is unset.
     #[serde(default)]
     pub jvm_args: Vec<String>,
     pub jvm_args_source: JvmArgsSource,
-    /// Standing degraded state — a create's warnings scroll past, so `info`
-    /// keeps reporting the ones that are still true.
+    /// The warnings that are still true.
     #[serde(default)]
     pub warnings: Vec<WarningInfo>,
 }
@@ -215,7 +203,7 @@ impl Contract for ServerList {
     type Result = Vec<ServerInfo>;
 }
 
-/// Names one managed server by id or name (remove / start / stop / status).
+/// A server by id or name.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -241,8 +229,6 @@ impl Contract for ServerStart {
     type Result = ServerStartResult;
 }
 
-/// Stop a running server, wait for it to exit, and start it again. Answers
-/// only once the new process is up, so a caller waits out the stop.
 pub struct ServerRestart;
 impl Contract for ServerRestart {
     const CHANNEL: &'static str = "server.restart";
@@ -271,10 +257,9 @@ pub struct ServerPingResult {
     pub players_max: u32,
     pub motd: String,
     pub version: String,
-    /// The server's icon as the ping answered it: base64-encoded PNG with the
-    /// `data:` prefix stripped, so it reads the same as a cached
-    /// [`crate::instance::ServerEntry::icon`]. Empty when the server sends
-    /// none, or sends one this build will not inline.
+    /// Base64 PNG without the `data:` prefix, like
+    /// [`crate::instance::ServerEntry::icon`]. Empty when the server sends none,
+    /// or one this build will not inline.
     pub favicon: String,
 }
 
@@ -376,9 +361,8 @@ impl Contract for ServerCommandComplete {
     type Result = ServerCommandCompleteResult;
 }
 
-/// One `server.properties` key as this server's version defines it. The key
-/// set is the server's own — it moves with the game version — so a front-end
-/// renders what it is handed and knows no key by name.
+/// One `server.properties` key. The key set moves with the game version, so a
+/// front-end knows no key by name.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -413,8 +397,6 @@ impl Contract for ServerProperties {
 #[serde(rename_all = "camelCase")]
 pub struct ServerDone {
     pub server: ServerInfo,
-    /// Degraded outcomes of a create or update that nonetheless succeeded — a
-    /// front-end shows these under the success line.
     #[serde(default)]
     pub warnings: Vec<WarningInfo>,
     /// Content a pack moved along with an update could not install; the update
@@ -429,7 +411,6 @@ pub struct ServerDone {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct ServerReadyEvent {
-    /// The server's id.
     pub id: String,
 }
 impl Topic for ServerReadyEvent {

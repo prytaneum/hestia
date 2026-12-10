@@ -1,14 +1,6 @@
-//! The canonical daemon error — a structured, exhaustive value carried whole
-//! across the socket. Nobody authors prose at a call site: the English text
-//! (`Display`) and the coarse `code` are projections of the variant, and a
-//! front-end renders its own localized string from the tag + typed fields.
-//!
-//! Semantic variants translate fully with their fields; operational variants
-//! (`MalformedRequest`, `Io`, `Upstream`, `DownloadFailed`,
-//! `Internal`) carry an unbounded English `detail` — a per-path filesystem
-//! message is not localizable and is shown as secondary text under a translated
-//! headline. A semantic variant never carries prose: what it would have said is
-//! a closed enum a front-end words itself, and the specifics go to the log.
+//! A front-end localizes from the variant and its typed fields, so a semantic
+//! variant never carries prose. Only an operational `detail` is free English,
+//! shown as secondary text.
 
 use std::fmt;
 
@@ -427,8 +419,7 @@ impl fmt::Display for Task {
     }
 }
 
-/// The one daemon error type — every failure the socket surfaces. The `kind`
-/// tag is the wire discriminant; front-ends switch on it exhaustively.
+/// Every failure the socket surfaces; front-ends switch on `kind` exhaustively.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -453,19 +444,15 @@ pub enum ErrorInfo {
     UnsupportedOperation {
         reason: Unsupported,
     },
-    /// What an entry can take is a property of its side *and* its flavor — a
-    /// paper server takes plugins where a fabric one takes mods — so the
-    /// accepted set travels with the refusal rather than being spelled out in
-    /// a sentence that goes stale when a flavor is added.
+    /// `accepts` depends on the entry's side and flavor, so it travels with the
+    /// refusal.
     ContentKindRejected {
         entry: EntryKind,
         flavor: String,
         requested: ContentKind,
         accepts: Vec<ContentKind>,
     },
-    /// A flavor needs something installed that Hestia cannot install itself
-    /// (Spigot and CraftBukkit are compiled on the machine, which needs Git).
-    /// Carries where to get it, so no front-end has to know.
+    /// A flavor needs something installed that Hestia cannot install itself.
     MissingRequirement {
         flavor: String,
         name: String,
@@ -481,9 +468,7 @@ pub enum ErrorInfo {
     IconTooLarge {
         megabytes: u64,
     },
-    /// A launch asked to join a world or server directly, but the game only
-    /// learned the Quick Play arguments in 1.20 — an older client would ignore
-    /// them and open to the title screen, which is not what was asked for.
+    /// Quick Play needs 1.20: an older client ignores the arguments.
     QuickPlayUnsupported {
         version: String,
     },
@@ -573,9 +558,7 @@ pub enum ErrorInfo {
         entry: EntryKind,
         name: String,
     },
-    /// A concurrent session was asked for while `instance.multi-session` is
-    /// off. Distinct from `EntryRunning`: nothing is in the way, the capability
-    /// is simply switched off, and the fix is a setting rather than a stop.
+    /// A concurrent session was asked for while `instance.multi-session` is off.
     MultiSessionDisabled {
         name: String,
     },
@@ -637,17 +620,12 @@ pub enum ErrorInfo {
     ModpackInvalid {
         reason: ArchiveFault,
     },
-    /// The pack pins a mod loader this launcher has no flavor for. Carried as
-    /// the loader's own name, since the set of shipped flavors moves.
+    /// The pack pins a mod loader this launcher has no flavor for.
     ModpackLoaderUnsupported {
         loader: String,
     },
-    /// The pack targets a different game version or loader than the entry it
-    /// was aimed at. Both are baked into the entry's resolved profile, so the
-    /// pack cannot be installed there — a new entry has to be created instead.
-    /// The entry is not named: the caller named it in the request, and a fifth
-    /// string here would make `ErrorInfo` large enough to be worth boxing at
-    /// every call site that returns one.
+    /// The pack targets another game version or loader, both of which are baked
+    /// into the entry's profile.
     // The enum's `rename_all` renames variants, not the fields inside one, so a
     // multi-word field here needs its own attribute or it ships snake_case.
     #[serde(rename_all = "camelCase")]
@@ -672,9 +650,7 @@ pub enum ErrorInfo {
         url: String,
     },
 
-    /// The archive carries no marker file for any format hestia imports. Named
-    /// by filename rather than full path: the caller chose the file and the
-    /// path is theirs, but the name is what identifies it in a message.
+    /// The archive carries no marker file for any format hestia imports.
     ArchiveUnrecognised {
         filename: String,
     },
@@ -720,18 +696,15 @@ pub enum ErrorInfo {
     ContentSourceEdition {
         source: String,
     },
-    /// The source lists the file but publishes no download for it: CurseForge
-    /// lets an author opt out of third-party distribution. Nothing to retry —
-    /// the file has to come from the project page by hand.
+    /// The source publishes no download for the file (an author's opt-out of
+    /// third-party distribution), so retrying cannot help.
     ContentDownloadBlocked {
         title: String,
         source: String,
     },
 
-    /// Turning a unit on has to start the shared copy from *someone's*, and
-    /// more than one instance holds that file. Letting the launcher pick is how
-    /// settings go missing quietly, so the choice is refused back to the caller
-    /// with the instances it could have meant.
+    /// Several instances hold the unit's file, and the launcher never picks
+    /// which one seeds the shared copy.
     SyncSourceRequired {
         unit: crate::instance::SyncUnit,
         candidates: Vec<String>,
@@ -837,16 +810,13 @@ pub enum ErrorInfo {
         operation: IoOp,
         detail: String,
     },
-    /// The request never left the machine. Distinct from `Upstream`, where the
-    /// service answered and the answer was a failure: only this one means "try
-    /// again when you are back online".
+    /// The request never left the machine, unlike `Upstream`, where the service
+    /// answered with a failure.
     Offline {
         /// Absent for a plain file download, aimed at whatever URL a profile named.
         service: Option<Service>,
     },
-    /// Nothing was attempted: the user pinned `network.offline`. Its own variant
-    /// rather than a flag on `Offline` because the remedy is different — a
-    /// setting to turn off, not a connection to wait for.
+    /// Nothing was attempted: the user pinned `network.offline`.
     OfflineMode,
     Upstream {
         service: Service,
@@ -860,8 +830,7 @@ pub enum ErrorInfo {
     },
 }
 
-/// A neutral fallback so structs embedding an `ErrorInfo` can keep the file's
-/// defensive `#[serde(default)]` — never authored deliberately.
+// Only so structs embedding an `ErrorInfo` can be `#[serde(default)]`.
 impl Default for ErrorInfo {
     fn default() -> Self {
         ErrorInfo::Internal {
@@ -879,7 +848,6 @@ pub mod code {
 }
 
 impl ErrorInfo {
-    /// The coarse category this variant answers with.
     pub fn code(&self) -> &'static str {
         use ErrorInfo::*;
         match self {
@@ -919,10 +887,8 @@ impl ErrorInfo {
         }
     }
 
-    /// The next step a person can take, for the few failures that have one a
-    /// message does not already give. Secondary text under the headline, and
-    /// derived from the variant on each side, never carried on the wire: a
-    /// front-end words its own from the same tag.
+    /// A next step the message does not already give. Never carried on the wire:
+    /// each front-end words its own from the same tag.
     pub fn hint(&self) -> Option<String> {
         use ErrorInfo::*;
         let hint = match self {

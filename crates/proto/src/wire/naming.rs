@@ -1,11 +1,9 @@
-//! The naming rules both sides of the socket resolve through, so the CLI and
-//! the daemon can never disagree on which entry a bare reference names. Pure
-//! functions, no I/O — the same no-drift role `contract` plays for payloads.
+//! Naming rules both sides of the socket must apply identically.
 
 use serde_json::Value;
 
-/// Reduce a display name to a filesystem-safe slug: lowercase alphanumeric runs
-/// joined by single dashes. `None` when the name has no usable characters.
+/// A filesystem-safe slug: lowercase alphanumeric runs joined by single dashes.
+/// `None` when the name has no usable characters.
 pub fn slugify(name: &str) -> Option<String> {
     let mut slug = String::new();
     let mut gap = false;
@@ -23,11 +21,8 @@ pub fn slugify(name: &str) -> Option<String> {
     (!slug.is_empty()).then_some(slug)
 }
 
-/// Does `reference` identify the entry with this `id`/`name`? Matches the exact
-/// (opaque) id, or any spelling of the display name that slugs the same — so
-/// `My Server`, `my-server`, and `MY  SERVER` all resolve to the one server
-/// named "My Server". Unambiguous because entry names are slug-unique; an exact
-/// id wins over a slugged name.
+/// Whether `reference` is the entry's exact id or slugs the same as its name.
+/// Unambiguous because entry names are slug-unique.
 pub fn reference_matches(reference: &str, id: &str, name: &str) -> bool {
     if id == reference {
         return true;
@@ -38,9 +33,8 @@ pub fn reference_matches(reference: &str, id: &str, name: &str) -> bool {
     )
 }
 
-/// The provider-id of a provider id: `fabric` of `fabric.fabric`. A plugin id
-/// holds no `.`, so the first one ends the plugin-id; core's own providers have
-/// no plugin-id and are returned whole.
+/// `fabric` of `fabric.fabric`. A plugin id holds no `.`, so the first one ends
+/// it; core's own providers have no plugin id and are returned whole.
 pub fn provider_id(id: &str) -> &str {
     id.split_once('.').map_or(id, |(_, provider)| provider)
 }
@@ -52,9 +46,7 @@ pub const SERVERS_PLUGIN: &str = "servers";
 pub const INSTANCES_PLUGIN: &str = "instances";
 pub const CONTENT_PLUGIN: &str = "content";
 
-/// The supervisor key a managed server's process runs under — deterministic,
-/// so every channel (and every front-end) can name a server's process from its
-/// id alone, running or not.
+/// The supervisor key of a managed server's process.
 pub fn server_process_id(id: &str) -> String {
     format!("{SERVER_PROCESS_PREFIX}{id}")
 }
@@ -80,34 +72,28 @@ fn session_parts(session_id: &str) -> Option<(&str, &str)> {
         .rsplit_once('_')
 }
 
-/// The instance *entry* key — the unit for the backup/content/update in-flight
-/// sets and the lifecycle guards. Not a supervisor process key: an instance can
-/// have many concurrent sessions, each keyed by [`instance_session_id`].
+/// The instance's entry key, for in-flight sets and lifecycle guards. Not a
+/// process key: each session has its own, see [`instance_session_id`].
 pub fn instance_process_id(id: &str) -> String {
     format!("{INSTANCE_PROCESS_PREFIX}{id}")
 }
 
-/// The supervisor process key for one launch (session) of an instance. An id
-/// never contains `_` (it is a uuid hex string), so the `_` separator keeps the
-/// prefix `instance-<id>_` unambiguous across instances.
+/// The supervisor key of one launch of an instance. An id is uuid hex and never
+/// contains `_`, so `instance-<id>_` is unambiguous across instances.
 pub fn instance_session_id(id: &str, seq: u32) -> String {
     format!("{INSTANCE_PROCESS_PREFIX}{id}_{seq}")
 }
 
-/// The prefix every session key of one instance shares.
 pub fn instance_session_prefix(id: &str) -> String {
     format!("{INSTANCE_PROCESS_PREFIX}{id}_")
 }
 
-/// The instance id embedded in a session key (`instance-<id>_<seq>`).
 pub fn instance_id_of_session(session_id: &str) -> Option<String> {
     session_parts(session_id).map(|(id, _seq)| id.to_string())
 }
 
-/// Does a subscription scoped to `key` cover events from process `id`? An entry
-/// key covers itself and every session key beneath it (`instance-<id>_<seq>`),
-/// so following an *entry* outlives the individual processes it runs — a
-/// restart resumes the same stream. Job ids carry no `_`, so a job filter still
+/// Whether a subscription scoped to `key` covers events from `id`: an entry key
+/// covers itself and its session keys. Job ids carry no `_`, so a job filter
 /// matches exactly one job.
 pub fn process_in_scope(key: &str, id: &str) -> bool {
     id == key
@@ -116,12 +102,8 @@ pub fn process_in_scope(key: &str, id: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('_'))
 }
 
-/// Translate a `config.*` key segment from its kebab-case vocabulary
-/// (`jvm-args`) to the camelCase field the settings serialize as (`jvmArgs`).
-/// The config keys are a deliberately stable kebab-case CLI vocabulary while
-/// every serialized struct — settings included — is camelCase, so the
-/// dotted-path get/set navigation translates each segment through here.
-/// Single-word segments are unchanged.
+/// A `config.*` key segment (kebab-case, a stable CLI vocabulary) as the
+/// camelCase field it serializes as: `jvm-args` to `jvmArgs`.
 pub fn config_key_to_field(segment: &str) -> String {
     let mut out = String::with_capacity(segment.len());
     let mut upper = false;
@@ -138,9 +120,8 @@ pub fn config_key_to_field(segment: &str) -> String {
     out
 }
 
-/// Recursively rename object keys from the camelCase serialized form back to the
-/// kebab-case `config.*` vocabulary, so `config list` presents the settings tree
-/// in the keys a user sets. The per-key inverse of [`config_key_to_field`].
+/// Renames every object key back to the `config.*` vocabulary, the inverse of
+/// [`config_key_to_field`].
 pub fn settings_to_config_keys(value: Value) -> Value {
     match value {
         Value::Object(map) => Value::Object(

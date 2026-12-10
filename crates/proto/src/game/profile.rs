@@ -1,8 +1,7 @@
 use crate::game::Artifact;
 use serde::{Deserialize, Serialize};
 
-/// A classpath dependency, resolved to its download and its path under the
-/// libraries root (Maven layout).
+/// A library and its path under the libraries root (Maven layout).
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
@@ -79,9 +78,8 @@ impl Default for ServerJar {
     }
 }
 
-/// The argument file a server launches from, with the files other operating
-/// systems use in its place. Every path is relative to the data directory: the
-/// file names its libraries relatively.
+/// The argument file a server launches from. Paths are relative to the data
+/// directory, as are the libraries the file names.
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
@@ -109,7 +107,6 @@ impl ArgsFile {
             .map_or(self.path.as_str(), |alternative| alternative.path.as_str())
     }
 
-    /// Every file the profile may launch from.
     pub fn paths(&self) -> impl Iterator<Item = &str> {
         std::iter::once(self.path.as_str()).chain(
             self.alternatives
@@ -128,7 +125,7 @@ pub enum ServerLaunch {
     ArgsFile(ArgsFile),
 }
 
-/// The resolved launch profile for a Minecraft *server*.
+/// The resolved launch profile of a server.
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
@@ -140,9 +137,7 @@ pub struct ServerProfile {
     pub runtime: ServerRuntime,
 }
 
-/// How a server runs: on a Java runtime from a jar, or as a native executable
-/// unpacked from a downloaded archive. A variant, so Java-only machinery cannot
-/// be applied to a server that has no Java.
+/// A variant, so Java-only machinery cannot reach a server that has no Java.
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(
@@ -196,7 +191,6 @@ impl ServerRuntime {
 }
 
 impl ServerProfile {
-    /// The files the profile names as built: the jar's filename when it is.
     pub fn built(&self) -> Vec<&str> {
         match &self.runtime {
             ServerRuntime::Java {
@@ -208,7 +202,7 @@ impl ServerProfile {
     }
 }
 
-/// The resolved launch profile for a Minecraft *client* (instance).
+/// The resolved launch profile of an instance.
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
@@ -229,7 +223,6 @@ pub struct InstanceProfile {
 }
 
 impl InstanceProfile {
-    /// The paths of the libraries the profile names as built.
     pub fn built(&self) -> Vec<&str> {
         self.libraries
             .iter()

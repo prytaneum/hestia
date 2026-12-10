@@ -1,15 +1,3 @@
-//! Which state a successful call changed, for the clients that did not make it.
-//!
-//! A contract that mutates names the [`Scope`] it touches by overriding
-//! [`Contract::CHANGES`]; the daemon's registrar publishes one [`ChangedEvent`]
-//! after the handler succeeds, so a handler never announces anything itself.
-//! A job reports on the `job` topic instead.
-//!
-//! The event also names the entities the call touched, when the handler knows
-//! them, so a reader can refetch one entry instead of the whole scope.
-//!
-//! [`Contract::CHANGES`]: crate::wire::Contract::CHANGES
-
 use serde::{Deserialize, Serialize};
 
 use crate::wire::Topic;

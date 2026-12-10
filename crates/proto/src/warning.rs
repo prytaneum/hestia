@@ -1,117 +1,80 @@
-//! The canonical daemon warning — a degraded outcome of an operation that
-//! nonetheless succeeded. Structured exactly like [`crate::error::ErrorInfo`]:
-//! nobody authors prose at a call site, the English text (`Display`) is a
-//! projection of the variant, and a front-end renders its own localized string
-//! from the tag + typed fields.
-//!
-//! A warning exists because the alternative is a daemon log line, which the
-//! person who ran the operation never sees — so an operation that half-worked
-//! reported unqualified success. Anything the user would want to know about a
-//! result belongs here, on the result.
-//!
-//! Every variant carries a [`WarningInfo::hint`] beside its headline: a
-//! degraded outcome the user cannot act on is just noise, so the remediation is
-//! part of the type rather than something each front-end invents.
-
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// One degraded outcome. The `kind` tag is the wire discriminant; front-ends
-/// switch on it exhaustively.
+/// A degraded outcome of an operation that succeeded. Anything the user should
+/// know about a result goes here, not in a daemon log line. Front-ends switch
+/// on `kind` exhaustively and localize from the typed fields.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum WarningInfo {
-    /// The schema-generation run produced nothing, so this server's property
-    /// keys cannot be validated — every unmanaged key will be accepted.
+    /// This server's property keys cannot be validated, so every unmanaged key
+    /// is accepted.
     PropertiesSchemaMissing { name: String },
-    /// A synced unit was left instance-local because this instance's game
-    /// version is older than the unit needs: the file either does not exist at
-    /// that version or is written in a spelling the other instances corrupt.
-    /// `requires` is the version that would share it.
+    /// The instance's game version is older than the unit needs, so it stays
+    /// local. `requires` is the version that would share it.
     SyncUnitUnsupported {
         instance: String,
         unit: crate::instance::SyncUnit,
         requires: String,
     },
-    /// A synced unit could not be reconciled at all, so this launch runs on
-    /// whatever the instance already had. `detail` is operational English,
-    /// shown as secondary text.
+    /// This launch runs on whatever the instance already had. `detail` is
+    /// operational English.
     SyncUnitSkipped {
         unit: crate::instance::SyncUnit,
         detail: String,
     },
-    /// Game-directory files the pack owns were left as the user edited them, so
-    /// this entry is not running the pack's own configuration for them.
-    /// `count` alongside `paths` so the headline is one interpolation rather
-    /// than a joined list a front-end would have to shorten itself.
+    /// Pack files the user had edited were left as they are.
     ModpackOverridesKept { count: u32, paths: Vec<String> },
-    /// The pack declared client-only mods as server-compatible, so they were
-    /// held back — a correction over the pack's own `env`, which packs get
-    /// wrong routinely. Named individually: which mod was dropped is exactly
-    /// what someone debugging a pack needs, and the list is short.
+    /// Client-only mods the pack's own `env` declared server-compatible.
     ModpackFilesExcluded { count: u32, files: Vec<String> },
-    /// Tracked content the archive neither carried nor named a download for, so
-    /// its record was dropped: the instance imports with the content list it
-    /// actually has.
+    /// Tracked content the archive neither carried nor named a download for; its
+    /// record was dropped.
     ImportContentMissing { count: u32, files: Vec<String> },
-    /// A file hestia keeps could not be read as the document it should be —
-    /// written by a newer build, hand-edited into something that no longer
-    /// decodes, or damaged — so it was renamed aside and whatever it held is
-    /// back at its defaults. `path` is where the original is now, because the
-    /// only useful thing about an unreadable file is where to find it.
+    /// A file hestia keeps could not be decoded, so it was renamed aside to
+    /// `path` and its contents are back at their defaults.
     DocumentQuarantined {
         document: String,
         path: String,
-        /// Operational English naming the schema problem, shown as secondary
-        /// text: the version it declared, or why it would not parse.
+        /// Operational English naming the schema problem.
         detail: String,
     },
-    /// The multiplayer list was edited while a session had the instance open.
-    /// `servers.dat` belongs to the running game, which holds the list in
-    /// memory and writes the whole file back when it exits — so that copy wins
-    /// and this edit is lost with it.
+    /// The running game holds `servers.dat` in memory and writes it back on
+    /// exit, so this edit will be lost.
     ServerListInUse { instance: String, sessions: u32 },
-    /// The session was launched offline on purpose, so it carries no usable
-    /// token.
+    /// Launched offline on purpose, so the session carries no usable token.
     LaunchedOffline { account: String },
-    /// The account's token was due for rotation and Microsoft could not be
-    /// reached, so the session runs on the last one the launcher holds.
+    /// Microsoft could not be reached to rotate the token, so the session runs
+    /// on the stored one.
     SessionNotVerified { account: String },
-    /// The update finished (or failed) while the server was stopped for it, and
-    /// starting it again failed. `detail` is operational English, shown as
-    /// secondary text.
+    /// The server was stopped for an update and would not start again. `detail`
+    /// is operational English.
     ServerNotRestarted { server: String, detail: String },
     /// Auto-update could not move these items before the launch, so the game
-    /// runs on the versions already installed. Named, like an import's files:
-    /// which mod stayed behind is what someone chasing a crash needs.
+    /// runs on the versions already installed.
     ContentNotUpdated { count: u32, files: Vec<String> },
-    /// A version change left the entry's modpack where it was because the pack
-    /// has no version built for the new game version.
+    /// The pack has no version built for the new game version.
     PackNotMoved {
         pack: String,
         version_number: String,
         pack_game_version: String,
         target: String,
     },
-    /// A pack format's export could not carry something faithfully. `detail`
-    /// is the plugin's own operational English, shown as secondary text.
+    /// A pack format's export could not carry something faithfully. `detail` is
+    /// the plugin's own words.
     PackExportWarned { pack: String, detail: String },
-    /// A plugin's `before-content-install` hook warned about an install that went
-    /// ahead. `detail` is the plugin's own words, shown as secondary text.
+    /// A `before-content-install` hook warned; the install went ahead. `detail`
+    /// is the plugin's own words.
     ContentInstallWarned { plugin: String, detail: String },
-    /// A pack's own `memory` or `jvm-args` was one the launcher's setting
-    /// rejects, so the instance the pack created has the default instead.
-    /// `setting` is the setting's key; `detail` is operational English, shown
-    /// as secondary text.
+    /// A pack's `memory` or `jvm-args` was rejected, so the new instance has the
+    /// default. `setting` is the setting's key.
     PackSettingDropped {
         pack: String,
         setting: String,
         detail: String,
     },
-    /// The icon a pack named could not be used, so the instance has none of its
-    /// own. `detail` is operational English, shown as secondary text.
+    /// The icon a pack named could not be used.
     PackIconDropped { pack: String, detail: String },
     /// `deprecated_in` is the API version that deprecated the interface.
     PluginImportDeprecated {
@@ -121,9 +84,8 @@ pub enum WarningInfo {
 }
 
 impl WarningInfo {
-    /// What the user can do about it — the whole point of surfacing a warning
-    /// rather than logging it. Rendered as secondary text under the headline;
-    /// a front-end localizes it from the same tag + fields.
+    /// What the user can do about it. Never carried on the wire: each front-end
+    /// words its own from the same tag.
     pub fn hint(&self) -> String {
         use WarningInfo::*;
         match self {

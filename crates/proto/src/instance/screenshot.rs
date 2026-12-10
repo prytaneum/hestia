@@ -1,5 +1,3 @@
-//! The screenshots every instance has taken, read as one listing.
-
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -56,7 +54,6 @@ pub struct ScreenshotDeleteParams {
     pub file: String,
 }
 
-/// Deletes the file where it is; nothing was ever copied.
 pub struct ScreenshotDelete;
 impl Contract for ScreenshotDelete {
     const CHANNEL: &'static str = "screenshot.delete";

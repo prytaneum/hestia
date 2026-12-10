@@ -27,7 +27,7 @@ pub struct ServerTask {
     /// Assigned by the daemon; empty on a task that is being created.
     pub id: String,
     pub action: TaskAction,
-    /// The console command; unused by a restart.
+    /// Used by [`TaskAction::Command`] alone.
     pub command: String,
     /// An interval (`30m`, `6h`, `1d`) or a daily time (`04:30`, the machine's
     /// local time).

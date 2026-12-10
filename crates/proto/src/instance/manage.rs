@@ -1,7 +1,5 @@
-//! Minecraft instance (client) contracts: the stored-record management and the
-//! launch job; what a server shares is in `entry`. Unlike servers, an
-//! instance is a lightweight record at create time — its files (client jar,
-//! libraries, assets) are materialised by the launch job.
+//! Unlike a server, an instance is only a record at create time: the launch job
+//! materialises its files.
 
 use std::fmt;
 use std::time::Duration;
@@ -18,9 +16,8 @@ use crate::game::{ConfigEntry, ProvisionProgress};
 use crate::warning::WarningInfo;
 use crate::wire::{acts_on, makes_nothing, Contract, Empty, EntryAccess, Job, JobStarted, Scope};
 
-/// A managed instance: the stored record plus, when launched, its live sessions.
-/// An instance can run more than once concurrently (each launch is a session),
-/// so this is a list, not a single process.
+/// The stored record plus its live sessions; an instance can run more than once
+/// at a time.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -33,13 +30,12 @@ pub struct InstanceInfo {
     pub loader_version: Option<String>,
     pub java_major: i32,
     pub created_unix: i64,
-    /// Unix time of the most recent launch; `None` until first played — the
-    /// signal the desktop uses to show a first-launch progress modal.
+    /// `None` until first played.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_played_unix: Option<i64>,
-    /// Cumulative seconds played across every session the daemon has observed.
+    /// Across every session the daemon has observed.
     pub playtime_seconds: i64,
-    /// The content kinds this instance can take — see [`ServerInfo::accepts`].
+    /// The content kinds this instance can take.
     #[serde(default)]
     pub accepts: Vec<ContentKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -127,7 +123,7 @@ impl Contract for InstanceList {
     type Result = Vec<InstanceInfo>;
 }
 
-/// Names one managed instance by id or name (remove / stop).
+/// An instance by id or name.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -135,9 +131,8 @@ pub struct InstanceRef {
     pub instance: String,
 }
 
-/// An instance's static, informational view: its descriptor, on-disk
-/// locations, and footprint — everything independent of the live sessions.
-/// The disk figure is a directory walk, so this is fetched on demand.
+/// Everything that does not depend on the live sessions. The disk figure is a
+/// directory walk, so this is never listed.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -150,16 +145,15 @@ pub struct InstanceDetails {
     pub loader_version: Option<String>,
     pub java_major: i32,
     pub created_unix: i64,
-    /// Unix time of the most recent launch; `None` until first played.
+    /// `None` until first played.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_played_unix: Option<i64>,
-    /// Cumulative seconds played across every observed session.
+    /// Across every observed session.
     pub playtime_seconds: i64,
     /// The entry root (`instances/<id>/`) — hestia's namespace.
     pub entry_dir: String,
     /// The game's working directory (`instances/<id>/data/`).
     pub data_dir: String,
-    /// The entry's total on-disk footprint, in bytes.
     pub disk_bytes: u64,
     pub disk_breakdown: DiskBreakdown,
 }
@@ -172,7 +166,7 @@ impl Contract for InstanceInfoQuery {
     type Result = InstanceDetails;
 }
 
-/// How a world plays, from its `level.dat` `GameType`.
+/// `level.dat` `GameType`.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -195,7 +189,7 @@ impl fmt::Display for GameMode {
     }
 }
 
-/// A world's difficulty, from its `level.dat` `Difficulty`.
+/// `level.dat` `Difficulty`.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
@@ -218,25 +212,17 @@ impl fmt::Display for Difficulty {
     }
 }
 
-/// One save world of an instance, described from its own `level.dat` rather than
-/// from the directory listing: the folder name is what the game reads, but the
-/// *world* is what the player recognises, and only the save itself knows its
-/// display name, the version that wrote it, or when it was last opened.
-///
-/// Every field but `folder` is best-effort — a world whose `level.dat` is
-/// missing, truncated, or from a layout we cannot read still lists, carrying
-/// only its folder. `read` is false in that case, so a front-end can say so
-/// instead of rendering confident defaults.
+/// One save world, described from its `level.dat`. Every field but `folder` is
+/// best-effort: a world that cannot be read still lists, with `read` false.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct WorldInfo {
-    /// The directory under `data/saves/` — the identity every other call takes
-    /// (a datapack installs by folder, not by display name).
+    /// The directory under `data/saves/`: the identity every other call takes.
     pub folder: String,
-    /// `LevelName`: the in-game name, which need not match the folder.
+    /// `LevelName`, which need not match the folder.
     pub name: String,
-    /// Whether `level.dat` could be read; false leaves the rest at defaults.
+    /// Whether `level.dat` could be read.
     pub read: bool,
     /// `Version.Name`, e.g. `1.21.1`; empty for a save too old to carry it.
     pub version: String,
@@ -245,16 +231,13 @@ pub struct WorldInfo {
     pub hardcore: bool,
     /// `allowCommands` — cheats.
     pub cheats: bool,
-    /// `LastPlayed`, in seconds (the save stores milliseconds); `None` when the
-    /// save does not carry it.
+    /// `LastPlayed` in seconds; the save stores milliseconds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_played_unix: Option<i64>,
-    /// The world directory's footprint, in bytes — a directory walk.
     pub size_bytes: u64,
-    /// The world's own `icon.png` (the in-game thumbnail), base64-encoded and
-    /// empty when the save has none. Inlined rather than served as a path: the
-    /// alternative widens the webview's asset-protocol reach to the whole data
-    /// home, which also holds `accounts.json`.
+    /// The save's `icon.png` as base64, or empty. Inlined because serving a path
+    /// would open the webview's asset protocol to the whole data home, which
+    /// also holds `accounts.json`.
     pub icon: String,
 }
 
@@ -267,23 +250,21 @@ impl Contract for InstanceWorlds {
     type Result = Vec<WorldInfo>;
 }
 
-/// Something a session joined, as the game's own Quick Play log reported it —
-/// the launch that returns to it is `instance` started with `target`.
+/// Something a session joined, from the game's Quick Play log. Launching
+/// `instance` with `target` returns to it.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct RecentPlay {
-    /// The instance's stable id.
+    /// The instance's id.
     pub instance: String,
     pub instance_name: String,
     pub target: QuickPlay,
-    /// The world's, server's or Realm's display name.
+    /// The display name of the world, server or Realm.
     pub name: String,
     pub game_mode: GameMode,
     pub played_unix: i64,
-    /// The world's or the listed server's icon, base64-encoded PNG; empty when
-    /// it has none. Inlined for the same reason a world's is — see
-    /// [`WorldInfo::icon`].
+    /// Base64 PNG or empty, inlined as [`WorldInfo::icon`] is.
     #[serde(default)]
     pub icon: String,
 }
@@ -297,29 +278,24 @@ impl Contract for InstanceRecent {
     type Result = Vec<RecentPlay>;
 }
 
-/// One entry of the instance's multiplayer list, as `servers.dat` stores it.
-/// The file is the game's, not ours: it is read on demand and rewritten whole,
-/// so an entry carries every field back that it came with.
+/// One entry of the multiplayer list. `servers.dat` is the game's file and is
+/// rewritten whole, so an entry keeps every field it came with.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct ServerEntry {
-    /// The player-given name; the identity a `play` takes, alongside the address.
     pub name: String,
     /// `host` or `host:port` exactly as the game stores it.
     pub address: String,
-    /// The server's cached icon, base64-encoded PNG; empty when it has none.
-    /// Inlined for the same reason a world's is — see [`WorldInfo::icon`].
+    /// Base64 PNG or empty, inlined as [`WorldInfo::icon`] is.
     pub icon: String,
     /// Whether the game auto-accepts the server's resource pack.
     pub accept_textures: bool,
-    /// Hidden entries are the game's own scratch rows (direct-connect), which
-    /// the multiplayer list does not show.
+    /// The game's own scratch rows (direct connect), which the list does not show.
     pub hidden: bool,
 }
 
-/// The instance's multiplayer list, in the file's own order — the order the
-/// game shows, which the player arranged.
+/// In the file's order, which is the order the game shows.
 pub struct InstanceServers;
 impl Contract for InstanceServers {
     const CHANNEL: &'static str = "instance.servers";
@@ -328,23 +304,19 @@ impl Contract for InstanceServers {
     type Result = Vec<ServerEntry>;
 }
 
-/// Add to, or edit, the instance's multiplayer list. `server` names the entry
-/// to edit (by name or address) and is empty when adding.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct InstanceServerEditParams {
     pub instance: String,
-    /// The existing entry to rewrite; empty appends a new one.
+    /// The entry to rewrite, by name or address; empty appends a new one.
     pub server: String,
     pub name: String,
     pub address: String,
     pub accept_textures: bool,
 }
 
-/// A write to the multiplayer list, with what it could not guarantee. A running
-/// session owns `servers.dat` and rewrites it wholesale when it exits, so an
-/// edit made underneath one is reported as degraded rather than refused.
+/// An edit made under a running session is reported as a warning, not refused.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -381,21 +353,14 @@ impl Contract for InstanceServerRemove {
     type Result = InstanceServersWriteResult;
 }
 
-/// Rewrite the order of the multiplayer list. The file's order is the order
-/// the game shows, so this is the player arranging their own list.
-///
-/// The whole arrangement travels at once rather than one move at a time: the
-/// game's file is rewritten wholesale on every write, so a sequence of moves
-/// would be a sequence of rewrites, each with its own in-use warning.
+/// The whole order travels at once, as the file is rewritten whole.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
 pub struct InstanceServersArrangeParams {
     pub instance: String,
-    /// Every *visible* entry, by name or address, in the order it should sit —
-    /// the rows a caller was shown. Naming anything else, or naming one twice,
-    /// is refused rather than guessed at: the list moved underneath the caller.
-    /// The game's own hidden scratch rows are not named and keep their slots.
+    /// Every visible entry, by name or address, in its new order; anything else
+    /// is refused. Hidden entries are not named and keep their slots.
     pub order: Vec<String>,
 }
 
@@ -408,9 +373,7 @@ impl Contract for InstanceServersArrange {
     type Result = InstanceServersWriteResult;
 }
 
-/// Status of an arbitrary multiplayer address, over the Server List Ping the
-/// in-game list uses. Separate from `server.ping`, which reaches a *managed*
-/// server on loopback and takes an entry reference rather than an address.
+/// For any address; `server.ping` takes a managed server instead.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
 #[serde(default, rename_all = "camelCase")]
@@ -435,24 +398,19 @@ pub struct InstanceLaunchParams {
     pub account: String,
     /// Client-supplied job id; empty asks the daemon to allocate one.
     pub id: String,
-    /// Launch another session even when one is already running. Off by default:
-    /// a running instance is refused unless the caller opts into concurrency.
+    /// Without it a running instance is refused.
     #[serde(default)]
     pub new_session: bool,
-    /// Skip the menus and join a world or a server on start. Absent launches to
-    /// the title screen; the game only understands this from 1.20 on, so an
-    /// older instance refuses rather than silently ignoring it.
+    /// Refused before 1.20.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quick_play: Option<QuickPlay>,
-    /// Launch without contacting Microsoft, using the signed-in account's name
-    /// and uuid with an unusable token. Singleplayer works; the game refuses
-    /// multiplayer, which is what an unauthenticated session is entitled to.
+    /// Launch without contacting Microsoft, with an unusable token: singleplayer
+    /// only.
     #[serde(default)]
     pub offline: bool,
-    /// Stop running sessions first and launch once they have exited: a restart
-    /// done by the job itself, after the account check, so an expired sign-in
-    /// fails before the game is stopped. A launch that replaces the only
-    /// running session needs no `new_session`.
+    /// Stop sessions first, after the account check, so an expired sign-in fails
+    /// before the game is stopped. Replacing the only session needs no
+    /// `new_session`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replace: Option<Replace>,
 }
@@ -467,25 +425,20 @@ pub enum Replace {
     One(String),
 }
 
-/// What a launch joins directly. One target or none — a launch cannot open a
-/// world *and* connect to a server, so the two are variants rather than two
-/// fields that would need a cross-check at every layer.
+/// What a launch joins directly.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case", tag = "kind", content = "target")]
 pub enum QuickPlay {
-    /// A save directory under `data/saves/` — the folder name, not the world's
-    /// display name, which is what `--quickPlaySingleplayer` takes.
+    /// The folder under `data/saves/`, not the display name.
     World(String),
-    /// `host` or `host:port`, as `--quickPlayMultiplayer` takes it.
+    /// `host` or `host:port`.
     Server(String),
-    /// A Realm's numeric id, as `--quickPlayRealms` takes it.
+    /// A Realm's numeric id.
     Realm(String),
 }
 
-/// A job. A cancel stops it before the game is spawned: nothing was started,
-/// and whatever it had materialised stays — those files are shared and
-/// idempotent, so the next launch resumes from them.
+/// A job. A cancel stops it before the game is spawned; downloaded files stay.
 pub struct InstanceLaunch;
 impl Contract for InstanceLaunch {
     const CHANNEL: &'static str = "instance.launch";
@@ -505,9 +458,6 @@ impl Job for InstanceLaunch {
 pub struct InstanceLaunchDone {
     pub process_id: String,
     pub pid: u32,
-    /// Degraded outcomes of a launch that nonetheless started the game — a
-    /// sync target left unshared, for instance. The session is running; these
-    /// say what it is running against.
     #[serde(default)]
     pub warnings: Vec<WarningInfo>,
 }
