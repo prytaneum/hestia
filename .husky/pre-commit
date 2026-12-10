@@ -11,7 +11,7 @@ if [ -n "$markers" ]; then
     exit 1
 fi
 
-rust_staged=$(git diff --cached --name-only --diff-filter=ACM -- '*.rs')
+rust_staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.rs')
 if [ -n "$rust_staged" ]; then
     cargo fmt --all
     # `if` rather than `[ … ] && git add`: a missing last file would otherwise
@@ -21,7 +21,7 @@ if [ -n "$rust_staged" ]; then
     done
 fi
 
-fe_staged=$(git diff --cached --name-only --diff-filter=ACM -- 'frontend/')
+fe_staged=$(git diff --cached --name-only --diff-filter=ACMR -- 'frontend/')
 if [ -n "$fe_staged" ]; then
     if [ -x frontend/node_modules/.bin/biome ]; then
         rel=$(printf '%s\n' "$fe_staged" | while IFS= read -r f; do printf '%s\n' "${f#frontend/}"; done)
@@ -35,7 +35,7 @@ if [ -n "$fe_staged" ]; then
     fi
 fi
 
-if [ -n "$(git diff --cached --name-only --diff-filter=ACM -- 'frontend/messages/')" ]; then
+if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- 'frontend/messages/')" ]; then
     if [ -d frontend/node_modules ]; then
         (cd frontend && bun run test -- tests/unit/messages.test.ts)
     fi
