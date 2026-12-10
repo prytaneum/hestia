@@ -81,6 +81,10 @@ Rules:
 
 ## Add an engine domain
 
+What is true of Minecraft itself (a file format, a server protocol, a rule of the launch) goes in `crates/minecraft`
+instead. It reads no launcher state and fetches nothing from upstream: the engine passes in what depends on the machine
+or the user.
+
 Launcher logic lives in `crates/engine` and is daemon-internal. Write the subsystem as `crates/engine/src/<domain>/`,
 taking its path under the data home as a plain `PathBuf` and guarding only mutable state with a `Mutex`. Add `mod` and
 `pub use` to `lib.rs`, then hang it off `Engine` (`engine/mod.rs`): a field, a getter, construction in `new()`. That is

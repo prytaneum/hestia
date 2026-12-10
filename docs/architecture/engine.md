@@ -3,7 +3,8 @@
 *[← Architecture](../architecture.md)*
 
 The engine is the launcher itself: config, downloads, Java, accounts, game providers, entry stores, content, process
-supervision. It is daemon-internal. It links neither `ipc` nor `client` and knows no socket exists.
+supervision. It is daemon-internal. It links neither `ipc` nor `client` and knows no socket exists. What is true of
+Minecraft itself is the [`minecraft` crate](minecraft.md#the-minecraft-crate); the engine passes it the state it needs.
 
 Larger domains have their own pages: [Minecraft providers](minecraft.md), [Servers and instances](entries.md),
 [Content and modpacks](content.md).
@@ -57,7 +58,9 @@ archive is not Hestia's to rename aside, so a schema failure there is refused (`
 
 `config` is one `Settings` struct: a setting is a field with a default, persisted as JSON. Code reads a `settings()`
 snapshot and writes through `update()`. Dotted-path `get` and `set` serve the `config.*` channels and reject unknown
-keys and mistyped values, so the struct is the validation. `normalize()` handles rules a type cannot carry.
+keys and mistyped values, so the struct is the validation. `normalize()` handles rules a type cannot carry. Beside the
+store, `config/jvm.rs` holds the per-entry `JavaSettings` and `config/keys.rs` the rules a settable value is checked
+against.
 
 - Every `config set` value passes one typed schema. Property values for `server.properties` come from a curated table.
 - `defaults.jvm-args` and `defaults.memory` fall back into any start or launch whose record leaves the field unset
@@ -120,6 +123,7 @@ list, or lists without an icon, answers `plugin_icon_not_found`.
   is reused whatever URL asked. It serves per-entry destinations (server jars and libraries, mods, modpack files).
   Files in the shared `meta/` tree and the JDK archive bypass it. Hits are re-hashed on the way out; a damaged blob is
   evicted and refetched. The cache can make things faster, never wrong.
+- **`Tally`** (`download/tally.rs`) counts the bytes of a job's files against one planned total.
 
 ## Java runtimes
 
@@ -251,6 +255,6 @@ matching the equipped skin is a key comparison.
 | Module         | Role                                                                                                    |
 |----------------|---------------------------------------------------------------------------------------------------------|
 | `cancel.rs`    | `Cancel`, the cooperative flag, and `Job`, which carries it beside the progress reporter               |
-| `registry.rs`  | `allocate_id` (a UUIDv7) and `dir_name` (a slug), shared by the entry stores                           |
-| `usage.rs`     | directory footprint; a symlink is a boundary                                                           |
+| `entry/store.rs` | `allocate_id` (a UUIDv7) and `dir_name` (a slug), shared by the entry stores                         |
+| `entry/usage.rs` | an entry's footprint; a symlink is a boundary                                                        |
 | `error.rs`     | the engine's `thiserror` enums, mapped at the daemon's service boundary                                |

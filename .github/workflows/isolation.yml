@@ -7,6 +7,7 @@ on:
       - crates/desktop/**
       - crates/daemon/**
       - crates/engine/**
+      - crates/minecraft/**
       - crates/kernel/**
       - crates/proto/**
       - crates/client/**
@@ -22,6 +23,7 @@ on:
       - crates/desktop/**
       - crates/daemon/**
       - crates/engine/**
+      - crates/minecraft/**
       - crates/kernel/**
       - crates/proto/**
       - crates/client/**

@@ -2,11 +2,40 @@
 
 *[← Architecture](../architecture.md)*
 
-The `minecraft` subsystem answers three questions: which distributions can you run, which versions of each, and what
-does launching one require. Provisioning a server and launching an instance consume its answers.
+The engine's `game/` module answers three questions: which distributions can you run, which versions of each, and what
+does launching one require. Provisioning a server and launching an instance consume its answers. What is true of the
+game whoever asks is [the `minecraft` crate](#the-minecraft-crate).
 
-It holds no state of its own beyond regenerable files under `meta/`: the catalogue readers keep the last good response
-in `meta/catalogue/` (the offline fallback).
+`game/` holds no state of its own beyond regenerable files under `meta/`: the catalogue readers keep the last good
+response in `meta/catalogue/` (the offline fallback).
+
+## The `minecraft` crate
+
+`crates/minecraft` depends on `proto` and `common` only. It reads no launcher state and fetches nothing from upstream:
+what depends on the machine or the user (JVM flags, installed memory) is passed in.
+
+| Module              | Role                                                                                                        |
+|---------------------|-------------------------------------------------------------------------------------------------------------|
+| `launch`            | pure assembly of a `LaunchPlan`: classpath joining and `${placeholder}` substitution                        |
+| `launch::jvm`       | the grammar of memory amounts and extra JVM arguments, and whether a heap fits                              |
+| `launch::plan`      | what a launch still has to download                                                                         |
+| `launch::quickplay` | reads the Quick Play log a 1.20+ client writes, which names the world, server or Realm last joined          |
+| `protocol::rcon`    | a minimal RCON client; the Java server console's transport                                                  |
+| `protocol::ping`    | Server List Ping to a managed server or a multiplayer-list host                                             |
+| `data::world`       | describes a save from its `level.dat`, one reader per edition                                               |
+| `data::nbt`         | a small little-endian NBT reader for Bedrock, because `fastnbt` is Java big-endian only                     |
+| `data::servers`     | reads and edits `servers.dat` (uncompressed NBT the game rewrites on exit), keeping tags it does not know   |
+| `data::properties`  | reads and rewrites `server.properties`                                                                      |
+| `meta`              | reads Mojang's piston-meta and the Bedrock server catalogues                                                |
+| `rules`             | evaluates Mojang `rules` (below)                                                                            |
+| `version`           | reads a version id as its release triple                                                                    |
+| `loaders`           | how each pack format names a flavor's loader                                                                |
+| `log4j`             | the per-session Log4j2 config each instance launch runs under, Log4Shell-safe (`%m{nolookups}`)             |
+| `artifact`          | joins an upstream path under a root without escaping it, and says whether the file is there                 |
+
+`JavaSettings`, the per-entry JVM values, is the engine's (`config/jvm.rs`); `launch` takes the flags it yields. The
+engine's `servers/console/` keeps one RCON connection per server and completes commands from the server's own `help`. A
+Bedrock server has no RCON; its console is the supervisor's stdin endpoint.
 
 ## Editions and flavors
 
@@ -58,10 +87,9 @@ change when a flavor is added. A front-end keeps no flavor table.
 picker is built from the answer alone. What differs between editions is in the engine's `edition/` module (see
 [engine](engine.md#editions)), not in the providers.
 
-Two helpers serve flavors. `minecraft/maven.rs` parses `group:artifact:version[:classifier][@ext]` into the
-repository path, filename and URL. `minecraft/rules.rs` evaluates Mojang `rules` (the last applicable rule decides; a
-rule naming `features` is skipped; `os.name` and `os.arch` are matched to the host; `os.version` is not evaluated).
-Libraries and arguments are filtered at resolve time, so a persisted profile is for the machine that resolved it.
+`minecraft::rules` evaluates Mojang `rules` (the last applicable rule decides; a rule naming `features` is skipped;
+`os.name` and `os.arch` are matched to the host; `os.version` is not evaluated). Libraries and arguments are filtered at
+resolve time, so a persisted profile is for the machine that resolved it.
 
 A provider may also override `download_policy(url)` (the policy a profile's artifact is fetched under, `None` for one
 the launcher names) and `install`, the hook that builds what a profile cannot name.
@@ -81,19 +109,20 @@ are engine types stored on the entry records; no channel hands one to a client.
 ```mermaid
 flowchart LR
     REQ["flavor + version<br/>+ loader version?"] --> RES["resolve()"]
-    META["minecraft/meta/<br/>mojang, bedrock"] --> RES
+    META["game/catalogue/<br/>mojang, bedrock"] --> RES
     RES --> PROF["Server / InstanceProfile"]
     PROF --> INST["install<br/>(only if built)"] --> MAT
     PROF --> MAT["materialize"] --> PLAN["LaunchPlan<br/>program, args, cwd"]
 ```
 
-`minecraft/meta/` parses Mojang's piston-meta in its own JSON shape. **Mojang's manifest is the ordering ground truth**:
+`game/catalogue/` fetches the upstream catalogues and `minecraft::meta` reads Mojang's piston-meta in its own JSON
+shape. **Mojang's manifest is the ordering ground truth**:
 whether one version is newer than another (so whether an update is a downgrade) is its position in the catalogue, never
 a parsed version string. It also supplies release or snapshot status.
 
 ## The launch pipeline
 
-**`materialize`** idempotently ensures profile pieces on disk:
+**`materialize`** (`game/materialize.rs`) idempotently ensures profile pieces on disk:
 
 | Piece         | Where it lands                                                                       |
 |---------------|--------------------------------------------------------------------------------------|
@@ -110,26 +139,9 @@ natives directory (later versions ship rule-gated libraries, so the list is empt
 `map_to_resources` belongs to a client that reads assets by path, so the hashed store is mirrored to a named tree under
 `meta/assets/virtual/<id>/` or the instance's `resources/`, and `${game_assets}` points at it.
 
-Other modules:
-
-| Module         | Role                                                                                                                |
-|----------------|---------------------------------------------------------------------------------------------------------------------|
-| `launch`       | pure assembly of a `LaunchPlan`: classpath joining and `${placeholder}` substitution; no I/O, so it is unit-tested   |
-| `rcon`         | a minimal RCON client; the Java server console's transport                                                           |
-| `world.rs`     | reads a save's `level.dat` (gzipped NBT, `fastnbt`) so a world describes itself                                      |
-| `log4j.rs`     | the per-session Log4j2 config each instance launch runs under, Log4Shell-safe (`%m{nolookups}`)                      |
-| `ping.rs`      | Server List Ping to a managed server or a multiplayer-list host                                                      |
-| `servers.rs`   | reads and edits `servers.dat` (uncompressed NBT the game rewrites on exit), keeping tags it does not know            |
-| `quickplay.rs` | reads the Quick Play log a 1.20+ client writes, which names the world, server or Realm last joined                   |
-
-The engine's `console` module keeps one RCON connection per server and completes commands from the server's own
-`help`. A Bedrock server has no RCON; its console is the supervisor's stdin endpoint.
-
-Memory and `jvm-args` (`JavaSettings`) live in the engine's `jvm` module, outside `launch`.
-
 ## Bedrock Dedicated Server
 
-`minecraft/bedrock/` is the one Bedrock provider.
+`game/bedrock/` is the one Bedrock provider.
 
 - Installing unpacks Mojang's zip over `data/`, keeping files the user owns, and copies the zip's own `server.properties`
   aside as the properties schema.
@@ -137,5 +149,5 @@ Memory and `jvm-args` (`JavaSettings`) live in the engine's `jvm` module, outsid
   pinned to `www.minecraft.net`.
 - BDS 1.26 serves only NetherNet, so Hestia writes `transport=nethernet` before every start. There is no RakNet ping;
   status comes from the console.
-- Worlds are LevelDB with a little-endian `level.dat`, read by a small native NBT reader (`bedrock/nbt.rs`), because
-  `fastnbt` is Java big-endian only.
+- Worlds are LevelDB with a little-endian `level.dat`, read by `minecraft::data::nbt`; `game/bedrock/import.rs` brings
+  a `.mcworld` in.

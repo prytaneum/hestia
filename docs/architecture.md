@@ -45,7 +45,8 @@ flowchart TD
     client --> proto & ipc & common
     ipc --> common
     kernel --> proto & common
-    engine --> proto & common & kernel
+    minecraft --> proto & common
+    engine --> proto & common & kernel & minecraft
     cli --> client & common & proto & kernel
     daemon --> engine & kernel & proto & ipc & common & client
     tray --> client & common & ipc
@@ -60,6 +61,7 @@ flowchart TD
 | `kernel`  | the registry, `Builtin`, the WASM sandbox, network vetting ([below](#the-kernel))                  |
 | `sdk`     | `hestia-sdk`, the guest side of `hestia:kernel`; built for `wasm32-wasip2`, not a default member  |
 | `client`  | typed SDK, one facade per domain over a `Session`; re-exports `proto`                             |
+| `minecraft` | what is true of the game: versions, rules, launch plans, server protocols, game files; no launcher state |
 | `engine`  | the launcher core; knows no socket; lists the built-in plugins it compiles in                     |
 | `daemon`  | `hestiad`: router, services, job managers, the plugin registry, autostart; links `client` (ping)  |
 | `cli`     | `hestia`; links `kernel` without its `sandbox` so the author's commands apply the host's rules   |
@@ -174,7 +176,7 @@ mechanism are on [the plugin kernel page](architecture/plugins.md); writing a pl
 | [The engine](architecture/engine.md)         | the aggregate root, config, cache, downloads, Java, supervisor, accounts and skins |
 | [The daemon](architecture/daemon.md)         | serve loop, router, runtime, job managers, autostart                              |
 | [The plugin kernel](architecture/plugins.md) | the model, the registry, grants, trust, the sandbox, the API, built-in packages    |
-| [Minecraft providers](architecture/minecraft.md) | editions, flavors, catalogues, profiles, materialize, launch plans, RCON      |
+| [Minecraft providers](architecture/minecraft.md) | editions, flavors, catalogues, profiles, materialize, the `minecraft` crate   |
 | [Servers and instances](architecture/entries.md) | entry stores, provisioning, backups, sync, worlds, Bedrock                    |
 | [Content and modpacks](architecture/content.md)  | the source seam, the managed-dir install model, datapacks, modpacks, update checks |
 | [Import and export](architecture/transfer.md) | Hestia's archive, pack-format detection                                          |
@@ -229,7 +231,8 @@ Rust (edition 2021) under `rustfmt`, `clippy -D warnings` and `cargo-deny`.
 |----------------------------------------|-------------------------------------------------------------------------------------------|
 | `crates/proto/tests/`                  | envelope and contract encodings, wire casing and omission rules, golden fixtures |
 | `crates/engine/tests/`                 | persistence, the sign-in state machine, process-tree termination, provisioning, content, pack and Java flows against native test providers |
-| `crates/engine/src/**`                 | unit tests beside the code: archive detection, launch plans, schema stamping, sync reconciliation, download vetting |
+| `crates/engine/src/**`                 | unit tests beside the code: archive detection, schema stamping, sync reconciliation, download vetting     |
+| `crates/minecraft/src/**`              | unit tests beside the code: launch plans, version and rule reading, catalogue parsing, game file formats  |
 | `crates/client/tests/`                 | the SDK against a scripted daemon: marshalling, typed failures, timeouts, version mismatch, every way a job settles |
 | `crates/daemon/tests/e2e.rs`           | a client-to-daemon round trip over a real socket                                          |
 | `crates/engine/tests/fixture/`         | the native flavor, content source and pack format the flow tests drive                    |

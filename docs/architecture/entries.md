@@ -64,7 +64,7 @@ spelling that slugs to the display name, so the daemon and every front-end resol
 ## Records and settings
 
 `server.json` and `instance.json` hold the resolved profile snapshot and per-entry settings. Both stores are one generic
-`registry::Store`: name uniqueness, id allocation, rename and removal are written once, and every read-modify-write runs
+`entry::Store`: name uniqueness, id allocation, rename and removal are written once, and every read-modify-write runs
 under one write lock.
 
 | Setting    | On       | Meaning                                                                                       |
@@ -76,7 +76,7 @@ A scheduled backup is a `Backup` task beside restart and console-command tasks, 
 counted from its own last run.
 
 Servers also pass `server.properties` keys through `config set`. A key must be in the server's derived schema, and the
-Hestia-managed port and RCON keys are rejected. Every value passes `engine::keys::validate`: a kind (boolean, integer
+Hestia-managed port and RCON keys are rejected. Every value passes the engine's `config/keys.rs`: a kind (boolean, integer
 with range, choice, memory, JVM args) from a curated table of well-known properties; an unknown property takes any
 string. A refusal is `config_invalid` naming the key and reason. The rules ride on the flavor catalogues and
 `config.list`, so a create form's limits are the daemon's.
@@ -248,7 +248,8 @@ flowchart LR
 
 `instance.worlds` describes each save from its `level.dat`: name, version, mode, difficulty, hardcore and cheat flags,
 last played, footprint and `icon.png` (base64). The folder stays the identity, and every other field is best-effort: a
-corrupt or mid-write save appears with the folder alone and `read: false`.
+corrupt or mid-write save appears with the folder alone and `read: false`. Both editions are read by
+`minecraft::data::world`.
 
 `server.worlds` lists a Java server's one world, or every folder under a Bedrock server's `worlds/` (active first, then
 most recent), read from a little-endian `level.dat`. `server.worlds.import` is a job that brings a `.mcworld` into a
@@ -256,7 +257,7 @@ stopped Bedrock server, optionally making it active; a cancel or failure leaves 
 
 ## The multiplayer list
 
-`instance.servers` reads and edits the instance's `servers.dat`; `instance.servers.arrange` takes the whole visible order
+`instance.servers` reads and edits the instance's `servers.dat` (`minecraft::data::servers`); `instance.servers.arrange` takes the whole visible order
 at once and refuses one that does not name each entry exactly once (the game keeps hidden direct-connect rows).
 `minecraft.ping` gives one address's status, including the `favicon`. The running game rewrites the file on exit, so an
 edit under a live session is made and reported degraded (`ServerListInUse`).
