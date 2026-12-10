@@ -1,6 +1,7 @@
 // The rule is syntactic and independent of the OS doing the check, and it runs before any file
 // is opened: a UNC or device path would make Windows authenticate to a remote host or wait on
 // a device.
+use crate::device;
 use crate::manifest::{Os, ProgramEntry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,10 +39,6 @@ fn path_has_drive(path: &str) -> bool {
     bytes.len() > 1 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
 }
 
-const DEVICES: [&str; 8] = [
-    "con", "prn", "aux", "nul", "conin$", "conout$", "clock$", "$mft",
-];
-
 pub(super) fn check(path: &str, family: Family) -> Result<(), &'static str> {
     match family {
         Family::Unix => unix(path),
@@ -70,24 +67,10 @@ fn windows(path: &str) -> Result<(), &'static str> {
     if !path.to_ascii_lowercase().ends_with(".exe") {
         return Err("a program must be an .exe file");
     }
-    if rest.split(['/', '\\']).any(device) {
+    if rest.split(['/', '\\']).any(device::is_reserved) {
         return Err("a path may not name a device");
     }
     Ok(())
-}
-
-fn device(component: &str) -> bool {
-    let stem = component
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .trim_end_matches(' ')
-        .to_ascii_lowercase();
-    let numbered = |prefix: &str| {
-        stem.strip_prefix(prefix)
-            .is_some_and(|n| n.len() == 1 && matches!(n.as_bytes()[0], b'1'..=b'9'))
-    };
-    DEVICES.contains(&stem.as_str()) || numbered("com") || numbered("lpt")
 }
 
 #[cfg(test)]
@@ -111,7 +94,6 @@ mod tests {
             (r"C:\tools\t.exe ", false),
             (r"C:\tools\t.exe:stream", false),
             (r"C:\tools\t.txt:x.exe", false),
-            (r"C:\tools\nul.exe", false),
             (r"C:\tools\COM1\t.exe", false),
             (r"C:\tools\*.exe", false),
             (r"\\server\share\t.exe", false),

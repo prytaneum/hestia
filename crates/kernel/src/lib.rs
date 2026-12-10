@@ -1,5 +1,6 @@
 //! The rules of a plugin: its manifest, package, grant and trust. Running one is `host`'s.
 
+pub mod device;
 pub mod grant;
 pub mod id;
 pub mod manifest;

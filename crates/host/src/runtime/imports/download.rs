@@ -11,6 +11,7 @@ use crate::runtime::limits::quota::stored;
 use crate::runtime::shared::Downloading;
 use crate::runtime::state::State;
 use crate::vetting::{self, Failure, Limits};
+use kernel::device;
 use kernel::grant::tables::kernel::NETWORK;
 use kernel::vetting::Refusal;
 
@@ -40,38 +41,13 @@ fn relative(path: &str) -> Result<PathBuf, PluginError> {
     }
 }
 
-// Windows drops a trailing dot or space and reserves device names, with or without an extension.
+// Windows drops a trailing dot or space.
 fn portable(name: &str) -> bool {
     !name
         .chars()
         .any(|c| c.is_control() || FORBIDDEN.contains(&c))
         && !name.ends_with(['.', ' '])
-        && !device(name)
-}
-
-fn device(name: &str) -> bool {
-    let stem = name
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .trim_end_matches(' ')
-        .to_lowercase();
-    if matches!(
-        stem.as_str(),
-        "con" | "prn" | "aux" | "nul" | "conin$" | "conout$"
-    ) {
-        return true;
-    }
-    let numbered = stem
-        .strip_prefix("com")
-        .or_else(|| stem.strip_prefix("lpt"));
-    numbered.is_some_and(|rest| {
-        let mut digits = rest.chars();
-        matches!(
-            digits.next(),
-            Some('0'..='9' | '\u{b9}' | '\u{b2}' | '\u{b3}')
-        ) && digits.next().is_none()
-    })
+        && !device::is_reserved(name)
 }
 
 pub(in crate::runtime) struct Staged {

@@ -2,8 +2,9 @@
 //! appears, and the rules are the same on every OS. A path that resolves to it through a link is
 //! the file tree's to refuse.
 
+use crate::device;
+
 const SECRET: &str = "server.properties";
-const DEVICES: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refused {
@@ -21,7 +22,7 @@ fn segments(path: &str) -> Option<Vec<&str>> {
         match segment {
             "" | "." => {}
             ".." => return None,
-            _ if short_name(segment) || device(segment) => return None,
+            _ if short_name(segment) || device::is_reserved(segment) => return None,
             _ => kept.push(segment),
         }
     }
@@ -35,25 +36,6 @@ fn short_name(segment: &str) -> bool {
         .is_some_and(|(_, after)| after.starts_with(|c: char| c.is_ascii_digit()))
 }
 
-/// Windows opens `CON`, `COM1` and the like for any extension, in any case.
-fn device(segment: &str) -> bool {
-    let stem = segment
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .trim_end_matches(' ');
-    if DEVICES
-        .iter()
-        .any(|device| stem.eq_ignore_ascii_case(device))
-    {
-        return true;
-    }
-    let mut chars = stem.chars();
-    let prefix: String = chars.by_ref().take(3).collect();
-    let numbered = prefix.eq_ignore_ascii_case("COM") || prefix.eq_ignore_ascii_case("LPT");
-    numbered && matches!(chars.next(), Some('1'..='9' | '¹' | '²' | '³')) && chars.next().is_none()
-}
-
 /// One file name that is safe to create on every OS: no separator, colon, quote or NUL, no
 /// leading dot, no trailing dot or space (NTFS drops them), and not a name Windows reserves or
 /// aliases (8.3).
@@ -63,7 +45,7 @@ pub fn is_plain_name(name: &str) -> bool {
         && !name.starts_with('.')
         && !name.ends_with(['.', ' '])
         && !name.contains(['/', '\\', ':', '"', '\0'])
-        && !device(name)
+        && !device::is_reserved(name)
 }
 
 /// NTFS ignores case and trailing dots and spaces in a name.
@@ -144,30 +126,11 @@ mod tests {
             "mods/SERVER~1.PRO",
             "mods/\0",
             "mods/CON",
-            "mods/nul.txt",
-            "mods/Com1.tar.gz",
-            "mods/LPT9. ",
-            "mods/COM\u{b9}",
         ];
         for asked in malformed {
             assert_eq!(confine(&scope, asked), Err(Refused::Malformed), "{asked:?}");
         }
-        let kept = [
-            "mods/COM",
-            "mods/COM10",
-            "mods/console.jar",
-            "mods/auxiliary",
-        ];
-        for asked in kept {
-            assert!(confine(&scope, asked).is_ok(), "{asked}");
-        }
-        for name in [
-            "sodium-1.0.jar",
-            "COM10",
-            "console.jar",
-            "a b.zip",
-            "x (1).jar",
-        ] {
+        for name in ["sodium-1.0.jar", "a b.zip", "x (1).jar"] {
             assert!(is_plain_name(name), "{name}");
         }
         for name in [
@@ -178,8 +141,6 @@ mod tests {
             "a:stream",
             "a\"b",
             "NUL.jar",
-            "con",
-            "Lpt1.txt",
             "mod.jar.",
             "mod.jar ",
             "HESTIA~1.JSO",

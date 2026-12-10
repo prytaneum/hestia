@@ -1,9 +1,9 @@
 //! An id names directories on every platform, so it is held to the narrowest form that is
 //! safe everywhere.
 
-const MAX_BYTES: usize = 64;
+use crate::device;
 
-const RESERVED: [&str; 4] = ["con", "nul", "aux", "prn"];
+const MAX_BYTES: usize = 64;
 
 // Plugin manager routes under `/plugins/`, which plugin pages share.
 const ROUTES: [&str; 4] = ["installed", "catalogue", "updates", "repositories"];
@@ -11,7 +11,7 @@ const ROUTES: [&str; 4] = ["installed", "catalogue", "updates", "repositories"];
 /// Lowercase ASCII letters, digits and `-`, starting with a letter or digit, at most 64 bytes,
 /// and not a name Windows reserves (`con`, `com1`, `lpt9`, ...).
 pub fn is_valid(id: &str) -> bool {
-    is_slug(id, MAX_BYTES) && !reserved(id)
+    is_slug(id, MAX_BYTES) && !device::is_reserved(id)
 }
 
 pub(crate) fn is_slug(text: &str, max: usize) -> bool {
@@ -25,14 +25,6 @@ pub(crate) fn is_slug(text: &str, max: usize) -> bool {
 /// A valid id that is not a route of the plugin manager.
 pub fn is_plugin(id: &str) -> bool {
     is_valid(id) && !ROUTES.contains(&id)
-}
-
-fn reserved(id: &str) -> bool {
-    let numbered = |prefix: &str| {
-        id.strip_prefix(prefix)
-            .is_some_and(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit())
-    };
-    RESERVED.contains(&id) || numbered("com") || numbered("lpt")
 }
 
 #[cfg(test)]
@@ -55,9 +47,6 @@ mod tests {
             "a/b",
             "a b",
             "con",
-            "nul",
-            "com1",
-            "lpt9",
             &"a".repeat(65),
         ] {
             assert!(!is_valid(id), "{id}");
