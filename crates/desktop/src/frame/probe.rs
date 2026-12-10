@@ -6,21 +6,21 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::frame::{Variant, NO_NETWORK};
+use super::{Variant, NO_NETWORK};
 
 const RELAXED_CONNECT: &str = "http://127.0.0.1:* ipc: http://ipc.localhost";
 const SCRIPT: &str = concat!(
     "const attemptIpc = ",
-    include_str!("../isolation/ipc.js"),
+    include_str!("../../isolation/ipc.js"),
     ";\n",
-    include_str!("../isolation/probe.js")
+    include_str!("../../isolation/probe.js")
 );
 
 static CANARY: AtomicUsize = AtomicUsize::new(0);
 static IMAGE_PROBES: AtomicUsize = AtomicUsize::new(0);
 static REFUSED_NAVIGATIONS: AtomicUsize = AtomicUsize::new(0);
 
-pub(crate) fn count_refused_navigation() {
+pub(super) fn count_refused_navigation() {
     REFUSED_NAVIGATIONS.fetch_add(1, Ordering::SeqCst);
 }
 
@@ -37,7 +37,7 @@ pub(crate) fn count_image_request(uri: &str) {
     }
 }
 
-pub(crate) fn variant_for(uri: &str) -> Variant {
+pub(super) fn variant_for(uri: &str) -> Variant {
     let relaxed = reqwest::Url::parse(uri).is_ok_and(|url| {
         url.query_pairs()
             .any(|(key, value)| key == "csp" && value == "relaxed")

@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, State};
 
-use crate::frame::plain_plugin;
-use crate::restart;
+use super::plain_plugin;
+use crate::webview::restart;
 
 const LIMIT: Duration = Duration::from_secs(5);
 const TICK: Duration = Duration::from_millis(500);

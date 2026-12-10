@@ -1,4 +1,4 @@
-//! Restarting the main webview's web content: the one place that differs by platform.
+//! Restarting the main webview's web content.
 //!
 //! WebKitGTK runs a sandboxed iframe in the app's own web process, so a page that never yields
 //! freezes the app, and a reload is a message that process has to answer. The web process is

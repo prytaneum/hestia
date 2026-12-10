@@ -115,7 +115,11 @@ A watcher notices a lost daemon, emits `hestia:connection` transitions and recon
 spawns**: a daemon stopped during the session was stopped on purpose. While down, the bridge answers `connection_lost`
 from held state, so a burst of reads costs one socket attempt per watch interval.
 
-Everything else in `commands/` is there because only the shell process can do it:
+Beside the bridge, `src/` holds `proxy.rs` (the `hestia-image` scheme) and `token.rs` (the launch token and random
+source), `frame/` (plugin frame isolation: the `hestia-plugin` scheme, the navigation wall, the hang watch and the
+isolation probe), `webview/` (the console, CORS and restart reach-ins into WebKitGTK) and `commands/`.
+
+Everything else the shell answers is there because only the shell process can do it:
 
 | Command                                  | Why it is not generic                                                                         |
 |------------------------------------------|-----------------------------------------------------------------------------------------------|
@@ -123,21 +127,21 @@ Everything else in `commands/` is there because only the shell process can do it
 | `prefs_list\|set\|remove` (`prefs.rs`)   | UI state in `<data_home>/prefs.json`, never crossing the socket                               |
 | `icons_allow`, `screenshots_allow`       | widen the asset protocol's scope to entry icons and an instance's screenshots folder          |
 | `crash_report`, `log_write`              | a webview error kills the UI without touching the Rust stack                                  |
+| `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
+| `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
+| `frame_shown`, `frame_visible`, `frame_beat`, `frame_hung` (`frame/watchdog.rs`) | the watch over a shown `Frame` page: which plugins, whether the document is hidden, a heartbeat, and who hung before a restart |
+| `image_token` (`token.rs`)                | hands the app page the random token of this launch; a plugin's frame or page never gets it    |
+| `hestia-plugin` scheme (`frame/mod.rs`)  | serves a plugin's frame document and its `Frame` pages (`plugin.ui.frame`, `plugin.ui.asset`) |
+| `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
+| `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
+| `start_daemon`, `relaunch_daemon`        | the `Client::start()` spawn path behind the offline overlay and after a restart or home move  |
 
 **Diagnostics.** `lib/log.ts` forwards warnings and errors to the desktop's `latest.log` (target `ui`). `lib/crash.ts`
 writes a crash report for every error a React boundary catches or misses (the root's `onCaughtError` and
 `onUncaughtError`, so router boundaries count), every uncaught error and rejection, and logs a route module that failed
-once and was reloaded. A dev build on Linux pipes each webview's console to the terminal (`console.rs`), the one place
-WebKitGTK names a resource that failed to load, and the dev server logs failed and aborted requests
+once and was reloaded. A dev build on Linux pipes each webview's console to the terminal (`webview/console.rs`), the one
+place WebKitGTK names a resource that failed to load, and the dev server logs failed and aborted requests
 (`frontend/build/request-log.ts`).
-| `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
-| `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
-| `frame_shown`, `frame_visible`, `frame_beat`, `frame_hung` (`watchdog.rs`) | the watch over a shown `Frame` page: which plugins, whether the document is hidden, a heartbeat, and who hung before a restart |
-| `image_token` (`token.rs`)                | hands the app page the random token of this launch; a plugin's frame or page never gets it    |
-| `hestia-plugin` scheme (`frame.rs`)      | serves a plugin's frame document and its `Frame` pages (`plugin.ui.frame`, `plugin.ui.asset`) |
-| `pending_archive`                         | hands the webview the `.hestia` archive the app was opened with                               |
-| `splash_stage`, `splash_state`           | the boot the launch splash renders (below)                                                    |
-| `start_daemon`, `relaunch_daemon`        | the `Client::start()` spawn path behind the offline overlay and after a restart or home move  |
 
 **The launch splash** (`splash.rs`, `frontend/splashscreen.html`) shows the real boot, with no minimum time. Both windows
 start hidden. The main window is revealed once three stages have finished: the daemon is serving (the bridge reports
@@ -514,7 +518,7 @@ WebView2 from the job.
 ### Frame delivery and lifecycle
 
 A srcdoc frame would inherit the app's CSP, which blocks the bootstrap, so the frame's document comes from its own
-scheme, `hestia-plugin` (`crates/desktop/src/frame.rs`, modelled on `hestia-image`):
+scheme, `hestia-plugin` (`crates/desktop/src/frame/mod.rs`, modelled on `hestia-image`):
 `hestia-plugin://localhost/<plugin>/<digest>/frame.html`, `http://hestia-plugin.localhost/…` on WebView2.
 
 - **The handler** asks the daemon for `plugin.ui.frame { plugin, digest }`. The daemon keeps the bundle digest the
@@ -610,9 +614,9 @@ and no iframe.
   paused or its module fails (the receiver closes its views) and when it is disabled (the receiver closes).
 - **A page that never yields.** There is no worker to terminate, and on WebKitGTK the sandboxed iframe runs in the app's
   own web process, so `while (true) {}` freezes the whole app (measured by the isolation job). The shell watches for it
-  (`watchdog.rs`). While a page of a plugin is shown, the app page tells the shell which plugins (`frame_shown`, from
+  (`frame/watchdog.rs`). While a page of a plugin is shown, the app page tells the shell which plugins (`frame_shown`, from
   `features/plugins/frame/hang.ts`, held by the `Frame` element) and sends `frame_beat` once a second; a frozen page cannot.
-  A timer in the shell finds a silence of 5 s while a page is shown and restarts the web content (`restart.rs`: on
+  A timer in the shell finds a silence of 5 s while a page is shown and restarts the web content (`webview/restart.rs`: on
   Linux it terminates the web process, since a reload is a message that process would have to answer, and reloads when
   the view reports it gone; elsewhere the main webview reloads), on the same route. The reloaded page asks `frame_hung`
   once, before it draws, counts a kill in the plugin's `KillHistory` and pauses the plugin through
@@ -735,7 +739,7 @@ the daemon refuses. The plugin's own code cannot ask for one. Its module runs in
 `'none'` and a `fetch` of the scheme is refused; the frame document has no `img-src` of its own, so it falls to
 `default-src 'none'` and an `Image` there is refused; a `Frame` document's `img-src` is its own `assets/` directory plus
 `data:`, and its navigations are held by the main window's `frame-src`, which lists `hestia-plugin` alone, and by the
-shell's navigation guard (`navigation.rs`, a plugin hook on the main webview): every navigation it decides, in any
+shell's navigation guard (`frame/navigation.rs`, a plugin hook on the main webview): every navigation it decides, in any
 frame, may go only to the app's origin (`devUrl` in a dev build), the plugin scheme and `about:blank`, and anything else
 is refused with a `debug` log. Both walls are there because on WebKitGTK the dev page's CSP alone did not hold: a page
 navigated itself to `hestia-image:` and to a loopback URL with no violation. The sign-in window is another webview and

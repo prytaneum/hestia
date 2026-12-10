@@ -3,20 +3,18 @@ compile_error!("the `isolation` probe is test-only and must not be built in rele
 
 mod bridge;
 mod commands;
-mod console;
 mod frame;
-mod navigation;
-mod origin;
-#[cfg(feature = "isolation")]
-mod probe;
 mod proxy;
-mod restart;
 mod token;
-mod watchdog;
+mod webview;
 
 use bridge::Bridge;
+#[cfg(feature = "isolation")]
+use frame::probe;
+use frame::{navigation, watchdog};
 use tauri::Manager;
 use token::ImageToken;
+use webview::{console, cors, restart};
 
 /// Start the daemon unless one is running, and return without opening a window.
 pub fn start_daemon() -> std::process::ExitCode {
@@ -95,7 +93,7 @@ pub fn run() {
                 return Ok(());
             }
             if let Some(main) = app.get_webview_window("main") {
-                origin::trust_dev_page(&main);
+                cors::trust_dev_page(&main);
                 restart::arm(&main);
             }
             watchdog::start(app.handle().clone());

@@ -7,6 +7,8 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Runtime, Url};
 
 use crate::frame;
+#[cfg(feature = "isolation")]
+use crate::frame::probe;
 
 const MAIN: &str = "main";
 const DEV_PORT: u16 = 1420;
@@ -32,7 +34,7 @@ pub fn guard<R: Runtime>() -> TauriPlugin<R> {
             }
             tracing::debug!(scheme = url.scheme(), host = ?url.host_str(), "navigation refused");
             #[cfg(feature = "isolation")]
-            crate::probe::count_refused_navigation();
+            probe::count_refused_navigation();
             false
         })
         .build()
@@ -42,13 +44,33 @@ pub fn guard<R: Runtime>() -> TauriPlugin<R> {
 mod tests {
     use super::*;
 
+    fn config() -> serde_json::Value {
+        serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap()
+    }
+
+    #[test]
+    fn the_app_may_frame_the_plugin_scheme_and_nothing_else() {
+        let config = config();
+        let plugin = frame::SCHEME;
+        for key in ["csp", "devCsp"] {
+            let csp = config["app"]["security"][key].as_str().unwrap();
+            let sources: Vec<&str> = csp
+                .split(';')
+                .find_map(|directive| directive.trim().strip_prefix("frame-src "))
+                .unwrap()
+                .split_whitespace()
+                .collect();
+            assert_eq!(
+                sources,
+                [format!("{plugin}:"), format!("http://{plugin}.localhost")],
+                "{key}"
+            );
+        }
+    }
+
     #[test]
     fn a_frame_may_go_only_to_the_app_the_plugin_scheme_and_a_blank_page() {
-        let dev_url = serde_json::from_str::<serde_json::Value>(include_str!("../tauri.conf.json"))
-            .unwrap()["build"]["devUrl"]
-            .as_str()
-            .unwrap()
-            .to_owned();
+        let dev_url = config()["build"]["devUrl"].as_str().unwrap().to_owned();
         for (url, dev, allowed) in [
             ("tauri://localhost/index.html", false, true),
             ("http://tauri.localhost/plugins/a/b", false, true),

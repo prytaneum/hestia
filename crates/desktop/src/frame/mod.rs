@@ -7,6 +7,11 @@
 //! Every response carries its own CSP rather than inheriting the app's. The entry script rides
 //! in the frame document as base64, so nothing in it can end the element or change on the way.
 
+pub mod navigation;
+#[cfg(feature = "isolation")]
+pub mod probe;
+pub mod watchdog;
+
 use base64::Engine as _;
 use client::proto::plugin::{
     PluginUiAsset, PluginUiAssetParams, PluginUiFrame, PluginUiFrameParams,
@@ -15,21 +20,21 @@ use tauri::http::{header, HeaderValue, Request, Response, StatusCode};
 use tauri::{AppHandle, UriSchemeContext, UriSchemeResponder};
 
 use crate::bridge::{self, CallError};
-#[cfg(feature = "isolation")]
-use crate::probe::variant_for;
 use crate::proxy::{self, status};
 use crate::token::random_hex;
+#[cfg(feature = "isolation")]
+use probe::variant_for;
 
 pub const SCHEME: &str = "hestia-plugin";
 
 const BOOTSTRAP: &str = include_str!(concat!(env!("OUT_DIR"), "/boot.js"));
 const DIGEST_LEN: usize = 64;
 const PLUGIN_MAX: usize = 64;
-pub(crate) const NO_NETWORK: &str = "'none'";
+const NO_NETWORK: &str = "'none'";
 
-pub(crate) struct Variant {
-    pub connect: &'static str,
-    pub probe: Option<&'static str>,
+struct Variant {
+    connect: &'static str,
+    probe: Option<&'static str>,
 }
 
 #[cfg(not(feature = "isolation"))]
@@ -40,7 +45,7 @@ fn variant_for(_: &str) -> Variant {
     }
 }
 
-pub(crate) fn plain_plugin(plugin: &str) -> bool {
+fn plain_plugin(plugin: &str) -> bool {
     !plugin.is_empty()
         && plugin.len() <= PLUGIN_MAX
         && plugin

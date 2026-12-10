@@ -6,7 +6,7 @@
 //!
 //! A plugin's own code must never reach this scheme. Two independent walls hold that, and
 //! `crates/desktop/isolation` checks both: every request needs the launch token `t=`, which only
-//! the app page is given, and the frame CSPs and the navigation guard refuse the scheme.
+//! the app page is given, and the frame CSPs and `frame::navigation` refuse the scheme.
 
 use base64::Engine as _;
 use client::proto::image::{ImageFetch, ImageFetchParams};
@@ -39,7 +39,7 @@ pub fn serve(
 
 async fn respond(app: &AppHandle, uri: &str) -> Response<Vec<u8>> {
     #[cfg(feature = "isolation")]
-    crate::probe::count_image_request(uri);
+    crate::frame::probe::count_image_request(uri);
     let params = match admitted(uri, &app.state::<ImageToken>()) {
         Ok(params) => params,
         Err(code) => return status(code),
@@ -151,27 +151,6 @@ mod tests {
             ),
         ] {
             assert_eq!(admitted(&uri, &token).map(|_| ()), expected, "{uri}");
-        }
-    }
-
-    #[test]
-    fn the_app_may_frame_the_plugin_scheme_and_nothing_else() {
-        let config: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        let plugin = crate::frame::SCHEME;
-        for key in ["csp", "devCsp"] {
-            let csp = config["app"]["security"][key].as_str().unwrap();
-            let sources: Vec<&str> = csp
-                .split(';')
-                .find_map(|directive| directive.trim().strip_prefix("frame-src "))
-                .unwrap()
-                .split_whitespace()
-                .collect();
-            assert_eq!(
-                sources,
-                [format!("{plugin}:"), format!("http://{plugin}.localhost")],
-                "{key}"
-            );
         }
     }
 }
