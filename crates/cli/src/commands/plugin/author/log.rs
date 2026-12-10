@@ -107,7 +107,7 @@ mod tests {
             .with_max_level(tracing::Level::TRACE)
             .finish();
         tracing::subscriber::with_default(subscriber, || {
-            tracing::info!(target: "kernel::registry", plugin = "tour", "plugin removed");
+            tracing::info!(target: "host::registry", plugin = "tour", "plugin removed");
             tracing::debug!(target: "plugin", plugin = "tour", "{:?}", "debugging");
             tracing::warn!(target: "plugin", plugin = "tour-2", "{:?}", "another plugin");
             tracing::warn!(target: "plugin", plugin = "tour", "trapped\n{:?}", "wasm backtrace");

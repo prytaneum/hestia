@@ -29,7 +29,7 @@ use std::time::Instant;
 
 use engine::{Engine, InstanceRecord, ProcessIo, ServerRecord};
 use entries::Pinned;
-use kernel::{Limits, Plugins, Sandbox};
+use host::{Limits, Plugins, Sandbox};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::InstanceInfo;
 use proto::process::{ProcessInfo, ProcessSpec};
@@ -69,7 +69,7 @@ pub async fn start_server(
     processes: &ProcessSupervisor,
     plugins: &Plugins,
     id: &str,
-    chain: &kernel::Chain,
+    chain: &host::Chain,
 ) -> Result<ProcessInfo, ErrorInfo> {
     let hooked = jvm_hooked(engine, plugins, id, chain).await?;
     launch_server(engine, processes, id, &hooked).await
@@ -107,7 +107,7 @@ pub async fn jvm_hooked(
     engine: &Engine,
     plugins: &Plugins,
     id: &str,
-    chain: &kernel::Chain,
+    chain: &host::Chain,
 ) -> Result<Vec<String>, ErrorInfo> {
     let Some(record) = engine.servers().get(id) else {
         return Ok(Vec::new());
@@ -243,7 +243,7 @@ impl Runtime {
     pub fn over_with(
         engine: Engine,
         log_path: PathBuf,
-        builtins: Vec<Arc<dyn kernel::Builtin>>,
+        builtins: Vec<Arc<dyn host::Builtin>>,
     ) -> Self {
         let home = engine.data_home();
         let hub = Arc::new(EventHub::default());
@@ -356,7 +356,7 @@ impl Runtime {
     pub async fn restart_server(
         &self,
         record: &ServerRecord,
-        chain: &kernel::Chain,
+        chain: &host::Chain,
     ) -> Result<ProcessInfo, ErrorInfo> {
         let _admission = self
             .plugins
@@ -509,13 +509,13 @@ impl Runtime {
 #[derive(Clone, Debug)]
 pub enum Caller {
     Client,
-    Plugin(kernel::Chain),
+    Plugin(host::Chain),
 }
 
 impl Caller {
-    pub fn chain(&self) -> kernel::Chain {
+    pub fn chain(&self) -> host::Chain {
         match self {
-            Caller::Client => kernel::Chain::default(),
+            Caller::Client => host::Chain::default(),
             Caller::Plugin(chain) => chain.clone(),
         }
     }
@@ -545,12 +545,12 @@ pub struct CallContext {
 #[derive(Clone)]
 pub struct HandlerContext {
     call: CallContext,
-    admission: kernel::Admission,
+    admission: host::Admission,
 }
 
 impl HandlerContext {
-    /// An [`Admission`](kernel::Admission) comes from `Plugins::admit` only.
-    pub fn new(call: CallContext, admission: kernel::Admission) -> Self {
+    /// An [`Admission`](host::Admission) comes from `Plugins::admit` only.
+    pub fn new(call: CallContext, admission: host::Admission) -> Self {
         HandlerContext { call, admission }
     }
 

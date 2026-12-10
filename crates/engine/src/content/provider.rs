@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use anyhow::{bail, Result};
 use async_trait::async_trait;
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use proto::content::{
     ContentKind, ContentProject, ContentVersion, RequiredSetting, ResolvedModpack, SearchQuery,
     SourceFileRef, VersionQuery,

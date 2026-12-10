@@ -1,7 +1,7 @@
 use std::sync::{Arc, Weak};
 
+use host::{Chain, HostCalls, Reply, Settled};
 use ipc::protocol::Request;
-use kernel::{Chain, HostCalls, Reply, Settled};
 use proto::error::{EntryTarget, ErrorInfo};
 use proto::job::{JobEvent, JobStarted, JobState};
 use serde_json::Value;
@@ -53,7 +53,7 @@ impl RouterCalls {
             .iter()
             .map(|target| stable_id(runtime.engine(), target))
             .collect::<Result<Vec<_>, _>>()?;
-        kernel::entries::guard(runtime.plugins(), chain, channel, &ids)?;
+        host::entries::guard(runtime.plugins(), chain, channel, &ids)?;
         Ok(Pinned::new(touched.iter().cloned().zip(ids).collect()))
     }
 
@@ -71,7 +71,7 @@ impl RouterCalls {
                 }
             })
             .collect();
-        kernel::entries::record(runtime.plugins(), chain, &ids).await;
+        host::entries::record(runtime.plugins(), chain, &ids).await;
     }
 
     async fn dispatch(

@@ -7,9 +7,9 @@ use std::sync::Arc;
 
 use anyhow::{bail, Result};
 use async_trait::async_trait;
-use kernel::game::{FlavorDecl, Side as PluginSide};
-use kernel::vetting::Policy;
-use kernel::Provider;
+use host::game::{FlavorDecl, Side as PluginSide};
+use host::vetting::Policy;
+use host::Provider;
 use minecraft::artifact::safe_join;
 use proto::minecraft::GameVersion;
 

@@ -155,7 +155,7 @@ pub(super) struct Spec {
     /// The entry the job acts on; `None` for a global job or one whose entry
     /// does not exist yet.
     pub subject: Option<JobSubject>,
-    pub admission: kernel::Admission,
+    pub admission: host::Admission,
 }
 
 impl Spec {
@@ -178,7 +178,7 @@ pub struct Jobs {
     running: Registry,
     pub(super) claims: Claims,
     pub(super) processes: Arc<ProcessSupervisor>,
-    pub(super) plugins: Arc<kernel::Plugins>,
+    pub(super) plugins: Arc<host::Plugins>,
     /// Session ids reserved between seq allocation and the supervisor accepting
     /// them, so two concurrent launches of one instance can't collide on a seq.
     pub(super) reserved: Arc<Mutex<HashSet<String>>>,
@@ -188,7 +188,7 @@ pub struct Jobs {
 /// counting its owners as running until it settles.
 pub struct Admitted<'a> {
     jobs: &'a Jobs,
-    pub(super) admission: kernel::Admission,
+    pub(super) admission: host::Admission,
 }
 
 impl std::ops::Deref for Admitted<'_> {
@@ -204,7 +204,7 @@ impl Jobs {
         hub: Arc<crate::runtime::EventHub>,
         claims: Claims,
         processes: Arc<ProcessSupervisor>,
-        plugins: Arc<kernel::Plugins>,
+        plugins: Arc<host::Plugins>,
         cancellations: Cancellations,
     ) -> Self {
         Jobs {
@@ -219,7 +219,7 @@ impl Jobs {
         }
     }
 
-    pub fn admitted(&self, admission: kernel::Admission) -> Admitted<'_> {
+    pub fn admitted(&self, admission: host::Admission) -> Admitted<'_> {
         Admitted {
             jobs: self,
             admission,
@@ -269,7 +269,7 @@ impl Jobs {
         );
 
         let (cancel, registered) = cancellations.register(&job_id);
-        let chain = kernel::Chain::calling();
+        let chain = host::Chain::calling();
         tokio::spawn(chain.scope(async move {
             let _claim = claim;
             let _admission = admission;
@@ -374,7 +374,7 @@ mod tests {
 
     struct Harness {
         jobs: Jobs,
-        plugins: Arc<kernel::Plugins>,
+        plugins: Arc<host::Plugins>,
         events: tokio::sync::mpsc::UnboundedReceiver<String>,
         _home: tempfile::TempDir,
     }
@@ -387,7 +387,7 @@ mod tests {
         hub.subscribe(1, tx, None, false);
         let processes = engine.processes().clone();
         let plugins =
-            Arc::new(kernel::Plugins::new(home.path(), Vec::new(), None).expect("registry"));
+            Arc::new(host::Plugins::new(home.path(), Vec::new(), None).expect("registry"));
         Harness {
             plugins: plugins.clone(),
             jobs: Jobs::new(
@@ -425,7 +425,7 @@ mod tests {
     #[tokio::test]
     async fn a_job_holds_its_admission_until_it_settles() {
         use crate::runtime::workload::tests::registry;
-        use kernel::PluginError;
+        use host::PluginError;
 
         let mut harness = harness();
         let plugins = registry(harness._home.path(), &["owner"]);
@@ -460,14 +460,14 @@ mod tests {
     #[tokio::test]
     async fn a_job_continues_the_chain_of_the_call_that_started_it() {
         let mut harness = harness();
-        let caller = kernel::Chain::default().enter("acme").unwrap();
+        let caller = host::Chain::default().enter("acme").unwrap();
         let (seen, seen_rx) = tokio::sync::oneshot::channel();
         caller
             .clone()
             .scope(async {
                 start(&harness, move |_, _| {
                     Box::pin(async move {
-                        let _ = seen.send(kernel::Chain::calling());
+                        let _ = seen.send(host::Chain::calling());
                         Ok(stand_in::Done {})
                     })
                 })

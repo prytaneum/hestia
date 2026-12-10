@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
+use host::vetting::Limits;
 use image::ImageFormat;
-use kernel::vetting::{Limits, Refusal};
+use kernel::vetting::Refusal;
 use proto::error::ErrorInfo;
 use proto::icon::{EntryIcon, IconBackground, IconGenerator};
 

@@ -90,7 +90,7 @@ async fn run_due_tasks(runtime: &Runtime) {
                     .map(|_| ())
                     .map_err(|e| format!("{e:#}")),
                 TaskAction::Restart => runtime
-                    .restart_server(&record, &kernel::Chain::default())
+                    .restart_server(&record, &host::Chain::default())
                     .await
                     .map(|_| ())
                     .map_err(|e| e.to_string()),

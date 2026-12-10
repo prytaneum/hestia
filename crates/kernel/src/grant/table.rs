@@ -151,7 +151,8 @@ impl Table {
         self.stability.iter().copied()
     }
 
-    pub(crate) fn merge(&mut self, package: &str, other: Table) -> Result<(), String> {
+    /// Adds `package`'s table, refusing an interface or permission that is not its own.
+    pub fn merge(&mut self, package: &str, other: Table) -> Result<(), String> {
         let prefix = format!("{package}/");
         for (interface, permission) in &other.interfaces {
             if !interface.starts_with(&prefix) {

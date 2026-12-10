@@ -4,7 +4,7 @@ mod servers;
 
 use std::sync::Arc;
 
-use kernel::Builtin;
+use host::Builtin;
 
 pub fn builtins() -> Vec<Arc<dyn Builtin>> {
     vec![

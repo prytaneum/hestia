@@ -28,6 +28,7 @@ mod skins;
 mod sync;
 mod transfer;
 
+pub use ::host::vetting::Policy;
 pub use accounts::{Accounts, LoginChallenge, ReauthRequired};
 pub use archive::Reader;
 pub use builtin::builtins;
@@ -51,7 +52,7 @@ pub use game::{
 };
 pub use instances::{InstanceRecord, Instances};
 pub use java::{Adoptium, Java, JavaInstallOutcome, JavaPackage, JavaProvider, JavaTarget};
-pub use kernel::vetting::{Hosts, Policy};
+pub use kernel::vetting::Hosts;
 pub use minecraft::launch::{LaunchPlan, Wrapper};
 pub use minecraft::loaders::Loaders;
 pub use net::Network;

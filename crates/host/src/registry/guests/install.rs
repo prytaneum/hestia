@@ -1,0 +1,279 @@
+use std::future::Future;
+use std::path::Path;
+
+use proto::error::IoOp;
+use proto::plugin::{Choice, Inspection, PluginInfo, PluginState, SignerInfo};
+
+use super::super::dependencies::{Member, Plan};
+use super::super::{blocking, find, info, Kind, Plugins};
+use super::*;
+use crate::entries::Entries;
+use crate::error::{PackageError, PluginError};
+use crate::install::{Approval, Package, Source};
+use kernel::{grant, Signer};
+
+impl Plugins {
+    /// Compiles and runs nothing of the package.
+    pub async fn inspect(&self, dir: &Path) -> Result<Inspection, PluginError> {
+        let package = read(dir, Package::read).await?;
+        Ok(self.plan(&package, &Source::Dev).await?.inspection)
+    }
+
+    /// Only developer mode installs from a directory, which no signature vouches for. A plugin
+    /// whose `init` fails stays installed, `failed`. A directory whose id is already a dev
+    /// install replaces it as an update does, and `choice` is ignored.
+    pub async fn install(
+        &self,
+        dir: &Path,
+        approved: &str,
+        choice: Choice,
+    ) -> Result<PluginInfo, PluginError> {
+        if !self.developer() {
+            return Err(PluginError::DeveloperMode);
+        }
+        let package = read(dir, Package::read).await?;
+        if self.is_dev(&package.manifest.id) {
+            return self.reload(package, approved).await;
+        }
+        self.install_package(package, approved, Source::Dev, choice)
+            .await
+    }
+
+    fn is_dev(&self, id: &str) -> bool {
+        self.slots().iter().any(|slot| {
+            slot.id() == id
+                && matches!(&slot.kind, Kind::Guest(guest) if guest.source == Source::Dev)
+        })
+    }
+
+    async fn reload(&self, package: Package, approved: &str) -> Result<PluginInfo, PluginError> {
+        let plan = self.plan(&package, &Source::Dev).await?;
+        let _changing = self.changing().await;
+        if plan.inspection.approval_digest != approved {
+            return Err(PluginError::Changed(plan.inspection.id.clone()));
+        }
+        self.still_holds(&plan, true)?;
+        let Plan {
+            inspection,
+            own,
+            members,
+        } = plan;
+        self.with_members(
+            members,
+            (&inspection.id, &own),
+            self.replace(package, &inspection, &own, Source::Dev, None),
+        )
+        .await
+    }
+
+    pub(in crate::registry) async fn install_package(
+        &self,
+        package: Package,
+        approved: &str,
+        source: Source,
+        choice: Choice,
+    ) -> Result<PluginInfo, PluginError> {
+        let plan = self.plan(&package, &source).await?;
+        let _changing = self.changing().await;
+        if plan.inspection.approval_digest != approved {
+            return Err(PluginError::Changed(plan.inspection.id.clone()));
+        }
+        self.still_holds(&plan, false)?;
+        grant::check_choice(&plan.inspection.grant, &choice).map_err(PackageError::from)?;
+        let Plan {
+            inspection,
+            own,
+            members,
+        } = plan;
+        self.with_members(
+            members,
+            (&inspection.id, &own),
+            self.install_one(package, &inspection, &own, source, choice),
+        )
+        .await
+    }
+
+    pub(in crate::registry) async fn with_members<T>(
+        &self,
+        members: Vec<Member>,
+        (plugin, digest): (&str, &str),
+        top: impl Future<Output = Result<T, PluginError>>,
+    ) -> Result<T, PluginError> {
+        if members.is_empty() {
+            return top.await;
+        }
+        self.store.begin(
+            plugin,
+            digest,
+            members.iter().map(|m| m.inspection.id.clone()).collect(),
+        )?;
+        let mut installed = Vec::new();
+        let outcome = match self.install_members(members, &mut installed).await {
+            Ok(()) => top.await,
+            Err(error) => Err(error),
+        };
+        match &outcome {
+            Ok(_) => self.store.finish(),
+            Err(_) => {
+                if self.undo(&installed).await {
+                    self.store.finish();
+                }
+            }
+        }
+        outcome
+    }
+
+    async fn install_members(
+        &self,
+        members: Vec<Member>,
+        installed: &mut Vec<String>,
+    ) -> Result<(), PluginError> {
+        for member in members {
+            let id = member.inspection.id.clone();
+            self.ensure_absent(&id)?;
+            installed.push(id.clone());
+            let info = self
+                .install_one(
+                    member.package,
+                    &member.inspection,
+                    &member.inspection.approval_digest,
+                    member.source,
+                    Choice::default(),
+                )
+                .await?;
+            if info.state != PluginState::Enabled {
+                return Err(PluginError::Failed {
+                    plugin: id,
+                    source: anyhow::anyhow!("it did not start"),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn ensure_absent(&self, id: &str) -> Result<(), PluginError> {
+        match self.slots().iter().any(|slot| slot.id() == id) || self.store.dir(id).exists() {
+            true => Err(PluginError::Exists(id.to_owned())),
+            false => Ok(()),
+        }
+    }
+
+    async fn install_one(
+        &self,
+        package: Package,
+        inspection: &Inspection,
+        own: &str,
+        source: Source,
+        choice: Choice,
+    ) -> Result<PluginInfo, PluginError> {
+        let id = inspection.id.clone();
+        self.ensure_absent(&id)?;
+        let sandbox = self.sandbox()?.clone();
+        let record = Approval {
+            digest: own.to_owned(),
+            grant: inspection.grant.clone(),
+            choice: choice.clone(),
+            source: source.clone(),
+            revoked: None,
+        };
+        let store = self.store.clone();
+        let (package, saved) = blocking(IoOp::Write, move || {
+            let saved = store.save(&package, &record);
+            (package, saved)
+        })
+        .await?;
+        saved?;
+        let guest = match self
+            .link(
+                &sandbox,
+                package,
+                &inspection.grant,
+                source,
+                &choice,
+                Entries::new(choice.entries.clone()),
+            )
+            .await
+        {
+            Ok(guest) => guest,
+            Err(error) => {
+                if let Err(cleanup) = self.store.remove(&id) {
+                    tracing::warn!(plugin = id, error = %cleanup, "cannot undo a failed install");
+                }
+                sandbox.forget(&id);
+                return Err(error);
+            }
+        };
+        let guest = self.add(guest, PluginState::Failed);
+        self.start_schedules(&guest, common::now_unix().max(0) as u64);
+        if let Err(error) = self.start_guest(&guest).await {
+            tracing::warn!(plugin = id, %error, "installed plugin did not start");
+        }
+        let slots = self.slots();
+        Ok(info(&slots[find(&slots, &id)?]))
+    }
+
+    async fn undo(&self, installed: &[String]) -> bool {
+        let mut clean = true;
+        for id in installed.iter().rev() {
+            let undone = match self.remove_installed(id).await {
+                Ok(()) => self.store.discard(id),
+                Err(PluginError::NotFound(_)) => self.store.discard(id),
+                Err(error) => Err(error),
+            };
+            if let Err(error) = undone {
+                tracing::warn!(plugin = id, %error, "cannot undo a dependency of a failed install");
+                clean = false;
+            }
+        }
+        clean
+    }
+
+    pub(in crate::registry) async fn inspection(
+        &self,
+        package: &Package,
+        source: &Source,
+    ) -> Result<Inspection, PluginError> {
+        let manifest = &package.manifest;
+        let warnings = grant::check_versions(
+            &self.table,
+            manifest,
+            &package.shape,
+            *source == Source::Dev,
+        )
+        .map_err(PackageError::from)?;
+        let mut grant =
+            grant::derive(&self.table, manifest, &package.shape).map_err(PackageError::from)?;
+        let reserved = self.reserved.clone();
+        let pinned = move || grant::pin(&mut grant, &reserved).map(|()| grant);
+        let grant = blocking(IoOp::Read, pinned)
+            .await?
+            .map_err(PackageError::from)?;
+        Ok(Inspection {
+            id: manifest.id.clone(),
+            name: manifest.name.trim().to_owned(),
+            version: manifest.version.clone(),
+            approval_digest: grant::approval_digest(
+                &manifest.id,
+                &package.manifest_bytes,
+                package.wasm.as_deref(),
+                &package.bundle,
+                &grant,
+                source.signer(),
+            ),
+            signer: self.signer_info(source),
+            warnings,
+            grant,
+            plan: Vec::new(),
+        })
+    }
+
+    pub(in crate::registry) fn signer_info(&self, source: &Source) -> Option<SignerInfo> {
+        let (repository, author) = source.signer()?;
+        let author = Signer::parse(author).ok()?;
+        Some(SignerInfo {
+            repository: repository.to_owned(),
+            fingerprint: author.fingerprint(),
+            official: self.official.iter().any(|own| own.same_key(&author)),
+        })
+    }
+}

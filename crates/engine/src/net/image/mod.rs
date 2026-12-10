@@ -15,8 +15,9 @@ use std::time::Duration;
 
 use anyhow::Result;
 use common::raster::Format;
-use kernel::vetting::{Hosts, Limits, Policy};
-use kernel::ListedFile;
+use host::vetting::{Limits, Policy};
+use host::ListedFile;
+use kernel::vetting::Hosts;
 use proto::download::{Checksum, HashAlgorithm};
 use proto::error::ErrorInfo;
 use reqwest::Url;

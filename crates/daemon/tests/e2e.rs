@@ -579,18 +579,18 @@ async fn a_disabled_built_in_closes_its_channels_and_only_those() {
     }
 }
 
-#[path = "../../kernel/tests/fixture/png.rs"]
+#[path = "../../host/tests/fixture/png.rs"]
 mod png;
-#[path = "../../kernel/tests/fixture/servers.rs"]
+#[path = "../../host/tests/fixture/servers.rs"]
 mod servers;
-#[path = "../../kernel/tests/fixture/service.rs"]
+#[path = "../../host/tests/fixture/service.rs"]
 mod service;
-#[path = "../../kernel/tests/fixture/workspace.rs"]
+#[path = "../../host/tests/fixture/workspace.rs"]
 mod workspace;
 use servers::{SERVERS_COMMANDS, SERVERS_MANIFEST};
 use service::service_guest;
 
-#[path = "../../kernel/tests/fixture/repository.rs"]
+#[path = "../../host/tests/fixture/repository.rs"]
 mod publisher;
 use publisher::{sign, Publisher};
 
@@ -696,7 +696,7 @@ async fn install_tour_with(
         std::fs::write(path, text).unwrap();
     }
     std::fs::copy(service_guest("tour"), package.join("plugin.wasm")).unwrap();
-    let data = kernel::sandbox_root(&daemon.home).join(id);
+    let data = host::sandbox_root(&daemon.home).join(id);
     std::fs::create_dir_all(&data).unwrap();
     std::fs::write(data.join("mode"), "free").unwrap();
     let path = package.to_string_lossy().into_owned();
@@ -1152,9 +1152,7 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
         .install(&path, &inspection.approval_digest, everything)
         .await
         .expect("install");
-    let noted = kernel::sandbox_root(&daemon.home)
-        .join("ann")
-        .join("changed");
+    let noted = host::sandbox_root(&daemon.home).join("ann").join("changed");
     let instance = |id: &str| EntryTarget::new(EntryKind::Instance, id);
     let mut notices_rx = client.session().listen_drawing_plugins().await.unwrap();
 
@@ -1331,7 +1329,7 @@ async fn install_watcher_with_icon(
         .install(&path, &inspection.approval_digest, scoped)
         .await
         .expect("install");
-    kernel::sandbox_root(&daemon.home).join("watcher")
+    host::sandbox_root(&daemon.home).join("watcher")
 }
 
 #[tokio::test]
@@ -1878,7 +1876,7 @@ impl Repo {
     }
 
     fn prepare_install(daemon: &Daemon) {
-        let data = kernel::sandbox_root(&daemon.home).join("quiet");
+        let data = host::sandbox_root(&daemon.home).join("quiet");
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(data.join("mode"), "free").unwrap();
     }
@@ -2826,7 +2824,7 @@ async fn install_ui_with(
     std::fs::write(package.join("ui/main.js"), "start();").unwrap();
     if let Some(guest) = component {
         std::fs::copy(service_guest(guest), package.join("plugin.wasm")).unwrap();
-        let data = kernel::sandbox_root(&daemon.home).join(id);
+        let data = host::sandbox_root(&daemon.home).join(id);
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(data.join("mode"), "free").unwrap();
     }

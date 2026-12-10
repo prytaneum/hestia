@@ -78,8 +78,8 @@ portable() {
   # invocation unifies the shell's features into the tray, which then imports
   # a comctl32 v6 entry point no manifest asks for and cannot load.
   log "building portable binaries"
-  # `cli` is built alone for the same reason: the daemon's `kernel/sandbox`
-  # would otherwise unify into it and bring wasmtime into `hestia`.
+  # `cli` is built alone for the same reason: a feature the daemon enables on a
+  # shared dependency would otherwise unify into `hestia`.
   cargo build --release --target-dir "$out" -p cli --features cli/portable
   cargo build --release --target-dir "$out" \
     -p daemon -p tray \

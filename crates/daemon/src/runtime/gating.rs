@@ -128,7 +128,7 @@ async fn a_plugin_that_reads_updates_never_starts_one_but_a_person_checking_does
         .await
         .unwrap();
 
-    let reader = kernel::Chain::default().enter("reader").unwrap();
+    let reader = host::Chain::default().enter("reader").unwrap();
     for (caller, started) in [(Caller::Plugin(reader), 0), (Caller::Client, 1)] {
         let (out, _) = unbounded_channel();
         let call = CallContext {

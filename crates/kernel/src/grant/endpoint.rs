@@ -17,7 +17,6 @@ pub(super) fn plain(name: &str) -> bool {
         || name.chars().any(char::is_control))
 }
 
-#[cfg(feature = "sandbox")]
 pub(super) fn in_hestia_namespace(entry: &str) -> bool {
     let namespace = common::app::PIPE_NAMESPACE;
     entry

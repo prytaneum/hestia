@@ -56,7 +56,7 @@ impl Signer {
     }
 }
 
-#[cfg(feature = "sandbox")]
-pub(crate) fn same_key(a: &str, b: &str) -> bool {
+/// Whether two key lines name the same ed25519 key; a line that is no key matches nothing.
+pub fn same_key(a: &str, b: &str) -> bool {
     matches!((Signer::parse(a), Signer::parse(b)), (Ok(a), Ok(b)) if a.same_key(&b))
 }

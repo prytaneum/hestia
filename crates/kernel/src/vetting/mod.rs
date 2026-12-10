@@ -1,18 +1,10 @@
-#[cfg(feature = "sandbox")]
-mod client;
+//! Which destinations a request may name. `host` owns the client that enforces it.
+
 mod hosts;
-#[cfg(feature = "sandbox")]
-mod policy;
-#[cfg(feature = "sandbox")]
-mod resolver;
 
 use proto::error::ErrorInfo;
 
 pub use hosts::{HostError, Hosts};
-#[cfg(feature = "sandbox")]
-pub use policy::{read, Failure, Limits, Policy};
-#[cfg(feature = "sandbox")]
-pub use resolver::was_refused;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
@@ -36,10 +28,9 @@ pub enum Refusal {
     TooManyRedirects,
 }
 
-#[cfg(feature = "sandbox")]
 impl Refusal {
     /// Names the refusal without the host or URL it carries, so a log line can say it.
-    pub(crate) fn kind(&self) -> &'static str {
+    pub fn kind(&self) -> &'static str {
         match self {
             Refusal::NotHttps => "not-https",
             Refusal::BadUrl => "bad-url",

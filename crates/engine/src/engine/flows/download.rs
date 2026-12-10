@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{bail, Result};
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use proto::error::ErrorInfo;
 use proto::minecraft::{Artifact, ProvisionPhase, ProvisionProgress};
 

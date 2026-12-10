@@ -14,7 +14,8 @@ pub(crate) use reach::network;
 pub use reach::Network;
 
 use anyhow::Result;
-use kernel::vetting::{self, Failure, Limits, Policy, Refusal};
+use host::vetting::{self, Failure, Limits, Policy};
+use kernel::vetting::Refusal;
 use proto::error::{ErrorInfo, Service};
 use reqwest::{Method, RequestBuilder, Response};
 

@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use kernel::content::InstallCheck;
-use kernel::vetting::{Hosts, Policy};
-use kernel::{Chain, Plugins};
+use host::content::InstallCheck;
+use host::vetting::Policy;
+use host::{Chain, Plugins};
+use kernel::vetting::Hosts;
 use proto::error::ErrorInfo;
 use proto::warning::WarningInfo;
 

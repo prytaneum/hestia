@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kernel::vetting::Limits;
+use host::vetting::Limits;
 use proto::error::{ErrorInfo, Service};
 use reqwest::header::HeaderMap;
 use reqwest::{RequestBuilder, Response, StatusCode};

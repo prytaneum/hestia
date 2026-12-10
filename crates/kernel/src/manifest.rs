@@ -8,10 +8,10 @@ use crate::commands::{self, CommandDecl, DeclError, ScheduleDecl};
 use crate::contribute::{self, ContributeDecl, ContributeError};
 use crate::grant::is_plain_name;
 
-pub(crate) const MANIFEST_MAX: u64 = 64 << 10;
-pub(crate) const COMPONENT_MAX: u64 = 64 << 20;
+pub const MANIFEST_MAX: u64 = 64 << 10;
+pub const COMPONENT_MAX: u64 = 64 << 20;
 pub(crate) const NAME_MAX: usize = 64;
-pub(crate) const SUMMARY_MAX: usize = 200;
+pub const SUMMARY_MAX: usize = 200;
 const VERSION_MAX: usize = 32;
 const SCOPE_VALUES_MAX: usize = 64;
 const SCOPE_VALUE_MAX: usize = 255;
@@ -305,7 +305,7 @@ impl Manifest {
 
 // Control characters could move the cursor over other rows; direction and zero-width marks
 // could reorder or hide what the user reads.
-pub(crate) fn is_plain(text: &str, max: usize) -> bool {
+pub fn is_plain(text: &str, max: usize) -> bool {
     let hidden = |c: char| {
         c.is_control()
             || matches!(c, '\u{061C}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}')

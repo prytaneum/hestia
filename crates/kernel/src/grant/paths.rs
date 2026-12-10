@@ -5,9 +5,8 @@
 const SECRET: &str = "server.properties";
 const DEVICES: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
 
-#[cfg(feature = "sandbox")]
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Refused {
+pub enum Refused {
     Malformed,
     Secret,
     Outside,
@@ -87,8 +86,8 @@ pub(crate) fn listed(path: &str) -> Result<(), &'static str> {
     }
 }
 
-#[cfg(feature = "sandbox")]
-pub(crate) fn confine(scope: &[String], path: &str) -> Result<String, Refused> {
+/// The plain form of `path`, when it lies under one of the `scope` paths.
+pub fn confine(scope: &[String], path: &str) -> Result<String, Refused> {
     let wanted = segments(path).ok_or(Refused::Malformed)?;
     if wanted.iter().any(|segment| is_secret(segment)) {
         return Err(Refused::Secret);
@@ -103,7 +102,7 @@ pub(crate) fn confine(scope: &[String], path: &str) -> Result<String, Refused> {
     }
 }
 
-#[cfg(all(test, feature = "sandbox"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

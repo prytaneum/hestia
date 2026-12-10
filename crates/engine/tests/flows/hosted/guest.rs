@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, OnceLock};
 
-use kernel::{Limits, Plugins, Sandbox, Services};
+use host::{Limits, Plugins, Sandbox, Services};
 use proto::plugin::{Choice, PluginState};
 
 const HOSTS: &str = "[permissions.\"network:connect\"]\nhosts = [\"cdn.example.test\", \"img.example.test\"]\nunhashed = [\"img.example.test\"]\n";
@@ -17,7 +17,7 @@ fn component(name: &str) -> PathBuf {
         .get_or_init(|| {
             let target = scratch().join("guest");
             let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../kernel/tests/guest-services/Cargo.toml");
+                .join("../host/tests/guest-services/Cargo.toml");
             let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
                 .args([
                     "build",
@@ -45,7 +45,7 @@ struct Files(PathBuf);
 
 impl Services for Files {
     fn data_dir(&self, plugin: &str) -> Option<PathBuf> {
-        Some(kernel::sandbox_root(&self.0).join(plugin))
+        Some(host::sandbox_root(&self.0).join(plugin))
     }
 
     fn state_dir(&self, plugin: &str) -> Option<PathBuf> {
@@ -57,7 +57,7 @@ pub fn plugins(home: &Path) -> Arc<Plugins> {
     plugins_with(home, Vec::new())
 }
 
-pub fn plugins_with(home: &Path, builtins: Vec<Arc<dyn kernel::Builtin>>) -> Arc<Plugins> {
+pub fn plugins_with(home: &Path, builtins: Vec<Arc<dyn host::Builtin>>) -> Arc<Plugins> {
     let sandbox = Sandbox::new(
         scratch().join("plugin-cache"),
         &scratch().join("plugin-cache.key"),

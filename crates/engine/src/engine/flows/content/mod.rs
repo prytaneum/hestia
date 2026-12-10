@@ -16,7 +16,7 @@ pub(crate) mod updates;
 use std::path::Path;
 
 use anyhow::{bail, Result};
-use kernel::content::Candidate;
+use host::content::Candidate;
 use proto::content::{
     ContentAddSpec, ContentDone, ContentInspectResult, ContentKind, ContentMatch, InstalledContent,
     UntrackedFile,

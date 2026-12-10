@@ -5,7 +5,7 @@ pub mod bedrock;
 pub mod mojang;
 
 use anyhow::{Context, Result};
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use proto::error::Service;
 use serde_json::Value;
 

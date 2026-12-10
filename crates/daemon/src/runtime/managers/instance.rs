@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use engine::{Engine, InstanceUpdateSpec, LaunchRequest, Wrapper};
-use kernel::instances::{Hooked, Vetoed};
-use kernel::Plugins;
+use host::instances::{Hooked, Vetoed};
+use host::Plugins;
 use proto::error::{EntryKind, ErrorInfo};
 use proto::instance::{
     InstanceLaunch, InstanceLaunchDone, InstanceUpdate, InstanceUpdateDone, InstanceUpdateParams,
@@ -26,7 +26,7 @@ impl Admitted<'_> {
         instance_id: String,
         params: InstanceUpdateParams,
         claim: Claim,
-        chain: kernel::Chain,
+        chain: host::Chain,
     ) -> String {
         let spec = Spec {
             id: params.id.clone(),
@@ -155,7 +155,7 @@ impl Admitted<'_> {
 async fn before_launch(
     plugins: &Plugins,
     instance_id: &str,
-    chain: &kernel::Chain,
+    chain: &host::Chain,
 ) -> Result<Hooked, ErrorInfo> {
     vetoed(instance_id, plugins.before_launch(instance_id, chain).await)
 }
@@ -249,7 +249,7 @@ pub struct LaunchOrder {
     /// Off skips the sync/mirror pass — other sessions have the mirror in use.
     pub reconcile: bool,
     /// Held by the launch, so content cannot be turned off while the update runs.
-    pub auto_update: Option<kernel::Admission>,
+    pub auto_update: Option<host::Admission>,
     /// Join a world or server on start instead of the title screen.
     pub quick_play: Option<QuickPlay>,
     /// Run unauthenticated instead of contacting Microsoft.
@@ -258,7 +258,7 @@ pub struct LaunchOrder {
     pub replace: Vec<String>,
     /// Client-supplied job id; empty asks for an allocated one.
     pub id: String,
-    pub chain: kernel::Chain,
+    pub chain: host::Chain,
 }
 
 #[cfg(test)]

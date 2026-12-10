@@ -32,7 +32,8 @@ impl Reserved {
             || self.programs.iter().any(|own| resolved(own) == program)
     }
 
-    pub(crate) fn covers_endpoint(&self, endpoint: &str) -> bool {
+    /// Whether `endpoint` is one no plugin may connect to.
+    pub fn covers_endpoint(&self, endpoint: &str) -> bool {
         if let Some(name) = endpoint::pipe_name(endpoint) {
             if !endpoint::plain(name) || endpoint::in_hestia_namespace(endpoint) {
                 return true;
@@ -96,7 +97,8 @@ pub fn pin(grant: &mut Grant, reserved: &Reserved) -> Result<(), GrantError> {
     Ok(())
 }
 
-pub(crate) fn open(path: &Path) -> io::Result<File> {
+/// Opens a program to be hashed: a regular file no larger than a pin allows.
+pub fn open(path: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(unix)]
@@ -116,7 +118,8 @@ pub(crate) fn open(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
-pub(crate) fn hash(file: &File, mut copy: Option<&mut dyn Write>) -> io::Result<String> {
+/// The SHA-256 of `file` in hex, writing what it reads to `copy`.
+pub fn hash(file: &File, mut copy: Option<&mut dyn Write>) -> io::Result<String> {
     let mut hash = Sha256::new();
     let mut reader = file.take(PROGRAM_BYTES_MAX + 1);
     let mut buffer = [0u8; 64 * 1024];
@@ -139,7 +142,7 @@ pub(crate) fn hash(file: &File, mut copy: Option<&mut dyn Write>) -> io::Result<
     Ok(hex::encode(hash.finalize()))
 }
 
-pub(crate) fn digest(path: &Path) -> io::Result<String> {
+pub fn digest(path: &Path) -> io::Result<String> {
     hash(&open(path)?, None)
 }
 
@@ -152,7 +155,7 @@ mod tests {
     #[test]
     fn pinning_hashes_each_program_and_refuses_what_is_hestias_or_not_a_plain_file() {
         let dir = tempfile::tempdir().unwrap();
-        let data = crate::install::sandbox_root(dir.path());
+        let data = dir.path().join("sandbox");
         std::fs::create_dir_all(&data).unwrap();
         std::fs::create_dir(dir.path().join("java")).unwrap();
         let (tool, own, inside) = (

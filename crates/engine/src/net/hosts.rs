@@ -1,6 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
-use kernel::vetting::{Hosts, Policy};
+use host::vetting::Policy;
+use kernel::vetting::Hosts;
 
 fn granted(
     cell: &'static OnceLock<Arc<Policy>>,

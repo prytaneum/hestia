@@ -390,7 +390,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_handler_keeps_its_owners_enabled_until_it_returns() {
-        use kernel::PluginError;
+        use host::PluginError;
 
         let home = tempfile::tempdir().unwrap();
         let engine = engine::Engine::new(Some(home.path()));
@@ -478,7 +478,7 @@ mod tests {
             router.route(Request::new("plugin.list", json!({}), None), ctx)
         };
 
-        let refused = route(Caller::Plugin(kernel::Chain::default().enter("p").unwrap())).await;
+        let refused = route(Caller::Plugin(host::Chain::default().enter("p").unwrap())).await;
         let error = refused.error.expect("refused");
         assert_eq!(error["kind"], "person_only");
         assert_eq!(error["channel"], "plugin.list");
@@ -617,7 +617,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_target_of_the_other_kind_is_refused_before_any_scope_check() {
-        use kernel::HostCalls;
+        use host::HostCalls;
         use proto::error::{EntryKind, EntryTarget, ErrorInfo};
 
         let home = tempfile::tempdir().unwrap();
@@ -625,7 +625,7 @@ mod tests {
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
         let router = Arc::new(crate::services::make_router());
         let calls = super::super::RouterCalls::new(router.clone(), &runtime);
-        let chain = kernel::Chain::default().enter("p").unwrap();
+        let chain = host::Chain::default().enter("p").unwrap();
         let instance = json!({ "kind": "instance", "entry": "x" });
         for (channel, payload) in [
             (

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use engine::ProcessSupervisor;
-use kernel::HostWork;
+use host::HostWork;
 use proto::error::EntryKind;
 use proto::naming::{INSTANCES_PLUGIN, SERVERS_PLUGIN};
 
@@ -20,7 +20,7 @@ pub fn processes(supervisor: Arc<ProcessSupervisor>) -> HostWork {
 pub(crate) mod tests {
     use std::sync::Arc;
 
-    use kernel::{Builtin, Descriptor};
+    use host::{Builtin, Descriptor};
 
     pub(crate) struct Owner(pub &'static str);
 
@@ -40,18 +40,18 @@ pub(crate) mod tests {
         fn disable(&self) {}
     }
 
-    pub(crate) fn registry(dir: &std::path::Path, ids: &[&'static str]) -> kernel::Plugins {
+    pub(crate) fn registry(dir: &std::path::Path, ids: &[&'static str]) -> host::Plugins {
         let owners = ids
             .iter()
             .map(|id| Arc::new(Owner(id)) as Arc<dyn Builtin>)
             .collect();
-        kernel::Plugins::new(dir, owners, None).expect("registry")
+        host::Plugins::new(dir, owners, None).expect("registry")
     }
 
     #[cfg(unix)]
     #[tokio::test]
     async fn a_live_entry_process_keeps_its_kinds_plugin_from_being_disabled() {
-        use kernel::PluginError;
+        use host::PluginError;
         use proto::error::EntryKind;
         use proto::naming::{INSTANCES_PLUGIN, SERVERS_PLUGIN};
         use proto::process::ProcessSpec;

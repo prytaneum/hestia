@@ -14,13 +14,14 @@ path = "tests/main.rs"
 [features]
 # Integration tests are a separate crate, so cfg(test) cannot reach loopback;
 # enabled only by the self dev-dependency below, never by a build that ships.
-loopback = ["kernel/loopback"]
+loopback = ["host/loopback"]
 
 [dependencies]
 hex = { workspace = true }
 proto = { workspace = true }
 common = { workspace = true }
-kernel = { workspace = true, features = ["sandbox"] }
+kernel = { workspace = true }
+host = { workspace = true }
 minecraft = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

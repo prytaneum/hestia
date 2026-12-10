@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
-use kernel::{Answer, Badge, GuestError, Marked, NoticeLevel as Level, PluginError, Services};
+use host::{Answer, Badge, GuestError, Marked, NoticeLevel as Level, PluginError, Services};
 use proto::change::{ChangedEvent, Scope};
 use proto::error::ErrorInfo;
 use proto::plugin::{
@@ -76,7 +76,7 @@ impl Surface {
     pub fn new(hub: Arc<EventHub>, data_home: PathBuf) -> Self {
         Surface {
             hub,
-            data_root: kernel::sandbox_root(&data_home),
+            data_root: host::sandbox_root(&data_home),
             state_root: data_home.join("plugins"),
             questions: Mutex::default(),
             progress: Mutex::default(),

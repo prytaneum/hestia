@@ -1,7 +1,7 @@
 use std::pin::pin;
 use std::sync::Arc;
 
-use kernel::{Invocation, JobOutcome, Plugins};
+use host::{Invocation, JobOutcome, Plugins};
 use proto::error::ErrorInfo;
 use proto::plugin::{PluginRun, PluginRunDone, PluginRunProgress};
 

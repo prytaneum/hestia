@@ -1,4 +1,5 @@
-use kernel::{tables::servers, Builtin, Descriptor};
+use host::{Builtin, Descriptor};
+use kernel::grant::tables::servers;
 use proto::naming::SERVERS_PLUGIN;
 
 pub struct Servers;

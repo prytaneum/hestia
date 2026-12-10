@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use async_trait::async_trait;
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use proto::provider::pack::{PackInfo, PackRead, PackWritten, WriteQuery};
 use proto::warning::WarningInfo;
 

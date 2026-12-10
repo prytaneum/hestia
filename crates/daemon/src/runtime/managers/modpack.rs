@@ -1,5 +1,5 @@
 use engine::Engine;
-use kernel::Chain;
+use host::Chain;
 use proto::error::EntryKind;
 use proto::job::{Job, JobSubject};
 use proto::minecraft::ProvisionProgress;

@@ -2,11 +2,9 @@ mod approval;
 mod derivation;
 mod endpoint;
 pub mod jvm;
-pub(crate) mod paths;
+pub mod paths;
 pub use paths::is_plain_name;
-#[cfg(feature = "sandbox")]
 mod pin;
-#[cfg(feature = "sandbox")]
 mod plan;
 mod program;
 mod table;
@@ -14,28 +12,17 @@ pub mod tables;
 mod versions;
 
 use crate::shape::Shape;
-#[cfg(feature = "sandbox")]
-pub(crate) use approval::additions;
-#[cfg(feature = "sandbox")]
-pub use approval::approval_digest;
-pub use approval::widens;
-#[cfg(feature = "sandbox")]
-pub(crate) use approval::{carry, check_choice, effective};
+pub use approval::{additions, approval_digest, carry, check_choice, effective, widens};
 pub use derivation::{derive, derive_everywhere};
-#[cfg(all(feature = "sandbox", test))]
-pub(crate) use pin::digest;
-#[cfg(feature = "sandbox")]
-pub(crate) use pin::{hash, open};
-#[cfg(feature = "sandbox")]
-pub use pin::{pin, Reserved};
-#[cfg(feature = "sandbox")]
-pub(crate) use plan::plan_digest;
+pub use pin::{digest, hash, open, pin, Reserved};
+pub use plan::plan_digest;
 pub use table::{Export, Gate, Permission, Stability, Table};
 pub use tables::kernel::FRAME;
 pub use versions::check_versions;
 pub(crate) use versions::release;
 
-pub(crate) fn kernel_table() -> Table {
+/// What the host itself provides: the kernel's package and the platform's, without any built-in's.
+pub fn kernel_table() -> Table {
     let mut table = tables::kernel::table();
     table
         .merge(tables::game::PACKAGE, tables::game::table())
@@ -116,13 +103,14 @@ pub enum GrantError {
 
 pub const KERNEL_PACKAGE: &str = "hestia:kernel";
 
-pub(crate) fn unversioned(name: &str) -> &str {
+/// An interface name without its `@version`.
+pub fn unversioned(name: &str) -> &str {
     name.split_once('@').map_or(name, |(base, _)| base)
 }
 
 // `wasi:` interfaces and `ipc`, which holds resources, cannot be stubbed, so a plugin
 // importing one without the permission does not load.
-pub(crate) fn deniable(import: &str) -> bool {
+pub fn deniable(import: &str) -> bool {
     let interface = unversioned(import);
     !interface.starts_with("wasi:") && interface != "hestia:kernel/ipc"
 }

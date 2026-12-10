@@ -21,7 +21,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Result;
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use proto::content::{
     ContentFile, ContentInspectResult, ContentKind, ContentMatch, ContentProject, ContentSource,
     ContentVersion, InstalledContent, ModpackFile, ResolvedModpack, ResolvedUrl, SearchQuery,

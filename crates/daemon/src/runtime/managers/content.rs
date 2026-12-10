@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use engine::{Engine, Repin};
-use kernel::Chain;
+use host::Chain;
 use proto::content::{ContentAddSpec, ContentDone, ContentKind};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::job::{Job, JobSubject};

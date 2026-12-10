@@ -5,9 +5,9 @@ mod source;
 
 use std::sync::Arc;
 
-use kernel::content::{PackDecl, SourceDecl};
-use kernel::game::FlavorDecl;
-use kernel::{Provider, Providers};
+use host::content::{PackDecl, SourceDecl};
+use host::game::FlavorDecl;
+use host::{Provider, Providers};
 
 use crate::engine::Engine;
 

@@ -1,16 +1,10 @@
-#[cfg(feature = "sandbox")]
-use proto::plugin::Choice;
-use proto::plugin::{Grant, GrantAdditions, GrantedPermission, PermissionScope, Program};
-#[cfg(feature = "sandbox")]
+use proto::plugin::{Choice, Grant, GrantAdditions, GrantedPermission, PermissionScope, Program};
 use sha2::{Digest, Sha256};
 
-#[cfg(feature = "sandbox")]
 use super::GrantError;
-#[cfg(feature = "sandbox")]
 use crate::bundle::Bundle;
 use crate::commands;
 
-#[cfg(feature = "sandbox")]
 /// Covers the id, the exact manifest and component bytes (`-` for no component), the bundle
 /// digest, every permission with its scope, requirements, optionality and, for a repository's
 /// package, the repository and author key. Hestia's own properties (prompt text, tiers, which
@@ -208,8 +202,8 @@ fn scope_widens(before: &GrantedPermission, now: &GrantedPermission) -> bool {
     }
 }
 
-#[cfg(feature = "sandbox")]
-pub(crate) fn effective(grant: &Grant, choice: &Choice) -> Grant {
+/// The grant without the optional permissions `choice` leaves declined.
+pub fn effective(grant: &Grant, choice: &Choice) -> Grant {
     let mut effective = grant.clone();
     effective
         .permissions
@@ -217,8 +211,8 @@ pub(crate) fn effective(grant: &Grant, choice: &Choice) -> Grant {
     effective
 }
 
-#[cfg(feature = "sandbox")]
-pub(crate) fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
+/// The choice an update keeps: an optional permission whose scope widened is declined again.
+pub fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
     let held = |name: &str| old.permissions.iter().find(|p| p.permission == name);
     let optional = new
         .permissions
@@ -239,8 +233,8 @@ pub(crate) fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
     }
 }
 
-#[cfg(feature = "sandbox")]
-pub(crate) fn check_choice(grant: &Grant, choice: &Choice) -> Result<(), GrantError> {
+/// Refuses a choice of a permission that is not optional.
+pub fn check_choice(grant: &Grant, choice: &Choice) -> Result<(), GrantError> {
     match choice.optional.iter().find(|name| {
         !grant
             .permissions

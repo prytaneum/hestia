@@ -6,7 +6,8 @@ use crate::manifest::{is_file_key, Manifest, ManifestError, ICON_EXTENSIONS};
 
 const PNG: &str = "icon.png";
 const WEBP: &str = "icon.webp";
-pub(crate) const FILE_NAMES: [&str; 2] = [PNG, WEBP];
+/// The names an icon has in a package and under `plugins/<id>/`.
+pub const FILE_NAMES: [&str; 2] = [PNG, WEBP];
 
 #[derive(Debug, thiserror::Error)]
 pub enum IconError {
@@ -36,7 +37,7 @@ pub struct Icon {
 }
 
 impl Icon {
-    pub(crate) fn new(bytes: Vec<u8>) -> Result<Self, RasterError> {
+    pub fn new(bytes: Vec<u8>) -> Result<Self, RasterError> {
         Ok(Icon {
             format: raster::icon(&bytes)?,
             bytes,
@@ -62,8 +63,8 @@ impl Icon {
         }
     }
 
-    #[cfg(feature = "sandbox")]
-    pub(crate) fn installed(dir: &Path) -> Result<Option<Self>, IconError> {
+    /// The icon an installed plugin's directory holds.
+    pub fn installed(dir: &Path) -> Result<Option<Self>, IconError> {
         let present: Vec<_> = FILE_NAMES
             .iter()
             .map(|name| dir.join(name))
@@ -76,8 +77,7 @@ impl Icon {
         }
     }
 
-    #[cfg(feature = "sandbox")]
-    pub(crate) fn read(path: &Path) -> Result<Self, IconError> {
+    pub fn read(path: &Path) -> Result<Self, IconError> {
         Icon::checked(path, common::fsys::read_regular(path, raster::MAX_BYTES))
     }
 

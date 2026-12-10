@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
-use kernel::content::Candidate;
-use kernel::vetting::Policy;
+use host::content::Candidate;
+use host::vetting::Policy;
 use proto::content::{
     ContentAddItem, ContentAddSpec, ContentDone, ContentFailure, ContentKind, ContentProject,
     ContentVersion, DependencyKind, InstalledContent, LOCAL_SOURCE,

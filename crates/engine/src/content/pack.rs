@@ -8,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::Result;
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use proto::content::{ModpackFile, SideSupport};
 use proto::minecraft::{ConfigEntry, ProvisionPhase};
 use proto::provider::pack::OverrideTrees;

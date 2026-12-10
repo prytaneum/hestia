@@ -26,7 +26,7 @@ mod resolve;
 use std::path::Path;
 
 use anyhow::Result;
-use kernel::content::Candidate;
+use host::content::Candidate;
 use proto::content::{
     ContentFailure, ContentKind, ContentProject, InstalledContent, ModpackFile, ResolvedModpack,
 };

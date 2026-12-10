@@ -3,10 +3,10 @@ use std::sync::Arc;
 
 use anyhow::{bail, ensure, Context, Result};
 use async_trait::async_trait;
-use kernel::content::PackDecl;
+use host::content::PackDecl;
+use host::vetting::Policy;
+use host::Provider;
 use kernel::jvm::{self, JvmError};
-use kernel::vetting::Policy;
-use kernel::Provider;
 use minecraft::loaders::Loaders;
 use proto::error::ErrorInfo;
 use proto::provider::pack::{PackInfo, PackMember, PackRead, PackWritten, WriteQuery};

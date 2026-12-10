@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
-use kernel::vetting::{Hosts, Policy};
+use host::vetting::Policy;
+use kernel::vetting::Hosts;
 use minecraft::artifact;
 use minecraft::data::world::java as world;
 use minecraft::launch::plan::{self, PlanInput};

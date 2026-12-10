@@ -41,8 +41,8 @@ esac
 dest="crates/desktop/binaries"
 
 log "building $profile sidecars for $triple"
-# `cli` is built alone: one invocation unifies the daemon's `kernel/sandbox`
-# into it and brings wasmtime into `hestia`.
+# `cli` is built alone, so a feature the daemon enables on a shared dependency
+# does not unify into `hestia`.
 cargo build "${build_args[@]}" "${target_args[@]}" -p cli
 cargo build "${build_args[@]}" "${target_args[@]}" -p daemon -p tray
 

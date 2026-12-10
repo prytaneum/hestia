@@ -1,5 +1,5 @@
 use engine::{Engine, ServerCreateSpec, ServerRecord, ServerUpdateSpec};
-use kernel::Chain;
+use host::Chain;
 use proto::error::EntryKind;
 use proto::process::ProcessState;
 use proto::server::{

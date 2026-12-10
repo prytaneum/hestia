@@ -46,8 +46,8 @@ impl Readme {
         self.0.as_bytes()
     }
 
-    #[cfg(feature = "sandbox")]
-    pub(crate) fn installed(dir: &Path) -> Result<Option<Self>, ReadmeError> {
+    /// The readme an installed plugin's directory holds.
+    pub fn installed(dir: &Path) -> Result<Option<Self>, ReadmeError> {
         let path = dir.join(FILE_NAME);
         if path.symlink_metadata().is_err() {
             return Ok(None);

@@ -197,9 +197,9 @@ async fn a_batch_installs_its_roots_and_their_required_dependencies_once() {
 }
 
 struct Gate {
-    asked: std::sync::Mutex<Vec<(ContentKind, Vec<kernel::content::Candidate>)>>,
+    asked: std::sync::Mutex<Vec<(ContentKind, Vec<host::content::Candidate>)>>,
     veto: &'static str,
-    direct: Option<std::sync::Arc<kernel::vetting::Policy>>,
+    direct: Option<std::sync::Arc<host::vetting::Policy>>,
 }
 
 impl Gate {
@@ -211,7 +211,7 @@ impl Gate {
         }
     }
 
-    fn asked(&self) -> Vec<(ContentKind, Vec<kernel::content::Candidate>)> {
+    fn asked(&self) -> Vec<(ContentKind, Vec<host::content::Candidate>)> {
         self.asked.lock().unwrap().clone()
     }
 }
@@ -220,7 +220,7 @@ impl Gate {
 impl engine::InstallGate for Gate {
     async fn permit(
         &self,
-        check: kernel::content::InstallCheck,
+        check: host::content::InstallCheck,
     ) -> Result<Vec<proto::warning::WarningInfo>, ErrorInfo> {
         self.asked
             .lock()
@@ -241,7 +241,7 @@ impl engine::InstallGate for Gate {
         }
     }
 
-    fn direct_policy(&self) -> Option<std::sync::Arc<kernel::vetting::Policy>> {
+    fn direct_policy(&self) -> Option<std::sync::Arc<host::vetting::Policy>> {
         self.direct.clone()
     }
 }
@@ -335,7 +335,7 @@ async fn a_direct_download_for_a_plugin_stays_inside_the_hosts_it_was_granted() 
     let (engine, id) = instance(home.path(), fixture::Source::default()).await;
     let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
     let mut gate = Gate::new("");
-    gate.direct = Some(std::sync::Arc::new(kernel::vetting::Policy::new(
+    gate.direct = Some(std::sync::Arc::new(host::vetting::Policy::new(
         kernel::vetting::Hosts::new(&["granted.example.test"], &["granted.example.test"]).unwrap(),
     )));
     let spec = ContentAddSpec {

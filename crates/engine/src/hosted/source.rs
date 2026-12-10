@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use kernel::content::SourceDecl;
-use kernel::vetting::Policy;
-use kernel::Provider;
+use host::content::SourceDecl;
+use host::vetting::Policy;
+use host::Provider;
 use proto::content::{
     ContentKind, ContentProject, ContentVersion, SearchQuery, SearchResult, VersionQuery,
 };

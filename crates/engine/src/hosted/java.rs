@@ -3,8 +3,8 @@
 
 use anyhow::{bail, Result};
 use async_trait::async_trait;
-use kernel::game::{Arch, Os};
-use kernel::Provider;
+use host::game::{Arch, Os};
+use host::Provider;
 use proto::error::ErrorInfo;
 use proto::java::JavaRelease;
 

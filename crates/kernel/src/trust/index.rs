@@ -292,7 +292,6 @@ impl Index {
     }
 }
 
-#[cfg(feature = "sandbox")]
 /// An installed version that is not semver, as a dev install may have, is always older.
 pub fn is_newer(candidate: &str, installed: &str) -> bool {
     match (semver(candidate), semver(installed)) {
@@ -302,7 +301,6 @@ pub fn is_newer(candidate: &str, installed: &str) -> bool {
     }
 }
 
-#[cfg(feature = "sandbox")]
 /// A version that is not semver, as a dev install may have, is accepted by none.
 pub fn accepts(range: &str, version: &str) -> bool {
     match (VersionReq::parse(range), semver(version)) {

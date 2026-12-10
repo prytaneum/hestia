@@ -23,7 +23,7 @@ impl Engine {
     pub async fn fetch_granted_image(
         &self,
         url: &str,
-        granted: &kernel::vetting::Policy,
+        granted: &host::vetting::Policy,
     ) -> Result<ImageFetchResult> {
         Ok(encoded(self.images.fetch_granted(url, granted).await?))
     }
@@ -34,7 +34,7 @@ impl Engine {
     }
 
     /// A repository listing's icon, as [`ImageProxy::fetch_listed`] serves it.
-    pub async fn fetch_listed_image(&self, icon: &kernel::ListedFile) -> Result<ImageFetchResult> {
+    pub async fn fetch_listed_image(&self, icon: &host::ListedFile) -> Result<ImageFetchResult> {
         Ok(encoded(self.images.fetch_listed(icon).await?))
     }
 }

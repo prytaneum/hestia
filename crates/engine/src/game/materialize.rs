@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use futures_util::StreamExt;
-use kernel::vetting::Policy;
+use host::vetting::Policy;
 use minecraft::artifact::{present, safe_join};
 use minecraft::launch::plan::AssetObject;
 use proto::download::{Checksum, HashAlgorithm};

@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use anyhow::{anyhow, bail, Context, Result};
 use futures_util::StreamExt;
-use kernel::vetting::{Limits, Policy};
+use host::vetting::{Limits, Policy};
 use proto::download::{Checksum, DownloadProgress};
 use tokio::io::AsyncWriteExt;
 
