@@ -131,6 +131,33 @@ fn pid_alive(pid: u32) -> bool {
     system.process(pid).is_some()
 }
 
+async fn eventually(what: &str, mut reached: impl AsyncFnMut() -> bool) {
+    let polled = async {
+        while !reached().await {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), polled)
+        .await
+        .expect(what);
+}
+
+async fn next_event(events: &mut client::Listener) -> client::Event {
+    tokio::time::timeout(Duration::from_secs(10), events.recv())
+        .await
+        .expect("an event within the timeout")
+        .expect("the stream is open")
+}
+
+async fn state_of(client: &Client, process: &str) -> ProcessState {
+    client
+        .process()
+        .status(process)
+        .await
+        .expect("process.status")
+        .state
+}
+
 #[tokio::test]
 async fn daemon_serves_the_full_client_surface() {
     let (daemon, client) = spawn_daemon().await;
@@ -192,42 +219,26 @@ async fn daemon_serves_the_full_client_surface() {
         .expect("process.start");
     assert!(started.pid > 0);
 
-    tokio::time::sleep(Duration::from_millis(1200)).await;
-    let status = client
-        .process()
-        .status(&started.id)
-        .await
-        .expect("process.status");
-    assert_eq!(status.state, ProcessState::Running);
-    let logs = client
-        .process()
-        .logs(&started.id, None)
-        .await
-        .expect("process.logs");
-    assert!(
-        logs.iter().any(|l| l.line == "tick"),
-        "buffered logs should hold output"
-    );
+    eventually("buffered logs should hold output", async || {
+        let logs = client
+            .process()
+            .logs(&started.id, None)
+            .await
+            .expect("process.logs");
+        logs.iter().any(|l| l.line == "tick")
+    })
+    .await;
+    assert_eq!(state_of(&client, &started.id).await, ProcessState::Running);
 
     client
         .process()
         .stop(&started.id)
         .await
         .expect("process.stop");
-    let mut killed = false;
-    for _ in 0..40 {
-        let s = client
-            .process()
-            .status(&started.id)
-            .await
-            .expect("process.status");
-        if s.state == ProcessState::Killed {
-            killed = true;
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(killed, "the process should report Killed after stop");
+    eventually("the process should report Killed after stop", async || {
+        state_of(&client, &started.id).await == ProcessState::Killed
+    })
+    .await;
 
     let missing = client
         .files()
@@ -282,16 +293,10 @@ async fn supervised_processes_survive_a_daemon_restart() {
         .stop("e2e-survivor")
         .await
         .expect("process.stop");
-    let mut stopped = false;
-    for _ in 0..100 {
-        let s = client.process().status("e2e-survivor").await.unwrap();
-        if s.state == ProcessState::Killed {
-            stopped = true;
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    assert!(stopped, "an adopted process should still be stoppable");
+    eventually("an adopted process should still be stoppable", async || {
+        state_of(&client, "e2e-survivor").await == ProcessState::Killed
+    })
+    .await;
     assert!(!pid_alive(pid));
 
     drop(daemon2);
@@ -374,13 +379,11 @@ async fn daemon_stop_all_takes_workloads_down() {
     client.daemon().stop(true).await.expect("daemon.stop");
     drop(client);
     daemon.wait_exit();
-    for _ in 0..50 {
-        if !pid_alive(started.pid) {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    panic!("stop --all should take the workload down with the daemon");
+    eventually(
+        "stop --all should take the workload down with the daemon",
+        async || !pid_alive(started.pid),
+    )
+    .await;
 }
 
 /// A client that did not make the call hears of it on `changed`, and a read says
@@ -406,10 +409,7 @@ async fn a_successful_mutation_publishes_what_it_changed() {
         .await
         .expect("config.set");
 
-    let event = tokio::time::timeout(Duration::from_secs(10), events.recv())
-        .await
-        .expect("an event within the timeout")
-        .expect("the stream is open");
+    let event = next_event(&mut events).await;
     assert_eq!(event.topic, "changed");
     assert_eq!(
         event.payload,
@@ -1036,7 +1036,7 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
     let child = child.trim();
     assert!(child.starts_with("plugin-tour-"), "{child}");
     loop {
-        let event = events.recv().await.expect("daemon events");
+        let event = next_event(&mut events).await;
         if event.topic == "plugin.notice" && event.payload["message"] == "job ended" {
             break;
         }
@@ -1061,7 +1061,7 @@ async fn a_plugin_command_runs_as_a_job_asks_its_starter_and_starts_jobs_of_its_
     let running = plugin.run(&wait, |_| {}, |_| {});
     let interrupting = async {
         loop {
-            let event = waiting.recv().await.expect("daemon events");
+            let event = next_event(&mut waiting).await;
             if event.topic == "plugin.notice" && event.payload["message"] == "waiting" {
                 break;
             }
@@ -1190,10 +1190,7 @@ async fn an_instance_change_is_heard_for_an_edit_and_a_job_and_never_for_an_expo
 
     let mut notices = Vec::new();
     while notices.len() < 3 {
-        let event = tokio::time::timeout(Duration::from_secs(10), notices_rx.recv())
-            .await
-            .expect("the plugin heard the changes in time")
-            .expect("daemon events");
+        let event = next_event(&mut notices_rx).await;
         if event.topic == "plugin.notice" {
             notices.push(event.payload["message"].as_str().unwrap().to_owned());
         }
@@ -1364,10 +1361,7 @@ async fn a_plugin_reaches_and_hears_only_the_servers_in_its_entries_scope() {
             .expect("config.set");
     }
     let heard = loop {
-        let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
-            .await
-            .expect("the plugin heard the change in time")
-            .expect("daemon events");
+        let event = next_event(&mut notices).await;
         if event.topic == "plugin.notice" {
             break event.payload["message"].as_str().unwrap().to_owned();
         }
@@ -1606,10 +1600,7 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
         client.entry().stop(&server(id), None).await.expect("stop");
         let exited = format!("server-{id}");
         loop {
-            let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
-                .await
-                .expect("the process exited in time")
-                .expect("daemon events");
+            let event = next_event(&mut notices).await;
             if event.topic == "process.exit" && event.payload["id"] == exited {
                 break;
             }
@@ -1617,11 +1608,7 @@ async fn a_start_hook_flags_and_vetoes_and_a_stop_is_heard_only_within_the_plugi
         }
     }
     while heard.last().map(String::as_str) != Some("noted:stopped ok false None") {
-        let event = tokio::time::timeout(Duration::from_secs(10), notices.recv())
-            .await
-            .expect("the plugin heard the stop in time")
-            .expect("daemon events");
-        hear(&mut heard, &event);
+        hear(&mut heard, &next_event(&mut notices).await);
     }
     assert_eq!(
         heard,
@@ -1921,21 +1908,13 @@ impl Repo {
 }
 
 async fn restored(client: &Client, id: &str) {
-    let enabled = async {
-        loop {
-            let plugins = client.plugin().list().await.expect("plugin.list");
-            if plugins
-                .iter()
-                .any(|p| p.id == id && p.state == client::proto::plugin::PluginState::Enabled)
-            {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    };
-    tokio::time::timeout(Duration::from_secs(10), enabled)
-        .await
-        .expect("the plugin is restored");
+    eventually("the plugin is restored", async || {
+        let plugins = client.plugin().list().await.expect("plugin.list");
+        plugins
+            .iter()
+            .any(|p| p.id == id && p.state == client::proto::plugin::PluginState::Enabled)
+    })
+    .await;
 }
 
 async fn changed_before_marker(
@@ -1950,10 +1929,7 @@ async fn changed_before_marker(
         .expect("config.set");
     let mut seen = Vec::new();
     loop {
-        let event = tokio::time::timeout(Duration::from_secs(10), events.recv())
-            .await
-            .expect("an event within the timeout")
-            .expect("the stream is open");
+        let event = next_event(events).await;
         if event.topic != "changed" {
             continue;
         }
@@ -2525,14 +2501,10 @@ async fn a_plugins_badges_outlive_a_restart_and_an_update_keeps_only_the_pages_i
     }
     assert_eq!(state(&client).await, Some(PluginState::Disabled));
     client.plugin().enable("quiet").await.expect("enable");
-    let cleared = async {
-        while !client.plugin().badges().await.unwrap().is_empty() {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    };
-    tokio::time::timeout(Duration::from_secs(10), cleared)
-        .await
-        .expect("a trap-limit disable clears them");
+    eventually("a trap-limit disable clears them", async || {
+        client.plugin().badges().await.unwrap().is_empty()
+    })
+    .await;
     set(&client, "inbox dot").await.expect("a dot");
 
     client
@@ -3005,10 +2977,7 @@ async fn subscribe(client: &Client, interface: &str) -> String {
 
 async fn next_ui_event(events: &mut client::Listener) -> client::proto::plugin::PluginUiEvent {
     loop {
-        let event = tokio::time::timeout(Duration::from_secs(10), events.recv())
-            .await
-            .expect("an event within the timeout")
-            .expect("the stream is open");
+        let event = next_event(events).await;
         if event.topic == "plugin.ui.event" {
             return serde_json::from_value(event.payload).unwrap();
         }
@@ -3096,10 +3065,7 @@ async fn a_ui_subscription_hears_only_its_admitted_events_on_its_own_session_unt
         .expect("config.set");
     let mut seen = Vec::new();
     loop {
-        let event = tokio::time::timeout(Duration::from_secs(10), bystander.recv())
-            .await
-            .expect("an event within the timeout")
-            .expect("the stream is open");
+        let event = next_event(&mut bystander).await;
         let marker = event.topic == "changed" && event.payload["scope"] == "config";
         seen.push(event.topic);
         if marker {
@@ -3116,13 +3082,11 @@ async fn a_ui_subscription_hears_only_its_admitted_events_on_its_own_session_unt
     drop(leaving);
     let log = client.daemon().status().await.unwrap().log;
     let dropped = "UI subscriptions dropped with their connection";
-    for _ in 0..200 {
-        if std::fs::read_to_string(&log).is_ok_and(|text| text.contains(dropped)) {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("a closed session's subscriptions were not dropped: no `{dropped}` in {log:?}");
+    eventually(
+        "a closed session's subscriptions are dropped and logged",
+        async || std::fs::read_to_string(&log).is_ok_and(|text| text.contains(dropped)),
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -3225,12 +3189,10 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
         }
     };
 
-    for _ in 0..200 {
-        if fetch("bare", "GET", "https://evil.example/f").await != Some(PluginFault::Offline) {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    eventually("the network is first seen as online", async || {
+        fetch("bare", "GET", "https://evil.example/f").await != Some(PluginFault::Offline)
+    })
+    .await;
 
     let denied = Some(PluginFault::Denied("network:connect".into()));
     for (plugin, url) in [
@@ -3263,14 +3225,14 @@ async fn a_ui_fetch_is_held_to_the_hosts_of_the_plugins_grant_and_to_the_network
         .set("network.offline", serde_json::json!(true))
         .await
         .expect("config.set");
-    for _ in 0..200 {
-        if fetch("granted", "GET", "https://cdn.example.test/f").await == Some(PluginFault::Offline)
-        {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("a UI fetch was not refused as offline after the network was pinned off");
+    eventually(
+        "a UI fetch is refused as offline once the network is pinned off",
+        async || {
+            fetch("granted", "GET", "https://cdn.example.test/f").await
+                == Some(PluginFault::Offline)
+        },
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -3507,16 +3469,15 @@ async fn a_ui_console_line_reaches_the_plugin_log_only_in_developer_mode() {
     log("console-line-while-off").await;
     set_developer(&client, true).await;
     let written = daemon.home.join("logs").join("hestiad").join("latest.log");
-    for _ in 0..200 {
-        log("console-line-while-on").await;
-        if std::fs::read_to_string(&written)
-            .is_ok_and(|text| text.contains("console-line-while-on"))
-        {
-            let text = std::fs::read_to_string(&written).unwrap();
-            assert!(!text.contains("console-line-while-off"));
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("a UI console line never reached the plugin log in developer mode");
+    eventually(
+        "a UI console line reaches the plugin log in developer mode",
+        async || {
+            log("console-line-while-on").await;
+            std::fs::read_to_string(&written)
+                .is_ok_and(|text| text.contains("console-line-while-on"))
+        },
+    )
+    .await;
+    let text = std::fs::read_to_string(&written).unwrap();
+    assert!(!text.contains("console-line-while-off"));
 }
