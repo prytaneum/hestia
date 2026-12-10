@@ -159,10 +159,12 @@ flowchart TD
 (client-generated job id, subscribe before start). `types/` is generated from `proto` (ts-rs payloads, plus
 `channels.ts`). `call('server.status', ...)` takes params and returns results from the `Channels` table and applies the
 contract's timeout; `runJob` resolves with the `Done` payload; `onDaemonEvent` payloads are narrowed by topic. One
-module per domain mirrors the client facades. The browser mock's handlers and `queries/invalidation.ts` are typed
+module per domain mirrors the client facades. The browser mock's handlers and `queries/core/invalidation.ts` are typed
 against the same tables, so a renamed channel or drifted fixture fails typecheck.
 
-**`queries/`**: one module per domain, for channels a screen uses. Each exports **factories** (options objects, not
+**`queries/`**: one module per domain, for channels a screen uses, over the layer's plumbing in `core/` (the client,
+keys, `mutation()`, invalidation, daemon events and connection state) and the job store in `jobs/`. Each domain module
+exports **factories** (options objects, not
 hooks: `serverQueries.detail(id)`, `serverMutations.start(id)`) passed to TanStack's `useQuery` and `useMutation`, so one
 definition serves a component, a route loader and an imperative fetch. A named hook exists only where a factory cannot
 express it (a read composing two sources, or one accumulating live events).
@@ -170,7 +172,7 @@ express it (a read composing two sources, or one accumulating live events).
 - Keys come from one hierarchical factory, always by **stable entry id**, with sub-resources nested under `detail(id)`.
 - Long operations are **job mutations** through a global job store, so an activity surface sees every in-flight job,
   surviving unmount and navigation. The store alone reports a job's outcome.
-- Freshness: mutations invalidate their own key prefixes on settle, and `queries/invalidation.ts` maps daemon topics (a
+- Freshness: mutations invalidate their own key prefixes on settle, and `queries/core/invalidation.ts` maps daemon topics (a
   finished job by start channel, a `changed` event by scope) to prefixes, so CLI, tray and schedule changes land without
   polling. A reconnect invalidates everything.
 - Streaming is hooks too (`useConnection()`, `useDaemonEvent(topic, handler)`, log hooks). Components never touch the
@@ -191,12 +193,18 @@ features/<name>/
 └── <flow>/           a wizard: dialog.tsx, steps/, its own hooks/ and lib/
 ```
 
-- A feature's shared pieces are exported by its directory's `index.ts`. Routes import a page file directly.
-- Every dialog is an `AppDialog` (`components/dialog`): the parent owns the box, size, header and close button, and a
-  dialog supplies a `DialogBody` and a `DialogFooter`. A feature never composes `DialogContent` itself.
-- What two features share lives in `features/shared/`: `shared/entry` is what a server and an instance both are,
-  `shared/content` is the content vocabulary. `shared/entry` also reaches into `instances` (launch controls, export) and
-  `content/install`, so it is not a leaf.
+- A feature's public surface is its `index.ts`: routes, the shell and other features import `@/features/<name>` and
+  never a file inside it.
+- Features depend one way. `launch`, `plugins` and `offline`/`screenshots` import no feature; `onboarding` uses
+  `launch`, `content` uses `onboarding`, `entry` (what a server and an instance both are) uses `content`, `launch` and
+  `plugins`, and the pages (`instances`, `servers`, `library`, `settings`, `skins`) sit on top. What two features would
+  each need from the other belongs in `components/`, `hooks/` or `lib/`.
+- `vite.config.ts` marks `features/` free of import-time side effects, so an `index.ts` import loads only what it names.
+  A feature module that registers something when imported would be dropped from the build.
+- `app/` is the shell around the routes (sidebar, bars, overlays, notifications). `components/` holds what has no feature:
+  `ui/` primitives, `form/`, `layout/` (page, dialog, empty and error states), `controls/` and `display/`.
+- Every dialog is an `AppDialog` (`components/layout/dialog`): the parent owns the box, size, header and close button,
+  and a dialog supplies a `DialogBody` and a `DialogFooter`. A feature never composes `DialogContent` itself.
 - **A dropped file goes through one pipeline** (`lib/file-drop`, shaped like `react-dropzone`): `useDropzone` returns
   `getRootProps()` and `isDragActive`. The drop goes to the innermost accepting zone under the pointer. Bootstrap starts
   the one window-wide drag-drop listener (only it carries a real path, and the daemon takes paths, not bytes) and the
@@ -225,8 +233,8 @@ only hidden. A `plugin_disabled` failure of a background read never toasts.
 
 ## Contributions
 
-One registry, `features/plugins/registry.ts`, answers what a view may show of what plugins add. A built-in registers
-its sidebar pages in-process with `registerPage` when `components/app-shell/nav.tsx` loads, before the first render (the
+One registry, `features/plugins/lib/registry.ts`, answers what a view may show of what plugins add. A built-in registers
+its sidebar pages in-process with `registerPage` when `app/nav.tsx` loads, before the first render (the
 registry is not reactive): `content` registers Browse, `instances` Instances and Screenshots, `servers` Servers. A
 plugin's pages, actions and widgets come from the `contributes` field of `plugin.list` (the manifest's
 `[[contributes.*]]`, so nothing of the plugin runs). `contributions(plugins, entry?)` (`useContributions(entry?)` over
@@ -366,7 +374,7 @@ repository-signed and the package's is author-signed, so GrantReview opened from
 **The catalogue's own key root.** Browsing fetches every repository's index, and `plugin.release.inspect`,
 `plugin.update.inspect` and `plugin.updates` declare `CHANGES: plugins`, so a catalogue under `keys.plugins.all` would
 refetch every index each time a review opened or a revocation arrived. It lives under `keys.pluginCatalogue` instead
-(`PLUGIN_CATALOGUE`, `queries/keys.ts`). `invalidateAll`, which answers `changed{plugins}` and every reconnect, skips
+(`PLUGIN_CATALOGUE`, `queries/core/keys.ts`). `invalidateAll`, which answers `changed{plugins}` and every reconnect, skips
 that root beside the footprint walks, and the plugin mutations' `keys.plugins.all` sweep does not reach it. The query
 has a `staleTime` of `CATALOG_STALE_MS` (five minutes) and is refetched only by the Refresh button, by a mount of the
 view once stale, or by a successful `plugin.repo.add` or `plugin.repo.remove`, which marks it stale so the next mount
@@ -531,7 +539,7 @@ scheme, `hestia-plugin` (`crates/desktop/src/frame.rs`, modelled on `hestia-imag
   `plugin.ui.bundle { plugin, locale }`, which answers from what the plugin was loaded with and reads no file. A locale
   that is not a BCP 47 tag is a bad request.
 
-`IframeHost` (`features/plugins/iframe-host.ts`) implements `FrameHost` over a hidden
+`IframeHost` (`features/plugins/frame/iframe-host.ts`) implements `FrameHost` over a hidden
 `<iframe sandbox="allow-scripts">`. When the frame loads it transfers a control port in `init`, then a bridge port with
 `start` (carrying the environment: appearance, locale, direction and the catalogue with the plugin's default locale as
 fallback); `post` and `onMessage` ride the bridge, and a message posted before the worker starts waits for it. The
@@ -540,13 +548,13 @@ origin reports as `null`. A frame's report that its worker crashed is only logge
 hung worker is found by the watchdog's unanswered pings alone. `terminate()` removes the frame, and `start` again loads
 a fresh one. The invoke key, or anything carrying it, is never posted to a frame.
 
-A `Frame` (`features/plugins/frame.ts`) is one plugin's `host` and the `Watchdog` that is the only caller of the host's
+A `Frame` (`features/plugins/frame/frame.ts`) is one plugin's `host` and the `Watchdog` that is the only caller of the host's
 `start` and `terminate`; `close()` closes the watchdog for good, so nothing brings the frame back. `launchFrame`
-(`features/plugins/launch.ts`) is the production factory: it creates the `IframeHost` and its watchdog, fetches
+(`features/plugins/frame/launch.ts`) is the production factory: it creates the `IframeHost` and its watchdog, fetches
 `plugin.ui.bundle`, posts the environment to the host and tells the watchdog the bundle's digest, which is what the
 frame starts at. A watchdog started before the bundle answers waits for it; one closed before then never starts.
 
-`Frames` (`features/plugins/frames.ts`) is the lifecycle, over a factory of frames (`launchFrame` is the real one):
+`Frames` (`features/plugins/frame/frames.ts`) is the lifecycle, over a factory of frames (`launchFrame` is the real one):
 
 - One frame per plugin, created when a root is first shown, removed five minutes after its last root closes, never
   while the plugin is kept live (the caller names those plugins; the choice is the UI state document's).
@@ -589,7 +597,7 @@ and no iframe.
   frame-src 'none'; form-action 'none'; base-uri 'none'`, where `<own>` is
   `<scheme>://<host>/<plugin>/<digest>/assets/` as the webview addressed it: scripts, styles and images load from the
   signed package and nowhere else, never inline, and no other plugin's directory or path of its own matches.
-- **The bridge** (`features/plugins/document.ts`). When the iframe has loaded, `joinPage` transfers one port in `init`
+- **The bridge** (`features/plugins/frame/document.ts`). When the iframe has loaded, `joinPage` transfers one port in `init`
   to the document the iframe holds at that first `load`, and answers over it with the same `Bridge` as a module's, as
   the plugin and nobody else (`request` has no view, so no entry; the daemon's limits per plugin apply to both). The
   page's first message must be a hello that passes the gate a module's does, and a page built for another version of
@@ -603,7 +611,7 @@ and no iframe.
 - **A page that never yields.** There is no worker to terminate, and on WebKitGTK the sandboxed iframe runs in the app's
   own web process, so `while (true) {}` freezes the whole app (measured by the isolation job). The shell watches for it
   (`watchdog.rs`). While a page of a plugin is shown, the app page tells the shell which plugins (`frame_shown`, from
-  `features/plugins/hang.ts`, held by the `Frame` element) and sends `frame_beat` once a second; a frozen page cannot.
+  `features/plugins/frame/hang.ts`, held by the `Frame` element) and sends `frame_beat` once a second; a frozen page cannot.
   A timer in the shell finds a silence of 5 s while a page is shown and restarts the web content (`restart.rs`: on
   Linux it terminates the web process, since a reload is a message that process would have to answer, and reloads when
   the view reports it gone; elsewhere the main webview reloads), on the same route. The reloaded page asks `frame_hung`
@@ -661,7 +669,7 @@ over `plugin.ui.fetch`
 a `Request` built from its arguments goes to the daemon as method, URL, header pairs and base64 body, an answer of any
 status resolves as a `Response`, and the module follows a redirect itself.
 
-**The bridge.** `features/plugins/bridge.ts` answers a frame's module for the daemon once its hello is accepted. The
+**The bridge.** `features/plugins/frame/bridge.ts` answers a frame's module for the daemon once its hello is accepted. The
 plugin is the frame's own and a request's entry is the one of the view the host drew for the root it names, whatever
 else a message names. A call or request answers on the frame's port, a refusal as the `plugin-error` the module throws
 (a plugin that is off as `denied`, a command of a plugin with no component as `unsupported`) and anything else as
@@ -691,7 +699,7 @@ the one gate the desktop's receiver uses too.
 **The receiver.** The desktop reads `@hestia/ui` from source (`@hestia/ui/*` is an alias in `vite.config.ts` and a path
 in `tsconfig.json`, and `@remote-dom/core` is resolved from the desktop's own install), so a front-end build needs no
 second `bun install`. Everything the desktop does with a frame goes through `FrameHost`
-(`features/plugins/frame-host.ts`: `start(plugin, digest)`, `post`, `terminate`, `onMessage`), whose
+(`features/plugins/frame/frame-host.ts`: `start(plugin, digest)`, `post`, `terminate`, `onMessage`), whose
 messages arrive unparsed. `features/plugins/receiver/` holds the rest:
 
 - `Receiver` parses what the frame sends and keeps one `Tree` per root behind `gateWorker`: a module that is refused,
@@ -748,7 +756,7 @@ the wait (`plugin_disabled`, `plugin_changed`) and gives its place back. A plugi
 image. A package file's URL names its bundle digest, so it is served `immutable` with a year's max-age; a remote image
 is served with the day's max-age every remote image has.
 
-**The watchdog.** `Watchdog` (`features/plugins/watchdog.ts`) is the host's policy over a `FrameHost`: it pings each
+**The watchdog.** `Watchdog` (`features/plugins/frame/watchdog.ts`) is the host's policy over a `FrameHost`: it pings each
 second and, when a ping has gone unanswered for 5 s, terminates the worker. A `pong` only counts after the worker's
 `hello`, so a stale worker's queued answers are not credited to a fresh one. The first kill of a streak starts one fresh
 worker by itself and shows "not responding" with Restart until it answers; a second kill leaves the choice to the user.
@@ -826,7 +834,7 @@ file per root:
 | Root                    | Holds                                                                                               |
 |-------------------------|-----------------------------------------------------------------------------------------------------|
 | `app.*`                 | shell chrome and shared vocabulary: nav, window, action, label, status, toast, search, time, jobs, validation, daemon |
-| `<feature>.*`           | one root per `frontend/src/features/` directory                                                     |
+| `<feature>.*`           | one root per product area (`entry` is shared by servers and instances, launching is `instance.launch`) |
 | `domain.*`              | vocabulary mirroring a `proto` enum: content kinds, flavors, gamemodes, provision phases, entry types |
 | `error.*` / `warning.*` | the daemon's vocabulary, keyed by variant, looked up dynamically                                    |
 

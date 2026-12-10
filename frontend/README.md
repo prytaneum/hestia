@@ -13,12 +13,13 @@ queries-layer guide.
 | Path              | What lives there                                               |
 |-------------------|----------------------------------------------------------------|
 | `src/api/`        | typed daemon calls, one namespace per domain, over `core/`     |
-| `src/queries/`    | React Query bindings 1:1 with `api/`, plus the job store       |
+| `src/queries/`    | React Query bindings 1:1 with `api/`; `core/` and the job store |
+| `src/app/`        | the shell around the routes: sidebar, bars, overlays           |
 | `src/features/`   | one directory per product area                                 |
-| `src/components/` | shared chrome, `form/` and the `ui/` primitives                |
+| `src/components/` | `ui/`, `form/`, `layout/`, `controls/`, `display/`             |
 | `src/routes/`     | file-based routes; `routeTree.gen.ts` is generated and tracked |
 | `src/hooks/`      | app-wide hooks not tied to one feature                         |
-| `src/lib/`        | pure helpers — formatting, logging, paths, no React            |
+| `src/lib/`        | feature-free helpers — formatting, logging, paths              |
 | `src/mock/`       | the browser fixture daemon — dev only, stripped from release   |
 | `messages/`       | the message catalogue, one file per root, per locale           |
 | `tests/`          | `unit/` and `integration/`, over the harness in `support/`     |
@@ -37,13 +38,13 @@ features/<name>/
 └── <flow>/           a wizard: dialog.tsx · steps/ · its own hooks/ + lib/
 ```
 
-Every multi-file directory carries an `index.ts` and is imported by directory,
-never by file (`@/features/skins/components`); siblings import each other
-relatively. Vocabulary two features share lives in `features/shared/`, which is
-a leaf — `shared/entry` is what a server and an instance both are, and
-`shared/content` is what the browse pages and the entry content tabs resolve
-content kinds against. Nothing under `shared/` may import a feature, so the
-feature graph stays acyclic.
+A feature's `index.ts` is its public entry: routes, `app/` and other features
+import `@/features/<name>`, never a file inside it. Within a feature, siblings
+import each other by relative file path. The feature graph has no cycles:
+`entry` is what a server and an instance both are, `launch` is starting an
+instance, and a component with no feature goes to `components/`. A feature
+module must not do anything when imported: the build drops modules nothing
+names.
 
 ## Working on it
 

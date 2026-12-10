@@ -72,7 +72,7 @@ Rules:
   `Duration::from_secs(<int> [* <int>])` because `scripts/lib/gen-channels.py` reads it. The default is 10 s.
   `Session::call` and the desktop bridge both apply it; a job's start channel keeps the default.
 - **A call that mutates state another client renders** sets `const CHANGES: Option<Scope> = Some(Scope::…)`; the daemon
-  then publishes `changed`, and the desktop maps the scope in `queries/invalidation.ts`.
+  then publishes `changed`, and the desktop maps the scope in `queries/core/invalidation.ts`.
 - **A daemon-to-client push** implements `Topic` (the type is its own event payload). A long-running operation is a
   `Job` (see [Add a daemon channel](#add-a-daemon-channel)).
 - **Changing an existing payload** means updating `crates/proto/tests/` (`wire` and `golden` are pinned on purpose).
@@ -242,7 +242,7 @@ can be left out. Use `tryCall` when `not_found` should surface as `null`; wrap a
 in `api/index.ts`. Add a fixture to `src/mock/channels/` only when a screen needs it.
 
 **2. The query bindings** in `frontend/src/queries/<domain>.ts`. A factory exists only when a screen uses it. A read is a
-`queryOptions` maker in `<domain>Queries` (key from `keys.ts`); a write is a `mutation({ mutationKey, mutationFn,
+`queryOptions` maker in `<domain>Queries` (key from `core/keys.ts`); a write is a `mutation({ mutationKey, mutationFn,
 invalidates })` maker in `<domain>Mutations`.
 
 ```ts
@@ -260,14 +260,15 @@ export const instanceMutations = {
 };
 ```
 
-If a daemon event should refresh a query, add its topic to the map in `queries/invalidation.ts` (for a job, its start
+If a daemon event should refresh a query, add its topic to the map in `queries/core/invalidation.ts` (for a job, its start
 channel to the done or failed table).
 
 ### Consuming the queries layer
 
-`frontend/src/queries/` holds `client.ts` (the `QueryClient`), `keys.ts` (hierarchical keys), `core.ts` (`mutation()`),
-`jobs/` (the job store, `jobMutation()`/`useJobMutation`), `invalidation.ts`, `connection.ts`, `events.ts`, `logs.ts`
-and one `<domain>.ts` per domain. Import each from its module: `import { serverQueries } from '@/queries/server'`.
+`frontend/src/queries/` holds `core/` (`client.ts` with the `QueryClient`, `keys.ts` with the hierarchical keys,
+`mutation.ts` with `mutation()`, `invalidation.ts`, `connection.ts`, `events.ts`), `jobs/` (the job store,
+`jobMutation()`/`useJobMutation`) and one `<domain>.ts` per domain, with `logs.ts` beside them. Import each from its
+module: `import { serverQueries } from '@/queries/server'`.
 
 Factories are options objects, not hooks; pass them to TanStack's own `useQuery`/`useMutation`. The same definition then
 serves a component, a route loader and an imperative fetch. Named `use*` hooks exist only where a factory cannot
@@ -321,7 +322,7 @@ Every string the desktop renders is a paraglide message, `m['<root>.<path>']()`,
 | Root                    | What goes in it                                                                                          |
 |-------------------------|----------------------------------------------------------------------------------------------------------|
 | `app.*`                 | shell chrome and shared vocabulary: `nav`, `window`, `action`, `label`, `status`, `toast`, `jobs`, ...   |
-| `<feature>.*`           | one root per `frontend/src/features/` directory (`entry` is what servers and instances share)            |
+| `<feature>.*`           | one root per product area (`entry` is what servers and instances share; launching is `instance.launch`)  |
 | `domain.*`              | vocabulary mirroring a `proto` enum: content kinds, flavors, gamemodes, entry types                      |
 | `error.*` / `warning.*` | the daemon's `ErrorInfo`/`WarningInfo` vocabulary, keyed by variant                                      |
 
