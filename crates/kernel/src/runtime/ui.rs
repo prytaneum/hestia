@@ -9,11 +9,11 @@ use serde_json::Value;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::{sleep_until, timeout_at, Instant};
 
+use super::buckets::Buckets;
 use super::exchange::{exchange, Unsent};
 use super::host::{Call, State};
 use super::limits::MemoryCap;
 use super::reach::Reach;
-use super::wakeups::Wakeups;
 use super::{GuestError, Sandbox};
 use crate::api::Chain;
 use crate::vetting::{read, Failure, Limits, Refusal};
@@ -30,14 +30,14 @@ struct Pools {
 }
 
 pub(super) struct UiCalls {
-    rate: Wakeups,
+    rate: Buckets,
     pools: Mutex<HashMap<String, Arc<Pools>>>,
 }
 
 impl Default for UiCalls {
     fn default() -> Self {
         UiCalls {
-            rate: Wakeups::new(CALLS_PER_SECOND, CALLS_PER_SECOND),
+            rate: Buckets::new(CALLS_PER_SECOND, CALLS_PER_SECOND),
             pools: Mutex::default(),
         }
     }

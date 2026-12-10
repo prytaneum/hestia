@@ -1,6 +1,7 @@
 mod admission;
 mod badge;
 pub(crate) mod bindings;
+mod buckets;
 mod cache;
 mod data;
 mod download;
@@ -30,7 +31,6 @@ mod stub;
 mod ticker;
 mod tree;
 mod ui;
-mod wakeups;
 
 #[cfg(test)]
 mod tests;
@@ -70,7 +70,6 @@ pub use launch::Program as HeldProgram;
 pub use limits::Limits;
 use limits::MemoryCap;
 pub(crate) use programs::{verified, PERMISSION as SPAWN};
-use quota::Quota;
 pub(crate) use reach::Reach;
 pub use services::{Answer, Badge, Marked, NoticeLevel, Services};
 use shared::Shared;
@@ -167,22 +166,7 @@ impl Sandbox {
         crate::api::link(&mut linker)?;
         let ticker =
             Ticker::start(engine.clone()).map_err(|error| SandboxError::Engine(error.into()))?;
-        let shared = Shared::new(Arc::new(services::Unavailable));
-        let shared = Shared {
-            quota: Arc::new(Quota::new(limits.data_quota)),
-            notices: Arc::new(wakeups::Wakeups::new(
-                limits.notice_burst,
-                limits.notice_refill_per_second,
-            )),
-            ..shared
-        };
-        let shared = Shared {
-            events: Arc::new(wakeups::Wakeups::new(
-                limits.event_burst,
-                limits.event_refill_per_second,
-            )),
-            ..shared
-        };
+        let shared = Shared::new(Arc::new(services::Unavailable), &limits);
         Ok(Sandbox {
             cache: Cache::open(cache_dir, key_file)?,
             admission: Admission::new(limits.clone()),

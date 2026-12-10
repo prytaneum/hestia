@@ -13,7 +13,6 @@ use super::download::Staged;
 use super::host::{Call, State};
 use super::http::Hooks;
 use super::limits::MemoryCap;
-use super::quota::Quota;
 use super::reach::Reach;
 use super::shared::Shared;
 use super::ui::FetchRequest;
@@ -45,7 +44,7 @@ fn state_online(data: &Path, reach: Reach, online: bool) -> State {
         "tester",
         online,
         MemoryCap::new(1 << 20),
-        Shared::new(Arc::new(Data(data.to_owned()))),
+        Shared::new(Arc::new(Data(data.to_owned())), &Limits::default()),
         Call::default(),
         Arc::new(reach),
     )
@@ -627,10 +626,10 @@ async fn a_download_that_would_pass_the_data_quota_is_refused_and_a_replacement_
 ) {
     let data = tempfile::tempdir().unwrap();
     let port = serve().await;
-    let shared = Shared {
-        quota: Arc::new(Quota::new(10)),
-        ..Shared::new(Arc::new(Data(data.path().to_owned())))
-    };
+    let shared = Shared::new(
+        Arc::new(Data(data.path().to_owned())),
+        &Limits::default().with_data_quota(10),
+    );
     let mut plugin = State::new(
         "tester",
         true,

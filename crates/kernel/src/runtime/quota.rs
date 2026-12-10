@@ -13,12 +13,6 @@ pub(super) struct Quota {
     over: Mutex<HashSet<String>>,
 }
 
-impl Default for Quota {
-    fn default() -> Self {
-        Quota::new(DATA_QUOTA)
-    }
-}
-
 impl Quota {
     pub fn new(limit: u64) -> Self {
         Quota {

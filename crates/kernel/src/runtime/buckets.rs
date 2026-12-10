@@ -7,21 +7,22 @@ use tokio::time::Instant;
 pub(super) const BURST: f64 = 30.0;
 pub(super) const REFILL_PER_SECOND: f64 = 1.0;
 
-pub(crate) struct Wakeups {
+/// A token bucket for each plugin.
+pub(super) struct Buckets {
     burst: f64,
     refill_per_second: f64,
     buckets: Mutex<HashMap<String, (f64, Instant)>>,
 }
 
-impl Default for Wakeups {
+impl Default for Buckets {
     fn default() -> Self {
-        Wakeups::new(BURST, REFILL_PER_SECOND)
+        Buckets::new(BURST, REFILL_PER_SECOND)
     }
 }
 
-impl Wakeups {
+impl Buckets {
     pub fn new(burst: f64, refill_per_second: f64) -> Self {
-        Wakeups {
+        Buckets {
             burst,
             refill_per_second,
             buckets: Mutex::default(),
