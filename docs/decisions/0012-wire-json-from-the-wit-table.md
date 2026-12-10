@@ -4,7 +4,7 @@
 
 **Decision.** A WIT value crosses as JSON: `u64`/`s64` as decimal strings, `list<u8>` as base64, `option` as `null`,
 records as camelCase objects, enums by their kebab-case name, `variant` and `result` as `{ tag, val? }`. One table, written from the WIT by
-`crates/host/tests/wire.rs` (`scripts/gen-wire.sh`), lists the types, functions and `on-*` topics; `host::wire`
+`crates/host/tests/wire.rs` (`cargo xtask wire`), lists the types, functions and `on-*` topics; `host::wire`
 converts between it and serde's shape of the bindings, which derive `Serialize` and `Deserialize`. The daemon dispatches
 with a generated `match` arm per function that calls the bindings' `Host` method, types inferred from the signature. The
 TypeScript codec and client come from the same table. A function is `@long` (a WIT doc line) when its adapter takes

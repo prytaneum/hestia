@@ -16,7 +16,7 @@ function matches(directory: string, files: Record<string, string>) {
     }
     expect(
       readFileSync(file, 'utf8'),
-      `${name} is stale: run scripts/gen-wire.sh`,
+      `${name} is stale: run cargo xtask wire`,
     ).toBe(source);
   }
 }

@@ -67,9 +67,9 @@ Vocabularies shared across domains:
 
 ### The TypeScript projection
 
-ts-rs exports the payload structs. `cargo xtask channels` (run by `scripts/gen-types.sh`) reads the Rust source
-and writes `frontend/src/api/types/channels.ts`: `Channels` (channel to params and result), `Jobs`, `Topics` and
-`TIMEOUTS`. It exits non-zero on a block it cannot read. A struct-level `#[serde(default)]` request is emitted
+ts-rs exports the payload structs. `cargo xtask types` runs that export, then reads the Rust source and writes
+`frontend/src/api/types/channels.ts`: `Channels` (channel to params and result), `Jobs`, `Topics` and `TIMEOUTS`.
+It exits non-zero on a block it cannot read. A struct-level `#[serde(default)]` request is emitted
 `Partial<...>`. The frontend's `call`, `runJob` and event bus are typed against this table.
 
 ## client::transport: transport and envelope

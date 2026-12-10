@@ -117,7 +117,7 @@ export function generate(
       );
     }
     const head = [
-      '// Generated from the WIT by scripts/gen-wire.sh. Do not edit.',
+      '// Generated from the WIT by cargo xtask wire. Do not edit.',
     ];
     if (runtime.size > 0) {
       runtime.add('uses');

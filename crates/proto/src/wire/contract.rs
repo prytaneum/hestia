@@ -11,7 +11,7 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Binds a channel string to its request/response payload types.
 pub trait Contract {
     const CHANNEL: &'static str;
-    /// `cargo xtask channels` reads an override as
+    /// `cargo xtask types` reads an override as
     /// `Duration::from_secs(<int> [* <int>]…)` into the front-end's table, so
     /// keep that form.
     const TIMEOUT: Duration = DEFAULT_TIMEOUT;

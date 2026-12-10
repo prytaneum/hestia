@@ -71,7 +71,7 @@ Rules:
 - **A result that is one list or one struct is that value, bare.** It stays a struct when it carries a second field, is
   an `Option`, `bool` or `Value`, or is a list on a mutating channel that may report `warnings`.
 - **A slow handler says so on its contract:** `const TIMEOUT: Duration = Duration::from_secs(120);`, written as
-  `Duration::from_secs(<int> [* <int>])` because `cargo xtask channels` reads it. The default is 10 s.
+  `Duration::from_secs(<int> [* <int>])` because `cargo xtask types` reads it. The default is 10 s.
   `Session::call` and the desktop bridge both apply it; a job's start channel keeps the default.
 - **A call that mutates state another client renders** sets `const CHANGES: Option<Scope> = Some(Scope::…)`; the daemon
   then publishes `changed`, and the desktop maps the scope in `queries/core/invalidation.ts`.
@@ -232,7 +232,7 @@ forwarding) and never grows per feature. A feature is TypeScript: a typed functi
 usually, a factory in `frontend/src/queries/`. See [the front-ends page](architecture/frontends.md).
 
 **1. The typed function** in `frontend/src/api/<domain>.ts`. Payload types are generated from `proto` by ts-rs into
-`frontend/src/api/types/`; run `scripts/gen-types.sh` after changing a wire type or contract. The same script writes
+`frontend/src/api/types/`; run `cargo xtask types` after changing a wire type or contract. The same command writes
 `api/types/channels.ts`: `Channels` maps each channel to its params and result, `Jobs` to progress and done payloads,
 `Topics` to event payloads, and `TIMEOUTS` carries overridden timeouts. `call`, `tryCall`, `runJob`, `onDaemonEvent` and
 the browser mock are checked against it, so a function names a channel and the compiler supplies the rest:
@@ -549,7 +549,7 @@ bun run build
 
 `generate:routes` regenerates the committed `routeTree.gen.ts`; run it after adding a route. The plugin UI package
 (`packages/ui`, [the UI package](architecture/frontends.md#the-ui-package)) has its own `bun install` and the same
-`check`, `typecheck`, `test` and `build` scripts; `scripts/gen-wire.sh` regenerates the wire client its tests pin. See
+`check`, `typecheck`, `test` and `build` scripts; `cargo xtask wire` regenerates the wire client its tests pin. See
 [packaging.md](packaging.md) for installers.
 
 ## Git hooks

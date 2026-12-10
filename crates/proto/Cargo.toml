@@ -10,7 +10,7 @@ publish.workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true }
 # TypeScript codegen for the wire error surface; feature-gated so it never
-# enters production builds. Regenerate with `scripts/gen-types.sh`.
+# enters production builds. Regenerate with `cargo xtask types`.
 ts-rs = { workspace = true, optional = true }
 
 [features]

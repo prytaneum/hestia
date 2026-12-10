@@ -24,16 +24,15 @@ having.
 | `clean.sh`      | `cargo clean` plus the frontend `dist`/`node_modules` and Tauri `gen` |
 | `sidecars.sh`   | build + stage `hestia`/`hestiad`/`tray` as Tauri sidecars for bundling |
 | `package.sh`    | release artifacts: Tauri installers + portable archive (`all`/`bundle`/`portable`) |
-| `gen-types.sh`  | regenerate the TypeScript bindings for the `proto` wire types (ts-rs) |
-| `gen-wire.sh`   | regenerate the WIT wire table fixture (`crates/host/tests/wire/`) and the TypeScript client over it (`packages/ui/tests/wire/generated`) |
 | `gen-icons.sh`  | regenerate every shipped icon from `assets/icons/ember.svg`           |
 
 | Helper             | Used by                                                          |
 |--------------------|------------------------------------------------------------------|
 | `lib/common.sh`    | sourced first by every verb: strict mode, the repo root as cwd, `log`/`die`/`host_triple` |
 
-The barrels and the channel table `gen-types.sh` writes come from Rust, `cargo xtask barrels` and
-`cargo xtask channels` (`crates/xtask`).
+Code generation is not a script but Rust (`crates/xtask`): `cargo xtask types` regenerates the TypeScript bindings
+for the `proto` wire types, and `cargo xtask wire` the WIT wire tables, the daemon's dispatch and the TypeScript API
+over them (`packages/ui`, needs its `bun install`).
 
 A verb starts with one line, and everything after it can assume the repo root:
 

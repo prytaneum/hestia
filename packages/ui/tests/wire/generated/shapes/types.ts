@@ -1,4 +1,4 @@
-// Generated from the WIT by scripts/gen-wire.sh. Do not edit.
+// Generated from the WIT by cargo xtask wire. Do not edit.
 
 export type Color = 'red' | 'dark-blue';
 

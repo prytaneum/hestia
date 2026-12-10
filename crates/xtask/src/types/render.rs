@@ -10,7 +10,7 @@ use syn::{
     Visibility,
 };
 
-use crate::sources::Source;
+use super::sources::Source;
 
 #[derive(Clone)]
 struct Field<'a> {

@@ -1,4 +1,4 @@
-// Generated from the WIT by scripts/gen-wire.sh. Do not edit.
+// Generated from the WIT by cargo xtask wire. Do not edit.
 import { subscribe, uses } from '#/wire/client';
 import { table } from '../table';
 import type { Entry } from './types';
