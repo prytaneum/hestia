@@ -472,17 +472,19 @@ one, so exporting it needs that permission and appears in the grant. A topic who
 split into one interface per permission.
 
 - **A provider** (the built-in asks a plugin for an answer): write a type implementing `runtime::extension::Extension`
-  (`budget()`, and `call()` that looks the export up with the generated `GuestIndices` and calls it), and a method on
-  `Sandbox` that runs it through `Sandbox::extend` (see `Sandbox::fill` in `api/probe/exports.rs`). A component that
-  does not export the interface answers `None`.
-- **A topic** (the built-in tells plugins something happened): an `Extension` that is also a `registry::Point`
-  (`interface()`, and `entries()` with the stable ids the event is about), and a method on `Plugins` that calls
-  `self.publish(Arc::new(event))`. It reaches each enabled plugin that exports the interface, holds its permission and
-  has every named entry in scope, through the plugin's inbox and event budget.
-- **A hook** (a plugin may change or veto what the built-in is about to do): a `Point` that is also a `registry::Hook`
-  (`vetoed()`), run with `self.fold(&hook, chain)` in plugin-id order, each seeing the previous result; a plugin that
-  fails or times out is skipped, and only an explicit veto stops the rest. Hooks get the `Hook` budget, shorter than an
-  event's.
+  (`budget()`, and `call()` that looks the export up with the generated `GuestIndices`, calls it and leaves the answer
+  in a `runtime::Kept`), and a method on `Sandbox` that runs it through `Sandbox::extend` (see `Sandbox::fill` in
+  `api/probe/exports.rs`). A component that does not export the interface answers `None`.
+- **A topic** (the built-in tells plugins something happened): one record in the WIT, whose generated type is the event.
+  `registry::topic!(Type, binding_module, INTERFACE, field)` states the interface and which field holds the stable id
+  of the entry it is about, and a method on `Plugins` calls `self.publish(Arc::new(event))`. It reaches each enabled
+  plugin that exports the interface, holds its permission and has that entry in scope, through the plugin's inbox and
+  event budget.
+- **A hook** (a plugin may change or veto what the built-in is about to do): an `Extension` that is also a
+  `registry::Point` (`interface()`, and `entries()`) and a `registry::Hook` (`veto()`, the reason once a plugin stopped
+  it), run with `self.fold(&hook, chain)` in plugin-id order, each seeing the previous result. `fold` returns the
+  `Vetoed` plugin and its capped reason. A plugin that fails or times out is skipped, and only an explicit veto stops
+  the rest. Hooks get the `Hook` budget, shorter than an event's.
 - Register the export's type check in `check_exports()` so a wrong signature fails the load, not each call.
 
 `api/probe/events.rs` and `exports.rs` are the working examples, driven by `tests/events.rs`; `api/game/exports.rs` is a
