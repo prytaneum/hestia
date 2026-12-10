@@ -51,7 +51,6 @@ impl Hosts {
         })
     }
 
-    /// Reaches nothing.
     pub fn none() -> Self {
         Hosts {
             connect: Allowed::Only(Vec::new()),

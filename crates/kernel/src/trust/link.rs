@@ -33,7 +33,6 @@ impl Link {
         })
     }
 
-    /// What a publisher shares for a repository signed with `key`.
     pub fn share(url: &str, key: &Signer) -> String {
         format!("{url}#{KEY}{}", key.key())
     }

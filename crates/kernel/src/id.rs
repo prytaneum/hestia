@@ -11,12 +11,15 @@ const ROUTES: [&str; 4] = ["installed", "catalogue", "updates", "repositories"];
 /// Lowercase ASCII letters, digits and `-`, starting with a letter or digit, at most 64 bytes,
 /// and not a name Windows reserves (`con`, `com1`, `lpt9`, ...).
 pub fn is_valid(id: &str) -> bool {
-    let shape = (1..=MAX_BYTES).contains(&id.len())
-        && id
+    is_slug(id, MAX_BYTES) && !reserved(id)
+}
+
+pub(crate) fn is_slug(text: &str, max: usize) -> bool {
+    (1..=max).contains(&text.len())
+        && !text.starts_with('-')
+        && text
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && !id.starts_with('-');
-    shape && !reserved(id)
 }
 
 /// A valid id that is not a route of the plugin manager.

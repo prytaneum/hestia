@@ -32,7 +32,6 @@ impl Reserved {
             || self.programs.iter().any(|own| resolved(own) == program)
     }
 
-    /// Whether `endpoint` is one no plugin may connect to.
     pub fn covers_endpoint(&self, endpoint: &str) -> bool {
         if let Some(name) = endpoint::pipe_name(endpoint) {
             if !endpoint::plain(name) || endpoint::in_hestia_namespace(endpoint) {
@@ -118,7 +117,6 @@ pub fn open(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
-/// The SHA-256 of `file` in hex, writing what it reads to `copy`.
 pub fn hash(file: &File, mut copy: Option<&mut dyn Write>) -> io::Result<String> {
     let mut hash = Sha256::new();
     let mut reader = file.take(PROGRAM_BYTES_MAX + 1);

@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::is_plain;
+use crate::id::is_slug;
 
 pub(crate) const NAME_MAX: usize = 32;
 const SUMMARY_MAX: usize = 200;
@@ -75,11 +76,7 @@ fn accepts(kind: ArgKind, value: &Value) -> bool {
 }
 
 pub(crate) fn name_ok(name: &str) -> bool {
-    (1..=NAME_MAX).contains(&name.len())
-        && !name.starts_with('-')
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    is_slug(name, NAME_MAX)
 }
 
 fn unique<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), DeclError> {

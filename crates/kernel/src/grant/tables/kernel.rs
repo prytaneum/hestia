@@ -5,6 +5,10 @@ use crate::grant::{Permission, Table, KERNEL_PACKAGE};
 const KERNEL_VERSION: &str = "0.1.0";
 
 pub const FRAME: &str = "ui:frame";
+pub const SECRETS: &str = "secrets";
+pub const NETWORK: &str = "network:connect";
+pub const SPAWN: &str = "process:spawn";
+pub const IPC: &str = "ipc:connect";
 
 pub fn table() -> Table {
     Table::new(
@@ -15,16 +19,16 @@ pub fn table() -> Table {
             ("hestia:kernel/data", None),
             ("hestia:kernel/settings", None),
             ("hestia:kernel/permissions", None),
-            ("hestia:kernel/secrets", Some("secrets")),
+            ("hestia:kernel/secrets", Some(SECRETS)),
             ("hestia:kernel/messages", None),
             ("hestia:kernel/progress", None),
             ("hestia:kernel/notify", None),
             ("hestia:kernel/badge", None),
-            ("hestia:kernel/download", Some("network:connect")),
-            ("hestia:kernel/programs", Some("process:spawn")),
-            ("hestia:kernel/ipc", Some("ipc:connect")),
-            ("wasi:http/types", Some("network:connect")),
-            ("wasi:http/outgoing-handler", Some("network:connect")),
+            ("hestia:kernel/download", Some(NETWORK)),
+            ("hestia:kernel/programs", Some(SPAWN)),
+            ("hestia:kernel/ipc", Some(IPC)),
+            ("wasi:http/types", Some(NETWORK)),
+            ("wasi:http/outgoing-handler", Some(NETWORK)),
             ("hestia:kernel/lifecycle", None),
             ("hestia:kernel/settings-changed", None),
             ("hestia:kernel/jobs", None),
@@ -35,25 +39,25 @@ pub fn table() -> Table {
         ],
         vec![
             Permission {
-                name: "secrets",
+                name: SECRETS,
                 tier: Tier::Sandboxed,
                 scope: None,
                 prompt: "Keep secrets you enter for it, such as tokens",
             },
             Permission {
-                name: "network:connect",
+                name: NETWORK,
                 tier: Tier::Sandboxed,
                 scope: Some(ScopeKind::Hosts),
                 prompt: "Connect to the listed hosts over https and download files from them",
             },
             Permission {
-                name: "process:spawn",
+                name: SPAWN,
                 tier: Tier::Unrestricted,
                 scope: Some(ScopeKind::Programs),
                 prompt: "Run the listed programs on your computer, with the listed arguments",
             },
             Permission {
-                name: "ipc:connect",
+                name: IPC,
                 tier: Tier::Unrestricted,
                 scope: Some(ScopeKind::Endpoints),
                 prompt: "Talk to the listed local sockets and pipes, which other programs serve",

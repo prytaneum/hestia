@@ -124,10 +124,6 @@ impl Bundle {
         BUNDLE_MAX - self.size
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.members.is_empty()
-    }
-
     pub fn get(&self, name: &str) -> Option<&[u8]> {
         self.members.get(name).map(Vec::as_slice)
     }

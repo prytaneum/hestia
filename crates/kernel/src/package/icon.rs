@@ -48,7 +48,6 @@ impl Icon {
         &self.bytes
     }
 
-    /// The name it has in a package and under `plugins/<id>/`, whatever the manifest calls it.
     pub fn file_name(&self) -> &'static str {
         match self.format {
             Format::Png => PNG,
@@ -63,7 +62,6 @@ impl Icon {
         }
     }
 
-    /// The icon an installed plugin's directory holds.
     pub fn installed(dir: &Path) -> Result<Option<Self>, IconError> {
         let present: Vec<_> = FILE_NAMES
             .iter()

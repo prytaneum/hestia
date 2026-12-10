@@ -67,12 +67,8 @@ pub struct UiModule {
     #[serde(default)]
     pub contributions: Registered,
     /// The module shows `assets/` pages in a `Frame`, which needs `ui:frame`.
-    #[serde(default, skip_serializing_if = "is_off")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frame: bool,
-}
-
-fn is_off(value: &bool) -> bool {
-    !*value
 }
 
 impl Document for UiModule {

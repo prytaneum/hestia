@@ -233,7 +233,6 @@ pub fn carry(old: &Grant, new: &Grant, choice: &Choice) -> Choice {
     }
 }
 
-/// Refuses a choice of a permission that is not optional.
 pub fn check_choice(grant: &Grant, choice: &Choice) -> Result<(), GrantError> {
     match choice.optional.iter().find(|name| {
         !grant

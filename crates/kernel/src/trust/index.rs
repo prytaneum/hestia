@@ -257,24 +257,25 @@ impl Index {
         self.plugins.iter().find(|listing| listing.id == id)
     }
 
-    /// `None` when the index revokes it.
-    pub fn release(&self, id: &str, version: &str) -> Option<(&Listing, &Release)> {
-        let listing = self.listing(id)?;
+    fn unrevoked<'a>(&'a self, listing: &'a Listing) -> impl Iterator<Item = &'a Release> {
         listing
             .releases
             .iter()
+            .filter(|release| self.revocation(&listing.id, &release.version).is_none())
+    }
+
+    /// `None` when the index revokes it.
+    pub fn release(&self, id: &str, version: &str) -> Option<(&Listing, &Release)> {
+        let listing = self.listing(id)?;
+        self.unrevoked(listing)
             .find(|release| release.version == version)
-            .filter(|_| self.revocation(id, version).is_none())
             .map(|release| (listing, release))
     }
 
     /// Never a revoked release.
     pub fn matching(&self, id: &str, range: &VersionReq) -> Option<(&Listing, &Release)> {
         let listing = self.listing(id)?;
-        listing
-            .releases
-            .iter()
-            .filter(|release| self.revocation(id, &release.version).is_none())
+        self.unrevoked(listing)
             .filter(|release| semver(&release.version).is_some_and(|v| range.matches(&v)))
             .max_by_key(|release| semver(&release.version))
             .map(|release| (listing, release))
@@ -283,10 +284,7 @@ impl Index {
     /// Never a revoked release.
     pub fn latest(&self, id: &str) -> Option<(&Listing, &Release)> {
         let listing = self.listing(id)?;
-        listing
-            .releases
-            .iter()
-            .filter(|release| self.revocation(id, &release.version).is_none())
+        self.unrevoked(listing)
             .max_by_key(|release| semver(&release.version))
             .map(|release| (listing, release))
     }

@@ -103,7 +103,6 @@ pub enum GrantError {
 
 pub const KERNEL_PACKAGE: &str = "hestia:kernel";
 
-/// An interface name without its `@version`.
 pub fn unversioned(name: &str) -> &str {
     name.split_once('@').map_or(name, |(base, _)| base)
 }
