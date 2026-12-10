@@ -2,7 +2,7 @@ import type { QueryKey } from '@tanstack/react-query';
 import { logger } from '@/lib/log';
 import { notify, type Outcome as Toast } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
-import type { EntryKind, JobRun, Jobs, Topics } from '../../api';
+import type { JobRun, Jobs, Topics } from '../../api';
 import {
   HANDLER_ERROR,
   HestiaError,
@@ -16,13 +16,9 @@ import {
 } from '../../api';
 import { invalidate } from '../core/client';
 import { entryName, jobTitle } from './title';
+import type { Job, JobEntry } from './types';
 
 const log = logger('jobs');
-
-export interface JobEntry {
-  kind: EntryKind;
-  id: string;
-}
 
 export interface JobMeta {
   channel: keyof Jobs;
@@ -30,34 +26,11 @@ export interface JobMeta {
   target?: string;
 }
 
-export type JobStatus =
-  | 'running'
-  | 'done'
-  | 'failed'
-  | 'cancelled'
-  | 'interrupted';
-
 type Outcome =
   | { status: 'done'; done: unknown }
   | { status: 'failed'; error: HestiaError }
   | { status: 'cancelled' }
   | { status: 'interrupted' };
-
-export interface Job<TProgress = unknown> {
-  id: string;
-  channel: string;
-  subject: JobEntry | null;
-  target: string | null;
-  origin: 'own' | 'foreign';
-  status: JobStatus;
-  progress: TProgress | null;
-  done: unknown;
-  error: HestiaError | null;
-  startedAt: number;
-  settledAt: number | null;
-  background: boolean;
-  ownsError: boolean;
-}
 
 const MAX_SETTLED = 50;
 

@@ -20,13 +20,11 @@ export {
   cancelJob,
   foregroundJob,
   getJobs,
-  type Job,
-  type JobEntry,
   type JobHandle,
   type JobMeta,
   type JobOutcome,
-  type JobStatus,
   startJob,
   startJobs,
 } from './store';
 export { jobTitle, jobVerb, subjectName } from './title';
+export type { Job, JobEntry, JobStatus } from './types';

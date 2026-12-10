@@ -8,12 +8,12 @@ import { useMemo, useState } from 'react';
 import type { HestiaError, JobRun, ProvisionProgress } from '../../api';
 import { useJobs } from './hooks';
 import {
-  type Job,
   type JobHandle,
   type JobMeta,
   type JobOutcome,
   startJob,
 } from './store';
+import type { Job } from './types';
 
 export interface JobSpec<TData, TVariables, TProgress> {
   mutationKey: QueryKey;

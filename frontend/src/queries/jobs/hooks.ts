@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { EntryKind } from '../../api';
-import {
-  backgroundJob,
-  foregroundJob,
-  getJobs,
-  type Job,
-  subscribe,
-} from './store';
+import { backgroundJob, foregroundJob, getJobs, subscribe } from './store';
+import type { Job } from './types';
 
 export function useJobs(): Job[] {
   return useSyncExternalStore(subscribe, getJobs);

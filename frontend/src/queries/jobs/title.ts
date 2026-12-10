@@ -1,7 +1,7 @@
 import { msg } from '@/lib/messages';
 import { queryClient } from '../core/client';
 import { keys } from '../core/keys';
-import type { Job, JobEntry } from './store';
+import type { Job, JobEntry } from './types';
 
 export function entryName(subject: JobEntry | null): string | undefined {
   if (!subject) return undefined;
