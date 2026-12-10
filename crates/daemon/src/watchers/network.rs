@@ -1,10 +1,6 @@
-//! The reachability watcher: keeps the engine's network state honest while the
-//! launcher is idle, and pushes every transition to subscribed front-ends.
-//!
-//! Two loops rather than one. The tick asks the engine to confirm a state that
-//! has gone stale — it decides for itself whether a probe is due — while the
-//! watch on its state channel forwards transitions the moment they happen,
-//! including the ones a real request observed between ticks.
+//! Two loops: one asks the engine to confirm a stale reachability state, the
+//! other forwards transitions the moment they happen, including those a real
+//! request observed between ticks.
 
 use std::sync::Arc;
 use std::time::Duration;

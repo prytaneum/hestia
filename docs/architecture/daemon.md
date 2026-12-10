@@ -33,7 +33,7 @@ flowchart LR
 
 | Folder       | Holds                                                                                                  |
 |--------------|--------------------------------------------------------------------------------------------------------|
-| `router/`    | channel routing, the request context, the plugin's way in (`calls.rs`) and what a request changed      |
+| `router/`    | channel routing, the registrar (`channels.rs`), the request context, the plugin's way in (`calls.rs`) and what a request changed |
 | `runtime/`   | the long-lived collaborators: `Runtime`, claims, cancellations, the event hub, the plugin surface, entry resolution and views, entry processes |
 | `jobs/`      | the job runner and one file per job family                                                             |
 | `watchers/`  | the background work the daemon starts on its own                                                       |

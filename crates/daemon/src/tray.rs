@@ -1,9 +1,6 @@
-//! Spawning the tray helper: whenever hestiad serves, the tray accompanies it
-//! — a daemon on an overridden endpoint included, since the spawned tray
-//! inherits `HESTIA_SOCK` and follows its daemon. Best-effort: a headless
-//! session, a missing binary, or `HESTIA_NO_TRAY` (automated tests) simply
-//! means no tray. The tray itself enforces one instance per endpoint, so
-//! spawning on every serve needs no duplicate check here.
+//! Best-effort spawn of the tray on every serve. The spawned tray inherits
+//! `HESTIA_SOCK`, so it follows its own daemon, and enforces one instance per
+//! endpoint itself.
 
 use std::process::Command;
 

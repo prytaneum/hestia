@@ -1,7 +1,5 @@
-//! What the daemon does on a clock, checked once a minute: each running
-//! server's scheduled tasks — a restart, a console command, a backup. A stopped
-//! server's world cannot change, so nothing is scheduled against it; the
-//! pre-update and on-demand backups cover it.
+//! Runs each running server's scheduled tasks. A stopped server's world cannot
+//! change, so nothing is scheduled against it.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -37,9 +35,8 @@ fn owners(action: TaskAction) -> &'static [&'static str] {
     }
 }
 
-/// Run each running server's scheduled tasks that have come due. A task is
-/// stamped before it runs, so one that fails waits for its next slot instead
-/// of retrying every tick.
+/// A task is stamped before it runs, so one that fails waits for its next slot
+/// instead of retrying every tick.
 async fn run_due_tasks(runtime: &Runtime) {
     let engine = runtime.engine();
     let now = common::now_unix();
@@ -127,6 +124,8 @@ mod tests {
 
     use super::*;
 
+    const SERVERS: &str = proto::wire::SERVERS_PLUGIN;
+
     async fn run_with_servers(
         enabled: bool,
         action: TaskAction,
@@ -184,8 +183,6 @@ mod tests {
         runtime.processes().stop(&process_id);
         (stamped, claimable)
     }
-
-    const SERVERS: &str = proto::wire::SERVERS_PLUGIN;
 
     #[tokio::test]
     async fn a_due_task_of_a_server_is_skipped_while_servers_is_off() {

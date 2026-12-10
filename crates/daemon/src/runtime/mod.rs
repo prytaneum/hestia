@@ -1,13 +1,12 @@
-//! The daemon's long-lived collaborators in one place, mirroring the engine's
-//! aggregate root.
+//! The daemon's long-lived collaborators.
 
 mod cancellations;
 mod claims;
 mod entries;
 mod event_hub;
+mod host_work;
 mod process;
 mod surface;
-pub mod workload;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,6 +22,8 @@ pub use cancellations::Cancellations;
 pub use claims::{create_key, Claim, Claims, JobKind};
 pub use entries::{entry_changed, instance_info, resolve_scope, server_info, stable_id, Entry};
 pub use event_hub::EventHub;
+#[cfg(test)]
+pub(crate) use host_work::tests::{registry, Owner};
 pub use process::{jvm_hooked, launch_server, start_error, stop_server};
 pub use surface::Surface;
 
@@ -93,7 +94,7 @@ impl Runtime {
                     "engine::builtins() must list unique ids whose requirements exist and do not cycle",
                 )
                 .reserving(own_programs, own_endpoints)
-                .with_host_work(workload::processes(engine.processes().clone()))
+                .with_host_work(host_work::processes(engine.processes().clone()))
                 .with_developer(engine.config().settings().plugins.developer)
                 .with_loopback(),
         );

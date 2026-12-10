@@ -1,7 +1,4 @@
-//! The serving machinery: bind the endpoint, accept connections, and dispatch
-//! each request through the router with a per-request context. The context
-//! carries the connection's outbound channel, so streaming channels
-//! (`events.subscribe`) are ordinary handlers.
+//! Bind the endpoint, accept connections and route each request.
 
 use std::sync::Arc;
 

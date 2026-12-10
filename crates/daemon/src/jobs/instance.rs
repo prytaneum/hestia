@@ -91,7 +91,8 @@ impl Admitted<'_> {
                 let _content = &auto_update;
                 let gate = Gate::new(plugins.clone(), chain.clone());
                 let outcome: anyhow::Result<InstanceLaunchDone> = async {
-                    let hooked = before_launch(&plugins, &instance_id, &chain).await?;
+                    let hooked = plugins.before_launch(&instance_id, &chain).await;
+                    let hooked = vetoed(&instance_id, hooked)?;
                     if !replace.is_empty() && !processes.stop_and_wait(&replace).await {
                         return Err(ErrorInfo::StopTimedOut {
                             name: instance_name,
@@ -146,14 +147,6 @@ impl Admitted<'_> {
         reserved.insert(session_id.clone());
         (session_id, seq)
     }
-}
-
-async fn before_launch(
-    plugins: &Plugins,
-    instance_id: &str,
-    chain: &host::Chain,
-) -> Result<Hooked, ErrorInfo> {
-    vetoed(instance_id, plugins.before_launch(instance_id, chain).await)
 }
 
 fn vetoed(instance_id: &str, hooked: Hooked) -> Result<Hooked, ErrorInfo> {

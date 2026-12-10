@@ -1,11 +1,4 @@
-//! hestiad — the Hestia daemon.
-//!
-//!   hestiad [serve]   run the daemon: bind the endpoint, serve until signalled
-//!   hestiad ping      connect to a running daemon, report its identity
-//!   hestiad stop      ask a running daemon to stop; supervised processes keep running
-//!
-//! main() only bootstraps: CLI parsing, logging init, and dispatch. The serve
-//! loop lives in server.rs; every channel lives in services/.
+//! hestiad — the Hestia daemon: CLI parsing, logging and dispatch.
 
 mod autostart;
 mod jobs;
@@ -68,12 +61,6 @@ enum Command {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let detach_console = matches!(
-        cli.command,
-        Some(Command::Serve {
-            detach_console: true
-        })
-    );
     let level = if cli.quiet {
         LogLevel::Warn
     } else {
@@ -108,22 +95,25 @@ fn main() -> ExitCode {
                 }
             })
         }
-        _ => {
-            #[cfg(windows)]
-            if detach_console {
-                // SAFETY: FreeConsole has no preconditions; it releases the console
-                // the login task attached so no window stays open.
-                unsafe { windows_sys::Win32::System::Console::FreeConsole() };
-            }
-            #[cfg(not(windows))]
-            let _ = detach_console;
-            let file = common::FileLog::for_binary("hestiad", None, level).with_firehose();
-            let log_path = file.active_path();
-            let _guard = common::init_logging(level, Some(file));
-            rt.block_on(server::run_daemon(log_path))
-        }
+        Some(Command::Serve { detach_console }) => serve(&rt, level, detach_console),
+        None => serve(&rt, level, false),
     };
     ExitCode::from(code as u8)
+}
+
+fn serve(rt: &tokio::runtime::Runtime, level: LogLevel, detach_console: bool) -> i32 {
+    #[cfg(windows)]
+    if detach_console {
+        // SAFETY: FreeConsole has no preconditions; it releases the console
+        // the login task attached so no window stays open.
+        unsafe { windows_sys::Win32::System::Console::FreeConsole() };
+    }
+    #[cfg(not(windows))]
+    let _ = detach_console;
+    let file = common::FileLog::for_binary("hestiad", None, level).with_firehose();
+    let log_path = file.active_path();
+    let _guard = common::init_logging(level, Some(file));
+    rt.block_on(server::run_daemon(log_path))
 }
 
 async fn run_stop() -> i32 {

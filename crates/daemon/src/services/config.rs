@@ -13,7 +13,7 @@ use proto::Empty;
 use serde_json::{json, Value};
 
 use crate::autostart;
-use crate::router::Channels;
+use crate::router::{Channels, HandlerContext};
 
 const DEVELOPER_KEY: &str = "plugins.developer";
 
@@ -39,62 +39,21 @@ fn config_err(e: ConfigError) -> ErrorInfo {
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ConfigGet, _, _>(|p, ctx| async move {
-        if p.key == HOME_KEY {
-            return Ok(ConfigGetResult {
-                value: json!(ctx.runtime.engine().data_home().display().to_string()),
-            });
-        }
-        if p.key == AUTOSTART_KEY {
-            return Ok(ConfigGetResult {
-                value: json!(autostart::is_enabled()),
-            });
-        }
-        let value = ctx
-            .runtime
-            .engine()
-            .config()
-            .get(&p.key)
-            .map_err(config_err)?;
+        let value = match p.key.as_str() {
+            HOME_KEY => home(&ctx),
+            AUTOSTART_KEY => json!(autostart::is_enabled()),
+            key => ctx.runtime.engine().config().get(key).map_err(config_err)?,
+        };
         Ok(ConfigGetResult { value })
     });
 
     on.handle::<ConfigSet, _, _>(|p, ctx| async move {
         if p.key == HOME_KEY {
-            let Value::String(dir) = p.value else {
-                return Err(ErrorInfo::ConfigTypeMismatch {
-                    key: HOME_KEY.into(),
-                    expected: ValueKind::String,
-                });
-            };
-            if ctx.runtime.processes().any_running() || ctx.runtime.cancellations().any_running() {
-                return Err(ErrorInfo::WorkRunning);
-            }
-            let target = Path::new(&dir);
-            if !dir.is_empty() {
-                if !target.is_absolute() {
-                    return Err(ErrorInfo::ConfigRejected {
-                        key: HOME_KEY.into(),
-                    });
-                }
-                std::fs::create_dir_all(target).map_err(|e| ErrorInfo::Internal {
-                    detail: e.to_string(),
-                })?;
-            }
-            common::paths::set_persisted_home(target).map_err(|e| ErrorInfo::Internal {
-                detail: e.to_string(),
-            })?;
-            tracing::info!(home = %dir, "data home changed, stopping the daemon");
-            ctx.runtime.stop_soon(false);
+            set_home(&ctx, p.value)?;
             return Ok(Empty {});
         }
         if p.key == AUTOSTART_KEY {
-            let Value::Bool(enabled) = p.value else {
-                return Err(ErrorInfo::ConfigTypeMismatch {
-                    key: AUTOSTART_KEY.into(),
-                    expected: ValueKind::Boolean,
-                });
-            };
-            autostart::set(enabled).map_err(engine::error_info)?;
+            set_autostart(p.value)?;
             return Ok(Empty {});
         }
         let key = p.key;
@@ -119,12 +78,52 @@ pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ConfigList, _, _>(|_: Empty, ctx| async move {
         let mut entries = ctx.runtime.engine().config().all();
         if let Value::Object(map) = &mut entries {
-            map.insert(
-                HOME_KEY.into(),
-                json!(ctx.runtime.engine().data_home().display().to_string()),
-            );
+            map.insert(HOME_KEY.into(), home(&ctx));
             map.insert(AUTOSTART_KEY.into(), json!(autostart::is_enabled()));
         }
         Ok(ConfigListResult { entries })
     });
+}
+
+fn home(ctx: &HandlerContext) -> Value {
+    json!(ctx.runtime.engine().data_home().display().to_string())
+}
+
+fn set_home(ctx: &HandlerContext, value: Value) -> Result<(), ErrorInfo> {
+    let Value::String(dir) = value else {
+        return Err(ErrorInfo::ConfigTypeMismatch {
+            key: HOME_KEY.into(),
+            expected: ValueKind::String,
+        });
+    };
+    if ctx.runtime.processes().any_running() || ctx.runtime.cancellations().any_running() {
+        return Err(ErrorInfo::WorkRunning);
+    }
+    let target = Path::new(&dir);
+    if !dir.is_empty() {
+        if !target.is_absolute() {
+            return Err(ErrorInfo::ConfigRejected {
+                key: HOME_KEY.into(),
+            });
+        }
+        std::fs::create_dir_all(target).map_err(|e| ErrorInfo::Internal {
+            detail: e.to_string(),
+        })?;
+    }
+    common::paths::set_persisted_home(target).map_err(|e| ErrorInfo::Internal {
+        detail: e.to_string(),
+    })?;
+    tracing::info!(home = %dir, "data home changed, stopping the daemon");
+    ctx.runtime.stop_soon(false);
+    Ok(())
+}
+
+fn set_autostart(value: Value) -> Result<(), ErrorInfo> {
+    let Value::Bool(enabled) = value else {
+        return Err(ErrorInfo::ConfigTypeMismatch {
+            key: AUTOSTART_KEY.into(),
+            expected: ValueKind::Boolean,
+        });
+    };
+    autostart::set(enabled).map_err(engine::error_info)
 }

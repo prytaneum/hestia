@@ -82,22 +82,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_key_admits_one_holder_and_names_it() {
+    fn a_key_admits_one_holder_names_it_and_is_released_on_drop() {
         let claims = Claims::default();
-        let _backup = claims.claim("server-a".into(), JobKind::Backup).unwrap();
+        let backup = claims.claim("server-a".into(), JobKind::Backup).unwrap();
 
         assert_eq!(
             claims.claim("server-a".into(), JobKind::Content).err(),
             Some(JobKind::Backup)
         );
         assert!(claims.claim("server-b".into(), JobKind::Content).is_ok());
-    }
 
-    #[test]
-    fn dropping_a_claim_releases_its_key() {
-        let claims = Claims::default();
-        drop(claims.claim("server-a".into(), JobKind::Update).unwrap());
-
+        drop(backup);
         assert_eq!(claims.holder("server-a"), None);
         assert!(claims.claim("server-a".into(), JobKind::Backup).is_ok());
     }

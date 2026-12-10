@@ -352,7 +352,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_job_holds_its_admission_until_it_settles() {
-        use crate::runtime::workload::tests::registry;
+        use crate::runtime::registry;
         use host::PluginError;
 
         let mut harness = harness();
@@ -383,7 +383,7 @@ mod tests {
             Err(PluginError::Busy(id)) if id == "owner"
         ));
         release.send(()).unwrap();
-        topics(&mut harness.events).await;
+        states(&mut harness.events).await;
         plugins.disable("owner", false).await.unwrap();
     }
 
@@ -404,7 +404,7 @@ mod tests {
             })
             .await;
         assert_eq!(seen_rx.await.unwrap(), caller);
-        topics(&mut harness.events).await;
+        states(&mut harness.events).await;
     }
 
     #[tokio::test]
@@ -439,29 +439,29 @@ mod tests {
             assert_eq!(listed[0].progress, Some(serde_json::json!({ "done": 500 })));
 
             release.send(()).unwrap();
-            let seen = topics(&mut harness.events).await;
+            let seen = states(&mut harness.events).await;
             assert_eq!(seen.last().map(String::as_str), Some(outcome));
             assert!(harness.jobs.list().is_empty(), "{outcome} must unlist");
         }
     }
 
-    /// The state of every job event published so far, drained.
-    async fn topics(events: &mut tokio::sync::mpsc::UnboundedReceiver<String>) -> Vec<String> {
+    /// The state of every job event, up to the terminal one.
+    async fn states(events: &mut tokio::sync::mpsc::UnboundedReceiver<String>) -> Vec<String> {
         let mut seen = Vec::new();
-        while let Ok(Some(frame)) =
-            tokio::time::timeout(Duration::from_millis(500), events.recv()).await
-        {
+        loop {
+            let frame = tokio::time::timeout(Duration::from_secs(10), events.recv())
+                .await
+                .expect("the job settles")
+                .expect("the stream is open");
             let value: serde_json::Value = serde_json::from_str(&frame).expect("a frame");
             assert_eq!(value["event"], "job");
             assert_eq!(value["payload"]["channel"], "test.start");
-            seen.push(
-                value["payload"]["state"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_string(),
-            );
+            let state = value["payload"]["state"].as_str().unwrap_or_default();
+            seen.push(state.to_string());
+            if state != "progress" {
+                return seen;
+            }
         }
-        seen
     }
 
     #[tokio::test]
@@ -477,7 +477,7 @@ mod tests {
             })
         });
 
-        let seen = topics(&mut harness.events).await;
+        let seen = states(&mut harness.events).await;
         assert_eq!(seen.last().map(String::as_str), Some("done"));
         let progress = seen.iter().filter(|t| *t == "progress").count();
         assert!(

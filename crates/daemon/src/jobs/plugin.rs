@@ -5,7 +5,7 @@ use host::{Invocation, JobOutcome, Plugins};
 use proto::error::ErrorInfo;
 use proto::plugin::{PluginRun, PluginRunDone};
 
-use super::job::{Admitted, Spec};
+use super::job::{job_id, Admitted, Spec};
 use crate::runtime::{Runtime, Surface};
 
 pub struct PluginCommand {
@@ -45,10 +45,7 @@ impl Admitted<'_> {
         surface: Arc<Surface>,
         command: PluginCommand,
     ) -> String {
-        let id = match command.id.is_empty() {
-            true => client::job_id(&format!("plugin-{}", command.plugin)),
-            false => command.id.clone(),
-        };
+        let id = job_id(command.id.clone(), &format!("plugin-{}", command.plugin));
         let spec = Spec {
             id: id.clone(),
             prefix: "plugin",

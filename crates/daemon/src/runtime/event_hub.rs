@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use client::transport::protocol::{encode_event, Event};
 use proto::Topic;
@@ -75,16 +75,12 @@ impl EventHub {
     /// Whether any live subscriber takes every event (unfiltered) — only these
     /// receive an idless broadcast like `process.metrics`.
     pub fn has_broadcast_subscriber(&self) -> bool {
-        let mut subs = self.subs.lock().unwrap();
-        subs.retain(|s| !s.out.is_closed());
-        subs.iter().any(|s| s.filter.is_none())
+        self.open_subs().iter().any(|s| s.filter.is_none())
     }
 
     /// A subscriber counts when it takes every event or follows `run`.
     pub fn has_plugin_surface(&self, run: Option<&str>) -> bool {
-        let mut subs = self.subs.lock().unwrap();
-        subs.retain(|s| !s.out.is_closed());
-        subs.iter().any(|s| {
+        self.open_subs().iter().any(|s| {
             s.draws_plugins
                 && match (&s.filter, run) {
                     (None, _) => true,
@@ -92,6 +88,12 @@ impl EventHub {
                     (Some(_), None) => false,
                 }
         })
+    }
+
+    fn open_subs(&self) -> MutexGuard<'_, Vec<Sub>> {
+        let mut subs = self.subs.lock().unwrap();
+        subs.retain(|s| !s.out.is_closed());
+        subs
     }
 
     /// Makes the connection addressable by [`send_to`](Self::send_to), subscribed or not.

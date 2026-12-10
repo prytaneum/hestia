@@ -15,10 +15,7 @@ use crate::runtime::{
     create_key, jvm_hooked, launch_server, server_info, stop_server, Claim, JobKind,
 };
 
-/// What both server jobs settle with: the wire's view of the server, plus
-/// whatever the provision degraded on. Assembled where the engine is in reach.
-fn provisioned(engine: &Engine, outcome: (engine::ServerRecord, Vec<WarningInfo>)) -> ServerDone {
-    let (record, warnings) = outcome;
+fn provisioned(engine: &Engine, record: ServerRecord, warnings: Vec<WarningInfo>) -> ServerDone {
     ServerDone {
         server: server_info(engine, record, None),
         warnings,
@@ -57,8 +54,8 @@ impl Admitted<'_> {
                     config: params.config,
                     eula: params.eula,
                 };
-                let outcome = engine.provision_server(create, &reporter.job()).await?;
-                Ok(provisioned(engine, outcome))
+                let (record, warnings) = engine.provision_server(create, &reporter.job()).await?;
+                Ok(provisioned(engine, record, warnings))
             })
         }))
     }
@@ -118,7 +115,7 @@ impl Admitted<'_> {
                     tracing::warn!(server = %record.id, error = %error, "server not restarted after its update");
                 }
                 let changed = outcome?;
-                let mut done = provisioned(engine, (changed.record, changed.warnings));
+                let mut done = provisioned(engine, changed.record, changed.warnings);
                 done.failures = changed.failures;
                 done.server.process = processes.status(&process_id);
                 match restarted {
@@ -133,9 +130,7 @@ impl Admitted<'_> {
             })
         })
     }
-}
 
-impl Admitted<'_> {
     /// Start a `.mcworld` import off-thread; `claim` is the server's.
     pub fn start_world_import(
         &self,
@@ -152,13 +147,12 @@ impl Admitted<'_> {
 
         self.run::<ServerWorldImport, _>(spec, move |engine, reporter| {
             Box::pin(async move {
-                let world = engine.import_server_world(
+                engine.import_server_world(
                     &record.id,
                     &params.path,
                     params.activate,
                     &reporter.job(),
-                )?;
-                Ok(world)
+                )
             })
         })
     }

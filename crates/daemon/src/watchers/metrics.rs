@@ -18,9 +18,7 @@ pub fn spawn_metrics_sampler(runtime: Arc<Runtime>) {
                 return;
             }
         };
-        // `cpu_usage()` sums across cores, so a multi-threaded JVM reports well
-        // over 100%; normalize by the logical core count to a 0-100% share of
-        // total machine capacity.
+        // `cpu_usage()` sums across cores; dividing gives a 0-100% share of the machine.
         let cores = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(1) as f32;

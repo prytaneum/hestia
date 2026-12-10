@@ -1314,7 +1314,6 @@ dependencies = [
  "hex",
  "host",
  "kernel",
- "libc",
  "minisign",
  "proto",
  "serde",

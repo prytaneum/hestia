@@ -1,8 +1,6 @@
-//! When the daemon checks installed content for updates. There is no timer: a
-//! check runs when its answer matters — at startup, when the network comes
-//! back, as an instance launches, and when a front-end opens an entry — and
-//! the engine's TTL keeps one that comes soon after another from asking
-//! upstream at all.
+//! Content update checks. There is no timer: one runs at startup, when the
+//! network comes back, at launch and when an entry opens, and the engine's TTL
+//! keeps a repeat from asking upstream.
 
 use std::sync::Arc;
 

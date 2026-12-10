@@ -218,7 +218,7 @@ mod tests {
         let runtime = Arc::new(Runtime::over_with(
             engine,
             home.path().join("d.log"),
-            vec![Arc::new(crate::runtime::workload::tests::Owner("ghost"))],
+            vec![Arc::new(crate::runtime::Owner("ghost"))],
         ));
         let (reached, mut reached_rx) = tokio::sync::mpsc::unbounded_channel();
         let release = Arc::new(tokio::sync::Notify::new());
