@@ -11,7 +11,7 @@ import type { FilterGroup } from '@/components/filter-menu';
 import { Button } from '@/components/ui/button';
 import { agoLabel } from '@/lib/format';
 import { layoutMorph, listContainer } from '@/lib/motion';
-import { runningSessions } from '@/lib/sessions';
+import { isServerRunning, runningSessions } from '@/lib/sessions';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { type EntryCardModel, EntryTile } from './entry-card';
@@ -32,7 +32,7 @@ export function serverToCard(
   server: ServerInfo & { iconUrl?: string },
   actions: CardActions,
 ): EntryCardModel {
-  const running = server.process?.state === 'running';
+  const running = isServerRunning(server);
   const address = `:${server.gamePort}`;
   const state = running ? m['app.status.online']() : m['app.status.stopped']();
   return {

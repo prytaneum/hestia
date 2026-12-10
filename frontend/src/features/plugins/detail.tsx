@@ -5,7 +5,7 @@ import { Fragment, type ReactNode } from 'react';
 import type { PluginInfo } from '@/api';
 import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
-import { Bone } from '@/components/skeleton';
+import { DetailSkeleton } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -46,14 +46,7 @@ export function PluginDetailPage({
   const { data, isPending } = useQuery(pluginQueries.list());
   const plugin = data?.find((candidate) => candidate.id === id);
 
-  if (isPending) {
-    return (
-      <div className="space-y-4 p-6">
-        <Bone className="h-8 w-64" />
-        <Bone className="h-40" />
-      </div>
-    );
-  }
+  if (isPending) return <DetailSkeleton />;
 
   if (!plugin) {
     return (

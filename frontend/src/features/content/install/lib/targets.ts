@@ -10,6 +10,7 @@ import type {
 import { content as contentApi } from '@/api';
 import { sourceRef } from '@/features/content/lib';
 import { fileName } from '@/lib/path';
+import { isServerRunning, runningSessions } from '@/lib/sessions';
 import { m } from '@/paraglide/messages.js';
 import { entryContentQueries } from '@/queries/entry-content';
 import { useInstances } from '@/queries/instance';
@@ -33,7 +34,7 @@ export const serverTarget = (s: ServerInfo): Target => ({
   flavor: s.flavor,
   edition: s.edition,
   gameVersion: s.gameVersion,
-  running: s.process?.state === 'running',
+  running: isServerRunning(s),
   accepts: s.accepts ?? [],
 });
 
@@ -44,7 +45,7 @@ export const instanceTarget = (i: InstanceInfo): Target => ({
   flavor: i.flavor,
   edition: 'java',
   gameVersion: i.gameVersion,
-  running: (i.sessions ?? []).some((s) => s.state === 'running'),
+  running: runningSessions(i).length > 0,
   accepts: i.accepts ?? [],
 });
 

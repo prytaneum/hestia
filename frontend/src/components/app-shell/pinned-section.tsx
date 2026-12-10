@@ -25,6 +25,7 @@ import {
   EntryContextMenu,
   EntryJobChip,
 } from '@/features/shared/entry/components';
+import { isServerRunning, runningSessions } from '@/lib/sessions';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { useInstances } from '@/queries/instance';
@@ -107,9 +108,7 @@ export function PinnedSection({ pathname }: { pathname: string }) {
         if (pin.kind === 'instance') {
           const entry = instanceList.find((i) => i.id === pin.id);
           if (!entry) return [];
-          const sessions = (entry.sessions ?? []).filter(
-            (session) => session.state === 'running',
-          ).length;
+          const sessions = runningSessions(entry).length;
           return [
             {
               ...pin,
@@ -131,7 +130,7 @@ export function PinnedSection({ pathname }: { pathname: string }) {
             name: entry.name,
             flavor: entry.flavor,
             version: entry.gameVersion,
-            running: entry.process?.state === 'running',
+            running: isServerRunning(entry),
             ready: entry.ready,
             sessions: 0,
             iconUrl: entry.iconUrl,

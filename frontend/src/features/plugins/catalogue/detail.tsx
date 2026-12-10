@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type CatalogueEntry, errorMessage, type PluginInfo } from '@/api';
 import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
-import { Bone } from '@/components/skeleton';
+import { DetailSkeleton } from '@/components/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { m } from '@/paraglide/messages.js';
 import { useOffline } from '@/queries/net';
@@ -34,14 +34,7 @@ export function ListingDetailPage({
     (candidate) => candidate.repository === repository && candidate.id === id,
   );
 
-  if (browse.isPending) {
-    return (
-      <div className="space-y-4 p-6">
-        <Bone className="h-8 w-64" />
-        <Bone className="h-40" />
-      </div>
-    );
-  }
+  if (browse.isPending) return <DetailSkeleton />;
   if (!entry) {
     return (
       <Empty

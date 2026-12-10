@@ -6,7 +6,7 @@ import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
 import { entryIcon } from '@/components/icons';
 import { Stat, TabCount } from '@/components/page';
-import { Bone } from '@/components/skeleton';
+import { Bone, DetailSkeleton } from '@/components/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { StatusDot } from '@/components/ui/status-dot';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -83,14 +83,7 @@ export function InstanceDetailPage({
 }: DetailProps & { id: string }) {
   const query = useInstance(id);
 
-  if (query.isPending) {
-    return (
-      <div className="space-y-4 p-6">
-        <Bone className="h-8 w-64" />
-        <Bone className="h-40" />
-      </div>
-    );
-  }
+  if (query.isPending) return <DetailSkeleton />;
 
   if (!query.data) {
     return (

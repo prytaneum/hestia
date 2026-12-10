@@ -1,5 +1,8 @@
-import type { InstanceInfo, ProcessInfo } from '@/api';
+import type { InstanceInfo, ProcessInfo, ServerInfo } from '@/api';
 import { getLocale } from '@/paraglide/runtime.js';
+
+export const isServerRunning = (server: ServerInfo): boolean =>
+  server.process?.state === 'running';
 
 export function runningSessions(instance: InstanceInfo): ProcessInfo[] {
   return (instance.sessions ?? [])

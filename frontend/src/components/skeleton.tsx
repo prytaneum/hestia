@@ -6,6 +6,15 @@ export function Bone({ className }: { className?: string }) {
   );
 }
 
+export function DetailSkeleton() {
+  return (
+    <div className="space-y-4 p-6">
+      <Bone className="h-8 w-64" />
+      <Bone className="h-40" />
+    </div>
+  );
+}
+
 export function CardGridSkeleton({
   grid,
   count,

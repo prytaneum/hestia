@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { notify } from '@/lib/notify';
-import { runningSessions } from '@/lib/sessions';
+import { isServerRunning, runningSessions } from '@/lib/sessions';
 import { m } from '@/paraglide/messages.js';
 import { entryMutations } from '@/queries/entry';
 import { instanceQueries } from '@/queries/instance';
@@ -41,7 +41,7 @@ function useEntryLifecycle(kind: 'instance' | 'server', id: string) {
           staleTime: 0,
         });
         return servers.some(
-          (server) => server.id === id && server.process?.state === 'running',
+          (server) => server.id === id && isServerRunning(server),
         );
       },
     };

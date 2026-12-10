@@ -5,12 +5,12 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { ContentKind, ServerInfo } from '@/api';
+import type { ContentKind } from '@/api';
 import { DetailHero } from '@/components/detail-hero';
 import { Empty } from '@/components/empty';
 import { entryIcon } from '@/components/icons';
 import { Stat } from '@/components/page';
-import { Bone } from '@/components/skeleton';
+import { DetailSkeleton } from '@/components/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -57,6 +57,7 @@ import {
 import { useFlavorName } from '@/features/shared/entry/hooks';
 import { configValue } from '@/features/shared/entry/settings';
 import { agoLabel, bytes } from '@/lib/format';
+import { isServerRunning } from '@/lib/sessions';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { entryMutations, entryQueries } from '@/queries/entry';
@@ -72,10 +73,6 @@ export type ServerTab =
   | 'backups'
   | 'settings'
   | PluginTabValue;
-
-function isRunning(server: ServerInfo): boolean {
-  return server.process?.state === 'running';
-}
 
 type Server = NonNullable<ReturnType<typeof useServer>['data']>;
 
@@ -96,14 +93,7 @@ export function ServerDetailPage({
 }: DetailProps & { id: string }) {
   const query = useServer(id);
 
-  if (query.isPending) {
-    return (
-      <div className="space-y-4 p-6">
-        <Bone className="h-8 w-64" />
-        <Bone className="h-40" />
-      </div>
-    );
-  }
+  if (query.isPending) return <DetailSkeleton />;
 
   if (!query.data) {
     return (
@@ -142,7 +132,7 @@ function ServerDetail({
   const job = useBusyJob('server', id);
   const flavorName = useFlavorName('server', server.edition, server.flavor);
 
-  const running = isRunning(server);
+  const running = isServerRunning(server);
   const runsOnJava = server.javaMajor != null;
   const ping = useQuery({ ...serverQueries.ping(id), enabled: running });
   const { live, memoryLimitGb } = useLiveResources({
