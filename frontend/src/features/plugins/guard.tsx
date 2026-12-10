@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { notify } from '@/lib/notify';
+import { blockedBy, type Owner } from '@/lib/plugin-owners';
 import { m } from '@/paraglide/messages.js';
 import { usePlugins } from '@/queries/plugin';
-import { blockedBy, type Owner } from './owners';
 
 const NOTICE: Record<Owner, () => string> = {
   servers: m['plugin.disabled.notice.servers'],

@@ -7,7 +7,7 @@ import type {
   PluginInfo,
   WidgetSpec,
 } from '@/api';
-import { disabledKinds } from '../owners';
+import { disabledKinds } from '@/lib/plugin-owners';
 
 export interface NavItem {
   to: string;

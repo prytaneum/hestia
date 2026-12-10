@@ -1,7 +1,7 @@
+import { hostHello } from '@hestia/ui/host';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { servedHello } from '@/features/plugins/frame/daemon';
-import { isShown } from '@/features/plugins/owners';
+import { isShown } from '@/lib/plugin-owners';
 import type {
   Choice,
   EntryScope,
@@ -60,7 +60,7 @@ export const pluginQueries = {
   hello: () =>
     queryOptions({
       queryKey: keys.plugins.hello(),
-      queryFn: servedHello,
+      queryFn: async () => hostHello(await api.uiPackages()),
       staleTime: Number.POSITIVE_INFINITY,
     }),
   repositories: () =>

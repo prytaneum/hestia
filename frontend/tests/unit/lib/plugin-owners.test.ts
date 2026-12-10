@@ -3,7 +3,7 @@ import {
   blockedBy,
   disabledKinds,
   isShown,
-} from '@/features/plugins/owners';
+} from '@/lib/plugin-owners';
 
 const plugins = (off: string[]) =>
   ['servers', 'instances', 'content'].map((id) => ({

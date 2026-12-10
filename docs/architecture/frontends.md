@@ -224,7 +224,7 @@ present. A flavor's display name is looked up scoped by edition.
 ## Plugin state
 
 `usePlugins()` (`queries/plugin.ts`) reads `plugin.list`; the `changed` event of the plugin scope refreshes it, and
-until it arrives everything is shown. `features/plugins/owners.ts` is the one table of what each navigation item, route
+until it arrives everything is shown. `lib/plugin-owners.ts` is the one table of what each navigation item, route
 and slot needs (`/servers` needs `servers`, `/browse` and an entry's content tab need `content`, the settings
 `instances` tab and its sync section need `instances`). The tabs filter by it (the sidebar draws from
 [the contribution registry](#contributions)), `OwnerGuard` sends a route whose plugin is off back to the library with a
@@ -313,8 +313,8 @@ says which plugin to disable to stop it (`ErrorInfo::hint`).
 
 ## The Plugins page
 
-One sidebar item, `/plugins`, that `owners.ts` never hides, so a disabled built-in can always be turned back on. It
-follows the content browser's layout: one header (title, search where a view has one, the view's actions), a row of
+One sidebar item, `/plugins`, that `plugin-owners.ts` never hides, so a disabled built-in can always be turned back on.
+It follows the content browser's layout: one header (title, search where a view has one, the view's actions), a row of
 section chips under it (`PluginSections`, with counts), and a two-column grid of `ListingCard`s; a card opens a detail
 page with a `DetailHero`, tabs, and the readme beside a facts panel (`features/plugins/`, routes in
 `routes/_app/plugins/`):

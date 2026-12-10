@@ -3,8 +3,6 @@ import {
   callTimeout,
   clipConsoleText,
   type FetchRequest,
-  type Hello,
-  hostHello,
 } from '@hestia/ui/host';
 import type { PluginUiEvent, PluginUiReply } from '@/api';
 import * as api from '@/api';
@@ -92,8 +90,3 @@ export const liveDaemon: PluginDaemon = {
     );
   },
 };
-
-/** The hello a host judges a module's against: the packages this daemon's tables serve. */
-export async function servedHello(): Promise<Hello> {
-  return hostHello(await api.plugin.uiPackages());
-}

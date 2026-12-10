@@ -26,6 +26,5 @@ export {
   type PageContribution,
   registerPage,
 } from './lib/registry';
-export { disabledKinds } from './owners';
 export { ContributedPage, RepositoriesPage } from './pages';
 export { UpdatesPage } from './updates';

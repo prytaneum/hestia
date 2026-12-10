@@ -31,11 +31,11 @@ import { ImportInstanceDialog, useOpenedArchive } from '@/features/instances';
 import { GettingStarted, useAutoTour } from '@/features/onboarding';
 import {
   DisabledKind,
-  disabledKinds,
   PluginActionButtons,
   PluginWidgets,
 } from '@/features/plugins';
 import { useDropzone } from '@/hooks/use-dropzone';
+import { disabledKinds } from '@/lib/plugin-owners';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';
 import { usePlugins } from '@/queries/plugin';

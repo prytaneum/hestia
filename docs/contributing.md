@@ -404,7 +404,7 @@ plugin. To carve another out of the core:
    `plugin_disabled` ([the rule](architecture/plugins.md#the-built-in-plugins)).
 5. **Front-ends.** The CLI needs nothing for a command of an owned domain (`ErrorInfo::hint` words the enable step);
    verb-first shortcuts search only enabled kinds. The desktop lists what each navigation item, route and slot needs in
-   `frontend/src/features/plugins/owners.ts`, and the library shows a disabled kind as one row with an enable action.
+   `frontend/src/lib/plugin-owners.ts`, and the library shows a disabled kind as one row with an enable action.
 6. **Tests.** The ownership test above, and a table-driven e2e that a disabled plugin's channels answer
    `plugin_disabled` and an enabled one's do not.
 
