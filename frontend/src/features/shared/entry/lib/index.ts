@@ -14,7 +14,6 @@ export {
   rowKey,
   type SectionProps,
   worldEnabled,
-  worldName,
 } from './content';
 export {
   choiceValues,

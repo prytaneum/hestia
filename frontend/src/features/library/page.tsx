@@ -20,10 +20,10 @@ import { useOpenedArchive } from '@/features/instances/hooks';
 import { GettingStarted, useAutoTour } from '@/features/onboarding';
 import {
   DisabledKind,
+  disabledKinds,
   PluginActionButtons,
   PluginWidgets,
 } from '@/features/plugins';
-import { disabledKinds } from '@/features/plugins/owners';
 import {
   EntryCollection,
   EntryGridSkeleton,
@@ -40,7 +40,7 @@ import {
 } from '@/features/shared/entry/hooks/use-entry-cards';
 import { useDropzone } from '@/hooks/use-dropzone';
 import { m } from '@/paraglide/messages.js';
-import { useAccounts } from '@/queries';
+import { useAccounts } from '@/queries/accounts';
 import { usePlugins } from '@/queries/plugin';
 import { useArchiveExtensions } from '@/queries/transfer';
 

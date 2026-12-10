@@ -5,7 +5,7 @@ import { HANDLER_ERROR, HestiaError, request } from './ipc';
 
 const log = logger('job');
 
-export const JOB_TOPIC = 'job';
+const JOB_TOPIC = 'job';
 
 let counter = 0;
 
@@ -35,7 +35,7 @@ export interface JobRun {
 
 type JobChannel = keyof Jobs & keyof Channels;
 
-export type JobParams<K extends JobChannel> = Omit<Channels[K]['params'], 'id'>;
+type JobParams<K extends JobChannel> = Omit<Channels[K]['params'], 'id'>;
 
 export async function runJob<K extends JobChannel>(
   channel: K,

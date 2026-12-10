@@ -9,7 +9,6 @@ export {
 export { ContributedPage } from './contributed-page';
 export { PluginDetailPage, type PluginTab } from './detail';
 export { DisabledKind } from './disabled-kind';
-export { Frames } from './frames';
 export { OwnerGuard } from './guard';
 export {
   useContributions,
@@ -18,10 +17,10 @@ export {
   useWatchdog,
 } from './hooks';
 export { PluginsPage } from './installed/page';
-export { launchFrame } from './launch';
 export { isPluginTab, type PluginTabValue } from './lib';
+export { disabledKinds } from './owners';
 export { PluginFrames } from './pool';
-export { type PageContribution, registerPage } from './registry';
+export type { PageContribution } from './registry';
 export { RepositoriesPage } from './repositories';
 export { PluginSurface } from './surface';
 export { UpdatesPage } from './updates';

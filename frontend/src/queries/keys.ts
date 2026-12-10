@@ -42,10 +42,6 @@ function entryKeys<R extends 'servers' | 'instances'>(
 }
 
 export const keys = {
-  app: {
-    all: ['app'] as const,
-    info: () => [...keys.app.all, 'info'] as const,
-  },
   daemon: {
     all: ['daemon'] as const,
     status: () => [...keys.daemon.all, 'status'] as const,

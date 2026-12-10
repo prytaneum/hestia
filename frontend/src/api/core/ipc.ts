@@ -7,9 +7,7 @@ import type { Empty } from '../types/generated/Empty';
 const log = logger('ipc');
 
 export const NOT_FOUND = 'not_found';
-export const BAD_REQUEST = 'bad_request';
 export const HANDLER_ERROR = 'handler_error';
-export const UNKNOWN_CHANNEL = 'unknown_channel';
 export const UNAUTHORIZED = 'unauthorized';
 export const OFFLINE = 'offline';
 export const TIMEOUT = 'timeout';
@@ -28,14 +26,9 @@ export class HestiaError extends Error {
   }
 }
 
-export function isNotFound(error: unknown): boolean {
-  return error instanceof HestiaError && error.code === NOT_FOUND;
-}
-
-export type ParamsArg<K extends keyof Channels> =
-  Empty extends Channels[K]['params']
-    ? [params?: Channels[K]['params']]
-    : [params: Channels[K]['params']];
+type ParamsArg<K extends keyof Channels> = Empty extends Channels[K]['params']
+  ? [params?: Channels[K]['params']]
+  : [params: Channels[K]['params']];
 
 function toHestiaError(raw: unknown): HestiaError {
   if (raw && typeof raw === 'object' && 'code' in raw && 'message' in raw) {
@@ -108,7 +101,7 @@ export async function tryCall<K extends keyof Channels>(
   try {
     return await call(channel, ...args);
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (error instanceof HestiaError && error.code === NOT_FOUND) return null;
     throw error;
   }
 }

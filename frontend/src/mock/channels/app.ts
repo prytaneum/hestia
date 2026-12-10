@@ -1,4 +1,4 @@
-import type { AppInfoResult, DaemonStatusResult } from '@/api/types';
+import type { DaemonStatusResult } from '@/api/types';
 
 import { connection } from '../bus';
 import { HOME } from '../state/entries';
@@ -17,14 +17,6 @@ export const status = (): DaemonStatusResult => ({
 });
 
 export const channels: ChannelHandlers = {
-  'app.info': (): AppInfoResult => ({
-    name: 'Hestia',
-    version: '0.0.1',
-    id: 'org.prytaneum.hestia',
-    vendor: 'prytaneum',
-    channel: 'dev',
-  }),
-
   'daemon.status': status,
 
   'daemon.stop': () => {

@@ -9,10 +9,6 @@ export const duration = {
 
 export const layoutMorph: Transition = { duration: 0.24, ease: EASE_OUT };
 
-export const spring = {
-  track: { type: 'spring', stiffness: 180, damping: 30, mass: 0.7 },
-} satisfies Record<string, Transition>;
-
 const STAGGER_STEP = 0.025;
 const STAGGER_WINDOW = 0.25;
 

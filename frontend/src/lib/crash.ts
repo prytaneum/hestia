@@ -25,7 +25,7 @@ function messageOf(error: unknown): string {
   return String(error);
 }
 
-export function report(kind: string, error: unknown, location = ''): void {
+function report(kind: string, error: unknown, location = ''): void {
   log.error({ kind, location }, messageOf(error));
   invoke('crash_report', {
     kind,

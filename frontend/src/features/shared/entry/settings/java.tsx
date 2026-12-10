@@ -12,7 +12,7 @@ import { memGb } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 import type { LauncherDefaults } from '@/queries/config';
 import { useMemoryRange } from '@/queries/host';
-import { configValue, entryConfig, type SetConfig } from './config';
+import { configValue, type SetConfig } from './config';
 
 export function JavaSettings({
   config,
@@ -23,7 +23,6 @@ export function JavaSettings({
   defaults: LauncherDefaults;
   setConfig: SetConfig;
 }) {
-  const { commit, save } = entryConfig(setConfig);
   const defaultMemory = defaults.memory ?? '';
   const memoryRange = useMemoryRange();
   const defaultMemoryGb = Math.min(
@@ -68,12 +67,13 @@ export function JavaSettings({
             onValueCommitted={(v) => {
               const next = Array.isArray(v) ? v[0] : v;
               setDraft(null);
-              commit(
-                'memory',
-                defaultMemory !== '' && next === defaultMemoryGb
-                  ? ''
-                  : `${next}G`,
-              );
+              setConfig.mutate({
+                key: 'memory',
+                value:
+                  defaultMemory !== '' && next === defaultMemoryGb
+                    ? ''
+                    : `${next}G`,
+              });
             }}
           />
         </SettingRow>
@@ -88,7 +88,9 @@ export function JavaSettings({
             mono
             value={configValue(config, 'jvm-args')}
             placeholder={defaults['jvm-args'] || '-XX:+UseG1GC'}
-            onSave={(value) => save('jvm-args', value)}
+            onSave={(value) =>
+              setConfig.mutateAsync({ key: 'jvm-args', value })
+            }
           />
         </SettingRow>
       </SettingList>

@@ -13,7 +13,7 @@ const RIGHT_TO_LEFT = new Set(['ar', 'dv', 'fa', 'he', 'ps', 'sd', 'ur', 'yi']);
 export const directionOf = (locale: string): Environment['direction'] =>
   RIGHT_TO_LEFT.has(locale.split('-')[0]) ? 'rtl' : 'ltr';
 
-export function environmentOf(
+function environmentOf(
   bundle: PluginUiBundleResult,
   locale: string,
 ): Environment {

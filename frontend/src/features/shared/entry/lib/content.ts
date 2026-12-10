@@ -5,7 +5,7 @@ import type {
   InstalledContent,
   UntrackedFile,
 } from '@/api';
-import type { Job } from '@/queries';
+import type { Job } from '@/queries/jobs';
 
 export interface EntryTarget {
   kind: 'server' | 'instance';
@@ -65,7 +65,7 @@ export const parseOrigin = (origin: string): ContentOrigin | null => {
     : null;
 };
 
-export const worldName = (world: string) => world.split('/').pop() ?? world;
+const worldName = (world: string) => world.split('/').pop() ?? world;
 
 export const packWorlds = (
   item: InstalledContent,

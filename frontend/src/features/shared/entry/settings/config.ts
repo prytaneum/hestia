@@ -12,10 +12,3 @@ export function configValue(
 ): string {
   return config?.find((e) => e.key === key)?.value ?? '';
 }
-
-export function entryConfig(setConfig: SetConfig) {
-  return {
-    commit: (key: string, value: string) => setConfig.mutate({ key, value }),
-    save: (key: string, value: string) => setConfig.mutateAsync({ key, value }),
-  };
-}

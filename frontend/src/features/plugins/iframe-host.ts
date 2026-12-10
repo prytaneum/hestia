@@ -12,7 +12,7 @@ const SCHEME = 'hestia-plugin';
 const CRASH_LOG_MAX = 200;
 const log = logger('plugin-ui');
 
-export function frameUrl(plugin: string, digest: string): string {
+function frameUrl(plugin: string, digest: string): string {
   return `${convertFileSrc('', SCHEME)}${plugin}/${digest}/frame.html`;
 }
 

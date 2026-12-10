@@ -2,7 +2,7 @@ import type { EntryKind, PluginInfo } from '@/api';
 
 export type Owner = 'servers' | 'instances' | 'content';
 
-export const OWNERS: Record<string, readonly Owner[]> = {
+const OWNERS: Record<string, readonly Owner[]> = {
   '/browse': ['content'],
   '/instances': ['instances'],
   '/servers': ['servers'],
@@ -15,7 +15,7 @@ export const OWNERS: Record<string, readonly Owner[]> = {
 
 type Listed = Pick<PluginInfo, 'id' | 'state'>;
 
-export function disabledOwners(
+function disabledOwners(
   owners: readonly Owner[],
   plugins: readonly Listed[] | undefined,
 ): Owner[] {

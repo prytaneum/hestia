@@ -6,11 +6,11 @@ const log = logger('plugin-ui');
 
 export const PING_MS = 1000;
 export const SILENCE_MS = 5000;
-export const KILL_LIMIT = 3;
+const KILL_LIMIT = 3;
 export const KILL_WINDOW_MS = 10 * 60_000;
 export type Phase = 'live' | 'unresponsive' | 'paused' | 'stopped';
 
-export class KillHistory {
+class KillHistory {
   #times: number[] = [];
 
   record(now: number): number {

@@ -10,5 +10,4 @@ export {
   type TourId,
   TourProvider,
   useAutoTour,
-  useTour,
 } from './tour';
