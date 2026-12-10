@@ -170,12 +170,7 @@ impl Table {
     ) -> Result<Value, WireError> {
         let (name, payload) = match dir {
             Direction::In => {
-                let Some(object) = value
-                    .as_object()
-                    .filter(|o| o.keys().all(|k| k == "tag" || k == "val"))
-                else {
-                    return bad("expected { tag, val? }");
-                };
+                let object = tag_object(value)?;
                 let Some(tag) = object.get("tag").and_then(Value::as_str) else {
                     return bad("expected a tag");
                 };
@@ -224,12 +219,7 @@ impl Table {
     ) -> Result<Value, WireError> {
         let (is_ok, payload) = match dir {
             Direction::In => {
-                let Some(object) = value
-                    .as_object()
-                    .filter(|o| o.keys().all(|k| k == "tag" || k == "val"))
-                else {
-                    return bad("expected { tag, val? }");
-                };
+                let object = tag_object(value)?;
                 match object.get("tag").and_then(Value::as_str) {
                     Some("ok") => (true, object.get("val")),
                     Some("err") => (false, object.get("val")),
@@ -257,6 +247,16 @@ impl Table {
             )])),
             Direction::Out => tagged(side.to_owned(), inner),
         })
+    }
+}
+
+fn tag_object(value: &Value) -> Result<&Map<String, Value>, WireError> {
+    match value
+        .as_object()
+        .filter(|o| o.keys().all(|k| k == "tag" || k == "val"))
+    {
+        Some(object) => Ok(object),
+        None => bad("expected { tag, val? }"),
     }
 }
 

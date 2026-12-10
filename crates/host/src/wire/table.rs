@@ -94,14 +94,12 @@ pub struct Table {
 }
 
 impl Table {
-    /// The topic `interface` (`hestia:pkg/on-event`), if the table lists it.
     pub fn topic(&self, interface: &str) -> Option<&Topic> {
         self.topics
             .iter()
             .find(|topic| topic.interface == interface)
     }
 
-    /// The function `name` of `interface` (`hestia:pkg/iface`), if the table lists it.
     pub fn function(&self, interface: &str, name: &str) -> Option<&Function> {
         self.functions
             .iter()

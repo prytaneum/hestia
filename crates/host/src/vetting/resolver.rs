@@ -38,27 +38,19 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
         return is_public_v4(v4);
     }
     let segments = ip.segments();
-    let low_v4 = || {
-        let [high, low] = [segments[6], segments[7]];
-        Ipv4Addr::new((high >> 8) as u8, high as u8, (low >> 8) as u8, low as u8)
-    };
+    let embedded =
+        |high: u16, low: u16| is_public_v4(Ipv4Addr::from(u32::from(high) << 16 | u32::from(low)));
     // These carry an IPv4 address in their low 32 bits: IPv4-compatible
     // (::/96) and NAT64 (64:ff9b::/96).
     if segments[..6] == [0, 0, 0, 0, 0, 0] && !ip.is_unspecified() && !ip.is_loopback() {
-        return is_public_v4(low_v4());
+        return embedded(segments[6], segments[7]);
     }
     if segments[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
-        return is_public_v4(low_v4());
+        return embedded(segments[6], segments[7]);
     }
     // 6to4 (2002::/16) carries one in its second and third segments.
     if segments[0] == 0x2002 {
-        let [high, low] = [segments[1], segments[2]];
-        return is_public_v4(Ipv4Addr::new(
-            (high >> 8) as u8,
-            high as u8,
-            (low >> 8) as u8,
-            low as u8,
-        ));
+        return embedded(segments[1], segments[2]);
     }
     !(ip.is_unspecified()
         || ip.is_loopback()
