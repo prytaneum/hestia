@@ -185,8 +185,8 @@ impl From<PluginError> for ErrorInfo {
                 detail: rejected.to_string(),
             },
             PluginError::NotEnabled(plugin) => ErrorInfo::PluginDisabled { plugin },
-            PluginError::NoCommand { plugin, command } => ErrorInfo::PluginInvalid {
-                detail: format!("plugin '{plugin}' has no command '{command}'"),
+            missing @ PluginError::NoCommand { .. } => ErrorInfo::PluginInvalid {
+                detail: missing.to_string(),
             },
             PluginError::NoComponent(_) => ErrorInfo::UnsupportedOperation {
                 reason: Unsupported::PluginHasNoComponent,
