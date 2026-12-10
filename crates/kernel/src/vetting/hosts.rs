@@ -150,3 +150,37 @@ fn is_name(name: &str) -> bool {
     };
     name.len() <= 253 && name.contains('.') && name.split('.').all(label)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_granted_host_entry_is_validated() {
+        for bad in [
+            "*.com",
+            "*.co.uk",
+            "*.github.io",
+            "localhost",
+            "127.0.0.1",
+            "[::1]",
+            "93.184.216.34",
+            "https://a.example.com",
+            "a.example.com/x",
+            "*",
+            "a*.example.com",
+        ] {
+            assert!(Hosts::new(&[bad], &[]).is_err(), "{bad} must be refused");
+        }
+        let hosts = Hosts::new(&["*.example.com", "api.example.org."], &["example.co.uk"]).unwrap();
+        for (host, reached) in [
+            ("cdn.example.com", true),
+            ("example.com", false),
+            ("a.b.example.com", false),
+            ("api.example.org", true),
+        ] {
+            assert_eq!(hosts.reaches(host), reached, "{host}");
+        }
+        assert!(hosts.serves_unhashed("example.co.uk"));
+    }
+}

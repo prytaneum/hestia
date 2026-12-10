@@ -143,34 +143,6 @@ fn a_url_is_vetted_before_any_request() {
     );
 }
 
-#[test]
-fn a_granted_host_entry_is_validated() {
-    for bad in [
-        "*.com",
-        "*.co.uk",
-        "*.github.io",
-        "localhost",
-        "127.0.0.1",
-        "[::1]",
-        "93.184.216.34",
-        "https://a.example.com",
-        "a.example.com/x",
-        "*",
-        "a*.example.com",
-    ] {
-        assert!(Hosts::new(&[bad], &[]).is_err(), "{bad} must be refused");
-    }
-    let hosts = Hosts::new(&["*.example.com", "api.example.org."], &["example.co.uk"]).unwrap();
-    assert!(hosts.reaches("cdn.example.com"));
-    assert!(
-        !hosts.reaches("example.com"),
-        "a wildcard is exactly one label"
-    );
-    assert!(!hosts.reaches("a.b.example.com"));
-    assert!(hosts.reaches("api.example.org"));
-    assert!(hosts.serves_unhashed("example.co.uk"));
-}
-
 #[tokio::test]
 async fn a_name_that_resolves_inside_the_machine_is_refused() {
     let policy = Policy::new(Hosts::open());
