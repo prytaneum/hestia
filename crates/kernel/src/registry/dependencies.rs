@@ -8,7 +8,7 @@ use semver::VersionReq;
 
 use super::guests::Guest;
 use super::releases::download;
-use super::{info, Kind, Plugins};
+use super::{info, Plugins};
 use crate::error::{PackageError, PluginError};
 use crate::grant;
 use crate::install::{Package, Source};
@@ -185,9 +185,7 @@ impl Plugins {
     }
 
     fn dependencies_of(&self, id: &str) -> Vec<Dependency> {
-        self.guests()
-            .into_iter()
-            .find(|guest| guest.id == id)
+        self.guest(id)
             .map(|guest| guest.dependencies.clone())
             .unwrap_or_default()
     }
@@ -276,38 +274,26 @@ impl Plugins {
     }
 
     pub(super) fn dependents_of(&self, id: &str) -> Vec<String> {
-        self.guests()
-            .into_iter()
-            .filter(|guest| guest.dependencies.iter().any(|d| d.id == id))
+        self.guests(|guest, _| guest.dependencies.iter().any(|d| d.id == id))
+            .iter()
             .map(|guest| guest.id.clone())
             .collect()
     }
 
     pub(super) fn dependents_rejecting(&self, id: &str, version: &str) -> Vec<String> {
-        self.guests()
-            .into_iter()
-            .filter(|guest| {
-                guest
-                    .dependencies
-                    .iter()
-                    .any(|d| d.id == id && !accepts(&d.range, version))
-            })
-            .map(|guest| guest.id.clone())
-            .collect()
-    }
-
-    fn guests(&self) -> Vec<Arc<Guest>> {
-        self.slots()
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest) => Some(guest.clone()),
-                Kind::Builtin(_) => None,
-            })
-            .collect()
+        self.guests(|guest, _| {
+            guest
+                .dependencies
+                .iter()
+                .any(|d| d.id == id && !accepts(&d.range, version))
+        })
+        .iter()
+        .map(|guest| guest.id.clone())
+        .collect()
     }
 
     pub(super) fn needed_by(&self, guest: &Guest) -> Vec<Arc<Guest>> {
-        let installed = self.guests();
+        let installed = self.guests(|_, _| true);
         let mut order = Vec::new();
         let mut seen = HashSet::from([guest.id.clone()]);
         visit(&installed, guest, &mut seen, &mut order);

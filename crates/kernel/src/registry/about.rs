@@ -6,7 +6,7 @@ use proto::error::IoOp;
 use proto::image::ImageFetchResult;
 use proto::plugin::{PluginIcon, PluginReadme};
 
-use super::{find, Kind, Plugins};
+use super::{blocking, find, Kind, Plugins};
 use crate::builtin::Descriptor;
 use crate::error::{PackageError, PluginError};
 use crate::icon::Icon;
@@ -71,8 +71,7 @@ where
     T: Send + 'static,
     E: Into<PackageError> + Send + 'static,
 {
-    tokio::task::spawn_blocking(read)
-        .await
-        .map_err(|error| PluginError::io(IoOp::Read, error))?
+    blocking(IoOp::Read, read)
+        .await?
         .map_err(|error| PluginError::Package(error.into()))
 }

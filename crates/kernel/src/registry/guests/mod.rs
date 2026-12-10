@@ -131,9 +131,8 @@ async fn read(
     reader: fn(&Path) -> Result<Package, PackageError>,
 ) -> Result<Package, PluginError> {
     let dir = dir.to_owned();
-    tokio::task::spawn_blocking(move || reader(&dir))
-        .await
-        .map_err(|error| PluginError::io(IoOp::Read, error))?
+    super::blocking(IoOp::Read, move || reader(&dir))
+        .await?
         .map_err(PluginError::from)
 }
 

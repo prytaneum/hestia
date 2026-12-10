@@ -6,8 +6,7 @@ use std::sync::{Arc, MutexGuard};
 
 use reqwest::Url;
 
-use super::releases::blocking;
-use super::Plugins;
+use super::{blocking, Plugins};
 use crate::error::{PackageError, PluginError};
 use crate::readme::Readme;
 use crate::trust::{listed_file, Index, Listing, ListingFile, Repository, TrustError};

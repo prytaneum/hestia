@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
+use proto::error::IoOp;
 use proto::plugin::{PluginInfo, PluginKind, PluginSource, PluginState};
 use serde::{Deserialize, Serialize};
 
@@ -277,9 +278,14 @@ impl Plugins {
     }
 
     pub fn is_enabled(&self, id: &str) -> bool {
+        self.state_of(id) == Some(PluginState::Enabled)
+    }
+
+    fn state_of(&self, id: &str) -> Option<PluginState> {
         self.slots()
             .iter()
-            .any(|slot| slot.id() == id && slot.state == PluginState::Enabled)
+            .find(|slot| slot.id() == id)
+            .map(|slot| slot.state)
     }
 
     /// Every owner must be enabled and counts as running until the admission and its clones
@@ -408,6 +414,17 @@ impl Plugins {
         self.slots.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// The installed plugins `wanted` picks, listed with the slots unlocked.
+    fn guests(&self, wanted: impl Fn(&Guest, PluginState) -> bool) -> Vec<Arc<Guest>> {
+        self.slots()
+            .iter()
+            .filter_map(|slot| match &slot.kind {
+                Kind::Guest(guest) if wanted(guest, slot.state) => Some(guest.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
     fn save(&self, slots: &[Slot]) -> Result<(), PluginError> {
         self.save_stopping(slots, &[])
     }
@@ -421,6 +438,16 @@ impl Plugins {
             .collect();
         schema::save(&self.path, &Saved { disabled }).map_err(PluginError::Save)
     }
+}
+
+/// Runs file work off the async threads.
+async fn blocking<T: Send + 'static>(
+    operation: IoOp,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, PluginError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| PluginError::io(operation, error))
 }
 
 struct Changing<'a> {

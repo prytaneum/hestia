@@ -4,7 +4,7 @@ use proto::error::IoOp;
 use proto::plugin::{EntryScope, InstalledGrant, PluginInfo};
 
 use super::guests::Guest;
-use super::{find, info, Kind, Plugins};
+use super::{blocking, find, info, Kind, Plugins};
 use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
 use crate::grant::{self, GrantError};
@@ -79,9 +79,7 @@ impl Plugins {
             });
         }
         let (store, plugin) = (self.store.clone(), id.to_owned());
-        let record = tokio::task::spawn_blocking(move || store.read_record(&plugin))
-            .await
-            .map_err(|error| PluginError::io(IoOp::Read, error))??;
+        let record = blocking(IoOp::Read, move || store.read_record(&plugin)).await??;
         let granted = grant::effective(&record.grant, &record.choice)
             .permissions
             .into_iter()
@@ -111,20 +109,18 @@ impl Plugins {
 
     async fn save_optional(&self, id: &str, optional: Vec<String>) -> Result<(), PluginError> {
         let (store, id) = (self.store.clone(), id.to_owned());
-        tokio::task::spawn_blocking(move || {
+        blocking(IoOp::Write, move || {
             store.amend(&id, |record| record.choice.optional = optional)
         })
-        .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))?
+        .await?
     }
 
     async fn save_entries(&self, id: &str, entries: &Entries) -> Result<(), PluginError> {
         let (store, id, entries) = (self.store.clone(), id.to_owned(), entries.clone());
-        tokio::task::spawn_blocking(move || {
+        blocking(IoOp::Write, move || {
             store.amend(&id, |record| record.choice.entries = entries.get())
         })
-        .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))?
+        .await?
     }
 
     pub(super) fn listed(&self, id: &str) -> Result<Arc<Guest>, PluginError> {
@@ -136,10 +132,7 @@ impl Plugins {
     }
 
     pub(super) fn guest(&self, plugin: &str) -> Option<Arc<Guest>> {
-        self.slots().iter().find_map(|slot| match &slot.kind {
-            Kind::Guest(guest) if guest.id == plugin => Some(guest.clone()),
-            _ => None,
-        })
+        self.guests(|guest, _| guest.id == plugin).pop()
     }
 
     pub(crate) fn holds_for(&self, plugin: &str, permissions: &[&str], entry: &str) -> bool {

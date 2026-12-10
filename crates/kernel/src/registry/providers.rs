@@ -12,7 +12,7 @@ use proto::profile::{InstanceProfile, ServerProfile};
 use proto::provider::pack::{PackMember, PackRead, PackWritten, WriteQuery};
 
 use super::guests::Guest;
-use super::{Kind, Plugins};
+use super::Plugins;
 use crate::api::content::{
     ContentOp, Contented, PackDecl, PackOp, Packed, SourceDecl, UrlRef, CONTENT_PROVIDE,
     CONTENT_PROVIDER, PACK_PROVIDE, PACK_PROVIDER,
@@ -308,18 +308,8 @@ impl Plugins {
         let Some(hosted) = self.hosted.get() else {
             return;
         };
-        let wanted: Vec<Arc<Guest>> = self
-            .slots()
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest)
-                    if slot.state == PluginState::Enabled && !guest.offers().none() =>
-                {
-                    Some(guest.clone())
-                }
-                _ => None,
-            })
-            .collect();
+        let wanted =
+            self.guests(|guest, state| state == PluginState::Enabled && !guest.offers().none());
         let mut told = hosted.told.lock().unwrap_or_else(PoisonError::into_inner);
         let gone: Vec<String> = told
             .iter()

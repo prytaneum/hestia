@@ -6,7 +6,7 @@ use proto::plugin::{EntryScope, Inspection, PluginInfo, PluginState};
 
 use super::super::badge::nav_pages;
 use super::super::dependencies::dependency_order;
-use super::super::{disabled_ids, find, info, Kind, Plugins};
+use super::super::{blocking, disabled_ids, find, info, Kind, Plugins};
 use super::*;
 use crate::error::{PackageError, PluginError};
 use crate::grant;
@@ -25,7 +25,7 @@ impl Plugins {
             }
         };
         let store = self.store.clone();
-        let ids = tokio::task::spawn_blocking(move || {
+        let ids = blocking(IoOp::Read, move || {
             store.ids();
             store.recover();
             let needs = |id: &str| -> Vec<String> {
@@ -103,7 +103,7 @@ impl Plugins {
             revoked: None,
         };
         let (store, live, chosen) = (self.store.clone(), old.entries.clone(), scope.clone());
-        let (package, swapped) = tokio::task::spawn_blocking(move || {
+        let (package, swapped) = blocking(IoOp::Write, move || {
             let swapped = store.swap(&package, || {
                 let mut record = record;
                 record.choice.entries = chosen
@@ -113,8 +113,7 @@ impl Plugins {
             });
             (package, swapped)
         })
-        .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))?;
+        .await?;
         swapped?;
         let guest = match self
             .link(
@@ -166,14 +165,9 @@ impl Plugins {
 
     async fn roll_back(&self, sandbox: &Sandbox, id: &str) {
         let (store, owned) = (self.store.clone(), id.to_owned());
-        match tokio::task::spawn_blocking(move || store.rollback(&owned)).await {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => {
-                tracing::error!(plugin = id, %error, "cannot restore the previous version")
-            }
-            Err(error) => {
-                tracing::error!(plugin = id, %error, "cannot restore the previous version")
-            }
+        let restored = blocking(IoOp::Move, move || store.rollback(&owned)).await;
+        if let Err(error) = restored.and_then(|rolled_back| rolled_back) {
+            tracing::error!(plugin = id, %error, "cannot restore the previous version");
         }
         sandbox.forget(id);
     }
@@ -187,23 +181,17 @@ impl Plugins {
     pub async fn set_developer(&self, on: bool) -> Vec<String> {
         let _changing = self.changing().await;
         self.developer.store(on, Ordering::Relaxed);
-        let devs: Vec<(Arc<Guest>, PluginState)> = self
-            .slots()
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest) if guest.source == Source::Dev => {
-                    Some((guest.clone(), slot.state))
-                }
-                _ => None,
-            })
-            .collect();
+        let devs = self.guests(|guest, _| guest.source == Source::Dev);
         tracing::info!(
             developer = on,
             plugins = devs.len(),
             "developer mode changed"
         );
         let mut changed = Vec::new();
-        for (guest, state) in devs {
+        for guest in devs {
+            let Some(state) = self.state_of(&guest.id) else {
+                continue;
+            };
             match (on, state) {
                 (false, PluginState::Enabled) => {
                     let mut slots = self.slots();
@@ -219,8 +207,7 @@ impl Plugins {
                 }
                 _ => {}
             }
-            let slots = self.slots();
-            if find(&slots, &guest.id).is_ok_and(|index| slots[index].state != state) {
+            if self.state_of(&guest.id) != Some(state) {
                 changed.push(guest.id.clone());
             }
         }
@@ -267,9 +254,7 @@ impl Plugins {
             });
         }
         let (store, owned) = (self.store.clone(), id.to_owned());
-        tokio::task::spawn_blocking(move || store.remove(&owned))
-            .await
-            .map_err(|error| PluginError::io(IoOp::Remove, error))??;
+        blocking(IoOp::Remove, move || store.remove(&owned)).await??;
         if let Some(sandbox) = &self.sandbox {
             sandbox.forget(id);
         }

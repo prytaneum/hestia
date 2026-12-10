@@ -5,7 +5,7 @@ use proto::error::IoOp;
 use proto::plugin::{Choice, Inspection, PluginInfo, PluginState, SignerInfo};
 
 use super::super::dependencies::{Member, Plan};
-use super::super::{find, info, Kind, Plugins};
+use super::super::{blocking, find, info, Kind, Plugins};
 use super::*;
 use crate::entries::Entries;
 use crate::error::{PackageError, PluginError};
@@ -178,12 +178,11 @@ impl Plugins {
             revoked: None,
         };
         let store = self.store.clone();
-        let (package, saved) = tokio::task::spawn_blocking(move || {
+        let (package, saved) = blocking(IoOp::Write, move || {
             let saved = store.save(&package, &record);
             (package, saved)
         })
-        .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))?;
+        .await?;
         saved?;
         let guest = match self
             .link(
@@ -246,11 +245,10 @@ impl Plugins {
         let mut grant =
             grant::derive(&self.table, manifest, &package.shape).map_err(PackageError::from)?;
         let reserved = self.reserved.clone();
-        let grant =
-            tokio::task::spawn_blocking(move || grant::pin(&mut grant, &reserved).map(|()| grant))
-                .await
-                .map_err(|error| PluginError::io(IoOp::Read, error))?
-                .map_err(PackageError::from)?;
+        let pinned = move || grant::pin(&mut grant, &reserved).map(|()| grant);
+        let grant = blocking(IoOp::Read, pinned)
+            .await?
+            .map_err(PackageError::from)?;
         Ok(Inspection {
             id: manifest.id.clone(),
             name: manifest.name.trim().to_owned(),

@@ -6,7 +6,7 @@ use proto::plugin::PluginState;
 use tokio::sync::Notify;
 
 use super::guests::Guest;
-use super::{Kind, Plugins};
+use super::Plugins;
 use crate::api::reason::{shown, Vetoed};
 use crate::api::Chain;
 use crate::grant::{unversioned, Gate};
@@ -136,15 +136,7 @@ impl Plugins {
     }
 
     pub async fn settle(&self) {
-        let guests: Vec<_> = self
-            .slots()
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest) => Some(guest.clone()),
-                _ => None,
-            })
-            .collect();
-        for guest in guests {
+        for guest in self.guests(|_, _| true) {
             loop {
                 let idle = guest.inbox.idle.notified();
                 if !guest.inbox.scheduled.load(Ordering::Acquire) {
@@ -252,16 +244,6 @@ impl Plugins {
     }
 
     fn exporters(&self, point: &dyn Point) -> Vec<Arc<Guest>> {
-        self.slots()
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest)
-                    if slot.state == PluginState::Enabled && self.hears(guest, point) =>
-                {
-                    Some(guest.clone())
-                }
-                _ => None,
-            })
-            .collect()
+        self.guests(|guest, state| state == PluginState::Enabled && self.hears(guest, point))
     }
 }

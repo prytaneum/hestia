@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use proto::error::IoOp;
 use proto::plugin::PluginUiState;
 
-use super::{find, Kind, Plugins};
+use super::{blocking, find, Kind, Plugins};
 use crate::error::PluginError;
 
 impl Plugins {
@@ -16,16 +16,13 @@ impl Plugins {
             return Ok(PluginUiState::default());
         }
         let (store, owned) = (self.store.clone(), id.to_owned());
-        tokio::task::spawn_blocking(move || store.ui_state(&owned))
-            .await
-            .map_err(|error| PluginError::io(IoOp::Read, error))
+        blocking(IoOp::Read, move || store.ui_state(&owned)).await
     }
 
     pub(in crate::registry) async fn reset_ui(&self, id: &str, declared: Option<Vec<String>>) {
         let (store, owned) = (self.store.clone(), id.to_owned());
-        if let Err(error) =
-            tokio::task::spawn_blocking(move || store.reset_ui(&owned, declared.as_deref())).await
-        {
+        let reset = move || store.reset_ui(&owned, declared.as_deref());
+        if let Err(error) = blocking(IoOp::Write, reset).await {
             tracing::warn!(plugin = id, %error, "cannot reset the plugin UI state");
         }
     }
@@ -61,7 +58,7 @@ impl Plugins {
             }
         };
         let (store, owned) = (self.store.clone(), id.to_owned());
-        let state = tokio::task::spawn_blocking(move || {
+        let state = blocking(IoOp::Write, move || {
             store.amend_ui(&owned, |state| {
                 if let Some(paused) = paused {
                     state.paused = paused;
@@ -71,8 +68,7 @@ impl Plugins {
                 }
             })
         })
-        .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))??;
+        .await??;
         tracing::info!(
             plugin = id,
             paused = state.paused,

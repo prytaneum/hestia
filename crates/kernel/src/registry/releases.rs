@@ -6,7 +6,7 @@ use proto::plugin::{
 };
 
 use super::dependencies::Plan;
-use super::{find, Kind, Plugins};
+use super::{blocking, find, Plugins};
 use crate::error::PluginError;
 use crate::grant;
 use crate::install::{Package, Source};
@@ -21,15 +21,6 @@ fn repository_info(repository: &Repository, signer: &str) -> RepositoryInfo {
         url: repository.url.clone(),
         signer: signer.to_owned(),
     }
-}
-
-pub(super) async fn blocking<T: Send + 'static>(
-    operation: IoOp,
-    work: impl FnOnce() -> T + Send + 'static,
-) -> Result<T, PluginError> {
-    tokio::task::spawn_blocking(work)
-        .await
-        .map_err(|error| PluginError::io(operation, error))
 }
 
 impl Plugins {
@@ -276,15 +267,11 @@ impl Plugins {
     }
 
     async fn prepare_update(&self, id: &str) -> Result<Update, PluginError> {
-        let (installed, source) = {
-            let slots = self.slots();
-            match &slots[find(&slots, id)?].kind {
-                Kind::Guest(guest) if guest.source != Source::Dev => {
-                    (guest.version.clone(), guest.source.clone())
-                }
-                _ => return Err(PluginError::NotFromRepository(id.to_owned())),
-            }
-        };
+        let guest = self.listed(id).map_err(|error| match error {
+            PluginError::Builtin(id) => PluginError::NotFromRepository(id),
+            other => other,
+        })?;
+        let (installed, source) = (guest.version.clone(), guest.source.clone());
         let Source::Repository {
             repository: from,
             author,
@@ -391,14 +378,9 @@ impl Plugins {
     }
 
     fn installed_from(&self, repository: &Repository) -> Vec<(String, String)> {
-        self.slots()
+        self.guests(|guest, _| guest.source.vouched_by(repository))
             .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest) if guest.source.vouched_by(repository) => {
-                    Some((guest.id.clone(), guest.version.clone()))
-                }
-                _ => None,
-            })
+            .map(|guest| (guest.id.clone(), guest.version.clone()))
             .collect()
     }
 

@@ -1,7 +1,7 @@
 use proto::error::IoOp;
 use proto::plugin::{Catalogue, CatalogueEntry, RepositoryFailure};
 
-use super::releases::blocking;
+use super::blocking;
 use super::Plugins;
 use crate::error::PluginError;
 use crate::trust::{Index, Repository, Signer, TrustError};

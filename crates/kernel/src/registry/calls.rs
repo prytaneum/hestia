@@ -75,7 +75,11 @@ impl Plugins {
     /// meanwhile is skipped.
     pub async fn run_due(self: &Arc<Self>, now: u64) {
         let mut ticking = JoinSet::new();
-        for guest in self.listening() {
+        let listening = self.guests(|guest, state| {
+            state == PluginState::Enabled
+                && guest.loaded().is_some_and(Loaded::provides_on_schedule)
+        });
+        for guest in listening {
             let plugins = self.clone();
             ticking.spawn(async move { plugins.tick_due(&guest, now).await });
         }
@@ -116,22 +120,6 @@ impl Plugins {
                 .map(|loaded| (guest.clone(), loaded)),
             _ => None,
         })
-    }
-
-    fn listening(&self) -> Vec<Arc<Guest>> {
-        let slots = self.slots();
-        slots
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest)
-                    if slot.state == PluginState::Enabled
-                        && guest.loaded().is_some_and(Loaded::provides_on_schedule) =>
-                {
-                    Some(guest.clone())
-                }
-                _ => None,
-            })
-            .collect()
     }
 
     fn ready(

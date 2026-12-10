@@ -2,7 +2,7 @@ use proto::error::IoOp;
 use proto::plugin::{PageSlot, PluginBadge, PluginState};
 
 use super::guests::Guest;
-use super::{find, Kind, Plugins};
+use super::{blocking, find, Kind, Plugins};
 use crate::error::PluginError;
 use crate::runtime::Badge;
 
@@ -18,29 +18,20 @@ pub(super) fn nav_pages(guest: &Guest) -> Vec<String> {
 
 impl Plugins {
     pub async fn badges(&self) -> Result<Vec<PluginBadge>, PluginError> {
-        let shown: Vec<(String, Vec<String>)> = self
-            .slots()
-            .iter()
-            .filter_map(|slot| match &slot.kind {
-                Kind::Guest(guest)
-                    if slot.state == PluginState::Enabled && guest.loaded().is_some() =>
-                {
-                    Some((slot.id().to_owned(), nav_pages(guest)))
-                }
-                _ => None,
-            })
-            .collect();
+        let shown =
+            self.guests(|guest, state| state == PluginState::Enabled && guest.loaded().is_some());
         let store = self.store.clone();
-        tokio::task::spawn_blocking(move || {
+        blocking(IoOp::Read, move || {
             shown
-                .into_iter()
-                .flat_map(|(plugin, nav)| {
+                .iter()
+                .flat_map(|guest| {
+                    let nav = nav_pages(guest);
                     store
-                        .badges(&plugin)
+                        .badges(&guest.id)
                         .into_iter()
                         .filter(|(page, _)| nav.contains(page))
-                        .map(move |(page, count)| PluginBadge {
-                            plugin: plugin.clone(),
+                        .map(|(page, count)| PluginBadge {
+                            plugin: guest.id.clone(),
                             page,
                             count,
                         })
@@ -49,7 +40,6 @@ impl Plugins {
                 .collect()
         })
         .await
-        .map_err(|error| PluginError::io(IoOp::Read, error))
     }
 
     /// Whether the stored badges changed. A count of zero clears.
@@ -79,7 +69,7 @@ impl Plugins {
             _ => None,
         };
         let (store, owned, page) = (self.store.clone(), id.to_owned(), page.to_owned());
-        let changed = tokio::task::spawn_blocking(move || {
+        let changed = blocking(IoOp::Write, move || {
             store.amend_badges(&owned, |badges| match shown {
                 Some(count) => {
                     badges.insert(page, count);
@@ -89,8 +79,7 @@ impl Plugins {
                 }
             })
         })
-        .await
-        .map_err(|error| PluginError::io(IoOp::Write, error))??;
+        .await??;
         // A disable marks the plugin disabled before it clears the badges, so one that landed while
         // this write was in flight is seen here and the write is undone, whichever cleared first.
         if !self.is_enabled(id) {
@@ -117,16 +106,14 @@ impl Plugins {
 
     pub(in crate::registry) async fn keep_badges(&self, id: &str, pages: Vec<String>) {
         let (store, owned) = (self.store.clone(), id.to_owned());
-        let kept = tokio::task::spawn_blocking(move || {
+        let kept = blocking(IoOp::Write, move || {
             store.amend_badges(&owned, |badges| {
                 badges.retain(|page, _| pages.contains(page))
             })
         })
         .await;
-        match kept {
-            Ok(Ok(_)) => {}
-            Ok(Err(error)) => tracing::warn!(plugin = id, %error, "cannot trim the badges"),
-            Err(error) => tracing::warn!(plugin = id, %error, "cannot trim the badges"),
+        if let Err(error) = kept.and_then(|amended| amended) {
+            tracing::warn!(plugin = id, %error, "cannot trim the badges");
         }
     }
 }
