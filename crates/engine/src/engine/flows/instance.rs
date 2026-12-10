@@ -512,6 +512,7 @@ pub struct PreparedLaunch {
 impl PreparedLaunch {
     /// Applies a launch hook's JVM arguments and wrappers to the plan.
     pub fn adjust(&mut self, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
-        self.plan.adjust(jvm, wrappers, crate::host::total_memory());
+        self.plan
+            .adjust(jvm, wrappers, crate::machine::total_memory());
     }
 }

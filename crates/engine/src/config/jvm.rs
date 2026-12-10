@@ -111,7 +111,7 @@ impl JavaSettings {
 
 /// [`jvm::normalize_memory`] held to this machine's installed memory.
 pub(crate) fn normalize_memory(value: &str) -> Result<String, Reason> {
-    jvm::normalize_memory(value, crate::host::total_memory())
+    jvm::normalize_memory(value, crate::machine::total_memory())
 }
 
 #[cfg(test)]

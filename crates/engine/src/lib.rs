@@ -14,10 +14,10 @@ mod engine;
 mod entry;
 mod error;
 mod game;
-pub mod host;
 mod hosted;
 mod instances;
 mod java;
+pub mod machine;
 mod net;
 mod process;
 pub mod quarantine;
@@ -28,7 +28,6 @@ mod skins;
 mod sync;
 mod transfer;
 
-pub use ::host::vetting::Policy;
 pub use accounts::{Accounts, LoginChallenge, ReauthRequired};
 pub use archive::Reader;
 pub use builtin::builtins;
@@ -50,6 +49,7 @@ pub use error::error_info;
 pub use game::{
     FlavorInfo, FlavorProvider, InstallRequest, Loads, Minecraft, Side, REQUIRED_JAVA_MAJORS,
 };
+pub use host::vetting::Policy;
 pub use instances::{InstanceRecord, Instances};
 pub use java::{Adoptium, Java, JavaInstallOutcome, JavaPackage, JavaProvider, JavaTarget};
 pub use kernel::vetting::Hosts;

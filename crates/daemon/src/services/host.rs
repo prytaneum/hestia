@@ -6,5 +6,5 @@ use proto::Empty;
 use crate::runtime::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
-    on.handle::<HostInfo, _, _>(|_: Empty, _ctx| async move { Ok(engine::host::info()) });
+    on.handle::<HostInfo, _, _>(|_: Empty, _ctx| async move { Ok(engine::machine::info()) });
 }
