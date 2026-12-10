@@ -589,7 +589,7 @@ mod tests {
     }
 
     #[test]
-    fn a_behavior_and_a_resource_pack_are_read() {
+    fn a_pack_is_read_from_its_manifest_at_the_root_or_in_one_folder() {
         let dir = tempfile::tempdir().unwrap();
         let (b, r) = (dir.path().join("b.mcpack"), dir.path().join("r.mcpack"));
         mcpack(&b, UUID, "data");
@@ -599,11 +599,7 @@ mod tests {
         assert_eq!(pack.uuid, UUID);
         assert_eq!(pack.version, [1, 0, 2]);
         assert_eq!(read(&r).unwrap()[0].kind, ContentKind::ResourcePack);
-    }
 
-    #[test]
-    fn a_manifest_in_one_top_folder_is_found() {
-        let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("p.mcpack");
         zip_of(
             &path,

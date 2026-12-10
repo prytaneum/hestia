@@ -497,71 +497,30 @@ mod tests {
     }
 
     #[test]
-    fn pick_prefers_newest_compatible_release() {
+    fn a_pick_takes_the_newest_compatible_release_and_never_moves_back() {
+        use ReleaseChannel::{Beta, Release};
         let versions = vec![
-            version("v3", "3.0-beta", ReleaseChannel::Beta, &["1.21.1"]),
-            version("v2", "2.0", ReleaseChannel::Release, &["1.21.1"]),
-            version("v1", "1.0", ReleaseChannel::Release, &["1.20.4"]),
+            version("v4", "4.0", Release, &["1.21.4"]),
+            version("v3", "3.0-beta", Beta, &["1.21.1", "1.21.2"]),
+            version("v2", "2.0", Release, &["1.21.1"]),
+            version("v1", "1.0", Release, &["1.20.4"]),
         ];
-        let picked = pick_version(&versions, "1.21.1", &fabric(), "").unwrap();
-        assert_eq!(picked.id, "v2");
-    }
-
-    #[test]
-    fn pick_falls_back_to_prerelease_when_no_release_fits() {
-        let versions = vec![
-            version("v2", "2.0-beta", ReleaseChannel::Beta, &["1.21.1"]),
-            version("v1", "1.0", ReleaseChannel::Release, &["1.20.4"]),
-        ];
-        let picked = pick_version(&versions, "1.21.1", &fabric(), "").unwrap();
-        assert_eq!(picked.id, "v2");
-    }
-
-    #[test]
-    fn an_update_never_moves_back_from_a_newer_prerelease() {
-        let versions = vec![
-            version("v3", "3.0-beta", ReleaseChannel::Beta, &["1.21.1"]),
-            version("v2", "2.0", ReleaseChannel::Release, &["1.21.1"]),
-        ];
-        let kept = pick_update(&versions, "1.21.1", &fabric(), "v3").unwrap();
-        assert_eq!(kept.id, "v3");
-        let moved = pick_update(&versions, "1.21.1", &fabric(), "v1").unwrap();
-        assert_eq!(moved.id, "v2");
-    }
-
-    #[test]
-    fn an_update_leaves_a_newer_version_the_entry_can_no_longer_run() {
-        let versions = vec![
-            version("v3", "3.0", ReleaseChannel::Release, &["1.21.4"]),
-            version("v2", "2.0", ReleaseChannel::Release, &["1.21.1"]),
-        ];
-        let picked = pick_update(&versions, "1.21.1", &fabric(), "v3").unwrap();
-        assert_eq!(picked.id, "v2");
-    }
-
-    #[test]
-    fn pick_filters_by_loader() {
-        let mut other = version("v2", "2.0", ReleaseChannel::Release, &["1.21.1"]);
-        other.loaders = vec!["forge".to_string()];
-        let versions = vec![other];
-        assert!(pick_version(&versions, "1.21.1", &fabric(), "").is_err());
-        assert!(pick_version(&versions, "1.21.1", &[], "").is_ok());
-    }
-
-    #[test]
-    fn pick_pin_matches_id_or_number() {
-        let versions = vec![
-            version("v2", "2.0", ReleaseChannel::Release, &["1.21.1"]),
-            version("v1", "1.0", ReleaseChannel::Release, &["1.20.4"]),
-        ];
+        let update = |game, installed| {
+            pick_update(&versions, game, &fabric(), installed).map(|v| v.id.as_str())
+        };
+        assert_eq!(update("1.21.1", "").unwrap(), "v2", "a release first");
+        assert_eq!(update("1.21.2", "").unwrap(), "v3", "else a prerelease");
+        assert_eq!(update("1.21.1", "v1").unwrap(), "v2");
+        assert_eq!(update("1.21.1", "v3").unwrap(), "v3", "never back");
         assert_eq!(
-            pick_version(&versions, "1.21.1", &[], "v1").unwrap().id,
-            "v1"
+            update("1.21.1", "v4").unwrap(),
+            "v2",
+            "unless the entry can no longer run what it has"
         );
-        assert_eq!(
-            pick_version(&versions, "1.21.1", &[], "2.0").unwrap().id,
-            "v2"
-        );
+        assert!(pick_version(&versions, "1.21.1", &["forge".to_string()], "").is_err());
+        for (pin, id) in [("v1", "v1"), ("2.0", "v2")] {
+            assert_eq!(pick_version(&versions, "1.21.1", &[], pin).unwrap().id, id);
+        }
         assert!(pick_version(&versions, "1.21.1", &[], "nope").is_err());
     }
 
@@ -614,60 +573,35 @@ mod tests {
     }
 
     #[test]
-    fn datapacks_mirror_into_every_world_they_target() {
-        let (_dir, entry, data) = temp_entry("datapack");
-        let mut pack = tracked(ContentKind::DataPack, "terralith.zip");
-        pack.worlds = Vec::new();
-        install_tracked(&entry, &data, &pack);
-        save(&entry, vec![pack.clone()]).unwrap();
-        let worlds = vec!["saves/one".to_string(), "saves/two".to_string()];
+    fn a_datapack_is_mirrored_only_into_the_worlds_it_loads_in() {
+        let one = "saves/one".to_string();
+        let two = "saves/two".to_string();
+        let worlds = vec![one.clone(), two.clone()];
+        let both: &[&String] = &[&one, &two];
+        for (selected, disabled, loaded) in [
+            (vec![], vec![], both),
+            (vec![one.clone()], vec![], &both[..1]),
+            (vec![], vec![two.clone()], &both[..1]),
+        ] {
+            let (_dir, entry, data) = temp_entry("datapack");
+            let mut pack = tracked(ContentKind::DataPack, "terralith.zip");
+            pack.worlds = selected;
+            pack.disabled_worlds = disabled;
+            install_tracked(&entry, &data, &pack);
+            save(&entry, vec![pack.clone()]).unwrap();
+            let managed = managed_path(&entry, &pack).unwrap();
+            mirror(&managed, &datapack_path(&data, &two, &pack.filename)).unwrap();
 
-        sync(&entry, &data, &worlds).unwrap();
+            sync(&entry, &data, &worlds).unwrap();
 
-        for world in &worlds {
-            assert!(
-                datapack_path(&data, world, &pack.filename).is_file(),
-                "not mirrored into {world}"
-            );
+            for world in &worlds {
+                assert_eq!(
+                    datapack_path(&data, world, &pack.filename).is_file(),
+                    loaded.contains(&world),
+                    "{pack:?} in {world}"
+                );
+            }
+            assert!(managed.is_file(), "the managed copy stays");
         }
-    }
-
-    #[test]
-    fn a_datapack_selection_bounds_which_worlds_get_it() {
-        let (_dir, entry, data) = temp_entry("dp-selection");
-        let mut pack = tracked(ContentKind::DataPack, "terralith.zip");
-        pack.worlds = vec!["saves/one".to_string()];
-        install_tracked(&entry, &data, &pack);
-        let worlds = vec!["saves/one".to_string(), "saves/two".to_string()];
-        mirror(
-            &managed_path(&entry, &pack).unwrap(),
-            &datapack_path(&data, "saves/two", &pack.filename),
-        )
-        .unwrap();
-        save(&entry, vec![pack.clone()]).unwrap();
-
-        sync(&entry, &data, &worlds).unwrap();
-
-        assert!(datapack_path(&data, "saves/one", &pack.filename).is_file());
-        assert!(!datapack_path(&data, "saves/two", &pack.filename).exists());
-    }
-
-    #[test]
-    fn disabling_one_world_leaves_the_others_loaded() {
-        let (_dir, entry, data) = temp_entry("dp-disable");
-        let mut pack = tracked(ContentKind::DataPack, "terralith.zip");
-        pack.disabled_worlds = vec!["saves/two".to_string()];
-        install_tracked(&entry, &data, &pack);
-        let worlds = vec!["saves/one".to_string(), "saves/two".to_string()];
-        save(&entry, vec![pack.clone()]).unwrap();
-
-        sync(&entry, &data, &worlds).unwrap();
-
-        assert!(datapack_path(&data, "saves/one", &pack.filename).is_file());
-        assert!(!datapack_path(&data, "saves/two", &pack.filename).exists());
-        assert!(
-            managed_path(&entry, &pack).unwrap().is_file(),
-            "managed copy stays"
-        );
     }
 }

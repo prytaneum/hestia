@@ -316,7 +316,7 @@ mod tests {
     }
 
     #[test]
-    fn natives_take_the_host_classifier_and_its_exclusions() {
+    fn the_host_native_classifier_is_unpacked_and_kept_off_the_classpath() {
         let natives = natives(&legacy_version());
         assert_eq!(natives.len(), 1);
         assert_eq!(
@@ -324,10 +324,7 @@ mod tests {
             format!("org/lwjgl/natives-{}.jar", host_os())
         );
         assert_eq!(natives[0].exclude, ["META-INF/"]);
-    }
 
-    #[test]
-    fn a_native_classifier_stays_off_the_classpath() {
         let libraries = libraries(&legacy_version());
         assert_eq!(libraries.len(), 1, "only the base artifact is a library");
         assert!(libraries[0].path.ends_with("lwjgl-platform-2.9.4.jar"));

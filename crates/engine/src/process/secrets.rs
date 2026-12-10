@@ -28,51 +28,21 @@ pub fn redact(args: &[String]) -> Vec<String> {
 mod tests {
     use super::*;
 
-    fn args(raw: &[&str]) -> Vec<String> {
-        raw.iter().map(|s| s.to_string()).collect()
-    }
-
     #[test]
-    fn every_credential_flag_masks_its_value() {
-        let redacted = redact(&args(&[
-            "--username",
-            "toraaoo",
-            "--accessToken",
-            "ey.a.real.jwt",
-            "--session",
-            "ey.another.one",
-            "--versionType",
-            "release",
-        ]));
-        assert_eq!(
-            redacted,
-            args(&[
-                "--username",
-                "toraaoo",
-                "--accessToken",
-                "<redacted>",
-                "--session",
-                "<redacted>",
-                "--versionType",
-                "release",
-            ])
-        );
-    }
-
-    #[test]
-    fn a_trailing_flag_masks_nothing_and_drops_nothing() {
-        assert_eq!(
-            redact(&args(&["-cp", "a.jar", "--accessToken"])),
-            args(&["-cp", "a.jar", "--accessToken"])
-        );
-    }
-
-    #[test]
-    fn a_value_that_looks_like_a_flag_is_still_masked_once() {
-        assert_eq!(
-            redact(&args(&["--accessToken", "--session", "real"])),
-            args(&["--accessToken", "<redacted>", "real"]),
-            "the token after a secret flag is consumed, whatever it looks like"
-        );
+    fn the_token_after_a_credential_flag_is_masked() {
+        let args = |raw: &str| raw.split(' ').map(str::to_string).collect::<Vec<_>>();
+        for (given, masked) in [
+            (
+                "--username a --accessToken ey.jwt --session ey.other --versionType release",
+                "--username a --accessToken <redacted> --session <redacted> --versionType release",
+            ),
+            ("-cp a.jar --accessToken", "-cp a.jar --accessToken"),
+            (
+                "--accessToken --session real",
+                "--accessToken <redacted> real",
+            ),
+        ] {
+            assert_eq!(redact(&args(given)), args(masked));
+        }
     }
 }

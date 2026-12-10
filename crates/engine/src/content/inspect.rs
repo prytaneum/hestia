@@ -99,7 +99,7 @@ mod tests {
     }
 
     #[test]
-    fn detects_kinds_loader_agnostically() {
+    fn a_file_is_classified_by_what_its_archive_holds() {
         assert_eq!(kind("fabric", &["fabric.mod.json"]), Some(ContentKind::Mod));
         assert_eq!(
             kind("forge", &["META-INF/mods.toml"]),
@@ -121,16 +121,10 @@ mod tests {
             kind("shader", &["shaders/world0/gbuffers_basic.vsh"]),
             Some(ContentKind::Shader)
         );
-    }
 
-    #[test]
-    fn unknown_archive_is_valid_but_unclassified() {
-        let path = archive("unknown", &["random.txt"]);
-        assert!(matches!(classify(path.path()), Ok(None)));
-    }
+        let unknown = archive("unknown", &["random.txt"]);
+        assert!(matches!(classify(unknown.path()), Ok(None)));
 
-    #[test]
-    fn a_non_archive_is_rejected() {
         let junk = tempfile::Builder::new()
             .prefix("hestia-inspect-junk-")
             .suffix(".jar")

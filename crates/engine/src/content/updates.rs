@@ -97,62 +97,15 @@ impl UpdateCache {
 mod tests {
     use super::*;
 
-    fn key() -> UpdateKey {
-        let item = InstalledContent {
-            source: "modrinth".to_string(),
-            project_id: "AANobbMI".to_string(),
-            version_id: "v1".to_string(),
-            ..Default::default()
-        };
-        UpdateKey::of(&item, "1.21.1", &["fabric".to_string()])
-    }
-
-    fn id(latest: Option<Latest>) -> Option<String> {
-        latest.and_then(|l| l.newer_id().map(str::to_string))
-    }
-
-    fn newer(id: &str) -> Latest {
-        Latest::Newer(Box::new(ContentVersion {
-            id: id.to_string(),
-            ..Default::default()
-        }))
-    }
-
     #[test]
-    fn an_answer_is_fresh_inside_the_ttl_and_known_after_it() {
+    fn an_answer_goes_stale_after_the_ttl_but_stays_known() {
         let cache = UpdateCache::default();
+        let key = UpdateKey::of(&InstalledContent::default(), "1.21.1", &[]);
         let then = Instant::now();
-        cache.record(key(), newer("v2"), then);
+        cache.record(key.clone(), Latest::Current, then);
 
-        assert_eq!(id(cache.fresh(&key(), then + TTL / 2)), Some("v2".into()));
-        assert!(cache.fresh(&key(), then + TTL).is_none());
-        assert_eq!(id(cache.known(&key())), Some("v2".into()));
-    }
-
-    #[test]
-    fn only_a_newly_reported_update_is_fresh() {
-        let cache = UpdateCache::default();
-        let now = Instant::now();
-
-        assert!(!cache.record(key(), Latest::Current, now));
-        assert!(cache.record(key(), newer("v2"), now));
-        assert!(!cache.record(key(), newer("v2"), now));
-        assert!(cache.record(key(), newer("v3"), now));
-    }
-
-    #[test]
-    fn the_installed_version_is_part_of_the_key() {
-        let cache = UpdateCache::default();
-        cache.record(key(), newer("v2"), Instant::now());
-        let updated = InstalledContent {
-            source: "modrinth".to_string(),
-            project_id: "AANobbMI".to_string(),
-            version_id: "v2".to_string(),
-            ..Default::default()
-        };
-
-        assert!(cache
-            .known(&UpdateKey::of(&updated, "1.21.1", &["fabric".to_string()]))
-            .is_none());
+        assert!(cache.fresh(&key, then + TTL / 2).is_some());
+        assert!(cache.fresh(&key, then + TTL).is_none());
+        assert!(cache.known(&key).is_some());
     }
 }

@@ -88,13 +88,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn accepts_a_plain_line() {
+    fn only_one_plain_line_is_accepted() {
         assert!(validate_line("list").is_ok());
         assert!(validate_line(&"a".repeat(MAX_LINE_BYTES)).is_ok());
-    }
-
-    #[test]
-    fn refuses_what_is_not_one_plain_line() {
         for bad in ["", "a\nb", "a\r", "tab\there", "bell\u{7}", "nul\0"] {
             assert!(validate_line(bad).is_err(), "{bad:?}");
         }

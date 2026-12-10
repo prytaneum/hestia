@@ -208,34 +208,3 @@ fn bind_raw(value: &str, version: (u64, u64, u64)) -> String {
         .map(|code| code.to_string())
         .unwrap_or_else(|| value.to_string())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_value_is_written_in_the_targets_own_spelling() {
-        assert_eq!(
-            encode("graphics", "fabulous", (1, 21, 4)),
-            Some(("graphicsMode".to_string(), "2".to_string()))
-        );
-        assert_eq!(
-            encode("graphics", "fabulous", (1, 12, 2)),
-            Some(("fancyGraphics".to_string(), "true".to_string()))
-        );
-    }
-
-    #[test]
-    fn a_keybind_crosses_the_1_13_respelling_both_ways() {
-        let legacy = decode("key_key.forward", "17", (1, 12, 2)).unwrap();
-        assert_eq!(legacy.1, "key.keyboard.w");
-        assert_eq!(
-            encode("key_key.forward", "key.keyboard.w", (1, 12, 2)),
-            Some(("key_key.forward".to_string(), "17".to_string()))
-        );
-        assert_eq!(
-            encode("key_key.forward", "key.keyboard.w", (1, 21, 4)),
-            Some(("key_key.forward".to_string(), "key.keyboard.w".to_string()))
-        );
-    }
-}

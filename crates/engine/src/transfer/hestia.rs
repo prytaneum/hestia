@@ -461,55 +461,30 @@ mod tests {
     }
 
     #[test]
-    fn a_newer_manifest_schema_is_refused_rather_than_guessed_at() {
-        let dir = temp("newer-manifest");
-        let path = dir.path().join("future.hestia");
-        let mut manifest = schema::encode(&Manifest {
-            instance: schema::encode(&record()).unwrap(),
-            ..Default::default()
-        })
-        .unwrap();
-        manifest[schema::FIELD] = Value::from(Manifest::VERSION + 1);
-        archive_of(&path, &manifest);
-
-        assert!(matches!(read_error(&path), ErrorInfo::ArchiveTooNew { .. }));
-    }
-
-    /// The record travels stamped with its own version, so an archive whose
-    /// manifest this build reads fine can still carry a record it cannot.
-    #[test]
-    fn a_newer_record_schema_inside_a_readable_manifest_is_refused_too() {
-        let dir = temp("newer-record");
-        let path = dir.path().join("future-record.hestia");
-        let mut instance = schema::encode(&record()).unwrap();
-        instance[schema::FIELD] = Value::from(InstanceRecord::VERSION + 1);
-        archive_of(
-            &path,
-            &schema::encode(&Manifest {
+    fn a_manifest_or_record_this_build_cannot_use_is_refused() {
+        let dir = temp("unusable");
+        let path = dir.path().join("a.hestia");
+        let manifest = |instance| {
+            schema::encode(&Manifest {
                 instance,
                 ..Default::default()
             })
-            .unwrap(),
-        );
+            .unwrap()
+        };
 
+        let mut newer = manifest(schema::encode(&record()).unwrap());
+        newer[schema::FIELD] = Value::from(Manifest::VERSION + 1);
+        archive_of(&path, &newer);
         assert!(matches!(read_error(&path), ErrorInfo::ArchiveTooNew { .. }));
-    }
 
-    #[test]
-    fn a_manifest_pinning_no_version_is_invalid() {
-        let dir = temp("no-version");
-        let path = dir.path().join("broken.hestia");
-        let mut record = record();
-        record.profile.game_version = String::new();
-        archive_of(
-            &path,
-            &schema::encode(&Manifest {
-                instance: schema::encode(&record).unwrap(),
-                ..Default::default()
-            })
-            .unwrap(),
-        );
+        let mut instance = schema::encode(&record()).unwrap();
+        instance[schema::FIELD] = Value::from(InstanceRecord::VERSION + 1);
+        archive_of(&path, &manifest(instance));
+        assert!(matches!(read_error(&path), ErrorInfo::ArchiveTooNew { .. }));
 
+        let mut unversioned = record();
+        unversioned.profile.game_version = String::new();
+        archive_of(&path, &manifest(schema::encode(&unversioned).unwrap()));
         assert!(matches!(
             read_error(&path),
             ErrorInfo::ArchiveInvalid { .. }

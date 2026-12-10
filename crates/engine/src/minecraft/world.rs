@@ -233,6 +233,11 @@ mod tests {
             "the world's own thumbnail rides along"
         );
         assert!(info.size_bytes > 0);
+
+        std::fs::write(world.join(LEVEL_DAT), level_dat("Flat", 1, false)).unwrap();
+        let plain = describe(saves.path(), "world-folder");
+        assert_eq!(plain.name, "Flat", "uncompressed NBT is read too");
+        assert_eq!(plain.game_mode, GameMode::Creative);
     }
 
     #[test]
@@ -250,18 +255,5 @@ mod tests {
             assert_eq!(info.version, "");
             assert_eq!(info.last_played_unix, None);
         }
-    }
-
-    #[test]
-    fn plain_nbt_is_read_too() {
-        let saves = temp_saves("plain");
-        let world = saves.path().join("unpacked");
-        std::fs::create_dir_all(&world).unwrap();
-        std::fs::write(world.join(LEVEL_DAT), level_dat("Flat", 1, false)).unwrap();
-
-        let info = describe(saves.path(), "unpacked");
-        assert!(info.read);
-        assert_eq!(info.name, "Flat");
-        assert_eq!(info.game_mode, GameMode::Creative);
     }
 }

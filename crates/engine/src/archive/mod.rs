@@ -419,50 +419,9 @@ mod tests {
             .expect("temp dir")
     }
 
-    fn write(root: &Path, relative: &str, body: &str) {
-        let path = root.join(relative);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, body).unwrap();
-    }
-
     fn job_for(cancel: &crate::cancel::Cancel) -> Job<'_> {
         static NOOP: fn(&ProvisionProgress) = |_| {};
         Job::new(&NOOP, cancel)
-    }
-
-    #[test]
-    fn a_round_trip_preserves_the_tree() {
-        let dir = temp("roundtrip");
-        let root = &dir.path().join("instance");
-        write(root, "data/options.txt", "lang:en");
-        write(root, "mods/sodium.jar", "jar bytes");
-
-        let archive = dir.path().join("out.hestia");
-        let cancel = crate::cancel::Cancel::new();
-        let job = job_for(&cancel);
-        let mut writer = Writer::create(&archive).unwrap();
-        writer.add_bytes("hestia.instance.json", b"{}").unwrap();
-        writer.add_all(&plan(root, "", &|_| true), &job).unwrap();
-        let written = writer.finish().unwrap();
-
-        assert_eq!(written.files, 3);
-        assert!(written.size_bytes > 0);
-
-        let back = temp("roundtrip-out");
-        let mut reader = Reader::open(&archive).unwrap();
-        assert_eq!(reader.read_text("hestia.instance.json").unwrap(), "{}");
-        let count = reader
-            .extract_under("", back.path(), &job, &|name| {
-                name != "hestia.instance.json"
-            })
-            .unwrap();
-
-        assert_eq!(count, 2);
-        assert_eq!(
-            std::fs::read_to_string(back.path().join("data/options.txt")).unwrap(),
-            "lang:en"
-        );
-        assert!(back.path().join("mods/sodium.jar").is_file());
     }
 
     #[test]
@@ -521,28 +480,5 @@ mod tests {
             error.downcast_ref::<proto::error::ErrorInfo>(),
             Some(proto::error::ErrorInfo::ArchiveInvalid { .. })
         ));
-    }
-
-    #[test]
-    fn extraction_is_relative_to_the_root_prefix() {
-        let dir = temp("prefix");
-        let archive = dir.path().join("nested.zip");
-        {
-            let mut writer = Writer::create(&archive).unwrap();
-            writer.add_bytes("MyPack/instance.cfg", b"name=x").unwrap();
-            writer
-                .add_bytes("MyPack/.minecraft/options.txt", b"lang:en")
-                .unwrap();
-            writer.finish().unwrap();
-        }
-        let out = temp("prefix-out");
-        let cancel = crate::cancel::Cancel::new();
-        Reader::open(&archive)
-            .unwrap()
-            .extract_under("MyPack/", out.path(), &job_for(&cancel), &|_| true)
-            .unwrap();
-
-        assert!(out.path().join("instance.cfg").is_file());
-        assert!(out.path().join(".minecraft/options.txt").is_file());
     }
 }

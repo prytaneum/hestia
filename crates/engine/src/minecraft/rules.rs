@@ -98,42 +98,31 @@ mod tests {
     }
 
     #[test]
-    fn an_allow_for_one_os_allows_only_that_os() {
-        let rules = [rule(RuleAction::Allow, Some("osx"), None)];
-        assert!(allow(&rules, &on("osx", "arm64")));
-        assert!(!allow(&rules, &on("linux", "x86_64")));
-        assert!(!allow(&rules, &on("windows", "x86_64")));
-    }
-
-    #[test]
-    fn a_disallow_after_an_allow_carves_an_exception() {
-        let rules = [
-            rule(RuleAction::Allow, None, None),
-            rule(RuleAction::Disallow, Some("osx"), None),
+    fn the_last_applicable_rule_decides_and_nothing_allows_until_one_does() {
+        use RuleAction::{Allow, Disallow};
+        let osx = vec![rule(Allow, Some("osx"), None)];
+        let all_but_osx = vec![rule(Allow, None, None), rule(Disallow, Some("osx"), None)];
+        let arm_linux = vec![rule(Allow, Some("linux"), Some("arm64"))];
+        let later_wins = vec![
+            rule(Disallow, Some("linux"), None),
+            rule(Allow, Some("linux"), None),
         ];
-        assert!(allow(&rules, &on("linux", "x86_64")));
-        assert!(allow(&rules, &on("windows", "x86_64")));
-        assert!(!allow(&rules, &on("osx", "arm64")));
-    }
-
-    #[test]
-    fn the_last_applicable_rule_wins() {
-        let rules = [
-            rule(RuleAction::Disallow, Some("linux"), None),
-            rule(RuleAction::Allow, Some("linux"), None),
-        ];
-        assert!(allow(&rules, &on("linux", "x86_64")));
-    }
-
-    #[test]
-    fn an_architecture_narrows_a_rule() {
-        let rules = [rule(RuleAction::Allow, Some("linux"), Some("arm64"))];
-        assert!(allow(&rules, &on("linux", "arm64")));
-        assert!(!allow(&rules, &on("linux", "x86_64")));
-        assert!(!allow(&rules, &on("windows", "arm64")));
-        let any_os = [rule(RuleAction::Allow, None, Some("x86"))];
-        assert!(allow(&any_os, &on("windows", "x86")));
-        assert!(!allow(&any_os, &on("windows", "x86_64")));
+        for (rules, os, arch, allowed) in [
+            (&osx, "osx", "arm64", true),
+            (&osx, "linux", "x86_64", false),
+            (&all_but_osx, "windows", "x86_64", true),
+            (&all_but_osx, "osx", "arm64", false),
+            (&arm_linux, "linux", "arm64", true),
+            (&arm_linux, "linux", "x86_64", false),
+            (&arm_linux, "windows", "arm64", false),
+            (&later_wins, "linux", "x86_64", true),
+        ] {
+            assert_eq!(
+                allow(rules, &on(os, arch)),
+                allowed,
+                "{os} {arch} {rules:?}"
+            );
+        }
     }
 
     #[test]
@@ -149,20 +138,6 @@ mod tests {
         ));
         let rules = [rule(RuleAction::Allow, Some("linux"), None), featured];
         assert!(allow(&rules, &on("linux", "x86_64")));
-    }
-
-    #[test]
-    fn a_version_pattern_is_not_evaluated() {
-        let rules = [Rule {
-            action: RuleAction::Allow,
-            os: Some(OsRule {
-                name: Some("windows".into()),
-                version: Some("^10\\.".into()),
-                arch: None,
-            }),
-            features: None,
-        }];
-        assert!(allow(&rules, &on("windows", "x86_64")));
     }
 
     #[test]

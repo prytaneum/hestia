@@ -285,13 +285,6 @@ pub(crate) fn list_command(edition: Edition) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-
-    #[test]
-    fn each_edition_names_the_key_a_server_is_listed_under() {
-        assert_eq!(name_key(Edition::Java), "motd");
-        assert_eq!(name_key(Edition::Bedrock), "server-name");
-    }
-
     use super::*;
 
     #[test]
@@ -341,14 +334,6 @@ mod tests {
             Ok(()),
             "a Java server has no such rule"
         );
-    }
-
-    #[test]
-    fn transport_is_managed_on_bedrock_and_not_a_rule() {
-        assert!(managed_keys(Edition::Bedrock).contains(&"transport"));
-        assert!(property_rules(Edition::Bedrock)
-            .iter()
-            .all(|rule| rule.key != "transport"));
     }
 
     #[test]

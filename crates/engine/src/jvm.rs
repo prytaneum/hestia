@@ -212,7 +212,7 @@ mod tests {
     }
 
     #[test]
-    fn memory_validation_normalizes_accepts_and_rejects() {
+    fn memory_is_normalized_and_held_to_the_installed_amount() {
         let mut s = JavaSettings::default();
         assert!(s.set(MEMORY_KEY, "4g").unwrap());
         assert_eq!(s.memory.as_deref(), Some("4G"));
@@ -228,10 +228,7 @@ mod tests {
         for bad in ["4", "G", "0G", "4GB", "4.5G", "-4G", "four"] {
             assert!(s.set(MEMORY_KEY, bad).is_err(), "'{bad}' must be rejected");
         }
-    }
 
-    #[test]
-    fn memory_above_the_installed_amount_is_rejected() {
         const GIB: u64 = 1024 * 1024 * 1024;
         let limit = Some(16 * GIB - 1);
         assert_eq!(normalize_memory_within("15G", limit).unwrap(), "15G");
@@ -247,20 +244,5 @@ mod tests {
             "16G"
         );
         assert_eq!(normalize_memory_within("64G", None).unwrap(), "64G");
-    }
-
-    #[test]
-    fn jvm_args_split_validate_and_clear() {
-        let mut s = JavaSettings::default();
-        assert!(s.set(JVM_ARGS_KEY, "-XX:+UseG1GC  -Xmn1G").unwrap());
-        assert_eq!(s.jvm_args, ["-XX:+UseG1GC", "-Xmn1G"]);
-        assert_eq!(
-            s.get(JVM_ARGS_KEY),
-            Some(Some("-XX:+UseG1GC -Xmn1G".into()))
-        );
-        assert!(s.set(JVM_ARGS_KEY, "notaflag").is_err());
-        assert!(s.set(JVM_ARGS_KEY, "").unwrap());
-        assert!(s.jvm_args.is_empty());
-        assert_eq!(s.get(JVM_ARGS_KEY), Some(None));
     }
 }

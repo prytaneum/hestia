@@ -283,22 +283,6 @@ mod tests {
     }
 
     #[test]
-    fn parses_mojang_links_for_the_host() {
-        let linux = parse_links(&links(), LINUX).unwrap();
-        assert_eq!(linux.len(), 2);
-        assert_eq!(linux[0].id, "1.26.63.1");
-        assert!(linux[1].preview && linux[1].id == "1.26.70.23");
-        assert_eq!(parse_links(&links(), WINDOWS).unwrap().len(), 1);
-    }
-
-    #[test]
-    fn parses_the_feed_for_the_host() {
-        let feed = parse_feed(&feed(), WINDOWS).unwrap();
-        assert_eq!(feed.stable, ["1.9.0.15", "1.9.0.15"]);
-        assert!(feed.preview.is_empty());
-    }
-
-    #[test]
     fn a_feed_id_that_is_not_a_version_is_dropped() {
         let feed = Feed {
             cdn_root: ROOT.into(),
@@ -320,32 +304,19 @@ mod tests {
     #[test]
     fn merge_adds_mojang_build_the_feed_lacks_newest_first() {
         let builds = built(LINUX);
-        let ids: Vec<_> = builds.iter().map(|b| b.id.as_str()).collect();
+        let listed: Vec<_> = builds.iter().map(|b| (b.id.as_str(), b.preview)).collect();
         assert_eq!(
-            ids,
+            listed,
             [
-                "1.26.70.23",
-                "1.26.63.1",
-                "1.21.10.20",
-                "1.21.0.3",
-                "1.10.0.7",
-                "1.9.0.15"
+                ("1.26.70.23", true),
+                ("1.26.63.1", false),
+                ("1.21.10.20", true),
+                ("1.21.0.3", false),
+                ("1.10.0.7", false),
+                ("1.9.0.15", false)
             ]
         );
-    }
-
-    #[test]
-    fn previews_are_flagged() {
-        let builds = built(LINUX);
-        assert!(builds[0].preview);
-        assert!(!builds[1].preview);
-        assert!(
-            builds
-                .iter()
-                .find(|b| b.id == "1.21.10.20")
-                .unwrap()
-                .preview
-        );
+        assert_eq!(built(WINDOWS).len(), 2, "the host's own sections only");
     }
 
     #[test]

@@ -244,35 +244,26 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn truncated_input_is_an_error() {
+    fn hostile_input_is_an_error() {
         let payload = level_payload("Mine");
         for cut in [0, 1, 5, payload.len() / 2, payload.len() - 1] {
             assert!(read_level(&payload[..cut]).is_err(), "cut at {cut}");
         }
-    }
 
-    #[test]
-    fn negative_lengths_are_an_error() {
-        let mut nbt = Vec::new();
-        tag(&mut nbt, COMPOUND, "");
-        tag(&mut nbt, BYTE_ARRAY, "ba");
-        nbt.extend_from_slice(&(-1i32).to_le_bytes());
-        nbt.push(END);
-        assert_eq!(read_level(&nbt), Err(NbtError::Malformed));
-    }
+        let mut negative = Vec::new();
+        tag(&mut negative, COMPOUND, "");
+        tag(&mut negative, BYTE_ARRAY, "ba");
+        negative.extend_from_slice(&(-1i32).to_le_bytes());
+        negative.push(END);
+        assert_eq!(read_level(&negative), Err(NbtError::Malformed));
 
-    #[test]
-    fn excessive_nesting_is_an_error() {
-        let mut nbt = Vec::new();
-        tag(&mut nbt, COMPOUND, "");
+        let mut nested = Vec::new();
+        tag(&mut nested, COMPOUND, "");
         for _ in 0..MAX_DEPTH + 1 {
-            tag(&mut nbt, COMPOUND, "c");
+            tag(&mut nested, COMPOUND, "c");
         }
-        assert_eq!(read_level(&nbt), Err(NbtError::TooDeep));
-    }
+        assert_eq!(read_level(&nested), Err(NbtError::TooDeep));
 
-    #[test]
-    fn a_root_that_is_not_a_compound_is_an_error() {
         assert_eq!(read_level(&[STRING, 0, 0]), Err(NbtError::Malformed));
     }
 }

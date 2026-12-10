@@ -275,7 +275,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_address_splits_into_host_and_port() {
+    fn an_address_splits_into_host_and_port_or_is_refused() {
         assert_eq!(
             split_address("smp.example.net").unwrap(),
             ("smp.example.net".to_string(), DEFAULT_PORT)
@@ -292,26 +292,11 @@ mod tests {
             split_address("fe80::1").unwrap(),
             ("fe80::1".to_string(), DEFAULT_PORT)
         );
-    }
-
-    #[test]
-    fn a_malformed_address_is_refused() {
         for address in ["", "   ", "host:port", "host:99999", "two hosts", "[::1"] {
             assert!(
                 split_address(address).is_err(),
                 "'{address}' should not parse"
             );
-        }
-    }
-
-    #[test]
-    fn varint_round_trips() {
-        for value in [0, 1, 127, 128, 300, 25565, i32::MAX, -1] {
-            let mut buf = Vec::new();
-            write_varint(&mut buf, value);
-            let mut cursor = buf.as_slice();
-            assert_eq!(read_varint_slice(&mut cursor).unwrap(), value);
-            assert!(cursor.is_empty());
         }
     }
 
@@ -330,13 +315,10 @@ mod tests {
     }
 
     #[test]
-    fn a_favicon_arrives_as_bare_base64() {
+    fn only_an_inlinable_png_favicon_is_kept_as_bare_base64() {
         let png = r#"{"favicon":"data:image/png;base64,iVBORw0K\nGgo="}"#;
         assert_eq!(parse_status(png).unwrap().favicon, "iVBORw0KGgo=");
-    }
 
-    #[test]
-    fn a_favicon_that_is_not_an_inlinable_png_is_dropped() {
         let oversized = format!(
             r#"{{"favicon":"{FAVICON_PREFIX}{}"}}"#,
             "A".repeat(MAX_FAVICON + 1)

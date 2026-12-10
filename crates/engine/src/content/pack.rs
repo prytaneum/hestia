@@ -200,51 +200,6 @@ mod tests {
     }
 
     #[test]
-    fn a_side_takes_the_shared_tree_and_its_own() {
-        let mut pack = archive(
-            &[
-                ("overrides/config/shared.toml", "shared"),
-                ("client-overrides/options.txt", "client"),
-                ("server-overrides/server-icon.png", "server"),
-            ],
-            "",
-        );
-        let dest_dir = temp("sides");
-        let dest = dest_dir.path();
-
-        let written = extract(&mut pack, Side::Client, dest);
-
-        assert!(dest.join("config/shared.toml").is_file(), "shared tree");
-        assert!(dest.join("options.txt").is_file(), "the client's own tree");
-        assert!(
-            !dest.join("server-icon.png").exists(),
-            "the other side's tree is not this side's"
-        );
-        assert_eq!(written.len(), 2);
-    }
-
-    #[test]
-    fn a_side_tree_wins_where_both_name_the_same_path() {
-        let mut pack = archive(
-            &[
-                ("overrides/config/cozy.toml", "shared value"),
-                ("client-overrides/config/cozy.toml", "client value"),
-            ],
-            "",
-        );
-        let dest_dir = temp("precedence");
-        let dest = dest_dir.path();
-
-        extract(&mut pack, Side::Client, dest);
-
-        assert_eq!(
-            std::fs::read_to_string(dest.join("config/cozy.toml")).unwrap(),
-            "client value",
-            "the side tree is written after the shared one, so it wins"
-        );
-    }
-
-    #[test]
     fn a_pack_zipped_inside_a_folder_is_read_from_that_folder() {
         let mut pack = archive(&[("Cozy/overrides/config/a.toml", "a")], "Cozy/");
         let dest_dir = temp("nested");

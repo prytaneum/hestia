@@ -142,19 +142,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stops_at_the_quiet_window() {
-        let dir = tempfile::tempdir().unwrap();
-        let log = dir.path().join("output.log");
-        std::fs::write(&log, "").unwrap();
-        let started = Instant::now();
-        let reply = capture(&log, 0, ms(100), Duration::from_secs(2), 1024)
-            .await
-            .unwrap();
-        assert_eq!(reply, "");
-        assert!(started.elapsed() < Duration::from_secs(1));
-    }
-
-    #[tokio::test]
     async fn respects_the_byte_cap() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("output.log");

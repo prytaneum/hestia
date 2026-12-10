@@ -84,33 +84,17 @@ pub fn mtime(path: &Path) -> Option<SystemTime> {
 mod tests {
     use super::*;
 
-    fn value(text: &str) -> Option<String> {
-        Some(text.to_string())
-    }
-
     #[test]
-    fn one_side_changing_wins_over_a_newer_file() {
-        let base = value("2");
-        let stored = value("2");
-        let local = value("4");
-        assert_eq!(
-            one(base.as_ref(), stored.as_ref(), local.as_ref(), false),
-            local.as_ref()
-        );
-    }
-
-    #[test]
-    fn both_changing_falls_back_to_the_clock() {
-        let base = value("2");
-        let stored = value("3");
-        let local = value("4");
-        assert_eq!(
-            one(base.as_ref(), stored.as_ref(), local.as_ref(), true),
-            local.as_ref()
-        );
-        assert_eq!(
-            one(base.as_ref(), stored.as_ref(), local.as_ref(), false),
-            stored.as_ref()
-        );
+    fn one_sides_change_wins_and_the_clock_settles_two() {
+        for (stored, local, data_newer, settled) in [
+            ("2", "4", false, "4"),
+            ("3", "4", true, "4"),
+            ("3", "4", false, "3"),
+        ] {
+            assert_eq!(
+                one(Some(&"2"), Some(&stored), Some(&local), data_newer),
+                Some(&settled)
+            );
+        }
     }
 }

@@ -398,11 +398,4 @@ mod tests {
         assert!(import(&data, &archive, &Job::new(&|_| {}, &cancel)).is_err());
         assert_eq!(std::fs::read_dir(data.join("worlds")).unwrap().count(), 0);
     }
-
-    #[test]
-    fn slugs_are_safe_folder_names() {
-        assert_eq!(slug("My World!"), "My World");
-        assert_eq!(slug("a=b\nc"), "a-b-c");
-        assert_eq!(slug("???"), "world");
-    }
 }

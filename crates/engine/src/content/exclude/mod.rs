@@ -212,17 +212,11 @@ mod tests {
     }
 
     #[test]
-    fn matching_is_case_insensitive_across_the_whole_path() {
-        let inclusion = Inclusion::new("", false, "SODIUM", "");
-        assert!(!inclusion.includes("mods/Sodium-Fabric.jar", true));
-        assert!(!inclusion.includes("mods\\Sodium-Fabric.jar", true));
-    }
-
-    #[test]
-    fn a_user_list_takes_commas_newlines_and_comments() {
-        let inclusion = Inclusion::new("", false, "alpha, beta # why\n gamma", "");
+    fn a_user_list_takes_commas_newlines_and_comments_and_matches_any_case() {
+        let inclusion = Inclusion::new("", false, "alpha, BETA # why\n gamma", "");
         assert_eq!(inclusion.excludes, ["alpha", "beta", "gamma"]);
-        assert!(!inclusion.includes("mods/beta-1.0.jar", true));
+        assert!(!inclusion.includes("mods/Beta-1.0.jar", true));
+        assert!(!inclusion.includes("mods\\Beta-1.0.jar", true));
     }
 
     #[test]

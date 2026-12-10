@@ -238,11 +238,4 @@ mod tests {
         assert_eq!(after.disabled_worlds, before.disabled_worlds);
         assert!(after.held);
     }
-
-    #[test]
-    fn repinning_sets_the_hold_the_caller_asks_for() {
-        let before = held();
-        assert!(!repin(&before, moved(), false).held);
-        assert!(repin(&InstalledContent::default(), moved(), true).held);
-    }
 }

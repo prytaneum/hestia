@@ -149,24 +149,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_file_round_trips_byte_for_byte() {
-        let text = "# mine\r\nguiScale:3\r\n\r\nfov:70\r\nnot a pair\r\n";
-        let document = Document::parse(text).unwrap();
+    fn setting_a_value_leaves_every_other_byte_where_it_was() {
+        let text = "# mine\r\nguiScale:3\r\n\r\nnot a pair\r\n";
+        let mut document = Document::parse(text).unwrap();
         assert_eq!(document.render(), text);
-    }
-
-    #[test]
-    fn setting_a_value_leaves_everything_else_where_it_was() {
-        let document = &mut Document::parse("# mine\nguiScale:3\n\nfov:70\n").unwrap();
         document.set("guiScale", "4");
-        assert_eq!(document.render(), "# mine\nguiScale:4\n\nfov:70\n");
-    }
-
-    #[test]
-    fn a_new_key_is_appended_in_the_files_own_ending() {
-        let document = &mut Document::parse("guiScale:3\r\n").unwrap();
         document.set("fov", "90");
-        assert_eq!(document.render(), "guiScale:3\r\nfov:90\r\n");
+        assert_eq!(
+            document.render(),
+            "# mine\r\nguiScale:4\r\n\r\nnot a pair\r\nfov:90\r\n"
+        );
     }
 
     #[test]

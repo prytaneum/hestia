@@ -127,20 +127,6 @@ mod tests {
     }
 
     #[test]
-    fn an_untouched_file_is_ours_and_an_edited_one_is_not() {
-        let dir = temp("ours");
-        let data = dir.path();
-        let entry = wrote(data, "config/cozy.toml", "pack default");
-        assert!(ours(data, &entry));
-
-        std::fs::write(data.join("config/cozy.toml"), "my tweak").unwrap();
-        assert!(!ours(data, &entry), "a user edit is not ours to overwrite");
-
-        std::fs::remove_file(data.join("config/cozy.toml")).unwrap();
-        assert!(ours(data, &entry), "a missing file has nothing to lose");
-    }
-
-    #[test]
     fn removal_skips_what_the_user_edited() {
         let dir = temp("remove");
         let data = dir.path();

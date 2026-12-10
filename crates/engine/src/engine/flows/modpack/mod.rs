@@ -703,27 +703,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_entry_takes_the_packs_name_only_when_none_was_given() {
+    fn a_given_name_is_kept_and_a_defaulted_one_steps_past_those_in_use() {
         let resolved = ResolvedModpack {
             name: "Fabulously Optimized".to_string(),
             ..ResolvedModpack::default()
         };
-        assert_eq!(
-            pack_entry_name("", &resolved, |_| false),
-            "Fabulously Optimized"
-        );
         assert_eq!(
             pack_entry_name("  my pack ", &resolved, |_| true),
             "my pack"
         );
-    }
-
-    #[test]
-    fn a_defaulted_name_steps_past_the_entries_already_using_it() {
-        let resolved = ResolvedModpack {
-            name: "Fabulously Optimized".to_string(),
-            ..ResolvedModpack::default()
-        };
         let existing = ["Fabulously Optimized", "Fabulously Optimized (2)"];
         assert_eq!(
             pack_entry_name("", &resolved, |n| existing.contains(&n)),

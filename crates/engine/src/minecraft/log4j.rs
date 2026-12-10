@@ -45,20 +45,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn config_is_log4shell_safe_and_points_at_the_file() {
-        let xml = session_config(Path::new("/data/logs/session-3.log"));
-        assert!(xml.contains(r#"fileName="/data/logs/session-3.log""#));
+    fn the_config_is_log4shell_safe_and_names_the_escaped_file() {
+        let xml = session_config(Path::new("/home/a & b/session-3.log"));
+        assert!(xml.contains(r#"fileName="/home/a &amp; b/session-3.log""#));
         assert!(
             xml.contains("%m{nolookups}"),
             "message lookups must be disabled"
         );
         assert!(!xml.contains("${"), "no interpolation left in the template");
-    }
-
-    #[test]
-    fn special_characters_in_the_path_are_escaped() {
-        let xml = session_config(Path::new("/home/a & b/logs/s.log"));
-        assert!(xml.contains("a &amp; b"));
-        assert!(!xml.contains("a & b"));
     }
 }

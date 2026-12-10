@@ -216,61 +216,32 @@ mod tests {
     }
 
     #[test]
-    fn a_hidden_row_keeps_its_slot_and_is_never_named() {
+    fn an_order_names_each_visible_entry_once_and_hidden_rows_stay_put() {
         let hidden = ServerEntry {
             hidden: true,
             ..entry("scratch", "direct.example.net")
         };
-        let servers = vec![entry("A", "a.net"), hidden, entry("B", "b.net")];
-        let arranged =
-            arrange(&servers, &["B".to_string(), "A".to_string()]).expect("visible order");
-        assert_eq!(names(&arranged), ["B", "scratch", "A"]);
-        assert!(arranged[1].hidden);
-        assert!(rearrange(&servers, &["scratch".to_string(), "A".to_string()]).is_none());
-    }
+        let servers = vec![entry("SMP", "one.net"), hidden, entry("SMP", "two.net")];
+        let order = |names: &[&str]| {
+            let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+            rearrange(&servers, &names)
+        };
 
-    #[test]
-    fn an_order_naming_a_different_set_is_refused() {
-        let servers = vec![entry("A", "a.net"), entry("B", "b.net")];
-        for order in [
-            vec!["A".to_string()],
-            vec!["A".to_string(), "A".to_string()],
-            vec!["A".to_string(), "B".to_string(), "C".to_string()],
-            vec!["A".to_string(), "gone".to_string()],
-        ] {
-            assert!(rearrange(&servers, &order).is_none(), "{order:?}");
-        }
-    }
-
-    #[test]
-    fn two_entries_sharing_a_name_each_claim_one_slot() {
-        let servers = vec![
-            entry("SMP", "one.example.net"),
-            entry("SMP", "two.example.net"),
-        ];
-        let order = ["SMP".to_string(), "two.example.net".to_string()];
-        let arranged = arrange(&servers, &order).expect("both placed");
+        assert_eq!(order(&["two.net", "SMP"]), Some(vec![2, 1, 0]));
         assert_eq!(
-            arranged
-                .iter()
-                .map(|s| s.address.as_str())
-                .collect::<Vec<_>>(),
-            ["one.example.net", "two.example.net"]
+            order(&["SMP", "two.net"]),
+            Some(vec![0, 1, 2]),
+            "entries sharing a name each claim one slot"
         );
-    }
-
-    fn arrange(servers: &[ServerEntry], order: &[String]) -> Option<Vec<ServerEntry>> {
-        let permutation = rearrange(servers, order)?;
-        Some(
-            permutation
-                .into_iter()
-                .map(|i| servers[i].clone())
-                .collect(),
-        )
-    }
-
-    fn names(servers: &[ServerEntry]) -> Vec<&str> {
-        servers.iter().map(|s| s.name.as_str()).collect()
+        for refused in [
+            &["SMP"][..],
+            &["two.net", "two.net"],
+            &["SMP", "SMP", "SMP"],
+            &["SMP", "gone"],
+            &["scratch", "SMP"],
+        ] {
+            assert_eq!(order(refused), None, "{refused:?}");
+        }
     }
 
     #[test]

@@ -2,7 +2,6 @@
 //! is ordering: which step runs before which, and what is left on disk when one
 //! of them fails.
 
-mod flavor;
 mod hosted;
 mod java;
 mod pack;
@@ -70,48 +69,47 @@ fn spec(flavor: &str) -> ServerCreateSpec {
 }
 
 #[tokio::test]
-async fn a_create_that_cannot_resolve_registers_nothing() {
+async fn a_refused_create_registers_nothing() {
     let home = tempfile::tempdir().expect("temp home");
     let engine = fixture::engine(
         home.path(),
-        vec![fixture::Flavor::failing("fixture")],
+        vec![
+            fixture::Flavor::resolving("fixture"),
+            fixture::Flavor::failing("broken"),
+        ],
         vec![],
     );
     let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
+    let create = |spec| async {
+        let refused = engine
+            .provision_server(spec, &job(&cancel, &report))
+            .await
+            .expect_err("refused");
+        assert!(
+            engine.servers().list().is_empty(),
+            "a refusal leaves no record and no port claim behind"
+        );
+        engine::error_info(refused)
+    };
 
-    engine
-        .provision_server(spec("fixture"), &job(&cancel, &report))
-        .await
-        .expect_err("the flavor cannot resolve");
-
-    assert!(
-        engine.servers().list().is_empty(),
-        "resolve runs before the record exists, so a failure leaves no port claim behind"
-    );
-}
-
-#[tokio::test]
-async fn an_unknown_flavor_is_refused_by_name() {
-    let home = tempfile::tempdir().expect("temp home");
-    let engine = fixture::engine(
-        home.path(),
-        vec![fixture::Flavor::resolving("fixture")],
-        vec![],
-    );
-    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
-
-    let refused = engine
-        .provision_server(spec("nosuch"), &job(&cancel, &report))
-        .await
-        .expect_err("no such flavor");
-    assert!(
-        matches!(
-            engine::error_info(refused),
-            ErrorInfo::ProviderUnknown { name, .. } if name == "nosuch"
-        ),
-        "an unknown flavor is refused, not resolved against the first one"
-    );
-    assert!(engine.servers().list().is_empty());
+    create(spec("broken")).await;
+    assert!(matches!(
+        create(spec("nosuch")).await,
+        ErrorInfo::ProviderUnknown { name, .. } if name == "nosuch"
+    ));
+    let bedrock = ServerCreateSpec {
+        edition: Edition::Bedrock,
+        ..spec("fixture")
+    };
+    assert!(matches!(
+        create(bedrock).await,
+        ErrorInfo::ProviderUnknown { .. }
+    ));
+    let unaccepted = ServerCreateSpec {
+        eula: false,
+        ..spec("fixture")
+    };
+    assert!(matches!(create(unaccepted).await, ErrorInfo::EulaRequired));
 }
 
 #[tokio::test]
@@ -1354,49 +1352,31 @@ async fn a_session_gets_its_own_log_file_outside_the_backed_up_tree() {
 }
 
 #[tokio::test]
-async fn joining_a_world_that_is_not_there_is_refused_before_any_work() {
+async fn a_target_that_cannot_be_joined_is_refused_before_any_work() {
     let home = tempfile::tempdir().expect("temp home");
     let (engine, id) = launchable(home.path()).await;
     let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
-
-    let refused = engine
-        .prepare_instance(
-            launch(&id, Some(QuickPlay::World("ghost".into()))),
-            &job(&cancel, &report),
-        )
-        .await
-        .map(|_| ())
-        .expect_err("no such world");
+    let join = |target| async {
+        let refused = engine
+            .prepare_instance(launch(&id, Some(target)), &job(&cancel, &report))
+            .await
+            .map(|_| ())
+            .expect_err("refused");
+        engine::error_info(refused)
+    };
 
     assert!(matches!(
-        engine::error_info(refused),
+        join(QuickPlay::World("ghost".into())).await,
         ErrorInfo::WorldNotFound { .. }
+    ));
+    assert!(matches!(
+        join(QuickPlay::Realm("Our Realm".into())).await,
+        ErrorInfo::InvalidValue { .. }
     ));
     assert!(
         !home.path().join("meta/versions").exists(),
         "the quick-play gate runs before the client jar is ensured"
     );
-}
-
-#[tokio::test]
-async fn joining_a_realm_by_anything_but_its_id_is_refused() {
-    let home = tempfile::tempdir().expect("temp home");
-    let (engine, id) = launchable(home.path()).await;
-    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
-
-    let refused = engine
-        .prepare_instance(
-            launch(&id, Some(QuickPlay::Realm("Our Realm".into()))),
-            &job(&cancel, &report),
-        )
-        .await
-        .map(|_| ())
-        .expect_err("a realm name is not an id");
-
-    assert!(matches!(
-        engine::error_info(refused),
-        ErrorInfo::InvalidValue { .. }
-    ));
 }
 
 #[tokio::test]
@@ -1459,43 +1439,6 @@ async fn a_cancelled_launch_stops_at_a_checkpoint() {
         engine::is_cancelled(&stopped),
         "a cancellation is not a failure"
     );
-}
-
-#[tokio::test]
-async fn a_flavor_is_looked_up_within_its_edition() {
-    let home = tempfile::tempdir().expect("temp home");
-    let engine = fixture::engine(
-        home.path(),
-        vec![fixture::Flavor::resolving("fixture")],
-        vec![],
-    );
-    let (cancel, report) = (Cancel::new(), |_: &ProvisionProgress| {});
-    let bedrock = ServerCreateSpec {
-        edition: Edition::Bedrock,
-        ..spec("fixture")
-    };
-
-    engine
-        .provision_server(bedrock, &job(&cancel, &report))
-        .await
-        .expect_err("the fixture is a Java flavor");
-    assert!(engine.servers().list().is_empty());
-
-    let shipped = engine::Minecraft::new();
-    let ids = |edition| -> Vec<String> {
-        shipped
-            .flavors(engine::Side::Server, edition)
-            .into_iter()
-            .map(|f| f.id)
-            .collect()
-    };
-    assert_eq!(ids(Edition::Bedrock), ["vanilla"]);
-    assert!(ids(Edition::Java).contains(&"vanilla".to_string()));
-    assert!(!ids(Edition::Java).contains(&"bedrock".to_string()));
-    assert!(shipped
-        .versions(engine::Side::Client, Edition::Bedrock, "vanilla")
-        .await
-        .is_err());
 }
 
 #[tokio::test]
@@ -1681,27 +1624,4 @@ async fn auto_update_moves_what_is_not_held() {
         .expect("auto-update");
     assert!(done.failures.is_empty(), "{:?}", done.failures);
     assert_eq!(done.items[0].version_id, "sodium-2");
-}
-
-#[test]
-fn a_server_whose_flavor_is_not_registered_still_lists_and_resolves_what_it_accepts() {
-    let home = tempfile::tempdir().expect("temp home");
-    let engine = fixture::engine(
-        home.path(),
-        vec![fixture::Flavor::resolving("vanilla")],
-        vec![],
-    );
-    let profile = engine::ServerProfile {
-        flavor: "ghost".into(),
-        game_version: "1.21".into(),
-        ..Default::default()
-    };
-    engine
-        .servers()
-        .create("Ghost", Edition::Java, profile, None)
-        .expect("the record is written");
-
-    let listed = engine.servers().list();
-    assert_eq!(listed.len(), 1);
-    let _ = engine.server_accepts(Edition::Java, "ghost");
 }

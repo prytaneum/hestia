@@ -199,45 +199,25 @@ mod tests {
     }
 
     #[test]
-    fn only_a_backup_keeps_a_retention_and_it_must_keep_one() {
-        let task = |action, retention| ServerTask {
-            action,
-            retention,
-            schedule: "1d".into(),
-            ..Default::default()
-        };
-        assert_eq!(
-            checked(task(TaskAction::Backup, Some(3)))
-                .unwrap()
-                .retention,
-            Some(3)
-        );
-        assert!(checked(task(TaskAction::Backup, Some(0))).is_err());
-        assert_eq!(
-            checked(task(TaskAction::Restart, Some(3)))
-                .unwrap()
-                .retention,
-            None
-        );
-    }
-
-    #[test]
-    fn a_command_task_needs_a_command_and_a_restart_keeps_none() {
-        let task = |action, command: &str| ServerTask {
+    fn a_task_keeps_only_what_its_action_uses() {
+        let task = |action, command: &str, retention| ServerTask {
             action,
             command: command.into(),
+            retention,
             schedule: "1D".into(),
             ..Default::default()
         };
-        assert!(checked(task(TaskAction::Command, "  ")).is_err());
-        let say = checked(task(TaskAction::Command, "/say hi")).unwrap();
+        assert!(checked(task(TaskAction::Command, "  ", None)).is_err());
+        assert!(checked(task(TaskAction::Backup, "", Some(0))).is_err());
+
+        let say = checked(task(TaskAction::Command, "/say hi", Some(3))).unwrap();
         assert_eq!(
-            (say.command.as_str(), say.schedule.as_str()),
-            ("say hi", "1d")
+            (say.command.as_str(), say.schedule.as_str(), say.retention),
+            ("say hi", "1d", None)
         );
-        assert_eq!(
-            checked(task(TaskAction::Restart, "stop")).unwrap().command,
-            ""
-        );
+        let backup = checked(task(TaskAction::Backup, "stop", Some(3))).unwrap();
+        assert_eq!((backup.command.as_str(), backup.retention), ("", Some(3)));
+        let restart = checked(task(TaskAction::Restart, "stop", Some(3))).unwrap();
+        assert_eq!((restart.command.as_str(), restart.retention), ("", None));
     }
 }

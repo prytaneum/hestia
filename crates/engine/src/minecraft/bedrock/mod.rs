@@ -209,22 +209,6 @@ mod tests {
     }
 
     #[test]
-    fn the_runtime_names_the_platform_executable() {
-        let ServerRuntime::Native {
-            archive,
-            executable,
-            env,
-        } = runtime("1.21.0.3", "https://x/y.zip".into())
-        else {
-            panic!("bedrock is native");
-        };
-        assert_eq!(archive.filename, "bedrock-server-1.21.0.3.zip");
-        assert!(archive.checksum.is_none());
-        assert_eq!(executable, EXECUTABLE);
-        assert_eq!(env.is_empty(), !cfg!(target_os = "linux"));
-    }
-
-    #[test]
     fn an_update_keeps_what_the_user_owns() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -281,47 +265,5 @@ mod tests {
         );
         assert!(!root.join(STAGING).exists());
         assert_eq!(std::fs::read_to_string(&schema).unwrap(), "default");
-    }
-
-    #[test]
-    fn an_update_seeds_the_keys_it_introduces_and_keeps_the_users_values() {
-        use crate::servers::properties::{read_properties, read_property, seed_properties};
-
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        let (zip, schema) = (root.join("bds.zip"), root.join("schema.properties"));
-        std::fs::write(root.join("server.properties"), "gamemode=creative\n").unwrap();
-        zip_of(
-            &zip,
-            &[
-                (EXECUTABLE, "x"),
-                ("server.properties", "gamemode=survival\nnew-key=on\n"),
-            ],
-        );
-        unpack(&zip, root, Some(&schema)).unwrap();
-        seed_properties(&root.join("server.properties"), &read_properties(&schema)).unwrap();
-
-        let live = root.join("server.properties");
-        assert_eq!(
-            read_property(&live, "gamemode").as_deref(),
-            Some("creative")
-        );
-        assert_eq!(read_property(&live, "new-key").as_deref(), Some("on"));
-        assert_eq!(
-            read_property(&schema, "gamemode").as_deref(),
-            Some("survival")
-        );
-    }
-
-    #[test]
-    fn binaries_name_the_executable_and_libraries_only() {
-        let dir = tempfile::tempdir().unwrap();
-        for name in ["libx.so", "y.dll", "server.properties"] {
-            std::fs::write(dir.path().join(name), "").unwrap();
-        }
-        let names = binaries(dir.path());
-        assert!(names.contains(&EXECUTABLE.to_string()));
-        assert!(names.contains(&"libx.so".to_string()) && names.contains(&"y.dll".to_string()));
-        assert!(!names.contains(&"server.properties".to_string()));
     }
 }

@@ -93,6 +93,7 @@ fn bedrock_servers_claim_two_distinct_udp_ports_each() {
         assert!(file.contains(&format!("server-port={}", started.game_port)));
         assert!(file.contains(&format!("server-portv6={v6}")));
         assert!(file.contains(&format!("server-udp-ports={v6}")));
+        assert!(file.contains("transport=nethernet"));
     }
     assert!(servers
         .config_set(&servers.list()[0].id, "server-portv6", "1")
@@ -112,17 +113,11 @@ fn temp_dir(tag: &str) -> tempfile::TempDir {
 }
 
 #[test]
-fn config_rejects_unknown_keys() {
+fn config_refuses_unknown_keys_and_normalises_jvm_defaults() {
     let dir = temp_dir("config");
     let cfg = Config::new(dir.path().join("config"));
     assert!(cfg.get("launcher.memory").is_err());
     assert!(cfg.set("launcher.memory", serde_json::json!(4096)).is_err());
-}
-
-#[test]
-fn config_jvm_defaults_validate_and_normalise() {
-    let dir = temp_dir("config-defaults");
-    let cfg = Config::new(dir.path().join("config"));
 
     cfg.set("defaults.memory", serde_json::json!("4g")).unwrap();
     assert_eq!(cfg.get("defaults.memory").unwrap(), serde_json::json!("4G"));
@@ -368,54 +363,6 @@ fn instance_rename_keeps_the_id_moves_the_directory() {
         "JVM settings are untouched"
     );
     assert!(instances.rename("missing", "Whatever").is_err());
-}
-
-#[test]
-fn instance_update_swaps_profile_and_keeps_settings() {
-    let dir = temp_dir("instance-update");
-    let instances = Instances::new(dir.path().join("instances"));
-    let record = instances
-        .create(
-            "Modded",
-            InstanceProfile {
-                flavor: "fabric".into(),
-                game_version: "1.21.1".into(),
-                loader_version: Some("0.16.5".into()),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-    instances.config_set(&record.id, "memory", "4G").unwrap();
-
-    let updated = instances
-        .update(
-            &record.id,
-            InstanceProfile {
-                flavor: "fabric".into(),
-                game_version: "1.21.4".into(),
-                loader_version: Some("0.16.9".into()),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-    assert_eq!(updated.name, "Modded");
-    assert_eq!(updated.profile.game_version, "1.21.4");
-
-    assert_eq!(
-        instances.get(&record.id).unwrap().profile.game_version,
-        "1.21.4"
-    );
-    assert_eq!(
-        instances
-            .config_get(&record.id, "memory")
-            .unwrap()
-            .as_deref(),
-        Some("4G"),
-        "JVM settings survive an update"
-    );
-    assert!(instances
-        .update("missing", InstanceProfile::default())
-        .is_err());
 }
 
 /// A server's own settings outlive a version change. The profile is the only

@@ -146,41 +146,20 @@ impl Network {
 mod tests {
     use super::*;
 
-    fn network() -> Network {
-        Network::new()
-    }
-
     #[test]
-    fn a_failed_request_marks_offline_and_a_later_success_clears_it() {
-        let net = network();
-        net.observe_unreachable();
-        assert_eq!(net.status().state, NetworkState::Offline);
-        net.observe_reachable();
-        assert_eq!(net.status().state, NetworkState::Online);
-        assert!(net.status().last_online_unix > 0);
-    }
-
-    #[test]
-    fn pinning_offline_survives_an_observation() {
-        let net = network();
-        net.set_offline_mode(true);
-        assert!(net.pinned());
-        net.observe_reachable();
-        assert_eq!(net.status().state, NetworkState::Offline);
-        assert!(net.status().offline_mode);
-    }
-
-    #[tokio::test]
-    async fn only_a_transition_is_published() {
-        let net = network();
+    fn traffic_moves_the_state_and_only_a_transition_is_published() {
+        let net = Network::new();
         let mut states = net.subscribe();
         net.observe_unreachable();
-        assert_eq!(
-            states.borrow_and_update().state,
-            NetworkState::Offline,
-            "the first observation is a change"
-        );
+        assert_eq!(states.borrow_and_update().state, NetworkState::Offline);
         net.observe_unreachable();
         assert!(states.has_changed().is_ok_and(|changed| !changed));
+        net.observe_reachable();
+        assert_eq!(net.status().state, NetworkState::Online);
+
+        net.set_offline_mode(true);
+        net.observe_reachable();
+        assert!(net.pinned(), "pinning survives an observation");
+        assert_eq!(net.status().state, NetworkState::Offline);
     }
 }

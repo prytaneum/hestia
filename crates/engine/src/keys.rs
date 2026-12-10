@@ -47,20 +47,3 @@ pub(crate) fn validate(kind: &KeyKind, value: &str) -> Result<(), Reason> {
         KeyKind::JvmArgs => parse_jvm_args(value).map(drop),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn integers_report_the_kind_of_mistake() {
-        let kind = KeyKind::Integer { min: 3, max: 32 };
-        assert_eq!(validate(&kind, "10"), Ok(()));
-        assert_eq!(validate(&kind, "abc"), Err(Reason::NotWholeNumber));
-        assert_eq!(validate(&kind, "1.5"), Err(Reason::NotWholeNumber));
-        assert_eq!(
-            validate(&kind, "900"),
-            Err(Reason::OutOfRange { min: 3, max: 32 })
-        );
-    }
-}

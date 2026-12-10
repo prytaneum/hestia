@@ -88,25 +88,15 @@ mod tests {
     }
 
     #[test]
-    fn a_rejoined_target_moves_up_rather_than_appearing_twice() {
+    fn a_rejoin_moves_up_and_the_oldest_falls_off_past_the_limit() {
         let dir = tempfile::tempdir().expect("temp dir");
-        record(dir.path(), vec![play("a", 10), play("b", 20)]).expect("record");
-        record(dir.path(), vec![play("a", 30)]).expect("record");
-
-        let folders: Vec<_> = load(dir.path()).into_iter().map(|p| p.name).collect();
-        assert_eq!(folders, ["a", "b"]);
-    }
-
-    #[test]
-    fn the_oldest_target_falls_off_past_the_limit() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let joins = (0..=LIMIT as i64)
-            .map(|n| play(&format!("w{n}"), n + 1))
+        let joins = (1..=LIMIT as i64)
+            .map(|n| play(&format!("w{n}"), n))
             .collect();
         record(dir.path(), joins).expect("record");
+        record(dir.path(), vec![play("w1", 10), play("new", 9)]).expect("record");
 
-        let plays = load(dir.path());
-        assert_eq!(plays.len(), LIMIT);
-        assert!(plays.iter().all(|p| p.name != "w0"));
+        let names: Vec<_> = load(dir.path()).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["w1", "new", "w5", "w4", "w3"]);
     }
 }

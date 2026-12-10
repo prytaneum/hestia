@@ -491,24 +491,6 @@ mod tests {
             .contains("guiScale:2"));
     }
 
-    #[test]
-    fn deferring_lets_the_shared_copy_win() {
-        let base = temp_dir("defer");
-        let shared = base.path().join("shared");
-        let data = base.path().join("data");
-        write_at(&shared.join("options.txt"), "guiScale:1\n", 300);
-        write_at(&data.join("options.txt"), "guiScale:4\n", 100);
-
-        let sync = sharing(&shared);
-        sync.defer(SyncUnit::Options, "test", "1.21.4", &data)
-            .unwrap();
-        sync.apply(&pass("test", &data));
-
-        assert!(fs::read_to_string(data.join("options.txt"))
-            .unwrap()
-            .contains("guiScale:1"));
-    }
-
     /// The drift the baseline exists to stop: an instance that changed nothing
     /// must not outrank one that did, however the clock falls.
     #[test]
@@ -606,28 +588,6 @@ mod tests {
         assert!(fs::read_to_string(b.join("options.txt"))
             .unwrap()
             .contains("guiScale:1"));
-    }
-
-    #[test]
-    fn pack_selection_stays_instance_local() {
-        let base = temp_dir("packs");
-        let shared = base.path().join("shared");
-        let data = base.path().join("data");
-        fs::create_dir_all(&data).unwrap();
-        fs::write(
-            data.join("options.txt"),
-            "guiScale:2\nresourcePacks:[\"cozy\"]\n",
-        )
-        .unwrap();
-
-        sharing(&shared).apply(&pass("test", &data));
-
-        let stored = fs::read_to_string(shared.join("options.txt")).unwrap();
-        assert!(stored.contains("guiScale:2"));
-        assert!(!stored.contains("resourcePacks"));
-        assert!(fs::read_to_string(data.join("options.txt"))
-            .unwrap()
-            .contains("resourcePacks"));
     }
 
     #[test]
@@ -806,7 +766,7 @@ mod tests {
         fs::create_dir_all(&data).unwrap();
         fs::write(
             data.join("options.txt"),
-            "guiScale:2\nversion:4325\nlastServer:example.net\noverrideWidth:1920\n",
+            "guiScale:2\nversion:4325\nlastServer:example.net\noverrideWidth:1920\nresourcePacks:[\"cozy\"]\n",
         )
         .unwrap();
 
@@ -814,8 +774,11 @@ mod tests {
 
         let stored = fs::read_to_string(shared.join("options.txt")).unwrap();
         assert!(stored.contains("guiScale:2"));
-        for key in ["version", "lastServer", "overrideWidth"] {
+        for key in ["version", "lastServer", "overrideWidth", "resourcePacks"] {
             assert!(!stored.contains(key), "{key} must not reach the store");
         }
+        assert!(fs::read_to_string(data.join("options.txt"))
+            .unwrap()
+            .contains("resourcePacks"));
     }
 }

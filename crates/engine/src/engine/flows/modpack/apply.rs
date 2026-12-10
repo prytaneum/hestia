@@ -523,21 +523,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_sidecar_beside_a_pack_is_a_game_directory_file() {
-        assert_eq!(managed_kind("resourcepacks/cozy.zip.rpo"), None);
-        assert_eq!(managed_kind("shaderpacks/bsl.zip.txt"), None);
-        assert_eq!(managed_kind("shaderpacks/error_logs.txt"), None);
-        assert_eq!(managed_kind("resourcepacks/nested.mrpack"), None);
-        assert_eq!(managed_kind("mods/readme.txt"), None);
-    }
-
-    #[test]
-    fn anything_else_is_a_game_directory_file() {
-        assert_eq!(managed_kind("mods/1.21/sodium.jar"), None);
-        assert_eq!(managed_kind("config/sodium.json"), None);
-        assert_eq!(managed_kind("options.txt"), None);
-        assert_eq!(managed_kind("mods"), None);
-        assert_eq!(managed_kind("mods/"), None);
+    fn only_a_load_directorys_own_content_files_are_pooled() {
+        for path in [
+            "resourcepacks/cozy.zip.rpo",
+            "shaderpacks/bsl.zip.txt",
+            "resourcepacks/nested.mrpack",
+            "mods/readme.txt",
+            "mods/1.21/sodium.jar",
+            "config/sodium.json",
+            "options.txt",
+            "mods",
+            "mods/",
+        ] {
+            assert_eq!(managed_kind(path), None, "{path}");
+        }
     }
 
     fn pack(overrides: &[&str]) -> InstalledModpack {

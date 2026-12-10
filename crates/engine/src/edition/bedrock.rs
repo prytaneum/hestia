@@ -148,18 +148,17 @@ pub(super) fn configure_start(
         Some(port) if !ports.unavailable(port, Transport::Udp) => port,
         _ => ports.allocate(SECOND_PORT_BASE, Transport::Udp)?,
     };
-    properties::merge_properties(file, &start_entries(game, second))?;
+    properties::merge_properties(
+        file,
+        &[
+            ("server-port", game.to_string()),
+            ("server-portv6", second.to_string()),
+            ("server-udp-ports", second.to_string()),
+            ("transport", "nethernet".to_string()),
+        ],
+    )?;
     record.second_port = Some(second);
     Ok(())
-}
-
-fn start_entries(game: u16, second: u16) -> Vec<(&'static str, String)> {
-    vec![
-        ("server-port", game.to_string()),
-        ("server-portv6", second.to_string()),
-        ("server-udp-ports", second.to_string()),
-        ("transport", "nethernet".to_string()),
-    ]
 }
 
 pub(super) fn process_io() -> ProcessIo {
@@ -308,18 +307,5 @@ mod tests {
                 "{bad}"
             );
         }
-    }
-
-    #[test]
-    fn every_start_pins_nethernet_and_mirrors_the_second_port() {
-        assert_eq!(
-            start_entries(19132, 19133),
-            vec![
-                ("server-port", "19132".to_string()),
-                ("server-portv6", "19133".to_string()),
-                ("server-udp-ports", "19133".to_string()),
-                ("transport", "nethernet".to_string()),
-            ]
-        );
     }
 }

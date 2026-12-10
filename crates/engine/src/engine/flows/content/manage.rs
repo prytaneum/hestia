@@ -651,42 +651,15 @@ mod tests {
     }
 
     #[test]
-    fn a_batch_takes_each_named_item_once() {
-        let index = vec![
-            mod_item("sodium", "sodium-1.jar"),
-            mod_item("iris", "iris-1.jar"),
-            mod_item("lithium", "lithium-1.jar"),
-        ];
-        let targets = update_targets(
-            &index,
-            ContentKind::Mod,
-            &["sodium".to_string(), "iris-1.jar".to_string()],
-        )
-        .expect("resolve");
-        assert_eq!(
-            targets.iter().map(|i| &i.project_id).collect::<Vec<_>>(),
-            vec!["sodium", "iris"]
-        );
-
-        let deduped = update_targets(
-            &index,
-            ContentKind::Mod,
-            &["sodium".to_string(), "sodium-1.jar".to_string()],
-        )
-        .expect("resolve");
-        assert_eq!(deduped.len(), 1, "one item named twice is one target");
-    }
-
-    #[test]
-    fn a_batch_naming_one_bad_item_moves_none_of_them() {
+    fn a_batch_takes_each_item_once_and_none_when_one_is_bad() {
         let index = vec![mod_item("sodium", "sodium-1.jar")];
+        let named = |names: &[&str]| {
+            let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+            update_targets(&index, ContentKind::Mod, &names)
+        };
+        assert_eq!(named(&["sodium", "sodium-1.jar"]).unwrap().len(), 1);
         assert!(
-            update_targets(
-                &index,
-                ContentKind::Mod,
-                &["sodium".to_string(), "nope".to_string()]
-            )
-            .is_err(),
+            named(&["sodium", "nope"]).is_err(),
             "a reference matching nothing refuses the whole batch"
         );
 

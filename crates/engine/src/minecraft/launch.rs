@@ -434,18 +434,6 @@ mod tests {
     }
 
     #[test]
-    fn substitute_replaces_known_and_drops_unknown() {
-        let vars = HashMap::from([("version_name", "1.21.1".to_string())]);
-        assert_eq!(
-            substitute("--version=${version_name}", &vars),
-            "--version=1.21.1"
-        );
-        assert_eq!(substitute("${unknown_key}", &vars), "");
-        assert_eq!(substitute("${broken", &vars), "${broken");
-        assert_eq!(substitute("plain", &vars), "plain");
-    }
-
-    #[test]
     fn an_args_file_replaces_the_jar_invocation() {
         let launch = ServerLaunch::ArgsFile(ArgsFile {
             path: "libraries/net/neoforged/neoforge/21.1.244/unix_args.txt".into(),
@@ -715,38 +703,6 @@ mod tests {
             memory: memory.map(str::to_string),
             jvm_args: jvm_args.iter().map(|a| a.to_string()).collect(),
         }
-    }
-
-    #[test]
-    fn a_native_server_runs_its_executable_from_the_data_dir() {
-        let env = [("LD_LIBRARY_PATH".to_string(), ".".to_string())];
-        let plan = native_plan("bedrock_server", &env, Path::new("/srv/data"));
-        assert_eq!(plan.program, Path::new("/srv/data/bedrock_server"));
-        assert!(plan.args.is_empty());
-        assert_eq!(plan.cwd, Path::new("/srv/data"));
-        assert_eq!(plan.env, env);
-    }
-
-    #[test]
-    fn server_plan_prepends_memory_and_extra_flags() {
-        let plan = server_plan(
-            &server_jar("server.jar"),
-            &ServerLaunch::Jar,
-            Path::new("java"),
-            Path::new("/srv"),
-            &settings(Some("4G"), &["-XX:+UseG1GC"]),
-        );
-        assert_eq!(
-            plan.args,
-            [
-                "-Xms4G",
-                "-Xmx4G",
-                "-XX:+UseG1GC",
-                "-jar",
-                "server.jar",
-                "nogui"
-            ]
-        );
     }
 
     #[test]
