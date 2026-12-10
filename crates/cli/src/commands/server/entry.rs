@@ -7,11 +7,11 @@ use client::proto::server::{
 use client::Client;
 use serde_json::json;
 
-use crate::commands::updates::{update_counts, updates_cell};
 use crate::support::catalogue::edition_label;
 use crate::support::cells::disk_rows;
 use crate::support::entry::find_by_reference;
 use crate::support::names::Names;
+use crate::support::updates::{update_counts, updates_cell};
 use crate::ui::{self, Cell, View};
 
 pub(super) async fn require(client: &Client, reference: &str) -> Result<ServerInfo> {

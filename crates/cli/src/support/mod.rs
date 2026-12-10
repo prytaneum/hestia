@@ -11,4 +11,5 @@ pub mod eula;
 pub mod job;
 pub mod names;
 pub mod process;
+pub mod updates;
 pub mod wizard;

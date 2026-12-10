@@ -17,7 +17,6 @@ use client::Client;
 
 use crate::commands::content::{self, ContentCmd};
 use crate::commands::modpack::EntryModpackCmd;
-use crate::commands::updates::update_counts;
 use crate::exit::ExitStatus;
 use crate::support::catalogue::{
     fetch_flavors, fetch_versions, list_flavors, list_versions, pick_flavor, pick_version,
@@ -26,6 +25,7 @@ use crate::support::catalogue::{
 use crate::support::config::{run_config, ConfigCmd};
 use crate::support::daemon::connect;
 use crate::support::entry::{remove_entry, rename_entry};
+use crate::support::updates::update_counts;
 use crate::ui::{self, Spinner, View};
 
 pub use backup::BackupCmd;

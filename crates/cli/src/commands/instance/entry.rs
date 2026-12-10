@@ -4,10 +4,10 @@ use client::proto::error::EntryKind;
 use client::proto::instance::{InstanceDetails, InstanceInfo};
 use client::Client;
 
-use crate::commands::updates::{update_counts, updates_cell};
 use crate::support::cells::{disk_rows, last_played_cell};
 use crate::support::entry::find_by_reference;
 use crate::support::names::Names;
+use crate::support::updates::{update_counts, updates_cell};
 use crate::ui::{self, Cell, View};
 
 fn find(instances: Vec<InstanceInfo>, reference: &str) -> Result<InstanceInfo> {
