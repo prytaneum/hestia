@@ -9,9 +9,8 @@ use ratatui::Frame;
 
 use super::{Step, WizardScreen, STEPS};
 use crate::support::catalogue::edition_label;
+use crate::support::eula;
 use crate::ui::components::working::draw_working;
-
-const EULA_URL: &str = "https://aka.ms/MinecraftEULA";
 
 fn step_label(step: Step) -> &'static str {
     match step {
@@ -213,7 +212,7 @@ impl WizardScreen {
             lines.push(Line::raw(""));
             let mark = if self.eula { "[x]" } else { "[ ]" };
             lines.push(Line::styled(
-                format!("{mark} accept the Minecraft EULA ({EULA_URL})"),
+                format!("{mark} accept the Minecraft EULA ({})", eula::URL),
                 match self.eula {
                     true => Style::default().fg(Color::Green),
                     false => Style::default().fg(Color::Yellow),

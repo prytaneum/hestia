@@ -3,18 +3,17 @@
 use anyhow::{bail, Context, Result};
 use client::proto::error::EntryKind;
 use client::proto::game::{ConfigEntry, Edition};
-use client::proto::server::ServerCreateParams;
+use client::proto::server::{ServerCreateParams, ServerDone};
 use client::Client;
 
 use super::entry;
 use crate::support::catalogue::{
     catalogue_for, fetch_catalogues, fetch_versions, pick_flavor, pick_version, EditionArg,
 };
+use crate::support::eula;
 use crate::support::names::Names;
 use crate::support::wizard::{self, Field, WizardOutcome, WizardSeed};
 use crate::ui::{self, ProvisionReporter, View};
-
-const EULA_URL: &str = "https://aka.ms/MinecraftEULA";
 
 /// Everything `server create` accepts; folded into the create params and the
 /// create-time settings list.
@@ -98,7 +97,7 @@ pub(super) async fn run(client: &Client, args: CreateArgs) -> Result<()> {
         return run_wizard(client, args).await;
     }
     if !args.eula {
-        bail!("pass --eula to accept the Minecraft EULA ({EULA_URL})");
+        bail!("pass --eula to accept the Minecraft EULA ({})", eula::URL);
     }
     let edition = args.edition.map_or(Edition::Java, Edition::from);
     let catalogue = catalogue_for(fetch_catalogues(client, EntryKind::Server).await?, edition)?;
@@ -143,6 +142,10 @@ pub(super) async fn run(client: &Client, args: CreateArgs) -> Result<()> {
         client.server().create(params, on_progress).await
     })
     .await?;
+    show_created(client, &done).await
+}
+
+async fn show_created(client: &Client, done: &ServerDone) -> Result<()> {
     ui::show(View::line(format!("server '{}' created", done.server.name)))?;
     entry::show_status(client, &done.server, None, 0).await?;
     ui::show_warnings(&done.warnings)
@@ -196,11 +199,7 @@ async fn run_wizard(client: &Client, args: CreateArgs) -> Result<()> {
     };
     match wizard::run(client, seed).await? {
         None => ui::show(View::note("cancelled")),
-        Some(WizardOutcome::Server(done)) => {
-            ui::show(View::line(format!("server '{}' created", done.server.name)))?;
-            entry::show_status(client, &done.server, None, 0).await?;
-            ui::show_warnings(&done.warnings)
-        }
+        Some(WizardOutcome::Server(done)) => show_created(client, &done).await,
         Some(WizardOutcome::Instance(_)) => unreachable!("server wizard created an instance"),
     }
 }

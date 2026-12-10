@@ -328,8 +328,7 @@ pub(super) async fn install_spec(
 }
 
 async fn list(client: &Client, entry: EntryKind, kind: ContentKind, reference: &str) -> Result<()> {
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let target = EntryTarget::new(entry, id);
+    let (target, name) = resolve_target(client, entry, reference).await?;
     let ContentListResult {
         items,
         untracked,
@@ -423,26 +422,19 @@ async fn remove(
     items: Vec<String>,
     world: Vec<String>,
 ) -> Result<()> {
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let target = EntryTarget::new(entry, id);
-    let worlds: Vec<String> = world.into_iter().filter(|w| !w.is_empty()).collect();
+    let (target, name) = resolve_target(client, entry, reference).await?;
+    let worlds = named_worlds(world);
     let items = match items.is_empty() {
         false => items,
-        true => {
-            let installed = client.content().list(&target, kind).await?.items;
-            vec![pick_installed(installed)?]
-        }
+        true => vec![pick_installed(client, &target, kind).await?],
     };
     client
         .content()
         .remove(&target, kind, &items, &worlds)
         .await?;
-    let where_ = match worlds.is_empty() {
-        true => format!("'{name}'"),
-        false => format!("'{name}' ({})", worlds.join(", ")),
-    };
+    let from = in_worlds(&name, &worlds);
     for item in &items {
-        ui::show(View::line(format!("removed '{item}' from {where_}")))?;
+        ui::show(View::line(format!("removed '{item}' from {from}")))?;
     }
     Ok(())
 }
@@ -462,8 +454,7 @@ pub async fn update(
         Some(file) => canonical(&file)?,
         None => String::new(),
     };
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let target = EntryTarget::new(entry, id);
+    let (target, name) = resolve_target(client, entry, reference).await?;
 
     let ContentDone {
         items: updated,
@@ -498,11 +489,8 @@ async fn check_updates(
     kind: ContentKind,
     reference: &str,
 ) -> Result<()> {
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let updates = client
-        .content()
-        .check_updates(&EntryTarget::new(entry, id), kind, true)
-        .await?;
+    let (target, name) = resolve_target(client, entry, reference).await?;
+    let updates = client.content().check_updates(&target, kind, true).await?;
     let outdated: Vec<_> = updates.iter().filter(|u| u.updatable).collect();
     if outdated.is_empty() {
         return ui::show(View::note(format!("'{name}' is up to date")));
@@ -534,26 +522,21 @@ async fn set_enabled(
     world: Vec<String>,
     enabled: bool,
 ) -> Result<()> {
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let target = EntryTarget::new(entry, id);
-    let worlds: Vec<String> = world.into_iter().filter(|w| !w.is_empty()).collect();
+    let (target, name) = resolve_target(client, entry, reference).await?;
+    let worlds = named_worlds(world);
     let item = match item {
         Some(item) => item,
-        None => {
-            let items = client.content().list(&target, kind).await?.items;
-            pick_installed(items)?
-        }
+        None => pick_installed(client, &target, kind).await?,
     };
     client
         .content()
         .enable(&target, kind, &item, enabled, &worlds)
         .await?;
     let verb = if enabled { "enabled" } else { "disabled" };
-    let where_ = match worlds.is_empty() {
-        true => format!("'{name}'"),
-        false => format!("'{name}' ({})", worlds.join(", ")),
-    };
-    ui::show(View::line(format!("{verb} '{item}' in {where_}")))
+    ui::show(View::line(format!(
+        "{verb} '{item}' in {}",
+        in_worlds(&name, &worlds)
+    )))
 }
 
 async fn set_held(
@@ -564,14 +547,10 @@ async fn set_held(
     item: Option<String>,
     held: bool,
 ) -> Result<()> {
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let target = EntryTarget::new(entry, id);
+    let (target, name) = resolve_target(client, entry, reference).await?;
     let item = match item {
         Some(item) => item,
-        None => {
-            let installed = client.content().list(&target, kind).await?.items;
-            pick_installed(installed)?
-        }
+        None => pick_installed(client, &target, kind).await?,
     };
     client.content().hold(&target, kind, &item, held).await?;
     let verb = if held { "holding" } else { "released" };
@@ -587,8 +566,7 @@ async fn set_version(
     version: String,
     source: String,
 ) -> Result<()> {
-    let EntryInfo { id, name, .. } = resolve_entry(client, entry, reference).await?;
-    let target = EntryTarget::new(entry, id);
+    let (target, name) = resolve_target(client, entry, reference).await?;
 
     let updated = ProvisionReporter::run(None, async |on_progress| {
         client
@@ -610,7 +588,23 @@ async fn set_version(
     Ok(())
 }
 
-fn pick_installed(items: Vec<InstalledContent>) -> Result<String> {
+fn named_worlds(world: Vec<String>) -> Vec<String> {
+    world.into_iter().filter(|w| !w.is_empty()).collect()
+}
+
+fn in_worlds(entry: &str, worlds: &[String]) -> String {
+    match worlds.is_empty() {
+        true => format!("'{entry}'"),
+        false => format!("'{entry}' ({})", worlds.join(", ")),
+    }
+}
+
+async fn pick_installed(
+    client: &Client,
+    target: &EntryTarget,
+    kind: ContentKind,
+) -> Result<String> {
+    let items = client.content().list(target, kind).await?.items;
     if items.is_empty() {
         bail!("nothing is installed");
     }
@@ -628,7 +622,7 @@ fn pick_installed(items: Vec<InstalledContent>) -> Result<String> {
 }
 
 async fn pick_worlds(client: &Client, id: &str, world: Vec<String>) -> Result<Vec<String>> {
-    let flags: Vec<String> = world.into_iter().filter(|w| !w.is_empty()).collect();
+    let flags = named_worlds(world);
     if !flags.is_empty() {
         return Ok(flags);
     }
@@ -658,6 +652,15 @@ struct EntryInfo {
     name: String,
     flavor: String,
     game_version: String,
+}
+
+async fn resolve_target(
+    client: &Client,
+    entry: EntryKind,
+    reference: &str,
+) -> Result<(EntryTarget, String)> {
+    let info = resolve_entry(client, entry, reference).await?;
+    Ok((EntryTarget::new(entry, info.id), info.name))
 }
 
 async fn resolve_entry(client: &Client, entry: EntryKind, reference: &str) -> Result<EntryInfo> {

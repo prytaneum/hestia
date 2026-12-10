@@ -15,6 +15,7 @@ use crate::support::args::is_url;
 use crate::support::catalogue::confirm_downgrade;
 use crate::support::daemon::connect;
 use crate::support::entry::find_by_reference;
+use crate::support::eula;
 use crate::ui::{self, Cell, PickerItem, ProvisionReporter, Spinner, View};
 
 /// `hestia modpack <search|info|versions|install>`. The first three are the
@@ -410,7 +411,7 @@ fn confirm_eula(args: &InstallArgs) -> Result<bool> {
         return Ok(false);
     }
     ui::confirm(
-        "Do you accept the Minecraft EULA (https://aka.ms/MinecraftEULA)?",
+        &format!("Do you accept the Minecraft EULA ({})?", eula::URL),
         "accept",
         "cancel",
     )

@@ -118,13 +118,7 @@ pub enum SyncAction {
 
 pub async fn instance_action(client: &Client, id: &str, cmd: SyncAction) -> Result<()> {
     let status = match cmd {
-        SyncAction::Status => client
-            .sync()
-            .status()
-            .await?
-            .into_iter()
-            .find(|entry| entry.id == id)
-            .unwrap_or_default(),
+        SyncAction::Status => instance_status(client, id).await?,
         SyncAction::On { unit } => {
             client
                 .sync()
@@ -167,20 +161,21 @@ fn joined(keys: &BTreeSet<String>) -> String {
         .join(", ")
 }
 
+async fn instance_status(client: &Client, id: &str) -> Result<InstanceSyncStatus> {
+    let statuses = client.sync().status().await?;
+    Ok(statuses
+        .into_iter()
+        .find(|entry| entry.id == id)
+        .unwrap_or_default())
+}
+
 async fn pin_key(
     client: &Client,
     id: &str,
     key: String,
     shared: bool,
 ) -> Result<InstanceSyncStatus> {
-    let mut unsynced = client
-        .sync()
-        .status()
-        .await?
-        .into_iter()
-        .find(|entry| entry.id == id)
-        .unwrap_or_default()
-        .unsynced;
+    let mut unsynced = instance_status(client, id).await?.unsynced;
     match shared {
         true => unsynced.remove(&key),
         false => unsynced.insert(key),

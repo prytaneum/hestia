@@ -1,6 +1,6 @@
 //! The verbs on installed plugins and their repositories.
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, Result};
 use clap::Subcommand;
 use proto::error::ErrorInfo;
 use proto::plugin::{EntryScope, PluginReleaseParams, PluginSource};
@@ -9,6 +9,7 @@ use super::approval::{
     approve, choose, entries_text, pick_entries, show_granted, show_plan, state_name, ChoiceArgs,
     EntryArgs,
 };
+use crate::support::args::canonical;
 use crate::support::daemon::connect;
 use crate::ui::{self, View};
 
@@ -194,10 +195,7 @@ pub(super) async fn run(cmd: ManageCmd) -> Result<()> {
             ui::show(View::line(format!("disabled {}", plugin.id)))?;
         }
         ManageCmd::Add { path, choice, yes } => {
-            let path = std::fs::canonicalize(&path)
-                .with_context(|| format!("cannot read {path}"))?
-                .to_string_lossy()
-                .into_owned();
+            let path = canonical(&path)?;
             let inspection = client.plugin().inspect(&path).await?;
             show_plan(&inspection)?;
             approve("Install it with these permissions?", yes)?;

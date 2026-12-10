@@ -7,6 +7,7 @@ pub mod cells;
 pub mod config;
 pub mod daemon;
 pub mod entry;
+pub mod eula;
 pub mod job;
 pub mod names;
 pub mod process;
