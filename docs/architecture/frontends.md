@@ -129,6 +129,7 @@ Everything else the shell answers is there because only the shell process can do
 | `icons_allow`, `screenshots_allow`       | widen the asset protocol's scope to entry icons and `instances/<slug>/data/screenshots`       |
 | `crash_report`, `log_write`              | a webview error kills the UI without touching the Rust stack                                  |
 | `open_path`, `open_url` (`opener.rs`)    | the host's default handler must start with the host's environment (AppImage)                  |
+| `open_inspector` (`inspector.rs`)        | opens the webview inspector; only debug builds and the `inspector` feature compile it in      |
 | `hestia-image` scheme (`proxy.rs`)       | serves `image.fetch`: `u=` and `s=`, `r=` and `p=`, or `p=` with `u=` or `a=` and `d=`; every request carries the launch token `t=` (`image_token`) |
 | `frame_shown`, `frame_visible`, `frame_beat`, `frame_hung` (`frame/watchdog.rs`) | the watch over a shown `Frame` page: which plugins, whether the document is hidden, a heartbeat, and who hung before a restart |
 | `image_token` (`token.rs`)                | hands the app page the random token of this launch; a plugin's frame or page never gets it    |
