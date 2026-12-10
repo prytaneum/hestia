@@ -1,6 +1,5 @@
+import type { TourAnchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
-
-import type { TourAnchor } from './anchor';
 
 export type TourId = 'shell' | 'browse' | 'instance' | 'server' | 'skins';
 

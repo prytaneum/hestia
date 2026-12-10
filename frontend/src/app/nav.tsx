@@ -11,7 +11,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 
-import { type NavItem, registerPage } from '@/features/plugins/registry';
+import { type NavItem, registerPage } from '@/features/plugins';
 import { layoutMorph } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';

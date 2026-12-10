@@ -19,12 +19,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { StatusDot } from '@/components/ui/status-dot';
 import { Thumbnail } from '@/components/ui/thumbnail';
-import { useLaunch } from '@/features/instances/hooks';
-import {
-  busyReason,
-  EntryContextMenu,
-  EntryJobChip,
-} from '@/features/shared/entry/components';
+import { busyReason, EntryContextMenu, EntryJobChip } from '@/features/entry';
+import { useLaunch } from '@/features/launch';
 import { isServerRunning, runningSessions } from '@/lib/sessions';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { ProvisionProgress } from '@/api';
-import { phaseLabel } from '@/features/shared/entry/components';
+import { phaseLabel } from '@/components/display/provision-progress';
 import { m } from '@/paraglide/messages.js';
 import type { Job } from '@/queries/jobs';
 

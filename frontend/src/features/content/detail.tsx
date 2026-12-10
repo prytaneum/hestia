@@ -23,7 +23,7 @@ import {
   ContentInstallDialog,
   ModpackInstallDialog,
 } from '@/features/content/install';
-import { kindInfo } from '@/features/shared/content/lib';
+import { kindInfo } from '@/features/content/lib';
 import { agoLabel, compact } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries } from '@/queries/content';

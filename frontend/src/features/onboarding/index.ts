@@ -4,10 +4,5 @@ export {
   type OnboardingState,
   useOnboarding,
 } from './state';
-export {
-  anchor,
-  type TourAnchor,
-  type TourId,
-  TourProvider,
-  useAutoTour,
-} from './tour';
+export { type TourId, TourProvider, useAutoTour } from './tour';
+export { WelcomeDialog } from './welcome';

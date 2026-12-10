@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { WorldIcon } from '@/components/display/world-icon';
 import { Checkbox } from '@/components/ui/checkbox';
-import { WorldIcon } from '@/features/shared/entry/components';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { instanceQueries } from '@/queries/instance';

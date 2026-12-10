@@ -14,16 +14,30 @@ import {
   ContentInstallDialog,
   instanceTarget,
   useEntryInstall,
-} from '@/features/content/install';
+} from '@/features/content';
+import {
+  busyReason,
+  EntryActionsMenu,
+  EntryContentTab,
+  EntryIconMenu,
+  EntryJobProgress,
+  EntryRunControl,
+  ModpackCard,
+  ResourceCards,
+  SideCard,
+  StatCard,
+  useLiveResources,
+  WorldRow,
+} from '@/features/entry';
 import { SessionList } from '@/features/instances/components';
-import { LaunchControl } from '@/features/instances/components/launch-control';
-import { useLaunch } from '@/features/instances/hooks';
+import { supportsQuickPlay } from '@/features/instances/lib';
 import {
   InstanceLogsTab,
   InstanceServersTab,
   InstanceSettingsTab,
 } from '@/features/instances/tabs';
-import { anchor, useAutoTour } from '@/features/onboarding';
+import { LaunchControl, useLaunch } from '@/features/launch';
+import { useAutoTour } from '@/features/onboarding';
 import {
   PluginTabPanels,
   PluginTabTriggers,
@@ -31,25 +45,9 @@ import {
   PluginWidgets,
   useEntryTab,
 } from '@/features/plugins';
-import {
-  busyReason,
-  EntryActionsMenu,
-  EntryIconMenu,
-  EntryJobProgress,
-  EntryRunControl,
-  WorldRow,
-} from '@/features/shared/entry/components';
-import { ResourceCards } from '@/features/shared/entry/components/resource-panel';
-import {
-  EntryContentTab,
-  ModpackCard,
-  SideCard,
-  StatCard,
-  useLiveResources,
-} from '@/features/shared/entry/detail';
 import { agoLabel, bytes, uptime } from '@/lib/format';
-import { supportsQuickPlay } from '@/lib/quick-play';
 import { runningSessions } from '@/lib/sessions';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 import { useProviderNamer } from '@/queries/catalogue';
 import { useSessionsShown } from '@/queries/config';

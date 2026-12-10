@@ -14,19 +14,15 @@ import { FileDropButton } from '@/components/controls/file-drop-button';
 import { FilterMenu } from '@/components/controls/filter-menu';
 import { contentIcon, contentKindLabel } from '@/components/display/icons';
 import { OfflineState } from '@/components/layout/offline-state';
-import { PickerPanel } from '@/components/picker-panel';
-import { sourceGroup, useSourceOptions } from '@/features/content/components';
 import { selectionKey, sourceRef } from '@/features/content/lib';
-import {
-  KindChips,
-  PickRow,
-  PickRowSkeleton,
-} from '@/features/shared/content/components';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries, isContentUrl } from '@/queries/content';
 import { instanceQueries } from '@/queries/instance';
 import { useOffline } from '@/queries/net';
 
+import { KindChips } from '../../components/kind-chips';
+import { PickRow, PickRowSkeleton } from '../../components/pick-row';
+import { sourceGroup, useSourceOptions } from '../../components/sources';
 import { FilterBar } from '../filter-bar';
 import {
   inspectFiles,
@@ -34,6 +30,7 @@ import {
   type Target,
   useInstalledRefs,
 } from '../lib';
+import { PickerPanel } from '../picker-panel';
 
 export function ContentStep({
   target,

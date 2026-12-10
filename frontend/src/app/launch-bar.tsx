@@ -4,10 +4,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Thumbnail } from '@/components/ui/thumbnail';
-import {
-  LaunchControl,
-  SHOW_AFTER_MS,
-} from '@/features/instances/components/launch-control';
+import { LaunchControl, SHOW_AFTER_MS } from '@/features/launch';
 import { setNotificationsOpen } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';

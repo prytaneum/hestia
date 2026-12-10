@@ -1,11 +1,8 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import type { ContentKind } from '@/api';
-import {
-  InstanceDetailPage,
-  type InstanceTab,
-} from '@/features/instances/detail';
+import { isContentKind } from '@/features/content';
+import { InstanceDetailPage, type InstanceTab } from '@/features/instances';
 import { isPluginTab } from '@/features/plugins';
-import { isContentKind } from '@/features/shared/content/lib';
 import { ensureSignedIn } from '@/queries/accounts';
 
 const tabs: Record<Exclude<InstanceTab, 'overview'>, true> = {

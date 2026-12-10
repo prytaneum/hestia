@@ -9,7 +9,7 @@ import { Page, Section } from '@/components/layout/page';
 import { SignInGate } from '@/components/layout/sign-in-gate';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { anchor, useAutoTour } from '@/features/onboarding';
+import { useAutoTour } from '@/features/onboarding';
 import {
   CapeCard,
   CapeGrid,
@@ -22,6 +22,7 @@ import {
 import type { SkinDraft } from '@/features/skins/dialogs';
 import { EditSkinDialog } from '@/features/skins/dialogs';
 import { collapseDefaults, readTextureFile } from '@/features/skins/lib';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';
 import { useOffline } from '@/queries/net';

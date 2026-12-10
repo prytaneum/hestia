@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import type { ContentKind } from '@/api';
+import { isContentKind } from '@/features/content';
 import { isPluginTab } from '@/features/plugins';
-import { ServerDetailPage, type ServerTab } from '@/features/servers/detail';
-import { isContentKind } from '@/features/shared/content/lib';
+import { ServerDetailPage, type ServerTab } from '@/features/servers';
 
 const tabs: Record<Exclude<ServerTab, 'overview'>, true> = {
   console: true,

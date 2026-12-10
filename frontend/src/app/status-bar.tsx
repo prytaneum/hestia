@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 
 import { Notifications } from '@/app/notifications';
 import { StatusDot } from '@/components/ui/status-dot';
-import { anchor } from '@/features/onboarding';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 import { useDaemon } from '@/queries/daemon';
 import { useNetwork } from '@/queries/net';

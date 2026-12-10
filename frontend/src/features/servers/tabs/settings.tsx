@@ -1,9 +1,6 @@
 import type { ConfigEntry, ServerInfo } from '@/api';
+import { SettingsTabs, useEntrySettingsTabs } from '@/features/entry';
 import { PropertiesSettings, TaskSettings } from '@/features/servers/settings';
-import {
-  SettingsTabs,
-  useEntrySettingsTabs,
-} from '@/features/shared/entry/settings';
 import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';
 import { serverMutations } from '@/queries/server';

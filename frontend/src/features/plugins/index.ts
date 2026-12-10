@@ -10,6 +10,7 @@ export { ContributedPage } from './contributed-page';
 export { PluginDetailPage, type PluginTab } from './detail';
 export { DisabledKind } from './disabled-kind';
 export { OwnerGuard } from './guard';
+export { recoverHungFrames } from './hang';
 export {
   useContributions,
   useEntryTab,
@@ -20,7 +21,7 @@ export { PluginsPage } from './installed/page';
 export { isPluginTab, type PluginTabValue } from './lib';
 export { disabledKinds } from './owners';
 export { PluginFrames } from './pool';
-export type { PageContribution } from './registry';
+export { type NavItem, type PageContribution, registerPage } from './registry';
 export { RepositoriesPage } from './repositories';
 export { PluginSurface } from './surface';
 export { UpdatesPage } from './updates';

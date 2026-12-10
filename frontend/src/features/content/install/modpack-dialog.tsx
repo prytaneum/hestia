@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import type { ContentProject } from '@/api';
+import { ProvisionProgressView } from '@/components/display/provision-progress';
 import {
   AppDialog,
   DialogBody,
@@ -18,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ProvisionProgressView } from '@/features/shared/entry/components';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries } from '@/queries/content';
 import { useInstances } from '@/queries/instance';

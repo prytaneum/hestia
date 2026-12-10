@@ -8,8 +8,7 @@ import { Sidebar } from '@/app/sidebar';
 import { StatusBar } from '@/app/status-bar';
 import { TopNav } from '@/app/top-nav';
 import { SearchProvider } from '@/components/layout/search-context';
-import { TourProvider } from '@/features/onboarding';
-import { WelcomeDialog } from '@/features/onboarding/welcome';
+import { TourProvider, WelcomeDialog } from '@/features/onboarding';
 import { OwnerGuard, PluginFrames, PluginSurface } from '@/features/plugins';
 
 export function AppLayout() {

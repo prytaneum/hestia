@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { BrowsePage } from '@/features/content/page';
-import { sourceSearch } from '@/features/shared/content/lib';
+import { BrowsePage, sourceSearch } from '@/features/content';
 
 export const Route = createFileRoute('/_app/browse/')({
   validateSearch: sourceSearch,

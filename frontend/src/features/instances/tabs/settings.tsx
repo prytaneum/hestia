@@ -1,9 +1,6 @@
 import type { ConfigEntry, InstanceInfo } from '@/api';
+import { SettingsTabs, useEntrySettingsTabs } from '@/features/entry';
 import { InstanceSyncField } from '@/features/instances/components';
-import {
-  SettingsTabs,
-  useEntrySettingsTabs,
-} from '@/features/shared/entry/settings';
 import { m } from '@/paraglide/messages.js';
 import { instanceMutations } from '@/queries/instance';
 import { useJobMutation } from '@/queries/jobs';

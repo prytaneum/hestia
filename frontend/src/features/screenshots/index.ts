@@ -1,0 +1,1 @@
+export { ScreenshotsPage } from './page';

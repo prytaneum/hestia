@@ -2,12 +2,12 @@ import { PlugsIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 
-import { anchor } from '@/features/onboarding';
 import {
   type PageContribution,
   useContributions,
   usePluginIcon,
 } from '@/features/plugins';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 import { pluginQueries, usePlugins } from '@/queries/plugin';
 import { AccountMenu } from './account-menu';

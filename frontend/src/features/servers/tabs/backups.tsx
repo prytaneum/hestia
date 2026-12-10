@@ -6,7 +6,7 @@ import { Empty } from '@/components/layout/empty';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { TabToolbar } from '@/features/shared/entry/detail';
+import { TabToolbar } from '@/features/entry';
 import { agoLabel, bytes } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';

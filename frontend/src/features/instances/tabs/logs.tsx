@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { TabToolbar } from '@/features/shared/entry/detail';
+import { TabToolbar } from '@/features/entry';
 import { sessionStart } from '@/lib/sessions';
 import { m } from '@/paraglide/messages.js';
 import { useInstanceLogs } from '@/queries/instance';

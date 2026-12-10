@@ -5,18 +5,18 @@ import { Page } from '@/components/layout/page';
 import { useSearch } from '@/components/layout/search-context';
 import { SignInGate } from '@/components/layout/sign-in-gate';
 import { Button } from '@/components/ui/button';
-import { ImportInstanceDialog } from '@/features/instances/dialogs';
 import {
+  CreateEntryDialog,
   EntryCollection,
   EntryGridSkeleton,
   filterCards,
   flavorGroup,
   flavorsOf,
+  useInstanceCards,
   type View,
   ViewToggle,
-} from '@/features/shared/entry/components';
-import { CreateEntryDialog } from '@/features/shared/entry/dialogs';
-import { useInstanceCards } from '@/features/shared/entry/hooks/use-entry-cards';
+} from '@/features/entry';
+import { ImportInstanceDialog } from '@/features/instances/dialogs';
 import { useDropzone } from '@/hooks/use-dropzone';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';

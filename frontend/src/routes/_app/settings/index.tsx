@@ -1,7 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { SETTINGS_TABS, type SettingsTab } from '@/features/settings/lib';
-import { SettingsPage } from '@/features/settings/page';
+import {
+  SETTINGS_TABS,
+  SettingsPage,
+  type SettingsTab,
+} from '@/features/settings';
 
 export const Route = createFileRoute('/_app/settings/')({
   validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } => ({

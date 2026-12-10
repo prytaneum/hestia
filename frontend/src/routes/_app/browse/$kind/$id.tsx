@@ -1,6 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { ProjectDetailPage, type ProjectTab } from '@/features/content/detail';
-import { kindBySlug, sourceSearch } from '@/features/shared/content/lib';
+import {
+  kindBySlug,
+  ProjectDetailPage,
+  type ProjectTab,
+  sourceSearch,
+} from '@/features/content';
 
 export const Route = createFileRoute('/_app/browse/$kind/$id')({
   validateSearch: (

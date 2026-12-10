@@ -20,12 +20,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { pngSource, Thumbnail } from '@/components/ui/thumbnail';
-import { LaunchControl } from '@/features/instances/components/launch-control';
-import { useLaunch } from '@/features/instances/hooks';
-import { anchor } from '@/features/onboarding';
-import { EntryRunControl } from '@/features/shared/entry/components';
+import { EntryRunControl } from '@/features/entry';
+import { LaunchControl, useLaunch } from '@/features/launch';
 import { agoLabel } from '@/lib/format';
 import { runningSessions } from '@/lib/sessions';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';
 import {

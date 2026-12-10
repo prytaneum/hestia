@@ -11,8 +11,7 @@ import {
   ContentInstallDialog,
   ModpackInstallDialog,
 } from '@/features/content/install';
-import { projectRef } from '@/features/content/lib';
-import { kindInfo } from '@/features/shared/content/lib';
+import { kindInfo, projectRef } from '@/features/content/lib';
 import { compact } from '@/lib/format';
 import { listItem } from '@/lib/motion';
 import { m } from '@/paraglide/messages.js';

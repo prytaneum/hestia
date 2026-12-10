@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { findAnchor, type TourAnchor } from './anchor';
+import { findAnchor, type TourAnchor } from '@/lib/tour-anchor';
 import type { Box } from './placement';
 
 const RESOLVE_TIMEOUT_MS = 1500;

@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { LibraryPage } from '@/features/library/page';
-import type { View } from '@/features/shared/entry/components';
-import { flavorSearch, viewSearch } from '@/features/shared/entry/lib';
+import { flavorSearch, type View, viewSearch } from '@/features/entry';
+import { LibraryPage } from '@/features/library';
 
 type LibrarySearch = { view?: View; servers?: string; instances?: string };
 

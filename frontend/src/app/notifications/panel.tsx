@@ -9,16 +9,16 @@ import {
 import { useRef } from 'react';
 
 import type { ProvisionProgress } from '@/api';
+import { CancelJobButton } from '@/components/controls/cancel-job-button';
+import {
+  isMeasurable,
+  overallRatio,
+  phaseLabel,
+} from '@/components/display/provision-progress';
 import { Button } from '@/components/ui/button';
 import { PopoverContent, PopoverTitle } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  CancelJobButton,
-  isMeasurable,
-  overallRatio,
-  phaseLabel,
-} from '@/features/shared/entry/components';
 import { agoLabel } from '@/lib/format';
 import {
   clearNotices,

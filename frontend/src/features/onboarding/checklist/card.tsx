@@ -6,7 +6,7 @@ import {
 import { motion } from 'motion/react';
 
 import { Button } from '@/components/ui/button';
-import { useLaunch } from '@/features/instances/hooks';
+import { useLaunch } from '@/features/launch';
 import { listContainer, listItem } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';

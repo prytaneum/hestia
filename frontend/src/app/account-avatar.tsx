@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { drawHead, HEAD, loadTexture } from '@/features/skins/lib';
+import { drawHead, HEAD, loadTexture } from '@/features/skins';
 import { remoteImage } from '@/lib/remote-image';
 import { cn } from '@/lib/utils';
 

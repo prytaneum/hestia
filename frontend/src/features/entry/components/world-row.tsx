@@ -1,0 +1,52 @@
+import type { WorldInfo } from '@/api';
+import { WorldIcon } from '@/components/display/world-icon';
+import { Badge } from '@/components/ui/badge';
+import { agoLabel, bytes } from '@/lib/format';
+import { msg } from '@/lib/messages';
+import { m } from '@/paraglide/messages.js';
+
+export function WorldRow({
+  world,
+  play,
+}: {
+  world: WorldInfo;
+  play?: React.ReactNode;
+}) {
+  return (
+    <div className="group flex items-center gap-3 px-3 py-2.5">
+      <WorldIcon world={world} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm">{world.name}</span>
+          {world.hardcore && (
+            <Badge variant="outline" className="shrink-0">
+              {m['instance.world.hardcore']()}
+            </Badge>
+          )}
+          {world.cheats && (
+            <Badge variant="outline" className="shrink-0">
+              {m['instance.world.cheats']()}
+            </Badge>
+          )}
+        </div>
+        <div className="truncate font-mono text-[11px] text-muted-foreground">
+          {world.read
+            ? `${world.folder} · ${msg[`domain.gamemode.${world.gameMode}`]()} · ${msg[`domain.difficulty.${world.difficulty}`]()}`
+            : m['instance.world.unreadable']()}
+        </div>
+      </div>
+      <div className="shrink-0 text-right text-[11px] text-muted-foreground">
+        {world.lastPlayedUnix != null && (
+          <div>{agoLabel(world.lastPlayedUnix)}</div>
+        )}
+        <div className="font-mono">{bytes(world.sizeBytes)}</div>
+      </div>
+      {world.version && (
+        <Badge variant="outline" className="shrink-0 font-mono">
+          {world.version}
+        </Badge>
+      )}
+      {play && <div className="shrink-0">{play}</div>}
+    </div>
+  );
+}

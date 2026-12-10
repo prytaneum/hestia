@@ -16,14 +16,14 @@ import { useSearch } from '@/components/layout/search-context';
 import { CardGridSkeleton } from '@/components/layout/skeleton';
 import {
   ContentCard,
+  KindChips,
   ResultGrid,
   sourceGroup,
   useSourceOptions,
 } from '@/features/content/components';
-import { mergeHits } from '@/features/content/lib';
-import { anchor, useAutoTour } from '@/features/onboarding';
-import { KindChips } from '@/features/shared/content/components';
-import { contentKinds, kindInfo } from '@/features/shared/content/lib';
+import { contentKinds, kindInfo, mergeHits } from '@/features/content/lib';
+import { useAutoTour } from '@/features/onboarding';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries, isContentUrl } from '@/queries/content';
 import { useOffline } from '@/queries/net';

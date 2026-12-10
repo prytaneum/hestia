@@ -22,8 +22,23 @@ import {
   ContentInstallDialog,
   serverTarget,
   useEntryInstall,
-} from '@/features/content/install';
-import { anchor, useAutoTour } from '@/features/onboarding';
+} from '@/features/content';
+import {
+  busyReason,
+  configValue,
+  EditionBadge,
+  EntryActionsMenu,
+  EntryContentTab,
+  EntryIconMenu,
+  EntryJobProgress,
+  ModpackCard,
+  ResourceCards,
+  SideCard,
+  StatCard,
+  useFlavorName,
+  useLiveResources,
+} from '@/features/entry';
+import { useAutoTour } from '@/features/onboarding';
 import {
   PluginTabPanels,
   PluginTabTriggers,
@@ -39,25 +54,9 @@ import {
   ServerFilesTab,
   ServerSettingsTab,
 } from '@/features/servers/tabs';
-import {
-  busyReason,
-  EditionBadge,
-  EntryActionsMenu,
-  EntryIconMenu,
-  EntryJobProgress,
-} from '@/features/shared/entry/components';
-import { ResourceCards } from '@/features/shared/entry/components/resource-panel';
-import {
-  EntryContentTab,
-  ModpackCard,
-  SideCard,
-  StatCard,
-  useLiveResources,
-} from '@/features/shared/entry/detail';
-import { useFlavorName } from '@/features/shared/entry/hooks';
-import { configValue } from '@/features/shared/entry/settings';
 import { agoLabel, bytes } from '@/lib/format';
 import { isServerRunning } from '@/lib/sessions';
+import { anchor } from '@/lib/tour-anchor';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { entryMutations, entryQueries } from '@/queries/entry';

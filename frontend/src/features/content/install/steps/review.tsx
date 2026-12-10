@@ -25,14 +25,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { SourceBadge } from '@/features/content/components';
-import { projectRef, selectionKey } from '@/features/content/lib';
-import { kindInfo } from '@/features/shared/content/lib';
+import { kindInfo, projectRef, selectionKey } from '@/features/content/lib';
 import { agoLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries } from '@/queries/content';
 
+import { SourceBadge } from '../../components/sources';
 import { useTarget } from '../hooks';
 import type { PickedFile } from '../lib';
 

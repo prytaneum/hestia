@@ -5,16 +5,16 @@ import { Page } from '@/components/layout/page';
 import { useSearch } from '@/components/layout/search-context';
 import { Button } from '@/components/ui/button';
 import {
+  CreateEntryDialog,
   EntryCollection,
   EntryGridSkeleton,
   filterCards,
   flavorGroup,
   flavorsOf,
+  useServerCards,
   type View,
   ViewToggle,
-} from '@/features/shared/entry/components';
-import { CreateEntryDialog } from '@/features/shared/entry/dialogs';
-import { useServerCards } from '@/features/shared/entry/hooks/use-entry-cards';
+} from '@/features/entry';
 import { m } from '@/paraglide/messages.js';
 
 export function ServersPage({

@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 
 import { SearchInput } from '@/components/controls/search-input';
 import { useSearch } from '@/components/layout/search-context';
-import { anchor } from '@/features/onboarding';
+import { anchor } from '@/lib/tour-anchor';
 import { m } from '@/paraglide/messages.js';
 
 export function Page({

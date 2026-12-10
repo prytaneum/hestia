@@ -15,8 +15,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ImportInstanceDialog } from '@/features/instances/dialogs';
-import { useOpenedArchive } from '@/features/instances/hooks';
+import {
+  CreateEntryDialog,
+  EntryCollection,
+  EntryGridSkeleton,
+  filterCards,
+  flavorGroup,
+  flavorsOf,
+  useInstanceCards,
+  useServerCards,
+  type View,
+  ViewToggle,
+} from '@/features/entry';
+import { ImportInstanceDialog, useOpenedArchive } from '@/features/instances';
 import { GettingStarted, useAutoTour } from '@/features/onboarding';
 import {
   DisabledKind,
@@ -24,20 +35,6 @@ import {
   PluginActionButtons,
   PluginWidgets,
 } from '@/features/plugins';
-import {
-  EntryCollection,
-  EntryGridSkeleton,
-  filterCards,
-  flavorGroup,
-  flavorsOf,
-  type View,
-  ViewToggle,
-} from '@/features/shared/entry/components';
-import { CreateEntryDialog } from '@/features/shared/entry/dialogs';
-import {
-  useInstanceCards,
-  useServerCards,
-} from '@/features/shared/entry/hooks/use-entry-cards';
 import { useDropzone } from '@/hooks/use-dropzone';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';

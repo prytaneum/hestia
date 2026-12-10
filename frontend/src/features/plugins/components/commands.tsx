@@ -1,12 +1,12 @@
 import { PlayIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { ArgSpec, CommandSpec, PluginInfo } from '@/api';
+import { CancelJobButton } from '@/components/controls/cancel-job-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
-import { CancelJobButton } from '@/features/shared/entry/components/job-chip';
 import { m } from '@/paraglide/messages.js';
 import { jobTitle, useJobDisplay, useJobMutation } from '@/queries/jobs';
 import { pluginMutations } from '@/queries/plugin';

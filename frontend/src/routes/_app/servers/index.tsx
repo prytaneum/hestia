@@ -1,9 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { ServersPage } from '@/features/servers/page';
-import {
-  entryListProps,
-  validateEntryListSearch,
-} from '@/features/shared/entry/lib';
+import { entryListProps, validateEntryListSearch } from '@/features/entry';
+import { ServersPage } from '@/features/servers';
 
 export const Route = createFileRoute('/_app/servers/')({
   validateSearch: validateEntryListSearch,

@@ -38,6 +38,13 @@ const config = defineConfig({
 
   build: {
     rolldownOptions: {
+      // Feature modules must stay free of import-time side effects: otherwise
+      // every `index.ts` import loads the whole feature at startup.
+      treeshake: {
+        moduleSideEffects: [
+          { test: /[\\/]src[\\/]features[\\/]/, sideEffects: false },
+        ],
+      },
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         splashscreen: fileURLToPath(

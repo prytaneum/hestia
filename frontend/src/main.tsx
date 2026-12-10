@@ -5,8 +5,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { ErrorBoundary } from './components/layout/error-boundary';
-import { watchOpenedArchives } from './features/instances/hooks';
-import { recoverHungFrames } from './features/plugins/hang';
+import { watchOpenedArchives } from './features/instances';
+import { recoverHungFrames } from './features/plugins';
 import { LocaleProvider } from './hooks/locale';
 import { installCrashHandlers, rootErrorHandlers } from './lib/crash';
 import { initDesktopShell } from './lib/desktop';

@@ -2,12 +2,12 @@ import { useState } from 'react';
 
 import type { ContentKind } from '@/api';
 import { contentKindLabel, entryIcon } from '@/components/display/icons';
-import { PickerPanel } from '@/components/picker-panel';
-import { PickRow } from '@/features/shared/content/components';
 import { m } from '@/paraglide/messages.js';
 
+import { PickRow } from '../../components/pick-row';
 import { FilterBar } from '../filter-bar';
 import { entryTypeLabel, type Target } from '../lib';
+import { PickerPanel } from '../picker-panel';
 
 export function TargetStep({
   kind,

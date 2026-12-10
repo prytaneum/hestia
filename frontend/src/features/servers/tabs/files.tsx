@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { TabToolbar } from '@/features/entry';
 import { FileEditor } from '@/features/servers/components';
 import { FileNameDialog, type NamePrompt } from '@/features/servers/dialogs';
 import {
@@ -38,7 +39,6 @@ import {
   joinPath,
   pathCrumbs,
 } from '@/features/servers/lib';
-import { TabToolbar } from '@/features/shared/entry/detail';
 import { useDropzone } from '@/hooks/use-dropzone';
 import { ANY_FILE } from '@/lib/file-drop';
 import { agoLabel, bytes } from '@/lib/format';
