@@ -125,10 +125,6 @@ pub struct Opened {
 }
 
 impl Loaded {
-    pub fn provides_lifecycle(&self) -> bool {
-        self.lifecycle.is_some()
-    }
-
     pub(crate) fn exports(&self, interface: &str) -> bool {
         self.pre
             .component()
@@ -144,11 +140,7 @@ impl Loaded {
         self.reach.granted.iter().any(|held| held == permission)
     }
 
-    pub fn provides_settings_changed(&self) -> bool {
-        self.settings_changed.is_some()
-    }
-
-    pub fn provides_on_schedule(&self) -> bool {
+    pub(crate) fn provides_on_schedule(&self) -> bool {
         self.on_schedule.is_some()
     }
 }

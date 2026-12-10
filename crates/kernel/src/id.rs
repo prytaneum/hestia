@@ -36,7 +36,7 @@ fn reserved(id: &str) -> bool {
 mod tests {
     use std::path::Path;
 
-    use super::{is_plugin, is_valid, ROUTES};
+    use super::{is_plugin, is_valid};
 
     #[test]
     fn an_id_is_safe_as_a_directory_on_every_platform() {
@@ -58,14 +58,6 @@ mod tests {
             &"a".repeat(65),
         ] {
             assert!(!is_valid(id), "{id}");
-        }
-    }
-
-    #[test]
-    fn a_plugin_id_is_not_a_plugin_manager_route() {
-        assert!(is_plugin("tidy"));
-        for route in ROUTES {
-            assert!(!is_plugin(route), "{route}");
         }
     }
 

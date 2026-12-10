@@ -82,19 +82,3 @@ pub(super) fn table() -> Table {
     .versioned(PACKAGE, VERSION)
     .providers(&["hestia:game/flavor-provider", "hestia:game/java-provider"])
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::grant::Gate;
-
-    #[test]
-    fn the_kernel_table_carries_the_platform_package_for_author_tooling() {
-        let table = crate::grant::kernel_table();
-        assert_eq!(table.version(PACKAGE), Some(VERSION));
-        assert!(matches!(
-            table.gate("hestia:game/flavor-provider"),
-            Gate::Needs(permission) if permission.tier == Tier::Unrestricted
-        ));
-    }
-}

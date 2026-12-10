@@ -91,7 +91,6 @@ async fn a_plugin_loads_logs_and_runs_init_inside_the_wasi_rule() {
     let sandbox = sandbox(Limits::default());
 
     let hello = sandbox.load("hello", wasm(guest("hello"))).await.unwrap();
-    assert!(hello.provides_lifecycle());
     sandbox.init(&hello).await.unwrap();
     assert!(captured().contains(&format!(
         "hello from the guest, {} {}",
@@ -100,7 +99,6 @@ async fn a_plugin_loads_logs_and_runs_init_inside_the_wasi_rule() {
     )));
 
     let bare = sandbox.load("bare", wasm(guest("bare"))).await.unwrap();
-    assert!(!bare.provides_lifecycle());
     sandbox.init(&bare).await.unwrap();
 
     let chatty = sandbox.load("chatty", wasm(guest("chatty"))).await.unwrap();
@@ -388,8 +386,6 @@ async fn a_changed_setting_reaches_the_plugin_which_may_wait_on_the_user_past_it
         .load("tour", wasm(service_guest("tour")))
         .await
         .unwrap();
-    assert!(tour.provides_settings_changed());
-
     sandbox.change_setting(&tour, "volume", "9").await.unwrap();
     assert_eq!(
         std::fs::read_to_string(host.data("tour").join("changed")).unwrap(),
