@@ -326,7 +326,7 @@ impl Servers {
         match &record.profile.runtime {
             ServerRuntime::Java { jar, launch, .. } => {
                 let java = java.context("a Java server needs a resolved Java runtime")?;
-                Ok(launch::server_plan(jar, launch, java, &dir, jvm))
+                Ok(launch::server_plan(jar, launch, java, &dir, jvm.flags()))
             }
             ServerRuntime::Native {
                 executable, env, ..

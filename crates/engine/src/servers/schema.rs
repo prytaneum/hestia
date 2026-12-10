@@ -90,8 +90,13 @@ impl Servers {
         let _ = std::fs::remove_dir_all(&scratch);
         std::fs::create_dir_all(&scratch)
             .with_context(|| format!("cannot create {}", scratch.display()))?;
-        let plan =
-            launch::server_schema_plan(jar, java, &self.data_dir(record), &scratch, &record.jvm);
+        let plan = launch::server_schema_plan(
+            jar,
+            java,
+            &self.data_dir(record),
+            &scratch,
+            record.jvm.flags(),
+        );
         let ran = processes
             .run(
                 Task {

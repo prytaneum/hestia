@@ -166,11 +166,7 @@ fn promote(digits: &str, unit: char) -> String {
     format!("{amount}{}", LADDER.get(at).copied().unwrap_or(unit))
 }
 
-pub(crate) fn heap_fits(args: &[String]) -> bool {
-    heap_fits_within(args, crate::host::total_memory())
-}
-
-fn heap_fits_within(args: &[String], limit: Option<u64>) -> bool {
+pub(crate) fn heap_fits(args: &[String], limit: Option<u64>) -> bool {
     let size = |flag: &str| {
         let value = args.iter().rev().find_map(|arg| arg.strip_prefix(flag))?;
         let unit = value.chars().last()?;
@@ -204,11 +200,11 @@ mod tests {
     fn a_heap_must_fit_the_machine() {
         let args = |flags: &[&str]| flags.iter().map(|f| f.to_string()).collect::<Vec<_>>();
         let gib = 1u64 << 30;
-        let fits = |flags: &[&str]| heap_fits_within(&args(flags), Some(8 * gib));
+        let fits = |flags: &[&str]| heap_fits(&args(flags), Some(8 * gib));
         assert!(fits(&["-Xms4G", "-Xmx8G"]));
         assert!(fits(&["-Xss1M", "-Dx=1"]));
         assert!(!fits(&["-Xmx9G"]));
-        assert!(heap_fits_within(&args(&["-Xmx64G"]), None));
+        assert!(heap_fits(&args(&["-Xmx64G"]), None));
     }
 
     #[test]

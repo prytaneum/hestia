@@ -241,7 +241,7 @@ impl Engine {
             .or_defaults(&self.config.settings().java_defaults())
             .or_defaults(&flavor_defaults(&record.profile));
         let mut plan = self.servers.launch_plan(&record, java.as_deref(), &jvm)?;
-        plan.adjust(hooked.to_vec(), Vec::new());
+        plan.adjust(hooked.to_vec(), Vec::new(), crate::host::total_memory());
         Ok((record, plan))
     }
 

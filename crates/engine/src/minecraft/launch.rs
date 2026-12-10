@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use proto::instance::QuickPlay;
 
 use super::rules::host_os;
-use crate::jvm::{heap_fits, JavaSettings};
+use crate::jvm::heap_fits;
 use proto::profile::{InstanceProfile, ServerJar, ServerLaunch};
 
 // Mojang's rule vocabulary spells the classpath separator per-OS; keep ours in
@@ -39,15 +39,15 @@ impl LaunchPlan {
     }
 
     /// Applies a launch hook's JVM arguments and wrappers. The heap is checked
-    /// here, where the machine's memory is known; the hooks' arguments are one
-    /// list, so one that breaks it drops them all.
-    pub fn adjust(&mut self, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
+    /// against `total_memory`, the machine's installed bytes; the hooks'
+    /// arguments are one list, so one that breaks it drops them all.
+    pub fn adjust(&mut self, jvm: Vec<String>, wrappers: Vec<Wrapper>, total_memory: Option<u64>) {
         if !jvm.is_empty() {
             let (kept, kept_end) = (self.args.clone(), self.jvm_end);
             self.extend(jvm, Vec::new());
             if self
                 .jvm_end
-                .is_some_and(|end| !heap_fits(&self.args[..end]))
+                .is_some_and(|end| !heap_fits(&self.args[..end], total_memory))
             {
                 tracing::warn!("a launch hook's JVM arguments leave an impossible heap; dropped");
                 (self.args, self.jvm_end) = (kept, kept_end);
@@ -119,9 +119,9 @@ pub fn server_plan(
     launch: &ServerLaunch,
     java: &Path,
     dir: &Path,
-    settings: &JavaSettings,
+    jvm_flags: Vec<String>,
 ) -> LaunchPlan {
-    server_invocation(jar, launch, java, Path::new(""), dir, settings)
+    server_invocation(jar, launch, java, Path::new(""), dir, jvm_flags)
 }
 
 /// A native server: its executable, run from the data directory with its own
@@ -150,9 +150,9 @@ pub fn server_schema_plan(
     java: &Path,
     artifacts: &Path,
     cwd: &Path,
-    settings: &JavaSettings,
+    jvm_flags: Vec<String>,
 ) -> LaunchPlan {
-    server_invocation(jar, &ServerLaunch::Jar, java, artifacts, cwd, settings)
+    server_invocation(jar, &ServerLaunch::Jar, java, artifacts, cwd, jvm_flags)
 }
 
 fn server_invocation(
@@ -161,9 +161,9 @@ fn server_invocation(
     java: &Path,
     artifacts: &Path,
     cwd: &Path,
-    settings: &JavaSettings,
+    jvm_flags: Vec<String>,
 ) -> LaunchPlan {
-    let mut args = settings.flags();
+    let mut args = jvm_flags;
     let jvm_end = args.len();
     match launch {
         ServerLaunch::ArgsFile(file) => {
@@ -209,7 +209,7 @@ pub fn instance_plan(
     java: &Path,
     paths: &InstancePaths<'_>,
     account: &LaunchAccount,
-    settings: &JavaSettings,
+    jvm_flags: Vec<String>,
     quick_play: Option<&QuickPlay>,
 ) -> LaunchPlan {
     let classpath = build_classpath(profile, paths);
@@ -236,7 +236,7 @@ pub fn instance_plan(
         ));
         args.push(super::log4j::NO_LOOKUPS_PROPERTY.to_string());
     }
-    args.extend(settings.flags());
+    args.extend(jvm_flags);
     let jvm_end = args.len();
     args.push(profile.main_class.clone());
     args.extend(profile.game_args.iter().map(|a| substitute(a, &vars)));
@@ -414,7 +414,7 @@ mod tests {
         };
 
         let mut accepted = plan();
-        accepted.adjust(vec!["-XX:MaxGCPauseMillis=50".into()], wrapper());
+        accepted.adjust(vec!["-XX:MaxGCPauseMillis=50".into()], wrapper(), None);
         assert_eq!(
             accepted.args,
             [
@@ -428,7 +428,7 @@ mod tests {
         assert_eq!(accepted.program, PathBuf::from("wrap"));
 
         let mut refused = plan();
-        refused.adjust(vec!["-Xms8G".into()], wrapper());
+        refused.adjust(vec!["-Xms8G".into()], wrapper(), None);
         assert_eq!(refused.args, ["java", "-Xmx2G", "Main", "--demo"]);
         assert_eq!(refused.program, PathBuf::from("wrap"));
     }
@@ -447,7 +447,7 @@ mod tests {
             &launch,
             Path::new("/java"),
             Path::new("/srv"),
-            &JavaSettings::default(),
+            Vec::new(),
         );
         assert_eq!(
             plan.args,
@@ -466,7 +466,7 @@ mod tests {
             Path::new("/java"),
             Path::new("/srv/data"),
             Path::new("/srv/.schema"),
-            &JavaSettings::default(),
+            Vec::new(),
         );
         assert_eq!(
             plan.args,
@@ -511,7 +511,7 @@ mod tests {
             Path::new("java"),
             &paths,
             &account(),
-            &JavaSettings::default(),
+            Vec::new(),
             None,
         );
         let main_at = plan
@@ -551,7 +551,7 @@ mod tests {
                 Path::new("java"),
                 &paths,
                 &account(),
-                &JavaSettings::default(),
+                Vec::new(),
                 Some(&target),
             )
             .args
@@ -614,7 +614,7 @@ mod tests {
             Path::new("java"),
             &paths,
             &account(),
-            &JavaSettings::default(),
+            Vec::new(),
             None,
         );
         let main_at = plan
@@ -655,7 +655,7 @@ mod tests {
             Path::new("java"),
             &paths,
             &account(),
-            &JavaSettings::default(),
+            Vec::new(),
             None,
         );
         assert_eq!(
@@ -692,17 +692,14 @@ mod tests {
             Path::new("java"),
             &paths,
             &account(),
-            &JavaSettings::default(),
+            Vec::new(),
             None,
         );
         assert_eq!(plan.args.last().unwrap(), &mirrored.display().to_string());
     }
 
-    fn settings(memory: Option<&str>, jvm_args: &[&str]) -> JavaSettings {
-        JavaSettings {
-            memory: memory.map(str::to_string),
-            jvm_args: jvm_args.iter().map(|a| a.to_string()).collect(),
-        }
+    fn flags(flags: &[&str]) -> Vec<String> {
+        flags.iter().map(|a| a.to_string()).collect()
     }
 
     #[test]
@@ -720,9 +717,9 @@ mod tests {
                 &launch,
                 Path::new("java"),
                 Path::new("/srv"),
-                &settings(Some("1G"), &["-XX:+UseG1GC"]),
+                flags(&["-Xms1G", "-Xmx1G", "-XX:+UseG1GC"]),
             );
-            plan.adjust(vec!["-XX:MaxGCPauseMillis=50".into()], Vec::new());
+            plan.adjust(vec!["-XX:MaxGCPauseMillis=50".into()], Vec::new(), None);
             let expected: Vec<&str> = [
                 "-XX:MaxGCPauseMillis=50",
                 "-Xms1G",
@@ -760,7 +757,7 @@ mod tests {
             Path::new("java"),
             &paths,
             &account(),
-            &settings(Some("2048M"), &["-XX:+UseZGC"]),
+            flags(&["-Xms2048M", "-Xmx2048M", "-XX:+UseZGC"]),
             None,
         );
         let main_at = plan

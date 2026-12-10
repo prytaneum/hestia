@@ -17,7 +17,7 @@ use crate::content::install;
 use crate::engine::Engine;
 use crate::entry::usage;
 use crate::instances::InstanceRecord;
-use crate::minecraft::launch::{self, InstancePaths, LaunchAccount, LaunchPlan};
+use crate::minecraft::launch::{self, InstancePaths, LaunchAccount, LaunchPlan, Wrapper};
 use crate::minecraft::log4j;
 use crate::minecraft::materialize::{self, OnProgress};
 use crate::minecraft::plan::{self, PlanInput, Tally};
@@ -372,7 +372,7 @@ impl Engine {
                 quick_play_log: quick_play_log.as_deref(),
             },
             &account,
-            &jvm,
+            jvm.flags(),
             quick_play.as_ref(),
         );
         Ok(PreparedLaunch {
@@ -502,4 +502,11 @@ pub struct PreparedLaunch {
     pub log_file: PathBuf,
     pub warnings: Vec<WarningInfo>,
     pub content_changed: bool,
+}
+
+impl PreparedLaunch {
+    /// Applies a launch hook's JVM arguments and wrappers to the plan.
+    pub fn adjust(&mut self, jvm: Vec<String>, wrappers: Vec<Wrapper>) {
+        self.plan.adjust(jvm, wrappers, crate::host::total_memory());
+    }
 }
