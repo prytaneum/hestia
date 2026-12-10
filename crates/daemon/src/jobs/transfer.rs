@@ -36,7 +36,6 @@ impl Admitted<'_> {
             prefix: "instance-export",
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Instance, &instance_id),
-            admission: self.admission.clone(),
         };
 
         self.run::<InstanceExport, _>(spec, move |engine, reporter| {
@@ -66,7 +65,6 @@ impl Admitted<'_> {
             prefix: "instance-import",
             claim: None,
             subject: None,
-            admission: self.admission.clone(),
         };
 
         let plugins = self.plugins.clone();

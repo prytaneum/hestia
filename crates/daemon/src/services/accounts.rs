@@ -8,7 +8,7 @@ use proto::accounts::{
 use proto::error::ErrorInfo;
 use proto::Empty;
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<AccountLoginBegin, _, _>(|p, ctx| async move {
@@ -19,7 +19,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .accounts()
             .begin_login(p.method)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(AccountLoginBeginResult {
             id: challenge.id,
             method: challenge.method,
@@ -36,7 +36,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .accounts()
             .complete_login(&p.id, &p.code)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         tracing::info!(account = %account.name, "account signed in");
         ctx.runtime.hub().publish_topic(&AccountSignedInEvent {
             uuid: account.uuid.clone(),
@@ -65,7 +65,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             Ok(None) => Err(ErrorInfo::AccountNotFound {
                 reference: p.account.clone(),
             }),
-            Err(e) => Err(crate::runtime::engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 
@@ -90,7 +90,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             Ok(false) => Err(ErrorInfo::AccountNotFound {
                 reference: p.account.clone(),
             }),
-            Err(e) => Err(crate::runtime::engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 }

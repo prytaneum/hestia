@@ -1,5 +1,6 @@
 //! The raw supervisor surface: start, stop, and inspect any supervised process.
 
+use engine::StartError;
 use proto::entry::{
     ProcessList, ProcessLogs, ProcessSpec, ProcessStart, ProcessStartResult, ProcessStatus,
     ProcessStop,
@@ -7,7 +8,7 @@ use proto::entry::{
 use proto::error::ErrorInfo;
 use proto::Empty;
 
-use crate::runtime::{Channels, StartError};
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ProcessStart, _, _>(|spec, ctx| async move {

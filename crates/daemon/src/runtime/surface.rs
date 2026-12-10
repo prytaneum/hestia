@@ -10,7 +10,8 @@ use proto::plugin::{
 use proto::wire::{ChangedEvent, Scope};
 use tokio::sync::{oneshot, watch};
 
-use super::{EventHub, PluginCommand, Runtime};
+use super::{EventHub, Runtime};
+use crate::jobs::PluginCommand;
 
 struct Waiting {
     plugin: String,

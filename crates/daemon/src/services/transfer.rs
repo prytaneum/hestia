@@ -13,7 +13,9 @@ use proto::instance::{
 use proto::wire::JobStarted;
 
 use super::guards::{instance_for, instance_held, Hold, Intent};
-use crate::runtime::{Channels, ExportOrder, JobKind};
+use crate::jobs::ExportOrder;
+use crate::router::Channels;
+use crate::runtime::JobKind;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<InstanceExport, _, _>(|p, ctx| async move {
@@ -39,7 +41,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .export_contents(&record.id)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(entries)
     });
 
@@ -55,7 +57,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .inspect_archive(&p.path)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 }
 

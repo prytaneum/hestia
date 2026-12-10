@@ -29,13 +29,24 @@ flowchart LR
   `daemon.stop` and an OS signal.
 - Once listening it spawns the tray, best-effort and detached; skipped on a headless session or with `HESTIA_NO_TRAY=1`.
 
+## Layout
+
+| Folder       | Holds                                                                                                  |
+|--------------|--------------------------------------------------------------------------------------------------------|
+| `router/`    | channel routing, the request context, the plugin's way in (`calls.rs`) and what a request changed      |
+| `runtime/`   | the long-lived collaborators: `Runtime`, claims, cancellations, the event hub, the plugin surface, entry resolution and views, entry processes |
+| `jobs/`      | the job runner and one file per job family                                                             |
+| `watchers/`  | the background work the daemon starts on its own                                                       |
+| `services/`  | one registrar per domain                                                                               |
+| `autostart/` | login service registration                                                                             |
+
 ## runtime/
 
-`Runtime` holds the `Engine`, the plugin registry, the `EventHub`, the job managers and the stop `Notify`. A handler
+`Runtime` holds the `Engine`, the plugin registry, the `EventHub`, the job runner and the stop `Notify`. A handler
 receives a `HandlerContext { runtime, conn_id, out }`: collaborators through `ctx.runtime.*()` and the outbound channel
 for streaming.
 
-### Router
+## router/
 
 `Router` maps a channel to a handler; an unknown channel is a well-formed error. `Channels` is the registrar:
 `on.handle::<C>(...)` decodes `C::Params` (a bad payload answers `bad_request`), runs the handler and encodes
@@ -57,16 +68,16 @@ the owners count as running until the job settles. Work the daemon starts on its
 auto-update, a plugin's `jobs.start`) takes `Runtime::admitted::<C>()` or `Plugins::admit(C::OWNERS)` for the contract
 it corresponds to and skips when refused. The kernel's own channels have no owner.
 
-### Job managers
+## jobs/
 
-`runtime/managers/` holds one value, `Jobs`, and a file per family: Java install, server create and update, instance
-launch, backup, content, modpack, transfer. Each answers at once with a job id, runs blocking engine work off-thread and
+One value, `Jobs`, and a file per family: Java install, server create and update, instance launch, backup, content,
+modpack, transfer, plugin command. Each answers at once with a job id, runs blocking engine work off-thread and
 publishes `JobEvent`s through the hub.
 
-A `start_*` function builds a `Spec` (id, prefix, the claim it holds) and hands `Jobs::run::<C>` a closure taking the
-engine and a `Reporter` and returning `C::Done`. The runner owns spawning, progress coalescing, cancellation, terminal
-classification, event construction, logging and the `JobInfo` registry behind `job.list`. A family serving several
-contracts takes `C` as a type parameter, so the event names the contract that started it.
+A `start_*` function builds a `Spec` (id, prefix, the claim it holds) and hands `Admitted::run::<C>` a closure taking
+the engine and a `Reporter` and returning `C::Done`. The runner (`job.rs`, with `progress.rs` coalescing) owns spawning,
+cancellation, terminal classification, event construction, logging and the `JobInfo` registry behind `job.list`. A
+family serving several contracts takes `C` as a type parameter, so the event names the contract that started it.
 
 ```mermaid
 sequenceDiagram
@@ -93,17 +104,19 @@ step. The scheduler takes the same claim before a scheduled task or backup.
 `Jobs` hands a prepared launch plan to the supervisor under a deterministic process id (`server-<id>`,
 `instance-<id>_<seq>`), so any channel can find an entry's process without bookkeeping.
 
-### Background loops
+## watchers/
 
-| Loop           | Cadence      | Does                                                                                                     |
-|----------------|--------------|----------------------------------------------------------------------------------------------------------|
-| `scheduler.rs` | every minute | runs each running server's due scheduled tasks (restart, console command, backup)                        |
-| `metrics.rs`   | every 2 s    | samples CPU and memory of supervised processes, CPU normalised by logical cores                          |
-| `network.rs`   | ticking      | confirms a stale reachability state and pushes every transition to subscribers                           |
-| `ready.rs`     | per start    | pings a started server's game port and publishes `server.ready` when it answers                          |
-| `updates.rs`   | on demand    | checks installed content for updates at startup, on reconnect, at launch and when an entry opens         |
+| File              | Cadence      | Does                                                                                             |
+|-------------------|--------------|--------------------------------------------------------------------------------------------------|
+| `scheduler.rs`    | every minute | runs each running server's due scheduled tasks (restart, console command, backup)                |
+| `schedules.rs`    | every minute | runs the plugins' due schedules                                                                  |
+| `metrics.rs`      | every 2 s    | samples CPU and memory of supervised processes, CPU normalised by logical cores                  |
+| `network.rs`      | ticking      | confirms a stale reachability state and pushes every transition to subscribers                   |
+| `repositories.rs` | every 6 h    | fetches every plugin repository's index, so a revocation applies without a person asking         |
+| `ready.rs`        | per start    | pings a started server's game port and publishes `server.ready` when it answers                  |
+| `updates.rs`      | on demand    | checks installed content for updates at startup, on reconnect, at launch and when an entry opens |
 
-`event_hub.rs` fans events out to subscribed connections, filtered by id, and unsubscribes on disconnect.
+`runtime/event_hub.rs` fans events out to subscribed connections, filtered by id, and unsubscribes on disconnect.
 
 ## services/
 

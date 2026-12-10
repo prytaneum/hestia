@@ -22,7 +22,9 @@ use super::guards::{
     entry_for, entry_held, require_content_items, require_item_names, require_one_for_file, Hold,
     Intent,
 };
-use crate::runtime::{Caller, Channels, ContentJob, HandlerContext, JobKind, ServiceResult};
+use crate::jobs::ContentJob;
+use crate::router::{Caller, Channels, HandlerContext, ServiceResult};
+use crate::runtime::JobKind;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     register_sources(on);
@@ -41,7 +43,7 @@ fn register_sources(on: &mut Channels<'_>) {
             .content()
             .search(&q)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ContentProjectGet, _, _>(|p, ctx| async move {
@@ -55,7 +57,7 @@ fn register_sources(on: &mut Channels<'_>) {
             .content()
             .project(&p.source, &p.project, p.kind)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ContentResolveUrl, _, _>(|p, ctx| async move {
@@ -67,7 +69,7 @@ fn register_sources(on: &mut Channels<'_>) {
             .content()
             .resolve_url(&p.url)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ContentVersions, _, _>(|mut q, ctx| async move {
@@ -82,7 +84,7 @@ fn register_sources(on: &mut Channels<'_>) {
             .content()
             .versions(&q)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(versions)
     });
 
@@ -103,7 +105,7 @@ fn register_entry(on: &mut Channels<'_>) {
         let engine = ctx.runtime.engine();
         let (items, untracked) = engine
             .entry_content(entry.entry_ref(), p.kind)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(ContentListResult {
             unavailable_sources: engine.content().missing_sources(&items),
             items,
@@ -120,7 +122,7 @@ fn register_entry(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .remove_entry_content(entry.entry_ref(), p.kind, &p.items, &p.worlds)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         ctx.runtime.plugins().content_changed(entry.kind, &entry.id);
         Ok(Empty {})
     });
@@ -147,7 +149,7 @@ fn register_entry(on: &mut Channels<'_>) {
                 ctx.runtime.plugins().content_changed(entry.kind, &entry.id);
                 Ok(Empty {})
             }
-            Err(e) => Err(crate::runtime::engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 
@@ -158,7 +160,7 @@ fn register_entry(on: &mut Channels<'_>) {
             .engine()
             .check_entry_updates(entry.entry_ref(), p.kind, p.refresh)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         ctx.runtime.announce_updates(checked.fresh);
         if matches!(ctx.caller, Caller::Client) {
             ctx.runtime.auto_update_server(entry);
@@ -181,7 +183,7 @@ fn register_entry(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .hold_entry_content(entry.entry_ref(), p.kind, &p.item, p.held)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         ctx.runtime.plugins().content_changed(entry.kind, &entry.id);
         Ok(Empty {})
     });
@@ -193,7 +195,7 @@ fn register_entry(on: &mut Channels<'_>) {
             .engine()
             .entry_content_matches(entry.entry_ref(), p.kind, &p.item)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(matches)
     });
 

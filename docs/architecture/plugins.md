@@ -406,7 +406,7 @@ a `process:spawn` program the manifest marks `wrapper = true`: the host hashes a
 chained in plugin-id order, and each starts from its held copy, never by path.
 
 The content hook is not a call the router makes but a gate the content jobs and the version-change jobs carry
-(`engine::InstallGate`, built by the daemon in `runtime/managers/gate.rs` with the caller's chain). The engine asks it
+(`engine::InstallGate`, built by the daemon in `jobs/gate.rs` with the caller's chain). The engine asks it
 once per request (which names one content kind), after the job resolved what it will write and before it writes any of
 it; a plugin already in the call chain is skipped. A warning rides on the result as `ContentInstallWarned`. The gate
 also answers which hosts a direct URL that no source recognises may be fetched from: the calling plugin's granted ones,

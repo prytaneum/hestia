@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use engine::{Engine, InstanceUpdateSpec, LaunchRequest, Wrapper};
+use engine::{Engine, InstanceUpdateSpec, LaunchRequest, ProcessSupervisor, Wrapper};
 use host::instances::{Hooked, Vetoed};
 use host::Plugins;
 use proto::entry::{LogSource, ProcessSpec};
@@ -10,13 +10,11 @@ use proto::instance::{
     InstanceLaunch, InstanceLaunchDone, InstanceUpdate, InstanceUpdateDone, InstanceUpdateParams,
     QuickPlay,
 };
+use proto::wire::{instance_session_id, instance_session_prefix};
 
 use super::gate::Gate;
 use super::job::{Admitted, Spec};
-use crate::runtime::{
-    instance_info, instance_session_id, instance_session_prefix, start_error, Claim,
-    ProcessSupervisor,
-};
+use crate::runtime::{instance_info, start_error, Claim};
 
 impl Admitted<'_> {
     /// Start a version change off-thread; `claim` is the instance's, taken by
@@ -33,7 +31,6 @@ impl Admitted<'_> {
             prefix: "instance-update",
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Instance, &instance_id),
-            admission: self.admission.clone(),
         };
 
         let plugins = self.plugins.clone();
@@ -84,7 +81,6 @@ impl Admitted<'_> {
             prefix: "instance-launch",
             claim: None,
             subject: Spec::subject(EntryKind::Instance, &instance_id),
-            admission: self.admission.clone(),
         };
 
         let processes = self.processes.clone();

@@ -11,7 +11,8 @@ use std::time::Duration;
 
 use proto::daemon::{NetworkState, NetworkStatus};
 
-use super::Runtime;
+use super::ticks;
+use crate::runtime::Runtime;
 
 const TICK: Duration = Duration::from_secs(5);
 
@@ -25,8 +26,7 @@ pub fn spawn_network_watcher(runtime: Arc<Runtime>) {
     tell_plugins(&runtime, &runtime.engine().network().status());
     let refresher = runtime.clone();
     tokio::spawn(async move {
-        let mut tick = tokio::time::interval(TICK);
-        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut tick = ticks(TICK);
         loop {
             tick.tick().await;
             refresher.engine().network().refresh().await;
@@ -41,11 +41,7 @@ pub fn spawn_network_watcher(runtime: Arc<Runtime>) {
             }
             let status = states.borrow_and_update().clone();
             tell_plugins(&runtime, &status);
-            publish(&runtime, &status);
+            runtime.hub().publish_topic(&status);
         }
     });
-}
-
-fn publish(runtime: &Runtime, status: &NetworkStatus) {
-    runtime.hub().publish_topic(status);
 }

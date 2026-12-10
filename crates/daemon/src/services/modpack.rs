@@ -19,7 +19,9 @@ use proto::game::ProvisionProgress;
 use proto::wire::{Job, JobStarted};
 
 use super::guards::{entry_for, entry_held, instance_held, server_held, Hold, Intent};
-use crate::runtime::{Channels, HandlerContext, JobKind, ModpackJob, ServiceResult};
+use crate::jobs::ModpackJob;
+use crate::router::{Channels, HandlerContext, ServiceResult};
+use crate::runtime::JobKind;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     register_install(on);
@@ -88,7 +90,7 @@ fn register_entry(on: &mut Channels<'_>) {
                 .engine()
                 .preview_entry_modpack_file(entry.entry_ref(), Path::new(&p.path))
                 .await
-                .map_err(crate::runtime::engine_error)
+                .map_err(engine::error_info)
         },
     );
 
@@ -98,7 +100,7 @@ fn register_entry(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .entry_modpack(entry.entry_ref())
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(ModpackStatusResult { pack })
     });
 
@@ -109,7 +111,7 @@ fn register_entry(on: &mut Channels<'_>) {
             .engine()
             .entry_modpack_update(entry.entry_ref(), &p.game_version)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(ModpackUpdateResult { update })
     });
 
@@ -119,7 +121,7 @@ fn register_entry(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .remove_entry_modpack(entry.entry_ref(), p.keep_content)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         ctx.runtime.plugins().content_changed(entry.kind, &entry.id);
         Ok(removed)
     });

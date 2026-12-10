@@ -4,7 +4,8 @@ use std::time::Duration;
 use proto::entry::{ProcessMetrics, ProcessMetricsEvent, ProcessState};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
-use super::Runtime;
+use super::ticks;
+use crate::runtime::Runtime;
 
 const TICK: Duration = Duration::from_secs(2);
 
@@ -23,8 +24,7 @@ pub fn spawn_metrics_sampler(runtime: Arc<Runtime>) {
         let cores = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(1) as f32;
-        let mut tick = tokio::time::interval(TICK);
-        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut tick = ticks(TICK);
         loop {
             tick.tick().await;
             sample(&runtime, &mut system, cores);

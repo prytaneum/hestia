@@ -10,8 +10,10 @@ use client::transport::{self, endpoint::default_endpoint, Connection, Listener};
 use proto::wire::{ChangedEvent, Scope};
 use tracing::Instrument;
 
-use crate::runtime::{CallContext, Caller, Changed, Router, RouterCalls, Runtime};
+use crate::router::{error_response, CallContext, Caller, Router, RouterCalls};
+use crate::runtime::Runtime;
 use crate::services::make_router;
+use crate::watchers;
 
 pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     let endpoint = default_endpoint();
@@ -35,10 +37,10 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
     runtime.engine().recover();
     runtime.engine().reconcile_idle();
     runtime.engine().reconcile_idle_packs().await;
-    crate::runtime::spawn_task_scheduler(runtime.clone());
-    crate::runtime::spawn_metrics_sampler(runtime.clone());
-    crate::runtime::spawn_plugin_schedules(runtime.clone());
-    crate::runtime::spawn_network_watcher(runtime.clone());
+    watchers::spawn_task_scheduler(runtime.clone());
+    watchers::spawn_metrics_sampler(runtime.clone());
+    watchers::spawn_plugin_schedules(runtime.clone());
+    watchers::spawn_network_watcher(runtime.clone());
     let router = Arc::new(make_router());
     if let Some(sandbox) = runtime.sandbox() {
         sandbox.set_calls(Arc::new(RouterCalls::new(router.clone(), &runtime)));
@@ -55,10 +57,10 @@ pub async fn run_daemon(log_path: std::path::PathBuf) -> i32 {
                 restoring.plugins().server_stopped(server, false, None);
             }
         }
-        crate::runtime::watch_plugin_repositories(restoring).await;
+        watchers::watch_plugin_repositories(restoring).await;
     });
-    crate::runtime::spawn_ready_watcher(&runtime);
-    crate::runtime::spawn_update_watcher(runtime.clone());
+    watchers::spawn_ready_watcher(&runtime);
+    watchers::spawn_update_watcher(runtime.clone());
 
     tracing::info!("hestiad listening on {}", endpoint.display());
     crate::tray::spawn();
@@ -135,19 +137,12 @@ async fn serve_connection(
                         proto::error::ErrorInfo::MalformedRequest { detail }
                     }
                 };
-                let _ = out_tx.send(encode_response(&crate::runtime::error_response(info)));
+                let _ = out_tx.send(encode_response(&error_response(info)));
                 continue;
             }
         };
         let out = out_tx.clone();
-        let ctx = CallContext {
-            runtime: runtime.clone(),
-            conn_id,
-            out: out_tx.clone(),
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
+        let ctx = CallContext::new(runtime.clone(), conn_id, out_tx.clone(), Caller::Client);
         let router = router.clone();
         tokio::spawn(async move {
             let id = req.id;

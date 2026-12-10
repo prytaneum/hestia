@@ -13,7 +13,7 @@ use proto::Empty;
 use serde_json::{json, Value};
 
 use crate::autostart;
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 const DEVELOPER_KEY: &str = "plugins.developer";
 
@@ -94,7 +94,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
                     expected: ValueKind::Boolean,
                 });
             };
-            autostart::set(enabled).map_err(crate::runtime::engine_error)?;
+            autostart::set(enabled).map_err(engine::error_info)?;
             return Ok(Empty {});
         }
         let key = p.key;

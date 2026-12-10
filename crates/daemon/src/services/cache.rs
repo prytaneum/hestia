@@ -3,7 +3,7 @@
 use proto::daemon::{CacheClear, CacheEntry, CacheInfo, CacheInfoResult, CacheList, CacheUsage};
 use proto::Empty;
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<CacheInfo, _, _>(|_: Empty, ctx| async move {

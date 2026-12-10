@@ -7,7 +7,7 @@ use std::time::Duration;
 use proto::plugin::PluginRevoked;
 use proto::wire::{ChangedEvent, Scope};
 
-use super::Runtime;
+use crate::runtime::Runtime;
 
 const INTERVAL: Duration = Duration::from_secs(6 * 3600);
 

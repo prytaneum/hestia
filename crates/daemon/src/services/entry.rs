@@ -10,10 +10,13 @@ use proto::entry::{
 };
 use proto::error::{EntryKind, ErrorInfo, Field};
 use proto::game::{ConfigEntry, FlavorsResult};
+use proto::wire::server_process_id;
 use proto::Empty;
 
 use super::guards::{entry_for, entry_held, side_for, Hold, Intent};
-use crate::runtime::{engine_error, server_process_id, Channels, JobKind};
+use crate::router::Channels;
+use crate::runtime::JobKind;
+use engine::error_info as engine_error;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<EntryFlavors, _, _>(|p, ctx| async move {

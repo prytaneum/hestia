@@ -10,7 +10,7 @@ use proto::Empty;
 
 use proto::error::ErrorInfo;
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<SkinList, _, _>(|p, ctx| async move {
@@ -19,7 +19,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .list_skins(&p.account)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(SkinListResult { skins, capes })
     });
 
@@ -30,7 +30,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .add_skin(&p.account, &p.name, p.variant, &p.data)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(skin)
     });
 
@@ -39,7 +39,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .equip_skin(&p.account, &p.key)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(Empty {})
     });
 
@@ -48,7 +48,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .reset_skin(&p.account)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(Empty {})
     });
 
@@ -58,7 +58,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .update_skin(&p.account, &p.key, &p.name, p.variant)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(skin)
     });
 
@@ -66,7 +66,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         match ctx.runtime.engine().skins().remove(&p.key) {
             Ok(true) => Ok(Empty {}),
             Ok(false) => Err(ErrorInfo::SkinNotFound { key: p.key.clone() }),
-            Err(e) => Err(crate::runtime::engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 
@@ -75,7 +75,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .equip_cape(&p.account, &p.cape)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(Empty {})
     });
 
@@ -84,7 +84,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .clear_cape(&p.account)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(Empty {})
     });
 }

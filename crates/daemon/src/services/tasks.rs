@@ -6,7 +6,7 @@ use proto::server::{ServerTaskList, ServerTaskRemove, ServerTaskSave};
 use proto::Empty;
 
 use super::guards::{server_for, Intent};
-use crate::runtime::{Caller, Channels};
+use crate::router::{Caller, Channels};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerTaskList, _, _>(|p, ctx| async move {
@@ -29,7 +29,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .servers()
             .save_task(&record.id, task, common::now_unix())
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ServerTaskRemove, _, _>(|p, ctx| async move {
@@ -42,7 +42,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         {
             Ok(true) => Ok(Empty {}),
             Ok(false) => Err(ErrorInfo::TaskNotFound { id: p.id }),
-            Err(e) => Err(crate::runtime::engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 }

@@ -1,3 +1,5 @@
+//! `plugin.ui.*`: what a plugin's frame asks of the daemon.
+
 use std::sync::Arc;
 
 use client::transport::protocol::Event;
@@ -11,7 +13,8 @@ use proto::{Empty, Topic};
 use serde_json::Value;
 
 use super::plugin::checked_locale;
-use crate::runtime::{Channels, Runtime, ServiceResult};
+use crate::router::{Channels, ServiceResult};
+use crate::runtime::Runtime;
 
 /// A plugin's own refusal is the answer; only a failure of the request itself is an error.
 fn reply(outcome: Result<Value, UiFailure>) -> ServiceResult<PluginUiReply> {

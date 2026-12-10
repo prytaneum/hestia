@@ -2,6 +2,7 @@
 //! What an instance shares lives in `entry`, backups in `backup`, content
 //! installs in `content`.
 
+use proto::entry::ProcessInfo;
 use proto::error::{ErrorInfo, Field};
 use proto::server::{
     ServerCommand, ServerCommandComplete, ServerCommandResult, ServerCreate, ServerDetail,
@@ -12,7 +13,16 @@ use proto::wire::JobStarted;
 use proto::Empty;
 
 use super::guards::{require_running, server_for, server_held, server_running, Hold, Intent};
-use crate::runtime::{Channels, JobKind};
+use crate::router::Channels;
+use crate::runtime::JobKind;
+
+fn started(info: ProcessInfo) -> ServerStartResult {
+    ServerStartResult {
+        process_id: info.id,
+        pid: info.pid,
+        warnings: Vec::new(),
+    }
+}
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerCreate, _, _>(|p, ctx| async move {
@@ -61,7 +71,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .server_worlds(&record.id)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ServerList, _, _>(|_: Empty, ctx| async move {
@@ -86,7 +96,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .server_detail(&record.id)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ServerPing, _, _>(|p, ctx| async move {
@@ -95,25 +105,17 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .server_ping(&record.id)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ServerStart, _, _>(|p, ctx| async move {
         let (record, _claim) = server_held(&ctx, &p.server, Hold::stopped(JobKind::Launch))?;
         tracing::info!(server = %record.id, name = %record.name, "starting server");
-        let info = crate::runtime::start_server(
-            ctx.runtime.engine(),
-            ctx.runtime.processes(),
-            ctx.runtime.plugins(),
-            &record.id,
-            &ctx.caller.chain(),
-        )
-        .await?;
-        Ok(ServerStartResult {
-            process_id: info.id,
-            pid: info.pid,
-            warnings: Vec::new(),
-        })
+        let info = ctx
+            .runtime
+            .start_server(&record.id, &ctx.caller.chain())
+            .await?;
+        Ok(started(info))
     });
 
     on.handle::<ServerRestart, _, _>(|p, ctx| async move {
@@ -124,11 +126,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .restart_server(&record, &ctx.caller.chain())
             .await?;
-        Ok(ServerStartResult {
-            process_id: info.id,
-            pid: info.pid,
-            warnings: Vec::new(),
-        })
+        Ok(started(info))
     });
 
     on.handle::<ServerCommand, _, _>(|p, ctx| async move {
@@ -143,7 +141,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .server_command(&record.id, &p.command)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(ServerCommandResult { response })
     });
 
@@ -153,7 +151,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .server_complete(&record.id, &p.line)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<ServerProperties, _, _>(|p, ctx| async move {
@@ -163,7 +161,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .servers()
             .properties(&record.id)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(properties)
     });
 }

@@ -7,9 +7,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use proto::server::{ServerBackupCreate, ServerCommand, ServerRestart, TaskAction};
+use proto::wire::server_process_id;
 use proto::Contract;
 
-use super::{server_process_id, BackupJob, JobKind, Runtime};
+use super::ticks;
+use crate::jobs::BackupJob;
+use crate::runtime::{JobKind, Runtime};
 
 const TICK: Duration = Duration::from_secs(60);
 
@@ -18,8 +21,7 @@ const DEFAULT_RETENTION: usize = 7;
 
 pub fn spawn_task_scheduler(runtime: Arc<Runtime>) {
     tokio::spawn(async move {
-        let mut tick = tokio::time::interval(TICK);
-        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut tick = ticks(TICK);
         loop {
             tick.tick().await;
             run_due_tasks(&runtime).await;

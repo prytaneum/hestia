@@ -4,7 +4,7 @@ use proto::instance::{
     ScreenshotDelete, ScreenshotList, ScreenshotListParams, ScreenshotListResult,
 };
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ScreenshotList, _, _>(|p: ScreenshotListParams, ctx| async move {
@@ -12,7 +12,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .screenshots(&p.instance)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(ScreenshotListResult { screenshots })
     });
 
@@ -20,12 +20,12 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .delete_screenshot(&p.instance, &p.file)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         let screenshots = ctx
             .runtime
             .engine()
             .screenshots("")
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(ScreenshotListResult { screenshots })
     });
 }

@@ -5,7 +5,6 @@
 
 mod accounts;
 mod backup;
-mod bridge;
 mod cache;
 mod config;
 mod content;
@@ -27,8 +26,9 @@ mod skins;
 mod sync;
 mod tasks;
 mod transfer;
+mod ui;
 
-use crate::runtime::{Channels, Router};
+use crate::router::{Channels, Router};
 
 pub fn make_router() -> Router {
     let mut router = Router::default();
@@ -41,7 +41,7 @@ pub fn make_router() -> Router {
     net::register(&mut on);
     host::register(&mut on);
     plugin::register(&mut on);
-    bridge::register(&mut on);
+    ui::register(&mut on);
     image::register(&mut on);
     accounts::register(&mut on);
     skins::register(&mut on);

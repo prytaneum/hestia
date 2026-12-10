@@ -7,8 +7,8 @@ use proto::wire::{JobEvent, JobStarted, JobState};
 use serde_json::Value;
 use tokio::sync::mpsc::unbounded_channel;
 
-use super::entries::{stable_id, Pinned};
-use super::{CallContext, Caller, Changed, Router, Runtime};
+use super::{CallContext, Caller, Pinned, Router};
+use crate::runtime::{stable_id, Runtime};
 
 /// Holds the runtime weakly: the runtime owns the sandbox that owns this.
 pub struct RouterCalls {
@@ -81,15 +81,9 @@ impl RouterCalls {
         params: Value,
         pinned: Pinned,
     ) -> Result<Value, ErrorInfo> {
-        let runtime = self.runtime()?;
-        let (out, _) = unbounded_channel();
         let ctx = CallContext {
-            runtime,
-            conn_id: 0,
-            out,
-            caller: Caller::Plugin(chain.clone()),
-            changed: Changed::default(),
             pinned,
+            ..CallContext::detached(self.runtime()?, Caller::Plugin(chain.clone()))
         };
         let response = self
             .router
@@ -232,7 +226,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::runtime::Channels;
+    use crate::router::Channels;
 
     struct Who;
     impl proto::Contract for Who {

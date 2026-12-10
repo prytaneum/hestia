@@ -12,7 +12,7 @@ use proto::server::{
 use proto::Empty;
 
 use super::guards::{server_for, Intent};
-use crate::runtime::{Caller, Channels, HandlerContext};
+use crate::router::{Caller, Channels, HandlerContext};
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerFilesList, _, _>(|p, ctx| async move {
@@ -103,5 +103,5 @@ async fn blocking<T: Send + 'static>(
         .map_err(|e| ErrorInfo::Internal {
             detail: format!("file task failed: {e}"),
         })?
-        .map_err(crate::runtime::engine_error)
+        .map_err(engine::error_info)
 }

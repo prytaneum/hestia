@@ -2,6 +2,18 @@
 //! unknown channel or a handler failure becomes a protocol-level error response,
 //! so the caller always gets a well-formed `Response` back.
 
+mod calls;
+mod changed;
+mod context;
+#[cfg(all(test, unix))]
+mod gating;
+mod pinned;
+
+pub use calls::RouterCalls;
+pub use changed::Changed;
+pub use context::{CallContext, Caller, HandlerContext};
+pub use pinned::Pinned;
+
 use std::any::TypeId;
 use std::collections::HashMap;
 use std::future::Future;
@@ -15,13 +27,10 @@ use proto::Contract;
 use serde_json::Value;
 use tracing::Instrument;
 
-use super::{CallContext, Caller, HandlerContext, Runtime};
-
 /// A handler's typed failure is the canonical `ErrorInfo` — the same value the
 /// socket carries and a front-end localizes.
 pub type ServiceResult<T> = Result<T, ErrorInfo>;
 
-/// Serialize an `ErrorInfo` into an error `Response`.
 pub fn error_response(info: ErrorInfo) -> Response {
     Response::failure(serde_json::to_value(&info).unwrap_or(Value::Null))
 }
@@ -32,8 +41,7 @@ fn requires_account(channel: &str) -> bool {
     channel.starts_with("instance.") || channel.starts_with("sync.")
 }
 
-/// Refuse the caller unless a Minecraft account is signed in.
-pub fn require_account(ctx: &HandlerContext) -> ServiceResult<()> {
+fn require_account(ctx: &HandlerContext) -> ServiceResult<()> {
     if ctx.runtime.engine().accounts().has_account() {
         return Ok(());
     }
@@ -63,23 +71,6 @@ pub struct Router {
 }
 
 impl Router {
-    pub fn on(
-        &mut self,
-        channel: &str,
-        owners: &'static [&'static str],
-        kind: Option<EntryKind>,
-        handler: Handler,
-    ) {
-        self.routes.insert(
-            channel.to_string(),
-            Route {
-                owners,
-                kind,
-                handler,
-            },
-        );
-    }
-
     pub fn kind_of(&self, channel: &str) -> Option<EntryKind> {
         self.routes.get(channel).and_then(|route| route.kind)
     }
@@ -144,10 +135,6 @@ impl Router {
     }
 }
 
-fn publish_changed(runtime: &Runtime, scope: Scope, ids: Vec<String>) {
-    runtime.hub().publish_topic(&ChangedEvent { scope, ids });
-}
-
 /// The registrar handed to every service: binds a typed contract handler onto the
 /// router. The channel name and payload shapes come from the contract, so a
 /// service physically cannot drift from the client SDK.
@@ -210,53 +197,59 @@ impl<'r> Channels<'r> {
         F: Fn(C::Params, HandlerContext) -> Fut + Send + Sync + Clone + 'static,
         Fut: Future<Output = ServiceResult<C::Result>> + Send + 'static,
     {
-        self.router.on(
-            C::CHANNEL,
-            C::OWNERS,
-            kind,
-            Arc::new(move |req: Request, ctx: HandlerContext| {
-                let f = f.clone();
-                Box::pin(async move {
-                    let mut payload = req.payload;
-                    if let Some(kind) = kind {
-                        if let Err(refusal) = aim::<C>(&mut payload, kind) {
-                            return error_response(refusal);
-                        }
+        let handler: Handler = Arc::new(move |req: Request, ctx: HandlerContext| {
+            let f = f.clone();
+            Box::pin(async move {
+                let mut payload = req.payload;
+                if let Some(kind) = kind {
+                    if let Err(refusal) = aim::<C>(&mut payload, kind) {
+                        return error_response(refusal);
                     }
-                    let params: C::Params = match serde_json::from_value(payload) {
-                        Ok(p) => p,
-                        Err(e) => {
-                            return error_response(ErrorInfo::MalformedRequest {
-                                detail: e.to_string(),
-                            })
-                        }
-                    };
-                    let runtime = ctx.runtime.clone();
-                    let changed = ctx.changed.clone();
-                    match f(params, ctx).await {
-                        Ok(result) => {
-                            let payload = serde_json::to_value(result).unwrap_or(Value::Null);
-                            if let Some(scope) = C::CHANGES {
-                                if scope == Scope::Entries {
-                                    for id in changed.instances() {
-                                        if runtime.engine().instances().get(&id).is_some() {
-                                            runtime.plugins().instance_changed(&id);
-                                        }
-                                    }
-                                    for id in changed.servers() {
-                                        if runtime.engine().servers().get(&id).is_some() {
-                                            runtime.plugins().server_changed(&id);
-                                        }
+                }
+                let params: C::Params = match serde_json::from_value(payload) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        return error_response(ErrorInfo::MalformedRequest {
+                            detail: e.to_string(),
+                        })
+                    }
+                };
+                let runtime = ctx.runtime.clone();
+                let changed = ctx.changed.clone();
+                match f(params, ctx).await {
+                    Ok(result) => {
+                        let payload = serde_json::to_value(result).unwrap_or(Value::Null);
+                        if let Some(scope) = C::CHANGES {
+                            if scope == Scope::Entries {
+                                for id in changed.instances() {
+                                    if runtime.engine().instances().get(&id).is_some() {
+                                        runtime.plugins().instance_changed(&id);
                                     }
                                 }
-                                publish_changed(&runtime, scope, changed.ids());
+                                for id in changed.servers() {
+                                    if runtime.engine().servers().get(&id).is_some() {
+                                        runtime.plugins().server_changed(&id);
+                                    }
+                                }
                             }
-                            Response::success(payload)
+                            runtime.hub().publish_topic(&ChangedEvent {
+                                scope,
+                                ids: changed.ids(),
+                            });
                         }
-                        Err(info) => error_response(info),
+                        Response::success(payload)
                     }
-                })
-            }),
+                    Err(info) => error_response(info),
+                }
+            })
+        });
+        self.router.routes.insert(
+            C::CHANNEL.to_string(),
+            Route {
+                owners: C::OWNERS,
+                kind,
+                handler,
+            },
         );
     }
 }
@@ -307,10 +300,9 @@ mod tests {
     use proto::game::ServerProfile;
     use proto::wire::ChangedEvent;
     use serde_json::{json, Value};
-    use tokio::sync::mpsc::unbounded_channel;
 
-    use super::requires_account;
-    use crate::runtime::{CallContext, Caller, Changed, Runtime};
+    use super::{requires_account, CallContext, Caller};
+    use crate::runtime::Runtime;
 
     fn changes(runtime: &Runtime) -> Arc<Mutex<Vec<ChangedEvent>>> {
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -328,16 +320,12 @@ mod tests {
         seen
     }
 
+    fn context(runtime: &Arc<Runtime>) -> CallContext {
+        CallContext::detached(runtime.clone(), Caller::Client)
+    }
+
     async fn call(runtime: &Arc<Runtime>, channel: &str, payload: Value) -> Value {
-        let (out, _) = unbounded_channel();
-        let ctx = CallContext {
-            runtime: runtime.clone(),
-            conn_id: 0,
-            out,
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
+        let ctx = context(runtime);
         let response = crate::services::make_router()
             .route(Request::new(channel, payload, None), ctx)
             .await;
@@ -368,18 +356,11 @@ mod tests {
                 Ok(proto::Empty {})
             }
         });
-        let (out, _) = unbounded_channel();
-        let ctx = CallContext {
-            runtime,
-            conn_id: 0,
-            out,
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
-
         let response = router
-            .route(Request::new("ghost.ping", json!({}), None), ctx)
+            .route(
+                Request::new("ghost.ping", json!({}), None),
+                context(&runtime),
+            )
             .await;
 
         let error = response.error.expect("refused");
@@ -411,15 +392,7 @@ mod tests {
                 Ok(proto::Empty {})
             }
         });
-        let (out, _) = unbounded_channel();
-        let call = CallContext {
-            runtime: runtime.clone(),
-            conn_id: 0,
-            out,
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
+        let call = context(&runtime);
         let routed = tokio::spawn(async move {
             router
                 .route(Request::new("ghost.ping", json!({}), None), call)
@@ -443,17 +416,12 @@ mod tests {
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
         let router = crate::services::make_router();
         for id in ["server-smp", "instance-abc_1", "SERVER-smp", "Instance-x"] {
-            let (out, _) = unbounded_channel();
-            let ctx = CallContext {
-                runtime: runtime.clone(),
-                conn_id: 0,
-                out,
-                caller: Caller::Client,
-                changed: Changed::default(),
-                pinned: Default::default(),
-            };
             let request = Request::new("process.start", json!({ "id": id, "program": "x" }), None);
-            let error = router.route(request, ctx).await.error.expect("refused");
+            let error = router
+                .route(request, context(&runtime))
+                .await
+                .error
+                .expect("refused");
             assert_eq!(error["kind"], "invalid_value", "{id}");
             assert_eq!(error["reason"], "process_id_reserved", "{id}");
         }
@@ -466,15 +434,7 @@ mod tests {
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
         let router = crate::services::make_router();
         let route = |caller: Caller| {
-            let (out, _) = unbounded_channel();
-            let ctx = CallContext {
-                runtime: runtime.clone(),
-                conn_id: 0,
-                out,
-                caller,
-                changed: Changed::default(),
-                pinned: Default::default(),
-            };
+            let ctx = CallContext::detached(runtime.clone(), caller);
             router.route(Request::new("plugin.list", json!({}), None), ctx)
         };
 
@@ -624,7 +584,7 @@ mod tests {
         let engine = engine::Engine::new(Some(home.path()));
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
         let router = Arc::new(crate::services::make_router());
-        let calls = super::super::RouterCalls::new(router.clone(), &runtime);
+        let calls = super::RouterCalls::new(router.clone(), &runtime);
         let chain = host::Chain::default().enter("p").unwrap();
         let instance = json!({ "kind": "instance", "entry": "x" });
         for (channel, payload) in [
@@ -644,17 +604,8 @@ mod tests {
                 "{channel} at the plugin gate: {gated:?}"
             );
 
-            let (out, _) = unbounded_channel();
-            let ctx = CallContext {
-                runtime: runtime.clone(),
-                conn_id: 0,
-                out,
-                caller: Caller::Client,
-                changed: Changed::default(),
-                pinned: Default::default(),
-            };
             let routed = router
-                .route(Request::new(channel, payload, None), ctx)
+                .route(Request::new(channel, payload, None), context(&runtime))
                 .await;
             assert_eq!(
                 routed.error.expect("refused")["kind"],
@@ -669,16 +620,6 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let engine = engine::Engine::new(Some(home.path()));
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
-        let (out, _) = unbounded_channel();
-        let ctx = CallContext {
-            runtime,
-            conn_id: 0,
-            out,
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
-
         let routed = crate::services::make_router()
             .route(
                 Request::new(
@@ -686,7 +627,7 @@ mod tests {
                     json!({ "target": { "entry": "none" }, "kind": "mod" }),
                     None,
                 ),
-                ctx,
+                context(&runtime),
             )
             .await;
 

@@ -5,11 +5,11 @@ use host::Chain;
 use proto::content::{ContentAddSpec, ContentDone, ContentKind};
 use proto::error::{EntryKind, ErrorInfo};
 use proto::game::ProvisionProgress;
-use proto::wire::{Job, JobSubject};
+use proto::wire::Job;
 
 use super::gate::Gate;
 use super::job::{Admitted, Spec};
-use crate::runtime::Claim;
+use crate::runtime::{Claim, Entry};
 
 /// One content install or update for one entry — what `Jobs::start_content`
 /// runs off-thread. The side is a field, not a second copy of every verb.
@@ -38,47 +38,6 @@ pub enum ContentJob {
         version: String,
         source: String,
     },
-}
-
-/// Which entry a job is for, owned — the job outlives the request that asked
-/// for it, so it cannot borrow the reference.
-pub struct Entry {
-    pub kind: EntryKind,
-    pub id: String,
-    pub name: String,
-}
-
-impl From<engine::ServerRecord> for Entry {
-    fn from(record: engine::ServerRecord) -> Self {
-        Entry {
-            kind: EntryKind::Server,
-            id: record.id,
-            name: record.name,
-        }
-    }
-}
-
-impl From<engine::InstanceRecord> for Entry {
-    fn from(record: engine::InstanceRecord) -> Self {
-        Entry {
-            kind: EntryKind::Instance,
-            id: record.id,
-            name: record.name,
-        }
-    }
-}
-
-impl Entry {
-    pub fn subject(&self) -> Option<JobSubject> {
-        Spec::subject(self.kind, &self.id)
-    }
-
-    pub fn entry_ref(&self) -> engine::EntryRef<'_> {
-        match self.kind {
-            EntryKind::Server => engine::EntryRef::Server(&self.id),
-            EntryKind::Instance => engine::EntryRef::Instance(&self.id),
-        }
-    }
 }
 
 impl ContentJob {
@@ -197,8 +156,7 @@ impl Admitted<'_> {
             id,
             prefix: job.id_prefix(),
             claim: Some(claim),
-            subject: job.entry().subject(),
-            admission: self.admission.clone(),
+            subject: Spec::subject(job.entry().kind, &job.entry().id),
         };
 
         let plugins = self.plugins.clone();

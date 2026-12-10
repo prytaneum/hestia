@@ -8,10 +8,10 @@
 
 use engine::Side;
 use proto::error::{EntryKind, EntryTarget, ErrorInfo, Field};
+use proto::wire::{instance_process_id, server_process_id};
 
-use crate::runtime::{
-    create_key, instance_process_id, server_process_id, Claim, HandlerContext, JobEntry, JobKind,
-};
+use crate::router::HandlerContext;
+use crate::runtime::{create_key, Claim, Entry, JobKind};
 
 /// What a handler that holds nothing is about to do to an entry.
 pub(super) enum Intent {
@@ -60,7 +60,7 @@ pub(super) fn entry_for(
     ctx: &HandlerContext,
     target: &EntryTarget,
     intent: Intent,
-) -> Result<JobEntry, ErrorInfo> {
+) -> Result<Entry, ErrorInfo> {
     match side_for(target.kind) {
         Side::Server => Ok(server_for(ctx, &target.entry, intent)?.into()),
         Side::Client => Ok(instance_for(ctx, &target.entry, intent)?.into()),
@@ -72,7 +72,7 @@ pub(super) fn entry_held(
     ctx: &HandlerContext,
     target: &EntryTarget,
     hold: Hold,
-) -> Result<(JobEntry, Claim), ErrorInfo> {
+) -> Result<(Entry, Claim), ErrorInfo> {
     match side_for(target.kind) {
         Side::Server => {
             let (record, claim) = server_held(ctx, &target.entry, hold)?;
@@ -322,7 +322,7 @@ pub(super) fn require_backup(
     backups: anyhow::Result<Vec<proto::server::BackupInfo>>,
     reference: &str,
 ) -> Result<(), ErrorInfo> {
-    let backups = backups.map_err(crate::runtime::engine_error)?;
+    let backups = backups.map_err(engine::error_info)?;
     if backups.iter().any(|b| b.id == reference) {
         Ok(())
     } else {
@@ -361,11 +361,10 @@ mod tests {
 
     use proto::error::{EntryKind, EntryTarget, ErrorInfo};
     use proto::game::ServerProfile;
-    use tokio::sync::mpsc::unbounded_channel;
 
     use super::{find_server, require_content_items, require_item_names};
-    use crate::runtime::entries::Pinned;
-    use crate::runtime::{CallContext, Caller, Changed, HandlerContext, Runtime};
+    use crate::router::{CallContext, Caller, HandlerContext, Pinned};
+    use crate::runtime::Runtime;
 
     #[test]
     fn a_reference_renamed_after_the_scope_check_is_refused() {
@@ -381,15 +380,10 @@ mod tests {
             ids.push(record.id);
         }
         let runtime = Arc::new(Runtime::over(engine, home.path().join("d.log")));
-        let (out, _) = unbounded_channel();
         let ctx = |pinned| {
             let call = CallContext {
-                runtime: runtime.clone(),
-                conn_id: 0,
-                out: out.clone(),
-                caller: Caller::Client,
-                changed: Changed::default(),
                 pinned,
+                ..CallContext::detached(runtime.clone(), Caller::Client)
             };
             HandlerContext::new(call, runtime.plugins().admit(&[]).unwrap())
         };

@@ -60,7 +60,7 @@ Rules:
   any owner is off. A verb both kinds share is two contracts over one params type (`ServerStop`, `InstanceStop`; content
   and modpack verbs name `content` and the kind's plugin), registered once with
   `on.twins::<ServerStop, InstanceStop, _, _>(…)`, which sets `target.kind` from the channel.
-  `crates/daemon/src/runtime/router.rs` checks every route against the ownership table.
+  `crates/daemon/src/router/mod.rs` checks every route against the ownership table.
 - **Camel case on the wire.** Every fielded struct carries `#[serde(rename_all = "camelCase")]`
   (`tests/casing.rs` enforces it). Enum variant values keep their existing `snake_case`/`lowercase` form. The one
   kebab-case vocabulary is the `config.*` keys.
@@ -160,7 +160,7 @@ impl Job for JavaInstall {
 }
 ```
 
-Then add a `start_*` function on `Jobs` (model: `Jobs::start_java_install` in `runtime/managers/java.rs`) that hands
+Then add a `start_*` function on `Jobs` (model: `Jobs::start_java_install` in `jobs/java.rs`) that hands
 `Jobs::run::<JavaInstall>` a `Spec` and a closure returning the `Done` payload. The runner publishes the `job` events;
 the handler answers `JobStarted { id }`. A job that changes an entry takes its claim in the handler
 (`guards::server_held` / `instance_held` / `entry_held`) and passes it in the `Spec`. Document on the contract what a
@@ -398,7 +398,7 @@ plugin. To carve another out of the core:
    per-entry check in the handler. A channel that names no entry stays unsplit; it is owned by the feature, or by no one
    when it is core (`content.*` catalogue calls are `content`'s, `entry.flavors|versions|loaders` and `process.*` are
    no one's). Add the prefix to `OWNERSHIP` in `every_channel_is_owned_by_the_plugins_that_serve_it`
-   (`crates/daemon/src/runtime/router.rs`), which fails any route with other owners.
+   (`crates/daemon/src/router/mod.rs`), which fails any route with other owners.
 3. **Admit work of the daemon's own.** A scheduled task, an update check, an auto-update or a launch-time step never
    passes the router, so it takes `Runtime::admitted::<C>()` or `Plugins::admit(C::OWNERS)` of the contract it matches
    and skips when refused. A job started through `ctx.jobs()` already holds the handler's admission.

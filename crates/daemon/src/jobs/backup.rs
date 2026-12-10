@@ -50,7 +50,6 @@ impl Admitted<'_> {
             prefix: job.id_prefix(),
             claim: Some(claim),
             subject: Spec::subject(EntryKind::Server, job.server_id()),
-            admission: self.admission.clone(),
         };
 
         self.run::<C, _>(spec, move |engine, reporter| {

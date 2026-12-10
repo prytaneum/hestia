@@ -3,7 +3,7 @@
 use proto::daemon::{ImageFetch, ImageFetchParams};
 use proto::error::{ErrorInfo, Field};
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 enum Mode<'a> {
     Open {
@@ -128,6 +128,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
                 engine.packaged_image(bytes)
             }
         };
-        fetched.map_err(crate::runtime::engine_error)
+        fetched.map_err(engine::error_info)
     });
 }

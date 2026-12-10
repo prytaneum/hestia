@@ -13,7 +13,9 @@ use proto::wire::{JobStarted, CONTENT_PLUGIN};
 use proto::Empty;
 
 use super::guards::{instance_for, instance_held, Hold, Intent};
-use crate::runtime::{Channels, JobKind, LaunchOrder};
+use crate::jobs::LaunchOrder;
+use crate::router::Channels;
+use crate::runtime::JobKind;
 
 /// The shared shape of a multiplayer-list write: the list as it now stands,
 /// carrying whatever the write could not guarantee.
@@ -36,7 +38,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .create_instance(&p.name, &p.flavor, &p.version, p.loader_version, &p.config)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         tracing::info!(
             instance = %record.id,
             name = %record.name,
@@ -78,7 +80,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .instance_detail(&record.id)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<InstanceWorlds, _, _>(|p, ctx| async move {
@@ -102,7 +104,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .instance_servers(&p.instance)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(servers)
     });
 
@@ -120,7 +122,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
                     ..ServerEntry::default()
                 },
             )
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(server_list_result(written))
     });
 
@@ -129,7 +131,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .remove_instance_server(&p.instance, &p.server)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(server_list_result(written))
     });
 
@@ -138,7 +140,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .arrange_instance_servers(&p.instance, &p.order)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(server_list_result(written))
     });
 
@@ -147,7 +149,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .engine()
             .ping_address(&p.address)
             .await
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<InstanceLaunch, _, _>(|p, ctx| async move {

@@ -8,7 +8,7 @@ use proto::daemon::{
 use proto::wire::{EventsSubscribe, EventsSubscribeResult, JobCancel, JobCancelResult, JobList};
 use proto::Empty;
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<Ping, _, _>(|_: Empty, _ctx| async move {

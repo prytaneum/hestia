@@ -22,7 +22,6 @@ impl Admitted<'_> {
             prefix: "java-install",
             claim: Some(claim),
             subject: None,
-            admission: self.admission.clone(),
         };
 
         Some(self.run::<JavaInstall, _>(spec, move |engine, reporter| {

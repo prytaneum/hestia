@@ -6,11 +6,13 @@ use proto::error::ErrorInfo;
 use proto::server::{
     ServerBackupCreate, ServerBackupList, ServerBackupRemove, ServerBackupRestore,
 };
-use proto::wire::JobStarted;
+use proto::wire::{server_process_id, JobStarted};
 use proto::Empty;
 
 use super::guards::{require_backup, server_for, server_held, Hold, Intent};
-use crate::runtime::{server_process_id, BackupJob, Channels, JobKind};
+use crate::jobs::BackupJob;
+use crate::router::Channels;
+use crate::runtime::JobKind;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<ServerBackupCreate, _, _>(|p, ctx| async move {
@@ -37,7 +39,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .server_backups(&record.id)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(backups)
     });
 
@@ -71,7 +73,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             Ok(false) => Err(ErrorInfo::BackupNotFound {
                 reference: p.backup.clone(),
             }),
-            Err(e) => Err(crate::runtime::engine_error(e)),
+            Err(e) => Err(engine::error_info(e)),
         }
     });
 }

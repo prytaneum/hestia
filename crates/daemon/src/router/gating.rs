@@ -12,7 +12,8 @@ use proto::wire::{JobEvent, JobState};
 use serde_json::{json, Value};
 use tokio::sync::mpsc::unbounded_channel;
 
-use super::{CallContext, Caller, Changed, Runtime};
+use super::{CallContext, Caller};
+use crate::runtime::Runtime;
 
 const CONTENT: &str = proto::wire::CONTENT_PLUGIN;
 
@@ -130,15 +131,7 @@ async fn a_plugin_that_reads_updates_never_starts_one_but_a_person_checking_does
 
     let reader = host::Chain::default().enter("reader").unwrap();
     for (caller, started) in [(Caller::Plugin(reader), 0), (Caller::Client, 1)] {
-        let (out, _) = unbounded_channel();
-        let call = CallContext {
-            runtime: s.runtime.clone(),
-            conn_id: 0,
-            out,
-            caller,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
+        let call = CallContext::detached(s.runtime.clone(), caller);
         let checked = crate::services::make_router()
             .route(
                 Request::new(
@@ -179,15 +172,7 @@ async fn a_launch_updates_content_only_while_content_is_on_and_always_deploys_wh
             }),
         );
 
-        let (out, _) = unbounded_channel();
-        let call = CallContext {
-            runtime: s.runtime.clone(),
-            conn_id: 0,
-            out,
-            caller: Caller::Client,
-            changed: Changed::default(),
-            pinned: Default::default(),
-        };
+        let call = CallContext::detached(s.runtime.clone(), Caller::Client);
         let started = crate::services::make_router()
             .route(
                 Request::new("instance.launch", json!({ "instance": s.instance }), None),

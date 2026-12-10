@@ -1,80 +1,15 @@
-//! The plumbing every job family shares: event publishing, job ids, and the
-//! [`Jobs`] value each family hangs its `start_*` function off.
+//! The runner every job family shares.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use client::transport::protocol::Event;
 use proto::error::EntryKind;
-use proto::game::{JavaInstallPhase, JavaInstallProgress, ProvisionPhase, ProvisionProgress};
+use proto::game::ProvisionProgress;
 use proto::wire::{Job, JobEvent, JobInfo, JobState, JobSubject};
 
-use crate::runtime::{Cancellations, Claim, Claims, ProcessSupervisor};
-
-/// Below this ratio delta a progress update is dropped, matching Modrinth's
-/// `emit_loading` (0.5%): a phase of thousands of tiny units (an instance's
-/// assets) otherwise emits an event per unit and floods the socket.
-const PROGRESS_EPSILON: f64 = 0.005;
-
-/// A progress payload the coalescer can throttle: a phase discriminant (a
-/// change forces a forward so the label switches promptly) and an overall
-/// `0.0..=1.0` completion ratio.
-pub(super) trait Coalescible {
-    type Phase: Copy + PartialEq + Send;
-    fn phase(&self) -> Self::Phase;
-    fn ratio(&self) -> f64;
-}
-
-impl Coalescible for ProvisionProgress {
-    type Phase = ProvisionPhase;
-    fn phase(&self) -> ProvisionPhase {
-        self.phase
-    }
-    fn ratio(&self) -> f64 {
-        ProvisionProgress::ratio(self)
-    }
-}
-
-impl Coalescible for JavaInstallProgress {
-    type Phase = JavaInstallPhase;
-    fn phase(&self) -> JavaInstallPhase {
-        self.phase
-    }
-    fn ratio(&self) -> f64 {
-        JavaInstallProgress::ratio(self)
-    }
-}
-
-/// Coalesce a high-frequency progress stream so a phase made of thousands of
-/// tiny units (or a per-chunk download) can't flood every subscribed front-end
-/// (the desktop re-renders per event; the freeze this fixes). An update is
-/// forwarded only when its phase changes, its overall ratio advances past
-/// `PROGRESS_EPSILON`, or it is terminal — so the bar still lands on 100% and
-/// the label still switches promptly, while the intermediate ticks are dropped.
-/// Mirrors the CLI, which throttles at its render layer instead.
-pub(super) fn coalesce_progress<P, F>(emit: F) -> impl Fn(&P) + Send + Sync
-where
-    P: Coalescible,
-    F: Fn(&P) + Send + Sync,
-{
-    let state = Mutex::new(None::<(P::Phase, f64)>);
-    move |p: &P| {
-        let ratio = p.ratio();
-        let mut last = state.lock().unwrap();
-        let forward = match *last {
-            Some((phase, sent)) => {
-                phase != p.phase() || ratio >= 1.0 || (ratio - sent).abs() > PROGRESS_EPSILON
-            }
-            None => true,
-        };
-        if forward {
-            *last = Some((p.phase(), ratio));
-            drop(last);
-            emit(p);
-        }
-    }
-}
+use super::progress::{coalesce_progress, Coalescible};
+use crate::runtime::{Cancellations, Claim, Claims, EventHub};
 
 fn job_event<C: Job>(
     id: &str,
@@ -93,16 +28,10 @@ fn job_event<C: Job>(
     }
 }
 
-pub(super) fn generate_id(prefix: &str) -> String {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let n = COUNTER.fetch_add(1, Ordering::Relaxed) + 1;
-    format!("{prefix}-{}-{}", std::process::id(), n)
-}
-
 /// The caller's job id, or a generated one when it left the id empty.
 pub(super) fn job_id(id: String, prefix: &str) -> String {
     if id.is_empty() {
-        generate_id(prefix)
+        client::job_id(prefix)
     } else {
         id
     }
@@ -141,9 +70,7 @@ type Publish<P> = Box<dyn Fn(&P) + Send + Sync>;
 type Work<'a, T> =
     std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<T>> + Send + 'a>>;
 
-/// What one job differs by besides its contract. Spawning, coalescing,
-/// cancellation, terminal classification, event construction and logging are
-/// the runner's.
+/// What one job differs by besides its contract.
 pub(super) struct Spec {
     /// The caller's job id; empty generates one from `prefix`.
     pub id: String,
@@ -154,7 +81,6 @@ pub(super) struct Spec {
     /// The entry the job acts on; `None` for a global job or one whose entry
     /// does not exist yet.
     pub subject: Option<JobSubject>,
-    pub admission: host::Admission,
 }
 
 impl Spec {
@@ -172,22 +98,22 @@ type Registry = Arc<Mutex<HashMap<String, JobInfo>>>;
 /// over the collaborators they share.
 pub struct Jobs {
     engine: Arc<engine::Engine>,
-    hub: Arc<crate::runtime::EventHub>,
+    hub: Arc<EventHub>,
     cancellations: Cancellations,
     running: Registry,
     pub(super) claims: Claims,
-    pub(super) processes: Arc<ProcessSupervisor>,
+    pub(super) processes: Arc<engine::ProcessSupervisor>,
     pub(super) plugins: Arc<host::Plugins>,
     /// Session ids reserved between seq allocation and the supervisor accepting
     /// them, so two concurrent launches of one instance can't collide on a seq.
     pub(super) reserved: Arc<Mutex<HashSet<String>>>,
 }
 
-/// Every `start_*` takes the admission, so a job cannot be started without
+/// A job is only ever started through an admission, so it cannot run without
 /// counting its owners as running until it settles.
 pub struct Admitted<'a> {
     jobs: &'a Jobs,
-    pub(super) admission: host::Admission,
+    admission: host::Admission,
 }
 
 impl std::ops::Deref for Admitted<'_> {
@@ -200,9 +126,9 @@ impl std::ops::Deref for Admitted<'_> {
 impl Jobs {
     pub fn new(
         engine: Arc<engine::Engine>,
-        hub: Arc<crate::runtime::EventHub>,
+        hub: Arc<EventHub>,
         claims: Claims,
-        processes: Arc<ProcessSupervisor>,
+        processes: Arc<engine::ProcessSupervisor>,
         plugins: Arc<host::Plugins>,
         cancellations: Cancellations,
     ) -> Self {
@@ -231,7 +157,9 @@ impl Jobs {
         jobs.sort_by(|a, b| a.started_unix.cmp(&b.started_unix).then(a.id.cmp(&b.id)));
         jobs
     }
+}
 
+impl Admitted<'_> {
     /// Run `work` off-thread, publishing its progress and terminal outcome.
     /// Returns the job id.
     pub(super) fn run<C, W>(&self, spec: Spec, work: W) -> String
@@ -246,7 +174,7 @@ impl Jobs {
         let id = job_id(spec.id, spec.prefix);
         let rewrites = spec.claim.as_ref().is_some_and(Claim::rewrites);
         let claim = spec.claim;
-        let admission = spec.admission;
+        let admission = self.admission.clone();
         let plugins = self.plugins.clone();
         let engine = self.engine.clone();
         let hub = self.hub.clone();
@@ -321,7 +249,7 @@ impl Jobs {
                         &job_id,
                         &subject,
                         JobState::Failed {
-                            error: crate::runtime::engine_error(e),
+                            error: engine::error_info(e),
                         },
                     )
                 }
@@ -344,11 +272,13 @@ mod tests {
     mod stand_in {
         use serde::{Deserialize, Serialize};
 
+        use crate::jobs::progress::Coalescible;
+
         #[derive(Serialize, Deserialize, Clone)]
         pub struct Progress {
             pub done: u64,
         }
-        impl super::super::Coalescible for Progress {
+        impl Coalescible for Progress {
             type Phase = ();
             fn phase(&self) {}
             fn ratio(&self) -> f64 {
@@ -381,7 +311,7 @@ mod tests {
     fn harness() -> Harness {
         let home = tempfile::tempdir().expect("temp home");
         let engine = Arc::new(engine::Engine::new(Some(home.path())));
-        let hub = Arc::new(crate::runtime::EventHub::default());
+        let hub = Arc::new(EventHub::default());
         let (tx, events) = tokio::sync::mpsc::unbounded_channel();
         hub.subscribe(1, tx, None, false);
         let processes = engine.processes().clone();
@@ -416,9 +346,11 @@ mod tests {
             prefix: "test",
             claim: None,
             subject: Spec::subject(EntryKind::Server, "smp"),
-            admission: harness.plugins.admit(&[]).unwrap(),
         };
-        harness.jobs.run::<stand_in::Test, _>(spec, work)
+        harness
+            .jobs
+            .admitted(harness.plugins.admit(&[]).unwrap())
+            .run::<stand_in::Test, _>(spec, work)
     }
 
     #[tokio::test]
@@ -436,15 +368,17 @@ mod tests {
             prefix: "test",
             claim: None,
             subject: None,
-            admission: harness.jobs.admitted(admission).admission,
         };
-        harness.jobs.run::<stand_in::Test, _>(spec, move |_, _| {
-            Box::pin(async move {
-                let _ = reached.send(());
-                let _ = release_rx.await;
-                Ok(stand_in::Done {})
-            })
-        });
+        harness
+            .jobs
+            .admitted(admission)
+            .run::<stand_in::Test, _>(spec, move |_, _| {
+                Box::pin(async move {
+                    let _ = reached.send(());
+                    let _ = release_rx.await;
+                    Ok(stand_in::Done {})
+                })
+            });
         reached_rx.await.unwrap();
 
         assert!(matches!(

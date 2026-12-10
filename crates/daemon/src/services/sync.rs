@@ -11,7 +11,8 @@ use proto::instance::{
 use proto::Empty;
 
 use super::guards::{instance_held, Hold};
-use crate::runtime::{Channels, JobKind};
+use crate::router::Channels;
+use crate::runtime::JobKind;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<SyncGet, _, _>(
@@ -26,21 +27,21 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .enable_sync_unit(p.unit, &p.source)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<SyncDisable, _, _>(|p: SyncDisableParams, ctx| async move {
         ctx.runtime
             .engine()
             .disable_sync_unit(p.unit)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<SyncKeys, _, _>(|p: SyncKeysParams, ctx| async move {
         ctx.runtime
             .engine()
             .set_sync_unsynced(p.unsynced)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<SyncPacks, _, _>(|_: Empty, ctx| async move {
@@ -54,7 +55,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .set_shared_pack(&p.pack, p.enabled)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(SyncPacksResult { packs })
     });
 
@@ -63,7 +64,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .remove_shared_pack(&p.pack)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(SyncPacksResult { packs })
     });
 
@@ -78,7 +79,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .runtime
             .engine()
             .set_sync_option(&p.key, &p.value)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         Ok(SyncOptionsResult { options })
     });
 
@@ -91,7 +92,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .set_instance_sync_unit(&record.id, p.unit, p.shared)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 
     on.handle::<InstanceSyncKeys, _, _>(|p: InstanceSyncKeysParams, ctx| async move {
@@ -99,6 +100,6 @@ pub(super) fn register(on: &mut Channels<'_>) {
         ctx.runtime
             .engine()
             .set_instance_sync_keys(&record.id, p.unsynced)
-            .map_err(crate::runtime::engine_error)
+            .map_err(engine::error_info)
     });
 }

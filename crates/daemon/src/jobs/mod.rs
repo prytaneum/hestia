@@ -11,11 +11,12 @@ mod java;
 mod job;
 mod modpack;
 mod plugin;
+mod progress;
 mod server;
 mod transfer;
 
 pub use backup::BackupJob;
-pub use content::{ContentJob, Entry as JobEntry};
+pub use content::ContentJob;
 pub use instance::LaunchOrder;
 pub use job::{Admitted, Jobs};
 pub use modpack::ModpackJob;

@@ -9,9 +9,10 @@ use std::sync::Arc;
 use proto::content::{ContentUpdatesFoundEvent, ServerContentUpdate};
 use proto::daemon::NetworkState;
 use proto::error::EntryKind;
-use proto::wire::{CONTENT_PLUGIN, INSTANCES_PLUGIN, SERVERS_PLUGIN};
+use proto::wire::{server_process_id, CONTENT_PLUGIN, INSTANCES_PLUGIN, SERVERS_PLUGIN};
 
-use super::{server_process_id, ContentJob, JobEntry, JobKind, Runtime};
+use crate::jobs::ContentJob;
+use crate::runtime::{Entry, JobKind, Runtime};
 
 pub fn spawn_update_watcher(runtime: Arc<Runtime>) {
     tokio::spawn(async move {
@@ -63,7 +64,7 @@ impl Runtime {
         self.announce_updates(swept.fresh);
         if kinds.contains(&EntryKind::Server) {
             for record in self.engine().servers().list() {
-                self.auto_update_server(JobEntry::from(record));
+                self.auto_update_server(Entry::from(record));
             }
         }
         drop(held);
@@ -85,7 +86,7 @@ impl Runtime {
     /// Start an auto-update for a server that is stopped and idle and has
     /// updates auto-update may apply. A running or busy one is caught by a
     /// later check; an instance updates as it launches instead.
-    pub fn auto_update_server(&self, entry: JobEntry) {
+    pub fn auto_update_server(&self, entry: Entry) {
         if entry.kind != EntryKind::Server
             || !self.engine().config().settings().content.auto_update
             || self.engine().auto_updatable(entry.entry_ref()) == 0

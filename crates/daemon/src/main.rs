@@ -8,10 +8,13 @@
 //! loop lives in server.rs; every channel lives in services/.
 
 mod autostart;
+mod jobs;
+mod router;
 mod runtime;
 mod server;
 mod services;
 mod tray;
+mod watchers;
 
 use std::process::ExitCode;
 

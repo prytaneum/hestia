@@ -13,8 +13,9 @@ use proto::plugin::{
 use proto::wire::JobStarted;
 use proto::Empty;
 
-use crate::runtime::entries::resolve_scope;
-use crate::runtime::{Caller, Channels, HandlerContext, PluginCommand};
+use crate::jobs::PluginCommand;
+use crate::router::{Caller, Channels, HandlerContext};
+use crate::runtime::resolve_scope;
 
 /// A relative path would resolve against the daemon's working directory, which
 /// is not the client's.

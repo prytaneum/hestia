@@ -14,7 +14,7 @@ pub struct Cancellations {
 
 impl Cancellations {
     /// Register `id` and hand back its token plus the guard that unregisters it.
-    pub(super) fn register(&self, id: &str) -> (engine::Cancel, Registered) {
+    pub(crate) fn register(&self, id: &str) -> (engine::Cancel, Registered) {
         let cancel = engine::Cancel::new();
         self.running
             .lock()
@@ -50,7 +50,7 @@ impl Cancellations {
     }
 }
 
-pub(super) struct Registered {
+pub(crate) struct Registered {
     running: Arc<Mutex<HashMap<String, engine::Cancel>>>,
     id: String,
 }

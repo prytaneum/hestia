@@ -8,16 +8,16 @@ use std::time::Duration;
 
 use proto::entry::ProcessStartedEvent;
 use proto::server::ServerReadyEvent;
+use proto::wire::SERVER_PROCESS_PREFIX;
 use proto::Topic;
 use serde_json::Value;
 use tokio::time::Instant;
 
-use super::Runtime;
+use crate::runtime::Runtime;
 
 const PROBE_EVERY: Duration = Duration::from_secs(2);
 const GIVE_UP_AFTER: Duration = Duration::from_secs(10 * 60);
 const LISTENER: &str = "server-ready";
-const SERVER_PREFIX: &str = "server-";
 
 /// Starts a watcher for every server process the supervisor reports started.
 pub fn spawn_ready_watcher(runtime: &Arc<Runtime>) {
@@ -31,7 +31,7 @@ pub fn spawn_ready_watcher(runtime: &Arc<Runtime>) {
             let Some(process) = payload.get("id").and_then(Value::as_str) else {
                 return;
             };
-            let Some(server) = process.strip_prefix(SERVER_PREFIX) else {
+            let Some(server) = process.strip_prefix(SERVER_PROCESS_PREFIX) else {
                 return;
             };
             let Ok(handle) = tokio::runtime::Handle::try_current() else {

@@ -5,7 +5,7 @@ use proto::game::{JavaInstall, JavaList, JavaReleases, JavaUninstall};
 use proto::wire::JobStarted;
 use proto::Empty;
 
-use crate::runtime::Channels;
+use crate::router::Channels;
 
 pub(super) fn register(on: &mut Channels<'_>) {
     on.handle::<JavaReleases, _, _>(|_: Empty, ctx| async move {
@@ -15,7 +15,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
             .java()
             .releases(&provider)
             .await
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         let releases = releases
             .into_iter()
             .filter(|r| engine::REQUIRED_JAVA_MAJORS.contains(&r.major))
@@ -64,7 +64,7 @@ pub(super) fn register(on: &mut Channels<'_>) {
         engine
             .java()
             .provider(&provider)
-            .map_err(crate::runtime::engine_error)?;
+            .map_err(engine::error_info)?;
         match ctx
             .jobs()
             .start_java_install(p.major, p.id, p.force, provider)

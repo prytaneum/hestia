@@ -5,10 +5,9 @@ use proto::error::EntryKind;
 use proto::game::ProvisionProgress;
 use proto::wire::{Job, JobSubject};
 
-use super::content::Entry;
 use super::gate::Gate;
 use super::job::{Admitted, Spec};
-use crate::runtime::Claim;
+use crate::runtime::{Claim, Entry};
 
 /// One pack install or update — what `Jobs::start_modpack` runs off-thread.
 pub enum ModpackJob {
@@ -58,7 +57,7 @@ impl ModpackJob {
                 target: ModpackTarget::Existing { entry },
                 ..
             } => Spec::subject(EntryKind::Server, entry),
-            ModpackJob::Update { entry, .. } => entry.subject(),
+            ModpackJob::Update { entry, .. } => Spec::subject(entry.kind, &entry.id),
             _ => None,
         }
     }
@@ -111,7 +110,6 @@ impl Admitted<'_> {
             prefix: job.id_prefix(),
             claim,
             subject: job.subject(),
-            admission: self.admission.clone(),
         };
 
         let plugins = self.plugins.clone();
