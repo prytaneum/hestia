@@ -1,6 +1,5 @@
-//! Cargo does not track what `option_env!` reads, so a changed build-time
-//! channel would otherwise not rebuild the crate that bakes it in — a warm
-//! cache would ship a beta build stamped `dev`, pointed at the stable feed.
+//! Cargo does not track `option_env!`: without this a warm cache would ship a build stamped
+//! with the wrong channel.
 fn main() {
     println!("cargo:rerun-if-env-changed=HESTIA_CHANNEL");
 }

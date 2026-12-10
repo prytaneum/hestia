@@ -137,6 +137,7 @@ The socket lives elsewhere: the runtime directory is ephemeral and per session, 
 | `logging::crash` | the panic hook and `record()` for crashes that never touch the Rust stack (webview errors)            |
 | `time`     | local-time stamps for logs and reports; backup archives are named in UTC                                    |
 | `appimage` | `image()`, `host_env()`, `sidecar_env()`: the AppImage launcher's environment, undone where it matters      |
+| `process`  | `detach()`: a child that outlives its parent                                                                |
 | `fs`       | owner-only permissions, link-refusing reads, retried rename and remove, the file walk                       |
 | `fs::atomic` | write-through-a-temp-and-rename                                                                           |
 | `raster`   | `icon()`: a PNG or WebP's format from its header alone (square, 32 to 512 px, 256 KiB), never decoded       |

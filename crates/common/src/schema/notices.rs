@@ -1,21 +1,6 @@
-//! Where a quarantined document goes so that somebody other than the log finds
-//! out about it.
-//!
-//! A quarantine is not the outcome of the operation that happened to trigger it
-//! — a `server.list` does not *cause* one — so it cannot ride out on that
-//! result the way an ordinary degraded outcome does. What it does instead is
-//! disappear: the entry whose record was set aside stops being listed,
-//! silently, which is the exact failure a warning riding on the result exists
-//! to prevent.
-//!
-//! So quarantines accumulate here, in one append-only sink per process, and are
-//! read back through the surfaces where the user is already looking: the daemon
-//! status, and the result of an import or a restore that produced one. The sink
-//! is process-global rather than an engine member because a document is loaded
-//! from free functions several layers below anything holding the aggregate, and
-//! threading a handle through every store constructor to carry diagnostics would
-//! cost more than it explains. `mark`/`since` scope a read to one operation
-//! without the sink having to know operations exist.
+//! The quarantines of this process, so a front-end can show them: the operation that trips
+//! over one does not cause it, and the entry would otherwise just stop being listed. Global
+//! because documents are loaded far below anything that could hold a sink.
 
 use std::sync::{Mutex, OnceLock};
 
@@ -27,12 +12,10 @@ pub struct Quarantine {
     pub detail: String,
 }
 
-/// How many are kept. A data home full of unreadable files must not grow this
-/// without bound; the oldest are dropped, and the log still has all of them.
+/// The oldest are dropped past this; the log keeps them all.
 const LIMIT: usize = 64;
 
-/// A position in the sink. Opaque and monotonic, so it stays meaningful after
-/// the oldest entries have been dropped.
+/// A position in the sink, still meaningful after old entries are dropped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mark(u64);
 
@@ -61,12 +44,11 @@ pub fn record(quarantine: Quarantine) {
     }
 }
 
-/// Where the sink is now, for pairing with [`since`] around one operation.
+/// Paired with [`since`] around one operation.
 pub fn mark() -> Mark {
     Mark(sink().lock().unwrap().next)
 }
 
-/// Everything recorded since `mark` — what one operation produced.
 pub fn since(mark: Mark) -> Vec<Quarantine> {
     sink()
         .lock()
@@ -78,13 +60,6 @@ pub fn since(mark: Mark) -> Vec<Quarantine> {
         .collect()
 }
 
-/// Everything this daemon has quarantined since it started.
 pub fn all() -> Vec<Quarantine> {
-    sink()
-        .lock()
-        .unwrap()
-        .entries
-        .iter()
-        .map(|(_, quarantine)| quarantine.clone())
-        .collect()
+    since(Mark(0))
 }

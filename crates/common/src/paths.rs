@@ -1,19 +1,17 @@
-//! Per-user data-directory resolution — the single source of truth for "where
-//! Hestia's data lives", linked by the daemon (via the engine) and every client.
+//! Where Hestia's data and binaries live.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 fn env_path(name: &str) -> Option<PathBuf> {
-    match std::env::var_os(name) {
-        Some(v) if !v.is_empty() => Some(PathBuf::from(v)),
-        _ => None,
-    }
+    std::env::var_os(name)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
 }
 
-/// The root of the layout holding `dir`. A shipped build splits its binaries
-/// between the root (shell, tray) and `bin/` (CLI, daemon); `deps/` is where
-/// cargo puts test binaries, which must agree with the ones they exercise.
+/// A shipped build splits its binaries between the root (shell, tray) and `bin/`
+/// (CLI, daemon); cargo puts test binaries in `deps/`, and they must agree with the
+/// ones they exercise.
 fn layout_root(dir: &Path) -> &Path {
     use std::ffi::OsStr;
 
@@ -25,9 +23,8 @@ fn layout_root(dir: &Path) -> &Path {
     }
 }
 
-/// The layout root of the running build — the directory a shipped install is
-/// rooted at, stepping out of `bin/` when that is where this binary sits.
-pub fn install_root() -> Option<PathBuf> {
+#[cfg(any(feature = "portable", debug_assertions))]
+fn install_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     Some(layout_root(exe.parent()?).to_path_buf())
 }
@@ -45,18 +42,8 @@ pub fn sibling_binary(names: &[&str]) -> Option<PathBuf> {
     })
 }
 
-/// A `data/` directory inside the build's own layout — the portable archives
-/// and every debug build. Anchored on the layout root, never the executable's
-/// own directory, so every binary of one build agrees on one home.
-#[cfg(any(feature = "portable", debug_assertions))]
-fn contained_data_home() -> Option<PathBuf> {
-    Some(install_root()?.join("data"))
-}
-
-/// A short, stable tag for a path. A per-install name must fit inside a unix
-/// socket path (~108 bytes) and a pipe name, so it carries a hash rather than
-/// the path. FNV-1a, not `DefaultHasher`, whose output is unstable across Rust
-/// releases.
+/// A short stable tag, since a per-install name must fit a unix socket path (~108 bytes).
+/// FNV-1a: `DefaultHasher`'s output is unstable across Rust releases.
 pub fn path_tag(path: &Path) -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in path.to_string_lossy().as_bytes() {
@@ -66,11 +53,9 @@ pub fn path_tag(path: &Path) -> String {
     format!("{hash:016x}")
 }
 
-/// Which install the running build is, for anything that must not be shared
-/// with a different one — the daemon endpoint above all. A build carrying its
-/// own data directory (the portable archives, every debug build) is tagged by
-/// that directory; `None` is a build using the per-user platform directory,
-/// where there is nothing to tell apart.
+/// Which install this is, for what must not be shared between installs (the daemon endpoint
+/// above all). Portable and debug builds are tagged by their own data directory; `None` is a
+/// build using the per-user one.
 #[cfg(any(feature = "portable", debug_assertions))]
 pub fn install_scope() -> Option<String> {
     install_root().map(|root| scope_of(&root))
@@ -88,14 +73,13 @@ pub fn install_scope() -> Option<String> {
     None
 }
 
-/// The platform default data directory. Portable and debug builds keep their
-/// data inside the build's own layout, so neither ever touches the real
-/// per-user directory.
+/// The platform default, never redirected: it holds the persisted-home pointer. Portable and
+/// debug builds keep their data inside the build's layout, never the per-user directory.
 fn platform_data_home() -> PathBuf {
     #[cfg(any(feature = "portable", debug_assertions))]
     {
-        if let Some(dir) = contained_data_home() {
-            return dir;
+        if let Some(root) = install_root() {
+            return root.join("data");
         }
     }
     #[cfg(windows)]
@@ -116,12 +100,6 @@ fn platform_data_home() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
-/// The fixed anchor directory: never redirected. Holds the persisted-home pointer
-/// and is the default data directory when nothing else is configured.
-pub fn anchor_dir() -> PathBuf {
-    platform_data_home()
-}
-
 fn pointer_file() -> PathBuf {
     platform_data_home().join("home")
 }
@@ -137,8 +115,7 @@ fn read_pointer() -> Option<PathBuf> {
     None
 }
 
-/// Resolve the data directory. Precedence: `override_dir` → `$HESTIA_HOME` → the
-/// persisted-home pointer → the platform default.
+/// `override_dir`, else `$HESTIA_HOME`, else the persisted pointer, else the platform default.
 pub fn data_home(override_dir: Option<&Path>) -> PathBuf {
     if let Some(dir) = override_dir {
         if !dir.as_os_str().is_empty() {
@@ -154,8 +131,7 @@ pub fn data_home(override_dir: Option<&Path>) -> PathBuf {
     platform_data_home()
 }
 
-/// Persist `dir` as the default data directory for future runs. An empty path
-/// removes the pointer, reverting to the platform default.
+/// An empty path removes the pointer, reverting to the platform default.
 pub fn set_persisted_home(dir: &Path) -> std::io::Result<()> {
     let pointer = pointer_file();
     if dir.as_os_str().is_empty() {
@@ -172,12 +148,10 @@ pub fn set_persisted_home(dir: &Path) -> std::io::Result<()> {
     }
 }
 
-/// The config file within the resolved data directory.
 pub fn config_path(override_dir: Option<&Path>) -> PathBuf {
     data_home(override_dir).join("config.json")
 }
 
-/// The directory holding Hestia's own logs, within the resolved data directory.
 pub fn log_dir(override_dir: Option<&Path>) -> PathBuf {
     data_home(override_dir).join("logs")
 }
@@ -188,21 +162,19 @@ mod tests {
 
     #[test]
     fn every_binary_of_one_layout_agrees_on_the_root() {
-        let root = Path::new("/opt/hestia");
-        for dir in [root, &root.join("bin"), &root.join("deps")] {
-            assert_eq!(layout_root(dir), root, "{}", dir.display());
+        for (dir, root) in [
+            ("/opt/hestia", "/opt/hestia"),
+            ("/opt/hestia/bin", "/opt/hestia"),
+            ("/opt/hestia/deps", "/opt/hestia"),
+            ("/opt/hestia/binaries", "/opt/hestia/binaries"),
+        ] {
+            assert_eq!(layout_root(Path::new(dir)), Path::new(root), "{dir}");
         }
     }
 
     #[test]
-    fn an_ordinary_directory_name_is_the_root_itself() {
-        let dir = Path::new("/opt/hestia/binaries");
-        assert_eq!(layout_root(dir), dir);
-    }
-
-    #[test]
     fn a_contained_build_is_scoped_by_the_root_of_the_data_home_it_resolves() {
-        let root = anchor_dir().parent().unwrap().to_path_buf();
+        let root = platform_data_home().parent().unwrap().to_path_buf();
         assert_eq!(install_scope(), Some(scope_of(&root)));
     }
 

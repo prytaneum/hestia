@@ -1,26 +1,6 @@
-//! Schema versioning for the documents hestia owns on disk.
-//!
-//! Every user-owned document — the settings, the accounts, an entry's record,
-//! its content index, the skin library — carries the version of the schema it
-//! was written with, in a top-level
-//! [`FIELD`]. A build that opens one therefore knows, before it decodes
-//! anything, whether it is looking at a shape it understands or a shape from a
-//! build newer than itself.
-//!
-//! The stamp is **per document, not per data home**. A `server.json` restored
-//! from a backup, an entry directory copied between machines, and the record
-//! travelling inside an exported archive are all the same problem, and only a
-//! self-describing document answers it — a single version file at the root
-//! would speak for files it never saw written.
-//!
-//! # What is deliberately not versioned
-//!
-//! Derived state — process records,
-//! installed-runtime records, the download cache. A document nothing is lost by
-//! discarding does not need a migration path; it needs deleting and
-//! regenerating, which is what already happens when one fails to read. Desktop
-//! preferences are excluded too: they are schema-less by design and the
-//! front-end owns their keys.
+//! Schema versioning of the user's documents on disk, stamped in each document's [`FIELD`]
+//! rather than once per data home, since a document travels (backups, copies, exports).
+//! Derived state (process and runtime records, caches) is regenerated, not versioned.
 
 pub mod notices;
 
@@ -36,19 +16,13 @@ pub const FIELD: &str = "schemaVersion";
 /// The version an unstamped document is read as.
 const BASELINE: u32 = 1;
 
-/// The suffix a document that could not be read is renamed with.
 const ASIDE: &str = "unreadable";
 
-/// A document hestia persists and must be able to read back across versions.
-///
-/// Implementors serialize to a JSON **object** — that is where the stamp goes —
-/// and tolerate unknown fields, which serde's derive does by default.
+/// Implementors serialize to a JSON object, which is where the stamp goes.
 pub trait Document: Serialize + DeserializeOwned {
-    /// What this document is called, for logs, warnings and the name of a
-    /// quarantined copy. Its file name where it has a fixed one.
+    /// For logs and warnings; the file name where it is fixed.
     const NAME: &'static str;
 
-    /// The schema this build writes.
     const VERSION: u32 = BASELINE;
 }
 
@@ -98,10 +72,8 @@ pub enum SchemaError {
     },
 }
 
-/// Decode a stored JSON value, refusing one from a newer build. Pure: no file is
-/// read, written or set aside, so a caller that owns a document from somewhere
-/// other than the data home — an archive — applies its own policy to the
-/// failure.
+/// Refuses a value from a newer build. Touches no file, so a caller reading from an archive
+/// applies its own policy.
 pub fn decode<T: Document>(mut value: Value) -> Result<T, SchemaError> {
     let stored = stamp::<T>(&value)?;
     if stored > T::VERSION {
@@ -123,7 +95,6 @@ pub fn decode<T: Document>(mut value: Value) -> Result<T, SchemaError> {
     })
 }
 
-/// Serialize a document and stamp it with the schema this build writes.
 pub fn encode<T: Document>(document: &T) -> Result<Value, SchemaError> {
     let mut value = serde_json::to_value(document).map_err(|source| SchemaError::Invalid {
         document: T::NAME,
@@ -137,16 +108,11 @@ pub fn encode<T: Document>(document: &T) -> Result<Value, SchemaError> {
     Ok(value)
 }
 
-/// Read a document, or `None` when there is none to read.
+/// A file that is not this document (malformed, or from a newer build) is renamed aside, so
+/// the caller's next write cannot land on it, and recorded in [`notices`].
 ///
-/// A file that cannot be read *as this document* — malformed or from a newer
-/// build — is renamed aside rather than treated as absent, because the caller's
-/// next write would otherwise land on top of it. The quarantine is recorded as a
-/// [`notices`] warning so somebody other than the log finds out.
-///
-/// A file that cannot be read at all is logged and also answers `None`; a
-/// caller whose next step is to write the document back uses [`try_load`], so
-/// that it never overwrites what it could not read.
+/// A file that cannot be read at all also answers `None`: a caller that writes the document
+/// back uses [`try_load`] instead.
 pub fn load<T: Document>(path: &Path) -> Option<T> {
     try_load(path).unwrap_or_else(|error| {
         tracing::warn!(path = %path.display(), %error, "document not loaded");
@@ -154,9 +120,8 @@ pub fn load<T: Document>(path: &Path) -> Option<T> {
     })
 }
 
-/// [`load`], except that only a missing file is `Ok(None)`. A file that cannot
-/// be read, or is unusable and cannot be set aside, is an error: the caller
-/// must not treat it as empty and write over it.
+/// [`load`], except that a file that cannot be read, or cannot be set aside, is an error: the
+/// caller must not write over it.
 pub fn try_load<T: Document>(path: &Path) -> Result<Option<T>, SchemaError> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
@@ -190,9 +155,7 @@ pub fn try_load<T: Document>(path: &Path) -> Result<Option<T>, SchemaError> {
     }
 }
 
-/// Write a document, stamped, through a temp file renamed into place — so a
-/// failure or a crash leaves the previous version intact rather than a
-/// half-written one.
+/// Stamped and written atomically.
 pub fn save<T: Document>(path: &Path, document: &T) -> Result<(), SchemaError> {
     write(path, document, crate::fs::atomic::write)
 }
@@ -236,24 +199,27 @@ fn stamp<T: Document>(value: &Value) -> Result<u32, SchemaError> {
     }
 }
 
-/// Move an unreadable document out of the way and record why.
-///
-/// A rename that itself fails leaves the file where it is, so it is an error:
-/// the caller must not go on to write over it.
+/// A rename that fails leaves the file where it is, so it is an error: the caller must not
+/// write over it.
 fn set_aside<T: Document>(path: &Path, error: SchemaError) -> Result<(), SchemaError> {
     let destination = aside_path(path);
-    match crate::fs::rename(path, &destination) {
+    let renamed = crate::fs::rename(path, &destination);
+    let kept = match renamed {
+        Ok(()) => destination.as_path(),
+        Err(_) => path,
+    };
+    notices::record(notices::Quarantine {
+        document: T::NAME.to_string(),
+        path: kept.display().to_string(),
+        detail: error.to_string(),
+    });
+    match renamed {
         Ok(()) => {
             tracing::warn!(
                 path = %path.display(),
                 kept = %destination.display(),
                 "{error}; it was set aside and this build is starting from defaults"
             );
-            notices::record(notices::Quarantine {
-                document: T::NAME.to_string(),
-                path: destination.display().to_string(),
-                detail: error.to_string(),
-            });
             Ok(())
         }
         Err(source) => {
@@ -261,11 +227,6 @@ fn set_aside<T: Document>(path: &Path, error: SchemaError) -> Result<(), SchemaE
                 path = %path.display(),
                 "{error}; it could not be set aside either ({source})"
             );
-            notices::record(notices::Quarantine {
-                document: T::NAME.to_string(),
-                path: path.display().to_string(),
-                detail: error.to_string(),
-            });
             Err(SchemaError::Aside {
                 document: T::NAME,
                 path: path.to_path_buf(),
@@ -281,9 +242,7 @@ fn aside_named(path: &Path, tag: &str) -> PathBuf {
     path.with_file_name(name)
 }
 
-/// `<file>.unreadable-<stamp>`, disambiguated if one already exists — two
-/// quarantines of the same file within a second must not overwrite each other,
-/// which would defeat the point of keeping them.
+/// `<file>.unreadable-<stamp>[-<n>]`: two quarantines within a second must not overwrite.
 fn aside_path(path: &Path) -> PathBuf {
     let stamp = crate::utc_stamp(crate::now_unix());
     let first = aside_named(path, &format!("{ASIDE}-{stamp}"));
@@ -340,15 +299,10 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_document_is_absent_not_quarantined() {
-        let dir = temp();
-        assert!(load::<Doc>(&dir.path().join("nothing.json")).is_none());
-    }
-
-    #[test]
-    fn a_file_that_cannot_be_read_is_an_error_not_an_empty_document() {
+    fn a_missing_document_is_empty_but_an_unreadable_one_is_an_error() {
         let dir = temp();
         let path = dir.path().join("doc.json");
+        assert!(matches!(try_load::<Doc>(&path), Ok(None)));
         std::fs::create_dir(&path).unwrap();
 
         assert!(matches!(
@@ -369,46 +323,27 @@ mod tests {
     }
 
     #[test]
-    fn a_document_from_the_future_is_set_aside_never_decoded() {
-        let dir = temp();
-        let path = dir.path().join("doc.json");
-        std::fs::write(&path, r#"{"schemaVersion":9,"name":"tomorrow"}"#).unwrap();
+    fn a_file_that_is_not_this_document_is_set_aside_intact() {
+        for (case, content) in [
+            (
+                "from the future",
+                r#"{"schemaVersion":9,"name":"tomorrow"}"#,
+            ),
+            ("malformed", "{ not json"),
+            (
+                "wrong shape",
+                r#"{"schemaVersion":1,"count":"not a number"}"#,
+            ),
+            ("non-numeric stamp", r#"{"schemaVersion":"1","name":"odd"}"#),
+        ] {
+            let dir = temp();
+            let path = dir.path().join("doc.json");
+            std::fs::write(&path, content).unwrap();
 
-        assert!(load::<Doc>(&path).is_none());
-
-        assert!(!path.exists(), "the original is not left to be overwritten");
-        let kept = quarantined(dir.path());
-        assert!(kept.contains("tomorrow"), "the content survived in {kept}");
-    }
-
-    #[test]
-    fn malformed_json_is_set_aside() {
-        let dir = temp();
-        let path = dir.path().join("doc.json");
-        std::fs::write(&path, "{ not json").unwrap();
-
-        assert!(load::<Doc>(&path).is_none());
-        assert!(quarantined(dir.path()).contains("not json"));
-    }
-
-    #[test]
-    fn a_document_that_does_not_match_its_declared_schema_is_set_aside() {
-        let dir = temp();
-        let path = dir.path().join("doc.json");
-        std::fs::write(&path, r#"{"schemaVersion":1,"count":"not a number"}"#).unwrap();
-
-        assert!(load::<Doc>(&path).is_none());
-        assert!(quarantined(dir.path()).contains("not a number"));
-    }
-
-    #[test]
-    fn a_non_numeric_stamp_is_set_aside_rather_than_assumed() {
-        let dir = temp();
-        let path = dir.path().join("doc.json");
-        std::fs::write(&path, r#"{"schemaVersion":"1","name":"odd"}"#).unwrap();
-
-        assert!(load::<Doc>(&path).is_none());
-        assert!(quarantined(dir.path()).contains("odd"));
+            assert!(load::<Doc>(&path).is_none(), "{case}");
+            assert!(!path.exists(), "{case}: left to be overwritten");
+            assert_eq!(quarantined(dir.path()), content, "{case}");
+        }
     }
 
     #[test]

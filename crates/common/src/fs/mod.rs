@@ -5,8 +5,8 @@ use std::io::{self, Read};
 use std::path::{Component, Path};
 use std::time::Duration;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Entry {
+#[derive(Clone, Copy)]
+pub(crate) enum Entry {
     File,
     Dir,
 }
@@ -16,7 +16,7 @@ const FIRST_BACKOFF: Duration = Duration::from_millis(20);
 
 /// Mode 0600 or 0700 on unix; on Windows a protected DACL granting only the
 /// current user and SYSTEM, inherited by a directory's children.
-pub fn restrict(path: &Path, entry: Entry) -> io::Result<()> {
+pub(crate) fn restrict(path: &Path, entry: Entry) -> io::Result<()> {
     platform::restrict(path, entry)
 }
 
@@ -33,7 +33,7 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
 
 /// Does not follow a final link, so what is checked on the handle is what is
 /// read. `None` when it is a link or not a regular file. Never waits on a pipe.
-pub fn open_regular(path: &Path) -> io::Result<Option<File>> {
+fn open_regular(path: &Path) -> io::Result<Option<File>> {
     let file = match platform::open_unfollowed(path) {
         Ok(file) => file,
         Err(error) if platform::is_link_refusal(&error) => return Ok(None),
@@ -63,8 +63,8 @@ fn open_regular_beneath(root: &Path, relative: &Path) -> io::Result<Option<File>
     open_regular(&root.join(relative))
 }
 
-/// At most `max + 1` bytes of a regular file, so a longer one shows; `None` as for
-/// [`open_regular`].
+/// At most `max + 1` bytes of a regular file, so a longer one shows. `None` when `path` is a
+/// link or not a regular file.
 pub fn read_regular(path: &Path, max: u64) -> io::Result<Option<Vec<u8>>> {
     open_regular(path)?
         .map(|file| read_limited(file, max))

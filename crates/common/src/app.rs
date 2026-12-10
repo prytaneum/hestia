@@ -1,21 +1,14 @@
-//! Shared application identity — the single source of truth every front-end and
-//! the daemon read, mirroring the generated `app_info.h` in the C++ tree.
+//! Application identity, the one source every binary reads.
 
 pub const NAME: &str = "Hestia";
 pub const ID: &str = "org.prytaneum.hestia";
-/// The tray's own GApplication/desktop id. It must differ from [`ID`] (the
-/// desktop shell's Tauri identifier): both front-ends register a GApplication
-/// under this name on Linux, and GApplication enforces single-instance by
-/// D-Bus name ownership — sharing the id makes the second process launched a
-/// remote instance that never shows, so the tray and desktop would block each
-/// other.
+/// Must differ from [`ID`]: on Linux a shared GApplication id makes the second of tray and
+/// desktop a remote instance that never shows.
 pub const TRAY_ID: &str = "org.prytaneum.hestia.tray";
-/// The flag the tray passes to re-launch the desktop shell just to close it:
-/// the running instance routes it through single-instance and exits.
+/// Relaunches the desktop shell only to close the running one, through single-instance.
 pub const DESKTOP_QUIT_ARG: &str = "--quit";
-/// The flag that has the desktop shell start the daemon and exit, opening no
-/// window. An AppImage's login entry starts the daemon this way, since the
-/// shell is the image's only entry point.
+/// The desktop shell starts the daemon and exits. An AppImage's login entry needs this, the
+/// shell being the image's only entry point.
 pub const DESKTOP_DAEMON_ARG: &str = "--daemon";
 /// The named-pipe namespace Hestia's own pipes live in; plugins are never granted a name under it.
 pub const PIPE_NAMESPACE: &str = r"\\.\pipe\hestia-";
@@ -47,13 +40,8 @@ pub const DAEMON_BIN: &[&str] = &["hestiad.exe"];
 #[cfg(not(windows))]
 pub const DAEMON_BIN: &[&str] = &["hestiad"];
 
-/// The agent every outbound HTTP request identifies itself with.
-///
-/// PaperMC and Modrinth both *ask* for a contact URL or address alongside the
-/// name — so an upstream can reach a misbehaving client instead of blocking it
-/// — but neither enforces it, and Hestia has no published home to name yet. A
-/// contact belongs here when there is a real one; an invented URL would point
-/// upstreams somewhere that is not us, which is worse than staying anonymous.
+/// The agent of every outbound HTTP request. PaperMC and Modrinth ask for a contact here; add
+/// one only once Hestia has a real one.
 pub fn user_agent() -> String {
     format!("{NAME}/{VERSION}")
 }

@@ -1,5 +1,4 @@
-//! Cross-cutting: logging, app identity, path resolution. Linked by the daemon
-//! and every client; zero UI or domain dependencies.
+//! Cross-cutting code every binary links; no UI or domain dependencies.
 
 pub mod app;
 pub mod appimage;

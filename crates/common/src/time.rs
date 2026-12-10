@@ -31,8 +31,7 @@ pub fn now_unix() -> i64 {
         .map_or(0, |since| since.as_secs() as i64)
 }
 
-/// `unix` as `YYYYMMDD-HHMMSS` in UTC: what names a backup archive and an
-/// exported instance, anything the disk registry sorts by time.
+/// `YYYYMMDD-HHMMSS` in UTC; names backups and exports, which the disk registry sorts.
 pub fn utc_stamp(unix: i64) -> String {
     DateTime::from_timestamp(unix, 0)
         .unwrap_or_default()
@@ -52,8 +51,7 @@ pub fn modified_unix(meta: &Metadata) -> Option<i64> {
     Some(since.as_secs() as i64)
 }
 
-/// The unix time today began at in the machine's zone — what a "daily at
-/// 04:30" schedule is measured from.
+/// Today's start in the machine's zone, which a "daily at 04:30" schedule counts from.
 pub fn local_midnight_unix() -> i64 {
     let now = Local::now();
     let since_midnight = i64::from(now.time().num_seconds_from_midnight());

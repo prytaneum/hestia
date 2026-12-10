@@ -19,7 +19,15 @@ const ENV_FILTER: &str = "HESTIA_LOG";
 const FIREHOSE_FILTER: &str = "trace,cranelift=info,regalloc2=info,wasmtime=info";
 
 const CRATES: [&str; 10] = [
-    "hestia", "desktop", "common", "client", "engine", "minecraft", "proto", "kernel", "host",
+    "hestia",
+    "desktop",
+    "common",
+    "client",
+    "engine",
+    "minecraft",
+    "proto",
+    "kernel",
+    "host",
     "plugin",
 ];
 
@@ -34,10 +42,8 @@ const DEBUG_KEEP_ARCHIVED: usize = 5;
 
 static CONSOLE_MUTED: AtomicBool = AtomicBool::new(false);
 
-/// Gate the console sink while a fullscreen surface owns the terminal: a log
-/// line printed over the alternate screen corrupts it, and the emitter can be
-/// any dependency (a renderer's warning), not just our own code. Muted output
-/// is dropped — the file sinks, when configured, keep recording.
+/// For while a fullscreen surface owns the terminal, which any dependency's log line would
+/// corrupt. Muted lines are dropped; file sinks keep recording.
 pub fn set_console_muted(muted: bool) {
     CONSOLE_MUTED.store(muted, Ordering::Relaxed);
 }
