@@ -8,18 +8,15 @@ import {
   type InstalledModpack,
 } from '@/api';
 import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { OfflineState } from '@/components/offline-state';
 import { SearchInput } from '@/components/search-input';
-import { CardGridSkeleton } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { VersionOption } from '@/features/shared/content/dialogs';
+import { VersionList } from '@/features/shared/content/dialogs';
 import { filterVersions } from '@/features/shared/content/lib';
 import { useOnOpen } from '@/features/shared/entry/hooks';
 import { m } from '@/paraglide/messages.js';
 import { catalogueQueries } from '@/queries/catalogue';
 import { contentQueries } from '@/queries/content';
-import { useOffline } from '@/queries/net';
 
 export function ModpackVersionDialog({
   pack,
@@ -61,7 +58,6 @@ export function ModpackVersionDialog({
     ...catalogueQueries.versions(kind, 'java', flavor),
     enabled: open,
   });
-  const offline = useOffline();
 
   const list = published.data ?? [];
   const shown = filterVersions(list, search);
@@ -86,34 +82,16 @@ export function ModpackVersionDialog({
           onChange={setSearch}
           placeholder={m['entry.create.filter_versions']()}
         />
-        <div className="max-h-64 divide-y divide-border overflow-y-auto border border-border">
-          {offline && shown.length === 0 ? (
-            <OfflineState />
-          ) : published.isPending ? (
-            <CardGridSkeleton
-              grid="divide-y divide-border"
-              count={4}
-              card="h-14"
-            />
-          ) : shown.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-              {m['entry.create.no_versions_match']()}
-            </p>
-          ) : (
-            shown.map((v) => (
-              <VersionOption
-                key={v.id}
-                version={v}
-                selected={picked?.id === v.id}
-                current={v.id === pack.versionId}
-                onSelect={() => {
-                  setChosen(v.id);
-                  setDowngrade(false);
-                }}
-              />
-            ))
-          )}
-        </div>
+        <VersionList
+          versions={shown}
+          pending={published.isPending}
+          selectedId={picked?.id}
+          isCurrent={(v) => v.id === pack.versionId}
+          onSelect={(id) => {
+            setChosen(id);
+            setDowngrade(false);
+          }}
+        />
         {goesBack && (
           <label
             htmlFor="pack-allow-downgrade"

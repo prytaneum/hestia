@@ -1,10 +1,67 @@
 import type { ContentVersion } from '@/api';
+import { OfflineState } from '@/components/offline-state';
+import { CardGridSkeleton } from '@/components/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { agoLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
+import { useOffline } from '@/queries/net';
 
-export function VersionOption({
+export function VersionList({
+  versions,
+  pending,
+  notice,
+  selectedId,
+  isCurrent,
+  onSelect,
+}: {
+  versions: ContentVersion[];
+  pending: boolean;
+  notice?: string;
+  selectedId: string | undefined;
+  isCurrent: (version: ContentVersion) => boolean;
+  onSelect: (id: string) => void;
+}) {
+  const offline = useOffline();
+
+  const body = () => {
+    if (offline && versions.length === 0) return <OfflineState />;
+    if (notice) return <Message>{notice}</Message>;
+    if (pending) {
+      return (
+        <CardGridSkeleton grid="divide-y divide-border" count={4} card="h-14" />
+      );
+    }
+    if (versions.length === 0) {
+      return <Message>{m['entry.create.no_versions_match']()}</Message>;
+    }
+    return versions.map((version) => (
+      <VersionOption
+        key={version.id}
+        version={version}
+        selected={selectedId === version.id}
+        current={isCurrent(version)}
+        onSelect={() => onSelect(version.id)}
+      />
+    ));
+  };
+
+  return (
+    <div className="max-h-64 divide-y divide-border overflow-y-auto border border-border">
+      {body()}
+    </div>
+  );
+}
+
+function Message({ children }: { children: string }) {
+  return (
+    <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+function VersionOption({
   version,
   selected,
   current,

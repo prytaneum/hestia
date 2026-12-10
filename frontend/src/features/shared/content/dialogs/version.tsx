@@ -8,9 +8,7 @@ import {
   type InstalledContent,
 } from '@/api';
 import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { OfflineState } from '@/components/offline-state';
 import { SearchInput } from '@/components/search-input';
-import { CardGridSkeleton } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -21,9 +19,8 @@ import {
 } from '@/components/ui/select';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries } from '@/queries/content';
-import { useOffline } from '@/queries/net';
 import { filterVersions } from '../lib';
-import { VersionOption } from './version-option';
+import { VersionList } from './version-list';
 
 export function ContentVersionDialog({
   item,
@@ -76,7 +73,6 @@ export function ContentVersionDialog({
     }),
   );
   const list = item ? (versions.data ?? []) : [];
-  const offline = useOffline();
   const shown = filterVersions(list, search);
   const picked = list.find((v) => v.id === pickedId) ?? null;
 
@@ -129,35 +125,18 @@ export function ContentVersionDialog({
           placeholder={m['entry.create.filter_versions']()}
         />
 
-        <div className="max-h-64 divide-y divide-border overflow-y-auto border border-border">
-          {offline && shown.length === 0 ? (
-            <OfflineState />
-          ) : !active && !matchesLoading ? (
-            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-              {m['content.change_version.unrecognized']()}
-            </p>
-          ) : versions.isPending ? (
-            <CardGridSkeleton
-              grid="divide-y divide-border"
-              count={4}
-              card="h-14"
-            />
-          ) : shown.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-              {m['entry.create.no_versions_match']()}
-            </p>
-          ) : (
-            shown.map((v) => (
-              <VersionOption
-                key={v.id}
-                version={v}
-                selected={pickedId === v.id}
-                current={!moving && v.versionNumber === item?.versionNumber}
-                onSelect={() => setPickedId(v.id)}
-              />
-            ))
-          )}
-        </div>
+        <VersionList
+          versions={shown}
+          pending={versions.isPending}
+          notice={
+            !active && !matchesLoading
+              ? m['content.change_version.unrecognized']()
+              : undefined
+          }
+          selectedId={pickedId ?? undefined}
+          isCurrent={(v) => !moving && v.versionNumber === item?.versionNumber}
+          onSelect={setPickedId}
+        />
       </DialogBody>
 
       <DialogFooter>
