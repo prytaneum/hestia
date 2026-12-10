@@ -1,3 +1,4 @@
 export { useAutoTour } from './auto';
+export { useTour } from './context';
 export type { TourId } from './registry';
-export { TourProvider, useTour } from './store';
+export { TourProvider } from './store';

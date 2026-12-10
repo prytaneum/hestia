@@ -7,6 +7,7 @@ import { duration, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
+import { useTour } from './context';
 import {
   inflate,
   type Placement,
@@ -15,7 +16,6 @@ import {
 } from './placement';
 import { useAnchorRect } from './rect';
 import type { TourStep } from './registry';
-import { useTour } from './store';
 
 const CARD_WIDTH = 312;
 const SCRIM = 'rgb(0 0 0 / 0.55)';

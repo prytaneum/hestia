@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
+import { useTour } from './context';
 import type { TourId } from './registry';
-import { useTour } from './store';
 
 export function useAutoTour(id: TourId, ready = true) {
   const { start, seen, idle } = useTour();
