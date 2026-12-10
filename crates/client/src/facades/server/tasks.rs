@@ -5,7 +5,7 @@ use proto::server::{
     ServerTaskSaveParams,
 };
 
-use super::server::server_ref;
+use super::manage::server_ref;
 use crate::{IpcError, Session};
 
 pub struct Tasks<'a> {

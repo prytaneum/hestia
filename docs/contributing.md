@@ -24,7 +24,7 @@ are touching.
 | Wire contract  | `crates/proto/src/<domain>/`                           | a struct + `impl Contract` (serde codec)              |
 | Engine domain  | `crates/engine/src/<domain>/`                          | a module hung off the `Engine` aggregate              |
 | Daemon channel | `crates/daemon/src/services/<domain>.rs`               | one `on.handle::<C>(…)` in that domain's `register()` |
-| Client facade  | `crates/client/src/facades/<domain>.rs`                | a one-liner over `Session::call::<C>()`               |
+| Client facade  | `crates/client/src/facades/<domain>/`                  | a one-liner over `Session::call::<C>()`               |
 | CLI command    | `crates/cli/src/commands/<domain>.rs` (or `<domain>/`) | a `clap` `Subcommand` + a `run()`, wired in `main.rs` |
 | Desktop API    | `frontend/src/api/<domain>.ts`                         | a typed function over the generic `ipc_call` bridge   |
 
@@ -168,7 +168,8 @@ cancel leaves behind.
 
 ## Add a client facade method
 
-A one-liner over `Session::call::<C>()` in `crates/client/src/facades/<domain>.rs`, returning `proto` types directly.
+A one-liner over `Session::call::<C>()` under `crates/client/src/facades/`, returning `proto` types directly. The
+folders mirror `proto`'s domains; a domain with a single facade is one file.
 
 ```rust
 impl Instance<'_> {
@@ -178,8 +179,8 @@ impl Instance<'_> {
 }
 ```
 
-A new domain adds its module and `pub use` to `facades/mod.rs`, an accessor on `Client` (`crates/client/src/lib.rs`) and
-a root export. Use `try_call` when `not_found` should surface as `None`, and `run_job::<C>` to block on a job. The
+A new facade adds its module and `pub use` up to `facades/mod.rs`, a line in `accessors!` (`crates/client/src/lib.rs`)
+and a root export. Use `try_call` when `not_found` should surface as `None`, and `run_job::<C>` to block on a job. The
 timeout lives on the contract, never at the call site.
 
 ## Add a CLI command

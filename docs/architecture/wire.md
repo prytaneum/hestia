@@ -96,8 +96,8 @@ The daemon listens and every front-end connects through this one module, so fram
 | `connect_to(endpoint)` | an explicit socket                                                      |
 
 `Session` is one persistent multiplexed connection. A reader task fulfils pending requests by id and routes events to
-registered listeners. Facades (`facades/`) are one struct per domain, reached through `Client` accessors; methods are
-one-liners.
+registered listeners. Facades (`facades/`, in folders that mirror `proto`'s domains) are one struct per concern,
+reached through `Client` accessors; methods are one-liners.
 
 | `Session` call        | Behaviour                                                                                    |
 |-----------------------|----------------------------------------------------------------------------------------------|
