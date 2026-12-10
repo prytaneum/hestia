@@ -12,19 +12,24 @@ export function createBridge(post: (message: FromWorker) => void) {
   const calls = new Map<number, Pending>();
   const subscriptions = new Map<number, (event: unknown) => void>();
 
+  /** Posts a message the host answers with a `reply` naming the same call. */
+  const ask = (message: (call: number) => FromWorker) =>
+    new Promise<unknown>((resolve, reject) => {
+      const call = next++;
+      calls.set(call, { resolve, reject });
+      post(message(call));
+    });
+  const done = () => {};
+
   const host: Host = {
     call: (interfaceName, name, args) =>
-      new Promise((resolve, reject) => {
-        const call = next++;
-        calls.set(call, { resolve, reject });
-        post({
-          type: 'call',
-          call,
-          interface: interfaceName,
-          function: name,
-          args,
-        });
-      }),
+      ask((call) => ({
+        type: 'call',
+        call,
+        interface: interfaceName,
+        function: name,
+        args,
+      })),
     subscribe(interfaceName, deliver) {
       const sub = next++;
       subscriptions.set(sub, deliver);
@@ -34,32 +39,13 @@ export function createBridge(post: (message: FromWorker) => void) {
       };
     },
     fetch: (request) =>
-      new Promise((resolve, reject) => {
-        const call = next++;
-        calls.set(call, {
-          resolve: (value) => resolve(value as Fetched),
-          reject,
-        });
-        post({ type: 'fetch', call, request });
-      }),
+      ask((call) => ({ type: 'fetch', call, request })) as Promise<Fetched>,
     request: (root, name, args) =>
-      new Promise((resolve, reject) => {
-        const call = next++;
-        calls.set(call, { resolve, reject });
-        post({ type: 'request', call, root, name, args });
-      }),
+      ask((call) => ({ type: 'request', call, root, name, args })),
     run: (command, args) =>
-      new Promise<unknown>((resolve, reject) => {
-        const call = next++;
-        calls.set(call, { resolve, reject });
-        post({ type: 'run', call, command, args });
-      }).then(() => undefined),
+      ask((call) => ({ type: 'run', call, command, args })).then(done),
     navigate: (path) =>
-      new Promise<unknown>((resolve, reject) => {
-        const call = next++;
-        calls.set(call, { resolve, reject });
-        post({ type: 'navigate', call, path });
-      }).then(() => undefined),
+      ask((call) => ({ type: 'navigate', call, path })).then(done),
   };
 
   function receive(message: ToWorker) {

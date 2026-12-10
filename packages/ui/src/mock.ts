@@ -1,6 +1,8 @@
+import { NODE_TYPE_TEXT } from '@remote-dom/core';
 import { RemoteReceiver } from '@remote-dom/core/receivers';
 import { table } from './api/table';
 import { ROOT_TAG } from './elements';
+import { DEFAULT_ENVIRONMENT } from './environment';
 import {
   checkElement,
   connectWorker,
@@ -12,6 +14,7 @@ import {
   hostHello,
   type WorkerHandlers,
 } from './host';
+import { isHeaders } from './inbound';
 import type { Plugin } from './plugin';
 import { run } from './runtime';
 import { fromBase64 } from './wire/codec';
@@ -58,33 +61,16 @@ export interface Mock {
 const REQUEST_BODY_MAX = 256 << 10;
 const ANSWER_BODY_MAX = 10 << 20;
 
-const ENVIRONMENT: Environment = {
-  appearance: 'light',
-  locale: 'en',
-  direction: 'ltr',
-  messages: {},
-  fallback: { locale: 'en', messages: {} },
-};
-
 const unscripted = (what: string) => () => {
   throw new Error(`the script answers no ${what}`);
 };
-
-const isPairs = (value: unknown) =>
-  Array.isArray(value) &&
-  value.every(
-    (pair) =>
-      Array.isArray(pair) &&
-      pair.length === 2 &&
-      pair.every((part) => typeof part === 'string'),
-  );
 
 function checkedAnswer(answer: Fetched): Fetched {
   const body =
     typeof answer?.body === 'string' ? fromBase64(answer.body) : undefined;
   if (
     !Number.isInteger(answer?.status) ||
-    !isPairs(answer.headers) ||
+    !isHeaders(answer.headers) ||
     !body ||
     body.length > ANSWER_BODY_MAX
   ) {
@@ -96,7 +82,7 @@ function checkedAnswer(answer: Fetched): Fetched {
 }
 
 function textOf(node: Node): string {
-  return node.type === 3
+  return node.type === NODE_TYPE_TEXT
     ? (node.data ?? '')
     : (node.children ?? []).map(textOf).join('');
 }
@@ -124,7 +110,7 @@ function issuesIn(node: Node, found: Set<string>) {
 /** Runs the module against a scripted host that enforces the schemas the real host does. */
 export function mockHost(plugin: Plugin, script: Script = {}): Mock {
   const { port1, port2 } = new MessageChannel();
-  const environment = { ...ENVIRONMENT, ...script.environment };
+  const environment = { ...DEFAULT_ENVIRONMENT, ...script.environment };
   const issues = new Set<string>();
   const receivers = new Map<string, RemoteReceiver>();
   const waiting = new Map<string, ((failure?: string) => void)[]>();

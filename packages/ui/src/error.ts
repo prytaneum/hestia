@@ -14,6 +14,9 @@ export const TAGS = [
 
 export type PluginErrorTag = (typeof TAGS)[number];
 
+const isTag = (tag: unknown): tag is PluginErrorTag =>
+  TAGS.some((known) => known === tag);
+
 export class HestiaError extends Error {
   constructor(
     readonly tag: PluginErrorTag,
@@ -24,8 +27,7 @@ export class HestiaError extends Error {
   }
 
   static fromWire({ tag, val }: PluginErrorWire) {
-    const known = TAGS.find((candidate) => candidate === tag);
-    return new HestiaError(known ?? 'other', val);
+    return new HestiaError(isTag(tag) ? tag : 'other', val);
   }
 }
 
@@ -36,7 +38,7 @@ export function toWire(failure: unknown): PluginErrorWire {
   }
   const tag = (failure as { tag?: unknown } | null)?.tag;
   const val = (failure as { val?: unknown } | null)?.val;
-  if (typeof tag === 'string' && TAGS.some((known) => known === tag)) {
+  if (isTag(tag)) {
     return typeof val === 'string' ? { tag, val } : { tag };
   }
   return { tag: 'failed', val: 'the call failed' };

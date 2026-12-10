@@ -1,3 +1,4 @@
+import { type Embedded, onInit } from './init';
 import type { FromFrame, ToFrame } from './protocol';
 
 export interface WorkerHandle {
@@ -5,24 +6,8 @@ export interface WorkerHandle {
   terminate(): void;
 }
 
-interface Incoming {
-  data: unknown;
-  source: unknown;
-  ports: readonly MessagePort[];
-}
-
 export interface FrameEnvironment {
-  window: {
-    parent: unknown;
-    addEventListener(
-      type: 'message',
-      listener: (event: Incoming) => void,
-    ): void;
-    removeEventListener(
-      type: 'message',
-      listener: (event: Incoming) => void,
-    ): void;
-  };
+  window: Embedded;
   entry: string;
   spawn(source: string, onError: (message: string) => void): WorkerHandle;
 }
@@ -36,12 +21,7 @@ export function decodeEntry(encoded: string): string {
 
 /** Takes the control port from the parent's first `init`; later orders arrive on it. */
 export function bootstrap({ window, entry, spawn }: FrameEnvironment) {
-  const init = (event: Incoming) => {
-    const { type } = (event.data ?? {}) as { type?: unknown };
-    const [control] = event.ports;
-    if (event.source !== window.parent || type !== 'init' || !control) return;
-    window.removeEventListener('message', init);
-
+  onInit(window, (control) => {
     let worker: WorkerHandle | undefined;
     const stop = () => {
       worker?.terminate();
@@ -60,6 +40,5 @@ export function bootstrap({ window, entry, spawn }: FrameEnvironment) {
         ]);
       }
     };
-  };
-  window.addEventListener('message', init);
+  });
 }

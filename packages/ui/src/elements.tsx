@@ -93,7 +93,7 @@ function Remote({ tag, events, props }: RemoteProps) {
   );
 }
 
-export type Components = {
+type Components = {
   [N in keyof typeof definitions]: (
     props: Props<(typeof definitions)[N]>,
   ) => ReactNode;

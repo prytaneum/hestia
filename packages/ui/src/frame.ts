@@ -1,24 +1,12 @@
 import { createBridge } from './bridge';
+import { type Embedded, onInit } from './init';
 import type { ToWorker } from './protocol';
 import { bind } from './wire/client';
 
 export { request, run } from './calls';
 export { fetch } from './fetch';
 
-interface Incoming {
-  data: unknown;
-  source: unknown;
-  ports: readonly MessagePort[];
-}
-
-export interface Page {
-  parent: unknown;
-  addEventListener(type: 'message', listener: (event: Incoming) => void): void;
-  removeEventListener(
-    type: 'message',
-    listener: (event: Incoming) => void,
-  ): void;
-}
+export type Page = Embedded;
 
 /**
  * Joins a page shown in a `Frame` to Hestia: the host's first `init` message carries the port
@@ -28,17 +16,12 @@ export interface Page {
  */
 export function connect(page: Page = window): Promise<void> {
   return new Promise((resolve) => {
-    const init = (event: Incoming) => {
-      const { type } = (event.data ?? {}) as { type?: unknown };
-      const [port] = event.ports;
-      if (event.source !== page.parent || type !== 'init' || !port) return;
-      page.removeEventListener('message', init);
+    onInit(page, (port) => {
       const bridge = createBridge((message) => port.postMessage(message));
       port.onmessage = ({ data }: MessageEvent<ToWorker>) =>
         bridge.receive(data);
       bind(bridge.host);
       resolve();
-    };
-    page.addEventListener('message', init);
+    });
   });
 }

@@ -18,6 +18,11 @@ const isObject = (v: unknown): v is Loose =>
 const isText = (v: unknown): v is string => typeof v === 'string';
 export const isId = (v: unknown): v is number => Number.isSafeInteger(v);
 const isIndex = (v: unknown): v is number => isId(v) && v >= 0;
+export const isHeaders = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every(
+    (pair) => Array.isArray(pair) && pair.length === 2 && pair.every(isText),
+  );
 
 // The worker's tree is untrusted and recursed over, so a node deeper than this is refused.
 const MAX_DEPTH = 64;
@@ -111,11 +116,7 @@ function isMessage(data: Loose): boolean {
         isText(data.request.method) &&
         isText(data.request.url) &&
         isText(data.request.body) &&
-        Array.isArray(data.request.headers) &&
-        data.request.headers.every(
-          (pair) =>
-            Array.isArray(pair) && pair.length === 2 && pair.every(isText),
-        )
+        isHeaders(data.request.headers)
       );
     case 'done':
       return (

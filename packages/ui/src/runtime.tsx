@@ -9,12 +9,7 @@ import { createBridge } from './bridge';
 import { type ConsoleTarget, forwardConsole } from './console';
 import { ContextProvider, RootContext } from './context';
 import { ROOT_TAG } from './elements';
-import {
-  environment,
-  environmentVersion,
-  setEnvironment,
-  watchEnvironment,
-} from './environment';
+import { environment, setEnvironment, watchEnvironment } from './environment';
 import { hello } from './hello';
 import { createListeners, type Tree } from './listeners';
 import type { Plugin } from './plugin';
@@ -31,8 +26,10 @@ function Contribution(props: {
   entry: Entry | null;
   root: string;
 }) {
-  useSyncExternalStore(watchEnvironment, environmentVersion);
-  const { appearance, locale, direction } = environment();
+  const { appearance, locale, direction } = useSyncExternalStore(
+    watchEnvironment,
+    environment,
+  );
   return createElement(
     RootContext.Provider,
     { value: props.root },

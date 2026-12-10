@@ -148,8 +148,3 @@ export function mapRecord(
   }
   return record;
 }
-
-export const mapListeners = (
-  records: readonly RemoteMutationRecord[],
-  convert: Convert,
-) => records.map((record) => mapRecord(record, convert));

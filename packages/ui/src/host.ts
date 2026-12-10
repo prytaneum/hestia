@@ -11,7 +11,7 @@ import {
   type FetchRequest,
   type FromWorker,
   type Hello,
-  mapListeners,
+  mapRecord,
   type ToWorker,
 } from './protocol';
 import { type Issue, shape } from './schema';
@@ -50,13 +50,12 @@ export const callTimeout = (
     (fn) => fn.interface === interfaceName && fn.name === name,
   )?.timeout;
 
-export const elements: Readonly<Record<string, Definition>> =
-  Object.fromEntries(
-    Object.entries(definitions).map(([name, definition]) => [
-      tagOf(name),
-      definition,
-    ]),
-  );
+const elements: Readonly<Record<string, Definition>> = Object.fromEntries(
+  Object.entries(definitions).map(([name, definition]) => [
+    tagOf(name),
+    definition,
+  ]),
+);
 
 export function checkElement(
   tag: string,
@@ -128,10 +127,12 @@ export function connectWorker(
         if (!admitted.admits(message.root)) return;
         return handlers.mutate(
           message.root,
-          mapListeners(message.records, (id) =>
-            isId(id)
-              ? (...args: unknown[]) => send({ type: 'fn', id, args })
-              : undefined,
+          message.records.map((record) =>
+            mapRecord(record, (id) =>
+              isId(id)
+                ? (...args: unknown[]) => send({ type: 'fn', id, args })
+                : undefined,
+            ),
           ),
         );
       case 'call':

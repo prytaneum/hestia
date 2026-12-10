@@ -1,6 +1,6 @@
 import type { Environment } from './protocol';
 
-const EMPTY: Environment = {
+export const DEFAULT_ENVIRONMENT: Environment = {
   appearance: 'light',
   locale: 'en',
   direction: 'ltr',
@@ -8,17 +8,13 @@ const EMPTY: Environment = {
   fallback: { locale: 'en', messages: {} },
 };
 
-let current = EMPTY;
-let version = 0;
+let current = DEFAULT_ENVIRONMENT;
 const listeners = new Set<() => void>();
 
 export const environment = () => current;
 
-export const environmentVersion = () => version;
-
 export function setEnvironment(next: Environment) {
   current = next;
-  version += 1;
   for (const listener of listeners) listener();
 }
 

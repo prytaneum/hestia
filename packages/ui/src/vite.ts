@@ -40,6 +40,9 @@ interface Manifest {
 const interfaces = new Set(table.functions.map((fn) => fn.interface));
 const topics = new Set(table.topics.map((topic) => topic.interface));
 
+/** A bundler module id names a file, possibly with a query. */
+const fileOf = (id: string) => resolve(id.split('?')[0]);
+
 function parseManifest(text: string): Manifest {
   const toml = (
     globalThis as { Bun?: { TOML: { parse(text: string): unknown } } }
@@ -52,16 +55,8 @@ function parseManifest(text: string): Manifest {
   return toml.parse(text) as Manifest;
 }
 
-function slotsOf(manifest: Manifest): Map<string, string> {
-  const slots = new Map<string, string>();
-  for (const { id, slot } of manifest.contributes?.pages ?? []) {
-    if (id !== undefined && slot !== undefined) slots.set(id, slot);
-  }
-  return slots;
-}
-
 function apiOf(id: string): string | undefined {
-  const path = resolve(id.split('?')[0]);
+  const path = fileOf(id);
   if (!path.startsWith(API) || !path.endsWith('.ts')) return undefined;
   const [pkg, name] = path.slice(API.length + 1, -3).split(/[\\/]/);
   const interfaceName = `hestia:${pkg}/${name}`;
@@ -71,7 +66,9 @@ function apiOf(id: string): string | undefined {
 }
 
 function contributions(registered: Registered, manifest: Manifest) {
-  const declared = slotsOf(manifest);
+  const declared = new Map(
+    manifest.contributes?.pages?.map((page) => [page.id, page.slot]),
+  );
   const pages: Record<Slot, string[]> = { nav: [], entry: [], detail: [] };
   for (const id of Object.keys(registered.pages ?? {})) {
     const slot = declared.get(id);
@@ -133,12 +130,11 @@ function usage(chunk: Rolldown.OutputChunk) {
     .filter(([, module]) => module.renderedExports.length > 0)
     .map(([id]) => apiOf(id))
     .filter((name) => name !== undefined);
-  const fetches = kept.some((id) => resolve(id.split('?')[0]) === FETCH);
+  const fetches = kept.some((id) => fileOf(id) === FETCH);
   const keeps = (name: string) =>
     Object.entries(chunk.modules).some(
       ([id, module]) =>
-        resolve(id.split('?')[0]) === ELEMENTS &&
-        module.renderedExports.includes(name),
+        fileOf(id) === ELEMENTS && module.renderedExports.includes(name),
     );
   if (fetches || keeps('Image')) used.push(OUTGOING);
   return { used, frame: keeps('Frame') };
