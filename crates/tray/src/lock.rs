@@ -1,25 +1,16 @@
-//! One tray per endpoint. The daemon spawns the tray on every serve without
-//! checking for an existing one; a duplicate finds the lock taken and exits
-//! before putting a second icon in the tray. The lock is keyed by the
-//! endpoint the tray watches (`HESTIA_SOCK` included), so a dev daemon's tray
-//! and the session's tray coexist instead of one silently controlling the
-//! other's daemon. The lock file lives in the transport runtime dir
-//! (ephemeral, per-user) and is held for the process lifetime — the OS
-//! releases it at exit, crashes included.
+//! One tray per endpoint: the daemon spawns one on every serve, and a duplicate must exit.
+//! Keyed by endpoint so a dev daemon's tray and the session's coexist.
 
 use std::fs::File;
 use std::path::Path;
 
 use client::transport::endpoint;
 
-pub struct Lock {
-    _file: File,
-}
-
-pub fn acquire() -> Option<Lock> {
+/// Held for as long as the returned file lives; the OS releases it at exit, crashes included.
+pub fn acquire() -> Option<File> {
     let dir = endpoint::runtime_dir();
     std::fs::create_dir_all(&dir).ok()?;
-    open_exclusive(&dir.join(lock_name())).map(|_file| Lock { _file })
+    open_exclusive(&dir.join(lock_name()))
 }
 
 fn lock_name() -> String {

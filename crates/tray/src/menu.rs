@@ -1,9 +1,6 @@
-//! The tray menu's vocabulary: what each entry reads as for a given daemon
-//! state. The entries themselves are built per platform — Linux rebuilds the
-//! menu from state on every render, Windows mutates persistent widgets — so
-//! only the text and the enablement rules live here, where both read them.
+//! What each menu entry reads and does for a daemon state; each platform builds the entries.
 
-use crate::worker::DaemonState;
+use crate::worker::{Action, DaemonState};
 
 /// Autostart is a login-item registration, which a debug build must not make.
 pub const AUTOSTART_SUPPORTED: bool = !cfg!(debug_assertions);
@@ -23,6 +20,14 @@ pub fn daemon_label(state: &DaemonState) -> &'static str {
         "Restart daemon"
     } else {
         "Start daemon"
+    }
+}
+
+pub fn daemon_action(state: &DaemonState) -> Action {
+    if state.running {
+        Action::Restart
+    } else {
+        Action::Start
     }
 }
 

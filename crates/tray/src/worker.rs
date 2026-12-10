@@ -1,6 +1,5 @@
-//! The daemon-facing side of the tray: a background thread that polls the
-//! daemon over the client SDK, executes menu actions, and reports state
-//! changes to whatever renders the icon.
+//! A background thread that polls the daemon, runs menu actions and reports state changes,
+//! so nothing rendering the icon blocks on the socket.
 
 use std::ops::ControlFlow;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -28,9 +27,7 @@ pub enum Action {
     Quit,
 }
 
-/// Where the worker reports to — the platform's rendering of the icon.
-/// Implemented over the event loop on Windows and over the tray handle on
-/// Linux, so the polling loop itself is platform-agnostic.
+/// The platform's rendering of the icon.
 pub trait Sink: Send + 'static {
     fn state(&self, state: DaemonState);
     /// Tear the icon down and end the process.
@@ -61,13 +58,11 @@ fn run<S: Sink>(rx: Receiver<Action>, sink: S) {
                     sink.exit();
                     return;
                 }
-                worker.push_state(&mut last, &sink);
             }
-            Err(RecvTimeoutError::Timeout) => {
-                worker.push_state(&mut last, &sink);
-            }
+            Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
+        worker.push_state(&mut last, &sink);
     }
 }
 
@@ -117,9 +112,8 @@ impl Worker {
         ControlFlow::Continue(())
     }
 
-    /// Quit means "stop the daemon, leave the workloads" — the third meaning of
-    /// `daemon stop` (ask) has nowhere to go from a menu item, and a tray quit
-    /// silently killing someone's running server would be the worse guess.
+    /// Workloads keep running: a menu item cannot ask, and silently killing a server would be
+    /// the worse guess.
     fn stop_daemon(&mut self) {
         self.connect_if_needed();
         let Some(c) = &self.client else {
@@ -133,10 +127,7 @@ impl Worker {
 
     fn connect_spawning(&mut self) {
         match self.rt.block_on(Client::start()) {
-            Ok(c) => {
-                self.autostart = fetch_autostart(&self.rt, &c);
-                self.client = Some(c);
-            }
+            Ok(c) => self.adopt(c),
             Err(e) => tracing::warn!("cannot start the daemon: {e}"),
         }
     }
@@ -144,10 +135,14 @@ impl Worker {
     fn connect_if_needed(&mut self) {
         if self.client.is_none() {
             if let Ok(c) = self.rt.block_on(Client::connect()) {
-                self.autostart = fetch_autostart(&self.rt, &c);
-                self.client = Some(c);
+                self.adopt(c);
             }
         }
+    }
+
+    fn adopt(&mut self, client: Client) {
+        self.autostart = fetch_autostart(&self.rt, &client);
+        self.client = Some(client);
     }
 
     fn poll(&mut self) -> DaemonState {

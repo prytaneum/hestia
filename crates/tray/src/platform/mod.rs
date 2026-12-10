@@ -1,6 +1,4 @@
-//! The status area, per platform. Each backend owns how an icon is published
-//! and how a menu is rendered; everything above it — the daemon polling, the
-//! menu's vocabulary, the icon raster — is shared.
+//! The status area, per platform: each backend exposes `run`.
 
 #[cfg(target_os = "linux")]
 mod linux;

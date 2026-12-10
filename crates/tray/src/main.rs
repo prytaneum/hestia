@@ -1,9 +1,5 @@
-//! tray — the Hestia system-tray helper.
-//!
-//! Spawned by the daemon whenever it serves, but with its own lifetime: when
-//! the daemon stops the tray stays, showing a stopped state with a start
-//! action. One tray runs per user session — a duplicate exits at startup, so
-//! the daemon can spawn unconditionally on every start.
+//! The Hestia system-tray helper. The daemon spawns it on every serve, but it outlives the
+//! daemon and offers to start it again.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

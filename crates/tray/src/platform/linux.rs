@@ -1,11 +1,5 @@
-//! Linux: the status area over D-Bus.
-//!
-//! The icon is published as a `org.kde.StatusNotifierItem` and picked up by
-//! whatever hosts one — Plasma (SteamOS included), XFCE, Cinnamon, LXQt, a
-//! Wayland bar, or GNOME with the AppIndicator extension. Speaking the
-//! protocol directly is what Chromium does, and it is why an Electron app has
-//! a tray on a desktop that ships no indicator library: the requirement is a
-//! session bus and a host, never a package on the user's machine.
+//! Linux: an `org.kde.StatusNotifierItem` spoken directly over D-Bus, so it needs only a
+//! session bus and a host, never an indicator library on the machine.
 
 use std::process::ExitCode;
 use std::sync::mpsc::{self, Sender};
@@ -27,9 +21,7 @@ pub fn run(raster: icon::Raster) -> ExitCode {
         actions,
     };
 
-    // A session that has no host yet is not a failure: the item keeps waiting
-    // and registers the moment one appears, so enabling an extension or
-    // restarting a bar brings the icon back without restarting anything.
+    // No host yet is not a failure: the item registers when one appears.
     let handle = match indicator.assume_sni_available(true).spawn() {
         Ok(handle) => handle,
         Err(e) => {
@@ -107,8 +99,7 @@ impl ksni::Tray for Indicator {
         tracing::info!("a tray host is present; the icon is registered");
     }
 
-    /// `true` keeps the item alive with no host to show it — a bar that
-    /// restarts, or an extension enabled later, then finds it waiting.
+    /// `true` keeps the item alive with no host, for one that appears later.
     fn watcher_offline(&self, reason: OfflineReason) -> bool {
         match reason {
             OfflineReason::Error(e) => tracing::info!("no tray host to register with: {e}"),
@@ -135,13 +126,7 @@ impl ksni::Tray for Indicator {
             MenuItem::Separator,
             StandardItem {
                 label: menu::daemon_label(&self.state).into(),
-                activate: Box::new(|this: &mut Self| {
-                    this.send(if this.state.running {
-                        Action::Restart
-                    } else {
-                        Action::Start
-                    })
-                }),
+                activate: Box::new(|this: &mut Self| this.send(menu::daemon_action(&this.state))),
                 ..Default::default()
             }
             .into(),
@@ -166,8 +151,7 @@ impl ksni::Tray for Indicator {
     }
 }
 
-/// The protocol carries an icon as ARGB32 in network byte order, so the
-/// decoded RGBA rows are re-ordered per pixel rather than re-encoded.
+/// The protocol carries icons as ARGB32 in network byte order.
 fn pixmap(raster: icon::Raster) -> Vec<Icon> {
     let mut data = raster.rgba;
     for pixel in data.as_chunks_mut::<4>().0 {

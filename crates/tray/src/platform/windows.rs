@@ -1,8 +1,5 @@
-//! Windows: the notification area through Tauri's native tray crates.
-//!
-//! Shell_NotifyIcon needs a window with a message pump, so the icon lives on a
-//! `tao` event loop and the menu is built once from persistent widgets that
-//! state changes mutate in place.
+//! Windows: Shell_NotifyIcon needs a window with a message pump, so the icon lives on a
+//! `tao` event loop.
 
 use std::process::ExitCode;
 use std::sync::mpsc::{self, Sender};
@@ -69,8 +66,7 @@ fn drive(
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
-            // Platform constraint: the icon must be created once the event loop
-            // is actually running, so it has a window to hang its messages on.
+            // The icon can only be created once the event loop is running.
             Event::NewEvents(StartCause::Init) => match build_tray(&widgets, icon.clone()) {
                 Ok(t) => tray = Some(t),
                 Err(e) => {
@@ -172,11 +168,7 @@ impl Widgets {
         if id == self.open.id() {
             Some(Action::OpenDesktop)
         } else if id == self.daemon.id() {
-            Some(if state.running {
-                Action::Restart
-            } else {
-                Action::Start
-            })
+            Some(menu::daemon_action(state))
         } else if id == self.autostart.id() {
             Some(Action::SetAutostart(self.autostart.is_checked()))
         } else if id == self.quit.id() {

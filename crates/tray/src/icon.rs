@@ -1,10 +1,5 @@
-//! The tray icon: a transparent 256px raster of the Ember mark.
-//!
-//! Keep the embedded PNG at this density rather than exporting a panel-sized
-//! bitmap. Tray hosts choose their own logical size (and scale factor), and a
-//! larger source gives their resampler enough edge detail to avoid stair-step
-//! diagonals. Decoding stops at RGBA here; each platform packs it into the
-//! shape its own status area wants.
+//! The tray icon. The embedded PNG stays at 256px: hosts pick their own size and scale, and a
+//! panel-sized source resamples with stair-stepped diagonals.
 
 use anyhow::{ensure, Context, Result};
 

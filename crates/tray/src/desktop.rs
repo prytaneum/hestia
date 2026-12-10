@@ -1,8 +1,5 @@
-//! Launching the desktop shell from the tray. Spawned detached — the desktop
-//! app outlives the tray. A second launch while it is already running is
-//! absorbed by the shell's own single-instance handling (GApplication
-//! re-focuses the existing window rather than opening another), so the tray
-//! need not track it.
+//! Launching and closing the desktop shell. Its single-instance handling absorbs a second
+//! launch, so the tray does not track it.
 
 use std::process::Command;
 
@@ -10,7 +7,7 @@ pub fn launch() {
     spawn(&[], "desktop launched", "cannot launch the desktop");
 }
 
-/// Signal a running desktop shell to close (a no-op if none is running).
+/// A no-op when no shell is running.
 pub fn quit() {
     spawn(
         &[common::app::DESKTOP_QUIT_ARG],
