@@ -1,4 +1,3 @@
-/** The `config.*` channels. `home` and `autostart` are the reserved keys. */
 import { call, tryCall } from './core/ipc';
 import { relaunch } from './daemon';
 

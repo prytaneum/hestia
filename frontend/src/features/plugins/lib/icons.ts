@@ -39,6 +39,5 @@ const ICONS: Readonly<Record<string, Icon>> = {
   warning: WarningIcon,
 };
 
-/** The glyph for a plugin's plain icon name; a name Hestia does not know draws nothing. */
 export const iconNamed = (name: string | undefined): Icon | undefined =>
   name !== undefined && Object.hasOwn(ICONS, name) ? ICONS[name] : undefined;

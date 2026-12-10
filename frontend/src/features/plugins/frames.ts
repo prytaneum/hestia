@@ -55,7 +55,6 @@ export class Frames {
     for (const [plugin, live] of this.#live) this.#settle(plugin, live);
   }
 
-  /** Starts the kept-live plugins in the order given until the cap is reached. */
   launch(plugins: readonly string[]) {
     this.keepLive(plugins);
     for (const plugin of plugins) if (!this.start(plugin)) break;
@@ -89,7 +88,6 @@ export class Frames {
     this.#close(plugin, 'closed');
   }
 
-  /** Closes the frame when nothing of the plugin is visible and it is not kept live. */
   release(plugin: string) {
     const live = this.#live.get(plugin);
     if (live && live.roots.size === 0 && !this.#keepLive.has(plugin)) {

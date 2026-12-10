@@ -1,12 +1,7 @@
 /**
- * The generated-icon catalogue: the curated sprite set (GPL-3.0, vendor
- * logos and club-of-this-launcher sprites excluded), the gradient palette,
- * and the pieces the editor and the wizard both build on — ids, configs,
- * the randomization blacklist and the canvas baker.
- *
- * The symbol ids and gradient colors are what the daemon records beside a
- * generated icon and the editor reopens from; keep them stable or stored icons
- * break.
+ * The sprites are GPL-3.0, with vendor and other launchers' logos excluded. The daemon records
+ * symbol ids and gradient colors beside a generated icon and the editor reopens from them: keep
+ * both stable or stored icons break.
  */
 
 import type { CSSProperties } from 'react';
