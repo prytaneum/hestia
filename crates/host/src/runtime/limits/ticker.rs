@@ -1,8 +1,9 @@
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::Duration;
 
 use wasmtime::Engine;
 
-use super::TICK;
+const TICK: Duration = Duration::from_millis(10);
 
 #[derive(Default)]
 struct Calls {

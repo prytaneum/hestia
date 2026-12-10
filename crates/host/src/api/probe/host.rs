@@ -37,8 +37,5 @@ impl entries::Host for State {
 }
 
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
-    read::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        .and_then(|()| work::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| entries::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .map_err(SandboxError::Engine)
+    add_to_linker!(linker, read, work, entries)
 }

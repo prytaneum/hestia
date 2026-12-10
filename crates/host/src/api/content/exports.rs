@@ -14,7 +14,7 @@ use super::hook::BEFORE_CONTENT_INSTALL;
 use super::records::{PackDecl, SourceDecl, UrlRef};
 use crate::api::Chain;
 use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{Kept, Loaded, Sandbox, SandboxError, State};
+use crate::runtime::{guest_export, Kept, Loaded, Sandbox, SandboxError, State};
 
 pub(crate) const CONTENT_PROVIDER: &str = "hestia:content/content-provider@0.1.0";
 pub(crate) const PACK_PROVIDER: &str = "hestia:content/pack-provider@0.1.0";
@@ -142,19 +142,30 @@ pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,
 ) -> Result<(), SandboxError> {
-    let exported = |interface: &str| component.get_export_index(None, interface).is_some();
-    if exported(CONTENT_PROVIDER) {
-        content_provider::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if exported(PACK_PROVIDER) {
-        pack_provider::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if exported(BEFORE_CONTENT_INSTALL) {
-        before_content_install::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if exported(ON_CONTENT_CHANGED) {
-        on_content_changed::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
+    guest_export(
+        component,
+        CONTENT_PROVIDER,
+        pre,
+        content_provider::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        PACK_PROVIDER,
+        pre,
+        pack_provider::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        BEFORE_CONTENT_INSTALL,
+        pre,
+        before_content_install::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        ON_CONTENT_CHANGED,
+        pre,
+        on_content_changed::GuestIndices::new,
+    )?;
     Ok(())
 }
 

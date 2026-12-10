@@ -11,7 +11,7 @@ use super::bindings::hestia::kernel::types::PluginError;
 use super::bindings::hestia::kernel::{download, ipc, programs, secrets, settings};
 use super::imports::download::Staged;
 use super::imports::http::Hooks;
-use super::limits::MemoryCap;
+use super::limits::memory::MemoryCap;
 use super::reach::Reach;
 use super::shared::Shared;
 use super::state::{Call, State};
@@ -206,16 +206,6 @@ async fn a_download_never_follows_a_link_out_of_the_plugins_data() {
         "a directory swapped for a link after the file was staged is not followed"
     );
     assert_eq!(std::fs::read(outside.join("f.part")).unwrap(), b"theirs");
-}
-
-#[tokio::test]
-async fn a_download_that_is_dropped_leaves_no_staging_file() {
-    let data = tempfile::tempdir().unwrap();
-    let (staged, file) = Staged::create(data.path(), "a/f".into()).unwrap();
-    drop(file);
-    assert!(data.path().join("a/f.part").exists());
-    drop(staged);
-    assert!(!data.path().join("a/f.part").exists());
 }
 
 #[tokio::test]

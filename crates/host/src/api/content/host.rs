@@ -322,10 +322,5 @@ impl content_install::Host for State {
 }
 
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
-    types::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        .and_then(|()| content_read::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| {
-            content_install::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .map_err(SandboxError::Engine)
+    add_to_linker!(linker, types, content_read, content_install)
 }

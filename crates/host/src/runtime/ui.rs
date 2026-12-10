@@ -1,99 +1,28 @@
-use std::collections::HashMap;
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH};
 use reqwest::{Body, Method};
 use serde_json::Value;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
-use tokio::time::{sleep_until, timeout_at, Instant};
+use tokio::sync::OwnedSemaphorePermit;
+use tokio::time::Instant;
 
 use super::exchange::{exchange, Unsent};
-use super::limits::buckets::Buckets;
-use super::limits::MemoryCap;
+use super::limits::memory::MemoryCap;
 use super::reach::Reach;
 use super::state::{Call, State};
 use super::{GuestError, Sandbox};
 use crate::api::Chain;
 use crate::vetting::{read, Failure, Limits};
+use kernel::grant::tables::kernel::NETWORK;
 use kernel::vetting::Refusal;
 
-const PERMISSION: &str = "network:connect";
-const SHORT_CALLS: usize = 8;
-const LONG_CALLS: usize = 2;
-const CALLS_PER_SECOND: f64 = 50.0;
 pub(crate) const SUBSCRIPTIONS_PER_CONNECTION: usize = 64;
-
-struct Pools {
-    short: Arc<Semaphore>,
-    long: Arc<Semaphore>,
-}
-
-pub(super) struct UiCalls {
-    rate: Buckets,
-    pools: Mutex<HashMap<String, Arc<Pools>>>,
-}
-
-impl Default for UiCalls {
-    fn default() -> Self {
-        UiCalls {
-            rate: Buckets::new(CALLS_PER_SECOND, CALLS_PER_SECOND),
-            pools: Mutex::default(),
-        }
-    }
-}
-
-impl UiCalls {
-    fn pools(&self, plugin: &str) -> Arc<Pools> {
-        self.pools
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .entry(plugin.to_owned())
-            .or_insert_with(|| {
-                Arc::new(Pools {
-                    short: Arc::new(Semaphore::new(SHORT_CALLS)),
-                    long: Arc::new(Semaphore::new(LONG_CALLS)),
-                })
-            })
-            .clone()
-    }
-
-    fn admit(&self, plugin: &str, long: bool) -> Option<OwnedSemaphorePermit> {
-        let pools = self.pools(plugin);
-        let pool = if long { &pools.long } else { &pools.short };
-        let slot = pool.clone().try_acquire_owned().ok()?;
-        self.rate.spend(plugin).then_some(slot)
-    }
-
-    async fn wait(
-        &self,
-        plugin: &str,
-        long: bool,
-        deadline: Instant,
-    ) -> Option<OwnedSemaphorePermit> {
-        let pools = self.pools(plugin);
-        let pool = if long { &pools.long } else { &pools.short };
-        let slot = timeout_at(deadline, pool.clone().acquire_owned())
-            .await
-            .ok()?
-            .ok()?;
-        loop {
-            let Err(pause) = self.rate.take(plugin) else {
-                return Some(slot);
-            };
-            let ready = Instant::now() + pause;
-            if ready > deadline {
-                return None;
-            }
-            sleep_until(ready).await;
-        }
-    }
-}
 
 impl Sandbox {
     pub(crate) fn spend_ui_call(&self, plugin: &str) -> bool {
-        self.ui.rate.spend(plugin)
+        self.ui.spend(plugin)
     }
 
     /// Waits, at most `wait`, for a slot and a rate token of the pool a refused call is refused
@@ -181,7 +110,7 @@ impl Sandbox {
             .map_err(|unsent| match unsent {
                 Unsent::Refused(Refusal::BadUrl) => invalid("url"),
                 Unsent::ForbiddenHeader => invalid("headers"),
-                Unsent::Refused(_) | Unsent::NonPublic => GuestError::Denied(PERMISSION.to_owned()),
+                Unsent::Refused(_) | Unsent::NonPublic => GuestError::Denied(NETWORK.to_owned()),
                 Unsent::Timeout => GuestError::Upstream("the request timed out".into()),
                 Unsent::Connect => GuestError::Upstream("cannot connect".into()),
                 Unsent::Protocol => GuestError::Upstream("the answer is not valid HTTP".into()),

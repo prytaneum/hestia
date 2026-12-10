@@ -11,13 +11,13 @@ use crate::runtime::limits::quota::stored;
 use crate::runtime::shared::Downloading;
 use crate::runtime::state::State;
 use crate::vetting::{self, Failure, Limits};
+use kernel::grant::tables::kernel::NETWORK;
 use kernel::vetting::Refusal;
 
-const PERMISSION: &str = "network:connect";
 const PATH_BYTES: usize = 1024;
 
 fn denied() -> PluginError {
-    PluginError::Denied(PERMISSION.to_owned())
+    PluginError::Denied(NETWORK.to_owned())
 }
 
 const FORBIDDEN: [char; 8] = ['<', '>', ':', '"', '\\', '|', '?', '*'];
@@ -250,8 +250,7 @@ impl download::Host for State {
             })
             .inspect_err(|error| {
                 if matches!(error, PluginError::Denied(_)) {
-                    self.log
-                        .denied("hestia:kernel/download", "fetch", PERMISSION);
+                    self.log.denied("hestia:kernel/download", "fetch", NETWORK);
                 }
             })?;
         if !response.status().is_success() {

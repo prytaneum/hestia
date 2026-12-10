@@ -1,5 +1,3 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
-
 use proto::content::ContentKind;
 use proto::error::EntryTarget;
 use wasmtime::component::{Instance, InstancePre};
@@ -12,7 +10,7 @@ use super::bindings::hestia::content::types as wit;
 use crate::api::reason::{shown, Vetoed};
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
-use crate::runtime::extension::{Budget, Extension, Outcome};
+use crate::runtime::extension::{Budget, Extension, Folded, Outcome};
 use crate::runtime::State;
 use crate::Plugins;
 
@@ -61,13 +59,7 @@ struct Folding {
 struct BeforeContentInstall {
     check: InstallCheck,
     entry: [String; 1],
-    folding: Mutex<Folding>,
-}
-
-impl BeforeContentInstall {
-    fn folding(&self) -> MutexGuard<'_, Folding> {
-        self.folding.lock().unwrap_or_else(PoisonError::into_inner)
-    }
+    folding: Folded<Folding>,
 }
 
 impl From<Candidate> for WitCandidate {
@@ -112,12 +104,12 @@ impl Extension for BeforeContentInstall {
                 Verdict::Proceed => {}
                 Verdict::Warn(text) => {
                     let plugin = store.data().plugin().to_owned();
-                    self.folding().warnings.push(Warned {
+                    self.folding.lock().warnings.push(Warned {
                         plugin,
                         detail: shown(&text),
                     });
                 }
-                Verdict::Veto(text) => self.folding().veto = Some(text),
+                Verdict::Veto(text) => self.folding.lock().veto = Some(text),
             }
             Ok(Ok(()))
         })
@@ -136,7 +128,7 @@ impl Point for BeforeContentInstall {
 
 impl Hook for BeforeContentInstall {
     fn veto(&self) -> Option<String> {
-        self.folding().veto.clone()
+        self.folding.lock().veto.clone()
     }
 }
 
@@ -147,13 +139,10 @@ impl Plugins {
         let hook = BeforeContentInstall {
             entry: [check.entry.entry.clone()],
             check,
-            folding: Mutex::default(),
+            folding: Folded::default(),
         };
         let vetoed = self.fold(&hook, chain).await;
-        let Folding { warnings, .. } = hook
-            .folding
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner);
+        let Folding { warnings, .. } = hook.folding.into_inner();
         Hooked { warnings, vetoed }
     }
 }

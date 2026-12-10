@@ -8,21 +8,16 @@ use proto::tasks::{ServerTask, TaskAction};
 
 use super::bindings::hestia::servers::types as wit;
 
-impl From<Edition> for wit::Edition {
-    fn from(edition: Edition) -> Self {
-        match edition {
-            Edition::Java => wit::Edition::Java,
-            Edition::Bedrock => wit::Edition::Bedrock,
-        }
+mirror!(Edition, wit::Edition { Java, Bedrock });
+mirror!(
+    TaskAction,
+    wit::TaskAction {
+        Restart,
+        Command,
+        Backup
     }
-}
-
-fn edition(edition: wit::Edition) -> Edition {
-    match edition {
-        wit::Edition::Java => Edition::Java,
-        wit::Edition::Bedrock => Edition::Bedrock,
-    }
-}
+);
+map_variants!(BackupKind => wit::BackupKind { Manual, Scheduled, Update });
 
 impl From<ServerInfo> for wit::Server {
     fn from(info: ServerInfo) -> Self {
@@ -85,23 +80,9 @@ impl From<BackupInfo> for wit::Backup {
     fn from(backup: BackupInfo) -> Self {
         wit::Backup {
             id: backup.id,
-            kind: match backup.kind {
-                BackupKind::Manual => wit::BackupKind::Manual,
-                BackupKind::Scheduled => wit::BackupKind::Scheduled,
-                BackupKind::Update => wit::BackupKind::Update,
-            },
+            kind: backup.kind.into(),
             created_unix: backup.created_unix,
             size: backup.size,
-        }
-    }
-}
-
-impl From<wit::TaskAction> for TaskAction {
-    fn from(action: wit::TaskAction) -> Self {
-        match action {
-            wit::TaskAction::Restart => TaskAction::Restart,
-            wit::TaskAction::Command => TaskAction::Command,
-            wit::TaskAction::Backup => TaskAction::Backup,
         }
     }
 }
@@ -110,11 +91,7 @@ impl From<ServerTask> for wit::Task {
     fn from(task: ServerTask) -> Self {
         wit::Task {
             id: task.id,
-            action: match task.action {
-                TaskAction::Restart => wit::TaskAction::Restart,
-                TaskAction::Command => wit::TaskAction::Command,
-                TaskAction::Backup => wit::TaskAction::Backup,
-            },
+            action: task.action.into(),
             command: task.command,
             schedule: task.schedule,
             enabled: task.enabled,
@@ -154,7 +131,7 @@ impl From<wit::NewServer> for ServerCreateParams {
     fn from(spec: wit::NewServer) -> Self {
         ServerCreateParams {
             name: spec.name,
-            edition: edition(spec.edition),
+            edition: spec.edition.into(),
             flavor: spec.flavor,
             version: spec.version,
             loader_version: spec.loader_version,

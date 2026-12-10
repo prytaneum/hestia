@@ -16,22 +16,6 @@ use super::bindings::hestia::content::types as wit;
 use super::records::{PackDecl, SourceDecl, UrlRef};
 use crate::runtime::bindings::hestia::kernel::types::PluginError;
 
-macro_rules! mirror {
-    ($proto:ty, $wit:ty { $($variant:ident),+ $(,)? }) => {
-        impl From<$proto> for $wit {
-            fn from(value: $proto) -> Self {
-                match value { $(<$proto>::$variant => <$wit>::$variant),+ }
-            }
-        }
-
-        impl From<$wit> for $proto {
-            fn from(value: $wit) -> Self {
-                match value { $(<$wit>::$variant => <$proto>::$variant),+ }
-            }
-        }
-    };
-}
-
 mirror!(EntryKind, wit::EntryKind { Server, Instance });
 mirror!(Edition, wit::Edition { Java, Bedrock });
 mirror!(

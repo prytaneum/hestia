@@ -12,7 +12,6 @@ use kernel::grant::Reserved;
 
 pub(super) type Downloading = Arc<Mutex<HashMap<String, u64>>>;
 
-/// What every call of a sandbox sees.
 #[derive(Clone)]
 pub(super) struct Shared {
     pub services: Arc<dyn Services>,

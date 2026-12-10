@@ -14,126 +14,45 @@ use super::bindings::hestia::game::types as wit;
 use super::records::{Arch, FlavorDecl, JavaPackage, PlannedFile, Prerequisite, Side};
 use kernel::Os;
 
-impl From<wit::Edition> for Edition {
-    fn from(edition: wit::Edition) -> Self {
-        match edition {
-            wit::Edition::Java => Edition::Java,
-            wit::Edition::Bedrock => Edition::Bedrock,
-        }
+mirror!(Edition, wit::Edition { Java, Bedrock });
+mirror!(Side, wit::Side { Server, Client });
+mirror!(
+    Os,
+    wit::Os {
+        Linux,
+        Windows,
+        Macos
     }
-}
+);
+mirror!(
+    ContentKind,
+    wit::ContentKind {
+        Mod,
+        Modpack,
+        ResourcePack,
+        Shader,
+        DataPack,
+        Plugin,
+        BehaviorPack
+    }
+);
+mirror!(
+    VersionKind,
+    wit::VersionKind {
+        Release,
+        Snapshot,
+        OldBeta,
+        OldAlpha
+    }
+);
+map_variants!(Arch => wit::Arch { X64, Aarch64 });
+map_variants!(wit::HashAlgorithm => HashAlgorithm { Sha1, Sha256, Sha512 });
 
 impl From<wit::Side> for EntryKind {
     fn from(side: wit::Side) -> Self {
         match side {
             wit::Side::Server => EntryKind::Server,
             wit::Side::Client => EntryKind::Instance,
-        }
-    }
-}
-
-impl From<wit::Side> for Side {
-    fn from(side: wit::Side) -> Self {
-        match side {
-            wit::Side::Server => Side::Server,
-            wit::Side::Client => Side::Client,
-        }
-    }
-}
-
-impl From<Side> for wit::Side {
-    fn from(side: Side) -> Self {
-        match side {
-            Side::Server => wit::Side::Server,
-            Side::Client => wit::Side::Client,
-        }
-    }
-}
-
-impl From<wit::Os> for Os {
-    fn from(os: wit::Os) -> Self {
-        match os {
-            wit::Os::Linux => Os::Linux,
-            wit::Os::Windows => Os::Windows,
-            wit::Os::Macos => Os::Macos,
-        }
-    }
-}
-
-impl From<Os> for wit::Os {
-    fn from(os: Os) -> Self {
-        match os {
-            Os::Linux => wit::Os::Linux,
-            Os::Windows => wit::Os::Windows,
-            Os::Macos => wit::Os::Macos,
-        }
-    }
-}
-
-impl From<Arch> for wit::Arch {
-    fn from(arch: Arch) -> Self {
-        match arch {
-            Arch::X64 => wit::Arch::X64,
-            Arch::Aarch64 => wit::Arch::Aarch64,
-        }
-    }
-}
-
-impl From<ContentKind> for wit::ContentKind {
-    fn from(kind: ContentKind) -> Self {
-        match kind {
-            ContentKind::Mod => wit::ContentKind::Mod,
-            ContentKind::Modpack => wit::ContentKind::Modpack,
-            ContentKind::ResourcePack => wit::ContentKind::ResourcePack,
-            ContentKind::Shader => wit::ContentKind::Shader,
-            ContentKind::DataPack => wit::ContentKind::DataPack,
-            ContentKind::Plugin => wit::ContentKind::Plugin,
-            ContentKind::BehaviorPack => wit::ContentKind::BehaviorPack,
-        }
-    }
-}
-
-impl From<wit::ContentKind> for ContentKind {
-    fn from(kind: wit::ContentKind) -> Self {
-        match kind {
-            wit::ContentKind::Mod => ContentKind::Mod,
-            wit::ContentKind::Modpack => ContentKind::Modpack,
-            wit::ContentKind::ResourcePack => ContentKind::ResourcePack,
-            wit::ContentKind::Shader => ContentKind::Shader,
-            wit::ContentKind::DataPack => ContentKind::DataPack,
-            wit::ContentKind::Plugin => ContentKind::Plugin,
-            wit::ContentKind::BehaviorPack => ContentKind::BehaviorPack,
-        }
-    }
-}
-
-impl From<Edition> for wit::Edition {
-    fn from(edition: Edition) -> Self {
-        match edition {
-            Edition::Java => wit::Edition::Java,
-            Edition::Bedrock => wit::Edition::Bedrock,
-        }
-    }
-}
-
-impl From<VersionKind> for wit::VersionKind {
-    fn from(kind: VersionKind) -> Self {
-        match kind {
-            VersionKind::Release => wit::VersionKind::Release,
-            VersionKind::Snapshot => wit::VersionKind::Snapshot,
-            VersionKind::OldBeta => wit::VersionKind::OldBeta,
-            VersionKind::OldAlpha => wit::VersionKind::OldAlpha,
-        }
-    }
-}
-
-impl From<wit::VersionKind> for VersionKind {
-    fn from(kind: wit::VersionKind) -> Self {
-        match kind {
-            wit::VersionKind::Release => VersionKind::Release,
-            wit::VersionKind::Snapshot => VersionKind::Snapshot,
-            wit::VersionKind::OldBeta => VersionKind::OldBeta,
-            wit::VersionKind::OldAlpha => VersionKind::OldAlpha,
         }
     }
 }
@@ -215,16 +134,6 @@ pub(super) fn process(info: ProcessInfo) -> Option<wit::Process> {
         entry,
         running: info.state == ProcessState::Running,
     })
-}
-
-impl From<wit::HashAlgorithm> for HashAlgorithm {
-    fn from(algorithm: wit::HashAlgorithm) -> Self {
-        match algorithm {
-            wit::HashAlgorithm::Sha1 => HashAlgorithm::Sha1,
-            wit::HashAlgorithm::Sha256 => HashAlgorithm::Sha256,
-            wit::HashAlgorithm::Sha512 => HashAlgorithm::Sha512,
-        }
-    }
 }
 
 impl From<wit::Checksum> for Checksum {

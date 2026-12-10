@@ -51,7 +51,7 @@ impl State {
         permission: &'static str,
         path: &str,
     ) -> Result<String, GuestError> {
-        confine(&self.paths_granted(permission), path).map_err(|refused| {
+        confine(&self.reach().paths_granted(permission), path).map_err(|refused| {
             tracing::warn!(
                 permission,
                 ?refused,
@@ -65,7 +65,7 @@ impl State {
     fn holds_for_task(&self, link: &Link, action: TaskAction) -> Result<(), GuestError> {
         match needs(action)
             .iter()
-            .find(|permission| !self.holds(permission))
+            .find(|permission| !self.reach().holds(permission))
         {
             Some(missing) => {
                 link.log.denied(link.site.0, link.site.1, missing);
@@ -389,23 +389,17 @@ impl server_tasks::Host for State {
 }
 
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
-    types::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        .and_then(|()| server_read::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| server_manage::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| {
-            server_control::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .and_then(|()| {
-            server_console::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .and_then(|()| {
-            server_files_read::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .and_then(|()| server_files::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| server_backup::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| {
-            server_restore::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .and_then(|()| server_tasks::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .map_err(SandboxError::Engine)
+    add_to_linker!(
+        linker,
+        types,
+        server_read,
+        server_manage,
+        server_control,
+        server_console,
+        server_files_read,
+        server_files,
+        server_backup,
+        server_restore,
+        server_tasks
+    )
 }

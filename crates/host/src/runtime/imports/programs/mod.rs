@@ -9,10 +9,10 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use crate::runtime::bindings::hestia::kernel::programs::{self, Output};
 use crate::runtime::bindings::hestia::kernel::types::PluginError;
 use crate::runtime::state::State;
+use kernel::grant::tables::kernel::SPAWN;
 use launch::Program;
 use tree::{isolate, Tree};
 
-pub(crate) const PERMISSION: &str = "process:spawn";
 const OUTPUT_BYTES: u64 = 1024 * 1024;
 // A process that left its group (`setsid`) may hold the pipes open for good.
 const DRAIN: Duration = Duration::from_millis(250);
@@ -32,7 +32,7 @@ pub(crate) async fn verified(plugin: &str, granted: &proto::plugin::Program) -> 
 }
 
 fn denied() -> PluginError {
-    PluginError::Denied(PERMISSION.to_owned())
+    PluginError::Denied(SPAWN.to_owned())
 }
 
 async fn kept(mut stream: impl AsyncRead + Unpin, into: &mut Vec<u8>) {
@@ -50,11 +50,11 @@ impl programs::Host for State {
             .find(|granted| granted.path == program && granted.args == args);
         let Some(granted) = granted else {
             tracing::warn!(plugin, program, "undeclared program invocation refused");
-            self.log.denied("hestia:kernel/programs", "run", PERMISSION);
+            self.log.denied("hestia:kernel/programs", "run", SPAWN);
             return Err(denied());
         };
         let Some(verified) = verified(plugin, granted).await else {
-            self.log.denied("hestia:kernel/programs", "run", PERMISSION);
+            self.log.denied("hestia:kernel/programs", "run", SPAWN);
             return Err(denied());
         };
         let data = self

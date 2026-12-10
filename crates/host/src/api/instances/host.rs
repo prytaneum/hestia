@@ -207,13 +207,11 @@ impl instance_launch::Host for State {
 }
 
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
-    types::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        .and_then(|()| instance_read::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| {
-            instance_manage::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .and_then(|()| {
-            instance_launch::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .map_err(SandboxError::Engine)
+    add_to_linker!(
+        linker,
+        types,
+        instance_read,
+        instance_manage,
+        instance_launch
+    )
 }

@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use proto::error::{EntryTarget, ErrorInfo};
 use proto::Contract;
@@ -28,23 +28,21 @@ fn decode<T: DeserializeOwned>(params: Value) -> Result<T, ErrorInfo> {
     })
 }
 
+fn locked<T>(list: &Mutex<T>) -> MutexGuard<'_, T> {
+    list.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 impl ProbeCalls {
     pub fn seen(&self) -> Vec<Recorded> {
-        self.seen.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        locked(&self.seen).clone()
     }
 
     pub fn touched(&self) -> Vec<EntryTarget> {
-        self.touched
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        locked(&self.touched).clone()
     }
 
     pub fn created(&self) -> Vec<EntryTarget> {
-        self.created
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        locked(&self.created).clone()
     }
 
     fn answer(
@@ -53,13 +51,10 @@ impl ProbeCalls {
         channel: &'static str,
         params: Value,
     ) -> Result<Value, ErrorInfo> {
-        self.seen
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push(Recorded {
-                chain: chain.plugins().to_vec(),
-                channel,
-            });
+        locked(&self.seen).push(Recorded {
+            chain: chain.plugins().to_vec(),
+            channel,
+        });
         match channel {
             Open::CHANNEL | Create::CHANNEL | Build::CHANNEL => {
                 Ok(json!(decode::<EntryRef>(params)?))
@@ -89,10 +84,7 @@ impl HostCalls for ProbeCalls {
         touched: &'a [EntryTarget],
     ) -> Reply<'a> {
         Box::pin(async move {
-            self.touched
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .extend_from_slice(touched);
+            locked(&self.touched).extend_from_slice(touched);
             self.answer(chain, channel, params)
         })
     }
@@ -104,21 +96,10 @@ impl HostCalls for ProbeCalls {
         params: Value,
         touched: &'a [EntryTarget],
     ) -> Reply<'a> {
-        Box::pin(async move {
-            self.touched
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .extend_from_slice(touched);
-            self.answer(chain, channel, params)
-        })
+        self.call(chain, channel, params, touched)
     }
 
     fn created<'a>(&'a self, _: &'a Chain, created: &'a [EntryTarget]) -> Settled<'a> {
-        Box::pin(async move {
-            self.created
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .extend_from_slice(created);
-        })
+        Box::pin(async move { locked(&self.created).extend_from_slice(created) })
     }
 }

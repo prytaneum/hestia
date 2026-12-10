@@ -1,5 +1,3 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
-
 use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
 
@@ -8,7 +6,7 @@ use super::bindings::hestia::servers::types::JvmSetting;
 use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
-use crate::runtime::extension::{Budget, Extension, Outcome};
+use crate::runtime::extension::{Budget, Extension, Folded, Outcome};
 use crate::runtime::{GuestError, State};
 use crate::Plugins;
 use kernel::grant::tables::servers::PATCH;
@@ -31,13 +29,7 @@ struct Asked {
 
 struct BeforeServerStart {
     server: [String; 1],
-    folding: Mutex<Folding>,
-}
-
-impl BeforeServerStart {
-    fn folding(&self) -> MutexGuard<'_, Folding> {
-        self.folding.lock().unwrap_or_else(PoisonError::into_inner)
-    }
+    folding: Folded<Folding>,
 }
 
 fn refusal(error: JvmError) -> GuestError {
@@ -61,7 +53,8 @@ impl Extension for BeforeServerStart {
         Box::pin(async move {
             let hook = GuestIndices::new(pre)?.load(&mut *store, instance)?;
             let so_far: Vec<JvmSetting> = self
-                .folding()
+                .folding
+                .lock()
                 .settings
                 .iter()
                 .map(|asked| JvmSetting {
@@ -77,9 +70,9 @@ impl Extension for BeforeServerStart {
                 Err(error) => return Ok(Err(error)),
             };
             match verdict {
-                Verdict::Veto(reason) => self.folding().veto = Some(reason),
+                Verdict::Veto(reason) => self.folding.lock().veto = Some(reason),
                 Verdict::Proceed(settings) => {
-                    let granted = store.data().jvm_granted(PATCH);
+                    let granted = store.data().reach().jvm_granted(PATCH);
                     let mut asked = Vec::with_capacity(settings.len());
                     for setting in settings {
                         match jvm::check(&granted, &setting.name, setting.value.as_deref()) {
@@ -91,7 +84,7 @@ impl Extension for BeforeServerStart {
                             Err(error) => return Ok(Err(refusal(error))),
                         }
                     }
-                    let mut folding = self.folding();
+                    let mut folding = self.folding.lock();
                     for setting in asked {
                         folding.settings.retain(|held| held.name != setting.name);
                         folding.settings.push(setting);
@@ -115,7 +108,7 @@ impl Point for BeforeServerStart {
 
 impl Hook for BeforeServerStart {
     fn veto(&self) -> Option<String> {
-        self.folding().veto.clone()
+        self.folding.lock().veto.clone()
     }
 }
 
@@ -133,13 +126,10 @@ impl Plugins {
     pub async fn before_server_start(&self, server: &str, chain: &Chain) -> Hooked {
         let hook = BeforeServerStart {
             server: [server.to_owned()],
-            folding: Mutex::default(),
+            folding: Folded::default(),
         };
         let vetoed = self.fold(&hook, chain).await;
-        let Folding { settings, .. } = hook
-            .folding
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner);
+        let Folding { settings, .. } = hook.folding.into_inner();
         Hooked {
             jvm: settings.into_iter().map(|asked| asked.token).collect(),
             vetoed,

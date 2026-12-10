@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
@@ -9,10 +8,11 @@ use super::bindings::hestia::instances::types::{Adjustment, Verdict};
 use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
-use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{verified, GuestError, HeldProgram, PluginLog, State, SPAWN};
+use crate::runtime::extension::{Budget, Extension, Folded, Outcome};
+use crate::runtime::{verified, GuestError, HeldProgram, PluginLog, State};
 use crate::Plugins;
 use kernel::grant::tables::instances::PATCH;
+use kernel::grant::tables::kernel::SPAWN;
 use kernel::jvm;
 use proto::plugin::Program;
 
@@ -44,13 +44,7 @@ struct Folding {
 
 struct BeforeLaunch {
     instance: [String; 1],
-    folding: Mutex<Folding>,
-}
-
-impl BeforeLaunch {
-    fn folding(&self) -> MutexGuard<'_, Folding> {
-        self.folding.lock().unwrap_or_else(PoisonError::into_inner)
-    }
+    folding: Folded<Folding>,
 }
 
 struct Granted {
@@ -122,21 +116,21 @@ impl Extension for BeforeLaunch {
                 Err(error) => return Ok(Err(error)),
             };
             match verdict {
-                Verdict::Veto(reason) => self.folding().veto = Some(reason),
+                Verdict::Veto(reason) => self.folding.lock().veto = Some(reason),
                 Verdict::Proceed(adjustment) => {
                     let state = store.data();
                     let granted = Granted {
                         plugin: state.plugin().to_owned(),
-                        jvm: state.jvm_granted(PATCH),
+                        jvm: state.reach().jvm_granted(PATCH),
                         wrapper: adjustment
                             .wrapper
                             .as_deref()
-                            .map(|path| state.granted_wrapper(path)),
+                            .map(|path| state.reach().wrapper(path)),
                         log: state.log.clone(),
                     };
                     match accepted(granted, &adjustment).await {
                         Ok((jvm, wrapper)) => {
-                            let mut folding = self.folding();
+                            let mut folding = self.folding.lock();
                             folding.jvm.extend(jvm);
                             folding.wrappers.extend(wrapper);
                         }
@@ -161,7 +155,7 @@ impl Point for BeforeLaunch {
 
 impl Hook for BeforeLaunch {
     fn veto(&self) -> Option<String> {
-        self.folding().veto.clone()
+        self.folding.lock().veto.clone()
     }
 }
 
@@ -172,13 +166,10 @@ impl Plugins {
     pub async fn before_launch(&self, instance: &str, chain: &Chain) -> Hooked {
         let hook = BeforeLaunch {
             instance: [instance.to_owned()],
-            folding: Mutex::default(),
+            folding: Folded::default(),
         };
         let vetoed = self.fold(&hook, chain).await;
-        let Folding { jvm, wrappers, .. } = hook
-            .folding
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner);
+        let Folding { jvm, wrappers, .. } = hook.folding.into_inner();
         Hooked {
             jvm,
             wrappers,

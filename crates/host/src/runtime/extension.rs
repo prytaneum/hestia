@@ -1,6 +1,6 @@
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
@@ -17,22 +17,39 @@ pub(crate) enum Budget {
 pub(crate) type Outcome<'a> =
     Pin<Box<dyn Future<Output = wasmtime::Result<Result<(), GuestError>>> + Send + 'a>>;
 
-/// Where a call that is answered leaves what the guest said.
-pub(crate) struct Kept<T>(Mutex<Option<T>>);
+/// What one extension call, or a hook across its plugins, has gathered so far.
+#[derive(Default)]
+pub(crate) struct Folded<T>(Mutex<T>);
+
+impl<T> Folded<T> {
+    pub fn new(value: T) -> Self {
+        Folded(Mutex::new(value))
+    }
+
+    pub fn lock(&self) -> MutexGuard<'_, T> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn into_inner(self) -> T {
+        self.0.into_inner().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+pub(crate) struct Kept<T>(Folded<Option<T>>);
 
 impl<T> Default for Kept<T> {
     fn default() -> Self {
-        Kept(Mutex::new(None))
+        Kept(Folded::new(None))
     }
 }
 
 impl<T> Kept<T> {
     pub fn keep(&self, answer: Result<T, GuestError>) -> Result<(), GuestError> {
-        answer.map(|answer| *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(answer))
+        answer.map(|answer| *self.0.lock() = Some(answer))
     }
 
     pub fn into_inner(self) -> Option<T> {
-        self.0.into_inner().unwrap_or_else(PoisonError::into_inner)
+        self.0.into_inner()
     }
 
     /// For a call that cannot succeed without answering.

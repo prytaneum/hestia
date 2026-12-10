@@ -9,7 +9,7 @@ use super::bindings::hestia::game::types as wit;
 use super::records::{Arch, FlavorDecl, JavaPackage, PlannedFile, Side};
 use crate::api::Chain;
 use crate::runtime::extension::{Budget, Extension, Outcome};
-use crate::runtime::{Kept, Loaded, Sandbox, SandboxError, State};
+use crate::runtime::{guest_export, Kept, Loaded, Sandbox, SandboxError, State};
 use kernel::Os;
 
 pub const FLAVOR_PROVIDER: &str = "hestia:game/flavor-provider@0.1.0";
@@ -161,12 +161,18 @@ pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,
 ) -> Result<(), SandboxError> {
-    if component.get_export_index(None, FLAVOR_PROVIDER).is_some() {
-        flavor_provider::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if component.get_export_index(None, JAVA_PROVIDER).is_some() {
-        java_provider::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
+    guest_export(
+        component,
+        FLAVOR_PROVIDER,
+        pre,
+        flavor_provider::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        JAVA_PROVIDER,
+        pre,
+        java_provider::GuestIndices::new,
+    )?;
     Ok(())
 }
 

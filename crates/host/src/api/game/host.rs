@@ -144,14 +144,14 @@ impl processes::Host for State {
 }
 
 pub(crate) fn link(linker: &mut Linker<State>) -> Result<(), SandboxError> {
-    types::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        .and_then(|()| flavors::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| java_read::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| java_install::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| {
-            java_uninstall::add_to_linker::<State, HasSelf<State>>(linker, |state| state)
-        })
-        .and_then(|()| accounts::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .and_then(|()| processes::add_to_linker::<State, HasSelf<State>>(linker, |state| state))
-        .map_err(SandboxError::Engine)
+    add_to_linker!(
+        linker,
+        types,
+        flavors,
+        java_read,
+        java_install,
+        java_uninstall,
+        accounts,
+        processes
+    )
 }

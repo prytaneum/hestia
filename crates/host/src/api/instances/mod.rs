@@ -13,24 +13,35 @@ use bindings::exports::hestia::instances::{
 pub use hook::{Hooked, Wrapper};
 pub(crate) use host::link;
 
-use crate::runtime::{SandboxError, State};
+use crate::runtime::{guest_export, SandboxError, State};
 
 pub(crate) fn check_exports(
     component: &Component,
     pre: &InstancePre<State>,
 ) -> Result<(), SandboxError> {
-    let exported = |interface| component.get_export_index(None, interface).is_some();
-    if exported(hook::BEFORE_LAUNCH) {
-        before_launch::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if exported(events::LAUNCHED) {
-        on_instance_launched::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if exported(events::EXITED) {
-        on_instance_exited::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
-    if exported(events::CHANGED) {
-        on_instance_changed::GuestIndices::new(pre).map_err(SandboxError::Load)?;
-    }
+    guest_export(
+        component,
+        hook::BEFORE_LAUNCH,
+        pre,
+        before_launch::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        events::LAUNCHED,
+        pre,
+        on_instance_launched::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        events::EXITED,
+        pre,
+        on_instance_exited::GuestIndices::new,
+    )?;
+    guest_export(
+        component,
+        events::CHANGED,
+        pre,
+        on_instance_changed::GuestIndices::new,
+    )?;
     Ok(())
 }

@@ -136,11 +136,16 @@ impl Files {
     }
 }
 
-fn json(value: &str) -> Result<Value, PluginError> {
-    if value.len() > VALUE_BYTES {
-        return Err(PluginError::Invalid("value too large".into()));
+fn bounded(value: &str) -> Result<&str, PluginError> {
+    match value.len() > VALUE_BYTES {
+        true => Err(PluginError::Invalid("value too large".into())),
+        false => Ok(value),
     }
-    serde_json::from_str(value).map_err(|_| PluginError::Invalid("value is not JSON".into()))
+}
+
+fn json(value: &str) -> Result<Value, PluginError> {
+    serde_json::from_str(bounded(value)?)
+        .map_err(|_| PluginError::Invalid("value is not JSON".into()))
 }
 
 fn state_dir(shared: &Shared, plugin: &str) -> Result<PathBuf, PluginError> {
@@ -175,11 +180,9 @@ pub(in crate::runtime) async fn save_secret(
     key: &str,
     value: &str,
 ) -> Result<(), PluginError> {
-    if value.len() > VALUE_BYTES {
-        return Err(PluginError::Invalid("value too large".into()));
-    }
+    let value = bounded(value)?.to_owned();
     let dir = state_dir(shared, plugin)?;
-    let (files, key, value) = (shared.files.clone(), key.to_owned(), value.to_owned());
+    let (files, key) = (shared.files.clone(), key.to_owned());
     blocking(move || files.set(&dir, Kind::Secrets, &key, Value::String(value))).await
 }
 

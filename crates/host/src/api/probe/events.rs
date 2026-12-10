@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use wasmtime::component::{Instance, InstancePre};
 use wasmtime::Store;
@@ -7,7 +7,7 @@ use super::bindings::exports::hestia::probe::{before_echo, on_echoed, on_entry_o
 use crate::api::reason::Vetoed;
 use crate::api::Chain;
 use crate::registry::{Hook, Point};
-use crate::runtime::extension::{Budget, Extension, Outcome};
+use crate::runtime::extension::{Budget, Extension, Folded, Outcome};
 use crate::runtime::State;
 use crate::Plugins;
 
@@ -80,13 +80,7 @@ struct Folding {
     veto: Option<String>,
 }
 
-struct BeforeEcho(Mutex<Folding>);
-
-impl BeforeEcho {
-    fn folding(&self) -> std::sync::MutexGuard<'_, Folding> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
+struct BeforeEcho(Folded<Folding>);
 
 impl Extension for BeforeEcho {
     fn budget(&self) -> Budget {
@@ -101,13 +95,13 @@ impl Extension for BeforeEcho {
     ) -> Outcome<'a> {
         Box::pin(async move {
             let hook = before_echo::GuestIndices::new(pre)?.load(&mut *store, instance)?;
-            let text = self.folding().text.clone();
+            let text = self.0.lock().text.clone();
             Ok(hook
                 .call_check(&mut *store, &text)
                 .await?
                 .map(|verdict| match verdict {
-                    before_echo::Verdict::Proceed(text) => self.folding().text = text,
-                    before_echo::Verdict::Veto(reason) => self.folding().veto = Some(reason),
+                    before_echo::Verdict::Proceed(text) => self.0.lock().text = text,
+                    before_echo::Verdict::Veto(reason) => self.0.lock().veto = Some(reason),
                 }))
         })
     }
@@ -121,7 +115,7 @@ impl Point for BeforeEcho {
 
 impl Hook for BeforeEcho {
     fn veto(&self) -> Option<String> {
-        self.folding().veto.clone()
+        self.0.lock().veto.clone()
     }
 }
 
@@ -145,12 +139,12 @@ impl Plugins {
     }
 
     pub async fn before_echo(&self, text: &str, chain: &Chain) -> Hooked {
-        let hook = BeforeEcho(Mutex::new(Folding {
+        let hook = BeforeEcho(Folded::new(Folding {
             text: text.to_owned(),
             veto: None,
         }));
         let vetoed = self.fold(&hook, chain).await;
-        let Folding { text, .. } = hook.0.into_inner().unwrap_or_else(PoisonError::into_inner);
+        let Folding { text, .. } = hook.0.into_inner();
         Hooked { text, vetoed }
     }
 }

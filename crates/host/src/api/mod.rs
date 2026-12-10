@@ -1,4 +1,6 @@
-mod call;
+#[macro_use]
+mod macros;
+
 mod calls;
 mod chain;
 pub mod content;
@@ -7,6 +9,7 @@ mod error;
 pub mod game;
 pub mod instances;
 mod link;
+mod marshal;
 #[cfg(feature = "probe")]
 pub mod probe;
 pub(crate) mod reason;

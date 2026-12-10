@@ -2,6 +2,7 @@ use proto::plugin::{Grant, Program, ScopeKind};
 
 use crate::entries::Entries;
 use crate::vetting::Policy;
+use kernel::grant::tables::kernel::{IPC, NETWORK, SPAWN};
 use kernel::vetting::Hosts;
 
 pub(crate) struct Reach {
@@ -16,9 +17,8 @@ pub(crate) struct Reach {
 
 impl Default for Reach {
     fn default() -> Self {
-        let nothing = Hosts::new::<&str>(&[], &[]).expect("an empty host list is valid");
         Reach {
-            policy: Policy::new(nothing),
+            policy: Policy::new(Hosts::none()),
             programs: Vec::new(),
             endpoints: Vec::new(),
             jvm: Vec::new(),
@@ -27,6 +27,14 @@ impl Default for Reach {
             entries: Entries::default(),
         }
     }
+}
+
+fn scope_of(scopes: &[(String, Vec<String>)], permission: &str) -> Vec<String> {
+    scopes
+        .iter()
+        .find(|(granted, _)| granted == permission)
+        .map(|(_, values)| values.clone())
+        .unwrap_or_default()
 }
 
 impl Reach {
@@ -44,18 +52,14 @@ impl Reach {
                 continue;
             };
             match (granted.permission.as_str(), scope.kind) {
-                ("network:connect", ScopeKind::Hosts) => {
-                    match Hosts::new(&scope.values, &scope.unhashed) {
-                        Ok(hosts) => reach.policy = Policy::new(hosts),
-                        Err(error) => {
-                            tracing::warn!(%error, "granted hosts are not valid; none are reachable")
-                        }
+                (NETWORK, ScopeKind::Hosts) => match Hosts::new(&scope.values, &scope.unhashed) {
+                    Ok(hosts) => reach.policy = Policy::new(hosts),
+                    Err(error) => {
+                        tracing::warn!(%error, "granted hosts are not valid; none are reachable")
                     }
-                }
-                ("process:spawn", ScopeKind::Programs) => {
-                    reach.programs = scope.programs.clone();
-                }
-                ("ipc:connect", ScopeKind::Endpoints) => reach.endpoints = scope.values.clone(),
+                },
+                (SPAWN, ScopeKind::Programs) => reach.programs = scope.programs.clone(),
+                (IPC, ScopeKind::Endpoints) => reach.endpoints = scope.values.clone(),
                 (permission, ScopeKind::Jvm) => reach
                     .jvm
                     .push((permission.to_owned(), scope.values.clone())),
@@ -66,5 +70,24 @@ impl Reach {
             }
         }
         reach
+    }
+
+    pub fn holds(&self, permission: &str) -> bool {
+        self.granted.iter().any(|held| held == permission)
+    }
+
+    pub fn jvm_granted(&self, permission: &str) -> Vec<String> {
+        scope_of(&self.jvm, permission)
+    }
+
+    pub fn paths_granted(&self, permission: &str) -> Vec<String> {
+        scope_of(&self.paths, permission)
+    }
+
+    pub fn wrapper(&self, path: &str) -> Option<Program> {
+        self.programs
+            .iter()
+            .find(|p| p.path == path && p.wrapper)
+            .cloned()
     }
 }

@@ -4,8 +4,8 @@ use wasmtime::component::Resource;
 use crate::runtime::bindings::hestia::kernel::ipc;
 use crate::runtime::bindings::hestia::kernel::types::PluginError;
 use crate::runtime::state::State;
+use kernel::grant::tables::kernel::IPC;
 
-const PERMISSION: &str = "ipc:connect";
 const WRITE_BYTES: usize = 1024 * 1024;
 const READ_BYTES: u32 = 64 * 1024;
 const CONNECTIONS_MAX: usize = 8;
@@ -103,8 +103,8 @@ impl ipc::Host for State {
                 endpoint,
                 "endpoint outside the grant refused"
             );
-            self.log.denied("hestia:kernel/ipc", "connect", PERMISSION);
-            return Err(PluginError::Denied(PERMISSION.to_owned()));
+            self.log.denied("hestia:kernel/ipc", "connect", IPC);
+            return Err(PluginError::Denied(IPC.to_owned()));
         }
         if self.connections >= CONNECTIONS_MAX {
             return Err(PluginError::Busy);
@@ -118,8 +118,8 @@ impl ipc::Host for State {
                     endpoint,
                     "endpoint that reaches Hestia refused"
                 );
-                self.log.denied("hestia:kernel/ipc", "connect", PERMISSION);
-                return Err(PluginError::Denied(PERMISSION.to_owned()));
+                self.log.denied("hestia:kernel/ipc", "connect", IPC);
+                return Err(PluginError::Denied(IPC.to_owned()));
             }
             Err(Opening::Failed(error)) => return Err(failed(error)),
         };

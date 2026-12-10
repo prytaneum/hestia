@@ -5,6 +5,7 @@ mod exchange;
 pub(crate) mod extension;
 mod imports;
 mod limits;
+mod load;
 mod reach;
 mod request;
 mod services;
@@ -22,9 +23,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use proto::plugin::Grant;
 use tokio::time::{error::Elapsed, timeout_at, Instant};
-use wasmtime::component::{Component, HasSelf, InstancePre, Linker};
+use wasmtime::component::{HasSelf, Linker};
 use wasmtime::{
     Config, Engine, InstanceAllocationStrategy, PoolConcurrencyLimitError, PoolingAllocationConfig,
     Store, WasmBacktraceDetails,
@@ -32,38 +32,33 @@ use wasmtime::{
 
 use crate::api::Chain;
 use crate::api::HostCalls;
-use crate::entries::Entries;
-use crate::vetting::Policy;
 use bindings::exports::hestia::kernel::{
-    commands, lifecycle, on_job_done, on_schedule, settings_changed, ui_requests,
+    commands, lifecycle, on_job_done, on_schedule, settings_changed,
 };
 use cache::Cache;
 pub use error::{GuestError, SandboxError};
 pub(crate) use extension::{Budget, Extension, Kept};
 pub use imports::jobs::{Invocation, JobOutcome};
+pub(crate) use imports::log::PluginLog;
 pub use imports::programs::launch::Program as HeldProgram;
-pub(crate) use imports::programs::{verified, PERMISSION as SPAWN};
+pub(crate) use imports::programs::verified;
 use imports::settings;
 use kernel::grant::Reserved;
-use kernel::Denials;
 use limits::admission::Admission;
+use limits::memory::{self, MemoryCap};
+use limits::pools::UiCalls;
 use limits::ticker::Ticker;
 pub use limits::Limits;
-use limits::MemoryCap;
+pub(crate) use load::guest_export;
+pub use load::{Loaded, Opened};
 pub(crate) use reach::Reach;
 pub use services::{Answer, Badge, Marked, NoticeLevel, Services};
 use shared::Shared;
 use state::Call;
-pub(crate) use state::{PluginLog, State};
+pub(crate) use state::State;
 pub(crate) use ui::{FetchRequest, SUBSCRIPTIONS_PER_CONNECTION};
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
-const LIFECYCLE: &str = "hestia:kernel/lifecycle@0.1.0";
-const SETTINGS_CHANGED: &str = "hestia:kernel/settings-changed@0.1.0";
-const COMMANDS: &str = "hestia:kernel/commands@0.1.0";
-const ON_SCHEDULE: &str = "hestia:kernel/on-schedule@0.1.0";
-const ON_JOB_DONE: &str = "hestia:kernel/on-job-done@0.1.0";
-const UI_REQUESTS: &str = "hestia:kernel/ui-requests@0.1.0";
 
 enum Entry<'a> {
     Init(&'a lifecycle::GuestIndices),
@@ -84,46 +79,7 @@ pub struct Sandbox {
     limits: Limits,
     online: Arc<AtomicBool>,
     shared: Shared,
-    ui: ui::UiCalls,
-}
-
-#[derive(Clone)]
-pub struct Loaded {
-    plugin: String,
-    pre: InstancePre<State>,
-    reach: Arc<Reach>,
-    lifecycle: Option<lifecycle::GuestIndices>,
-    settings_changed: Option<settings_changed::GuestIndices>,
-    commands: Option<commands::GuestIndices>,
-    on_schedule: Option<on_schedule::GuestIndices>,
-    on_job_done: Option<on_job_done::GuestIndices>,
-    ui_requests: Option<ui_requests::GuestIndices>,
-}
-
-pub struct Opened {
-    plugin: String,
-    component: Component,
-}
-
-impl Loaded {
-    pub(crate) fn exports(&self, interface: &str) -> bool {
-        self.pre
-            .component()
-            .get_export_index(None, interface)
-            .is_some()
-    }
-
-    pub(crate) fn policy(&self) -> Policy {
-        self.reach.policy.clone()
-    }
-
-    pub(crate) fn holds(&self, permission: &str) -> bool {
-        self.reach.granted.iter().any(|held| held == permission)
-    }
-
-    pub(crate) fn provides_on_schedule(&self) -> bool {
-        self.on_schedule.is_some()
-    }
+    ui: UiCalls,
 }
 
 impl Sandbox {
@@ -149,7 +105,7 @@ impl Sandbox {
             limits,
             online: Arc::new(AtomicBool::new(true)),
             shared,
-            ui: ui::UiCalls::default(),
+            ui: UiCalls::default(),
         })
     }
 
@@ -185,112 +141,6 @@ impl Sandbox {
 
     pub(crate) fn developer_flag(&self) -> Arc<AtomicBool> {
         self.shared.developer.clone()
-    }
-
-    /// The caller passes the bytes it checked, so what runs is what was approved.
-    pub async fn open(&self, plugin: &str, wasm: Vec<u8>) -> Result<Opened, SandboxError> {
-        let (engine, cache, id) = (self.engine.clone(), self.cache.clone(), plugin.to_owned());
-        let component = tokio::task::spawn_blocking(move || cache.component(&engine, &id, &wasm))
-            .await
-            .map_err(|error| SandboxError::Load(wasmtime::format_err!("{error}")))??;
-        Ok(Opened {
-            plugin: plugin.to_owned(),
-            component,
-        })
-    }
-
-    /// A denied import the sandbox cannot answer (`grant::deniable`) fails the load, as does a
-    /// malformed export. Calls reach only what `grant` lists and the `entries` held now.
-    pub fn link(
-        &self,
-        opened: &Opened,
-        denials: &Denials,
-        grant: &Grant,
-        entries: Entries,
-    ) -> Result<Loaded, SandboxError> {
-        if let Some((import, permission)) = denials
-            .iter()
-            .find(|(name, _)| !kernel::grant::deniable(name))
-        {
-            return Err(SandboxError::Load(wasmtime::format_err!(
-                "'{import}' needs '{permission}', which is not granted"
-            )));
-        }
-        let mut linker = self.linker.clone();
-        stub::link_denials(&mut linker, &self.engine, &opened.component, denials)?;
-        let pre = linker
-            .instantiate_pre(&opened.component)
-            .map_err(SandboxError::Load)?;
-        crate::api::check_exports(&opened.component, &pre)?;
-        let lifecycle = guest_export(
-            &opened.component,
-            LIFECYCLE,
-            &pre,
-            lifecycle::GuestIndices::new,
-        )?;
-        let settings_changed = guest_export(
-            &opened.component,
-            SETTINGS_CHANGED,
-            &pre,
-            settings_changed::GuestIndices::new,
-        )?;
-        let commands = guest_export(
-            &opened.component,
-            COMMANDS,
-            &pre,
-            commands::GuestIndices::new,
-        )?;
-        let on_schedule = guest_export(
-            &opened.component,
-            ON_SCHEDULE,
-            &pre,
-            on_schedule::GuestIndices::new,
-        )?;
-        let on_job_done = guest_export(
-            &opened.component,
-            ON_JOB_DONE,
-            &pre,
-            on_job_done::GuestIndices::new,
-        )?;
-        let ui_requests = guest_export(
-            &opened.component,
-            UI_REQUESTS,
-            &pre,
-            ui_requests::GuestIndices::new,
-        )?;
-        tracing::info!(
-            plugin = opened.plugin,
-            lifecycle = lifecycle.is_some(),
-            settings_changed = settings_changed.is_some(),
-            commands = commands.is_some(),
-            on_schedule = on_schedule.is_some(),
-            on_job_done = on_job_done.is_some(),
-            ui_requests = ui_requests.is_some(),
-            denied = denials.len(),
-            "component loaded"
-        );
-        let mut reach = Reach::of(grant);
-        reach.entries = entries;
-        Ok(Loaded {
-            plugin: opened.plugin.clone(),
-            pre,
-            reach: Arc::new(reach),
-            lifecycle,
-            settings_changed,
-            commands,
-            on_schedule,
-            on_job_done,
-            ui_requests,
-        })
-    }
-
-    pub async fn load(&self, plugin: &str, wasm: Vec<u8>) -> Result<Loaded, SandboxError> {
-        self.link(
-            &self.open(plugin, wasm).await?,
-            &Denials::new(),
-            &Grant::default(),
-            Entries::default(),
-        )
     }
 
     /// Drops cached state so a plugin installed under the same id starts from its disk.
@@ -571,18 +421,6 @@ async fn dropped_after_cancel(cancelled: Option<Arc<AtomicBool>>, grace: Duratio
     tokio::time::sleep(grace).await;
 }
 
-fn guest_export<T>(
-    component: &Component,
-    interface: &str,
-    pre: &InstancePre<State>,
-    indices: fn(&InstancePre<State>) -> wasmtime::Result<T>,
-) -> Result<Option<T>, SandboxError> {
-    match component.get_export_index(None, interface) {
-        Some(_) => indices(pre).map(Some).map_err(SandboxError::Load),
-        None => Ok(None),
-    }
-}
-
 fn engine_config(limits: &Limits) -> Config {
     let slots = limits.pool_slots as u32;
     let mut pool = PoolingAllocationConfig::new();
@@ -590,9 +428,9 @@ fn engine_config(limits: &Limits) -> Config {
         .total_core_instances(slots * 4)
         .total_memories(slots * 2)
         .total_tables(slots * 2)
-        .max_core_instances_per_component(limits::CORE_INSTANCES_PER_STORE as u32)
-        .max_memories_per_component(limits::MEMORIES_PER_STORE as u32)
-        .max_tables_per_component(limits::TABLES_PER_STORE as u32)
+        .max_core_instances_per_component(memory::CORE_INSTANCES_PER_STORE as u32)
+        .max_memories_per_component(memory::MEMORIES_PER_STORE as u32)
+        .max_tables_per_component(memory::TABLES_PER_STORE as u32)
         .max_memory_size(limits.memory_bytes);
     let mut config = Config::new();
     config
