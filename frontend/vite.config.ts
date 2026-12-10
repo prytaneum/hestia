@@ -105,10 +105,6 @@ const config = defineConfig({
         find: '@',
         replacement: fileURLToPath(new URL('./src', import.meta.url)),
       },
-      {
-        find: '#',
-        replacement: fileURLToPath(new URL('./src', import.meta.url)),
-      },
     ],
   },
 

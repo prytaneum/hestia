@@ -3,9 +3,6 @@
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
-  "imports": {
-    "#/*": "./src/*"
-  },
   "scripts": {
     "dev": "vite dev",
     "generate:routes": "tsr generate",
