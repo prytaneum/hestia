@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import type { SyncUnit } from '@/api';
-import { AppDialog, DialogFooter } from '@/components/dialog';
 import { useAppForm } from '@/components/form';
-import { Bone } from '@/components/skeleton';
+import { AppDialog, DialogFooter } from '@/components/layout/dialog';
+import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';

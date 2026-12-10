@@ -1,7 +1,7 @@
 import { ArrowsClockwiseIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { Empty } from '@/components/empty';
-import { OfflineState, StaleNotice } from '@/components/offline-state';
+import { Empty } from '@/components/layout/empty';
+import { OfflineState, StaleNotice } from '@/components/layout/offline-state';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';

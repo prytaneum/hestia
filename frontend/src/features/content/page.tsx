@@ -8,12 +8,12 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 
 import { type ContentKind, errorHint, errorMessage } from '@/api';
-import { useSearch } from '@/components/app-shell/search-context';
-import { Empty } from '@/components/empty';
-import { FilterMenu } from '@/components/filter-menu';
-import { OfflineState } from '@/components/offline-state';
-import { Page } from '@/components/page';
-import { CardGridSkeleton } from '@/components/skeleton';
+import { FilterMenu } from '@/components/controls/filter-menu';
+import { Empty } from '@/components/layout/empty';
+import { OfflineState } from '@/components/layout/offline-state';
+import { Page } from '@/components/layout/page';
+import { useSearch } from '@/components/layout/search-context';
+import { CardGridSkeleton } from '@/components/layout/skeleton';
 import {
   ContentCard,
   ResultGrid,

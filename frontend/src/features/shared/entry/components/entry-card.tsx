@@ -3,7 +3,7 @@ import { createLink } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 
 import type { Edition, ProcessInfo } from '@/api';
-import { entryIcon } from '@/components/icons';
+import { entryIcon } from '@/components/display/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';

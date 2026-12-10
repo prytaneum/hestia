@@ -2,11 +2,11 @@ import { FileArrowUpIcon, PlusIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { useCallback, useMemo, useState } from 'react';
 import { dialog } from '@/api';
-import { useSearch } from '@/components/app-shell/search-context';
-import { FilterMenu } from '@/components/filter-menu';
-import { entryIcon } from '@/components/icons';
-import { Page, Section } from '@/components/page';
-import { SignInGate } from '@/components/sign-in-gate';
+import { FilterMenu } from '@/components/controls/filter-menu';
+import { entryIcon } from '@/components/display/icons';
+import { Page, Section } from '@/components/layout/page';
+import { useSearch } from '@/components/layout/search-context';
+import { SignInGate } from '@/components/layout/sign-in-gate';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,

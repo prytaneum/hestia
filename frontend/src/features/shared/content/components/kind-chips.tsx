@@ -1,5 +1,5 @@
 import type { ContentKind } from '@/api';
-import { chipClass } from '@/components/chip';
+import { chipClass } from '@/components/display/chip';
 import { kindInfo } from '@/features/shared/content/lib';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';

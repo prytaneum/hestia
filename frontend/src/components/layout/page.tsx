@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 
-import { useSearch } from '@/components/app-shell/search-context';
-import { SearchInput } from '@/components/search-input';
+import { SearchInput } from '@/components/controls/search-input';
+import { useSearch } from '@/components/layout/search-context';
 import { anchor } from '@/features/onboarding';
 import { m } from '@/paraglide/messages.js';
 

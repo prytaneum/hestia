@@ -15,7 +15,7 @@ import {
   type IconGenerator,
 } from '@/api';
 import * as icons from '@/api/icons';
-import { AppDialog, DialogFooter } from '@/components/dialog';
+import { AppDialog, DialogFooter } from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useDropzone } from '@/hooks/use-dropzone';

@@ -6,8 +6,8 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 
 import type { InstanceInfo, ServerInfo } from '@/api';
-import { Empty } from '@/components/empty';
-import type { FilterGroup } from '@/components/filter-menu';
+import type { FilterGroup } from '@/components/controls/filter-menu';
+import { Empty } from '@/components/layout/empty';
 import { Button } from '@/components/ui/button';
 import { agoLabel } from '@/lib/format';
 import { layoutMorph, listContainer } from '@/lib/motion';

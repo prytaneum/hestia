@@ -1,5 +1,5 @@
 import type { KeyRule } from '@/api';
-import { ExternalLink } from '@/components/external-link';
+import { ExternalLink } from '@/components/display/external-link';
 import { withForm } from '@/components/form';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';

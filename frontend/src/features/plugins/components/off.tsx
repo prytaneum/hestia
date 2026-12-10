@@ -1,6 +1,6 @@
 import { PowerIcon } from '@phosphor-icons/react';
 import { useMutation } from '@tanstack/react-query';
-import { Empty } from '@/components/empty';
+import { Empty } from '@/components/layout/empty';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, usePluginNamer } from '@/queries/plugin';

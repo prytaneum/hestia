@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { SavedInput } from '@/components/setting-controls';
+import { SavedInput } from '@/components/controls/setting-controls';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Slider } from '@/components/ui/slider';
 import {

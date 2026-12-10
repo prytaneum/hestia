@@ -1,7 +1,11 @@
 import { useState } from 'react';
 
 import type { ServerTask, TaskAction } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import {
   Field,

@@ -17,8 +17,8 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { dialog, type FileEntry } from '@/api';
-import { Empty } from '@/components/empty';
-import { Bone } from '@/components/skeleton';
+import { Empty } from '@/components/layout/empty';
+import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';

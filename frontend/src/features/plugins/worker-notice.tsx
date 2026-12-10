@@ -1,5 +1,5 @@
 import { PauseCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { Empty } from '@/components/empty';
+import { Empty } from '@/components/layout/empty';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 import type { Phase } from './watchdog';

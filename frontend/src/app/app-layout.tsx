@@ -1,13 +1,13 @@
 import { Outlet, useLocation } from '@tanstack/react-router';
 
-import { FileDropOverlay } from '@/components/app-shell/file-drop-overlay';
-import { LaunchBar, useLaunchBar } from '@/components/app-shell/launch-bar';
-import { OfflineOverlay } from '@/components/app-shell/offline-overlay';
-import { PlayBar } from '@/components/app-shell/play-bar';
-import { SearchProvider } from '@/components/app-shell/search-context';
-import { Sidebar } from '@/components/app-shell/sidebar';
-import { StatusBar } from '@/components/app-shell/status-bar';
-import { TopNav } from '@/components/app-shell/top-nav';
+import { FileDropOverlay } from '@/app/file-drop-overlay';
+import { LaunchBar, useLaunchBar } from '@/app/launch-bar';
+import { OfflineOverlay } from '@/app/offline-overlay';
+import { PlayBar } from '@/app/play-bar';
+import { Sidebar } from '@/app/sidebar';
+import { StatusBar } from '@/app/status-bar';
+import { TopNav } from '@/app/top-nav';
+import { SearchProvider } from '@/components/layout/search-context';
 import { TourProvider } from '@/features/onboarding';
 import { WelcomeDialog } from '@/features/onboarding/welcome';
 import { OwnerGuard, PluginFrames, PluginSurface } from '@/features/plugins';

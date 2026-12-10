@@ -1,6 +1,6 @@
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { useMutation } from '@tanstack/react-query';
-import { SavedInput, SwitchRow } from '@/components/setting-controls';
+import { SavedInput, SwitchRow } from '@/components/controls/setting-controls';
 import { Button } from '@/components/ui/button';
 import {
   Field,

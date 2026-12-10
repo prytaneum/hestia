@@ -6,7 +6,7 @@ import {
   SettingGroup,
   SettingList,
   SettingRow,
-} from '@/components/setting-controls';
+} from '@/components/controls/setting-controls';
 import { Slider } from '@/components/ui/slider';
 import { memGb } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';

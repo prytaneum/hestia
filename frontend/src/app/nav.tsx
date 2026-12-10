@@ -1,4 +1,3 @@
-import type { IconWeight } from '@phosphor-icons/react';
 import {
   CubeIcon,
   GearSixIcon,
@@ -11,22 +10,11 @@ import {
 } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { motion } from 'motion/react';
-import type { ComponentType } from 'react';
 
-import { registerPage } from '@/features/plugins/registry';
+import { type NavItem, registerPage } from '@/features/plugins/registry';
 import { layoutMorph } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
-
-export interface NavItem {
-  to: string;
-  label: () => string;
-  icon: ComponentType<{ weight?: IconWeight; className?: string }>;
-  match: string[];
-  iconUrl?: string;
-  ariaLabel?: string;
-  badge?: { count?: number };
-}
 
 const BADGE_COUNT_MAX = 99;
 

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 
-import { Page, TabCount } from '@/components/page';
-import { SearchInput } from '@/components/search-input';
-import { Bone } from '@/components/skeleton';
+import { SearchInput } from '@/components/controls/search-input';
+import { Page, TabCount } from '@/components/layout/page';
+import { Bone } from '@/components/layout/skeleton';
 import { FieldGroup } from '@/components/ui/field';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SettingsFilter } from '@/features/settings/components';

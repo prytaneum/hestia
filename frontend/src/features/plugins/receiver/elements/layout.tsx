@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Section as SectionBlock } from '@/components/page';
+import { Section as SectionBlock } from '@/components/layout/page';
 import {
   TabsContent,
   TabsList,

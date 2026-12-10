@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { chipClass } from '@/components/chip';
+import { chipClass } from '@/components/display/chip';
 import { m } from '@/paraglide/messages.js';
 import { pluginQueries } from '@/queries/plugin';
 

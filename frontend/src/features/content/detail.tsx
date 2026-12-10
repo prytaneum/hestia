@@ -9,12 +9,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { ContentKind } from '@/api';
-import { DetailHero } from '@/components/detail-hero';
-import { Empty } from '@/components/empty';
-import { contentIcon, contentKindLabel } from '@/components/icons';
-import { Markdown } from '@/components/markdown';
-import { OfflineState } from '@/components/offline-state';
-import { CardGridSkeleton } from '@/components/skeleton';
+import { contentIcon, contentKindLabel } from '@/components/display/icons';
+import { Markdown } from '@/components/display/markdown';
+import { DetailHero } from '@/components/layout/detail-hero';
+import { Empty } from '@/components/layout/empty';
+import { OfflineState } from '@/components/layout/offline-state';
+import { CardGridSkeleton } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';

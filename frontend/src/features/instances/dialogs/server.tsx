@@ -2,7 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { ServerEntry } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

@@ -3,7 +3,7 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 
-import { ExternalLink } from '@/components/external-link';
+import { ExternalLink } from '@/components/display/external-link';
 import { remoteImage } from '@/lib/remote-image';
 import { cn } from '@/lib/utils';
 

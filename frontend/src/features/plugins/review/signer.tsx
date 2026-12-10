@@ -1,6 +1,6 @@
 import type { Inspection } from '@/api';
+import { Notice } from '@/components/display/warning-notice';
 import { Badge } from '@/components/ui/badge';
-import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { Fingerprint } from '../components';
 import { isFirstFromAuthor } from './rows';

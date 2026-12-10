@@ -16,8 +16,8 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { content as contentApi, type InstalledContent } from '@/api';
-import { Empty } from '@/components/empty';
-import { contentIcon, contentKindLabel } from '@/components/icons';
+import { contentIcon, contentKindLabel } from '@/components/display/icons';
+import { Empty } from '@/components/layout/empty';
 import {
   Accordion,
   AccordionContent,

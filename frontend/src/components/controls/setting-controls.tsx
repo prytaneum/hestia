@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 
-import { SaveButton, SaveStatus } from '@/components/save-button';
+import { SaveButton, SaveStatus } from '@/components/controls/save-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Field,

@@ -1,7 +1,7 @@
 import { PlugsIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { errorMessage, type PluginInfo } from '@/api';
-import { ListingCard, listingLink } from '@/components/listing-card';
+import { ListingCard, listingLink } from '@/components/display/listing-card';
 import { Badge } from '@/components/ui/badge';
 import { m } from '@/paraglide/messages.js';
 import { usePluginNamer } from '@/queries/plugin';

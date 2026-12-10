@@ -1,7 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Inspection, PluginReleaseParams } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';

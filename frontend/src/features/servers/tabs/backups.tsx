@@ -2,7 +2,7 @@ import { ArchiveIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { BackupInfo, BackupKind } from '@/api';
-import { Empty } from '@/components/empty';
+import { Empty } from '@/components/layout/empty';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';

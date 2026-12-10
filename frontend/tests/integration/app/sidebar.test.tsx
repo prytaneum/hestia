@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Sidebar } from '@/components/app-shell/sidebar';
+import { Sidebar } from '@/app/sidebar';
 import { m } from '@/paraglide/messages.js';
-import { renderWithProviders, resetQueryCache } from '../../../support';
+import { renderWithProviders, resetQueryCache } from '../../support';
 
 afterEach(resetQueryCache);
 

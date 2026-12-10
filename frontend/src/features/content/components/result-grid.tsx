@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
 
 import type { ContentProject } from '@/api';
-import { Bone } from '@/components/skeleton';
+import { Bone } from '@/components/layout/skeleton';
 import { ContentCard } from '@/features/content/components/content-card';
 import { projectKey } from '@/features/content/lib';
 import { listContainer, listItem } from '@/lib/motion';

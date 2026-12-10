@@ -10,10 +10,10 @@ import {
   errorMessage,
   type ResolvedUrl,
 } from '@/api';
-import { FileDropButton } from '@/components/file-drop-button';
-import { FilterMenu } from '@/components/filter-menu';
-import { contentIcon, contentKindLabel } from '@/components/icons';
-import { OfflineState } from '@/components/offline-state';
+import { FileDropButton } from '@/components/controls/file-drop-button';
+import { FilterMenu } from '@/components/controls/filter-menu';
+import { contentIcon, contentKindLabel } from '@/components/display/icons';
+import { OfflineState } from '@/components/layout/offline-state';
 import { PickerPanel } from '@/components/picker-panel';
 import { sourceGroup, useSourceOptions } from '@/features/content/components';
 import { selectionKey, sourceRef } from '@/features/content/lib';

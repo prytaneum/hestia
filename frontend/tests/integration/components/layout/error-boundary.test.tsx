@@ -1,9 +1,9 @@
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErrorBoundary } from '@/components/error-boundary';
+import { ErrorBoundary } from '@/components/layout/error-boundary';
 import { m } from '@/paraglide/messages.js';
-import { renderWithProviders, resetQueryCache } from '../../support';
+import { renderWithProviders, resetQueryCache } from '../../../support';
 
 function Boom({ throws }: { throws: boolean }): React.ReactNode {
   if (throws) throw new Error('the sky fell');

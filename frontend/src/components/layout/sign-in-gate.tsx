@@ -1,7 +1,7 @@
 import { SignInIcon } from '@phosphor-icons/react';
 
-import { Empty } from '@/components/empty';
-import { OfflineNotice } from '@/components/offline-state';
+import { Empty } from '@/components/layout/empty';
+import { OfflineNotice } from '@/components/layout/offline-state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';

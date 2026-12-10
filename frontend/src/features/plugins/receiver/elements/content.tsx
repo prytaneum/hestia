@@ -1,6 +1,6 @@
 import { ImageIcon } from '@phosphor-icons/react';
 import { useContext, useState } from 'react';
-import { Empty as EmptyState } from '@/components/empty';
+import { Empty as EmptyState } from '@/components/layout/empty';
 import { Badge as BadgeChip } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/log';

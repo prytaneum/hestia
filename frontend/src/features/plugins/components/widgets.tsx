@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { Section } from '@/components/page';
+import { Section } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { m } from '@/paraglide/messages.js';

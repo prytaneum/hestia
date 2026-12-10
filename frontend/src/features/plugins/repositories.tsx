@@ -13,15 +13,19 @@ import {
   type RepositoryInfo,
   type RepositoryPreview,
 } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { Empty } from '@/components/empty';
-import { ListingCard } from '@/components/listing-card';
+import { ListingCard } from '@/components/display/listing-card';
+import { Notice } from '@/components/display/warning-notice';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
+import { Empty } from '@/components/layout/empty';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations, pluginQueries } from '@/queries/plugin';
 import {

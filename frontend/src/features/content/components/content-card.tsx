@@ -3,8 +3,8 @@ import { createLink } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import type { ContentProject } from '@/api';
-import { contentIcon, contentKindLabel } from '@/components/icons';
-import { ListingCard } from '@/components/listing-card';
+import { contentIcon, contentKindLabel } from '@/components/display/icons';
+import { ListingCard } from '@/components/display/listing-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {

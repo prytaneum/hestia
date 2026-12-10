@@ -7,12 +7,12 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CatalogueEntry } from '@/api';
-import { useSearch } from '@/components/app-shell/search-context';
-import { Empty } from '@/components/empty';
-import { OfflineState, StaleNotice } from '@/components/offline-state';
+import { Notice } from '@/components/display/warning-notice';
+import { Empty } from '@/components/layout/empty';
+import { OfflineState, StaleNotice } from '@/components/layout/offline-state';
+import { useSearch } from '@/components/layout/search-context';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { useOffline } from '@/queries/net';
 import { pluginCatalogueQueries, pluginQueries } from '@/queries/plugin';

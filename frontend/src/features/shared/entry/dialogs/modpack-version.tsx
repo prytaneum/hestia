@@ -7,8 +7,12 @@ import {
   type EntryKind,
   type InstalledModpack,
 } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { SearchInput } from '@/components/search-input';
+import { SearchInput } from '@/components/controls/search-input';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { VersionList } from '@/features/shared/content/dialogs';

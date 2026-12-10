@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { SearchProvider } from '@/components/app-shell/search-context';
+import { SearchProvider } from '@/components/layout/search-context';
 import { Toaster } from '@/components/ui/sonner';
 import { LocaleProvider } from '@/hooks/locale';
 import { queryClient } from '@/queries/core/client';

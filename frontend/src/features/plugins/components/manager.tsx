@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Page } from '@/components/page';
-import { CardGridSkeleton } from '@/components/skeleton';
+import { Page } from '@/components/layout/page';
+import { CardGridSkeleton } from '@/components/layout/skeleton';
 import { m } from '@/paraglide/messages.js';
 import { PluginSections } from './sections';
 

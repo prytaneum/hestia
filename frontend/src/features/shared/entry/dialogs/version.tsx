@@ -2,7 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import type { Edition, EntryKind, PackPolicy } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
+import { Notice } from '@/components/display/warning-notice';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Notice } from '@/components/warning-notice';
 import { useOnOpen } from '@/features/shared/entry/hooks';
 import { m } from '@/paraglide/messages.js';
 import { catalogueQueries } from '@/queries/catalogue';

@@ -4,7 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ErrorBoundary } from './components/error-boundary';
+import { ErrorBoundary } from './components/layout/error-boundary';
 import { watchOpenedArchives } from './features/instances/hooks';
 import { recoverHungFrames } from './features/plugins/hang';
 import { LocaleProvider } from './hooks/locale';

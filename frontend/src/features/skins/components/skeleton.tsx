@@ -1,4 +1,4 @@
-import { Bone, CardGridSkeleton } from '@/components/skeleton';
+import { Bone, CardGridSkeleton } from '@/components/layout/skeleton';
 
 const SKIN_GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3';

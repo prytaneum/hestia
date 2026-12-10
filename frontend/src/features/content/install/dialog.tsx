@@ -7,9 +7,13 @@ import {
   errorMessage,
   errorMessageFromInfo,
 } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { contentIcon, entryIcon } from '@/components/icons';
-import { StepDots } from '@/components/step-dots';
+import { StepDots } from '@/components/controls/step-dots';
+import { contentIcon, entryIcon } from '@/components/display/icons';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import {
   Progress,

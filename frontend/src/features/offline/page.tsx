@@ -9,7 +9,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { Page } from '@/components/page';
+import { Page } from '@/components/layout/page';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { agoLabel } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';

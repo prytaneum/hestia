@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Markdown } from '@/components/markdown';
-import { Bone } from '@/components/skeleton';
+import { Markdown } from '@/components/display/markdown';
+import { Bone } from '@/components/layout/skeleton';
 import { m } from '@/paraglide/messages.js';
 
 export function Readme({

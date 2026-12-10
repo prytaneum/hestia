@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react';
 
-import { SettingGroup } from '@/components/setting-controls';
+import { SettingGroup } from '@/components/controls/setting-controls';
 import type { SettingsGroup, SettingsMatch } from '@/features/settings/lib';
 
 const MatchCtx = createContext<SettingsMatch | null>(null);

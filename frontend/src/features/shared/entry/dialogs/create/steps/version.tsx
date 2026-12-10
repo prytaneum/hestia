@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { Edition, GameVersion } from '@/api';
+import { SearchInput } from '@/components/controls/search-input';
 import { withForm } from '@/components/form';
-import { StaleNotice } from '@/components/offline-state';
-import { SearchInput } from '@/components/search-input';
+import { StaleNotice } from '@/components/layout/offline-state';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
 import { createWizardDefaults } from '@/features/shared/entry/lib/schema';

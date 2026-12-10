@@ -6,18 +6,18 @@ import {
 } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ContentKind } from '@/api';
-import { DetailHero } from '@/components/detail-hero';
-import { Empty } from '@/components/empty';
-import { entryIcon } from '@/components/icons';
-import { Stat } from '@/components/page';
-import { DetailSkeleton } from '@/components/skeleton';
+import { entryIcon } from '@/components/display/icons';
+import { WarningNotice } from '@/components/display/warning-notice';
+import { DetailHero } from '@/components/layout/detail-hero';
+import { Empty } from '@/components/layout/empty';
+import { Stat } from '@/components/layout/page';
+import { DetailSkeleton } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { StatusDot } from '@/components/ui/status-dot';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { WarningNotice } from '@/components/warning-notice';
 import {
   ContentInstallDialog,
   serverTarget,

@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import type { Choice, EntryScope, GrantAdditions, Inspection } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
+import { WarningNotice } from '@/components/display/warning-notice';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Spinner } from '@/components/ui/spinner';
-import { WarningNotice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { EntryPicker, PermissionRow, PluginFault } from '../components';
 import { ReviewAdded, ReviewNewOptional } from './added';

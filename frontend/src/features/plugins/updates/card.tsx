@@ -8,7 +8,7 @@ import {
   type PluginUpdate,
   type UpdateInspection,
 } from '@/api';
-import { ListingCard, listingLink } from '@/components/listing-card';
+import { ListingCard, listingLink } from '@/components/display/listing-card';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner } from '@/components/ui/spinner';

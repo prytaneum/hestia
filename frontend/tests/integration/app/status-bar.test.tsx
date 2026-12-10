@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { StatusBar } from '@/components/app-shell/status-bar';
+import { StatusBar } from '@/app/status-bar';
 import { clearNotices } from '@/lib/notifications';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
@@ -10,7 +10,7 @@ import {
   renderWithProviders,
   resetJobs,
   resetQueryCache,
-} from '../../../support';
+} from '../../support';
 
 const meta = (over: Partial<JobMeta> = {}): JobMeta => ({
   channel: 'server.create',

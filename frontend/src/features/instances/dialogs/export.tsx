@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 
 import type { ArchiveEntry, ExportFormatInfo } from '@/api';
 import { dialog } from '@/api';
-import { AppDialog, DialogFooter } from '@/components/dialog';
-import { Bone } from '@/components/skeleton';
+import { AppDialog, DialogFooter } from '@/components/layout/dialog';
+import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {

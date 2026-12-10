@@ -3,9 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { dialog } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { Empty } from '@/components/empty';
-import { Bone } from '@/components/skeleton';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
+import { Empty } from '@/components/layout/empty';
+import { Bone } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';

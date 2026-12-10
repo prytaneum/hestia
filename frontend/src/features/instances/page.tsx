@@ -1,9 +1,9 @@
 import { PlusIcon } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useSearch } from '@/components/app-shell/search-context';
-import { FilterMenu } from '@/components/filter-menu';
-import { Page } from '@/components/page';
-import { SignInGate } from '@/components/sign-in-gate';
+import { FilterMenu } from '@/components/controls/filter-menu';
+import { Page } from '@/components/layout/page';
+import { useSearch } from '@/components/layout/search-context';
+import { SignInGate } from '@/components/layout/sign-in-gate';
 import { Button } from '@/components/ui/button';
 import { ImportInstanceDialog } from '@/features/instances/dialogs';
 import {

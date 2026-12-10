@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { PluginInfo } from '@/api';
-import { SaveButton, SaveStatus } from '@/components/save-button';
+import { SaveButton, SaveStatus } from '@/components/controls/save-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/hooks/use-save-state';

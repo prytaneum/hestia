@@ -1,8 +1,8 @@
 import { PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { DetailHero } from '@/components/detail-hero';
-import { Empty } from '@/components/empty';
-import { Bone } from '@/components/skeleton';
+import { DetailHero } from '@/components/layout/detail-hero';
+import { Empty } from '@/components/layout/empty';
+import { Bone } from '@/components/layout/skeleton';
 import { m } from '@/paraglide/messages.js';
 import { pluginQueries, usePluginNamer } from '@/queries/plugin';
 import { PageBody, PluginOff } from './components';

@@ -1,8 +1,8 @@
 import { FileTextIcon } from '@phosphor-icons/react';
 
 import type { ProcessInfo } from '@/api';
-import { Empty } from '@/components/empty';
-import { LogView } from '@/components/log-view';
+import { LogView } from '@/components/display/log-view';
+import { Empty } from '@/components/layout/empty';
 import {
   Select,
   SelectContent,

@@ -1,6 +1,6 @@
 import type { Flavor } from '@/api';
-import { DialogBody } from '@/components/dialog';
-import { ExternalLink } from '@/components/external-link';
+import { ExternalLink } from '@/components/display/external-link';
+import { DialogBody } from '@/components/layout/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { kindInfo } from '@/features/shared/content/lib';

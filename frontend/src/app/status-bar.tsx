@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 
-import { Notifications } from '@/components/app-shell/notifications';
+import { Notifications } from '@/app/notifications';
 import { StatusDot } from '@/components/ui/status-dot';
 import { anchor } from '@/features/onboarding';
 import { m } from '@/paraglide/messages.js';

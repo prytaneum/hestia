@@ -3,10 +3,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import type { Skin } from '@/api';
-import { Empty } from '@/components/empty';
-import { OfflineState } from '@/components/offline-state';
-import { Page, Section } from '@/components/page';
-import { SignInGate } from '@/components/sign-in-gate';
+import { Empty } from '@/components/layout/empty';
+import { OfflineState } from '@/components/layout/offline-state';
+import { Page, Section } from '@/components/layout/page';
+import { SignInGate } from '@/components/layout/sign-in-gate';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { anchor, useAutoTour } from '@/features/onboarding';

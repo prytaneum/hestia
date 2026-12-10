@@ -1,11 +1,11 @@
 import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SignInGate } from '@/components/sign-in-gate';
+import { SignInGate } from '@/components/layout/sign-in-gate';
 import { player } from '@/mock/channels/account';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';
-import { renderWithProviders, resetQueryCache } from '../../support';
+import { renderWithProviders, resetQueryCache } from '../../../support';
 
 afterEach(resetQueryCache);
 

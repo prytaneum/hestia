@@ -7,7 +7,7 @@ import {
   SettingGroup,
   SettingList,
   SettingRow,
-} from '@/components/setting-controls';
+} from '@/components/controls/setting-controls';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 import { ChangeVersionDialog, type UpdateHandle } from '../dialogs';

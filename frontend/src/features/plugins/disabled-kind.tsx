@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import type { EntryKind } from '@/api';
-import { Empty } from '@/components/empty';
-import { entryIcon } from '@/components/icons';
+import { entryIcon } from '@/components/display/icons';
+import { Empty } from '@/components/layout/empty';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 import { pluginMutations } from '@/queries/plugin';

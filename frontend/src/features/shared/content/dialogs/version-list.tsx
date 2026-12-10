@@ -1,6 +1,6 @@
 import type { ContentVersion } from '@/api';
-import { OfflineState } from '@/components/offline-state';
-import { CardGridSkeleton } from '@/components/skeleton';
+import { OfflineState } from '@/components/layout/offline-state';
+import { CardGridSkeleton } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { agoLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';

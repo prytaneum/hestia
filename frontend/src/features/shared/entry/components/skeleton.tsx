@@ -1,4 +1,4 @@
-import { CardGridSkeleton } from '@/components/skeleton';
+import { CardGridSkeleton } from '@/components/layout/skeleton';
 
 export function EntryGridSkeleton({
   count = 8,

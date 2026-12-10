@@ -4,8 +4,8 @@ import {
   TrashIcon,
 } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { OfflineNotice } from '@/components/offline-state';
-import { Bone } from '@/components/skeleton';
+import { OfflineNotice } from '@/components/layout/offline-state';
+import { Bone } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';

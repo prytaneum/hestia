@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ServerProperty } from '@/api';
-import { SearchInput } from '@/components/search-input';
+import { SearchInput } from '@/components/controls/search-input';
 import {
   SavedInput,
   SettingList,
   SettingRow,
-} from '@/components/setting-controls';
-import { Bone } from '@/components/skeleton';
+} from '@/components/controls/setting-controls';
+import { Bone } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { matchProperties, propertyControl } from '@/features/servers/lib';

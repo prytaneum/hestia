@@ -1,5 +1,5 @@
+import { WarningNotice } from '@/components/display/warning-notice';
 import { Badge } from '@/components/ui/badge';
-import { WarningNotice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { PermissionRow } from '../components';
 import { isDangerous } from '../lib';

@@ -5,7 +5,7 @@ import {
   SettingGroup,
   SettingList,
   SettingRow,
-} from '@/components/setting-controls';
+} from '@/components/controls/setting-controls';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { notify } from '@/lib/notify';

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ContentKind, ContentSource, Edition } from '@/api';
-import type { FilterGroup } from '@/components/filter-menu';
+import type { FilterGroup } from '@/components/controls/filter-menu';
 import { Badge } from '@/components/ui/badge';
 import { m } from '@/paraglide/messages.js';
 import { contentQueries } from '@/queries/content';

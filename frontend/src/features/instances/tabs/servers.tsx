@@ -13,8 +13,8 @@ import {
 import { useState } from 'react';
 
 import type { InstanceInfo, ServerEntry } from '@/api';
-import { Empty } from '@/components/empty';
-import { Bone } from '@/components/skeleton';
+import { Empty } from '@/components/layout/empty';
+import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner } from '@/components/ui/spinner';

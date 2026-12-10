@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
-import { Logo } from '@/components/app-shell/logo';
-import { AppDialog } from '@/components/dialog';
+import { Logo } from '@/components/display/logo';
+import { AppDialog } from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import { duration, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';

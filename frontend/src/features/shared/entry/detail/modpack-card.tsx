@@ -9,7 +9,8 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { dialog, type EntryKind, type ModpackFilePreview } from '@/api';
-import { Stat } from '@/components/page';
+import { WarningNotice } from '@/components/display/warning-notice';
+import { Stat } from '@/components/layout/page';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +33,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Thumbnail } from '@/components/ui/thumbnail';
-import { WarningNotice } from '@/components/warning-notice';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 import { useJobMutation } from '@/queries/jobs';

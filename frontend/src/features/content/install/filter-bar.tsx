@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { SearchInput } from '@/components/search-input';
+import { SearchInput } from '@/components/controls/search-input';
 
 export function FilterBar({
   search,

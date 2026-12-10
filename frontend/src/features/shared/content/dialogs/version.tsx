@@ -7,8 +7,12 @@ import {
   content as contentApi,
   type InstalledContent,
 } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { SearchInput } from '@/components/search-input';
+import { SearchInput } from '@/components/controls/search-input';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Button } from '@/components/ui/button';
 import {
   Select,

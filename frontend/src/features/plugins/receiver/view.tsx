@@ -8,7 +8,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { Empty } from '@/components/empty';
+import { Empty } from '@/components/layout/empty';
 import { m } from '@/paraglide/messages.js';
 import { DRAWN, PluginBundle, Source, SourceIcon } from './elements';
 import type { Receiver } from './receiver';

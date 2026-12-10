@@ -6,8 +6,8 @@ import {
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
-import { AccountAvatar } from '@/components/app-shell/account-avatar';
-import { Bone } from '@/components/skeleton';
+import { AccountAvatar } from '@/app/account-avatar';
+import { Bone } from '@/components/layout/skeleton';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   DropdownMenu,

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PinnedSection } from '@/components/app-shell/pinned-section';
+import { PinnedSection } from '@/app/pinned-section';
 import { findServer } from '@/mock/state/entries';
 import { serverProcessId } from '@/lib/process-id';
 import { isRunning } from '@/mock/state/processes';
@@ -10,7 +10,7 @@ import {
   renderWithProviders,
   resetJobs,
   resetQueryCache,
-} from '../../../support';
+} from '../../support';
 
 afterEach(async () => {
   await resetJobs();

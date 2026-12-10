@@ -1,3 +1,5 @@
+import type { IconWeight } from '@phosphor-icons/react';
+import type { ComponentType } from 'react';
 import type {
   ActionSpec,
   EntryKind,
@@ -5,8 +7,17 @@ import type {
   PluginInfo,
   WidgetSpec,
 } from '@/api';
-import type { NavItem } from '@/components/app-shell/nav';
 import { disabledKinds } from './owners';
+
+export interface NavItem {
+  to: string;
+  label: () => string;
+  icon: ComponentType<{ weight?: IconWeight; className?: string }>;
+  match: string[];
+  iconUrl?: string;
+  ariaLabel?: string;
+  badge?: { count?: number };
+}
 
 export interface EntryRef {
   kind: EntryKind;

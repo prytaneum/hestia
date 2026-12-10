@@ -1,4 +1,4 @@
-import { SwitchRow } from '@/components/setting-controls';
+import { SwitchRow } from '@/components/controls/setting-controls';
 import {
   ModpackSettings,
   Setting,

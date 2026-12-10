@@ -1,7 +1,7 @@
 import type { Contribution, Entry } from '@hestia/ui/host';
 import { HourglassIcon } from '@phosphor-icons/react';
 import { useEffect, useId, useState, useSyncExternalStore } from 'react';
-import { Empty } from '@/components/empty';
+import { Empty } from '@/components/layout/empty';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { usePlugins } from '@/queries/plugin';

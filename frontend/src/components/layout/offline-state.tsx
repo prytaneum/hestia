@@ -2,7 +2,7 @@ import { CloudSlashIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { Empty } from '@/components/empty';
+import { Empty } from '@/components/layout/empty';
 import { buttonVariants } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 import { useNetwork } from '@/queries/net';

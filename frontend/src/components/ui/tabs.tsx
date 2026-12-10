@@ -1,7 +1,7 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { cva, type VariantProps } from 'class-variance-authority';
 
-import { chipClass } from '@/components/chip';
+import { chipClass } from '@/components/display/chip';
 import { cn } from '@/lib/utils';
 
 function Tabs({

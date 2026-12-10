@@ -1,9 +1,9 @@
 import { PackageIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import type { PluginRevoked, RepositoryFailure } from '@/api';
-import { Empty } from '@/components/empty';
+import { Notice } from '@/components/display/warning-notice';
+import { Empty } from '@/components/layout/empty';
 import { buttonVariants } from '@/components/ui/button';
-import { Notice } from '@/components/warning-notice';
 import { m } from '@/paraglide/messages.js';
 import { usePluginNamer } from '@/queries/plugin';
 

@@ -1,12 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { RowList } from '@/components/row-list';
+import { RowList } from '@/components/controls/row-list';
 import {
   SettingGroup,
   SettingList,
   SettingRow,
-} from '@/components/setting-controls';
-import { Bone } from '@/components/skeleton';
+} from '@/components/controls/setting-controls';
+import { Bone } from '@/components/layout/skeleton';
 import { StatusDot } from '@/components/ui/status-dot';
 import { Switch } from '@/components/ui/switch';
 import { SYNC_UNITS, stateLabel, stateTone, unitLabel } from '@/lib/sync';

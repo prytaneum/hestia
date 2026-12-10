@@ -3,8 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useMemo, useRef } from 'react';
 
 import { errorMessage, type ProcessLogLine } from '@/api';
-import { Empty } from '@/components/empty';
-import { type LogRow, LogView } from '@/components/log-view';
+import { type LogRow, LogView } from '@/components/display/log-view';
+import { Empty } from '@/components/layout/empty';
 import { m } from '@/paraglide/messages.js';
 import {
   type ConsoleEntry,

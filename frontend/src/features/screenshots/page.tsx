@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 
 import type { Screenshot } from '@/api';
 import * as screenshots from '@/api/screenshot';
-import { Empty } from '@/components/empty';
-import { Page, Section } from '@/components/page';
-import { Bone } from '@/components/skeleton';
+import { Empty } from '@/components/layout/empty';
+import { Page, Section } from '@/components/layout/page';
+import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { m } from '@/paraglide/messages.js';

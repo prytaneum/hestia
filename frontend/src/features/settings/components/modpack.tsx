@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { RowList } from '@/components/row-list';
-import { SwitchRow } from '@/components/setting-controls';
+import { RowList } from '@/components/controls/row-list';
+import { SwitchRow } from '@/components/controls/setting-controls';
 import {
   Accordion,
   AccordionContent,

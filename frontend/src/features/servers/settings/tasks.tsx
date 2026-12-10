@@ -7,8 +7,8 @@ import {
   SettingGroup,
   SettingList,
   SettingRow,
-} from '@/components/setting-controls';
-import { Bone } from '@/components/skeleton';
+} from '@/components/controls/setting-controls';
+import { Bone } from '@/components/layout/skeleton';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { TaskDialog } from '@/features/servers/dialogs';

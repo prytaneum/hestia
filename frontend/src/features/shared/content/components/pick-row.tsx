@@ -1,7 +1,7 @@
 import type { Icon } from '@phosphor-icons/react';
 import { CheckIcon } from '@phosphor-icons/react';
 
-import { CardGridSkeleton } from '@/components/skeleton';
+import { CardGridSkeleton } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Thumbnail } from '@/components/ui/thumbnail';
 import { cn } from '@/lib/utils';

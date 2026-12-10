@@ -1,8 +1,8 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useCanGoBack, useRouter } from '@tanstack/react-router';
 
-import { Logo } from '@/components/app-shell/logo';
-import { WindowControls } from '@/components/app-shell/window-controls';
+import { WindowControls } from '@/app/window-controls';
+import { Logo } from '@/components/display/logo';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 

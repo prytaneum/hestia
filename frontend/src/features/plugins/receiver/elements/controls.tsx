@@ -1,5 +1,5 @@
 import { useContext, useId, useState } from 'react';
-import { SwitchRow } from '@/components/setting-controls';
+import { SwitchRow } from '@/components/controls/setting-controls';
 import { Button as ButtonControl } from '@/components/ui/button';
 import { Checkbox as CheckboxControl } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';

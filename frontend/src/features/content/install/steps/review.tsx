@@ -8,7 +8,7 @@ import {
   type ContentVersion,
   content as contentApi,
 } from '@/api';
-import { contentKindLabel } from '@/components/icons';
+import { contentKindLabel } from '@/components/display/icons';
 import { Badge } from '@/components/ui/badge';
 import {
   Combobox,

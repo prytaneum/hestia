@@ -1,9 +1,9 @@
 import { PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { type CatalogueEntry, errorMessage, type PluginInfo } from '@/api';
-import { DetailHero } from '@/components/detail-hero';
-import { Empty } from '@/components/empty';
-import { DetailSkeleton } from '@/components/skeleton';
+import { DetailHero } from '@/components/layout/detail-hero';
+import { Empty } from '@/components/layout/empty';
+import { DetailSkeleton } from '@/components/layout/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { m } from '@/paraglide/messages.js';
 import { useOffline } from '@/queries/net';

@@ -4,8 +4,12 @@ import { useEffect, useState } from 'react';
 
 import type { ImportFormat } from '@/api';
 import { dialog, errorHint, errorMessage } from '@/api';
-import { AppDialog, DialogBody, DialogFooter } from '@/components/dialog';
-import { FileDropButton } from '@/components/file-drop-button';
+import { FileDropButton } from '@/components/controls/file-drop-button';
+import {
+  AppDialog,
+  DialogBody,
+  DialogFooter,
+} from '@/components/layout/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';

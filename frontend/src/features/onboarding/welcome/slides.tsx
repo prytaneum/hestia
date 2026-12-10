@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 
-import { OfflineNotice } from '@/components/offline-state';
+import { OfflineNotice } from '@/components/layout/offline-state';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 import { useAccounts } from '@/queries/accounts';

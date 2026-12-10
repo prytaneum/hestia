@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { GrantedPermission, PluginInfo } from '@/api';
-import { Bone } from '@/components/skeleton';
+import { Bone } from '@/components/layout/skeleton';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
