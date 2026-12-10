@@ -11,7 +11,7 @@ import type {
   VersionQuery,
 } from '../api';
 import * as api from '../api/content';
-import { keys } from './keys';
+import { keys } from './core/keys';
 
 const BROWSE_STALE_MS = 60_000;
 

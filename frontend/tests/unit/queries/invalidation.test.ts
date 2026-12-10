@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DaemonEvent } from '@/api';
 import { listServers } from '@/mock/state/entries';
-import { invalidationKeys } from '@/queries/invalidation';
-import { keys } from '@/queries/keys';
+import { invalidationKeys } from '@/queries/core/invalidation';
+import { keys } from '@/queries/core/keys';
 
 const server = listServers()[0];
 const results = { server, warnings: [], failures: [] };

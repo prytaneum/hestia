@@ -2,10 +2,10 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import type { NetworkStatus } from '../api';
 import * as api from '../api/net';
-import { queryClient } from './client';
-import { useConnection } from './connection';
-import { useDaemonEvent } from './events';
-import { keys } from './keys';
+import { queryClient } from './core/client';
+import { useConnection } from './core/connection';
+import { useDaemonEvent } from './core/events';
+import { keys } from './core/keys';
 
 const netQueries = {
   status: () =>

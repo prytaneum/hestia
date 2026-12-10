@@ -2,8 +2,8 @@ import { queryOptions } from '@tanstack/react-query';
 
 import type { Screenshot } from '../api';
 import * as api from '../api/screenshot';
-import { mutation } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation } from './core/mutation';
 
 export const screenshotQueries = {
   list: (instance = '') =>

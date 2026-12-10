@@ -6,7 +6,7 @@ import type {
   EntryTarget,
   SearchQuery,
   VersionQuery,
-} from '../api';
+} from '../../api';
 
 export const FOOTPRINT = 'footprint';
 

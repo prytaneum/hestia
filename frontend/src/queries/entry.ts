@@ -7,8 +7,8 @@ import type {
   IconSource,
 } from '../api';
 import * as api from '../api/entry';
-import { mutation } from './core';
-import { entryScope, entryTarget } from './keys';
+import { entryScope, entryTarget } from './core/keys';
+import { mutation } from './core/mutation';
 
 export const entryQueries = {
   config: (kind: EntryKind, id: string) =>

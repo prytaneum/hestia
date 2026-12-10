@@ -1,8 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { CacheUsage } from '../api';
 import * as api from '../api/cache';
-import { mutation } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation } from './core/mutation';
 
 export const cacheQueries = {
   info: () =>

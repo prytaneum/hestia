@@ -5,8 +5,8 @@ import { m } from '@/paraglide/messages.js';
 import { dialog, type ExportDone, type ImportDone, system } from '../api';
 import type { ExportInput } from '../api/transfer';
 import * as api from '../api/transfer';
+import { FOOTPRINT, keys } from './core/keys';
 import { jobMutation, subjectName } from './jobs';
-import { FOOTPRINT, keys } from './keys';
 
 export const transferQueries = {
   formats: () =>

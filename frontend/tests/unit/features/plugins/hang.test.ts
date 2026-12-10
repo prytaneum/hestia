@@ -24,7 +24,7 @@ vi.mock('@/api', () => ({
   },
   plugin: { uiBundle: api.uiBundle, setUiState: api.setUiState },
 }));
-vi.mock('@/queries/client', () => ({
+vi.mock('@/queries/core/client', () => ({
   queryClient: { invalidateQueries: api.invalidateQueries },
 }));
 vi.mock('@/paraglide/runtime.js', () => ({ getLocale: () => 'en' }));

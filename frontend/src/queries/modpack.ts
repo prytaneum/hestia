@@ -11,9 +11,9 @@ import type {
 } from '../api';
 import type { PackRef } from '../api/modpack';
 import * as api from '../api/modpack';
-import { mutation } from './core';
+import { entryScope, entryTarget, keys } from './core/keys';
+import { mutation } from './core/mutation';
 import { type JobOutcome, jobMutation } from './jobs';
-import { entryScope, entryTarget, keys } from './keys';
 
 function packOutcome(title: string, done: ModpackDone): JobOutcome {
   return {

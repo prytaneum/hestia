@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import * as api from '../api/host';
-import { keys } from './keys';
+import { keys } from './core/keys';
 
 const BYTES_PER_GB = 1024 ** 3;
 const MIN_MEMORY_GB = 2;

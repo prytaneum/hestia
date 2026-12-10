@@ -2,8 +2,8 @@ import { MutationObserver, QueryObserver } from '@tanstack/react-query';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Catalogue } from '@/api';
 import { connection, publish } from '@/mock/bus';
-import { queryClient } from '@/queries/client';
-import { startInvalidation } from '@/queries/invalidation';
+import { queryClient } from '@/queries/core/client';
+import { startInvalidation } from '@/queries/core/invalidation';
 import {
   pluginCatalogueQueries,
   pluginMutations,

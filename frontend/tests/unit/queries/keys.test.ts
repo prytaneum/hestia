@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { keys, scopedToEntry } from '@/queries/keys';
+import { keys, scopedToEntry } from '@/queries/core/keys';
 
 it('reads a miss as a vanished entry only for what one entry or session owns', () => {
   for (const key of [

@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { files as api } from '../api';
-import { mutation } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation } from './core/mutation';
 
 export const filesQueries = {
   list: (id: string, path: string) =>

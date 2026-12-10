@@ -24,8 +24,8 @@ import {
 import { notify } from '@/lib/notify';
 import { channels } from '@/mock/channels';
 import { m } from '@/paraglide/messages.js';
-import { queryClient } from '@/queries/client';
-import { keys } from '@/queries/keys';
+import { queryClient } from '@/queries/core/client';
+import { keys } from '@/queries/core/keys';
 import { usePlugins } from '@/queries/plugin';
 import { renderWithProviders, resetQueryCache } from '../../../support';
 import { type FakeFrame, fakeFrame } from '../../../support/frame';

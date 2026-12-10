@@ -1,5 +1,5 @@
 import type { QueryKey, UseMutationOptions } from '@tanstack/react-query';
-import type { HestiaError } from '../api';
+import type { HestiaError } from '../../api';
 import { invalidate, queryClient } from './client';
 
 export const CATALOG_STALE_MS = 5 * 60_000;

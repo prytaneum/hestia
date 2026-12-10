@@ -6,8 +6,8 @@ import type {
   SyncUnit,
 } from '../api';
 import * as api from '../api/sync';
-import { mutation } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation } from './core/mutation';
 
 export const syncQueries = {
   config: () =>

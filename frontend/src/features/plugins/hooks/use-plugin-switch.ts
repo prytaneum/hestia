@@ -6,7 +6,7 @@ import {
 import { useId, useState } from 'react';
 import type { PluginInfo } from '@/api';
 import { useDelayedSpinner } from '@/hooks/use-delayed-spinner';
-import { keys } from '@/queries/keys';
+import { keys } from '@/queries/core/keys';
 import { pluginMutations } from '@/queries/plugin';
 import { requiredDependents } from '../lib';
 

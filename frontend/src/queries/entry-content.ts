@@ -7,9 +7,9 @@ import type {
   EntryKind,
 } from '../api';
 import * as api from '../api/content';
-import { mutation } from './core';
+import { entryScope, entryTarget, keys } from './core/keys';
+import { mutation } from './core/mutation';
 import { type JobOutcome, jobMutation, subjectName } from './jobs';
-import { entryScope, entryTarget, keys } from './keys';
 
 function reportFailures(
   kind: EntryKind,

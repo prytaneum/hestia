@@ -1,8 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { ServerTask } from '../api';
 import { tasks as api } from '../api';
-import { mutation } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation } from './core/mutation';
 
 export const tasksQueries = {
   list: (id: string) =>

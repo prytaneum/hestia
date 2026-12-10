@@ -26,8 +26,8 @@ import { notify } from '@/lib/notify';
 import { supportsQuickPlay } from '@/lib/quick-play';
 import { runningSessions } from '@/lib/sessions';
 import { m } from '@/paraglide/messages.js';
+import { keys } from '@/queries/core/keys';
 import { instanceMutations, instanceQueries } from '@/queries/instance';
-import { keys } from '@/queries/keys';
 
 /**
  * The file belongs to the running game, which rewrites it wholesale on exit,

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { logger } from '@/lib/log';
-import { type ConnectionState, onConnectionChange } from '../api';
+import { type ConnectionState, onConnectionChange } from '../../api';
 
 const log = logger('connection');
 

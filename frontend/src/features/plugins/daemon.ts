@@ -8,8 +8,8 @@ import {
 } from '@hestia/ui/host';
 import type { PluginUiEvent, PluginUiReply } from '@/api';
 import * as api from '@/api';
-import { queryClient } from '@/queries/client';
 import { configQueries } from '@/queries/config';
+import { queryClient } from '@/queries/core/client';
 import type { Unsubscribe } from './frame-host';
 
 /** What a frame's bridge asks of the daemon, as the frame's plugin and nobody else. */

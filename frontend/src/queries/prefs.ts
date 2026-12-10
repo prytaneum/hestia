@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import * as api from '../api/prefs';
-import { mutation, optimisticUpdate } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation, optimisticUpdate } from './core/mutation';
 
 export const prefsQueries = {
   list: () =>

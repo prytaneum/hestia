@@ -15,7 +15,7 @@ import {
   TIMEOUT,
   TRANSPORT,
   UNAUTHORIZED,
-} from '../api';
+} from '../../api';
 import { scopedToEntry } from './keys';
 
 const log = logger('query');

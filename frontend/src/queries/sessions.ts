@@ -1,7 +1,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { onDaemonEvent, type Topics } from '../api';
 import { stop as stopDaemon } from '../api/daemon';
-import { queryClient } from './client';
+import { queryClient } from './core/client';
 import { instanceQueries } from './instance';
 import { prefsQueries } from './prefs';
 

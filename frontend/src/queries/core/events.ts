@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { onTopic, type Topics } from '../api';
+import { onTopic, type Topics } from '../../api';
 
 export function useDaemonEvent<K extends keyof Topics>(
   topic: K,

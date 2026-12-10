@@ -1,9 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { JavaInstallDone, JavaInstallProgress } from '../api';
 import * as api from '../api/java';
-import { CATALOG_STALE_MS, mutation } from './core';
+import { keys } from './core/keys';
+import { CATALOG_STALE_MS, mutation } from './core/mutation';
 import { jobMutation } from './jobs';
-import { keys } from './keys';
 
 export const javaQueries = {
   releases: () =>

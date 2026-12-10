@@ -14,9 +14,9 @@ import type {
 import * as entry from '../api/entry';
 import * as icons from '../api/icons';
 import * as api from '../api/instance';
-import { mutation } from './core';
+import { entryTarget, keys } from './core/keys';
+import { mutation } from './core/mutation';
 import { jobMutation, subjectName } from './jobs';
-import { entryTarget, keys } from './keys';
 import { type LogsOptions, type LogsResult, useFollowedLogs } from './logs';
 
 const target = (id: string) => entryTarget('instance', id);

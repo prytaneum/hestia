@@ -1,9 +1,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { Skin, SkinListResult, SkinVariant } from '../api';
 import * as api from '../api/skins';
-import { queryClient } from './client';
-import { mutation, optimisticUpdate } from './core';
-import { keys } from './keys';
+import { queryClient } from './core/client';
+import { keys } from './core/keys';
+import { mutation, optimisticUpdate } from './core/mutation';
 
 export const skinQueries = {
   list: (account = '') =>

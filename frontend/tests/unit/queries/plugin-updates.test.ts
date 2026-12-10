@@ -1,8 +1,8 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import type { PluginUpdatesResult } from '@/api';
-import { queryClient } from '@/queries/client';
-import { keys } from '@/queries/keys';
+import { queryClient } from '@/queries/core/client';
+import { keys } from '@/queries/core/keys';
 import { pluginQueries } from '@/queries/plugin';
 
 const found: PluginUpdatesResult = { updates: [], revoked: [], failed: [] };

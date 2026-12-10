@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import type { HestiaError, ProcessLogLine } from '../api';
-import { useDaemonEvent } from './events';
+import { useDaemonEvent } from './core/events';
 
 export interface LogsOptions {
   tail?: number;

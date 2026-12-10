@@ -7,8 +7,8 @@ import {
 } from '@tanstack/react-query';
 import type { Account, AccountLoginBeginResult, LoginMethod } from '../api';
 import * as api from '../api/accounts';
-import { mutation } from './core';
-import { keys } from './keys';
+import { keys } from './core/keys';
+import { mutation } from './core/mutation';
 
 const accountQueries = {
   list: () =>

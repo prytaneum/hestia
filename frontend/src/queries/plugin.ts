@@ -18,10 +18,10 @@ import type {
   UpdateInspection,
 } from '../api';
 import * as api from '../api/plugin';
-import { invalidate, queryClient } from './client';
-import { CATALOG_STALE_MS, mutation } from './core';
+import { invalidate, queryClient } from './core/client';
+import { keys } from './core/keys';
+import { CATALOG_STALE_MS, mutation } from './core/mutation';
 import { jobMutation } from './jobs';
-import { keys } from './keys';
 
 export const pluginQueries = {
   list: () =>

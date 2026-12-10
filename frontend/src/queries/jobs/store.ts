@@ -14,7 +14,7 @@ import {
   onTopic,
   TRANSPORT,
 } from '../../api';
-import { invalidate } from '../client';
+import { invalidate } from '../core/client';
 import { entryName, jobTitle } from './title';
 
 const log = logger('jobs');

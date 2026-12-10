@@ -1,8 +1,8 @@
 import { LINE_BYTES } from '@hestia/ui/host';
 import { afterEach, expect, it, vi } from 'vitest';
 import { liveDaemon } from '@/features/plugins/daemon';
-import { queryClient } from '@/queries/client';
-import { keys } from '@/queries/keys';
+import { queryClient } from '@/queries/core/client';
+import { keys } from '@/queries/core/keys';
 
 const uiConsole = vi.hoisted(() => vi.fn(async () => undefined));
 

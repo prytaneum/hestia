@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ProcessMetrics } from '../api';
-import { useDaemonEvent } from './events';
+import { useDaemonEvent } from './core/events';
 
 export interface MetricSample {
   cpuPct: number;

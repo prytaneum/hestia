@@ -5,8 +5,8 @@ import {
   onConnectionChange,
   onDaemonEvent,
   type Topics,
-} from '../api';
-import { entryOfProcess } from '../lib/process-id';
+} from '../../api';
+import { entryOfProcess } from '../../lib/process-id';
 import { invalidate, queryClient } from './client';
 import { FOOTPRINT, keys, PLUGIN_CATALOGUE } from './keys';
 

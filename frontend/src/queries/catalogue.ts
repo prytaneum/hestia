@@ -4,8 +4,8 @@ import type { Edition, EntryKind } from '../api';
 import * as api from '../api/entry';
 import { providerNamer } from '../lib/provider-name';
 import { contentQueries } from './content';
-import { CATALOG_STALE_MS } from './core';
-import { entryScope } from './keys';
+import { entryScope } from './core/keys';
+import { CATALOG_STALE_MS } from './core/mutation';
 
 export const catalogueQueries = {
   flavors: (kind: EntryKind) =>

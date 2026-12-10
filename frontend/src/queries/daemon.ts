@@ -3,9 +3,9 @@ import { useEffect, useReducer } from 'react';
 import { uptime as formatUptime } from '@/lib/format';
 import type { DaemonStatusResult } from '../api';
 import * as api from '../api/daemon';
-import { useConnection } from './connection';
-import { mutation, optimisticUpdate } from './core';
-import { keys } from './keys';
+import { useConnection } from './core/connection';
+import { keys } from './core/keys';
+import { mutation, optimisticUpdate } from './core/mutation';
 
 const daemonQueries = {
   status: () =>

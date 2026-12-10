@@ -13,8 +13,8 @@ import { Page } from '@/components/page';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { agoLabel } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
-import { invalidate } from '@/queries/client';
-import { keys } from '@/queries/keys';
+import { invalidate } from '@/queries/core/client';
+import { keys } from '@/queries/core/keys';
 import { useNetwork } from '@/queries/net';
 
 export function OfflinePage() {

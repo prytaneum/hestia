@@ -11,7 +11,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { SearchProvider } from '@/components/app-shell/search-context';
 import { Toaster } from '@/components/ui/sonner';
 import { LocaleProvider } from '@/hooks/locale';
-import { queryClient } from '@/queries/client';
+import { queryClient } from '@/queries/core/client';
 import { installFakeDaemon } from './daemon';
 
 export interface RenderOptions {
