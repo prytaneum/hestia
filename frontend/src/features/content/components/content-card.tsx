@@ -11,19 +11,13 @@ import {
   ContentInstallDialog,
   ModpackInstallDialog,
 } from '@/features/content/install';
+import { projectRef } from '@/features/content/lib';
 import { kindInfo } from '@/features/shared/content/lib';
 import { compact } from '@/lib/format';
 import { listItem } from '@/lib/motion';
 import { m } from '@/paraglide/messages.js';
 
 const MotionLink = createLink(motion.a);
-
-export const projectRef = (p: Pick<ContentProject, 'slug' | 'id'>) =>
-  p.slug || p.id;
-
-export const selectionKey = (
-  p: Pick<ContentProject, 'source' | 'slug' | 'id'>,
-) => `${p.source}:${projectRef(p)}`;
 
 export function ContentCard({
   project,

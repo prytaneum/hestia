@@ -5,6 +5,13 @@ export const sourceRef = (source: string, id: string) => `${source}:${id}`;
 export const projectKey = (project: ContentProject) =>
   sourceRef(project.source, project.id);
 
+export const projectRef = (p: Pick<ContentProject, 'slug' | 'id'>) =>
+  p.slug || p.id;
+
+export const selectionKey = (
+  p: Pick<ContentProject, 'source' | 'slug' | 'id'>,
+) => sourceRef(p.source, projectRef(p));
+
 export function mergeHits(
   pages: SearchResult[][] | undefined,
 ): ContentProject[] {

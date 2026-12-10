@@ -1,7 +1,7 @@
 import { useReducer, useState } from 'react';
 
 import type { ContentKind, ContentProject } from '@/api';
-import { selectionKey } from '@/features/content/components';
+import { selectionKey } from '@/features/content/lib';
 import type { PickedFile } from '../lib';
 
 export interface WizardInit {

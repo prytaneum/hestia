@@ -16,7 +16,7 @@ import {
   ProgressLabel,
   ProgressValue,
 } from '@/components/ui/progress';
-import { projectRef, selectionKey } from '@/features/content/components';
+import { projectRef, selectionKey } from '@/features/content/lib';
 import { m } from '@/paraglide/messages.js';
 import { entryContentMutations } from '@/queries/entry-content';
 import { useJobDisplay, useJobMutation } from '@/queries/jobs';

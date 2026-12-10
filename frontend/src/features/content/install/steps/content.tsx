@@ -15,12 +15,8 @@ import { FilterMenu } from '@/components/filter-menu';
 import { contentIcon, contentKindLabel } from '@/components/icons';
 import { OfflineState } from '@/components/offline-state';
 import { PickerPanel } from '@/components/picker-panel';
-import {
-  selectionKey,
-  sourceGroup,
-  useSourceOptions,
-} from '@/features/content/components';
-import { sourceRef } from '@/features/content/lib';
+import { sourceGroup, useSourceOptions } from '@/features/content/components';
+import { selectionKey, sourceRef } from '@/features/content/lib';
 import {
   KindChips,
   PickRow,

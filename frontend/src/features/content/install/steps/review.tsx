@@ -25,11 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  projectRef,
-  SourceBadge,
-  selectionKey,
-} from '@/features/content/components';
+import { SourceBadge } from '@/features/content/components';
+import { projectRef, selectionKey } from '@/features/content/lib';
 import { kindInfo } from '@/features/shared/content/lib';
 import { agoLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';

@@ -1,4 +1,4 @@
-export { ContentCard, projectRef, selectionKey } from './content-card';
+export { ContentCard } from './content-card';
 export { ResultGrid } from './result-grid';
 export {
   SourceBadge,
