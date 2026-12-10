@@ -131,16 +131,19 @@ pub fn decode_request(frame: &str) -> Result<Request, DecodeError> {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    let payload = match j.get("payload") {
-        Some(p) if !p.is_null() => p.clone(),
-        _ => json!({}),
-    };
     let id = j.get("id").and_then(Value::as_i64);
     Ok(Request {
         channel,
-        payload,
+        payload: payload_or_empty(&j),
         id,
     })
+}
+
+fn payload_or_empty(frame: &Value) -> Value {
+    match frame.get("payload") {
+        Some(p) if !p.is_null() => p.clone(),
+        _ => json!({}),
+    }
 }
 
 /// Is this frame an event (an unsolicited push) rather than a response?
@@ -176,10 +179,7 @@ pub fn decode_event(frame: &Value) -> Event {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_string(),
-        payload: match frame.get("payload") {
-            Some(p) if !p.is_null() => p.clone(),
-            _ => json!({}),
-        },
+        payload: payload_or_empty(frame),
     }
 }
 

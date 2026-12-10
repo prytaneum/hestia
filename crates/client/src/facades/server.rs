@@ -16,11 +16,9 @@ pub struct Server<'a> {
 }
 
 impl Server<'_> {
-    /// Create a fully provisioned server, blocking until the daemon reports
-    /// done or error and forwarding each progress event to `on_progress`.
-    /// `params.eula` asserts the user accepted the Minecraft EULA; the job id
-    /// is filled in here. The result carries any degraded outcome of the
-    /// pipeline — a create can succeed with a best-effort step having failed.
+    /// Create a fully provisioned server. `params.eula` asserts the user
+    /// accepted the Minecraft EULA; the job id is filled in here. A create can
+    /// succeed with warnings for a best-effort step that failed.
     pub async fn create(
         &self,
         mut params: ServerCreateParams,
@@ -33,10 +31,8 @@ impl Server<'_> {
             .await
     }
 
-    /// Move a stopped server to another version, blocking until the daemon
-    /// reports done or error and forwarding each progress event to
-    /// `on_progress`. `params.allow_downgrade` asserts the user confirmed a
-    /// downgrade; the job id is filled in here.
+    /// Move a stopped server to another version. `params.allow_downgrade`
+    /// asserts the user confirmed a downgrade; the job id is filled in here.
     pub async fn update(
         &self,
         mut params: ServerUpdateParams,
@@ -50,8 +46,7 @@ impl Server<'_> {
     }
 
     /// Unpack a `.mcworld` on the daemon's machine into a stopped Bedrock
-    /// server, blocking until the daemon reports done or error and forwarding
-    /// each progress event to `on_progress`; the job id is filled in here.
+    /// server; the job id is filled in here.
     pub async fn import_world(
         &self,
         mut params: ServerWorldImportParams,
@@ -120,10 +115,8 @@ impl Server<'_> {
         self.session.call::<ServerCommandComplete>(&params).await
     }
 
-    /// Archive the server's data directory, blocking until the daemon reports
-    /// done or error and forwarding each progress event to `on_progress`. A
-    /// running server keeps running — its world saving pauses around the
-    /// archive.
+    /// Archive the server's data directory. A running server keeps running;
+    /// its world saving pauses around the archive.
     pub async fn backup_create(
         &self,
         server: &str,
@@ -147,9 +140,7 @@ impl Server<'_> {
             .await
     }
 
-    /// Replace a stopped server's data directory with a backup's content,
-    /// blocking until the daemon reports done or error and forwarding each
-    /// progress event to `on_progress`.
+    /// Replace a stopped server's data directory with a backup's content.
     pub async fn backup_restore(
         &self,
         server: &str,
@@ -187,7 +178,7 @@ impl Server<'_> {
     }
 }
 
-fn server_ref(server: &str) -> ServerRef {
+pub(super) fn server_ref(server: &str) -> ServerRef {
     ServerRef {
         server: server.to_string(),
     }

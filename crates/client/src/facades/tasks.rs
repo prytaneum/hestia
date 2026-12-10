@@ -1,10 +1,11 @@
 //! `server.task.*` — what a server runs on a schedule.
 
 use proto::server::{
-    ServerRef, ServerTask, ServerTaskList, ServerTaskRemove, ServerTaskRemoveParams,
-    ServerTaskSave, ServerTaskSaveParams,
+    ServerTask, ServerTaskList, ServerTaskRemove, ServerTaskRemoveParams, ServerTaskSave,
+    ServerTaskSaveParams,
 };
 
+use super::server::server_ref;
 use crate::{IpcError, Session};
 
 pub struct Tasks<'a> {
@@ -14,9 +15,7 @@ pub struct Tasks<'a> {
 impl Tasks<'_> {
     pub async fn list(&self, server: &str) -> Result<Vec<ServerTask>, IpcError> {
         self.session
-            .call::<ServerTaskList>(&ServerRef {
-                server: server.to_string(),
-            })
+            .call::<ServerTaskList>(&server_ref(server))
             .await
     }
 

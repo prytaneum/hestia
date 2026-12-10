@@ -53,11 +53,9 @@ impl Instance<'_> {
         self.session.call::<InstanceCreate>(&params).await
     }
 
-    /// Move a stopped instance to another version, blocking until the daemon
-    /// reports done or error (the new files materialise at the next launch;
-    /// a modpack moves with it per `params.pack`). Nothing is backed up first
-    /// — instances have no backups. `params.allow_downgrade` asserts the user
-    /// confirmed a downgrade; the job id is filled in here.
+    /// Move a stopped instance to another version; its files materialise at the
+    /// next launch. Nothing is backed up first. `params.allow_downgrade`
+    /// asserts the user confirmed a downgrade; the job id is filled in here.
     pub async fn update(
         &self,
         mut params: InstanceUpdateParams,
@@ -163,10 +161,8 @@ impl Instance<'_> {
             .await
     }
 
-    /// Launch an instance, blocking until the game process has spawned (or the
-    /// preparation failed) and forwarding each progress event to `on_progress`.
-    /// Returns the supervised process id and pid, plus anything the preparation
-    /// could not do properly (a sync target left unshared, for instance).
+    /// Blocks until the game process has spawned; the result's warnings name
+    /// anything the preparation could not do properly.
     pub async fn launch(
         &self,
         options: LaunchOptions<'_>,

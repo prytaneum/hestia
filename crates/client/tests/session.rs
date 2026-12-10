@@ -109,31 +109,31 @@ async fn a_foreign_protocol_version_names_itself() {
 }
 
 #[tokio::test]
-async fn a_job_settles_on_its_done_event() {
-    let client = Script::new()
-        .on(
-            "java.install",
-            Reply::OkThen(
-                json!({ "id": "j1" }),
-                vec![
-                    event(
-                        "job",
-                        json!({
-                            "id": "j1", "channel": "java.install", "state": "progress",
-                            "phase": "downloading", "current": 5, "total": 10,
-                        }),
-                    ),
-                    event(
-                        "job",
-                        json!({
-                            "id": "j1", "channel": "java.install", "state": "done",
-                            "runtime": runtime(), "alreadyInstalled": true,
-                        }),
-                    ),
-                ],
-            ),
-        )
-        .serve();
+async fn a_job_subscribes_before_it_starts_and_settles_on_its_done_event() {
+    let script = Script::new().on(
+        "java.install",
+        Reply::OkThen(
+            json!({ "id": "j1" }),
+            vec![
+                event(
+                    "job",
+                    json!({
+                        "id": "j1", "channel": "java.install", "state": "progress",
+                        "phase": "downloading", "current": 5, "total": 10,
+                    }),
+                ),
+                event(
+                    "job",
+                    json!({
+                        "id": "j1", "channel": "java.install", "state": "done",
+                        "runtime": runtime(), "alreadyInstalled": true,
+                    }),
+                ),
+            ],
+        ),
+    );
+    let called = script.seen();
+    let client = script.serve();
 
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let observed = seen.clone();
@@ -151,6 +151,11 @@ async fn a_job_settles_on_its_done_event() {
     assert_eq!(installed.major, 21);
     assert!(already, "alreadyInstalled must survive the wire");
     assert_eq!(*seen.lock().unwrap(), vec![JavaInstallPhase::Downloading]);
+    assert_eq!(
+        *called.lock().unwrap(),
+        vec!["events.subscribe".to_string(), "java.install".to_string()],
+        "a job that finishes instantly must not slip its terminal event past us"
+    );
 }
 
 #[tokio::test]
@@ -237,35 +242,6 @@ async fn a_job_ignores_events_belonging_to_another_job() {
         .await
         .expect("install");
     assert!(!already);
-}
-
-#[tokio::test]
-async fn a_job_subscribes_before_it_starts() {
-    let script = Script::new().on(
-        "java.install",
-        Reply::OkThen(
-            json!({ "id": "j4" }),
-            vec![event(
-                "job",
-                json!({
-                    "id": "j4", "channel": "java.install", "state": "done",
-                    "runtime": runtime(),
-                }),
-            )],
-        ),
-    );
-    let seen = script.seen();
-    let client = script.serve();
-
-    settles(client.java().install(21, false, None, "j4", |_| {}))
-        .await
-        .expect("install");
-
-    assert_eq!(
-        *seen.lock().unwrap(),
-        vec!["events.subscribe".to_string(), "java.install".to_string()],
-        "a job that finishes instantly must not slip its terminal event past us"
-    );
 }
 
 #[tokio::test]

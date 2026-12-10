@@ -1,10 +1,5 @@
-//! Modpacks: install one into a new or existing entry, move it to another
-//! published version, read which pack an entry runs, and take it back out.
-//!
-//! The install and update verbs are jobs — a pack is a hundred downloads and a
-//! game directory rewrite — so they settle on a done event, which carries the
-//! entry the pack landed in. That id is the
-//! only way a caller learns which entry a *creating* install just made.
+//! The done event of an install carries the entry the pack landed in, which is
+//! the only way a caller learns which entry a creating install made.
 
 use proto::content::{
     EntryModpackCheckParams, EntryModpackFileParams, EntryModpackRemoveParams,

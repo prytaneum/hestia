@@ -6,6 +6,8 @@ mod session;
 mod spawn;
 pub mod transport;
 
+use std::path::Path;
+
 pub use facades::{
     Accounts, App, Cache, Config, Content, Daemon, Entry, Files, Host, Instance, Java, Jobs,
     LaunchOptions, Modpack, Net, Plugin, Process, ProcessEvent, Screenshot, Server, Skins, Sync,
@@ -22,10 +24,8 @@ pub use session::{job_id, must, Listener, Session};
 /// Re-export `proto` so front-ends need only depend on `client`.
 pub use proto;
 
-/// Recover the structured `ErrorInfo` a client error carries: the daemon's
-/// serialized error when there was one, else a generic `Internal` from the
-/// transport-level message. The inverse of how a handler's `ErrorInfo` crosses
-/// the socket — so a caller can rebuild a typed failure to render or re-report.
+/// The daemon's `ErrorInfo` when the error carries one, else `Internal` with
+/// the transport's message.
 pub fn error_info(error: &IpcError) -> proto::error::ErrorInfo {
     if let IpcError::Daemon { info, .. } = error {
         if let Ok(parsed) = serde_json::from_value::<proto::error::ErrorInfo>(info.clone()) {
@@ -36,8 +36,6 @@ pub fn error_info(error: &IpcError) -> proto::error::ErrorInfo {
         detail: error.to_string(),
     }
 }
-
-use std::path::Path;
 
 /// A connection to the daemon plus the typed facades over it.
 pub struct Client {
@@ -74,8 +72,7 @@ impl Client {
                     .ok_or(IpcError::ConnectionLost)?
             }
         };
-        let client = Client::over(conn);
-        Ok(client)
+        Ok(Client::over(conn))
     }
 
     /// Connect to a daemon listening on `endpoint` (no auto-spawn).
@@ -86,136 +83,43 @@ impl Client {
     pub fn session(&self) -> &Session {
         &self.session
     }
-
-    pub fn app(&self) -> App<'_> {
-        App {
-            session: &self.session,
-        }
-    }
-
-    pub fn daemon(&self) -> Daemon<'_> {
-        Daemon {
-            session: &self.session,
-        }
-    }
-
-    pub fn jobs(&self) -> Jobs<'_> {
-        Jobs {
-            session: &self.session,
-        }
-    }
-
-    pub fn config(&self) -> Config<'_> {
-        Config {
-            session: &self.session,
-        }
-    }
-
-    pub fn plugin(&self) -> Plugin<'_> {
-        Plugin {
-            session: &self.session,
-        }
-    }
-
-    pub fn cache(&self) -> Cache<'_> {
-        Cache {
-            session: &self.session,
-        }
-    }
-
-    pub fn java(&self) -> Java<'_> {
-        Java {
-            session: &self.session,
-        }
-    }
-
-    pub fn host(&self) -> Host<'_> {
-        Host {
-            session: &self.session,
-        }
-    }
-
-    pub fn net(&self) -> Net<'_> {
-        Net {
-            session: &self.session,
-        }
-    }
-
-    pub fn tasks(&self) -> Tasks<'_> {
-        Tasks {
-            session: &self.session,
-        }
-    }
-
-    pub fn accounts(&self) -> Accounts<'_> {
-        Accounts {
-            session: &self.session,
-        }
-    }
-
-    pub fn process(&self) -> Process<'_> {
-        Process {
-            session: &self.session,
-        }
-    }
-
-    pub fn server(&self) -> Server<'_> {
-        Server {
-            session: &self.session,
-        }
-    }
-
-    pub fn entry(&self) -> Entry<'_> {
-        Entry {
-            session: &self.session,
-        }
-    }
-
-    pub fn instance(&self) -> Instance<'_> {
-        Instance {
-            session: &self.session,
-        }
-    }
-
-    pub fn content(&self) -> Content<'_> {
-        Content {
-            session: &self.session,
-        }
-    }
-
-    pub fn modpack(&self) -> Modpack<'_> {
-        Modpack {
-            session: &self.session,
-        }
-    }
-
-    pub fn skins(&self) -> Skins<'_> {
-        Skins {
-            session: &self.session,
-        }
-    }
-
-    pub fn files(&self) -> Files<'_> {
-        Files {
-            session: &self.session,
-        }
-    }
-
-    pub fn screenshot(&self) -> Screenshot<'_> {
-        Screenshot {
-            session: &self.session,
-        }
-    }
-
-    pub fn sync(&self) -> Sync<'_> {
-        Sync {
-            session: &self.session,
-        }
-    }
-
-    pub fn transfer(&self) -> Transfer<'_> {
-        Transfer {
-            session: &self.session,
-        }
-    }
 }
+
+macro_rules! accessors {
+    ($($name:ident: $facade:ident),+ $(,)?) => {
+        impl Client {
+            $(
+                pub fn $name(&self) -> $facade<'_> {
+                    $facade {
+                        session: &self.session,
+                    }
+                }
+            )+
+        }
+    };
+}
+
+accessors!(
+    accounts: Accounts,
+    app: App,
+    cache: Cache,
+    config: Config,
+    content: Content,
+    daemon: Daemon,
+    entry: Entry,
+    files: Files,
+    host: Host,
+    instance: Instance,
+    java: Java,
+    jobs: Jobs,
+    modpack: Modpack,
+    net: Net,
+    plugin: Plugin,
+    process: Process,
+    screenshot: Screenshot,
+    server: Server,
+    skins: Skins,
+    sync: Sync,
+    tasks: Tasks,
+    transfer: Transfer,
+);

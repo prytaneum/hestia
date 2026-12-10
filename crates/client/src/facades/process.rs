@@ -136,6 +136,7 @@ impl Process<'_> {
         self.session
             .await_events(
                 &id,
+                false,
                 move || async move { session.call::<ProcessStart>(&start_spec).await.map(|_| ()) },
                 on_event,
             )

@@ -1,8 +1,5 @@
-//! The transport seam: the one public boundary between the daemon and every
-//! client. Moves length-prefixed message frames over a per-user channel (Unix
-//! domain socket on POSIX, named pipe on Windows). Payload bytes are opaque; the
-//! JSON envelope lives one layer up, in [`protocol`]. Nothing domain-specific
-//! lives here. Async (tokio).
+//! Length-prefixed frames over a per-user Unix domain socket or Windows named
+//! pipe. The JSON envelope lives one layer up, in [`protocol`].
 
 pub mod endpoint;
 pub mod error;
@@ -36,27 +33,29 @@ impl FrameReader {
     /// Block for the next inbound frame; `Ok(None)` once the peer closes.
     pub async fn recv(&mut self) -> Result<Option<String>, IpcError> {
         let mut len_buf = [0u8; 4];
-        match self.inner.read_exact(&mut len_buf).await {
-            Ok(_) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
-            Err(e) => return Err(e.into()),
+        if !self.fill(&mut len_buf).await? {
+            return Ok(None);
         }
         let len = u32::from_be_bytes(len_buf);
         if len > MAX_FRAME {
             return Err(IpcError::FrameTooLarge(len));
         }
-        if len == 0 {
-            return Ok(Some(String::new()));
-        }
         let mut buf = vec![0u8; len as usize];
-        match self.inner.read_exact(&mut buf).await {
-            Ok(_) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
-            Err(e) => return Err(e.into()),
+        if !self.fill(&mut buf).await? {
+            return Ok(None);
         }
         String::from_utf8(buf)
             .map(Some)
             .map_err(|e| IpcError::Malformed(e.to_string()))
+    }
+
+    /// `false` once the peer has closed.
+    async fn fill(&mut self, buf: &mut [u8]) -> Result<bool, IpcError> {
+        match self.inner.read_exact(buf).await {
+            Ok(_) => Ok(true),
+            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => Ok(false),
+            Err(e) => Err(e.into()),
+        }
     }
 }
 
@@ -97,8 +96,7 @@ impl Connection {
     }
 }
 
-/// The verified identity of an accepted connection's peer. The seam where a
-/// future remote transport carries a token/cert instead of a local uid.
+/// The verified identity of an accepted connection's peer.
 #[derive(Debug, Clone, Copy)]
 pub struct Peer {
     pub local: bool,

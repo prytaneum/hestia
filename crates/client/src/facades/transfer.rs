@@ -1,6 +1,4 @@
-//! Instance import and export. Its own facade rather than more methods on
-//! `Instance` for the same reason `Modpack` is: the channels are `instance.*`,
-//! but the concern is not the instance store.
+//! Instance import and export.
 
 use proto::game::ProvisionProgress;
 use proto::instance::{

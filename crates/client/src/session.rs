@@ -1,7 +1,5 @@
-//! The client SDK's connection core, shared by every domain facade: one
-//! persistent, multiplexed connection whose reader task fulfils pending requests
-//! by id and routes events to the registered listeners. The typed `call::<C>()`
-//! marshals through the contract, so facades stay one-liners and cannot drift.
+//! One multiplexed connection: its reader task fulfils pending requests by id
+//! and routes events to the registered listeners.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -11,6 +9,7 @@ use std::time::Duration;
 use proto::error::{EntryKind, ErrorInfo};
 use proto::wire::{Job, JobEvent, JobState};
 use proto::Contract;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
 
@@ -154,11 +153,7 @@ impl Session {
     /// Send `C::Params` over `C::CHANNEL` and decode `C::Result`, mapping a
     /// daemon-side error to `IpcError::Daemon`.
     pub async fn call<C: Contract>(&self, params: &C::Params) -> Result<C::Result, IpcError> {
-        let payload =
-            serde_json::to_value(params).map_err(|e| IpcError::Malformed(e.to_string()))?;
-        let res = self.call_raw(C::CHANNEL, payload, C::TIMEOUT).await?;
-        let res = must(res)?;
-        serde_json::from_value(res.payload).map_err(|e| IpcError::Malformed(e.to_string()))
+        decode(self.request::<C>(params).await?)
     }
 
     /// Like `call`, but a `not_found` error becomes `Ok(None)` instead of an error.
@@ -166,18 +161,16 @@ impl Session {
         &self,
         params: &C::Params,
     ) -> Result<Option<C::Result>, IpcError> {
+        match self.request::<C>(params).await {
+            Err(IpcError::Daemon { code, .. }) if code == proto::error::code::NOT_FOUND => Ok(None),
+            response => decode(response?).map(Some),
+        }
+    }
+
+    async fn request<C: Contract>(&self, params: &C::Params) -> Result<Response, IpcError> {
         let payload =
             serde_json::to_value(params).map_err(|e| IpcError::Malformed(e.to_string()))?;
-        let res = self.call_raw(C::CHANNEL, payload, C::TIMEOUT).await?;
-        let res = match must(res) {
-            Err(IpcError::Daemon { code, .. }) if code == proto::error::code::NOT_FOUND => {
-                return Ok(None)
-            }
-            other => other?,
-        };
-        serde_json::from_value(res.payload)
-            .map(Some)
-            .map_err(|e| IpcError::Malformed(e.to_string()))
+        must(self.call_raw(C::CHANNEL, payload, C::TIMEOUT).await?)
     }
 
     pub async fn call_for<S, I>(
@@ -309,7 +302,7 @@ impl Session {
         on_progress: impl Fn(&C::Progress) + Send + Sync + 'static,
         on_other: impl Fn(&Event) + Send + Sync + 'static,
     ) -> Result<C::Done, IpcError> {
-        self.await_events_as(
+        self.await_events(
             id,
             draws_plugins,
             || async { self.call::<C>(params).await.map(|_| ()) },
@@ -339,19 +332,6 @@ impl Session {
     /// settles. `on_event` sees only events whose payload carries `id`; it
     /// returns `None` to keep waiting.
     pub(crate) async fn await_events<T, F, Fut>(
-        &self,
-        id: &str,
-        start: F,
-        on_event: impl FnMut(&Event) -> Option<Result<T, Terminal>>,
-    ) -> Result<T, IpcError>
-    where
-        F: FnOnce() -> Fut,
-        Fut: std::future::Future<Output = Result<(), IpcError>>,
-    {
-        self.await_events_as(id, false, start, on_event).await
-    }
-
-    async fn await_events_as<T, F, Fut>(
         &self,
         id: &str,
         draws_plugins: bool,
@@ -478,6 +458,10 @@ pub fn must(res: Response) -> Result<Response, IpcError> {
             detail: "daemon error".into(),
         });
     Err(daemon_error(&info, raw))
+}
+
+fn decode<T: DeserializeOwned>(res: Response) -> Result<T, IpcError> {
+    serde_json::from_value(res.payload).map_err(|e| IpcError::Malformed(e.to_string()))
 }
 
 fn daemon_error(info: &ErrorInfo, raw: Value) -> IpcError {

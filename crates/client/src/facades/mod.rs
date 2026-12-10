@@ -1,7 +1,4 @@
-//! One typed facade per domain, reached through `Client` accessors. Facade
-//! methods are thin wrappers over `Session::call`, returning `proto` types
-//! directly — mirroring the engine's domain modules on the other side of the
-//! socket.
+//! One typed facade per domain, reached through `Client` accessors.
 
 mod accounts;
 mod app;

@@ -68,10 +68,8 @@ impl Content<'_> {
         self.session.call::<ContentInspect>(&params).await
     }
 
-    /// Install a batch of content into an entry, blocking until the daemon
-    /// reports done or error and forwarding each progress event to
-    /// `on_progress`. Returns everything installed (items plus required
-    /// dependencies) and, per item that could not be installed, a failure.
+    /// Returns everything installed (items plus required dependencies) and, per
+    /// item that could not be installed, a failure.
     pub async fn add(
         &self,
         target: &EntryTarget,
