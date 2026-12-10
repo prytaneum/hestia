@@ -73,7 +73,7 @@ fn reclaim_where(dir: &Path, wanted: impl Fn(&str) -> bool) -> Reclaimed {
         let path = entry.path();
         let removed = match entry.file_type() {
             Ok(kind) if kind.is_dir() => {
-                let bytes = crate::entry::usage::dir_size(&path);
+                let bytes = common::fsys::dir_size(&path);
                 std::fs::remove_dir_all(&path).map(|()| bytes)
             }
             _ => {

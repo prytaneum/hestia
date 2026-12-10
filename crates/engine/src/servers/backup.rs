@@ -11,8 +11,8 @@ use proto::backup::{BackupInfo, BackupKind};
 use proto::error::{ArchiveFault, ArchiveFormat, ErrorInfo};
 use serde::{Deserialize, Serialize};
 
-use crate::entry::usage::dir_size;
 use crate::reclaim::{self, Reclaimed};
+use common::fsys::dir_size;
 use common::schema::{self, Document};
 
 /// The length to copy each listed file to, keyed by its path under `data/`.

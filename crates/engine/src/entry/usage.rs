@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
-use std::fs;
 use std::path::{Path, PathBuf};
 
+use common::fsys::walk_files;
 use proto::content::ContentKind;
 use proto::disk::DiskBreakdown;
 
@@ -22,16 +22,9 @@ struct Layout<'a> {
     content_dirs: Vec<&'static str>,
 }
 
-/// Sums regular files under `dir`, treating a symlink/junction as a boundary
-/// (a linked sync folder points into the shared store, not this entry).
-pub fn dir_size(dir: &Path) -> u64 {
-    let mut total = 0;
-    walk(dir, &mut |_, bytes| total += bytes);
-    total
-}
-
 /// An entry's footprint, in which a game directory file hardlinked to its
-/// managed copy is counted once.
+/// managed copy is counted once. A linked sync folder points into the shared
+/// store, not this entry, so links are not followed.
 pub fn measure(entry_dir: &Path, data_dir: &Path, worlds_dir: &Path) -> Usage {
     let layout = Layout {
         entry_dir,
@@ -52,30 +45,10 @@ pub fn measure(entry_dir: &Path, data_dir: &Path, worlds_dir: &Path) -> Usage {
         .collect(),
     };
     let mut usage = Usage::default();
-    walk(entry_dir, &mut |path, bytes| {
+    walk_files(entry_dir, &mut |path, bytes| {
         layout.add(path, bytes, &mut usage)
     });
     usage
-}
-
-fn walk(dir: &Path, visit: &mut dyn FnMut(&Path, u64)) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let Ok(file_type) = entry.file_type() else {
-            continue;
-        };
-        if file_type.is_symlink() {
-            continue;
-        }
-        let path = entry.path();
-        if file_type.is_dir() {
-            walk(&path, visit);
-        } else if let Ok(meta) = entry.metadata() {
-            visit(&path, meta.len());
-        }
-    }
 }
 
 impl Layout<'_> {
@@ -136,6 +109,8 @@ impl Layout<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     fn write(path: &Path, bytes: usize) {

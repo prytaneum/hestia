@@ -110,6 +110,35 @@ pub fn remove_dir_all(path: impl AsRef<Path>) -> io::Result<()> {
     retry(|| std::fs::remove_dir_all(path.as_ref()))
 }
 
+/// Calls `visit` with each regular file under `dir` and its length, treating a
+/// symlink or junction as a boundary.
+pub fn walk_files(dir: &Path, visit: &mut dyn FnMut(&Path, u64)) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        let path = entry.path();
+        if file_type.is_dir() {
+            walk_files(&path, visit);
+        } else if let Ok(meta) = entry.metadata() {
+            visit(&path, meta.len());
+        }
+    }
+}
+
+/// Bytes in the regular files [`walk_files`] reaches.
+pub fn dir_size(dir: &Path) -> u64 {
+    let mut total = 0;
+    walk_files(dir, &mut |_, bytes| total += bytes);
+    total
+}
+
 #[cfg(unix)]
 mod platform {
     use super::*;
