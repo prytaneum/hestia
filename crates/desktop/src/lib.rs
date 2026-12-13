@@ -12,6 +12,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_log::Builder::new().skip_logger().build())
         .setup(|app| {
             let log_dir = app.path().app_log_dir()?;
             if let Err(error) = logging::init(&log_dir) {
