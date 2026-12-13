@@ -19,6 +19,7 @@ const DEFAULT_FILTER: &str =
     "warn,hestia_lib=info,common=info,db=info,minecraft=info,storage=info,webview=info";
 
 pub fn init(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    std::fs::create_dir_all(dir)?;
     let file = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
         .filename_prefix(FILE_PREFIX)
