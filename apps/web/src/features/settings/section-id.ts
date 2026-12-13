@@ -2,6 +2,7 @@ export const SETTINGS_SECTIONS = [
   'general',
   'accounts',
   'storage',
+  'java',
   'about',
 ] as const;
 

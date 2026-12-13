@@ -1,5 +1,6 @@
 import type { Icon } from '@phosphor-icons/react';
 import {
+  CoffeeIcon,
   HardDrivesIcon,
   InfoIcon,
   SlidersHorizontalIcon,
@@ -8,6 +9,7 @@ import {
 import type { ComponentType } from 'react';
 
 import { AccountsSection } from '@/features/auth/accounts-section';
+import { JavaSection } from '@/features/java/java-section';
 import { StorageBadge } from '@/features/storage/storage-badge';
 import { StorageSection } from '@/features/storage/storage-section';
 import { m } from '@/paraglide/messages.js';
@@ -43,6 +45,12 @@ export const settingsNav: SettingsNavItem[] = [
     icon: HardDrivesIcon,
     content: StorageSection,
     badge: StorageBadge,
+  },
+  {
+    id: 'java',
+    label: m['app.settings.sections.java'],
+    icon: CoffeeIcon,
+    content: JavaSection,
   },
   {
     id: 'about',
