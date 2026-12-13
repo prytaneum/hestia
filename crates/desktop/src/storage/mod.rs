@@ -1,4 +1,5 @@
-pub mod commands;
+mod commands;
+mod plugin;
 mod relocation;
 mod scheduled;
 
@@ -12,6 +13,7 @@ use storage::{
 };
 use tauri::{AppHandle, Manager};
 
+pub use plugin::plugin;
 use relocation::Relocation;
 use scheduled::Scheduled;
 

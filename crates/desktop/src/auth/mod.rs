@@ -1,2 +1,5 @@
-pub mod commands;
+mod commands;
+mod plugin;
 mod window;
+
+pub use plugin::plugin;

@@ -32,14 +32,16 @@ export type MoveStatus =
 const MOVE_PROGRESS_EVENT = 'storage:move-progress';
 
 export const storageApi = {
-  info: () => client.call<StorageInfo>('storage_info'),
-  size: () => client.call<number>('storage_size'),
+  info: () => client.call<StorageInfo>('plugin:storage|info'),
+  size: () => client.call<number>('plugin:storage|size'),
   relocate: (path: string, mode: RelocateMode) =>
-    client.call<void>('storage_relocate', { path, mode }),
-  reset: (mode: RelocateMode) => client.call<void>('storage_reset', { mode }),
-  moveStatus: () => client.call<MoveStatus | null>('storage_move_status'),
-  open: () => client.call<void>('storage_open'),
-  restart: () => client.call<void>('storage_restart'),
+    client.call<void>('plugin:storage|relocate', { path, mode }),
+  reset: (mode: RelocateMode) =>
+    client.call<void>('plugin:storage|reset', { mode }),
+  moveStatus: () =>
+    client.call<MoveStatus | null>('plugin:storage|move_status'),
+  open: () => client.call<void>('plugin:storage|open'),
+  restart: () => client.call<void>('plugin:storage|restart'),
   onMoveProgress: (
     handler: (status: MoveStatus) => void,
   ): Promise<UnlistenFn> =>

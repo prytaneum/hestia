@@ -8,10 +8,13 @@ export interface Account {
 }
 
 export const authApi = {
-  login: () => client.call<Account>('auth_login'),
+  login: () => client.call<Account>('plugin:auth|login'),
   accounts: (page: Page) =>
-    client.call<Paginated<Account>>('auth_accounts', { page }),
-  activeAccount: () => client.call<Account | null>('auth_active_account'),
-  setActive: (id: string) => client.call<void>('auth_set_active', { id }),
-  remove: (id: string) => client.call<void>('auth_remove', { id }),
+    client.call<Paginated<Account>>('plugin:auth|accounts', { page }),
+  activeAccount: () =>
+    client.call<Account | null>('plugin:auth|active_account'),
+  setActive: (id: string) =>
+    client.call<void>('plugin:auth|set_active', { id }),
+  remove: (id: string) =>
+    client.call<void>('plugin:auth|remove_account', { id }),
 };

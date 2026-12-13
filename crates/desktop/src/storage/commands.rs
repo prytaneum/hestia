@@ -30,7 +30,7 @@ pub struct RelocationInfo {
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn storage_info(storage: State<'_, Storage>) -> CommandResult<StorageInfo> {
+pub async fn info(storage: State<'_, Storage>) -> CommandResult<StorageInfo> {
     Ok(StorageInfo {
         home: storage.home.clone(),
         source: storage.source,
@@ -48,7 +48,7 @@ pub async fn storage_info(storage: State<'_, Storage>) -> CommandResult<StorageI
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all, err(level = "warn", Debug))]
-pub async fn storage_size(storage: State<'_, Storage>) -> CommandResult<u64> {
+pub async fn size(storage: State<'_, Storage>) -> CommandResult<u64> {
     let layout = Layout::new(&storage.home);
     tauri::async_runtime::spawn_blocking(move || relocate::size(&layout))
         .await
@@ -58,7 +58,7 @@ pub async fn storage_size(storage: State<'_, Storage>) -> CommandResult<u64> {
 
 #[tauri::command]
 #[tracing::instrument(skip(storage), err(level = "warn", Debug))]
-pub async fn storage_relocate(
+pub async fn relocate(
     storage: State<'_, Storage>,
     path: PathBuf,
     mode: RelocateMode,
@@ -68,14 +68,14 @@ pub async fn storage_relocate(
 
 #[tauri::command]
 #[tracing::instrument(skip(storage), err(level = "warn", Debug))]
-pub async fn storage_reset(storage: State<'_, Storage>, mode: RelocateMode) -> CommandResult<()> {
+pub async fn reset(storage: State<'_, Storage>, mode: RelocateMode) -> CommandResult<()> {
     let target = storage.roots.default_home().to_owned();
     Ok(storage.relocate(&target, mode)?)
 }
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn storage_move_status(storage: State<'_, Storage>) -> CommandResult<Option<MoveStatus>> {
+pub async fn move_status(storage: State<'_, Storage>) -> CommandResult<Option<MoveStatus>> {
     Ok(storage
         .relocation
         .as_ref()
@@ -84,7 +84,7 @@ pub async fn storage_move_status(storage: State<'_, Storage>) -> CommandResult<O
 
 #[tauri::command]
 #[tracing::instrument(skip_all, err(level = "warn", Debug))]
-pub async fn storage_open(app: AppHandle, storage: State<'_, Storage>) -> CommandResult<()> {
+pub async fn open(app: AppHandle, storage: State<'_, Storage>) -> CommandResult<()> {
     app.opener()
         .open_path(storage.home.to_string_lossy(), None::<&str>)
         .map_err(ErrorPayload::internal)
@@ -92,7 +92,7 @@ pub async fn storage_open(app: AppHandle, storage: State<'_, Storage>) -> Comman
 
 #[tauri::command]
 #[tracing::instrument(skip_all)]
-pub async fn storage_restart(app: AppHandle) {
+pub async fn restart(app: AppHandle) {
     tracing::info!("restart requested");
     app.restart();
 }
