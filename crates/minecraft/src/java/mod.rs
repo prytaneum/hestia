@@ -1,8 +1,12 @@
+mod catalog;
 mod error;
+mod install;
 mod manager;
 mod model;
 mod paths;
 mod probe;
+mod provider;
+mod registry;
 mod settings;
 
 pub use error::{JavaError, JavaErrorCode};

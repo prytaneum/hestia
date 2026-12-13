@@ -1,17 +1,65 @@
 use std::path::Path;
 
+use common::download::{Downloader, Progress};
+use common::http::Client;
 use db::Database;
 
-use super::{JavaError, JavaPaths, ProbeReport, Vendor, probe, settings};
+use super::install::Installer;
+use super::provider::Mojang;
+use super::{
+    JavaError, JavaPaths, ProbeReport, Release, Runtime, RuntimeId, Vendor, probe, registry,
+    settings,
+};
+use crate::host::Host;
 
 pub struct Java {
     db: Database,
     paths: JavaPaths,
+    host: Option<Host>,
+    mojang: Mojang,
+    installer: Installer,
 }
 
 impl Java {
-    pub fn new(db: Database, paths: JavaPaths) -> Self {
-        Self { db, paths }
+    pub fn new(db: Database, http: Client, downloader: Downloader, paths: JavaPaths) -> Self {
+        let host = Host::current();
+        tracing::info!(?host, root = %paths.root.display(), "java manager ready");
+        Self {
+            db,
+            host,
+            mojang: Mojang::new(http, &paths.cache),
+            installer: Installer::new(paths.clone(), downloader),
+            paths,
+        }
+    }
+
+    pub async fn runtimes(&self) -> Result<Vec<Runtime>, JavaError> {
+        registry::managed(&self.paths.root).await
+    }
+
+    pub async fn catalog(&self, major: u32) -> Result<Vec<Release>, JavaError> {
+        let mut releases: Vec<Release> = self
+            .mojang
+            .releases(self.host()?)
+            .await?
+            .into_iter()
+            .filter(|release| release.major == major)
+            .collect();
+        releases.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
+        Ok(releases)
+    }
+
+    pub async fn install(
+        &self,
+        id: &RuntimeId,
+        on_progress: impl FnMut(Progress),
+    ) -> Result<Runtime, JavaError> {
+        let (release, plan) = self.mojang.plan(self.host()?, id).await?;
+        self.installer.install(&release, plan, on_progress).await
+    }
+
+    pub async fn remove(&self, id: &RuntimeId) -> Result<(), JavaError> {
+        self.installer.remove(id).await
     }
 
     pub async fn vendor(&self) -> Result<Vendor, JavaError> {
@@ -25,5 +73,9 @@ impl Java {
 
     pub async fn probe(&self, executable: &Path) -> Result<ProbeReport, JavaError> {
         probe::probe(executable, &self.paths.probe_dir()).await
+    }
+
+    fn host(&self) -> Result<Host, JavaError> {
+        self.host.ok_or(JavaError::UnsupportedPlatform)
     }
 }

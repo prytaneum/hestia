@@ -31,6 +31,14 @@ pub enum JavaError {
         status: u16,
         body: String,
     },
+    #[error("{vendor} returned an invalid response: {source}")]
+    InvalidResponse {
+        vendor: Vendor,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("{vendor} listed an unsafe path {path}")]
+    UnsafePath { vendor: Vendor, path: String },
     #[error(transparent)]
     Download(#[from] DownloadError),
     #[error("{}: {source}", path.display())]
@@ -62,6 +70,9 @@ impl AppError for JavaError {
             Self::ProbeTimedOut { .. } => JavaErrorCode::ProbeTimedOut,
             Self::Network { .. } => JavaErrorCode::Network,
             Self::Service { .. } => JavaErrorCode::Service,
+            Self::InvalidResponse { .. } | Self::UnsafePath { .. } => {
+                JavaErrorCode::InvalidResponse
+            }
             Self::Download(_) | Self::Io { .. } | Self::Db(_) => JavaErrorCode::Internal,
         }
     }
@@ -73,7 +84,9 @@ impl AppError for JavaError {
             Self::InvalidRuntime { path, .. } | Self::ProbeTimedOut { path } => {
                 Params::from([("path", path.display().to_string())])
             }
-            Self::Network { vendor, .. } => Params::from([("vendor", vendor.to_string())]),
+            Self::Network { vendor, .. }
+            | Self::InvalidResponse { vendor, .. }
+            | Self::UnsafePath { vendor, .. } => Params::from([("vendor", vendor.to_string())]),
             Self::Service { vendor, status, .. } => Params::from([
                 ("vendor", vendor.to_string()),
                 ("status", status.to_string()),

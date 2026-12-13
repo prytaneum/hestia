@@ -10,6 +10,7 @@ pub enum JavaErrorCode {
     ProbeTimedOut,
     Network,
     Service,
+    InvalidResponse,
     Internal,
 }
 
