@@ -12,6 +12,7 @@ export function useSettingsDialog() {
     navigate({
       to: '.',
       search: (prev) => ({ ...prev, settings: next }),
+      mask: { to: '/settings/{-$section}', params: { section: next } },
       replace: section !== undefined,
     });
 
