@@ -28,7 +28,8 @@
       "minecraft": "Minecraft account",
       "accounts": "Accounts",
       "add": "Add account",
-      "sign_out": "Sign out"
+      "sign_out": "Sign out",
+      "manage": "Manage accounts"
     },
     "groups": {
       "launcher": "Launcher",
@@ -73,6 +74,46 @@
         "restart": "Restart",
         "from": "From",
         "to": "To"
+      }
+    },
+    "settings": {
+      "description": "Preferences, accounts and storage for Hestia.",
+      "sections": {
+        "general": "General",
+        "accounts": "Accounts",
+        "storage": "Storage",
+        "about": "About"
+      },
+      "language": {
+        "legend": "Language",
+        "label": "Display language",
+        "hint": "Applies immediately."
+      },
+      "accounts": {
+        "legend": "Minecraft accounts",
+        "description": "Microsoft accounts that own Minecraft. The active one launches the game.",
+        "active": "Active",
+        "use": "Use",
+        "empty_title": "No accounts",
+        "empty_description": "Sign in with a Microsoft account that owns Minecraft.",
+        "note": "Signing out removes the account from this device only."
+      },
+      "storage": {
+        "legend": "Data folder",
+        "location": "Location",
+        "copy": "Copy path",
+        "copied": "Copied",
+        "change_label": "Change folder",
+        "change_hint": "Switch to another Hestia folder, or move your data to a new one.",
+        "open_label": "Open in file manager",
+        "open_hint": "Browse the folder directly.",
+        "reset_hint": "Go back to {path}",
+        "restart_title": "Restart to apply",
+        "badge": "Restart"
+      },
+      "about": {
+        "version": "Version",
+        "license": "License"
       }
     },
     "errors": {

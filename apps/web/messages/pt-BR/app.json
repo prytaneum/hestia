@@ -28,7 +28,8 @@
       "minecraft": "Conta Minecraft",
       "accounts": "Contas",
       "add": "Adicionar conta",
-      "sign_out": "Sair"
+      "sign_out": "Sair",
+      "manage": "Gerenciar contas"
     },
     "groups": {
       "launcher": "Launcher",
@@ -73,6 +74,46 @@
         "restart": "Reiniciar",
         "from": "De",
         "to": "Para"
+      }
+    },
+    "settings": {
+      "description": "Preferências, contas e armazenamento do Hestia.",
+      "sections": {
+        "general": "Geral",
+        "accounts": "Contas",
+        "storage": "Armazenamento",
+        "about": "Sobre"
+      },
+      "language": {
+        "legend": "Idioma",
+        "label": "Idioma da interface",
+        "hint": "Aplicado imediatamente."
+      },
+      "accounts": {
+        "legend": "Contas Minecraft",
+        "description": "Contas Microsoft que possuem o Minecraft. A conta ativa inicia o jogo.",
+        "active": "Ativa",
+        "use": "Usar",
+        "empty_title": "Nenhuma conta",
+        "empty_description": "Entre com uma conta Microsoft que possua o Minecraft.",
+        "note": "Sair remove a conta apenas deste dispositivo."
+      },
+      "storage": {
+        "legend": "Pasta de dados",
+        "location": "Local",
+        "copy": "Copiar caminho",
+        "copied": "Copiado",
+        "change_label": "Alterar pasta",
+        "change_hint": "Use outra pasta do Hestia ou mova seus dados para uma nova.",
+        "open_label": "Abrir no gerenciador de arquivos",
+        "open_hint": "Navegue pela pasta diretamente.",
+        "reset_hint": "Voltar para {path}",
+        "restart_title": "Reinicie para aplicar",
+        "badge": "Reiniciar"
+      },
+      "about": {
+        "version": "Versão",
+        "license": "Licença"
       }
     },
     "errors": {
