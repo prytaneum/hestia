@@ -15,7 +15,8 @@
       "./messages/{locale}/errors/common.json",
       "./messages/{locale}/errors/auth.json",
       "./messages/{locale}/errors/storage.json",
-      "./messages/{locale}/errors/download.json"
+      "./messages/{locale}/errors/download.json",
+      "./messages/{locale}/errors/java.json"
     ]
   }
 }

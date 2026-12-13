@@ -1,0 +1,16 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "java": {
+      "unsupported_platform": "O Hestia não consegue instalar o Java neste sistema",
+      "not_available": "Nenhum fornecedor oferece o Java {major} para este sistema",
+      "not_found": "O runtime Java {id} não foi encontrado",
+      "invalid_runtime": "{path} não é uma instalação do Java funcional",
+      "probe_timed_out": "{path} demorou demais para responder",
+      "network": "Não foi possível conectar a {vendor}",
+      "service": "{vendor} respondeu com um erro ({status})",
+      "invalid_response": "{vendor} enviou uma resposta inesperada",
+      "internal": "Algo deu errado ao gerenciar o Java"
+    }
+  }
+}
