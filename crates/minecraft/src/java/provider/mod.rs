@@ -1,3 +1,4 @@
+mod adoptium;
 mod archive_provider;
 mod erased;
 mod java_provider;

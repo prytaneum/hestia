@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use common::http::Client;
 
 use super::JavaProvider;
+use super::adoptium::Adoptium;
 use super::erased::ErasedProvider;
 use super::mojang::Mojang;
 use crate::host::Host;
@@ -24,6 +25,7 @@ impl Providers {
             registered: Vec::new(),
         };
         providers.register::<Mojang>();
+        providers.register::<Adoptium>();
         providers
     }
 
