@@ -16,3 +16,18 @@ CREATE TABLE xbox_devices (
     token       TEXT NOT NULL,
     not_after   TEXT NOT NULL
 );
+
+CREATE TABLE settings (
+    key   TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE java_runtimes (
+    id       BLOB PRIMARY KEY NOT NULL,
+    path     TEXT NOT NULL UNIQUE,
+    major    INTEGER NOT NULL,
+    version  TEXT NOT NULL,
+    vendor   TEXT NOT NULL,
+    arch     TEXT NOT NULL,
+    added_at TEXT NOT NULL
+);
