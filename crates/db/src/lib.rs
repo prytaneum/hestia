@@ -47,6 +47,10 @@ impl Database {
         minecraft::XboxDevices::new(&self.pool)
     }
 
+    pub fn java_runtimes(&self) -> minecraft::JavaRuntimes<'_> {
+        minecraft::JavaRuntimes::new(&self.pool)
+    }
+
     pub fn settings(&self) -> settings::Settings<'_> {
         settings::Settings::new(&self.pool)
     }
