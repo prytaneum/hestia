@@ -1,49 +1,50 @@
-import { paraglideVitePlugin } from '@inlang/paraglide-js'
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-// @ts-expect-error type error without @types/node package
-import process from 'node:process';
-import tanstackRouter from '@tanstack/router-plugin/vite'
-import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath, URL } from 'node:url';
 
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import tailwindcss from '@tailwindcss/vite';
+import { devtools } from '@tanstack/devtools-vite';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
+import viteReact from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+// Tauri drives the frontend: it opens a webview at `server` in dev and bundles
+// the static `build.outDir` (dist) in release. There is no Node server at
+// runtime, so this is a plain client SPA.
 const host = process.env.TAURI_DEV_HOST;
 
-// https://vite.dev/config/
-export default defineConfig(() => ({
+export default defineConfig({
   plugins: [
+    devtools(),
     paraglideVitePlugin({
       project: './project.inlang',
       outdir: './src/paraglide',
-      emitTsDeclarations: true
+      strategy: ['localStorage', 'baseLocale'],
     }),
+    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    viteReact(),
     tailwindcss(),
-    tanstackRouter({
-      target: 'react',
-      autoCodeSplitting: true
-    }),
-    react()
   ],
 
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
+  // `@/*` and `#/*` map to `src/*`. Mirrors the tsconfig paths.
+  resolve: {
+    alias: [
+      {
+        find: '@',
+        replacement: fileURLToPath(new URL('./src', import.meta.url)),
+      },
+      {
+        find: '#',
+        replacement: fileURLToPath(new URL('./src', import.meta.url)),
+      },
+    ],
+  },
+
+  // Tauri expects a fixed port (tauri.conf.json `devUrl`) and its own console.
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,
     strictPort: true,
     host: host || false,
-    hmr: host
-      ? {
-        protocol: 'ws',
-        host,
-        port: 1421
-      }
-      : undefined,
-    watch: {}
+    hmr: host ? { protocol: 'ws', host, port: 1421 } : undefined,
   },
-
-  resolve: {
-    tsconfigPaths: true
-  }
-}));
+});

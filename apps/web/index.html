@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri + React + Typescript</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Hestia</title>
+    <style>
+      html { background: oklch(0.145 0 0); }
+    </style>
   </head>
-
-  <body class='dark'>
-    <div id="root"></div>
-    <script type="module" src="src/main.tsx"></script>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

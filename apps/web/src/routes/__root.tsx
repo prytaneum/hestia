@@ -1,6 +1,25 @@
-import { createRootRoute, Outlet } from '@tanstack/react-router'
+import { TanStackDevtools } from '@tanstack/react-devtools';
+import type { QueryClient } from '@tanstack/react-query';
+import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools';
+import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
+import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 
-const RootLayout = () => <Outlet />
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
-
-export const Route = createRootRoute({ component: RootLayout })
+export const Route = createRootRouteWithContext<RouterContext>()({
+  component: () => (
+    <>
+      <Outlet />
+      {import.meta.env.DEV && (
+        <TanStackDevtools
+          plugins={[
+            { name: 'Router', render: <TanStackRouterDevtoolsPanel /> },
+            { name: 'Query', render: <ReactQueryDevtoolsPanel /> },
+          ]}
+        />
+      )}
+    </>
+  ),
+});
