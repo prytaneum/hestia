@@ -17,6 +17,7 @@ storage = { path = "crates/storage" }
 
 base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+flate2 = "1.1"
 p256 = { version = "0.14", features = ["ecdsa", "pem"] }
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "query", "rustls"] }
@@ -26,10 +27,12 @@ sha1 = "0.11"
 sha2 = "0.11"
 sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "migrate", "uuid", "chrono"] }
 strum = { version = "0.28", features = ["derive"] }
+tar = "0.4"
 thiserror = "2"
 tokio = { version = "1", features = ["sync", "time"] }
 tracing = "0.1.44"
 uuid = { version = "1", features = ["serde", "v4"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

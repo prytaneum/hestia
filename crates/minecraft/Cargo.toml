@@ -13,6 +13,7 @@ db = { workspace = true }
 
 base64 = { workspace = true }
 chrono = { workspace = true }
+flate2 = { workspace = true }
 p256 = { workspace = true }
 rand = { workspace = true }
 reqwest = { workspace = true }
@@ -20,10 +21,12 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 strum = { workspace = true }
+tar = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["fs", "process"] }
+tokio = { workspace = true, features = ["fs", "process", "rt"] }
 tracing = { workspace = true }
 uuid = { workspace = true }
+zip = { workspace = true }
 
 
 [lints]
