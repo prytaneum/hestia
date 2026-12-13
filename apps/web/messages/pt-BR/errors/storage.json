@@ -1,0 +1,18 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "storage": {
+      "not_absolute": "{path} não é um caminho completo",
+      "same_as_current": "Essa pasta já é o local atual",
+      "overlaps": "O novo local não pode estar dentro do atual, nem contê-lo",
+      "not_a_directory": "{path} não é uma pasta",
+      "not_empty": "{path} não está vazia",
+      "not_writable": "O Hestia não consegue gravar em {path}",
+      "locked": "Outra janela do Hestia está usando {path}",
+      "env_override": "O local é definido por HESTIA_HOME",
+      "unsupported_layout": "{path} foi criada por uma versão mais nova do Hestia",
+      "verification": "Os arquivos copiados em {path} não conferem com os originais",
+      "internal": "Erro de armazenamento em {path}"
+    }
+  }
+}

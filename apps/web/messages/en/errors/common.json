@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "common": {
+      "internal": "Something went wrong",
+      "unknown": "Something went wrong"
+    }
+  }
+}

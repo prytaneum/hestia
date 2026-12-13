@@ -1,0 +1,12 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "download": {
+      "network": "Couldn't reach the download server",
+      "status": "The download server responded with an error ({status})",
+      "integrity": "A downloaded file was corrupted",
+      "stalled": "The download stopped responding",
+      "internal": "Couldn't save the download to {path}"
+    }
+  }
+}

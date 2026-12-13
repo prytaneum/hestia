@@ -116,48 +116,6 @@
         "version": "Versão",
         "license": "Licença"
       }
-    },
-    "errors": {
-      "common": {
-        "internal": "Algo deu errado",
-        "unknown": "Algo deu errado"
-      },
-      "auth": {
-        "cancelled": "Login cancelado",
-        "timed_out": "O login expirou",
-        "no_xbox_account": "Esta conta Microsoft não tem perfil Xbox",
-        "child_account": "Contas infantis precisam ser adicionadas a uma família Microsoft",
-        "region_unavailable": "O Xbox Live não está disponível na sua região",
-        "age_verification": "Esta conta precisa de verificação de idade no Xbox",
-        "banned": "Esta conta foi banida do Xbox Live",
-        "terms_not_accepted": "Aceite os termos de uso do Xbox para continuar",
-        "not_owned": "Esta conta não possui Minecraft",
-        "session_expired": "Sua sessão expirou, entre novamente",
-        "account_not_found": "Conta não encontrada",
-        "network": "Não foi possível acessar os servidores de login",
-        "service": "Falha no login ({step})",
-        "internal": "Falha inesperada no login"
-      },
-      "storage": {
-        "not_absolute": "{path} não é um caminho completo",
-        "same_as_current": "Essa pasta já é o local atual",
-        "overlaps": "O novo local não pode estar dentro do atual, nem contê-lo",
-        "not_a_directory": "{path} não é uma pasta",
-        "not_empty": "{path} não está vazia",
-        "not_writable": "O Hestia não consegue gravar em {path}",
-        "locked": "Outra janela do Hestia está usando {path}",
-        "env_override": "O local é definido por HESTIA_HOME",
-        "unsupported_layout": "{path} foi criada por uma versão mais nova do Hestia",
-        "verification": "Os arquivos copiados em {path} não conferem com os originais",
-        "internal": "Erro de armazenamento em {path}"
-      },
-      "download": {
-        "network": "Não foi possível conectar ao servidor de download",
-        "status": "O servidor de download respondeu com um erro ({status})",
-        "integrity": "Um arquivo baixado estava corrompido",
-        "stalled": "O download parou de responder",
-        "internal": "Não foi possível salvar o download em {path}"
-      }
     }
   }
 }

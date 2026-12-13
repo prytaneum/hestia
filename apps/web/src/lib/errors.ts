@@ -29,8 +29,7 @@ export function toAppError(value: unknown): AppError {
 
 export function errorMessage(error: unknown): string {
   const { code, params } = toAppError(error);
-  const translate =
-    messages[`app.errors.${code}`] ?? messages[`app.errors.${UNKNOWN}`];
+  const translate = messages[`errors.${code}`] ?? messages[`errors.${UNKNOWN}`];
   return translate?.(params) ?? code;
 }
 

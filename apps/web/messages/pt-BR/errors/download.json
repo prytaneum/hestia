@@ -1,0 +1,12 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "download": {
+      "network": "Não foi possível conectar ao servidor de download",
+      "status": "O servidor de download respondeu com um erro ({status})",
+      "integrity": "Um arquivo baixado estava corrompido",
+      "stalled": "O download parou de responder",
+      "internal": "Não foi possível salvar o download em {path}"
+    }
+  }
+}

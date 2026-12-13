@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "common": {
+      "internal": "Algo deu errado",
+      "unknown": "Algo deu errado"
+    }
+  }
+}

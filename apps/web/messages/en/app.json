@@ -116,48 +116,6 @@
         "version": "Version",
         "license": "License"
       }
-    },
-    "errors": {
-      "common": {
-        "internal": "Something went wrong",
-        "unknown": "Something went wrong"
-      },
-      "auth": {
-        "cancelled": "Sign-in cancelled",
-        "timed_out": "Sign-in timed out",
-        "no_xbox_account": "This Microsoft account has no Xbox profile",
-        "child_account": "Child accounts must be added to a Microsoft family",
-        "region_unavailable": "Xbox Live is not available in your region",
-        "age_verification": "This account needs age verification on Xbox",
-        "banned": "This account is banned from Xbox Live",
-        "terms_not_accepted": "Accept the Xbox terms of use to continue",
-        "not_owned": "This account doesn't own Minecraft",
-        "session_expired": "Your session expired, sign in again",
-        "account_not_found": "Account not found",
-        "network": "Couldn't reach the sign-in servers",
-        "service": "Sign-in failed ({step})",
-        "internal": "Sign-in failed unexpectedly"
-      },
-      "storage": {
-        "not_absolute": "{path} is not a full path",
-        "same_as_current": "That folder is already the current location",
-        "overlaps": "The new location can't be inside the current one, or contain it",
-        "not_a_directory": "{path} is not a folder",
-        "not_empty": "{path} isn't empty",
-        "not_writable": "Hestia can't write to {path}",
-        "locked": "Another Hestia window is using {path}",
-        "env_override": "The location is set by HESTIA_HOME",
-        "unsupported_layout": "{path} was created by a newer version of Hestia",
-        "verification": "Copied files in {path} don't match the originals",
-        "internal": "Storage error at {path}"
-      },
-      "download": {
-        "network": "Couldn't reach the download server",
-        "status": "The download server responded with an error ({status})",
-        "integrity": "A downloaded file was corrupted",
-        "stalled": "The download stopped responding",
-        "internal": "Couldn't save the download to {path}"
-      }
     }
   }
 }
