@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   FolderOpenIcon,
   FolderSimpleIcon,
@@ -7,17 +6,31 @@ import {
 import { open } from '@tauri-apps/plugin-dialog';
 import { useState } from 'react';
 
-import type { RelocateMode, StorageSource } from '@/api/storage';
+import type { StorageSource } from '@/api/storage';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from '@/components/ui/item';
 import { m } from '@/paraglide/messages.js';
 
-import {
-  type RelocateTarget,
-  useOpenHome,
-  useRestart,
-  useStorageInfo,
-} from './queries';
-import { RelocateDialog } from './relocate-dialog';
+import { PathField } from './path-field';
+import { type RelocateTarget, useOpenHome, useStorageInfo } from './queries';
+import { RelocateCard } from './relocate-card';
+import { RestartAlert } from './restart-alert';
 
 const sourceLabel: Record<StorageSource, () => string> = {
   default: m['app.storage.source.default'],
@@ -25,15 +38,9 @@ const sourceLabel: Record<StorageSource, () => string> = {
   env: m['app.storage.source.env'],
 };
 
-const scheduledLabel: Record<RelocateMode, () => string> = {
-  switch: m['app.storage.scheduled.switch'],
-  move: m['app.storage.scheduled.move'],
-};
-
 export function StorageSection() {
   const info = useStorageInfo().data;
   const openHome = useOpenHome();
-  const restart = useRestart();
   const [target, setTarget] = useState<RelocateTarget | null>(null);
 
   if (!info) return null;
@@ -49,73 +56,91 @@ export function StorageSection() {
   };
 
   return (
-    <section className="flex flex-col gap-4 border border-border p-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-sm font-medium">{m['app.storage.title']()}</h2>
-        <p className="text-xs text-muted-foreground">
-          {m['app.storage.description']()}
-        </p>
-      </header>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-muted-foreground">
-          {sourceLabel[info.source]()}
-        </span>
-        <code
-          className="truncate bg-muted px-2 py-1.5 font-mono text-xs"
-          title={info.home}
-        >
-          {info.home}
-        </code>
-        {locked && (
-          <p className="text-xs text-muted-foreground">
-            {m['app.storage.env_locked']()}
-          </p>
+    <FieldGroup>
+      {info.scheduled && <RestartAlert scheduled={info.scheduled} />}
+      <FieldSet>
+        <FieldLegend>{m['app.settings.storage.legend']()}</FieldLegend>
+        <FieldDescription>{m['app.storage.description']()}</FieldDescription>
+        <Field>
+          <FieldLabel htmlFor="storage-home">
+            {m['app.settings.storage.location']()}
+            <Badge variant="outline">{sourceLabel[info.source]()}</Badge>
+          </FieldLabel>
+          <PathField id="storage-home" path={info.home} />
+          {locked && (
+            <FieldDescription>{m['app.storage.env_locked']()}</FieldDescription>
+          )}
+        </Field>
+        {target ? (
+          <RelocateCard target={target} onClose={() => setTarget(null)} />
+        ) : (
+          <ItemGroup className="gap-2">
+            <Item variant="outline" role="listitem">
+              <ItemContent>
+                <ItemTitle>
+                  {m['app.settings.storage.change_label']()}
+                </ItemTitle>
+                <ItemDescription>
+                  {m['app.settings.storage.change_hint']()}
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={locked}
+                  onClick={pickFolder}
+                >
+                  <FolderSimpleIcon data-icon="inline-start" />
+                  {m['app.storage.change']()}
+                </Button>
+              </ItemActions>
+            </Item>
+            <Item variant="outline" role="listitem">
+              <ItemContent>
+                <ItemTitle>{m['app.settings.storage.open_label']()}</ItemTitle>
+                <ItemDescription>
+                  {m['app.settings.storage.open_hint']()}
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openHome.mutate()}
+                >
+                  <FolderOpenIcon data-icon="inline-start" />
+                  {m['app.storage.open']()}
+                </Button>
+              </ItemActions>
+            </Item>
+            {info.source === 'pointer' && (
+              <Item variant="outline" role="listitem">
+                <ItemContent>
+                  <ItemTitle>{m['app.storage.reset']()}</ItemTitle>
+                  <ItemDescription>
+                    {m['app.settings.storage.reset_hint']({
+                      path: info.defaultHome,
+                    })}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setTarget({ kind: 'reset', path: info.defaultHome })
+                    }
+                  >
+                    <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                    {m['app.storage.reset']()}
+                  </Button>
+                </ItemActions>
+              </Item>
+            )}
+          </ItemGroup>
         )}
-      </div>
-
-      {info.scheduled && (
-        <div className="flex flex-col gap-2 border border-border p-3">
-          <p className="text-xs">{scheduledLabel[info.scheduled.mode]()}</p>
-          <code
-            className="truncate bg-muted px-2 py-1.5 font-mono text-xs"
-            title={info.scheduled.to}
-          >
-            {info.scheduled.to}
-          </code>
-          <Button
-            size="sm"
-            className="self-start"
-            disabled={restart.isPending}
-            onClick={() => restart.mutate()}
-          >
-            <ArrowClockwiseIcon />
-            {m['app.storage.scheduled.restart']()}
-          </Button>
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={locked} onClick={pickFolder}>
-          <FolderSimpleIcon />
-          {m['app.storage.change']()}
-        </Button>
-        {info.source === 'pointer' && (
-          <Button
-            variant="ghost"
-            onClick={() => setTarget({ kind: 'reset', path: info.defaultHome })}
-          >
-            <ArrowCounterClockwiseIcon />
-            {m['app.storage.reset']()}
-          </Button>
-        )}
-        <Button variant="ghost" onClick={() => openHome.mutate()}>
-          <FolderOpenIcon />
-          {m['app.storage.open']()}
-        </Button>
-      </div>
-
-      <RelocateDialog target={target} onClose={() => setTarget(null)} />
-    </section>
+      </FieldSet>
+    </FieldGroup>
   );
 }
