@@ -25,6 +25,7 @@ pub struct Database {
 }
 
 impl Database {
+    #[tracing::instrument(skip_all, fields(path = %path.display()))]
     pub async fn open(path: &Path) -> Result<Self, DbError> {
         let options = SqliteConnectOptions::new()
             .filename(path)
@@ -33,6 +34,7 @@ impl Database {
             .foreign_keys(true);
         let pool = SqlitePoolOptions::new().connect_with(options).await?;
         MIGRATOR.run(&pool).await?;
+        tracing::info!("database ready");
         Ok(Self { pool })
     }
 
