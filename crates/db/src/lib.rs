@@ -1,5 +1,6 @@
 pub mod minecraft;
 pub mod repository;
+pub mod settings;
 
 use std::path::Path;
 
@@ -44,5 +45,9 @@ impl Database {
 
     pub fn xbox_devices(&self) -> minecraft::XboxDevices<'_> {
         minecraft::XboxDevices::new(&self.pool)
+    }
+
+    pub fn settings(&self) -> settings::Settings<'_> {
+        settings::Settings::new(&self.pool)
     }
 }
