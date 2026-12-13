@@ -1,5 +1,5 @@
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use common::download::DownloadError;
 use common::error::{AppError, ErrorPayload, Params};
@@ -41,6 +41,13 @@ pub enum JavaError {
     },
     #[error(transparent)]
     Db(#[from] db::DbError),
+}
+
+impl JavaError {
+    pub(crate) fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
+        let path = path.to_path_buf();
+        move |source| Self::Io { path, source }
+    }
 }
 
 impl AppError for JavaError {
