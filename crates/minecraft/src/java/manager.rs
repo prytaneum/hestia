@@ -4,11 +4,12 @@ use common::download::{Downloader, Progress};
 use common::http::Client;
 use db::Database;
 
+use super::catalog::{Resolver, select};
 use super::install::Installer;
 use super::provider::Providers;
 use super::{
-    JavaError, JavaPaths, ProbeReport, Release, Runtime, RuntimeId, Vendor, probe, registry,
-    settings,
+    JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
+    probe, registry, settings,
 };
 use crate::host::Host;
 
@@ -34,27 +35,16 @@ impl Java {
     }
 
     pub async fn runtimes(&self) -> Result<Vec<Runtime>, JavaError> {
-        registry::managed(&self.paths.root).await
+        Ok(registry::installed(&self.paths.root)
+            .await?
+            .iter()
+            .map(registry::Installed::runtime)
+            .collect())
     }
 
     #[tracing::instrument(skip(self))]
     pub async fn catalog(&self, major: u32) -> Result<Vec<Release>, JavaError> {
-        let host = self.host()?;
-        let mut releases = Vec::new();
-        let mut failure = None;
-        for vendor in Vendor::order(self.vendor().await?) {
-            match self.providers.releases(vendor, host, major).await {
-                Ok(found) => releases.extend(found),
-                Err(error) => {
-                    tracing::warn!(%vendor, %error, "provider unavailable");
-                    failure.get_or_insert(error);
-                }
-            }
-        }
-        match failure {
-            Some(error) if releases.is_empty() => Err(error),
-            _ => Ok(releases),
-        }
+        self.resolver().await?.catalog(major).await
     }
 
     pub async fn install(
@@ -62,8 +52,80 @@ impl Java {
         id: &RuntimeId,
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
-        let (release, plan) = self.providers.plan(self.host()?, id).await?;
+        let (release, plan) = self.resolver().await?.plan(id).await?;
         self.installer.install(&release, plan, on_progress).await
+    }
+
+    #[tracing::instrument(skip_all, fields(major = requirement.major, component = ?requirement.component))]
+    pub async fn ensure(
+        &self,
+        requirement: &Requirement,
+        on_progress: impl FnMut(Progress),
+    ) -> Result<Runtime, JavaError> {
+        let resolver = self.resolver().await?;
+        let preferred = requirement.preferred_id();
+
+        let installed: Vec<_> = registry::installed(&self.paths.root)
+            .await?
+            .into_iter()
+            .filter(|installed| installed.marker.major == requirement.major)
+            .collect();
+        if let Some(found) = select(
+            &installed,
+            resolver.order(),
+            preferred.as_ref(),
+            |installed| (installed.marker.vendor, &installed.marker.id),
+        ) {
+            tracing::info!(id = %found.marker.id, "requirement satisfied by installed runtime");
+            return Ok(found.runtime());
+        }
+
+        let release = resolver
+            .best(requirement)
+            .await?
+            .ok_or(JavaError::NotAvailable {
+                major: requirement.major,
+            })?;
+        tracing::info!(id = %release.id, "installing runtime to satisfy requirement");
+        let (release, plan) = resolver.plan(&release.id).await?;
+        self.installer.install(&release, plan, on_progress).await
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn updates(&self) -> Result<Vec<Update>, JavaError> {
+        let resolver = self.resolver().await?;
+        let mut updates = Vec::new();
+        for installed in registry::installed(&self.paths.root).await? {
+            let marker = installed.marker;
+            match resolver.latest(&marker).await {
+                Ok(Some(available)) if available.revision != marker.revision => {
+                    tracing::info!(id = %marker.id, from = %marker.revision, to = %available.revision, "runtime update available");
+                    updates.push(Update {
+                        runtime: marker.id,
+                        installed: marker.version,
+                        available,
+                    });
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    tracing::warn!(id = %marker.id, %error, "failed to check runtime for updates");
+                }
+            }
+        }
+        Ok(updates)
+    }
+
+    #[tracing::instrument(skip_all, fields(id = %id))]
+    pub async fn update(
+        &self,
+        id: &RuntimeId,
+        on_progress: impl FnMut(Progress),
+    ) -> Result<Runtime, JavaError> {
+        let installed = registry::installed(&self.paths.root).await?;
+        if !installed.iter().any(|installed| installed.marker.id == *id) {
+            return Err(JavaError::NotFound(id.clone()));
+        }
+        self.install(id, on_progress).await
     }
 
     pub async fn remove(&self, id: &RuntimeId) -> Result<(), JavaError> {
@@ -83,7 +145,8 @@ impl Java {
         probe::probe(executable, &self.paths.probe_dir()).await
     }
 
-    fn host(&self) -> Result<Host, JavaError> {
-        self.host.ok_or(JavaError::UnsupportedPlatform)
+    async fn resolver(&self) -> Result<Resolver<'_>, JavaError> {
+        let host = self.host.ok_or(JavaError::UnsupportedPlatform)?;
+        Ok(Resolver::new(&self.providers, host, self.vendor().await?))
     }
 }

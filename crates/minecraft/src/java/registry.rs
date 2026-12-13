@@ -1,17 +1,28 @@
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::install::Marker;
 use super::{JavaError, Runtime};
 
-pub(crate) async fn managed(root: &Path) -> Result<Vec<Runtime>, JavaError> {
+pub(crate) struct Installed {
+    pub dir: PathBuf,
+    pub marker: Marker,
+}
+
+impl Installed {
+    pub(crate) fn runtime(&self) -> Runtime {
+        self.marker.runtime(&self.dir)
+    }
+}
+
+pub(crate) async fn installed(root: &Path) -> Result<Vec<Installed>, JavaError> {
     let mut entries = match tokio::fs::read_dir(root).await {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(JavaError::io(root)(error)),
     };
 
-    let mut runtimes = Vec::new();
+    let mut installed = Vec::new();
     while let Some(entry) = entries.next_entry().await.map_err(JavaError::io(root))? {
         let dir = entry.path();
         let Some(marker) = Marker::read(&dir).await else {
@@ -21,13 +32,14 @@ pub(crate) async fn managed(root: &Path) -> Result<Vec<Runtime>, JavaError> {
             tracing::warn!(dir = %dir.display(), id = %marker.id, "runtime marker does not match its directory");
             continue;
         }
-        runtimes.push(marker.runtime(&dir));
+        installed.push(Installed { dir, marker });
     }
-    runtimes.sort_by(|a, b| {
-        b.major
-            .cmp(&a.major)
-            .then_with(|| a.id.as_str().cmp(b.id.as_str()))
+    installed.sort_by(|a, b| {
+        b.marker
+            .major
+            .cmp(&a.marker.major)
+            .then_with(|| a.marker.id.as_str().cmp(b.marker.id.as_str()))
     });
-    tracing::debug!(count = runtimes.len(), "managed runtimes scanned");
-    Ok(runtimes)
+    tracing::debug!(count = installed.len(), "managed runtimes scanned");
+    Ok(installed)
 }
