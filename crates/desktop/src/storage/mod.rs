@@ -1,8 +1,9 @@
 pub mod commands;
 mod relocation;
+mod scheduled;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use storage::relocate::{self, RelocateMode};
 use storage::{
@@ -12,6 +13,7 @@ use storage::{
 use tauri::{AppHandle, Manager};
 
 use relocation::Relocation;
+use scheduled::Scheduled;
 
 pub enum Boot {
     Ready(Layout),
@@ -23,6 +25,7 @@ pub struct Storage {
     home: PathBuf,
     source: Source,
     relocation: Option<Arc<Relocation>>,
+    scheduled: Mutex<Option<Scheduled>>,
     _lock: Option<HomeLock>,
 }
 
@@ -51,6 +54,7 @@ pub fn boot(app: &AppHandle) -> Result<Boot, Box<dyn std::error::Error>> {
             home: resolved.home,
             source: resolved.source,
             relocation: Some(relocation.clone()),
+            scheduled: Mutex::new(None),
             _lock: None,
         });
         relocation::spawn(app.clone(), relocation, roots, bootstrap, lock);
@@ -64,18 +68,21 @@ pub fn boot(app: &AppHandle) -> Result<Boot, Box<dyn std::error::Error>> {
         home: resolved.home,
         source: resolved.source,
         relocation: None,
+        scheduled: Mutex::new(None),
         _lock: Some(lock),
     });
     Ok(Boot::Ready(layout))
 }
 
 impl Storage {
-    fn relocate(
-        &self,
-        app: &AppHandle,
-        target: &Path,
-        mode: RelocateMode,
-    ) -> Result<(), StorageError> {
+    fn scheduled(&self) -> Option<Scheduled> {
+        self.scheduled
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn relocate(&self, target: &Path, mode: RelocateMode) -> Result<(), StorageError> {
         if self.source == Source::Env {
             return Err(StorageError::EnvOverride);
         }
@@ -95,7 +102,14 @@ impl Storage {
             }
         }
         bootstrap.write(&self.roots.bootstrap())?;
-        tracing::info!(target = %target.display(), ?mode, "relocation scheduled, restarting");
-        app.restart()
+        *self
+            .scheduled
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Scheduled {
+            to: target.to_owned(),
+            mode,
+        });
+        tracing::info!(target = %target.display(), ?mode, "relocation scheduled for next start");
+        Ok(())
     }
 }

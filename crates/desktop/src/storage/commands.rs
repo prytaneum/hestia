@@ -9,6 +9,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use super::Storage;
 use super::relocation::MoveStatus;
+use super::scheduled::Scheduled;
 use crate::command::CommandResult;
 
 #[derive(Serialize)]
@@ -18,6 +19,7 @@ pub struct StorageInfo {
     source: Source,
     default_home: PathBuf,
     relocation: Option<RelocationInfo>,
+    scheduled: Option<Scheduled>,
 }
 
 #[derive(Serialize)]
@@ -40,6 +42,7 @@ pub async fn storage_info(storage: State<'_, Storage>) -> CommandResult<StorageI
                 from: relocation.from().to_owned(),
                 to: relocation.to().to_owned(),
             }),
+        scheduled: storage.scheduled(),
     })
 }
 
@@ -54,25 +57,20 @@ pub async fn storage_size(storage: State<'_, Storage>) -> CommandResult<u64> {
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(app, storage), err(level = "warn", Debug))]
+#[tracing::instrument(skip(storage), err(level = "warn", Debug))]
 pub async fn storage_relocate(
-    app: AppHandle,
     storage: State<'_, Storage>,
     path: PathBuf,
     mode: RelocateMode,
 ) -> CommandResult<()> {
-    Ok(storage.relocate(&app, &path, mode)?)
+    Ok(storage.relocate(&path, mode)?)
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(app, storage), err(level = "warn", Debug))]
-pub async fn storage_reset(
-    app: AppHandle,
-    storage: State<'_, Storage>,
-    mode: RelocateMode,
-) -> CommandResult<()> {
+#[tracing::instrument(skip(storage), err(level = "warn", Debug))]
+pub async fn storage_reset(storage: State<'_, Storage>, mode: RelocateMode) -> CommandResult<()> {
     let target = storage.roots.default_home().to_owned();
-    Ok(storage.relocate(&app, &target, mode)?)
+    Ok(storage.relocate(&target, mode)?)
 }
 
 #[tauri::command]
