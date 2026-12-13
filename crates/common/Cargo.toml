@@ -8,7 +8,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [features]
-http = ["dep:reqwest", "dep:tokio"]
+http = ["dep:reqwest", "dep:tokio", "dep:tracing"]
 
 [dependencies]
 serde = { workspace = true }
@@ -16,6 +16,7 @@ strum = { workspace = true }
 
 reqwest = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
 
 [lints]
 workspace = true

@@ -14,6 +14,7 @@ pub async fn send_with_retry(request: RequestBuilder) -> Result<Response, reqwes
         match next.send().await {
             Err(error) if (error.is_connect() || error.is_timeout()) && attempt < RETRIES => {
                 attempt += 1;
+                tracing::warn!(attempt, max = RETRIES, %error, "request failed, retrying");
                 tokio::time::sleep(RETRY_DELAY).await;
             }
             result => return result,
