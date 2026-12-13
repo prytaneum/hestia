@@ -1,0 +1,41 @@
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+
+import type { AppError } from '@/lib/errors';
+
+import { client } from './client';
+
+export type StorageSource = 'env' | 'pointer' | 'default';
+export type RelocateMode = 'switch' | 'move';
+
+export interface Relocation {
+  from: string;
+  to: string;
+}
+
+export interface StorageInfo {
+  home: string;
+  source: StorageSource;
+  defaultHome: string;
+  relocation: Relocation | null;
+}
+
+export type MoveStatus =
+  | { state: 'running'; done: number; total: number }
+  | { state: 'failed'; error: AppError };
+
+const MOVE_PROGRESS_EVENT = 'storage:move-progress';
+
+export const storageApi = {
+  info: () => client.call<StorageInfo>('storage_info'),
+  size: () => client.call<number>('storage_size'),
+  relocate: (path: string, mode: RelocateMode) =>
+    client.call<void>('storage_relocate', { path, mode }),
+  reset: (mode: RelocateMode) => client.call<void>('storage_reset', { mode }),
+  moveStatus: () => client.call<MoveStatus | null>('storage_move_status'),
+  open: () => client.call<void>('storage_open'),
+  restart: () => client.call<void>('storage_restart'),
+  onMoveProgress: (
+    handler: (status: MoveStatus) => void,
+  ): Promise<UnlistenFn> =>
+    listen<MoveStatus>(MOVE_PROGRESS_EVENT, (event) => handler(event.payload)),
+};
