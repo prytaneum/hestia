@@ -1,6 +1,10 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+
+import { logError } from './errors';
 
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: logError }),
+  mutationCache: new MutationCache({ onError: logError }),
   defaultOptions: {
     queries: {
       networkMode: 'always',
