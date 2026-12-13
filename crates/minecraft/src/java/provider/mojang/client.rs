@@ -1,7 +1,4 @@
-use std::path::Path;
 use std::time::Duration;
-
-use common::http::Client;
 
 use super::index::{self, Entry, Index};
 use super::manifest::Manifest;
@@ -9,6 +6,7 @@ use super::platform::platform;
 use crate::host::Host;
 use crate::java::catalog::Cache;
 use crate::java::install::InstallPlan;
+use crate::java::provider::JavaProvider;
 use crate::java::{JavaError, Release, RuntimeId, Vendor};
 
 const INDEX_FILE: &str = "all.json";
@@ -18,37 +16,36 @@ pub(crate) struct Mojang {
     cache: Cache,
 }
 
-impl Mojang {
-    pub(crate) fn new(http: Client, cache_root: &Path) -> Self {
-        Self {
-            cache: Cache::new(Vendor::Mojang, cache_root.join("mojang"), http),
-        }
+impl JavaProvider for Mojang {
+    const VENDOR: Vendor = Vendor::Mojang;
+
+    fn new(cache: Cache) -> Self {
+        Self { cache }
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
-    pub(crate) async fn releases(&self, host: Host) -> Result<Vec<Release>, JavaError> {
-        let releases: Vec<Release> = self
+    async fn releases(&self, host: Host, major: u32) -> Result<Vec<Release>, JavaError> {
+        let mut releases: Vec<Release> = self
             .entries(host)
             .await?
             .into_iter()
             .map(|(release, _)| release)
+            .filter(|release| release.major == major)
             .collect();
+        releases.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
         tracing::debug!(count = releases.len(), "mojang releases resolved");
         Ok(releases)
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
-    pub(crate) async fn plan(
-        &self,
-        host: Host,
-        id: &RuntimeId,
-    ) -> Result<(Release, InstallPlan), JavaError> {
+    async fn plan(&self, host: Host, key: &str) -> Result<(Release, InstallPlan), JavaError> {
+        let id = RuntimeId::managed(Self::VENDOR, key);
         let (release, entry) = self
             .entries(host)
             .await?
             .into_iter()
-            .find(|(release, _)| release.id == *id)
-            .ok_or_else(|| JavaError::NotFound(id.clone()))?;
+            .find(|(release, _)| release.id == id)
+            .ok_or(JavaError::NotFound(id))?;
 
         let manifest: Manifest = self
             .cache
@@ -58,16 +55,12 @@ impl Mojang {
                 None,
             )
             .await?;
-        let plan = manifest.into_plan();
-        tracing::debug!(
-            files = plan.files.len(),
-            directories = plan.directories.len(),
-            links = plan.links.len(),
-            "mojang install plan built"
-        );
-        Ok((release, plan))
+        tracing::debug!(files = manifest.len(), "mojang manifest loaded");
+        Ok((release, manifest.into_plan()))
     }
+}
 
+impl Mojang {
     async fn entries(&self, host: Host) -> Result<Vec<(Release, Entry)>, JavaError> {
         let Some(platform) = platform(host) else {
             tracing::debug!(?host, "mojang has no runtimes for this host");

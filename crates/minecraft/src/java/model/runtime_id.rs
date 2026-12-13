@@ -21,6 +21,11 @@ impl RuntimeId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    pub(crate) fn managed_parts(&self) -> Option<(Vendor, &str)> {
+        let (vendor, key) = self.0.split_once('-')?;
+        Some((vendor.parse().ok()?, key))
+    }
 }
 
 impl fmt::Display for RuntimeId {

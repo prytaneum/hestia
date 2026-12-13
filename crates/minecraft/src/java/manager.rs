@@ -5,7 +5,7 @@ use common::http::Client;
 use db::Database;
 
 use super::install::Installer;
-use super::provider::Mojang;
+use super::provider::Providers;
 use super::{
     JavaError, JavaPaths, ProbeReport, Release, Runtime, RuntimeId, Vendor, probe, registry,
     settings,
@@ -16,7 +16,7 @@ pub struct Java {
     db: Database,
     paths: JavaPaths,
     host: Option<Host>,
-    mojang: Mojang,
+    providers: Providers,
     installer: Installer,
 }
 
@@ -27,7 +27,7 @@ impl Java {
         Self {
             db,
             host,
-            mojang: Mojang::new(http, &paths.cache),
+            providers: Providers::new(http, &paths.cache),
             installer: Installer::new(paths.clone(), downloader),
             paths,
         }
@@ -37,16 +37,24 @@ impl Java {
         registry::managed(&self.paths.root).await
     }
 
+    #[tracing::instrument(skip(self))]
     pub async fn catalog(&self, major: u32) -> Result<Vec<Release>, JavaError> {
-        let mut releases: Vec<Release> = self
-            .mojang
-            .releases(self.host()?)
-            .await?
-            .into_iter()
-            .filter(|release| release.major == major)
-            .collect();
-        releases.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
-        Ok(releases)
+        let host = self.host()?;
+        let mut releases = Vec::new();
+        let mut failure = None;
+        for vendor in Vendor::order(self.vendor().await?) {
+            match self.providers.releases(vendor, host, major).await {
+                Ok(found) => releases.extend(found),
+                Err(error) => {
+                    tracing::warn!(%vendor, %error, "provider unavailable");
+                    failure.get_or_insert(error);
+                }
+            }
+        }
+        match failure {
+            Some(error) if releases.is_empty() => Err(error),
+            _ => Ok(releases),
+        }
     }
 
     pub async fn install(
@@ -54,7 +62,7 @@ impl Java {
         id: &RuntimeId,
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
-        let (release, plan) = self.mojang.plan(self.host()?, id).await?;
+        let (release, plan) = self.providers.plan(self.host()?, id).await?;
         self.installer.install(&release, plan, on_progress).await
     }
 

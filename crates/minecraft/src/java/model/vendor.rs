@@ -23,3 +23,11 @@ pub enum Vendor {
     Adoptium,
     Zulu,
 }
+
+impl Vendor {
+    pub(crate) fn order(preferred: Self) -> Vec<Self> {
+        std::iter::once(preferred)
+            .chain(<Self as strum::IntoEnumIterator>::iter().filter(|vendor| *vendor != preferred))
+            .collect()
+    }
+}
