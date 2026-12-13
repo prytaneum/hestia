@@ -1,10 +1,15 @@
 mod auth;
 mod command;
+mod java;
 mod logging;
 mod storage;
 
+use common::download::Downloader;
 use minecraft::auth::Auth;
+use minecraft::java::Java;
 use tauri::Manager;
+
+const DOWNLOAD_CONCURRENCY: usize = 16;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -27,8 +32,16 @@ pub fn run() {
 
             let database = tauri::async_runtime::block_on(db::Database::open(&layout.db()))?;
             let http = common::http::client()?;
+            let downloader = Downloader::new(http.clone(), DOWNLOAD_CONCURRENCY);
 
-            app.handle().plugin(auth::plugin(Auth::new(database, http)))?;
+            let handle = app.handle();
+            handle.plugin(java::plugin(Java::new(
+                database.clone(),
+                http.clone(),
+                downloader,
+                java::paths(&layout),
+            )))?;
+            handle.plugin(auth::plugin(Auth::new(database, http)))?;
             tracing::info!("startup complete");
             Ok(())
         })

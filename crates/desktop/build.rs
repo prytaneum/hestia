@@ -28,6 +28,25 @@ fn main() {
                         "restart",
                     ])
                     .default_permission(DefaultPermissionRule::AllowAllCommands),
+            )
+            .plugin(
+                "java",
+                InlinedPlugin::new()
+                    .commands(&[
+                        "runtimes",
+                        "detect",
+                        "catalog",
+                        "install",
+                        "update",
+                        "install_status",
+                        "install_dismiss",
+                        "remove_runtime",
+                        "updates",
+                        "add_custom",
+                        "vendor",
+                        "set_vendor",
+                    ])
+                    .default_permission(DefaultPermissionRule::AllowAllCommands),
             ),
     )
     .expect("failed to run tauri-build");
