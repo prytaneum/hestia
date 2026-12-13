@@ -1,5 +1,6 @@
 import {
   CaretUpDownIcon,
+  GearSixIcon,
   PlusIcon,
   SignOutIcon,
   UserIcon,
@@ -31,6 +32,7 @@ import {
   useSetActiveAccount,
 } from '@/features/auth/queries';
 import { type LoginState, useLoginState } from '@/features/auth/store';
+import { useSettingsDialog } from '@/features/settings/use-settings-dialog';
 import { errorMessage } from '@/lib/errors';
 import { m } from '@/paraglide/messages.js';
 
@@ -77,6 +79,7 @@ function AccountMenu({ active }: { active: Account }) {
   const setActive = useSetActiveAccount();
   const remove = useRemoveAccount();
   const state = useLoginState();
+  const settings = useSettingsDialog();
 
   return (
     <DropdownMenu>
@@ -117,6 +120,10 @@ function AccountMenu({ active }: { active: Account }) {
         >
           <PlusIcon />
           {m['app.account.add']()}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => settings.open('accounts')}>
+          <GearSixIcon />
+          {m['app.account.manage']()}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
