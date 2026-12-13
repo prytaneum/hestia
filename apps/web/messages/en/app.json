@@ -150,6 +150,13 @@
         "unsupported_layout": "{path} was created by a newer version of Hestia",
         "verification": "Copied files in {path} don't match the originals",
         "internal": "Storage error at {path}"
+      },
+      "download": {
+        "network": "Couldn't reach the download server",
+        "status": "The download server responded with an error ({status})",
+        "integrity": "A downloaded file was corrupted",
+        "stalled": "The download stopped responding",
+        "internal": "Couldn't save the download to {path}"
       }
     }
   }
