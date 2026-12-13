@@ -1,15 +1,23 @@
 mod auth;
 mod command;
+mod logging;
 mod storage;
 
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    logging::install_panic_hook();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            let log_dir = app.path().app_log_dir()?;
+            if let Err(error) = logging::init(&log_dir) {
+                eprintln!("failed to start logging in {}: {error}", log_dir.display());
+            }
+
             let storage::Boot::Ready(layout) = storage::boot(app.handle())? else {
                 return Ok(());
             };
@@ -18,6 +26,7 @@ pub fn run() {
             let http = common::http::client()?;
 
             app.manage(minecraft::auth::Auth::new(database, http));
+            tracing::info!("startup complete");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
