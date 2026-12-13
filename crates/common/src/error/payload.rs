@@ -22,14 +22,18 @@ impl ErrorPayload {
     pub fn internal(error: impl std::fmt::Display) -> Self {
         Self::new(CommonErrorCode::Internal, error.to_string())
     }
+
+    pub fn of(error: &impl AppError) -> Self {
+        error.delegate().unwrap_or_else(|| Self {
+            code: error.code().key(),
+            params: error.params(),
+            detail: error.to_string(),
+        })
+    }
 }
 
 impl<E: AppError> From<E> for ErrorPayload {
     fn from(error: E) -> Self {
-        Self {
-            code: error.code().key(),
-            params: error.params(),
-            detail: error.to_string(),
-        }
+        Self::of(&error)
     }
 }
