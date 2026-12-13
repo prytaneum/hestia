@@ -6,6 +6,8 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, fmt};
 
+use super::plain_fields::PlainFields;
+
 pub const LOG_ENV: &str = "HESTIA_LOG";
 const FILE_PREFIX: &str = "hestia";
 const FILE_SUFFIX: &str = "log";
@@ -44,6 +46,7 @@ pub fn init(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
             fmt::layer()
                 .with_writer(file)
                 .with_ansi(false)
+                .fmt_fields(PlainFields::default())
                 .with_thread_names(true)
                 .with_span_events(FmtSpan::CLOSE),
         )
