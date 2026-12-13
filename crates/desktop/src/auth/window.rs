@@ -50,6 +50,7 @@ pub async fn sign_in(app: &AppHandle, url: &str) -> CommandResult<String> {
         }
     });
 
+    tracing::debug!("sign-in window opened");
     let result = tokio::time::timeout(TIMEOUT, rx.recv()).await;
     let _ = window.close();
 

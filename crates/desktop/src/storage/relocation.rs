@@ -74,6 +74,8 @@ fn run(
     let from = Layout::new(relocation.from());
     let to = Layout::new(relocation.to());
 
+    tracing::info!(from = %from.root().display(), to = %to.root().display(), "moving home");
+    let started = Instant::now();
     let mut last_emit: Option<Instant> = None;
     let result = relocate::relocate(&from, &to, |Progress { done, total }| {
         if done == total || last_emit.is_none_or(|at| at.elapsed() >= EMIT_INTERVAL) {
@@ -89,22 +91,21 @@ fn run(
 
     match result {
         Ok(()) => {
+            tracing::info!(elapsed = ?started.elapsed(), "home moved");
             drop(lock);
             if let Err(error) = relocate::cleanup(&from) {
-                eprintln!("failed to clean up {}: {error}", from.root().display());
+                tracing::warn!(path = %from.root().display(), %error, "failed to clean up old home");
             }
             app.restart();
         }
         Err(error) => {
+            tracing::error!(%error, "home move failed, rolling back");
             if let Err(rollback) = relocate::rollback(&from, &to) {
-                eprintln!(
-                    "failed to roll back move to {}: {rollback}",
-                    to.root().display()
-                );
+                tracing::error!(path = %to.root().display(), error = %rollback, "rollback failed");
             }
             bootstrap.pending = None;
             if let Err(write) = bootstrap.write(&roots.bootstrap()) {
-                eprintln!("failed to clear pending move: {write}");
+                tracing::error!(error = %write, "failed to clear pending move");
             }
             relocation.set(
                 app,

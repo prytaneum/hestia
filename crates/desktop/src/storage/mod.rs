@@ -38,10 +38,12 @@ pub fn boot(app: &AppHandle) -> Result<Boot, Box<dyn std::error::Error>> {
     let bootstrap = Bootstrap::read(&roots.bootstrap())?;
     let env_home = std::env::var_os(HOME_ENV);
     let resolved = storage::resolve(env_home.as_deref(), &bootstrap, &roots)?;
+    tracing::info!(home = %resolved.home.display(), source = ?resolved.source, "home resolved");
 
     if resolved.source != Source::Env
         && let Some(Pending::Move { from, to }) = bootstrap.pending.clone()
     {
+        tracing::info!("pending move found");
         let relocation = Arc::new(Relocation::new(from, to));
         let lock = HomeLock::acquire(&Layout::new(relocation.from()))?;
         app.manage(Storage {
@@ -93,6 +95,7 @@ impl Storage {
             }
         }
         bootstrap.write(&self.roots.bootstrap())?;
+        tracing::info!(target = %target.display(), ?mode, "relocation scheduled, restarting");
         app.restart()
     }
 }

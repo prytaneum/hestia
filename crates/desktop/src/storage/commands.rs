@@ -27,6 +27,7 @@ pub struct RelocationInfo {
 }
 
 #[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
 pub async fn storage_info(storage: State<'_, Storage>) -> CommandResult<StorageInfo> {
     Ok(StorageInfo {
         home: storage.home.clone(),
@@ -43,6 +44,7 @@ pub async fn storage_info(storage: State<'_, Storage>) -> CommandResult<StorageI
 }
 
 #[tauri::command]
+#[tracing::instrument(level = "debug", skip_all, err(level = "warn", Debug))]
 pub async fn storage_size(storage: State<'_, Storage>) -> CommandResult<u64> {
     let layout = Layout::new(&storage.home);
     tauri::async_runtime::spawn_blocking(move || relocate::size(&layout))
@@ -52,6 +54,7 @@ pub async fn storage_size(storage: State<'_, Storage>) -> CommandResult<u64> {
 }
 
 #[tauri::command]
+#[tracing::instrument(skip(app, storage), err(level = "warn", Debug))]
 pub async fn storage_relocate(
     app: AppHandle,
     storage: State<'_, Storage>,
@@ -62,6 +65,7 @@ pub async fn storage_relocate(
 }
 
 #[tauri::command]
+#[tracing::instrument(skip(app, storage), err(level = "warn", Debug))]
 pub async fn storage_reset(
     app: AppHandle,
     storage: State<'_, Storage>,
@@ -72,6 +76,7 @@ pub async fn storage_reset(
 }
 
 #[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
 pub async fn storage_move_status(storage: State<'_, Storage>) -> CommandResult<Option<MoveStatus>> {
     Ok(storage
         .relocation
@@ -80,6 +85,7 @@ pub async fn storage_move_status(storage: State<'_, Storage>) -> CommandResult<O
 }
 
 #[tauri::command]
+#[tracing::instrument(skip_all, err(level = "warn", Debug))]
 pub async fn storage_open(app: AppHandle, storage: State<'_, Storage>) -> CommandResult<()> {
     app.opener()
         .open_path(storage.home.to_string_lossy(), None::<&str>)
@@ -87,6 +93,8 @@ pub async fn storage_open(app: AppHandle, storage: State<'_, Storage>) -> Comman
 }
 
 #[tauri::command]
+#[tracing::instrument(skip_all)]
 pub async fn storage_restart(app: AppHandle) {
+    tracing::info!("restart requested");
     app.restart();
 }
