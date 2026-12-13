@@ -9,7 +9,7 @@ use super::install::Installer;
 use super::provider::Providers;
 use super::{
     JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
-    probe, registry, settings,
+    custom, probe, registry, settings,
 };
 use crate::host::Host;
 
@@ -35,11 +35,17 @@ impl Java {
     }
 
     pub async fn runtimes(&self) -> Result<Vec<Runtime>, JavaError> {
-        Ok(registry::installed(&self.paths.root)
+        let mut runtimes: Vec<Runtime> = registry::installed(&self.paths.root)
             .await?
             .iter()
             .map(registry::Installed::runtime)
-            .collect())
+            .collect();
+        runtimes.extend(custom::list(&self.db).await?);
+        Ok(runtimes)
+    }
+
+    pub async fn add_custom(&self, path: &Path) -> Result<Runtime, JavaError> {
+        custom::add(&self.db, &self.paths.probe_dir(), path).await
     }
 
     #[tracing::instrument(skip(self))]
@@ -129,7 +135,11 @@ impl Java {
     }
 
     pub async fn remove(&self, id: &RuntimeId) -> Result<(), JavaError> {
-        self.installer.remove(id).await
+        if id.custom_id().is_some() {
+            custom::remove(&self.db, id).await
+        } else {
+            self.installer.remove(id).await
+        }
     }
 
     pub async fn vendor(&self) -> Result<Vendor, JavaError> {

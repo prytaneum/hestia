@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 const JAVA: &str = if cfg!(windows) { "java.exe" } else { "java" };
 const BIN_DIRS: &[&str] = &["bin", "Contents/Home/bin"];
 
-pub(super) async fn locate(dir: &Path) -> Option<PathBuf> {
+pub(crate) async fn locate(dir: &Path) -> Option<PathBuf> {
     if let Some(found) = within(dir, Path::new("")).await {
         return Some(found);
     }

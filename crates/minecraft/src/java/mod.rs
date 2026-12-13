@@ -1,6 +1,8 @@
 mod catalog;
+mod custom;
 mod error;
 mod install;
+mod locate;
 mod manager;
 mod model;
 mod paths;

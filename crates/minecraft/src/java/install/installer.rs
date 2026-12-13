@@ -4,7 +4,8 @@ use std::time::Instant;
 use common::download::{Downloader, Progress};
 
 use super::locks::Locks;
-use super::{InstallPlan, Marker, commit, guard, locate, stage};
+use super::{InstallPlan, Marker, commit, guard, stage};
+use crate::java::locate;
 use crate::java::{JavaError, JavaPaths, Release, Runtime, RuntimeId, probe};
 
 pub(crate) struct Installer {
