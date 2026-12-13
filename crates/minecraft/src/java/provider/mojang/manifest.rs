@@ -4,7 +4,7 @@ use common::download::Checksum;
 use serde::Deserialize;
 
 use super::resource::Resource;
-use crate::java::install::{FileEntry, InstallPlan, LinkEntry};
+use crate::java::install::{FileEntry, FileTree, InstallPlan, LinkEntry};
 
 #[derive(Debug, Deserialize)]
 pub(super) struct Manifest {
@@ -31,24 +31,28 @@ struct Downloads {
 }
 
 impl Manifest {
+    pub(super) fn len(&self) -> usize {
+        self.files.len()
+    }
+
     pub(super) fn into_plan(self) -> InstallPlan {
-        let mut plan = InstallPlan::default();
+        let mut tree = FileTree::default();
         for (path, entry) in self.files {
             match entry {
-                Entry::Directory => plan.directories.push(path),
+                Entry::Directory => tree.directories.push(path),
                 Entry::File {
                     executable,
                     downloads,
-                } => plan.files.push(FileEntry {
+                } => tree.files.push(FileEntry {
                     path,
                     url: downloads.raw.url,
                     size: downloads.raw.size,
                     checksum: Checksum::Sha1(downloads.raw.sha1),
                     executable,
                 }),
-                Entry::Link { target } => plan.links.push(LinkEntry { path, target }),
+                Entry::Link { target } => tree.links.push(LinkEntry { path, target }),
             }
         }
-        plan
+        InstallPlan::Files(tree)
     }
 }
