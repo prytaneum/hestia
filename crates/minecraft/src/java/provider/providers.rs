@@ -6,6 +6,7 @@ use super::JavaProvider;
 use super::adoptium::Adoptium;
 use super::erased::ErasedProvider;
 use super::mojang::Mojang;
+use super::zulu::Zulu;
 use crate::host::Host;
 use crate::java::catalog::Cache;
 use crate::java::install::InstallPlan;
@@ -26,6 +27,7 @@ impl Providers {
         };
         providers.register::<Mojang>();
         providers.register::<Adoptium>();
+        providers.register::<Zulu>();
         providers
     }
 
