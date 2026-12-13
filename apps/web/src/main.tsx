@@ -4,9 +4,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { LocaleProvider } from './hooks/locale';
+import { installGlobalErrorLogging } from './lib/global-errors';
 import { queryClient } from './lib/query-client';
 import { getRouter } from './router';
 import './styles.css';
+
+installGlobalErrorLogging();
 
 const router = getRouter();
 

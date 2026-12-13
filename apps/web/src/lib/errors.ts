@@ -1,5 +1,7 @@
 import { m } from '@/paraglide/messages.js';
 
+import { logger } from './logger';
+
 export interface AppError {
   code: string;
   params?: Record<string, string>;
@@ -7,6 +9,7 @@ export interface AppError {
 }
 
 const UNKNOWN = 'common.unknown';
+const log = logger.child({ scope: 'query' });
 
 type Translate = (params?: Record<string, string>) => string;
 const messages = m as unknown as Record<string, Translate | undefined>;
@@ -33,5 +36,5 @@ export function errorMessage(error: unknown): string {
 
 export function logError(error: unknown): void {
   const { code, detail } = toAppError(error);
-  console.error(`[${code}]`, detail ?? '');
+  log.debug({ code, detail }, 'command failed');
 }
