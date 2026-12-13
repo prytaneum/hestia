@@ -1,5 +1,6 @@
 mod catalog;
 mod custom;
+mod detect;
 mod error;
 mod install;
 mod locate;

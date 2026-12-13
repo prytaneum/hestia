@@ -1,11 +1,14 @@
 use std::fmt;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::Vendor;
 
 const CUSTOM: &str = "custom";
+const DETECTED: &str = "detected";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -22,6 +25,15 @@ impl RuntimeId {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    pub(crate) fn detected(executable: &Path) -> Self {
+        let digest = Sha256::digest(executable.as_os_str().as_encoded_bytes());
+        let hash: String = digest[..8]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        Self(format!("{DETECTED}-{hash}"))
     }
 
     pub(crate) fn custom_id(&self) -> Option<Uuid> {

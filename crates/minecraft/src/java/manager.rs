@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use common::download::{Downloader, Progress};
@@ -9,7 +10,7 @@ use super::install::Installer;
 use super::provider::Providers;
 use super::{
     JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
-    custom, probe, registry, settings,
+    custom, detect, probe, registry, settings,
 };
 use crate::host::Host;
 
@@ -42,6 +43,18 @@ impl Java {
             .collect();
         runtimes.extend(custom::list(&self.db).await?);
         Ok(runtimes)
+    }
+
+    pub async fn detect(&self) -> Result<Vec<Runtime>, JavaError> {
+        let mut known = HashSet::new();
+        for runtime in self.runtimes().await? {
+            known.insert(
+                tokio::fs::canonicalize(&runtime.executable)
+                    .await
+                    .unwrap_or(runtime.executable),
+            );
+        }
+        Ok(detect::scan(&self.paths.probe_dir(), &known).await)
     }
 
     pub async fn add_custom(&self, path: &Path) -> Result<Runtime, JavaError> {

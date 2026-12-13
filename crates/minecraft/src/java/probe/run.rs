@@ -23,7 +23,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[tracing::instrument(level = "debug", skip(jar_dir), fields(executable = %executable.display()))]
 pub(crate) async fn probe(executable: &Path, jar_dir: &Path) -> Result<ProbeReport, JavaError> {
     let invalid = |reason: String| {
-        tracing::warn!(%reason, "java probe failed");
+        tracing::debug!(%reason, "java probe failed");
         JavaError::InvalidRuntime {
             path: executable.to_path_buf(),
             reason,
@@ -51,7 +51,7 @@ pub(crate) async fn probe(executable: &Path, jar_dir: &Path) -> Result<ProbeRepo
         Ok(Ok(output)) => output,
         Ok(Err(error)) => return Err(invalid(format!("failed to start: {error}"))),
         Err(_) => {
-            tracing::warn!(timeout = ?TIMEOUT, "java probe timed out");
+            tracing::debug!(timeout = ?TIMEOUT, "java probe timed out");
             return Err(JavaError::ProbeTimedOut {
                 path: executable.to_path_buf(),
             });

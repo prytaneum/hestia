@@ -28,6 +28,9 @@ tracing = { workspace = true }
 uuid = { workspace = true }
 zip = { workspace = true }
 
+[target.'cfg(windows)'.dependencies]
+winreg = { workspace = true }
+
 
 [lints]
 workspace = true
