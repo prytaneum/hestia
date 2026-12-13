@@ -23,12 +23,87 @@
     },
     "account": {
       "not_signed_in": "Não conectado",
-      "sign_in": "Entrar"
+      "sign_in": "Entrar",
+      "waiting": "Aguardando login…",
+      "minecraft": "Conta Minecraft",
+      "accounts": "Contas",
+      "add": "Adicionar conta",
+      "sign_out": "Sair"
     },
     "groups": {
       "launcher": "Launcher",
       "profile": "Perfil"
     },
-    "tagline": "Launcher de Minecraft"
+    "tagline": "Launcher de Minecraft",
+    "storage": {
+      "title": "Armazenamento",
+      "description": "Onde o Hestia guarda instâncias, arquivos do jogo e o banco de dados.",
+      "source": {
+        "default": "Local padrão",
+        "pointer": "Local personalizado",
+        "env": "Definido por HESTIA_HOME"
+      },
+      "env_locked": "A variável de ambiente HESTIA_HOME define este local, então ele não pode ser alterado aqui.",
+      "change": "Alterar…",
+      "reset": "Restaurar padrão",
+      "open": "Abrir pasta",
+      "picker_title": "Escolha uma pasta para os dados do Hestia",
+      "dialog": {
+        "title_change": "Alterar local de armazenamento",
+        "title_reset": "Restaurar local de armazenamento",
+        "description": "O Hestia reinicia para usar esta pasta:",
+        "switch": "Trocar",
+        "switch_hint": "Usa a nova pasta. Seus dados atuais ficam onde estão.",
+        "move": "Mover dados",
+        "move_hint": "Move seus dados atuais para a nova pasta.",
+        "move_hint_size": "Move seus dados atuais ({size}) para a nova pasta.",
+        "cancel": "Cancelar"
+      },
+      "move": {
+        "title": "Movendo seus dados",
+        "progress": "{done} de {total}",
+        "keep_open": "Mantenha o Hestia aberto. Ele reinicia quando a transferência terminar.",
+        "failed": "Falha ao mover",
+        "failed_hint": "Seus dados foram mantidos no local original.",
+        "restart": "Reiniciar",
+        "from": "De",
+        "to": "Para"
+      }
+    },
+    "errors": {
+      "common": {
+        "internal": "Algo deu errado",
+        "unknown": "Algo deu errado"
+      },
+      "auth": {
+        "cancelled": "Login cancelado",
+        "timed_out": "O login expirou",
+        "no_xbox_account": "Esta conta Microsoft não tem perfil Xbox",
+        "child_account": "Contas infantis precisam ser adicionadas a uma família Microsoft",
+        "region_unavailable": "O Xbox Live não está disponível na sua região",
+        "age_verification": "Esta conta precisa de verificação de idade no Xbox",
+        "banned": "Esta conta foi banida do Xbox Live",
+        "terms_not_accepted": "Aceite os termos de uso do Xbox para continuar",
+        "not_owned": "Esta conta não possui Minecraft",
+        "session_expired": "Sua sessão expirou, entre novamente",
+        "account_not_found": "Conta não encontrada",
+        "network": "Não foi possível acessar os servidores de login",
+        "service": "Falha no login ({step})",
+        "internal": "Falha inesperada no login"
+      },
+      "storage": {
+        "not_absolute": "{path} não é um caminho completo",
+        "same_as_current": "Essa pasta já é o local atual",
+        "overlaps": "O novo local não pode estar dentro do atual, nem contê-lo",
+        "not_a_directory": "{path} não é uma pasta",
+        "not_empty": "{path} não está vazia",
+        "not_writable": "O Hestia não consegue gravar em {path}",
+        "locked": "Outra janela do Hestia está usando {path}",
+        "env_override": "O local é definido por HESTIA_HOME",
+        "unsupported_layout": "{path} foi criada por uma versão mais nova do Hestia",
+        "verification": "Os arquivos copiados em {path} não conferem com os originais",
+        "internal": "Erro de armazenamento em {path}"
+      }
+    }
   }
 }

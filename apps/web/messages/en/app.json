@@ -23,12 +23,87 @@
     },
     "account": {
       "not_signed_in": "Not signed in",
-      "sign_in": "Sign in"
+      "sign_in": "Sign in",
+      "waiting": "Waiting for sign-in…",
+      "minecraft": "Minecraft account",
+      "accounts": "Accounts",
+      "add": "Add account",
+      "sign_out": "Sign out"
     },
     "groups": {
       "launcher": "Launcher",
       "profile": "Profile"
     },
-    "tagline": "Minecraft launcher"
+    "tagline": "Minecraft launcher",
+    "storage": {
+      "title": "Storage",
+      "description": "Where Hestia keeps instances, game files and its database.",
+      "source": {
+        "default": "Default location",
+        "pointer": "Custom location",
+        "env": "Set by HESTIA_HOME"
+      },
+      "env_locked": "The HESTIA_HOME environment variable sets this location, so it can't be changed here.",
+      "change": "Change…",
+      "reset": "Reset to default",
+      "open": "Open folder",
+      "picker_title": "Choose a folder for Hestia's data",
+      "dialog": {
+        "title_change": "Change storage location",
+        "title_reset": "Reset storage location",
+        "description": "Hestia restarts to use this folder:",
+        "switch": "Switch",
+        "switch_hint": "Use the new folder. Your current data stays where it is.",
+        "move": "Move data",
+        "move_hint": "Move your current data to the new folder.",
+        "move_hint_size": "Move your current data ({size}) to the new folder.",
+        "cancel": "Cancel"
+      },
+      "move": {
+        "title": "Moving your data",
+        "progress": "{done} of {total}",
+        "keep_open": "Keep Hestia open. It restarts when the move finishes.",
+        "failed": "The move failed",
+        "failed_hint": "Your data was left in its original location.",
+        "restart": "Restart",
+        "from": "From",
+        "to": "To"
+      }
+    },
+    "errors": {
+      "common": {
+        "internal": "Something went wrong",
+        "unknown": "Something went wrong"
+      },
+      "auth": {
+        "cancelled": "Sign-in cancelled",
+        "timed_out": "Sign-in timed out",
+        "no_xbox_account": "This Microsoft account has no Xbox profile",
+        "child_account": "Child accounts must be added to a Microsoft family",
+        "region_unavailable": "Xbox Live is not available in your region",
+        "age_verification": "This account needs age verification on Xbox",
+        "banned": "This account is banned from Xbox Live",
+        "terms_not_accepted": "Accept the Xbox terms of use to continue",
+        "not_owned": "This account doesn't own Minecraft",
+        "session_expired": "Your session expired, sign in again",
+        "account_not_found": "Account not found",
+        "network": "Couldn't reach the sign-in servers",
+        "service": "Sign-in failed ({step})",
+        "internal": "Sign-in failed unexpectedly"
+      },
+      "storage": {
+        "not_absolute": "{path} is not a full path",
+        "same_as_current": "That folder is already the current location",
+        "overlaps": "The new location can't be inside the current one, or contain it",
+        "not_a_directory": "{path} is not a folder",
+        "not_empty": "{path} isn't empty",
+        "not_writable": "Hestia can't write to {path}",
+        "locked": "Another Hestia window is using {path}",
+        "env_override": "The location is set by HESTIA_HOME",
+        "unsupported_layout": "{path} was created by a newer version of Hestia",
+        "verification": "Copied files in {path} don't match the originals",
+        "internal": "Storage error at {path}"
+      }
+    }
   }
 }
