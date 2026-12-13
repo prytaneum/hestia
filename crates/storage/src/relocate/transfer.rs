@@ -14,6 +14,7 @@ pub fn relocate(
 ) -> Result<(), StorageError> {
     fs::create_dir_all(to.root()).map_err(StorageError::io(to.root()))?;
     let strategy = Strategy::detect(from.root(), to.root())?;
+    tracing::info!(?strategy, "relocation strategy selected");
     relocate_with(from, to, strategy, on_progress)
 }
 
@@ -28,12 +29,14 @@ fn relocate_with(
         total: size(from)?,
     };
     on_progress(progress);
+    tracing::info!(total_bytes = progress.total, "relocating home");
 
     for (src, dst) in from.owned().zip(to.owned()) {
         if !exists(&src)? {
             continue;
         }
         remove(&dst)?;
+        tracing::debug!(src = %src.display(), dst = %dst.display(), "relocating entry");
 
         match strategy {
             Strategy::Rename => {
