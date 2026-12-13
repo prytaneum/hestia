@@ -14,10 +14,11 @@ import {
 import { m } from '@/paraglide/messages.js';
 
 import { Logo } from './logo';
-import { navGroups, settingsItem } from './nav';
+import { navGroups } from './nav';
 import { NavAccount } from './nav-account';
 import { NavLinks } from './nav-links';
 import { NavPinned } from './nav-pinned';
+import { NavSettings } from './nav-settings';
 
 export function AppSidebar() {
   return (
@@ -49,7 +50,7 @@ export function AppSidebar() {
         ))}
         <NavPinned />
         <SidebarGroup className="mt-auto">
-          <NavLinks items={[settingsItem]} />
+          <NavSettings />
         </SidebarGroup>
       </SidebarContent>
 

@@ -2,6 +2,7 @@ import { Outlet } from '@tanstack/react-router';
 
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { SettingsDialog } from '@/features/settings/settings-dialog';
 
 import { AppHeader } from './app-header';
 import { AppSidebar } from './app-sidebar';
@@ -18,6 +19,7 @@ export function AppLayout() {
           </main>
         </SidebarInset>
       </SidebarProvider>
+      <SettingsDialog />
     </TooltipProvider>
   );
 }

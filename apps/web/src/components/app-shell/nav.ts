@@ -1,7 +1,6 @@
 import type { Icon } from '@phosphor-icons/react';
 import {
   CubeIcon,
-  GearSixIcon,
   HardDrivesIcon,
   ImagesIcon,
   PackageIcon,
@@ -42,19 +41,13 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
-export const settingsItem: NavItem = {
-  to: '/settings',
-  label: m['app.nav.settings'],
-  icon: GearSixIcon,
-};
-
 export function isActive(pathname: string, item: NavItem): boolean {
   if (item.to === '/') return pathname === '/';
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
 export function activeItem(pathname: string): NavItem | undefined {
-  return [...navGroups.flatMap((group) => group.items), settingsItem].find(
-    (item) => isActive(pathname, item),
-  );
+  return navGroups
+    .flatMap((group) => group.items)
+    .find((item) => isActive(pathname, item));
 }

@@ -15,7 +15,6 @@ import { Route as AppBrowseRouteImport } from './routes/_app/browse'
 import { Route as AppInstancesRouteImport } from './routes/_app/instances'
 import { Route as AppScreenshotsRouteImport } from './routes/_app/screenshots'
 import { Route as AppServersRouteImport } from './routes/_app/servers'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSkinsRouteImport } from './routes/_app/skins'
 
 const AppRouteRoute = AppRouteRouteImport.update({
@@ -47,11 +46,6 @@ const AppServersRoute = AppServersRouteImport.update({
   path: '/servers',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRouteRoute,
-} as any)
 const AppSkinsRoute = AppSkinsRouteImport.update({
   id: '/skins',
   path: '/skins',
@@ -64,7 +58,6 @@ export interface FileRoutesByFullPath {
   '/instances': typeof AppInstancesRoute
   '/screenshots': typeof AppScreenshotsRoute
   '/servers': typeof AppServersRoute
-  '/settings': typeof AppSettingsRoute
   '/skins': typeof AppSkinsRoute
 }
 export interface FileRoutesByTo {
@@ -72,7 +65,6 @@ export interface FileRoutesByTo {
   '/instances': typeof AppInstancesRoute
   '/screenshots': typeof AppScreenshotsRoute
   '/servers': typeof AppServersRoute
-  '/settings': typeof AppSettingsRoute
   '/skins': typeof AppSkinsRoute
   '/': typeof AppIndexRoute
 }
@@ -83,29 +75,15 @@ export interface FileRoutesById {
   '/_app/instances': typeof AppInstancesRoute
   '/_app/screenshots': typeof AppScreenshotsRoute
   '/_app/servers': typeof AppServersRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/_app/skins': typeof AppSkinsRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/browse'
-    | '/instances'
-    | '/screenshots'
-    | '/servers'
-    | '/settings'
-    | '/skins'
+    '/' | '/browse' | '/instances' | '/screenshots' | '/servers' | '/skins'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/browse'
-    | '/instances'
-    | '/screenshots'
-    | '/servers'
-    | '/settings'
-    | '/skins'
-    | '/'
+  to: '/browse' | '/instances' | '/screenshots' | '/servers' | '/skins' | '/'
   id:
     | '__root__'
     | '/_app'
@@ -113,7 +91,6 @@ export interface FileRouteTypes {
     | '/_app/instances'
     | '/_app/screenshots'
     | '/_app/servers'
-    | '/_app/settings'
     | '/_app/skins'
     | '/_app/'
   fileRoutesById: FileRoutesById
@@ -166,13 +143,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppServersRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
     '/_app/skins': {
       id: '/_app/skins'
       path: '/skins'
@@ -188,7 +158,6 @@ interface AppRouteRouteChildren {
   AppInstancesRoute: typeof AppInstancesRoute
   AppScreenshotsRoute: typeof AppScreenshotsRoute
   AppServersRoute: typeof AppServersRoute
-  AppSettingsRoute: typeof AppSettingsRoute
   AppSkinsRoute: typeof AppSkinsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -198,7 +167,6 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppInstancesRoute: AppInstancesRoute,
   AppScreenshotsRoute: AppScreenshotsRoute,
   AppServersRoute: AppServersRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppSkinsRoute: AppSkinsRoute,
   AppIndexRoute: AppIndexRoute,
 }
