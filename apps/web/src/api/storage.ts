@@ -12,11 +12,17 @@ export interface Relocation {
   to: string;
 }
 
+export interface Scheduled {
+  to: string;
+  mode: RelocateMode;
+}
+
 export interface StorageInfo {
   home: string;
   source: StorageSource;
   defaultHome: string;
   relocation: Relocation | null;
+  scheduled: Scheduled | null;
 }
 
 export type MoveStatus =

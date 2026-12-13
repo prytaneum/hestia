@@ -35,7 +35,16 @@ export function RelocateDialog({
   };
 
   const apply = (mode: RelocateMode) => {
-    if (target) relocate.mutate({ target, mode });
+    if (!target) return;
+    relocate.mutate(
+      { target, mode },
+      {
+        onSuccess: () => {
+          relocate.reset();
+          onClose();
+        },
+      },
+    );
   };
 
   return (

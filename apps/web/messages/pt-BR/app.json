@@ -51,13 +51,18 @@
       "dialog": {
         "title_change": "Alterar local de armazenamento",
         "title_reset": "Restaurar local de armazenamento",
-        "description": "O Hestia reinicia para usar esta pasta:",
+        "description": "O Hestia usa esta pasta depois de reiniciar:",
         "switch": "Trocar",
         "switch_hint": "Usa a nova pasta. Seus dados atuais ficam onde estão.",
         "move": "Mover dados",
         "move_hint": "Move seus dados atuais para a nova pasta.",
         "move_hint_size": "Move seus dados atuais ({size}) para a nova pasta.",
         "cancel": "Cancelar"
+      },
+      "scheduled": {
+        "switch": "O Hestia vai usar esta pasta depois de reiniciar.",
+        "move": "Seus dados serão movidos para esta pasta quando o Hestia reiniciar.",
+        "restart": "Reiniciar agora"
       },
       "move": {
         "title": "Movendo seus dados",

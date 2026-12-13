@@ -51,13 +51,18 @@
       "dialog": {
         "title_change": "Change storage location",
         "title_reset": "Reset storage location",
-        "description": "Hestia restarts to use this folder:",
+        "description": "Hestia uses this folder after it restarts:",
         "switch": "Switch",
         "switch_hint": "Use the new folder. Your current data stays where it is.",
         "move": "Move data",
         "move_hint": "Move your current data to the new folder.",
         "move_hint_size": "Move your current data ({size}) to the new folder.",
         "cancel": "Cancel"
+      },
+      "scheduled": {
+        "switch": "Hestia will use this folder after it restarts.",
+        "move": "Your data moves to this folder when Hestia restarts.",
+        "restart": "Restart now"
       },
       "move": {
         "title": "Moving your data",
