@@ -46,6 +46,7 @@ impl Auth {
         }
     }
 
+    #[tracing::instrument(skip_all)]
     pub async fn begin_login(&self) -> Result<LoginSession, AuthError> {
         let (device, date) = self.device(Utc::now()).await?;
         let pkce = msa::Pkce::generate();
@@ -65,6 +66,7 @@ impl Auth {
         })
     }
 
+    #[tracing::instrument(skip_all)]
     pub async fn finish_login(
         &self,
         session: LoginSession,
@@ -87,6 +89,7 @@ impl Auth {
         let accounts = self.db.minecraft_accounts();
         accounts.upsert(&account).await?;
         accounts.set_active(account.id).await?;
+        tracing::info!(id = %account.id, name = %account.name, "account signed in");
         Ok(Account {
             active: true,
             ..account.into()
@@ -111,6 +114,7 @@ impl Auth {
             .map(Account::from))
     }
 
+    #[tracing::instrument(skip(self))]
     pub async fn set_active(&self, id: Uuid) -> Result<(), AuthError> {
         if self.db.minecraft_accounts().set_active(id).await? {
             Ok(())
@@ -119,6 +123,7 @@ impl Auth {
         }
     }
 
+    #[tracing::instrument(skip(self))]
     pub async fn remove(&self, id: Uuid) -> Result<(), AuthError> {
         if self.db.minecraft_accounts().remove(id).await? {
             Ok(())
@@ -127,6 +132,7 @@ impl Auth {
         }
     }
 
+    #[tracing::instrument(level = "debug", skip(self))]
     pub async fn access_token(&self, id: Uuid) -> Result<String, AuthError> {
         let account = self.account(id).await?;
         if !needs_refresh(account.expires_at) {
@@ -139,6 +145,7 @@ impl Auth {
             return Ok(account.access_token);
         }
 
+        tracing::info!("refreshing access token");
         let msa = msa::refresh(&self.http, &account.refresh_token).await?;
         let session = self.authorize(msa, None).await?;
 
@@ -151,6 +158,7 @@ impl Auth {
                 session.expires_at,
             )
             .await?;
+        tracing::info!(expires_at = %session.expires_at, "access token refreshed");
         Ok(session.access_token)
     }
 
@@ -162,6 +170,7 @@ impl Auth {
             .ok_or(AuthError::AccountNotFound(id))
     }
 
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn authorize(
         &self,
         msa: Dated<msa::MsaTokens>,
@@ -213,8 +222,13 @@ impl Auth {
                 ));
             }
             (_, Some(key)) => key,
-            (_, None) => DeviceKey::generate()?,
+            (_, None) => {
+                tracing::info!("generating new xbox device key");
+                DeviceKey::generate()?
+            }
         };
+
+        tracing::info!("requesting xbox device token");
 
         let token = xbox::device_token(&self.http, &key, date).await?;
         self.db

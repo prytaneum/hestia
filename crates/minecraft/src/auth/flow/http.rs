@@ -16,6 +16,7 @@ pub struct Reply<T> {
     pub body: T,
 }
 
+#[tracing::instrument(level = "debug", skip_all, fields(%step))]
 pub async fn send<T: DeserializeOwned>(
     step: Step,
     request: RequestBuilder,
@@ -27,6 +28,8 @@ pub async fn send<T: DeserializeOwned>(
     let headers = response.headers().clone();
     let date = server_date(&headers);
     let text = response.text().await.map_err(network)?;
+
+    tracing::debug!(status = status.as_u16(), "response received");
 
     if !status.is_success() {
         return Err(AuthError::from_response(step, status.as_u16(), text));
