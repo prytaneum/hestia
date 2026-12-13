@@ -1,3 +1,34 @@
 {
-  "$schema": "https://inlang.com/schema/inlang-message-format"
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "nav": {
+      "browse": "Browse content",
+      "instances": "Instances",
+      "library": "Library",
+      "screenshots": "Screenshots",
+      "servers": "Servers",
+      "settings": "Settings",
+      "skins": "Skins"
+    },
+    "window": {
+      "close": "Close",
+      "maximize": "Maximize",
+      "minimize": "Minimize",
+      "restore": "Restore"
+    },
+    "pinned": {
+      "title": "Pinned",
+      "add": "Pin an instance or server",
+      "empty": "Nothing pinned yet"
+    },
+    "account": {
+      "not_signed_in": "Not signed in",
+      "sign_in": "Sign in"
+    },
+    "groups": {
+      "launcher": "Launcher",
+      "profile": "Profile"
+    },
+    "tagline": "Minecraft launcher"
+  }
 }

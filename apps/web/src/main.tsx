@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { LocaleProvider } from './hooks/locale';
-import { queryClient } from './queries/client';
+import { queryClient } from './lib/query-client';
 import { getRouter } from './router';
 import './styles.css';
 

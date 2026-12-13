@@ -33,7 +33,21 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@tanstack/react-query": "React Query belongs in features/*/queries.ts; components use the feature's hooks.",
+              "@tauri-apps/api/core": {
+                "message": "Reach the backend through @/api, which owns the transport.",
+                "importNames": ["invoke"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "javascript": {
@@ -41,5 +55,55 @@
       "quoteStyle": "single",
       "trailingCommas": "all"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/src/features/**/queries.ts",
+        "**/src/lib/query-client.ts",
+        "**/src/main.tsx",
+        "**/src/routes/__root.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@tauri-apps/api/core": {
+                    "message": "Reach the backend through @/api, which owns the transport.",
+                    "importNames": ["invoke"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/src/api/client.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@tanstack/react-query": "React Query belongs in features/*/queries.ts; components use the feature's hooks."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/src/components/ui/**"],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ]
 }

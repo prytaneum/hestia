@@ -10,9 +10,9 @@ Tauri v2 webview. There is no Node server at runtime: Tauri opens the dev server
 | `src/features/`   | one directory per product area                                 |
 | `src/components/` | shared components; `ui/` holds the shadcn primitives           |
 | `src/routes/`     | file-based routes; `routeTree.gen.ts` is generated and tracked |
-| `src/queries/`    | the app's `QueryClient`                                        |
+| `src/api/`        | the backend client; no React, swapped to mock the backend      |
 | `src/hooks/`      | app-wide hooks not tied to one feature                         |
-| `src/lib/`        | pure helpers, no React                                         |
+| `src/lib/`        | helpers and app setup (`cn`, the `QueryClient`)                |
 | `messages/`       | the message catalogue, one file per root, per locale           |
 
 Every feature has the same shape, and a directory only exists once it has

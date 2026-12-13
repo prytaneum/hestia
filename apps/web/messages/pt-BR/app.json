@@ -1,3 +1,34 @@
 {
-  "$schema": "https://inlang.com/schema/inlang-message-format"
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "nav": {
+      "browse": "Explorar conteúdo",
+      "instances": "Instâncias",
+      "library": "Biblioteca",
+      "screenshots": "Capturas",
+      "servers": "Servidores",
+      "settings": "Configurações",
+      "skins": "Skins"
+    },
+    "window": {
+      "close": "Fechar",
+      "maximize": "Maximizar",
+      "minimize": "Minimizar",
+      "restore": "Restaurar"
+    },
+    "pinned": {
+      "title": "Fixados",
+      "add": "Fixar uma instância ou servidor",
+      "empty": "Nada fixado ainda"
+    },
+    "account": {
+      "not_signed_in": "Não conectado",
+      "sign_in": "Entrar"
+    },
+    "groups": {
+      "launcher": "Launcher",
+      "profile": "Perfil"
+    },
+    "tagline": "Launcher de Minecraft"
+  }
 }
