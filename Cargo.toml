@@ -60,7 +60,6 @@ explicit_iter_loop = "warn"
 needless_continue = "warn"
 
 
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
 lto = true
