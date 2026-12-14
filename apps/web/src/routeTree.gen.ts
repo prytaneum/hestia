@@ -9,207 +9,180 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AppRouteRouteImport } from './routes/_app/route'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppBrowseRouteImport } from './routes/_app/browse'
-import { Route as AppInstancesRouteImport } from './routes/_app/instances'
-import { Route as AppScreenshotsRouteImport } from './routes/_app/screenshots'
-import { Route as AppServersRouteImport } from './routes/_app/servers'
-import { Route as AppSkinsRouteImport } from './routes/_app/skins'
-import { Route as AppSettingsChar123SectionChar125RouteImport } from './routes/_app/settings/{-$section}'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as BrowseRouteImport } from './routes/browse'
+import { Route as ScreenshotsRouteImport } from './routes/screenshots'
+import { Route as ServersRouteImport } from './routes/servers'
+import { Route as SkinsRouteImport } from './routes/skins'
+import { Route as InstancesIndexRouteImport } from './routes/instances/index'
+import { Route as InstancesInstanceIdRouteImport } from './routes/instances/$instanceId'
 
-const AppRouteRoute = AppRouteRouteImport.update({
-  id: '/_app',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppIndexRoute = AppIndexRouteImport.update({
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRouteRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppBrowseRoute = AppBrowseRouteImport.update({
+const BrowseRoute = BrowseRouteImport.update({
   id: '/browse',
   path: '/browse',
-  getParentRoute: () => AppRouteRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppInstancesRoute = AppInstancesRouteImport.update({
-  id: '/instances',
-  path: '/instances',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppScreenshotsRoute = AppScreenshotsRouteImport.update({
+const ScreenshotsRoute = ScreenshotsRouteImport.update({
   id: '/screenshots',
   path: '/screenshots',
-  getParentRoute: () => AppRouteRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppServersRoute = AppServersRouteImport.update({
+const ServersRoute = ServersRouteImport.update({
   id: '/servers',
   path: '/servers',
-  getParentRoute: () => AppRouteRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSkinsRoute = AppSkinsRouteImport.update({
+const SkinsRoute = SkinsRouteImport.update({
   id: '/skins',
   path: '/skins',
-  getParentRoute: () => AppRouteRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSettingsChar123SectionChar125Route =
-  AppSettingsChar123SectionChar125RouteImport.update({
-    id: '/settings/{-$section}',
-    path: '/settings/{-$section}',
-    getParentRoute: () => AppRouteRoute,
-  } as any)
+const InstancesIndexRoute = InstancesIndexRouteImport.update({
+  id: '/instances/',
+  path: '/instances/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstancesInstanceIdRoute = InstancesInstanceIdRouteImport.update({
+  id: '/instances/$instanceId',
+  path: '/instances/$instanceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
-  '/browse': typeof AppBrowseRoute
-  '/instances': typeof AppInstancesRoute
-  '/screenshots': typeof AppScreenshotsRoute
-  '/servers': typeof AppServersRoute
-  '/skins': typeof AppSkinsRoute
-  '/settings/{-$section}': typeof AppSettingsChar123SectionChar125Route
+  '/': typeof IndexRoute
+  '/browse': typeof BrowseRoute
+  '/screenshots': typeof ScreenshotsRoute
+  '/servers': typeof ServersRoute
+  '/skins': typeof SkinsRoute
+  '/instances/$instanceId': typeof InstancesInstanceIdRoute
+  '/instances/': typeof InstancesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/browse': typeof AppBrowseRoute
-  '/instances': typeof AppInstancesRoute
-  '/screenshots': typeof AppScreenshotsRoute
-  '/servers': typeof AppServersRoute
-  '/skins': typeof AppSkinsRoute
-  '/': typeof AppIndexRoute
-  '/settings/{-$section}': typeof AppSettingsChar123SectionChar125Route
+  '/': typeof IndexRoute
+  '/browse': typeof BrowseRoute
+  '/screenshots': typeof ScreenshotsRoute
+  '/servers': typeof ServersRoute
+  '/skins': typeof SkinsRoute
+  '/instances/$instanceId': typeof InstancesInstanceIdRoute
+  '/instances': typeof InstancesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_app': typeof AppRouteRouteWithChildren
-  '/_app/browse': typeof AppBrowseRoute
-  '/_app/instances': typeof AppInstancesRoute
-  '/_app/screenshots': typeof AppScreenshotsRoute
-  '/_app/servers': typeof AppServersRoute
-  '/_app/skins': typeof AppSkinsRoute
-  '/_app/': typeof AppIndexRoute
-  '/_app/settings/{-$section}': typeof AppSettingsChar123SectionChar125Route
+  '/': typeof IndexRoute
+  '/browse': typeof BrowseRoute
+  '/screenshots': typeof ScreenshotsRoute
+  '/servers': typeof ServersRoute
+  '/skins': typeof SkinsRoute
+  '/instances/$instanceId': typeof InstancesInstanceIdRoute
+  '/instances/': typeof InstancesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/browse'
-    | '/instances'
     | '/screenshots'
     | '/servers'
     | '/skins'
-    | '/settings/{-$section}'
+    | '/instances/$instanceId'
+    | '/instances/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/browse'
-    | '/instances'
     | '/screenshots'
     | '/servers'
     | '/skins'
-    | '/'
-    | '/settings/{-$section}'
+    | '/instances/$instanceId'
+    | '/instances'
   id:
     | '__root__'
-    | '/_app'
-    | '/_app/browse'
-    | '/_app/instances'
-    | '/_app/screenshots'
-    | '/_app/servers'
-    | '/_app/skins'
-    | '/_app/'
-    | '/_app/settings/{-$section}'
+    | '/'
+    | '/browse'
+    | '/screenshots'
+    | '/servers'
+    | '/skins'
+    | '/instances/$instanceId'
+    | '/instances/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AppRouteRoute: typeof AppRouteRouteWithChildren
+  IndexRoute: typeof IndexRoute
+  BrowseRoute: typeof BrowseRoute
+  ScreenshotsRoute: typeof ScreenshotsRoute
+  ServersRoute: typeof ServersRoute
+  SkinsRoute: typeof SkinsRoute
+  InstancesInstanceIdRoute: typeof InstancesInstanceIdRoute
+  InstancesIndexRoute: typeof InstancesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_app/': {
-      id: '/_app/'
+    '/': {
+      id: '/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRouteRoute
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/browse': {
-      id: '/_app/browse'
+    '/browse': {
+      id: '/browse'
       path: '/browse'
       fullPath: '/browse'
-      preLoaderRoute: typeof AppBrowseRouteImport
-      parentRoute: typeof AppRouteRoute
+      preLoaderRoute: typeof BrowseRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/instances': {
-      id: '/_app/instances'
-      path: '/instances'
-      fullPath: '/instances'
-      preLoaderRoute: typeof AppInstancesRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/screenshots': {
-      id: '/_app/screenshots'
+    '/screenshots': {
+      id: '/screenshots'
       path: '/screenshots'
       fullPath: '/screenshots'
-      preLoaderRoute: typeof AppScreenshotsRouteImport
-      parentRoute: typeof AppRouteRoute
+      preLoaderRoute: typeof ScreenshotsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/servers': {
-      id: '/_app/servers'
+    '/servers': {
+      id: '/servers'
       path: '/servers'
       fullPath: '/servers'
-      preLoaderRoute: typeof AppServersRouteImport
-      parentRoute: typeof AppRouteRoute
+      preLoaderRoute: typeof ServersRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/skins': {
-      id: '/_app/skins'
+    '/skins': {
+      id: '/skins'
       path: '/skins'
       fullPath: '/skins'
-      preLoaderRoute: typeof AppSkinsRouteImport
-      parentRoute: typeof AppRouteRoute
+      preLoaderRoute: typeof SkinsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/settings/{-$section}': {
-      id: '/_app/settings/{-$section}'
-      path: '/settings/{-$section}'
-      fullPath: '/settings/{-$section}'
-      preLoaderRoute: typeof AppSettingsChar123SectionChar125RouteImport
-      parentRoute: typeof AppRouteRoute
+    '/instances/': {
+      id: '/instances/'
+      path: '/instances'
+      fullPath: '/instances/'
+      preLoaderRoute: typeof InstancesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/instances/$instanceId': {
+      id: '/instances/$instanceId'
+      path: '/instances/$instanceId'
+      fullPath: '/instances/$instanceId'
+      preLoaderRoute: typeof InstancesInstanceIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface AppRouteRouteChildren {
-  AppBrowseRoute: typeof AppBrowseRoute
-  AppInstancesRoute: typeof AppInstancesRoute
-  AppScreenshotsRoute: typeof AppScreenshotsRoute
-  AppServersRoute: typeof AppServersRoute
-  AppSkinsRoute: typeof AppSkinsRoute
-  AppIndexRoute: typeof AppIndexRoute
-  AppSettingsChar123SectionChar125Route: typeof AppSettingsChar123SectionChar125Route
-}
-
-const AppRouteRouteChildren: AppRouteRouteChildren = {
-  AppBrowseRoute: AppBrowseRoute,
-  AppInstancesRoute: AppInstancesRoute,
-  AppScreenshotsRoute: AppScreenshotsRoute,
-  AppServersRoute: AppServersRoute,
-  AppSkinsRoute: AppSkinsRoute,
-  AppIndexRoute: AppIndexRoute,
-  AppSettingsChar123SectionChar125Route: AppSettingsChar123SectionChar125Route,
-}
-
-const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
-  AppRouteRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
-  AppRouteRoute: AppRouteRouteWithChildren,
+  IndexRoute: IndexRoute,
+  BrowseRoute: BrowseRoute,
+  ScreenshotsRoute: ScreenshotsRoute,
+  ServersRoute: ServersRoute,
+  SkinsRoute: SkinsRoute,
+  InstancesInstanceIdRoute: InstancesInstanceIdRoute,
+  InstancesIndexRoute: InstancesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

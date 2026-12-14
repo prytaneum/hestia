@@ -1,6 +1,6 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { AppError } from '@/lib/errors';
+import type { AppError } from '@/api/error';
 
 export type LoginState =
   | { status: 'idle' }
@@ -21,4 +21,8 @@ export const authStore = createStore(
 
 export function useLoginState(): LoginState {
   return useSelector(authStore, (state) => state.login);
+}
+
+export function loginError(state: LoginState): AppError | null {
+  return state.status === 'error' ? state.error : null;
 }
