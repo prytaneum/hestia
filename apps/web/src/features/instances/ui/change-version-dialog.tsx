@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useSelector } from '@tanstack/react-form';
 
 import type { Instance } from '@/api/instance';
 import { ErrorText } from '@/components/error-text';
+import { useAppForm } from '@/components/form/use-app-form';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -53,27 +54,38 @@ function ChangeVersionForm({
   onDone: () => void;
 }) {
   const update = useUpdateInstance(instance.id);
-  const [version, setVersion] = useState(instance.gameVersion);
+  const form = useAppForm({
+    defaultValues: { gameVersion: instance.gameVersion },
+    onSubmit: ({ value }) =>
+      update.mutate(instanceUpdate(instance, value), { onSuccess: onDone }),
+  });
+  const unchanged = useSelector(form.store, (state) => state.isDefaultValue);
 
   return (
-    <>
-      <VersionList value={version} onChange={setVersion} />
+    <form
+      className="flex min-h-0 flex-1 flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.Field name="gameVersion">
+        {(field) => (
+          <VersionList
+            value={field.state.value}
+            onChange={field.handleChange}
+          />
+        )}
+      </form.Field>
       <ErrorText error={update.error} />
       <DialogFooter>
-        <DialogClose render={<Button variant="outline" />}>
+        <DialogClose render={<Button type="button" variant="outline" />}>
           {m['app.action.cancel']()}
         </DialogClose>
-        <Button
-          disabled={version === instance.gameVersion || update.isPending}
-          onClick={() =>
-            update.mutate(instanceUpdate(instance, { gameVersion: version }), {
-              onSuccess: onDone,
-            })
-          }
-        >
+        <Button type="submit" disabled={unchanged || update.isPending}>
           {m['app.instances.change_version.submit']()}
         </Button>
       </DialogFooter>
-    </>
+    </form>
   );
 }

@@ -1,10 +1,12 @@
 import { CaretLeftIcon, CaretRightIcon, CubeIcon } from '@phosphor-icons/react';
+import { useSelector } from '@tanstack/react-form';
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useState } from 'react';
 
 import type { LoaderKind } from '@/api/instance';
 import { ErrorText } from '@/components/error-text';
+import { useAppForm } from '@/components/form/use-app-form';
 import { StepDots } from '@/components/step-dots';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,10 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { m } from '@/paraglide/messages.js';
 
+import { createFormDefaults, createFormSchema } from '../model/create-form';
 import { LOADERS, loaderLabel, loaderSummary } from '../model/loader';
 import { useLoaders } from '../queries/catalog';
 import { useCreateInstance } from '../queries/instances';
@@ -43,25 +44,16 @@ export function CreateDialog({
 
 function CreateForm({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>('loader');
-  const [loader, setLoader] = useState<LoaderKind>('vanilla');
-  const [version, setVersion] = useState('');
-  const [name, setName] = useState('');
   const available = useLoaders().data ?? ['vanilla'];
   const create = useCreateInstance();
   const navigate = useNavigate();
   const index = STEPS.indexOf(step);
 
-  const advance = () => {
-    if (step === 'loader') return setStep('version');
-    if (step === 'version') return version && setStep('details');
-    create.mutate(
-      {
-        name: name.trim() || version,
-        gameVersion: version,
-        loader,
-        loaderVersion: null,
-      },
-      {
+  const form = useAppForm({
+    defaultValues: createFormDefaults,
+    validators: { onSubmit: createFormSchema },
+    onSubmit: ({ value }) =>
+      create.mutate(createFormSchema.parse(value), {
         onSuccess: (instance) => {
           onClose();
           navigate({
@@ -69,9 +61,9 @@ function CreateForm({ onClose }: { onClose: () => void }) {
             params: { instanceId: instance.id },
           });
         },
-      },
-    );
-  };
+      }),
+  });
+  const version = useSelector(form.store, (state) => state.values.gameVersion);
 
   return (
     <>
@@ -87,45 +79,54 @@ function CreateForm({ onClose }: { onClose: () => void }) {
         className="flex min-h-0 flex-1 flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          advance();
+          if (step === 'details') return void form.handleSubmit();
+          if (step === 'version' && !version) return;
+          setStep(STEPS[index + 1]);
         }}
       >
         <div className="-m-1 flex min-h-0 flex-1 flex-col overflow-y-auto p-1">
           {step === 'loader' && (
-            <div className="grid gap-2">
-              {LOADERS.map((kind) => (
-                <LoaderOption
-                  key={kind}
-                  loader={kind}
-                  selected={kind === loader}
-                  available={available.includes(kind)}
-                  onSelect={() => {
-                    setLoader(kind);
-                    setVersion('');
-                  }}
-                />
-              ))}
-            </div>
+            <form.Field name="loader">
+              {(field) => (
+                <div className="grid gap-2">
+                  {LOADERS.map((kind) => (
+                    <LoaderOption
+                      key={kind}
+                      loader={kind}
+                      selected={kind === field.state.value}
+                      available={available.includes(kind)}
+                      onSelect={() => {
+                        field.handleChange(kind);
+                        form.setFieldValue('gameVersion', '');
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </form.Field>
           )}
           {step === 'version' && (
-            <VersionList value={version} onChange={setVersion} />
+            <form.Field name="gameVersion">
+              {(field) => (
+                <VersionList
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
           )}
           {step === 'details' && (
-            <Field>
-              <FieldLabel htmlFor="create-name">
-                {m['app.instances.create.name_label']()}
-              </FieldLabel>
-              <Input
-                id="create-name"
-                autoFocus
-                value={name}
-                placeholder={version}
-                onChange={(event) => setName(event.target.value)}
-              />
-              <FieldDescription>
-                {m['app.instances.create.name_hint']()}
-              </FieldDescription>
-            </Field>
+            <form.AppField name="name">
+              {(field) => (
+                <field.TextField
+                  id="create-name"
+                  autoFocus
+                  label={m['app.instances.create.name_label']()}
+                  description={m['app.instances.create.name_hint']()}
+                  placeholder={version}
+                />
+              )}
+            </form.AppField>
           )}
         </div>
 

@@ -2,13 +2,16 @@ import { ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import type { Instance } from '@/api/instance';
-import { SavedInput } from '@/components/save/saved-input';
+import { ErrorText } from '@/components/error-text';
+import { useAppForm } from '@/components/form/use-app-form';
+import { useSaveState } from '@/components/save/use-save-state';
 import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { m } from '@/paraglide/messages.js';
 
+import { generalFormSchema, generalFormValues } from '../model/general-form';
 import { loaderLabel } from '../model/loader';
 import type { SettingsSectionProps } from '../model/sections';
 import { instanceUpdate } from '../model/update';
@@ -33,58 +36,82 @@ function IdentitySettings({
   busy: boolean;
 }) {
   const update = useUpdateInstance(instance.id);
+  const { state, run } = useSaveState();
   const [changing, setChanging] = useState(false);
 
+  const form = useAppForm({
+    defaultValues: generalFormValues(instance),
+    validators: { onBlur: generalFormSchema },
+    onSubmit: ({ value, formApi }) =>
+      run(async () => {
+        const saved = await update.mutateAsync(
+          instanceUpdate(instance, generalFormSchema.parse(value)),
+        );
+        formApi.reset(generalFormValues(saved));
+      }),
+  });
+
   return (
-    <SettingsSection
-      title={m['app.instances.settings.general']()}
-      description={busy && m['app.instances.settings.stop_to_change']()}
-    >
-      <SettingList>
-        <SettingItem
-          htmlFor="instance-name"
-          label={m['app.instances.settings.name']()}
+    <>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <SettingsSection
+          title={m['app.instances.settings.general']()}
+          description={busy && m['app.instances.settings.stop_to_change']()}
         >
-          <SavedInput
-            id="instance-name"
-            trailing
-            value={instance.name}
-            disabled={busy}
-            validate={(name) =>
-              name ? null : m['app.instances.settings.name_required']()
-            }
-            onSave={(name) =>
-              update.mutateAsync(instanceUpdate(instance, { name }))
-            }
-          />
-        </SettingItem>
-        <SettingItem
-          label={
-            <>
-              {m['app.instances.settings.version']()}
-              <span className="font-mono text-muted-foreground">
-                {loaderLabel[instance.loader]()} {instance.gameVersion}
-              </span>
-            </>
-          }
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => setChanging(true)}
-          >
-            <ArrowsClockwiseIcon data-icon="inline-start" />
-            {m['app.instances.settings.change_version']()}
-          </Button>
-        </SettingItem>
-      </SettingList>
+          <SettingList>
+            <SettingItem
+              htmlFor="instance-name"
+              label={m['app.instances.settings.name']()}
+            >
+              <form.AppField name="name">
+                {(field) => (
+                  <field.TextField
+                    id="instance-name"
+                    className="w-64"
+                    disabled={busy}
+                  />
+                )}
+              </form.AppField>
+            </SettingItem>
+            <SettingItem
+              label={
+                <>
+                  {m['app.instances.settings.version']()}
+                  <span className="font-mono text-muted-foreground">
+                    {loaderLabel[instance.loader]()} {instance.gameVersion}
+                  </span>
+                </>
+              }
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => setChanging(true)}
+              >
+                <ArrowsClockwiseIcon data-icon="inline-start" />
+                {m['app.instances.settings.change_version']()}
+              </Button>
+            </SettingItem>
+          </SettingList>
+          <ErrorText error={update.error} />
+          <form.AppForm>
+            <form.SaveActions state={state} disabled={busy} />
+          </form.AppForm>
+        </SettingsSection>
+      </form>
       <ChangeVersionDialog
         instance={instance}
         open={changing}
         onOpenChange={setChanging}
       />
-    </SettingsSection>
+    </>
   );
 }
 
