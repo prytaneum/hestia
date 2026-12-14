@@ -3,8 +3,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use minecraft::auth::Auth;
-use minecraft::instance::{Direct, InstanceError, Instances, LaunchOptions, LogLine, Stage};
+use minecraft::game::Game;
+use minecraft::instance::{InstanceError, Instances, LaunchOptions, Launched, Launcher, Stage};
 use minecraft::java::Java;
+use minecraft::launch::{Direct, LogLine};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 use uuid::Uuid;
@@ -52,10 +54,11 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
     let result = match operation {
         Operation::Install | Operation::Repair => {
             let instances = app.state::<Instances>();
+            let game = app.state::<Game>();
             let java = app.state::<Java>();
             let force = matches!(operation, Operation::Repair);
             instances
-                .install(id, &java, force, on_stage)
+                .install(id, &game, &java, force, on_stage)
                 .await
                 .map(|()| InstanceStatus::Idle)
         }
@@ -84,11 +87,26 @@ async fn launch(
 ) -> Result<InstanceStatus, InstanceError> {
     let instances = app.state::<Instances>();
     let processes = app.state::<Processes>();
+    let game = app.state::<Game>();
     let java = app.state::<Java>();
     let auth = app.state::<Auth>();
 
-    let process = instances
-        .launch(id, &java, &auth, options, &Direct, on_stage)
+    let Launched {
+        process,
+        offline,
+        warnings,
+    } = instances
+        .launch(
+            id,
+            &Launcher {
+                game: &game,
+                java: &java,
+                auth: &auth,
+                runner: &Direct,
+            },
+            options,
+            on_stage,
+        )
         .await?;
     let (stop, stopped) = oneshot::channel();
     processes.started(
@@ -96,9 +114,9 @@ async fn launch(
         id,
         InstanceStatus::Running {
             pid: process.pid(),
-            offline: process.offline(),
+            offline,
             memory_max: Some(process.memory_max()),
-            warnings: process.warnings().to_vec(),
+            warnings,
         },
         stop,
     );
@@ -125,7 +143,9 @@ async fn launch(
         )
         .await;
     done.store(true, Ordering::Release);
-    result.map(|code| InstanceStatus::Exited { code })
+    result
+        .map(|code| InstanceStatus::Exited { code })
+        .map_err(|error| InstanceError::Internal(error.to_string()))
 }
 
 async fn flush(app: AppHandle, id: Uuid, pending: Arc<Mutex<Vec<LogLine>>>, done: Arc<AtomicBool>) {

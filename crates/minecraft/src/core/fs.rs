@@ -1,0 +1,148 @@
+use std::collections::HashMap;
+use std::hash::Hash;
+use std::io;
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
+use uuid::Uuid;
+
+const RENAME_ATTEMPTS: u32 = 5;
+const RENAME_BACKOFF: Duration = Duration::from_millis(200);
+
+pub(crate) async fn commit(staged: &Path, target: &Path, trash: &Path) -> io::Result<()> {
+    if let Some(parent) = target.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+
+    if !tokio::fs::try_exists(target).await.unwrap_or(false) {
+        return rename(staged, target).await;
+    }
+
+    rename(target, trash).await?;
+    if let Err(error) = rename(staged, target).await {
+        if let Err(restore) = rename(trash, target).await {
+            tracing::error!(%restore, "failed to restore previous directory");
+        }
+        return Err(error);
+    }
+    discard(trash).await;
+    Ok(())
+}
+
+pub(crate) async fn retire(target: &Path, trash: &Path) -> io::Result<()> {
+    if let Some(parent) = trash.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    rename(target, trash).await?;
+    discard(trash).await;
+    Ok(())
+}
+
+pub(crate) async fn discard(path: &Path) {
+    if let Err(error) = tokio::fs::remove_dir_all(path).await
+        && error.kind() != io::ErrorKind::NotFound
+    {
+        tracing::warn!(path = %path.display(), %error, "failed to remove directory, left for startup cleanup");
+    }
+}
+
+async fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    let mut attempt = 1;
+    loop {
+        match tokio::fs::rename(from, to).await {
+            Err(error)
+                if attempt < RENAME_ATTEMPTS && error.kind() == io::ErrorKind::PermissionDenied =>
+            {
+                tracing::warn!(attempt, from = %from.display(), %error, "rename blocked, retrying");
+                tokio::time::sleep(RENAME_BACKOFF * attempt).await;
+                attempt += 1;
+            }
+            result => return result,
+        }
+    }
+}
+
+pub(crate) fn contained(relative: &Path) -> Option<PathBuf> {
+    let mut normalized = PathBuf::new();
+    for component in relative.components() {
+        match component {
+            Component::Normal(part) => normalized.push(part),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !normalized.pop() {
+                    return None;
+                }
+            }
+            Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+    (!normalized.as_os_str().is_empty()).then_some(normalized)
+}
+
+pub(crate) fn is_single(name: &str) -> bool {
+    let mut components = Path::new(name).components();
+    matches!(
+        (components.next(), components.next()),
+        (Some(Component::Normal(_)), None)
+    )
+}
+
+pub(crate) struct Locks<K> {
+    held: Mutex<HashMap<K, Arc<AsyncMutex<()>>>>,
+}
+
+impl<K> Default for Locks<K> {
+    fn default() -> Self {
+        Self {
+            held: Mutex::new(HashMap::new()),
+        }
+    }
+}
+
+impl<K: Eq + Hash + Clone> Locks<K> {
+    pub(crate) async fn acquire(&self, key: &K) -> OwnedMutexGuard<()> {
+        let lock = self
+            .held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .entry(key.clone())
+            .or_default()
+            .clone();
+        lock.lock_owned().await
+    }
+}
+
+pub(crate) async fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
+    let bytes = match tokio::fs::read(path).await {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return None,
+        Err(error) => {
+            tracing::warn!(path = %path.display(), %error, "failed to read file");
+            return None;
+        }
+    };
+    serde_json::from_slice(&bytes)
+        .inspect_err(
+            |error| tracing::warn!(path = %path.display(), %error, "discarding invalid file"),
+        )
+        .ok()
+}
+
+pub(crate) async fn write_json<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
+    write_atomic(path, &serde_json::to_vec_pretty(value)?).await
+}
+
+pub(crate) async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let mut staged = path.as_os_str().to_owned();
+    staged.push(format!(".{}.tmp", Uuid::new_v4()));
+    let staged = PathBuf::from(staged);
+    tokio::fs::write(&staged, bytes).await?;
+    tokio::fs::rename(&staged, path).await
+}

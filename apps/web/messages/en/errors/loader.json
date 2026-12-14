@@ -1,0 +1,11 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "loader": {
+      "not_found": "{loader} isn't available yet",
+      "version_not_found": "{loader} {version} isn't available for Minecraft {game}",
+      "invalid_response": "The mod loader metadata was unexpected",
+      "internal": "Something went wrong with the mod loader"
+    }
+  }
+}

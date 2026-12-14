@@ -1,5 +1,4 @@
-use minecraft::instance::LogLine;
-use minecraft::process::Usage;
+use minecraft::launch::{LogLine, Usage};
 use serde::Serialize;
 use uuid::Uuid;
 

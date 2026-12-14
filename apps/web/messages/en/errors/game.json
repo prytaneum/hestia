@@ -1,0 +1,12 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "game": {
+      "version_not_found": "Minecraft {version} wasn't found",
+      "network": "Couldn't reach Mojang's servers",
+      "service": "Mojang's servers responded with an error ({status})",
+      "invalid_response": "Mojang's servers sent an unexpected response",
+      "internal": "Something went wrong preparing Minecraft"
+    }
+  }
+}

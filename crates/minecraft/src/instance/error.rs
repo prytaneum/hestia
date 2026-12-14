@@ -1,0 +1,99 @@
+use std::io;
+use std::path::{Path, PathBuf};
+
+use common::error::{AppError, ErrorCode, ErrorPayload, Params};
+use uuid::Uuid;
+
+use crate::auth::AuthError;
+use crate::game::GameError;
+use crate::game::LoaderError;
+use crate::java::JavaError;
+
+#[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
+#[strum(serialize_all = "snake_case")]
+pub enum InstanceErrorCode {
+    NotFound,
+    InvalidName,
+    NoAccount,
+    UnsupportedPlatform,
+    Running,
+    Internal,
+}
+
+impl ErrorCode for InstanceErrorCode {
+    const DOMAIN: &'static str = "instance";
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum InstanceError {
+    #[error("instance {0} not found")]
+    NotFound(Uuid),
+    #[error("instance name must not be empty")]
+    InvalidName,
+    #[error("no Minecraft account is signed in")]
+    NoAccount,
+    #[error("this Minecraft version is not supported on this platform")]
+    UnsupportedPlatform,
+    #[error("instance {0} is running")]
+    Running(Uuid),
+    #[error(transparent)]
+    Game(#[from] GameError),
+    #[error(transparent)]
+    Loader(#[from] LoaderError),
+    #[error(transparent)]
+    Java(#[from] JavaError),
+    #[error(transparent)]
+    Auth(#[from] AuthError),
+    #[error("{}: {source}", path.display())]
+    Io {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    #[error(transparent)]
+    Db(#[from] db::DbError),
+    #[error("internal error: {0}")]
+    Internal(String),
+}
+
+impl InstanceError {
+    pub fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
+        let path = path.to_path_buf();
+        move |source| Self::Io { path, source }
+    }
+}
+
+impl AppError for InstanceError {
+    type Code = InstanceErrorCode;
+
+    fn code(&self) -> InstanceErrorCode {
+        match self {
+            Self::NotFound(_) => InstanceErrorCode::NotFound,
+            Self::InvalidName => InstanceErrorCode::InvalidName,
+            Self::NoAccount => InstanceErrorCode::NoAccount,
+            Self::UnsupportedPlatform => InstanceErrorCode::UnsupportedPlatform,
+            Self::Running(_) => InstanceErrorCode::Running,
+            Self::Game(_)
+            | Self::Loader(_)
+            | Self::Java(_)
+            | Self::Auth(_)
+            | Self::Io { .. }
+            | Self::Db(_)
+            | Self::Internal(_) => InstanceErrorCode::Internal,
+        }
+    }
+
+    fn params(&self) -> Params {
+        Params::new()
+    }
+
+    fn delegate(&self) -> Option<ErrorPayload> {
+        match self {
+            Self::Game(error) => Some(ErrorPayload::of(error)),
+            Self::Loader(error) => Some(ErrorPayload::of(error)),
+            Self::Java(error) => Some(ErrorPayload::of(error)),
+            Self::Auth(error) => Some(ErrorPayload::of(error)),
+            _ => None,
+        }
+    }
+}

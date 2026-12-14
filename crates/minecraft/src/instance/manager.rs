@@ -1,74 +1,41 @@
 use chrono::Utc;
-use common::download::{Downloader, Progress};
-use common::http::Client;
+use common::download::Progress;
 use db::{Database, Repository};
 use uuid::Uuid;
 
-use super::install::{InstalledVersion, Installer, map_to_resources};
-use super::launch::{self, GameProcess, Prepare, Redactor, Runner};
-use super::loader::{LoaderContext, Loaders, ResolvedVersion, merge};
-use super::meta::Versions;
 use super::{
-    GameVersion, Instance, InstanceError, InstancePaths, InstanceUpdate, LaunchOptions, LoaderKind,
-    LoaderVersion, NewInstance, RunningMarker, Stage, settings, store,
+    Instance, InstanceError, InstancePaths, InstanceUpdate, LaunchOptions, Launched, Launcher,
+    NewInstance, Stage, settings, store,
 };
-use crate::auth::Auth;
-use crate::cache::Cache;
-use crate::fs;
-use crate::host::Host;
+use crate::core::fs;
+use crate::core::host::Host;
+use crate::game::{Game, InstalledVersion, ResolvedVersion, map_to_resources};
 use crate::java::Java;
+use crate::launch::client::{self, Prepare};
+use crate::launch::{GameProcess, RunningMarker};
 
 pub struct Instances {
     db: Database,
     paths: InstancePaths,
     host: Option<Host>,
-    versions: Versions,
-    loaders: Loaders,
-    installer: Installer,
 }
 
 struct Prepared {
     instance: Instance,
     resolved: ResolvedVersion,
-    selected: launch::SelectedJava,
+    selected: client::SelectedJava,
     installed: InstalledVersion,
     host: Host,
 }
 
 impl Instances {
-    pub fn new(db: Database, http: Client, downloader: Downloader, paths: InstancePaths) -> Self {
-        let cache = Cache::new(paths.cache.clone(), http.clone());
-        let loaders = Loaders::new(LoaderContext {
-            cache: cache.join("loaders"),
-            http,
-            downloader: downloader.clone(),
-            dir: paths.libraries.clone(),
-        });
+    pub fn new(db: Database, paths: InstancePaths) -> Self {
         tracing::info!(root = %paths.instances.display(), "instance manager ready");
         Self {
-            versions: Versions::new(cache.join("mojang")),
-            loaders,
-            installer: Installer::new(paths.clone(), downloader),
-            host: Host::current(),
             db,
             paths,
+            host: Host::current(),
         }
-    }
-
-    pub async fn game_versions(&self) -> Result<Vec<GameVersion>, InstanceError> {
-        self.versions.list().await
-    }
-
-    pub fn loaders(&self) -> Vec<LoaderKind> {
-        self.loaders.kinds()
-    }
-
-    pub async fn loader_versions(
-        &self,
-        loader: LoaderKind,
-        game: &str,
-    ) -> Result<Vec<LoaderVersion>, InstanceError> {
-        self.loaders.versions(loader, game).await
     }
 
     pub async fn list(&self) -> Result<Vec<Instance>, InstanceError> {
@@ -92,9 +59,9 @@ impl Instances {
     }
 
     #[tracing::instrument(skip_all, fields(game = %new.game_version, loader = %new.loader))]
-    pub async fn create(&self, new: NewInstance) -> Result<Instance, InstanceError> {
+    pub async fn create(&self, game: &Game, new: NewInstance) -> Result<Instance, InstanceError> {
         let name = validate_name(&new.name)?;
-        let loader_version = self
+        let loader_version = game
             .validate(&new.game_version, new.loader, new.loader_version)
             .await?;
         let instance = Instance {
@@ -122,15 +89,16 @@ impl Instances {
         Ok(instance)
     }
 
-    #[tracing::instrument(skip(self, update))]
+    #[tracing::instrument(skip(self, game, update))]
     pub async fn update(
         &self,
+        game: &Game,
         id: Uuid,
         update: InstanceUpdate,
     ) -> Result<Instance, InstanceError> {
         let current = self.get(id).await?;
         let name = validate_name(&update.name)?;
-        let loader_version = self
+        let loader_version = game
             .validate(&update.game_version, update.loader, update.loader_version)
             .await?;
         let instance = Instance {
@@ -170,28 +138,33 @@ impl Instances {
         Ok(())
     }
 
-    #[tracing::instrument(skip(self, java, on_stage))]
+    #[tracing::instrument(skip(self, game, java, on_stage))]
     pub async fn install(
         &self,
         id: Uuid,
+        game: &Game,
         java: &Java,
         force: bool,
         on_stage: impl FnMut(Stage),
     ) -> Result<(), InstanceError> {
-        self.prepare(id, java, force, on_stage).await?;
+        self.prepare(id, game, java, force, on_stage).await?;
         Ok(())
     }
 
-    #[tracing::instrument(skip(self, java, auth, runner, on_stage))]
+    #[tracing::instrument(skip(self, launcher, on_stage))]
     pub async fn launch(
         &self,
         id: Uuid,
-        java: &Java,
-        auth: &Auth,
+        launcher: &Launcher<'_>,
         options: LaunchOptions,
-        runner: &dyn Runner,
         mut on_stage: impl FnMut(Stage),
-    ) -> Result<GameProcess, InstanceError> {
+    ) -> Result<Launched, InstanceError> {
+        let Launcher {
+            game,
+            java,
+            auth,
+            runner,
+        } = *launcher;
         if self.running(id).await.is_some() {
             return Err(InstanceError::Running(id));
         }
@@ -201,21 +174,22 @@ impl Instances {
             selected,
             installed,
             host,
-        } = self.prepare(id, java, false, &mut on_stage).await?;
+        } = self.prepare(id, game, java, false, &mut on_stage).await?;
 
         let game_dir = self.paths.instance(id);
         tokio::fs::create_dir_all(&game_dir)
             .await
             .map_err(InstanceError::io(&game_dir))?;
         if installed.index.map_to_resources {
-            map_to_resources(&self.paths, &installed.index, &game_dir).await?;
+            map_to_resources(game.paths(), &installed.index, &game_dir).await?;
         }
 
-        let account = launch::credentials(auth, options.account).await?;
+        let account = client::credentials(auth, options.account).await?;
         on_stage(Stage::Starting);
         let defaults = settings::defaults(&self.db).await?;
-        let spec = launch::prepare(&Prepare {
-            paths: &self.paths,
+        let spec = client::prepare(&Prepare {
+            paths: game.paths(),
+            game_dir: &game_dir,
             resolved: &resolved,
             installed: &installed,
             runtime: &selected.runtime,
@@ -227,24 +201,24 @@ impl Instances {
         tracing::debug!(?spec, "launch spec prepared");
 
         let memory_max = spec.memory_max;
-        let session = runner.session(account.credentials);
-        let redactor = Redactor::new(session.secrets());
-        let child = runner.spawn(spec, session)?;
+        let java_path = spec.java.clone();
+        let secrets = account.credentials.secrets();
+        let child = runner
+            .spawn(spec, &secrets)
+            .map_err(InstanceError::io(&java_path))?;
         if let Some(pid) = child.pid() {
             RunningMarker::new(pid, memory_max)
                 .await
                 .write(&game_dir)
-                .await?;
+                .await
+                .map_err(InstanceError::io(&game_dir))?;
         }
         self.db.instances().set_last_played(id, Utc::now()).await?;
-        Ok(GameProcess::new(
-            child,
-            redactor,
-            game_dir,
-            account.offline,
-            memory_max,
-            selected.warnings,
-        ))
+        Ok(Launched {
+            process: GameProcess::new(child, secrets, game_dir, memory_max),
+            offline: account.offline,
+            warnings: selected.warnings,
+        })
     }
 
     pub async fn running(&self, id: Uuid) -> Option<RunningMarker> {
@@ -274,6 +248,7 @@ impl Instances {
     async fn prepare(
         &self,
         id: Uuid,
+        game: &Game,
         java: &Java,
         force: bool,
         mut on_stage: impl FnMut(Stage),
@@ -281,16 +256,21 @@ impl Instances {
         on_stage(Stage::Resolving);
         let host = self.host.ok_or(InstanceError::UnsupportedPlatform)?;
         let instance = self.get(id).await?;
-        let resolved = self.resolve(&instance).await?;
-        let selected = launch::select_java(java, &instance, &resolved.info, host, |progress| {
+        let resolved = game
+            .resolve(
+                &instance.game_version,
+                instance.loader,
+                instance.loader_version.as_deref(),
+            )
+            .await?;
+        let selected = client::select_java(java, &instance, &resolved.info, host, |progress| {
             on_stage(Stage::Java {
                 done: progress.done_bytes,
                 total: progress.total_bytes,
             });
         })
         .await?;
-        let installed = self
-            .installer
+        let installed = game
             .install(
                 &resolved,
                 host.os,
@@ -311,94 +291,6 @@ impl Instances {
             installed,
             host,
         })
-    }
-
-    #[tracing::instrument(skip_all, fields(game = %instance.game_version, loader = %instance.loader))]
-    async fn resolve(&self, instance: &Instance) -> Result<ResolvedVersion, InstanceError> {
-        let entry = self.versions.find(&instance.game_version).await?;
-        let mut info = self.versions.info(&entry).await?;
-        let loader_version = instance.loader_version.as_deref();
-        if let Some(patch) = self
-            .loaders
-            .patch(
-                instance.loader,
-                &instance.game_version,
-                loader_version.unwrap_or_default(),
-            )
-            .await?
-        {
-            info = merge(info, patch);
-        }
-        let id =
-            ResolvedVersion::compose_id(&instance.game_version, instance.loader, loader_version);
-        if !fs::is_single(&id) {
-            return Err(InstanceError::UnsafePath(id));
-        }
-        info.id.clone_from(&id);
-        self.write_resolved(&id, &info).await?;
-        Ok(ResolvedVersion {
-            id,
-            game: instance.game_version.clone(),
-            info,
-        })
-    }
-
-    async fn write_resolved(
-        &self,
-        id: &str,
-        info: &super::meta::VersionInfo,
-    ) -> Result<(), InstanceError> {
-        let path = self.paths.version_file(id, "json");
-        let dir = self.paths.version_dir(id);
-        tokio::fs::create_dir_all(&dir)
-            .await
-            .map_err(InstanceError::io(&dir))?;
-        let bytes = serde_json::to_vec_pretty(info)
-            .map_err(|error| InstanceError::Internal(error.to_string()))?;
-        let staged = dir.join(format!(".{id}.{}.tmp", Uuid::new_v4()));
-        tokio::fs::write(&staged, bytes)
-            .await
-            .map_err(InstanceError::io(&staged))?;
-        tokio::fs::rename(&staged, &path)
-            .await
-            .map_err(InstanceError::io(&path))
-    }
-
-    async fn validate(
-        &self,
-        game: &str,
-        loader: LoaderKind,
-        loader_version: Option<String>,
-    ) -> Result<Option<String>, InstanceError> {
-        self.versions.find(game).await?;
-        let loader_version = match loader {
-            LoaderKind::Vanilla => {
-                self.loaders.versions(loader, game).await?;
-                None
-            }
-            _ => {
-                let version =
-                    loader_version.ok_or_else(|| InstanceError::LoaderVersionNotFound {
-                        loader,
-                        version: String::new(),
-                        game: game.to_owned(),
-                    })?;
-                let available = self.loaders.versions(loader, game).await?;
-                if !available.iter().any(|candidate| candidate.id == version) {
-                    return Err(InstanceError::LoaderVersionNotFound {
-                        loader,
-                        version,
-                        game: game.to_owned(),
-                    });
-                }
-                Some(version)
-            }
-        };
-        let id = ResolvedVersion::compose_id(game, loader, loader_version.as_deref());
-        if !fs::is_single(&id) {
-            return Err(InstanceError::VersionNotFound(id));
-        }
-        Ok(loader_version)
     }
 }
 

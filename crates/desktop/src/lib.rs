@@ -1,5 +1,6 @@
 mod auth;
 mod command;
+mod game;
 mod instance;
 mod java;
 mod logging;
@@ -8,6 +9,7 @@ mod storage;
 
 use common::download::Downloader;
 use minecraft::auth::Auth;
+use minecraft::game::Game;
 use minecraft::instance::Instances;
 use minecraft::java::Java;
 use tauri::Manager;
@@ -44,10 +46,9 @@ pub fn run() {
                 downloader.clone(),
                 java::paths(&layout),
             )))?;
+            handle.manage(Game::new(http.clone(), downloader, game::paths(&layout)));
             handle.plugin(instance::plugin(Instances::new(
                 database.clone(),
-                http.clone(),
-                downloader,
                 instance::paths(&layout),
             )))?;
             handle.plugin(auth::plugin(Auth::new(database, http)))?;

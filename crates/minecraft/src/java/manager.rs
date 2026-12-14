@@ -5,14 +5,14 @@ use common::download::{Downloader, Progress};
 use common::http::Client;
 use db::Database;
 
-use super::catalog::{Resolver, select};
-use super::install::Installer;
+use super::discover::{self, custom, installed};
+use super::download::{Installer, Resolver, select};
 use super::provider::Providers;
 use super::{
     JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
-    custom, detect, probe, registry, settings,
+    settings,
 };
-use crate::host::{Arch, Host};
+use crate::core::host::{Arch, Host};
 
 pub struct Java {
     db: Database,
@@ -36,10 +36,10 @@ impl Java {
     }
 
     pub async fn runtimes(&self) -> Result<Vec<Runtime>, JavaError> {
-        let mut runtimes: Vec<Runtime> = registry::installed(&self.paths.root)
+        let mut runtimes: Vec<Runtime> = installed::installed(&self.paths.root)
             .await?
             .iter()
-            .map(registry::Installed::runtime)
+            .map(installed::Installed::runtime)
             .collect();
         runtimes.extend(custom::list(&self.db).await?);
         Ok(runtimes)
@@ -54,7 +54,7 @@ impl Java {
                     .unwrap_or(runtime.executable),
             );
         }
-        Ok(detect::scan(&self.paths.probe_dir(), &known).await)
+        Ok(discover::scan(&self.paths.probe_dir(), &known).await)
     }
 
     pub async fn add_custom(&self, path: &Path) -> Result<Runtime, JavaError> {
@@ -90,7 +90,7 @@ impl Java {
         let resolver = Resolver::exact(&self.providers, host, self.vendor().await?);
         let preferred = requirement.preferred_id();
 
-        let installed: Vec<_> = registry::installed(&self.paths.root)
+        let installed: Vec<_> = installed::installed(&self.paths.root)
             .await?
             .into_iter()
             .filter(|installed| {
@@ -122,7 +122,7 @@ impl Java {
     pub async fn updates(&self) -> Result<Vec<Update>, JavaError> {
         let resolver = self.resolver().await?;
         let mut updates = Vec::new();
-        for installed in registry::installed(&self.paths.root).await? {
+        for installed in installed::installed(&self.paths.root).await? {
             let marker = installed.marker;
             match resolver.latest(&marker).await {
                 Ok(Some(available)) if available.revision != marker.revision => {
@@ -148,7 +148,7 @@ impl Java {
         id: &RuntimeId,
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
-        let installed = registry::installed(&self.paths.root).await?;
+        let installed = installed::installed(&self.paths.root).await?;
         if !installed.iter().any(|installed| installed.marker.id == *id) {
             return Err(JavaError::NotFound(id.clone()));
         }
@@ -173,7 +173,7 @@ impl Java {
     }
 
     pub async fn probe(&self, executable: &Path) -> Result<ProbeReport, JavaError> {
-        probe::probe(executable, &self.paths.probe_dir()).await
+        discover::probe(executable, &self.paths.probe_dir()).await
     }
 
     async fn resolver(&self) -> Result<Resolver<'_>, JavaError> {

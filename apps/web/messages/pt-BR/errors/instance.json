@@ -4,15 +4,9 @@
     "instance": {
       "not_found": "Esta instância não existe mais",
       "invalid_name": "Dê um nome para a instância",
-      "version_not_found": "Minecraft {version} não foi encontrado",
-      "loader_not_found": "{loader} ainda não está disponível",
-      "loader_version_not_found": "{loader} {version} não está disponível para o Minecraft {game}",
       "no_account": "Entre com uma conta Microsoft para jogar",
       "unsupported_platform": "Esta versão do Minecraft não roda neste sistema",
       "running": "A instância está ocupada. Aguarde terminar ou pare o jogo",
-      "network": "Não foi possível acessar os servidores da Mojang",
-      "service": "Os servidores da Mojang responderam com um erro ({status})",
-      "invalid_response": "Os servidores da Mojang enviaram uma resposta inesperada",
       "internal": "Algo deu errado com esta instância"
     }
   }

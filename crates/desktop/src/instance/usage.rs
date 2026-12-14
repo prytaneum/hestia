@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use minecraft::process::monitor_usage;
+use minecraft::launch::monitor_usage;
 use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 

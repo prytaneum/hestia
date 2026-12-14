@@ -1,9 +1,9 @@
 use common::error::ErrorPayload;
+use minecraft::game::{Game, GameVersion, LoaderKind, LoaderVersion};
 use minecraft::instance::{
-    GameVersion, Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, LoaderKind,
-    LoaderVersion, LogLine, NewInstance,
+    Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, NewInstance,
 };
-use minecraft::process::Usage;
+use minecraft::launch::{LogLine, Usage};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
@@ -16,24 +16,24 @@ use crate::command::CommandResult;
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all, err(level = "warn", Debug))]
-pub async fn game_versions(instances: State<'_, Instances>) -> CommandResult<Vec<GameVersion>> {
-    Ok(instances.game_versions().await?)
+pub async fn game_versions(game: State<'_, Game>) -> CommandResult<Vec<GameVersion>> {
+    Ok(game.versions().await?)
 }
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn loaders(instances: State<'_, Instances>) -> CommandResult<Vec<LoaderKind>> {
-    Ok(instances.loaders())
+pub async fn loaders(game: State<'_, Game>) -> CommandResult<Vec<LoaderKind>> {
+    Ok(game.loaders())
 }
 
 #[tauri::command]
-#[tracing::instrument(level = "debug", skip(instances), err(level = "warn", Debug))]
+#[tracing::instrument(level = "debug", skip(manager), err(level = "warn", Debug))]
 pub async fn loader_versions(
-    instances: State<'_, Instances>,
+    manager: State<'_, Game>,
     loader: LoaderKind,
     game: String,
 ) -> CommandResult<Vec<LoaderVersion>> {
-    Ok(instances.loader_versions(loader, &game).await?)
+    Ok(manager.loader_versions(loader, &game).await?)
 }
 
 #[tauri::command]
@@ -52,19 +52,21 @@ pub async fn get(instances: State<'_, Instances>, id: Uuid) -> CommandResult<Ins
 #[tracing::instrument(skip_all, err(level = "warn", Debug))]
 pub async fn create(
     instances: State<'_, Instances>,
+    game: State<'_, Game>,
     instance: NewInstance,
 ) -> CommandResult<Instance> {
-    Ok(instances.create(instance).await?)
+    Ok(instances.create(&game, instance).await?)
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(instances, update), fields(%id), err(level = "warn", Debug))]
+#[tracing::instrument(skip(instances, game, update), fields(%id), err(level = "warn", Debug))]
 pub async fn update_instance(
     instances: State<'_, Instances>,
+    game: State<'_, Game>,
     id: Uuid,
     update: InstanceUpdate,
 ) -> CommandResult<Instance> {
-    Ok(instances.update(id, update).await?)
+    Ok(instances.update(&game, id, update).await?)
 }
 
 #[tauri::command]

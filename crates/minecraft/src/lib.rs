@@ -1,7 +1,6 @@
 pub mod auth;
-mod cache;
-mod fs;
-pub mod host;
+pub mod core;
+pub mod game;
 pub mod instance;
 pub mod java;
-pub mod process;
+pub mod launch;
