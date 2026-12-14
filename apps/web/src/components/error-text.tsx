@@ -1,3 +1,5 @@
+import { cn } from 'cn';
+
 import { FieldError } from '@/components/ui/field';
 import { errorMessage } from '@/lib/errors';
 
@@ -9,5 +11,9 @@ export function ErrorText({
   className?: string;
 }) {
   if (error == null) return null;
-  return <FieldError className={className}>{errorMessage(error)}</FieldError>;
+  return (
+    <FieldError className={cn('wrap-break-word', className)}>
+      {errorMessage(error)}
+    </FieldError>
+  );
 }
