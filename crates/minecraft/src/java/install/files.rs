@@ -2,7 +2,8 @@ use std::path::Path;
 
 use common::download::{Downloader, Job, Progress};
 
-use super::{FileTree, guard, links};
+use super::{FileTree, links};
+use crate::fs;
 use crate::java::{JavaError, Vendor};
 
 pub(super) async fn stage(
@@ -13,7 +14,7 @@ pub(super) async fn stage(
     on_progress: impl FnMut(Progress),
 ) -> Result<(), JavaError> {
     let contained = |path: &str| {
-        guard::contained(Path::new(path)).ok_or_else(|| JavaError::UnsafePath {
+        fs::contained(Path::new(path)).ok_or_else(|| JavaError::UnsafePath {
             vendor,
             path: path.to_owned(),
         })
@@ -44,7 +45,7 @@ pub(super) async fn stage(
         let resolved = path
             .parent()
             .map(|parent| parent.join(&link.target))
-            .and_then(|target| guard::contained(&target))
+            .and_then(|target| fs::contained(&target))
             .ok_or_else(|| JavaError::UnsafePath {
                 vendor,
                 path: format!("{} -> {}", link.path, link.target),

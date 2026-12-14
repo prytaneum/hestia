@@ -1,10 +1,7 @@
-mod commit;
 mod extract;
 mod files;
-mod guard;
 mod installer;
 mod links;
-mod locks;
 mod marker;
 mod plan;
 mod stage;

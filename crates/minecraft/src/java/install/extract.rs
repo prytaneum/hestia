@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use common::download::{Downloader, Job, Progress};
 use flate2::read::GzDecoder;
 
-use super::{Archive, ArchiveKind, commit};
+use super::{Archive, ArchiveKind};
+use crate::fs;
 use crate::java::JavaError;
 
 pub(super) async fn stage(
@@ -23,7 +24,7 @@ pub(super) async fn stage(
     {
         tracing::warn!(path = %file.display(), %error, "failed to remove downloaded archive");
     }
-    commit::discard(&unpacked).await;
+    fs::discard(&unpacked).await;
     result
 }
 

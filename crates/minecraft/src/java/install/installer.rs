@@ -3,15 +3,15 @@ use std::time::Instant;
 
 use common::download::{Downloader, Progress};
 
-use super::locks::Locks;
-use super::{InstallPlan, Marker, commit, guard, stage};
+use super::{InstallPlan, Marker, stage};
+use crate::fs::{self, Locks};
 use crate::java::locate;
 use crate::java::{JavaError, JavaPaths, Release, Runtime, RuntimeId, probe};
 
 pub(crate) struct Installer {
     paths: JavaPaths,
     downloader: Downloader,
-    locks: Locks,
+    locks: Locks<RuntimeId>,
 }
 
 impl Installer {
@@ -46,15 +46,18 @@ impl Installer {
             Ok(marker) => marker,
             Err(error) => {
                 tracing::warn!(%error, "runtime install failed");
-                commit::discard(&staged).await;
+                fs::discard(&staged).await;
                 return Err(error);
             }
         };
 
         let trash = stage::staging_dir(&self.paths.staging, "replaced", release.id.as_str());
-        if let Err(error) = commit::commit(&staged, &target, &trash).await {
+        if let Err(error) = fs::commit(&staged, &target, &trash)
+            .await
+            .map_err(JavaError::io(&target))
+        {
             tracing::warn!(%error, "runtime commit failed");
-            commit::discard(&staged).await;
+            fs::discard(&staged).await;
             return Err(error);
         }
         tracing::info!(
@@ -74,13 +77,15 @@ impl Installer {
             return Err(JavaError::NotFound(id.clone()));
         }
         let trash = stage::staging_dir(&self.paths.staging, "removed", id.as_str());
-        commit::retire(&target, &trash).await?;
+        fs::retire(&target, &trash)
+            .await
+            .map_err(JavaError::io(&target))?;
         tracing::info!("runtime removed");
         Ok(())
     }
 
     fn target(&self, id: &RuntimeId) -> Result<PathBuf, JavaError> {
-        if guard::is_single(id.as_str()) {
+        if fs::is_single(id.as_str()) {
             Ok(self.paths.root.join(id.as_str()))
         } else {
             tracing::warn!(%id, "rejected runtime id that is not a plain directory name");

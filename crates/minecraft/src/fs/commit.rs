@@ -2,40 +2,39 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
-use crate::java::JavaError;
-
 const RENAME_ATTEMPTS: u32 = 5;
 const RENAME_BACKOFF: Duration = Duration::from_millis(200);
 
-pub(super) async fn commit(staged: &Path, target: &Path, trash: &Path) -> Result<(), JavaError> {
+pub(crate) async fn commit(staged: &Path, target: &Path, trash: &Path) -> io::Result<()> {
     if let Some(parent) = target.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(JavaError::io(parent))?;
+        tokio::fs::create_dir_all(parent).await?;
     }
 
     if !tokio::fs::try_exists(target).await.unwrap_or(false) {
-        return rename(staged, target).await.map_err(JavaError::io(target));
+        return rename(staged, target).await;
     }
 
-    rename(target, trash).await.map_err(JavaError::io(target))?;
+    rename(target, trash).await?;
     if let Err(error) = rename(staged, target).await {
         if let Err(restore) = rename(trash, target).await {
-            tracing::error!(%restore, "failed to restore previous runtime");
+            tracing::error!(%restore, "failed to restore previous directory");
         }
-        return Err(JavaError::io(target)(error));
+        return Err(error);
     }
     discard(trash).await;
     Ok(())
 }
 
-pub(super) async fn retire(target: &Path, trash: &Path) -> Result<(), JavaError> {
-    rename(target, trash).await.map_err(JavaError::io(target))?;
+pub(crate) async fn retire(target: &Path, trash: &Path) -> io::Result<()> {
+    if let Some(parent) = trash.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    rename(target, trash).await?;
     discard(trash).await;
     Ok(())
 }
 
-pub(super) async fn discard(path: &Path) {
+pub(crate) async fn discard(path: &Path) {
     if let Err(error) = tokio::fs::remove_dir_all(path).await
         && error.kind() != io::ErrorKind::NotFound
     {

@@ -1,6 +1,6 @@
 use std::path::{Component, Path, PathBuf};
 
-pub(super) fn contained(relative: &Path) -> Option<PathBuf> {
+pub(crate) fn contained(relative: &Path) -> Option<PathBuf> {
     let mut normalized = PathBuf::new();
     for component in relative.components() {
         match component {
@@ -17,7 +17,7 @@ pub(super) fn contained(relative: &Path) -> Option<PathBuf> {
     (!normalized.as_os_str().is_empty()).then_some(normalized)
 }
 
-pub(super) fn is_single(name: &str) -> bool {
+pub(crate) fn is_single(name: &str) -> bool {
     let mut components = Path::new(name).components();
     matches!(
         (components.next(), components.next()),
