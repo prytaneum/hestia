@@ -50,6 +50,15 @@
     "filter": {
       "all": "All",
       "label": "Filter by loader"
+    },
+    "usage": {
+      "title": "Performance",
+      "live": "Live · last {duration}",
+      "peak": "peak {value}",
+      "allocated": "of {size} allocated",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "idle": "Not running"
     }
   }
 }

@@ -50,6 +50,15 @@
     "filter": {
       "all": "Todos",
       "label": "Filtrar por loader"
+    },
+    "usage": {
+      "title": "Desempenho",
+      "live": "Ao vivo · últimos {duration}",
+      "peak": "pico {value}",
+      "allocated": "de {size} alocados",
+      "cpu": "CPU",
+      "memory": "Memória",
+      "idle": "Parado"
     }
   }
 }

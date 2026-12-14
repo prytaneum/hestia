@@ -51,3 +51,24 @@ export function formatProgress(done: number, total: number): string {
     total: formatBytes(total),
   });
 }
+
+export function formatPercent(ratio: number): string {
+  return new Intl.NumberFormat(getLocale(), {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  }).format(ratio);
+}
+
+export function formatMinutes(minutes: number): string {
+  return new Intl.NumberFormat(getLocale(), {
+    style: 'unit',
+    unit: 'minute',
+    unitDisplay: 'long',
+  }).format(minutes);
+}
+
+export function formatTime(date: string | number | Date): string {
+  return new Intl.DateTimeFormat(getLocale(), { timeStyle: 'medium' }).format(
+    new Date(date),
+  );
+}
