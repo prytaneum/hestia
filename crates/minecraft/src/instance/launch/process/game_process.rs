@@ -19,6 +19,7 @@ pub struct GameProcess {
     redactor: Arc<Redactor>,
     game_dir: PathBuf,
     offline: bool,
+    memory_max: u32,
     warnings: Vec<LaunchWarning>,
 }
 
@@ -28,6 +29,7 @@ impl GameProcess {
         redactor: Redactor,
         game_dir: PathBuf,
         offline: bool,
+        memory_max: u32,
         warnings: Vec<LaunchWarning>,
     ) -> Self {
         Self {
@@ -35,6 +37,7 @@ impl GameProcess {
             redactor: Arc::new(redactor),
             game_dir,
             offline,
+            memory_max,
             warnings,
         }
     }
@@ -45,6 +48,10 @@ impl GameProcess {
 
     pub fn offline(&self) -> bool {
         self.offline
+    }
+
+    pub fn memory_max(&self) -> u32 {
+        self.memory_max
     }
 
     pub fn warnings(&self) -> &[LaunchWarning] {

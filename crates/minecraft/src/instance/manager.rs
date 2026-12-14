@@ -226,11 +226,15 @@ impl Instances {
         })?;
         tracing::debug!(?spec, "launch spec prepared");
 
+        let memory_max = spec.memory_max;
         let session = runner.session(account.credentials);
         let redactor = Redactor::new(session.secrets());
         let child = runner.spawn(spec, session)?;
         if let Some(pid) = child.pid() {
-            RunningMarker::new(pid).await.write(&game_dir).await?;
+            RunningMarker::new(pid, memory_max)
+                .await
+                .write(&game_dir)
+                .await?;
         }
         self.db.instances().set_last_played(id, Utc::now()).await?;
         Ok(GameProcess::new(
@@ -238,6 +242,7 @@ impl Instances {
             redactor,
             game_dir,
             account.offline,
+            memory_max,
             selected.warnings,
         ))
     }

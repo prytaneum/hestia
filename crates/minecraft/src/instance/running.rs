@@ -16,11 +16,13 @@ pub struct RunningMarker {
     pub pid: u32,
     pub started_at: DateTime<Utc>,
     #[serde(default)]
+    pub memory_max: Option<u32>,
+    #[serde(default)]
     process_start: Option<u64>,
 }
 
 impl RunningMarker {
-    pub(crate) async fn new(pid: u32) -> Self {
+    pub(crate) async fn new(pid: u32, memory_max: u32) -> Self {
         let process_start = tokio::task::spawn_blocking(move || process_start(pid))
             .await
             .ok()
@@ -28,6 +30,7 @@ impl RunningMarker {
         Self {
             pid,
             started_at: Utc::now(),
+            memory_max: Some(memory_max),
             process_start,
         }
     }

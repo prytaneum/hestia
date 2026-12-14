@@ -76,13 +76,14 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, InstanceError> 
         resolution,
     );
 
+    let memory_max = instance.memory_max.unwrap_or(defaults.memory_max);
     let user_args = instance.jvm_args.as_ref().unwrap_or(&defaults.jvm_args);
     let jvm_args = jvm::arguments(
         info,
         &environment,
         &placeholders,
         &JvmOptions {
-            memory_max: instance.memory_max.unwrap_or(defaults.memory_max),
+            memory_max,
             log_config: installed.log_config.as_deref(),
             user: user_args,
         },
@@ -112,6 +113,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, InstanceError> 
         game_assets,
         game_dir: game_dir.clone(),
         log_config: installed.log_config.clone(),
+        memory_max,
         jvm_args,
         game_args,
         env: Vec::new(),

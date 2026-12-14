@@ -11,6 +11,7 @@ pub struct LaunchSpec {
     pub game_assets: PathBuf,
     pub game_dir: PathBuf,
     pub log_config: Option<PathBuf>,
+    pub memory_max: u32,
     pub jvm_args: Vec<String>,
     pub game_args: Vec<String>,
     pub env: Vec<(String, String)>,
