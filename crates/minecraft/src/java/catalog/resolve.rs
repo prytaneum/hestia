@@ -19,6 +19,14 @@ impl<'a> Resolver<'a> {
         }
     }
 
+    pub(crate) fn exact(providers: &'a Providers, host: Host, preferred: Vendor) -> Self {
+        Self {
+            providers,
+            hosts: vec![host],
+            order: Vendor::order(preferred),
+        }
+    }
+
     pub(crate) fn order(&self) -> &[Vendor] {
         &self.order
     }

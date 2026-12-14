@@ -12,7 +12,7 @@ use super::{
     JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
     custom, detect, probe, registry, settings,
 };
-use crate::host::Host;
+use crate::host::{Arch, Host};
 
 pub struct Java {
     db: Database,
@@ -75,19 +75,27 @@ impl Java {
         self.installer.install(&release, plan, on_progress).await
     }
 
-    #[tracing::instrument(skip_all, fields(major = requirement.major, component = ?requirement.component))]
+    #[tracing::instrument(skip_all, fields(major = requirement.major, component = ?requirement.component, %arch))]
     pub async fn ensure(
         &self,
         requirement: &Requirement,
+        arch: Arch,
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
-        let resolver = self.resolver().await?;
+        let native = self.host.ok_or(JavaError::UnsupportedPlatform)?;
+        let host = std::iter::once(native)
+            .chain(native.emulated())
+            .find(|host| host.arch == arch)
+            .ok_or(JavaError::UnsupportedPlatform)?;
+        let resolver = Resolver::exact(&self.providers, host, self.vendor().await?);
         let preferred = requirement.preferred_id();
 
         let installed: Vec<_> = registry::installed(&self.paths.root)
             .await?
             .into_iter()
-            .filter(|installed| installed.marker.major == requirement.major)
+            .filter(|installed| {
+                installed.marker.major == requirement.major && installed.marker.arch == arch
+            })
             .collect();
         if let Some(found) = select(
             &installed,

@@ -23,6 +23,10 @@ impl RuntimeId {
         Self(format!("{CUSTOM}-{id}"))
     }
 
+    pub(crate) fn from_raw(raw: String) -> Self {
+        Self(raw)
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }

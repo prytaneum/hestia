@@ -21,8 +21,8 @@ impl Host {
 
     pub fn emulated(self) -> Option<Self> {
         match (self.os, self.arch) {
-            (Os::Windows, Arch::Arm64) => Some(Self {
-                os: Os::Windows,
+            (os @ (Os::Windows | Os::MacOs), Arch::Arm64) => Some(Self {
+                os,
                 arch: Arch::X64,
             }),
             _ => None,
