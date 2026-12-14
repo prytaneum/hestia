@@ -8,6 +8,7 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 pub use error::{AuthError, AuthErrorCode, Step};
+pub(crate) use flow::msa::CLIENT_ID;
 pub use flow::msa::REDIRECT_URL;
 pub use model::{Account, LoginSession};
 
@@ -132,15 +133,23 @@ impl Auth {
         }
     }
 
+    pub async fn account(&self, id: Uuid) -> Result<Account, AuthError> {
+        self.record(id).await.map(Account::from)
+    }
+
+    pub async fn stored_token(&self, id: Uuid) -> Result<String, AuthError> {
+        Ok(self.record(id).await?.access_token)
+    }
+
     #[tracing::instrument(level = "debug", skip(self))]
     pub async fn access_token(&self, id: Uuid) -> Result<String, AuthError> {
-        let account = self.account(id).await?;
+        let account = self.record(id).await?;
         if !needs_refresh(account.expires_at) {
             return Ok(account.access_token);
         }
 
         let _guard = self.refresh_lock.lock().await;
-        let account = self.account(id).await?;
+        let account = self.record(id).await?;
         if !needs_refresh(account.expires_at) {
             return Ok(account.access_token);
         }
@@ -162,7 +171,7 @@ impl Auth {
         Ok(session.access_token)
     }
 
-    async fn account(&self, id: Uuid) -> Result<MinecraftAccount, AuthError> {
+    async fn record(&self, id: Uuid) -> Result<MinecraftAccount, AuthError> {
         self.db
             .minecraft_accounts()
             .get(&id)

@@ -111,6 +111,10 @@ impl AppError for AuthError {
 }
 
 impl AuthError {
+    pub fn is_network(&self) -> bool {
+        matches!(self, Self::Network { .. })
+    }
+
     pub(crate) fn from_response(step: Step, status: u16, body: String) -> Self {
         #[derive(serde::Deserialize)]
         struct XboxError {
