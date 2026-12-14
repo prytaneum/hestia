@@ -107,7 +107,7 @@ function InstanceDetail({
       >
         <TabsList
           variant="line"
-          className="h-auto w-full justify-start gap-6 border-b border-border p-0"
+          className="h-auto w-full justify-start gap-6 p-0"
         >
           <TabsTrigger value="overview" className={TRIGGER}>
             {m['app.instances.tabs.overview']()}
