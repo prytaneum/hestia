@@ -76,6 +76,6 @@ async fn request(http: &Client, job: &Job) -> Result<Response, DownloadError> {
 
 fn part_path(dest: &Path) -> PathBuf {
     let mut name = dest.as_os_str().to_owned();
-    name.push(".part");
+    name.push(format!(".{}.part", uuid::Uuid::new_v4()));
     PathBuf::from(name)
 }
