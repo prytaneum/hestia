@@ -4,7 +4,11 @@ use serde::Serialize;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize)]
-#[serde(tag = "state", rename_all = "snake_case")]
+#[serde(
+    tag = "state",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
 pub enum InstanceStatus {
     Idle,
     Resolving,
@@ -20,6 +24,7 @@ pub enum InstanceStatus {
     Running {
         pid: Option<u32>,
         offline: bool,
+        memory_max: Option<u32>,
         warnings: Vec<LaunchWarning>,
     },
     Exited {

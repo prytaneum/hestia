@@ -97,6 +97,7 @@ async fn launch(
         InstanceStatus::Running {
             pid: process.pid(),
             offline: process.offline(),
+            memory_max: Some(process.memory_max()),
             warnings: process.warnings().to_vec(),
         },
         stop,

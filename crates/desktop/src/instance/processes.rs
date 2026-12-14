@@ -161,6 +161,7 @@ impl Processes {
         let status = InstanceStatus::Running {
             pid: Some(marker.pid),
             offline: false,
+            memory_max: marker.memory_max,
             warnings: Vec::new(),
         };
         {
