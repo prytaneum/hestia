@@ -12,11 +12,13 @@
   "plugin.inlang.messageFormat": {
     "pathPattern": [
       "./messages/{locale}/app.json",
+      "./messages/{locale}/features/instances.json",
       "./messages/{locale}/errors/common.json",
       "./messages/{locale}/errors/auth.json",
       "./messages/{locale}/errors/storage.json",
       "./messages/{locale}/errors/download.json",
-      "./messages/{locale}/errors/java.json"
+      "./messages/{locale}/errors/java.json",
+      "./messages/{locale}/errors/instance.json"
     ]
   }
 }

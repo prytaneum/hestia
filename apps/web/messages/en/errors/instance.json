@@ -1,0 +1,19 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "instance": {
+      "not_found": "This instance doesn't exist anymore",
+      "invalid_name": "Give the instance a name",
+      "version_not_found": "Minecraft {version} wasn't found",
+      "loader_not_found": "{loader} isn't available yet",
+      "loader_version_not_found": "{loader} {version} isn't available for Minecraft {game}",
+      "no_account": "Sign in with a Microsoft account to play",
+      "unsupported_platform": "This Minecraft version can't run on this system",
+      "running": "The instance is busy. Wait for it to finish or stop the game",
+      "network": "Couldn't reach Mojang's servers",
+      "service": "Mojang's servers responded with an error ({status})",
+      "invalid_response": "Mojang's servers sent an unexpected response",
+      "internal": "Something went wrong with this instance"
+    }
+  }
+}

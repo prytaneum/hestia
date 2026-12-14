@@ -1,0 +1,132 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "instances": {
+      "new": "New instance",
+      "search": "Search instances",
+      "none_match": "No instances match",
+      "empty_title": "No instances yet",
+      "empty_description": "Create an instance to pick a Minecraft version and start playing.",
+      "never_played": "Never played",
+      "last_played": "Last played {time}",
+      "not_found": "This instance doesn't exist anymore.",
+      "loader": {
+        "vanilla": "Vanilla",
+        "fabric": "Fabric",
+        "quilt": "Quilt",
+        "forge": "Forge",
+        "neoforge": "NeoForge"
+      },
+      "loader_summary": {
+        "vanilla": "The game exactly as Mojang ships it.",
+        "fabric": "A lightweight loader for modern mods.",
+        "quilt": "A Fabric-compatible loader with extra tooling.",
+        "forge": "The long-standing loader behind most classic mods.",
+        "neoforge": "A community fork of Forge for recent versions."
+      },
+      "filter": {
+        "loader": "Loader"
+      },
+      "create": {
+        "step": {
+          "loader": "Choose how the game runs.",
+          "version": "Choose a Minecraft version.",
+          "details": "Name your instance. Hestia downloads the game the first time you play."
+        },
+        "soon": "Soon",
+        "search": "Filter versions",
+        "show_snapshots": "Show snapshots and old versions",
+        "snapshot": "Snapshot",
+        "old": "Old",
+        "loading": "Loading…",
+        "no_versions": "No versions match",
+        "name_label": "Name",
+        "name_hint": "Leave empty to name it after the version.",
+        "submit": "Create instance"
+      },
+      "action": {
+        "play": "Play",
+        "stop": "Stop",
+        "open_folder": "Open folder",
+        "repair": "Repair files",
+        "remove": "Remove",
+        "settings": "Settings"
+      },
+      "stop": {
+        "title": "Stop {name}?",
+        "description": "The game closes immediately. Anything not saved is lost."
+      },
+      "remove": {
+        "title": "Remove {name}?",
+        "description": "This deletes the instance folder, including its worlds, screenshots and settings."
+      },
+      "status": {
+        "resolving": "Preparing",
+        "java": "Downloading Java",
+        "downloading": "Downloading",
+        "starting": "Starting",
+        "running": "Running",
+        "failed": "Couldn't start",
+        "offline": "Offline",
+        "offline_hint": "Couldn't reach Microsoft, so the game started with your saved sign-in. Online servers may reject it.",
+        "java_mismatch": "This version expects Java {expected}, but Java {found} is selected.",
+        "exited_code": "The game closed with code {code}. Check the logs for details.",
+        "launching": "{stage} {percent}%"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "logs": "Logs"
+      },
+      "overview": {
+        "summary": "{loader} {version}. Hestia keeps this instance's worlds, settings and screenshots in its own folder.",
+        "details": "Details",
+        "loader": "Loader",
+        "version": "Version",
+        "java": "Java",
+        "java_auto": "Auto",
+        "memory": "Memory",
+        "memory_value": "{size} MB",
+        "memory_default": "Default",
+        "created": "Created",
+        "last_played": "Last played"
+      },
+      "logs": {
+        "empty": "No output yet. Play the game to see its log here.",
+        "filter": "Filter log",
+        "latest": "Jump to latest",
+        "no_match": "No lines match"
+      },
+      "settings": {
+        "general": "General",
+        "java": "Java",
+        "danger": "Danger zone",
+        "stop_to_change": "Stop the game to change these settings.",
+        "applies_on_start": "Changes apply the next time the game starts.",
+        "name": "Instance name",
+        "version": "Version",
+        "change_version": "Change version",
+        "runtime": "Java runtime",
+        "runtime_hint": "Auto picks the Java this version needs and downloads it when missing.",
+        "runtime_auto": "Auto",
+        "memory": "Maximum memory",
+        "memory_hint": "In MB. Leave empty to use the default.",
+        "jvm_args": "JVM arguments",
+        "jvm_args_hint": "Separated by spaces. Hestia sets memory, classpath and logging.",
+        "resolution": "Window size",
+        "resolution_hint": "Width × height. Leave empty to use the game's default.",
+        "remove": "Remove instance",
+        "remove_hint": "Deletes the instance and its folder.",
+        "title": "{name} settings",
+        "description": "Change how this instance looks and runs.",
+        "name_required": "Give the instance a name",
+        "memory_invalid": "Enter a whole number of megabytes",
+        "resolution_invalid": "Use the format 1920×1080"
+      },
+      "change_version": {
+        "title": "Change version",
+        "description": "Your worlds stay, but an older version may not open them.",
+        "submit": "Change version"
+      }
+    }
+  }
+}

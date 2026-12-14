@@ -1,0 +1,132 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "instances": {
+      "new": "Nova instância",
+      "search": "Buscar instâncias",
+      "none_match": "Nenhuma instância encontrada",
+      "empty_title": "Nenhuma instância ainda",
+      "empty_description": "Crie uma instância para escolher uma versão do Minecraft e começar a jogar.",
+      "never_played": "Nunca jogada",
+      "last_played": "Jogada {time}",
+      "not_found": "Esta instância não existe mais.",
+      "loader": {
+        "vanilla": "Vanilla",
+        "fabric": "Fabric",
+        "quilt": "Quilt",
+        "forge": "Forge",
+        "neoforge": "NeoForge"
+      },
+      "loader_summary": {
+        "vanilla": "O jogo exatamente como a Mojang o distribui.",
+        "fabric": "Um loader leve para mods modernos.",
+        "quilt": "Um loader compatível com Fabric, com ferramentas extras.",
+        "forge": "O loader clássico por trás da maioria dos mods antigos.",
+        "neoforge": "Um fork comunitário do Forge para versões recentes."
+      },
+      "filter": {
+        "loader": "Loader"
+      },
+      "create": {
+        "step": {
+          "loader": "Escolha como o jogo roda.",
+          "version": "Escolha uma versão do Minecraft.",
+          "details": "Dê um nome à instância. O Hestia baixa o jogo na primeira vez que você jogar."
+        },
+        "soon": "Em breve",
+        "search": "Filtrar versões",
+        "show_snapshots": "Mostrar snapshots e versões antigas",
+        "snapshot": "Snapshot",
+        "old": "Antiga",
+        "loading": "Carregando…",
+        "no_versions": "Nenhuma versão encontrada",
+        "name_label": "Nome",
+        "name_hint": "Deixe em branco para usar o nome da versão.",
+        "submit": "Criar instância"
+      },
+      "action": {
+        "play": "Jogar",
+        "stop": "Parar",
+        "open_folder": "Abrir pasta",
+        "repair": "Reparar arquivos",
+        "remove": "Remover",
+        "settings": "Configurações"
+      },
+      "stop": {
+        "title": "Parar {name}?",
+        "description": "O jogo fecha imediatamente. Tudo que não foi salvo será perdido."
+      },
+      "remove": {
+        "title": "Remover {name}?",
+        "description": "Isso apaga a pasta da instância, incluindo mundos, capturas e configurações."
+      },
+      "status": {
+        "resolving": "Preparando",
+        "java": "Baixando Java",
+        "downloading": "Baixando",
+        "starting": "Iniciando",
+        "running": "Em execução",
+        "failed": "Não foi possível iniciar",
+        "offline": "Offline",
+        "offline_hint": "Não foi possível acessar a Microsoft, então o jogo iniciou com seu login salvo. Servidores online podem recusá-lo.",
+        "java_mismatch": "Esta versão espera Java {expected}, mas o Java {found} está selecionado.",
+        "exited_code": "O jogo fechou com o código {code}. Veja os logs para detalhes.",
+        "launching": "{stage} {percent}%"
+      },
+      "tabs": {
+        "overview": "Visão geral",
+        "logs": "Logs"
+      },
+      "overview": {
+        "summary": "{loader} {version}. O Hestia guarda os mundos, configurações e capturas desta instância na própria pasta dela.",
+        "details": "Detalhes",
+        "loader": "Loader",
+        "version": "Versão",
+        "java": "Java",
+        "java_auto": "Auto",
+        "memory": "Memória",
+        "memory_value": "{size} MB",
+        "memory_default": "Padrão",
+        "created": "Criada",
+        "last_played": "Última vez"
+      },
+      "logs": {
+        "empty": "Nenhuma saída ainda. Jogue para ver o log aqui.",
+        "filter": "Filtrar log",
+        "latest": "Ir para o fim",
+        "no_match": "Nenhuma linha encontrada"
+      },
+      "settings": {
+        "general": "Geral",
+        "java": "Java",
+        "danger": "Zona de perigo",
+        "stop_to_change": "Pare o jogo para alterar estas configurações.",
+        "applies_on_start": "As alterações valem na próxima vez que o jogo iniciar.",
+        "name": "Nome da instância",
+        "version": "Versão",
+        "change_version": "Trocar versão",
+        "runtime": "Runtime Java",
+        "runtime_hint": "Auto escolhe o Java que esta versão precisa e o baixa se faltar.",
+        "runtime_auto": "Auto",
+        "memory": "Memória máxima",
+        "memory_hint": "Em MB. Deixe em branco para usar o padrão.",
+        "jvm_args": "Argumentos da JVM",
+        "jvm_args_hint": "Separados por espaços. O Hestia define memória, classpath e logging.",
+        "resolution": "Tamanho da janela",
+        "resolution_hint": "Largura × altura. Deixe em branco para usar o padrão do jogo.",
+        "remove": "Remover instância",
+        "remove_hint": "Apaga a instância e a pasta dela.",
+        "title": "Configurações de {name}",
+        "description": "Altere como esta instância aparece e roda.",
+        "name_required": "Dê um nome à instância",
+        "memory_invalid": "Digite um número inteiro de megabytes",
+        "resolution_invalid": "Use o formato 1920×1080"
+      },
+      "change_version": {
+        "title": "Trocar versão",
+        "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los.",
+        "submit": "Trocar versão"
+      }
+    }
+  }
+}

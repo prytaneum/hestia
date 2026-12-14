@@ -1,0 +1,41 @@
+import type { InstanceStatus } from '@/api/instance';
+import type { ById } from '@/lib/by-id';
+import { m } from '@/paraglide/messages.js';
+
+export type Statuses = ById<InstanceStatus>;
+
+export type PreparingStatus = Extract<
+  InstanceStatus,
+  { state: 'resolving' | 'java' | 'downloading' | 'starting' }
+>;
+
+export function isPreparing(
+  status: InstanceStatus | undefined,
+): status is PreparingStatus {
+  return (
+    status !== undefined &&
+    ['resolving', 'java', 'downloading', 'starting'].includes(status.state)
+  );
+}
+
+export function isBusy(status: InstanceStatus | undefined) {
+  return isPreparing(status) || status?.state === 'running';
+}
+
+export function stageLabel(status: PreparingStatus): string {
+  switch (status.state) {
+    case 'java':
+      return m['app.instances.status.java']();
+    case 'downloading':
+      return m['app.instances.status.downloading']();
+    case 'starting':
+      return m['app.instances.status.starting']();
+    default:
+      return m['app.instances.status.resolving']();
+  }
+}
+
+export function stageFill(status: PreparingStatus): number | null {
+  if (status.state !== 'java' && status.state !== 'downloading') return null;
+  return status.total > 0 ? Math.min(1, status.done / status.total) : null;
+}
