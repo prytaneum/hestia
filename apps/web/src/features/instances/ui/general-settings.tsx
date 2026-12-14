@@ -2,7 +2,6 @@ import { ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import type { Instance } from '@/api/instance';
-import { ErrorText } from '@/components/error-text';
 import { useAppForm } from '@/components/form/use-app-form';
 import { useSaveState } from '@/components/save/use-save-state';
 import { SettingItem, SettingList } from '@/components/setting-item';
@@ -41,7 +40,12 @@ function IdentitySettings({
 
   const form = useAppForm({
     defaultValues: generalFormValues(instance),
-    validators: { onBlur: generalFormSchema },
+    validators: { onChange: generalFormSchema },
+    listeners: {
+      onChange: () => {
+        if (update.isError) update.reset();
+      },
+    },
     onSubmit: ({ value, formApi }) =>
       run(async () => {
         const saved = await update.mutateAsync(
@@ -100,9 +104,12 @@ function IdentitySettings({
               </Button>
             </SettingItem>
           </SettingList>
-          <ErrorText error={update.error} />
           <form.AppForm>
-            <form.SaveActions state={state} disabled={busy} />
+            <form.SaveActions
+              state={state}
+              error={update.error}
+              disabled={busy}
+            />
           </form.AppForm>
         </SettingsSection>
       </form>

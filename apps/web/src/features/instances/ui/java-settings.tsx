@@ -1,4 +1,3 @@
-import { ErrorText } from '@/components/error-text';
 import { useAppForm } from '@/components/form/use-app-form';
 import { useSaveState } from '@/components/save/use-save-state';
 import { SettingItem, SettingList } from '@/components/setting-item';
@@ -17,7 +16,12 @@ export function JavaSettings({ instance, busy }: SettingsSectionProps) {
 
   const form = useAppForm({
     defaultValues: javaFormValues(instance),
-    validators: { onBlur: javaFormSchema },
+    validators: { onChange: javaFormSchema },
+    listeners: {
+      onChange: () => {
+        if (update.isError) update.reset();
+      },
+    },
     onSubmit: ({ value, formApi }) =>
       run(async () => {
         const saved = await update.mutateAsync(
@@ -68,7 +72,7 @@ export function JavaSettings({ instance, busy }: SettingsSectionProps) {
               {(field) => (
                 <field.TextField
                   id="instance-memory"
-                  type="number"
+                  numeric
                   className="w-24"
                   placeholder="2048"
                   disabled={busy}
@@ -111,9 +115,12 @@ export function JavaSettings({ instance, busy }: SettingsSectionProps) {
             </form.AppField>
           </SettingItem>
         </SettingList>
-        <ErrorText error={update.error} />
         <form.AppForm>
-          <form.SaveActions state={state} disabled={busy} />
+          <form.SaveActions
+            state={state}
+            error={update.error}
+            disabled={busy}
+          />
         </form.AppForm>
       </SettingsSection>
     </form>

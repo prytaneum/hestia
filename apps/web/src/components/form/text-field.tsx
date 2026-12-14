@@ -1,3 +1,4 @@
+import { useSelector } from '@tanstack/react-form';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
@@ -15,7 +16,7 @@ export function TextField({
   id,
   label,
   description,
-  type,
+  numeric,
   mono,
   placeholder,
   disabled,
@@ -25,7 +26,7 @@ export function TextField({
   id: string;
   label?: ReactNode;
   description?: ReactNode;
-  type?: 'number';
+  numeric?: boolean;
   mono?: boolean;
   placeholder?: string;
   disabled?: boolean;
@@ -33,18 +34,26 @@ export function TextField({
   className?: string;
 }) {
   const field = useFieldContext<string>();
-  const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+  const submitted = useSelector(
+    field.form.store,
+    (state) => state.submissionAttempts > 0,
+  );
+  const invalid =
+    (field.state.meta.isBlurred || submitted) && !field.state.meta.isValid;
   const errorId = `${id}-error`;
 
   return (
-    <Field data-invalid={invalid} className={className}>
+    <Field
+      data-invalid={invalid}
+      orientation={label ? 'vertical' : 'horizontal'}
+      className={cn(!label && 'w-auto flex-col items-end')}
+    >
       {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
       <Input
         id={id}
         name={field.name}
-        type={type}
-        inputMode={type === 'number' ? 'numeric' : undefined}
-        className={cn(mono && 'font-mono')}
+        inputMode={numeric ? 'numeric' : undefined}
+        className={cn('text-foreground', mono && 'font-mono', className)}
         placeholder={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
@@ -55,7 +64,13 @@ export function TextField({
         onChange={(event) => field.handleChange(event.target.value)}
       />
       {description && <FieldDescription>{description}</FieldDescription>}
-      {invalid && <FieldError id={errorId} errors={field.state.meta.errors} />}
+      {invalid && (
+        <FieldError
+          id={errorId}
+          className={cn(!label && 'text-right')}
+          errors={field.state.meta.errors}
+        />
+      )}
     </Field>
   );
 }
