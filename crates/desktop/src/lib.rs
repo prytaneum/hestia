@@ -1,11 +1,13 @@
 mod auth;
 mod command;
+mod instance;
 mod java;
 mod logging;
 mod storage;
 
 use common::download::Downloader;
 use minecraft::auth::Auth;
+use minecraft::instance::Instances;
 use minecraft::java::Java;
 use tauri::Manager;
 
@@ -38,8 +40,14 @@ pub fn run() {
             handle.plugin(java::plugin(Java::new(
                 database.clone(),
                 http.clone(),
-                downloader,
+                downloader.clone(),
                 java::paths(&layout),
+            )))?;
+            handle.plugin(instance::plugin(Instances::new(
+                database.clone(),
+                http.clone(),
+                downloader,
+                instance::paths(&layout),
             )))?;
             handle.plugin(auth::plugin(Auth::new(database, http)))?;
             tracing::info!("startup complete");

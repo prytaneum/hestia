@@ -47,6 +47,29 @@ fn main() {
                         "set_vendor",
                     ])
                     .default_permission(DefaultPermissionRule::AllowAllCommands),
+            )
+            .plugin(
+                "instance",
+                InlinedPlugin::new()
+                    .commands(&[
+                        "game_versions",
+                        "loaders",
+                        "loader_versions",
+                        "list",
+                        "get",
+                        "create",
+                        "update_instance",
+                        "remove",
+                        "install_instance",
+                        "repair",
+                        "launch",
+                        "stop",
+                        "status",
+                        "dismiss",
+                        "logs",
+                        "open_folder",
+                    ])
+                    .default_permission(DefaultPermissionRule::AllowAllCommands),
             ),
     )
     .expect("failed to run tauri-build");

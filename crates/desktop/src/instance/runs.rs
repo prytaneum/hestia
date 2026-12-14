@@ -1,0 +1,139 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use minecraft::auth::Auth;
+use minecraft::instance::{Direct, InstanceError, Instances, LaunchOptions, LogLine, Stage};
+use minecraft::java::Java;
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::oneshot;
+use uuid::Uuid;
+
+use super::Processes;
+use super::events::{LOG_EVENT, LogEvent};
+use super::status::InstanceStatus;
+
+const EMIT_INTERVAL: Duration = Duration::from_millis(100);
+const FLUSH_INTERVAL: Duration = Duration::from_millis(100);
+
+#[derive(Debug, Clone)]
+pub enum Operation {
+    Install,
+    Repair,
+    Launch(LaunchOptions),
+}
+
+pub async fn start(app: &AppHandle, id: Uuid, operation: Operation) -> Result<(), InstanceError> {
+    let instances = app.state::<Instances>();
+    let processes = app.state::<Processes>();
+    instances.get(id).await?;
+    if processes.is_active(id) || instances.running(id).await.is_some() {
+        return Err(InstanceError::Running(id));
+    }
+    processes.begin(app, id, matches!(operation, Operation::Launch(_)))?;
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { run(&app, id, operation).await });
+    Ok(())
+}
+
+#[tracing::instrument(skip(app, operation), fields(%id))]
+async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
+    let processes = app.state::<Processes>();
+    let mut last_emit: Option<Instant> = None;
+    let on_stage = |stage: Stage| {
+        let progress = matches!(stage, Stage::Java { .. } | Stage::Downloading { .. });
+        if !progress || last_emit.is_none_or(|at| at.elapsed() >= EMIT_INTERVAL) {
+            last_emit = Some(Instant::now());
+            processes.set(app, id, stage.into());
+        }
+    };
+
+    let result = match operation {
+        Operation::Install | Operation::Repair => {
+            let instances = app.state::<Instances>();
+            let java = app.state::<Java>();
+            let force = matches!(operation, Operation::Repair);
+            instances
+                .install(id, &java, force, on_stage)
+                .await
+                .map(|()| InstanceStatus::Idle)
+        }
+        Operation::Launch(options) => launch(app, id, options, on_stage).await,
+    };
+    match result {
+        Ok(status) => processes.set(app, id, status),
+        Err(error) => {
+            tracing::warn!(%error, "instance operation failed");
+            processes.set(
+                app,
+                id,
+                InstanceStatus::Failed {
+                    error: error.into(),
+                },
+            );
+        }
+    }
+}
+
+async fn launch(
+    app: &AppHandle,
+    id: Uuid,
+    options: LaunchOptions,
+    on_stage: impl FnMut(Stage),
+) -> Result<InstanceStatus, InstanceError> {
+    let instances = app.state::<Instances>();
+    let processes = app.state::<Processes>();
+    let java = app.state::<Java>();
+    let auth = app.state::<Auth>();
+
+    let process = instances
+        .launch(id, &java, &auth, options, &Direct, on_stage)
+        .await?;
+    let (stop, stopped) = oneshot::channel();
+    processes.started(
+        app,
+        id,
+        InstanceStatus::Running {
+            pid: process.pid(),
+            offline: process.offline(),
+            warnings: process.warnings().to_vec(),
+        },
+        stop,
+    );
+
+    let pending = Arc::new(Mutex::new(Vec::new()));
+    let done = Arc::new(AtomicBool::new(false));
+    tauri::async_runtime::spawn(flush(app.clone(), id, pending.clone(), done.clone()));
+
+    let result = process
+        .wait(
+            async {
+                let _ = stopped.await;
+            },
+            |line: LogLine| {
+                processes.push_log(id, line.clone());
+                pending
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(line);
+            },
+        )
+        .await;
+    done.store(true, Ordering::Release);
+    result.map(|code| InstanceStatus::Exited { code })
+}
+
+async fn flush(app: AppHandle, id: Uuid, pending: Arc<Mutex<Vec<LogLine>>>, done: Arc<AtomicBool>) {
+    let mut interval = tokio::time::interval(FLUSH_INTERVAL);
+    loop {
+        interval.tick().await;
+        let finished = done.load(Ordering::Acquire);
+        let lines = std::mem::take(&mut *pending.lock().unwrap_or_else(PoisonError::into_inner));
+        if !lines.is_empty() {
+            let _ = app.emit(LOG_EVENT, LogEvent { id, lines });
+        }
+        if finished {
+            break;
+        }
+    }
+}

@@ -10,6 +10,7 @@
     "auth:default",
     "storage:default",
     "java:default",
+    "instance:default",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-is-maximized",

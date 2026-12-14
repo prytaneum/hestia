@@ -1,0 +1,33 @@
+use minecraft::instance::Instances;
+use tauri::plugin::{Builder, TauriPlugin};
+use tauri::{Manager, Wry};
+
+use super::{Processes, commands};
+
+pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
+    Builder::new("instance")
+        .invoke_handler(tauri::generate_handler![
+            commands::game_versions,
+            commands::loaders,
+            commands::loader_versions,
+            commands::list,
+            commands::get,
+            commands::create,
+            commands::update_instance,
+            commands::remove,
+            commands::install_instance,
+            commands::repair,
+            commands::launch,
+            commands::stop,
+            commands::status,
+            commands::dismiss,
+            commands::logs,
+            commands::open_folder,
+        ])
+        .setup(move |app, _| {
+            app.manage(instances);
+            app.manage(Processes::default());
+            Ok(())
+        })
+        .build()
+}
