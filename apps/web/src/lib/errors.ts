@@ -1,12 +1,7 @@
+import type { AppError } from '@/api/error';
 import { m } from '@/paraglide/messages.js';
 
 import { logger } from './logger';
-
-export interface AppError {
-  code: string;
-  params?: Record<string, string>;
-  detail?: string;
-}
 
 const UNKNOWN = 'common.unknown';
 const log = logger.child({ scope: 'query' });

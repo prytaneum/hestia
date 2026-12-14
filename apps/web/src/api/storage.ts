@@ -1,8 +1,7 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
-import type { AppError } from '@/lib/errors';
-
 import { client } from './client';
+import type { AppError } from './error';
 
 export type StorageSource = 'env' | 'pointer' | 'default';
 export type RelocateMode = 'switch' | 'move';

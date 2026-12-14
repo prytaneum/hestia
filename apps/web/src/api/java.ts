@@ -1,10 +1,11 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
-import type { AppError } from '@/lib/errors';
-
 import { client } from './client';
+import type { AppError } from './error';
 
-export type Vendor = 'mojang' | 'adoptium' | 'zulu';
+export const VENDORS = ['mojang', 'adoptium', 'zulu'] as const;
+
+export type Vendor = (typeof VENDORS)[number];
 export type Arch = 'x64' | 'x86' | 'arm64';
 
 export type RuntimeSource =
