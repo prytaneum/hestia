@@ -96,7 +96,6 @@ struct Version {
 fn api_os(host: Host) -> &'static str {
     match host.os {
         Os::Linux => "linux",
-        Os::MacOs => "mac",
         Os::Windows => "windows",
     }
 }

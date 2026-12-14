@@ -109,7 +109,6 @@ pub(crate) fn os_name(os: Os) -> &'static str {
     match os {
         Os::Linux => "linux",
         Os::Windows => "windows",
-        Os::MacOs => "osx",
     }
 }
 

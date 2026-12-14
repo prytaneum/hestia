@@ -109,7 +109,6 @@ impl Package {
 fn api_os(host: Host) -> &'static str {
     match host.os {
         Os::Linux => "linux-glibc",
-        Os::MacOs => "macos",
         Os::Windows => "windows",
     }
 }
@@ -132,6 +131,6 @@ fn api_bitness(host: Host) -> u32 {
 fn api_archive_type(host: Host) -> &'static str {
     match host.os {
         Os::Windows => "zip",
-        Os::Linux | Os::MacOs => "tar.gz",
+        Os::Linux => "tar.gz",
     }
 }

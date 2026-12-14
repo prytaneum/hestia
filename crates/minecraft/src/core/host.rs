@@ -50,7 +50,6 @@ impl Arch {
 pub enum Os {
     Linux,
     Windows,
-    MacOs,
 }
 
 impl Os {
@@ -58,7 +57,6 @@ impl Os {
         match std::env::consts::OS {
             "linux" => Some(Self::Linux),
             "windows" => Some(Self::Windows),
-            "macos" => Some(Self::MacOs),
             _ => None,
         }
     }
@@ -83,8 +81,8 @@ impl Host {
 
     pub fn emulated(self) -> Option<Self> {
         match (self.os, self.arch) {
-            (os @ (Os::Windows | Os::MacOs), Arch::Arm64) => Some(Self {
-                os,
+            (Os::Windows, Arch::Arm64) => Some(Self {
+                os: Os::Windows,
                 arch: Arch::X64,
             }),
             _ => None,

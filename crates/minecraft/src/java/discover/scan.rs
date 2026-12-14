@@ -140,15 +140,13 @@ fn collect() -> Candidates {
 
     #[cfg(target_os = "linux")]
     super::linux::add(&mut candidates, home.as_deref());
-    #[cfg(target_os = "macos")]
-    super::macos::add(&mut candidates, home.as_deref());
     #[cfg(windows)]
     super::windows::add(&mut candidates);
 
     candidates
 }
 
-pub(super) fn children(dir: &Path) -> Vec<PathBuf> {
+fn children(dir: &Path) -> Vec<PathBuf> {
     fs::read_dir(dir)
         .map(|entries| {
             entries
