@@ -51,6 +51,10 @@ impl Database {
         minecraft::JavaRuntimes::new(&self.pool)
     }
 
+    pub fn instances(&self) -> minecraft::Instances<'_> {
+        minecraft::Instances::new(&self.pool)
+    }
+
     pub fn settings(&self) -> settings::Settings<'_> {
         settings::Settings::new(&self.pool)
     }
