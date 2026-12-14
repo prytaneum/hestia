@@ -26,7 +26,18 @@
   "assist": {
     "actions": {
       "source": {
-        "organizeImports": "on"
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [
+              ":PACKAGE:",
+              ":BLANK_LINE:",
+              ":ALIAS:",
+              ":BLANK_LINE:",
+              ":PATH:"
+            ]
+          }
+        }
       }
     }
   },
@@ -39,12 +50,19 @@
           "level": "error",
           "options": {
             "paths": {
-              "@tanstack/react-query": "React Query belongs in features/*/queries.ts; components use the feature's hooks.",
+              "@tanstack/react-query": "React Query belongs in features/*/queries/; components use the feature's hooks.",
               "@tauri-apps/api/core": {
                 "message": "Reach the backend through @/api, which owns the transport.",
                 "importNames": ["invoke"]
+              },
+              "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
+            },
+            "patterns": [
+              {
+                "group": ["@/features/*/**"],
+                "message": "Import other features through their public index: @/features/<name>."
               }
-            }
+            ]
           }
         }
       }
@@ -59,8 +77,9 @@
   "overrides": [
     {
       "includes": [
-        "**/src/features/**/queries.ts",
+        "**/src/features/*/queries/*.ts",
         "**/src/lib/query-client.ts",
+        "**/src/lib/keyed-query.ts",
         "**/src/main.tsx",
         "**/src/routes/__root.tsx"
       ],
@@ -74,7 +93,31 @@
                   "@tauri-apps/api/core": {
                     "message": "Reach the backend through @/api, which owns the transport.",
                     "importNames": ["invoke"]
+                  },
+                  "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
+                },
+                "patterns": [
+                  {
+                    "group": ["@/features/*/**"],
+                    "message": "Import other features through their public index: @/features/<name>."
                   }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/src/api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@tanstack/react-query": "React Query belongs in features/*/queries/; components use the feature's hooks."
                 }
               }
             }
@@ -83,7 +126,7 @@
       }
     },
     {
-      "includes": ["**/src/api/client.ts"],
+      "includes": ["**/src/components/**"],
       "linter": {
         "rules": {
           "style": {
@@ -91,8 +134,19 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "@tanstack/react-query": "React Query belongs in features/*/queries.ts; components use the feature's hooks."
-                }
+                  "@tanstack/react-query": "React Query belongs in features/*/queries/; components use the feature's hooks.",
+                  "@tauri-apps/api/core": {
+                    "message": "Reach the backend through @/api, which owns the transport.",
+                    "importNames": ["invoke"]
+                  },
+                  "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
+                },
+                "patterns": [
+                  {
+                    "group": ["@/features/**", "@/app/**"],
+                    "message": "Shared components stay feature-agnostic; compose features in app/ or the feature itself."
+                  }
+                ]
               }
             }
           }
@@ -102,6 +156,9 @@
     {
       "includes": ["**/src/components/ui/**"],
       "linter": {
+        "enabled": false
+      },
+      "assist": {
         "enabled": false
       }
     }
