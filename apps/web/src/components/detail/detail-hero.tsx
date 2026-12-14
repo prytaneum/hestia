@@ -21,7 +21,7 @@ export function DetailHero({
       <div className="flex items-center gap-4">
         <Thumbnail icon={icon} size="2xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-xl font-semibold">
+          <h1 className="truncate font-heading text-lg font-semibold">
             {name}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
