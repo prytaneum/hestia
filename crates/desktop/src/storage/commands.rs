@@ -3,14 +3,15 @@ use std::path::PathBuf;
 use common::error::ErrorPayload;
 use serde::Serialize;
 use storage::relocate::{self, RelocateMode};
-use storage::{Layout, Source};
-use tauri::{AppHandle, State};
+use storage::{Layout, Source, StorageError};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use super::Storage;
 use super::relocation::MoveStatus;
 use super::scheduled::Scheduled;
 use crate::command::CommandResult;
+use crate::instance::Processes;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -57,18 +58,25 @@ pub async fn size(storage: State<'_, Storage>) -> CommandResult<u64> {
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(storage), err(level = "warn", Debug))]
+#[tracing::instrument(skip(app, storage), err(level = "warn", Debug))]
 pub async fn relocate(
+    app: AppHandle,
     storage: State<'_, Storage>,
     path: PathBuf,
     mode: RelocateMode,
 ) -> CommandResult<()> {
+    ensure_idle(&app)?;
     Ok(storage.relocate(&path, mode)?)
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(storage), err(level = "warn", Debug))]
-pub async fn reset(storage: State<'_, Storage>, mode: RelocateMode) -> CommandResult<()> {
+#[tracing::instrument(skip(app, storage), err(level = "warn", Debug))]
+pub async fn reset(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    mode: RelocateMode,
+) -> CommandResult<()> {
+    ensure_idle(&app)?;
     let target = storage.roots.default_home().to_owned();
     Ok(storage.relocate(&target, mode)?)
 }
@@ -91,8 +99,19 @@ pub async fn open(app: AppHandle, storage: State<'_, Storage>) -> CommandResult<
 }
 
 #[tauri::command]
-#[tracing::instrument(skip_all)]
-pub async fn restart(app: AppHandle) {
+#[tracing::instrument(skip_all, err(level = "warn", Debug))]
+pub async fn restart(app: AppHandle) -> CommandResult<()> {
+    ensure_idle(&app)?;
     tracing::info!("restart requested");
     app.restart();
+}
+
+fn ensure_idle(app: &AppHandle) -> Result<(), StorageError> {
+    if app
+        .try_state::<Processes>()
+        .is_some_and(|processes| processes.any_active())
+    {
+        return Err(StorageError::Busy);
+    }
+    Ok(())
 }

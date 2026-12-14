@@ -11,6 +11,7 @@ pub enum StorageErrorCode {
     NotWritable,
     Locked,
     EnvOverride,
+    Busy,
     UnsupportedLayout,
     Verification,
     Internal,

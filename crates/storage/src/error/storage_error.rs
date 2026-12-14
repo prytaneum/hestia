@@ -27,6 +27,8 @@ pub enum StorageError {
     Locked(PathBuf),
     #[error("the home is set by the HESTIA_HOME environment variable")]
     EnvOverride,
+    #[error("the home is in use by a running game")]
+    Busy,
     #[error("{path} uses layout {found}, this build supports up to {supported}")]
     UnsupportedLayout {
         path: PathBuf,
@@ -70,7 +72,7 @@ impl StorageError {
             | Self::UnsupportedLayout { path, .. }
             | Self::Parse { path, .. }
             | Self::Io { path, .. } => Some(path),
-            Self::EnvOverride => None,
+            Self::EnvOverride | Self::Busy => None,
         }
     }
 }
@@ -88,6 +90,7 @@ impl AppError for StorageError {
             Self::NotWritable { .. } => StorageErrorCode::NotWritable,
             Self::Locked(_) => StorageErrorCode::Locked,
             Self::EnvOverride => StorageErrorCode::EnvOverride,
+            Self::Busy => StorageErrorCode::Busy,
             Self::UnsupportedLayout { .. } => StorageErrorCode::UnsupportedLayout,
             Self::Verification(_) => StorageErrorCode::Verification,
             Self::Parse { .. } | Self::Io { .. } => StorageErrorCode::Internal,
