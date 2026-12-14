@@ -3,6 +3,7 @@ mod command;
 mod instance;
 mod java;
 mod logging;
+mod ring;
 mod storage;
 
 use common::download::Downloader;

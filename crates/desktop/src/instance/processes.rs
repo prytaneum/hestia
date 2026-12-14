@@ -1,4 +1,4 @@
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use minecraft::instance::{InstanceError, LogLine, RunningMarker};
@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use super::events::{ProcessEvent, STATUS_EVENT};
 use super::status::{InstanceStatus, StatusEvent};
+use crate::ring::Ring;
 
 const LOG_CAPACITY: usize = 10_000;
 const EVENT_CAPACITY: usize = 16;
@@ -16,7 +17,7 @@ const EVENT_CAPACITY: usize = 16;
 struct Entry {
     status: Option<InstanceStatus>,
     stop: Option<oneshot::Sender<()>>,
-    logs: VecDeque<LogLine>,
+    logs: Ring<LogLine, LOG_CAPACITY>,
     detached: bool,
 }
 
@@ -63,7 +64,7 @@ impl Processes {
     pub fn logs(&self, id: Uuid) -> Vec<LogLine> {
         self.lock()
             .get(&id)
-            .map_or_else(Vec::new, |entry| entry.logs.iter().cloned().collect())
+            .map_or_else(Vec::new, |entry| entry.logs.to_vec())
     }
 
     pub fn dismiss(&self, app: &AppHandle, id: Uuid) {
@@ -173,12 +174,7 @@ impl Processes {
     }
 
     pub(super) fn push_log(&self, id: Uuid, line: LogLine) {
-        let mut entries = self.lock();
-        let logs = &mut entries.entry(id).or_default().logs;
-        if logs.len() == LOG_CAPACITY {
-            logs.pop_front();
-        }
-        logs.push_back(line);
+        self.lock().entry(id).or_default().logs.push(line);
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<Uuid, Entry>> {
