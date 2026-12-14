@@ -22,6 +22,7 @@ pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
             commands::status,
             commands::dismiss,
             commands::logs,
+            commands::usage,
             commands::open_folder,
         ])
         .setup(move |app, _| {

@@ -3,6 +3,7 @@ use minecraft::instance::{
     GameVersion, Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, LoaderKind,
     LoaderVersion, LogLine, NewInstance,
 };
+use minecraft::process::Usage;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
@@ -10,6 +11,7 @@ use uuid::Uuid;
 use super::Processes;
 use super::runs::{self, Operation};
 use super::status::{InstanceStatus, StatusEvent};
+use super::usage;
 use crate::command::CommandResult;
 
 #[tauri::command]
@@ -128,7 +130,11 @@ pub async fn status(
             continue;
         }
         match instances.running(id).await {
-            Some(marker) => processes.detached(&app, id, &marker),
+            Some(marker) => {
+                if processes.detached(&app, id, &marker) {
+                    usage::track(&app, id, marker.pid);
+                }
+            }
             None if detached => processes.set(&app, id, InstanceStatus::Exited { code: None }),
             None => {}
         }
@@ -151,6 +157,12 @@ pub async fn dismiss(
 #[tracing::instrument(level = "debug", skip(processes), fields(%id))]
 pub async fn logs(processes: State<'_, Processes>, id: Uuid) -> CommandResult<Vec<LogLine>> {
     Ok(processes.logs(id))
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(processes), fields(%id))]
+pub async fn usage(processes: State<'_, Processes>, id: Uuid) -> CommandResult<Vec<Usage>> {
+    Ok(processes.usage(id))
 }
 
 #[tauri::command]

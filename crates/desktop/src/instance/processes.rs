@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use minecraft::instance::{InstanceError, LogLine, RunningMarker};
+use minecraft::process::Usage;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{broadcast, oneshot};
 use uuid::Uuid;
@@ -11,6 +12,7 @@ use super::status::{InstanceStatus, StatusEvent};
 use crate::ring::Ring;
 
 const LOG_CAPACITY: usize = 10_000;
+const USAGE_CAPACITY: usize = 120;
 const EVENT_CAPACITY: usize = 16;
 
 #[derive(Default)]
@@ -18,6 +20,7 @@ struct Entry {
     status: Option<InstanceStatus>,
     stop: Option<oneshot::Sender<()>>,
     logs: Ring<LogLine, LOG_CAPACITY>,
+    usage: Ring<Usage, USAGE_CAPACITY>,
     detached: bool,
 }
 
@@ -67,6 +70,12 @@ impl Processes {
             .map_or_else(Vec::new, |entry| entry.logs.to_vec())
     }
 
+    pub fn usage(&self, id: Uuid) -> Vec<Usage> {
+        self.lock()
+            .get(&id)
+            .map_or_else(Vec::new, |entry| entry.usage.to_vec())
+    }
+
     pub fn dismiss(&self, app: &AppHandle, id: Uuid) {
         let dismissed = {
             let mut entries = self.lock();
@@ -92,7 +101,7 @@ impl Processes {
         &self,
         app: &AppHandle,
         id: Uuid,
-        clear_logs: bool,
+        clear_history: bool,
     ) -> Result<(), InstanceError> {
         {
             let mut entries = self.lock();
@@ -103,8 +112,9 @@ impl Processes {
             entry.status = Some(InstanceStatus::Resolving);
             entry.stop = None;
             entry.detached = false;
-            if clear_logs {
+            if clear_history {
                 entry.logs.clear();
+                entry.usage.clear();
             }
         }
         emit(app, id, InstanceStatus::Resolving);
@@ -147,7 +157,7 @@ impl Processes {
         emit(app, id, status);
     }
 
-    pub(super) fn detached(&self, app: &AppHandle, id: Uuid, marker: &RunningMarker) {
+    pub(super) fn detached(&self, app: &AppHandle, id: Uuid, marker: &RunningMarker) -> bool {
         let status = InstanceStatus::Running {
             pid: Some(marker.pid),
             offline: false,
@@ -157,12 +167,13 @@ impl Processes {
             let mut entries = self.lock();
             let entry = entries.entry(id).or_default();
             if entry.status.as_ref().is_some_and(InstanceStatus::is_active) {
-                return;
+                return false;
             }
             entry.status = Some(status.clone());
             entry.detached = true;
         }
         emit(app, id, status);
+        true
     }
 
     pub(super) fn is_detached(&self, id: Uuid) -> bool {
@@ -175,6 +186,10 @@ impl Processes {
 
     pub(super) fn push_log(&self, id: Uuid, line: LogLine) {
         self.lock().entry(id).or_default().logs.push(line);
+    }
+
+    pub(super) fn push_usage(&self, id: Uuid, usage: Usage) {
+        self.lock().entry(id).or_default().usage.push(usage);
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<Uuid, Entry>> {

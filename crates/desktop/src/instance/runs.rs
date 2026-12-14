@@ -12,6 +12,7 @@ use uuid::Uuid;
 use super::Processes;
 use super::events::{LOG_EVENT, LogEvent};
 use super::status::InstanceStatus;
+use super::usage;
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 const FLUSH_INTERVAL: Duration = Duration::from_millis(100);
@@ -100,6 +101,9 @@ async fn launch(
         },
         stop,
     );
+    if let Some(pid) = process.pid() {
+        usage::track(app, id, pid);
+    }
 
     let pending = Arc::new(Mutex::new(Vec::new()));
     let done = Arc::new(AtomicBool::new(false));
