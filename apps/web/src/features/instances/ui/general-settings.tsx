@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import type { Instance } from '@/api/instance';
 import { useAppForm } from '@/components/form/use-app-form';
+import { useDirtyReport } from '@/components/form/use-dirty-report';
 import { useSaveState } from '@/components/save/use-save-state';
 import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
@@ -18,10 +19,18 @@ import { useUpdateInstance } from '../queries/instances';
 import { ChangeVersionDialog } from './change-version-dialog';
 import { useInstanceActions } from './instance-actions';
 
-export function GeneralSettings({ instance, busy }: SettingsSectionProps) {
+export function GeneralSettings({
+  instance,
+  busy,
+  onDirtyChange,
+}: SettingsSectionProps) {
   return (
     <FieldGroup className="gap-8">
-      <IdentitySettings instance={instance} busy={busy} />
+      <IdentitySettings
+        instance={instance}
+        busy={busy}
+        onDirtyChange={onDirtyChange}
+      />
       <DangerSettings instance={instance} />
     </FieldGroup>
   );
@@ -30,10 +39,8 @@ export function GeneralSettings({ instance, busy }: SettingsSectionProps) {
 function IdentitySettings({
   instance,
   busy,
-}: {
-  instance: Instance;
-  busy: boolean;
-}) {
+  onDirtyChange,
+}: SettingsSectionProps) {
   const update = useUpdateInstance(instance.id);
   const { state, run } = useSaveState();
   const [changing, setChanging] = useState(false);
@@ -54,6 +61,7 @@ function IdentitySettings({
         formApi.reset(generalFormValues(saved));
       }),
   });
+  useDirtyReport(form, onDirtyChange);
 
   return (
     <>

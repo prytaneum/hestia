@@ -8,4 +8,5 @@ export type InstanceSettingsSection =
 export interface SettingsSectionProps {
   instance: Instance;
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
 }

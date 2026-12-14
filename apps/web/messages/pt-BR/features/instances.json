@@ -97,6 +97,8 @@
         "no_match": "Nenhuma linha encontrada"
       },
       "settings": {
+        "unsaved_title": "Descartar alterações não salvas?",
+        "unsaved_description": "Suas alterações nesta seção não foram salvas.",
         "general": "Geral",
         "java": "Java",
         "danger": "Zona de perigo",

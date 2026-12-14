@@ -1,4 +1,5 @@
 import { useAppForm } from '@/components/form/use-app-form';
+import { useDirtyReport } from '@/components/form/use-dirty-report';
 import { useSaveState } from '@/components/save/use-save-state';
 import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
@@ -10,7 +11,11 @@ import type { SettingsSectionProps } from '../model/sections';
 import { instanceUpdate } from '../model/update';
 import { useUpdateInstance } from '../queries/instances';
 
-export function JavaSettings({ instance, busy }: SettingsSectionProps) {
+export function JavaSettings({
+  instance,
+  busy,
+  onDirtyChange,
+}: SettingsSectionProps) {
   const update = useUpdateInstance(instance.id);
   const { state, run } = useSaveState();
 
@@ -30,6 +35,7 @@ export function JavaSettings({ instance, busy }: SettingsSectionProps) {
         formApi.reset(javaFormValues(saved));
       }),
   });
+  useDirtyReport(form, onDirtyChange);
 
   return (
     <form

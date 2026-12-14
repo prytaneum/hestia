@@ -3,8 +3,9 @@ import {
   GearSixIcon,
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react';
-import type { ComponentType } from 'react';
+import { type ComponentType, useState } from 'react';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   SidebarDialog,
   type SidebarDialogItem,
@@ -55,22 +56,52 @@ function InstanceSettings({
 }) {
   const instance = useInstance(id).data;
   const busy = isBusy(useInstanceStatus(id));
+  const [dirty, setDirty] = useState(false);
+  const [pending, setPending] = useState<(() => void) | null>(null);
 
   if (!instance) return null;
 
+  const guard = (action: () => void) => {
+    if (dirty) setPending(() => action);
+    else action();
+  };
+
   return (
-    <SidebarDialog
-      open={open}
-      onClose={onClose}
-      title={m['app.instances.settings.title']({ name: instance.name })}
-      description={m['app.instances.settings.description']()}
-      root={instance.name}
-      items={instanceSettingsNav}
-      active={section}
-      onSelect={onSelect}
-    >
-      {(item) => <item.content instance={instance} busy={busy} />}
-    </SidebarDialog>
+    <>
+      <SidebarDialog
+        open={open}
+        onClose={() => guard(onClose)}
+        title={m['app.instances.settings.title']({ name: instance.name })}
+        description={m['app.instances.settings.description']()}
+        root={instance.name}
+        items={instanceSettingsNav}
+        active={section}
+        onSelect={(next) => {
+          if (next !== section) guard(() => onSelect(next));
+        }}
+      >
+        {(item) => (
+          <item.content
+            instance={instance}
+            busy={busy}
+            onDirtyChange={setDirty}
+          />
+        )}
+      </SidebarDialog>
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(next) => {
+          if (!next) setPending(null);
+        }}
+        title={m['app.instances.settings.unsaved_title']()}
+        description={m['app.instances.settings.unsaved_description']()}
+        confirmLabel={m['app.action.discard']()}
+        onConfirm={() => {
+          pending?.();
+          setPending(null);
+        }}
+      />
+    </>
   );
 }
 

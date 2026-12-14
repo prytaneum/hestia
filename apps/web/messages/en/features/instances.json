@@ -97,6 +97,8 @@
         "no_match": "No lines match"
       },
       "settings": {
+        "unsaved_title": "Discard unsaved changes?",
+        "unsaved_description": "Your changes in this section haven't been saved.",
         "general": "General",
         "java": "Java",
         "danger": "Danger zone",
