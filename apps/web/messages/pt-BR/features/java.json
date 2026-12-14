@@ -1,0 +1,54 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "settings": {
+      "java": {
+        "legend": "Runtimes Java",
+        "description": "O Hestia escolhe o Java certo para cada jogo e baixa sozinho as versões que faltam.",
+        "vendor_legend": "Downloads",
+        "vendor_label": "Fornecedor preferido",
+        "vendor_hint": "Usado primeiro sempre que o Hestia baixa o Java.",
+        "vendor": {
+          "mojang": "Mojang",
+          "adoptium": "Eclipse Adoptium",
+          "zulu": "Azul Zulu"
+        },
+        "source": {
+          "managed": "Instalado pelo Hestia",
+          "custom": "Adicionado manualmente"
+        },
+        "major": "Java {major}",
+        "details": "{source} · {arch}",
+        "empty_title": "Nenhum Java ainda",
+        "empty_description": "O Hestia baixa o Java quando um jogo precisa. Você também pode instalar uma versão agora ou adicionar uma que já tem.",
+        "install": "Instalar Java",
+        "install_description": "Escolha uma versão e depois uma build. A build recomendada é a que o Hestia escolheria sozinho.",
+        "version_label": "Versão",
+        "builds_label": "Builds",
+        "recommended": "Recomendada",
+        "no_releases": "Nenhuma build do Java {major} está disponível para este sistema.",
+        "installed": "Instalado",
+        "install_action": "Instalar",
+        "installing": "Instalando…",
+        "pending_title": "Baixando o Java",
+        "updating": "Atualizando…",
+        "update": "Atualizar",
+        "update_available": "{version} disponível",
+        "uninstall": "Desinstalar",
+        "remove": "Remover do Hestia",
+        "uninstall_title": "Desinstalar {name}?",
+        "uninstall_description": "Os arquivos são apagados deste computador. O Hestia baixa de novo se um jogo precisar.",
+        "install_failed": "Falha na instalação",
+        "done": "Concluído",
+        "add_custom": "Adicionar pasta…",
+        "custom_picker_title": "Escolha a pasta de uma instalação do Java",
+        "detect_legend": "Encontrados neste computador",
+        "detect_description": "Instalações do Java que o Hestia ainda não usa.",
+        "scan": "Procurar de novo",
+        "scanning": "Procurando…",
+        "detect_empty": "Nada novo encontrado.",
+        "add": "Adicionar"
+      }
+    }
+  }
+}

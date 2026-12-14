@@ -21,155 +21,34 @@
       "add": "Fixar uma instância ou servidor",
       "empty": "Nada fixado ainda"
     },
-    "account": {
-      "not_signed_in": "Não conectado",
-      "sign_in": "Entrar",
-      "waiting": "Aguardando login…",
-      "minecraft": "Conta Minecraft",
-      "accounts": "Contas",
-      "add": "Adicionar conta",
-      "sign_out": "Sair",
-      "manage": "Gerenciar contas"
-    },
     "groups": {
       "launcher": "Launcher",
       "profile": "Perfil"
     },
     "tagline": "Launcher de Minecraft",
-    "storage": {
-      "title": "Armazenamento",
-      "description": "Onde o Hestia guarda instâncias, arquivos do jogo e o banco de dados.",
-      "source": {
-        "default": "Local padrão",
-        "pointer": "Local personalizado",
-        "env": "Definido por HESTIA_HOME"
-      },
-      "env_locked": "A variável de ambiente HESTIA_HOME define este local, então ele não pode ser alterado aqui.",
-      "change": "Alterar…",
-      "reset": "Restaurar padrão",
-      "open": "Abrir pasta",
-      "picker_title": "Escolha uma pasta para os dados do Hestia",
-      "scheduled": {
-        "switch": "O Hestia vai usar esta pasta depois de reiniciar.",
-        "move": "Seus dados serão movidos para esta pasta quando o Hestia reiniciar.",
-        "restart": "Reiniciar agora"
-      },
-      "move": {
-        "title": "Movendo seus dados",
-        "progress": "{done} de {total}",
-        "keep_open": "Mantenha o Hestia aberto. Ele reinicia quando a transferência terminar.",
-        "failed": "Falha ao mover",
-        "failed_hint": "Seus dados foram mantidos no local original.",
-        "restart": "Reiniciar",
-        "from": "De",
-        "to": "Para"
-      },
-      "relocate": {
-        "title_change": "Alterar local de armazenamento",
-        "title_reset": "Restaurar local de armazenamento",
-        "description": "O Hestia usa esta pasta depois de reiniciar:",
-        "switch": "Trocar",
-        "switch_hint": "Usa a nova pasta. Seus dados atuais ficam onde estão.",
-        "move": "Mover dados",
-        "move_hint": "Move seus dados atuais para a nova pasta.",
-        "move_hint_size": "Move seus dados atuais ({size}) para a nova pasta.",
-        "cancel": "Cancelar",
-        "apply": "Aplicar"
-      }
+    "action": {
+      "cancel": "Cancelar",
+      "copy_path": "Copiar caminho",
+      "more": "Mais ações",
+      "retry": "Tentar novamente",
+      "dismiss": "Dispensar",
+      "save": "Salvar",
+      "back": "Voltar",
+      "next": "Próximo"
     },
-    "settings": {
-      "description": "Preferências, contas e armazenamento do Hestia.",
-      "sections": {
-        "general": "Geral",
-        "accounts": "Contas",
-        "storage": "Armazenamento",
-        "java": "Java",
-        "about": "Sobre"
-      },
-      "language": {
-        "legend": "Idioma",
-        "label": "Idioma da interface",
-        "hint": "Aplicado imediatamente."
-      },
-      "accounts": {
-        "legend": "Contas Minecraft",
-        "description": "Contas Microsoft que possuem o Minecraft. A conta ativa inicia o jogo.",
-        "active": "Ativa",
-        "use": "Usar",
-        "empty_title": "Nenhuma conta",
-        "empty_description": "Entre com uma conta Microsoft que possua o Minecraft.",
-        "note": "Sair remove a conta apenas deste dispositivo."
-      },
-      "storage": {
-        "legend": "Pasta de dados",
-        "location": "Local",
-        "copy": "Copiar caminho",
-        "copied": "Copiado",
-        "change_label": "Alterar pasta",
-        "change_hint": "Use outra pasta do Hestia ou mova seus dados para uma nova.",
-        "open_label": "Abrir no gerenciador de arquivos",
-        "open_hint": "Navegue pela pasta diretamente.",
-        "reset_hint": "Voltar para {path}",
-        "restart_title": "Reinicie para aplicar",
-        "badge": "Reiniciar"
-      },
-      "java": {
-        "legend": "Runtimes Java",
-        "description": "O Hestia escolhe o Java certo para cada jogo e baixa sozinho as versões que faltam.",
-        "vendor_legend": "Downloads",
-        "vendor_label": "Fornecedor preferido",
-        "vendor_hint": "Usado primeiro sempre que o Hestia baixa o Java.",
-        "vendor": {
-          "mojang": "Mojang",
-          "adoptium": "Eclipse Adoptium",
-          "zulu": "Azul Zulu"
-        },
-        "source": {
-          "managed": "Instalado pelo Hestia",
-          "custom": "Adicionado manualmente"
-        },
-        "major": "Java {major}",
-        "details": "{source} · {arch}",
-        "empty_title": "Nenhum Java ainda",
-        "empty_description": "O Hestia baixa o Java quando um jogo precisa. Você também pode instalar uma versão agora ou adicionar uma que já tem.",
-        "install": "Instalar Java",
-        "install_description": "Escolha uma versão e depois uma build. A build recomendada é a que o Hestia escolheria sozinho.",
-        "version_label": "Versão",
-        "builds_label": "Builds",
-        "recommended": "Recomendada",
-        "no_releases": "Nenhuma build do Java {major} está disponível para este sistema.",
-        "installed": "Instalado",
-        "install_action": "Instalar",
-        "installing": "Instalando…",
-        "pending_title": "Baixando o Java",
-        "updating": "Atualizando…",
-        "progress": "{done} de {total}",
-        "update": "Atualizar",
-        "update_available": "{version} disponível",
-        "actions": "Mais ações",
-        "copy_path": "Copiar caminho",
-        "uninstall": "Desinstalar",
-        "remove": "Remover do Hestia",
-        "uninstall_title": "Desinstalar {name}?",
-        "uninstall_description": "Os arquivos são apagados deste computador. O Hestia baixa de novo se um jogo precisar.",
-        "cancel": "Cancelar",
-        "install_failed": "Falha na instalação",
-        "retry": "Tentar novamente",
-        "dismiss": "Dispensar",
-        "done": "Concluído",
-        "add_custom": "Adicionar pasta…",
-        "custom_picker_title": "Escolha a pasta de uma instalação do Java",
-        "detect_legend": "Encontrados neste computador",
-        "detect_description": "Instalações do Java que o Hestia ainda não usa.",
-        "scan": "Procurar de novo",
-        "scanning": "Procurando…",
-        "detect_empty": "Nada novo encontrado.",
-        "add": "Adicionar"
-      },
-      "about": {
-        "version": "Versão",
-        "license": "Licença"
-      }
+    "status": {
+      "copied": "Copiado",
+      "saving": "Salvando…",
+      "saved": "Salvo"
+    },
+    "progress": "{done} de {total}",
+    "view": {
+      "grid": "Mostrar em grade",
+      "list": "Mostrar em lista"
+    },
+    "filter": {
+      "all": "Todos",
+      "label": "Filtrar por loader"
     }
   }
 }

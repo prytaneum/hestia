@@ -1,0 +1,54 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "settings": {
+      "java": {
+        "legend": "Java runtimes",
+        "description": "Hestia picks the right Java for each game and downloads missing versions on its own.",
+        "vendor_legend": "Downloads",
+        "vendor_label": "Preferred vendor",
+        "vendor_hint": "Tried first whenever Hestia downloads Java.",
+        "vendor": {
+          "mojang": "Mojang",
+          "adoptium": "Eclipse Adoptium",
+          "zulu": "Azul Zulu"
+        },
+        "source": {
+          "managed": "Installed by Hestia",
+          "custom": "Added manually"
+        },
+        "major": "Java {major}",
+        "details": "{source} · {arch}",
+        "empty_title": "No Java yet",
+        "empty_description": "Hestia downloads Java when a game needs it. You can also install a version now or add one you already have.",
+        "install": "Install Java",
+        "install_description": "Choose a version, then a build. The recommended build is the one Hestia would pick on its own.",
+        "version_label": "Version",
+        "builds_label": "Builds",
+        "recommended": "Recommended",
+        "no_releases": "No builds of Java {major} are available for this system.",
+        "installed": "Installed",
+        "install_action": "Install",
+        "installing": "Installing…",
+        "pending_title": "Downloading Java",
+        "updating": "Updating…",
+        "update": "Update",
+        "update_available": "{version} available",
+        "uninstall": "Uninstall",
+        "remove": "Remove from Hestia",
+        "uninstall_title": "Uninstall {name}?",
+        "uninstall_description": "Its files are deleted from this computer. Hestia downloads it again if a game needs it.",
+        "install_failed": "Install failed",
+        "done": "Done",
+        "add_custom": "Add folder…",
+        "custom_picker_title": "Choose a Java installation folder",
+        "detect_legend": "Found on this computer",
+        "detect_description": "Java installations Hestia isn't using yet.",
+        "scan": "Scan again",
+        "scanning": "Scanning…",
+        "detect_empty": "Nothing new found.",
+        "add": "Add"
+      }
+    }
+  }
+}

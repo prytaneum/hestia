@@ -1,0 +1,24 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "settings": {
+      "description": "Preferences, accounts and storage for Hestia.",
+      "sections": {
+        "general": "General",
+        "accounts": "Accounts",
+        "storage": "Storage",
+        "java": "Java",
+        "about": "About"
+      },
+      "language": {
+        "legend": "Language",
+        "label": "Display language",
+        "hint": "Applies immediately."
+      },
+      "about": {
+        "version": "Version",
+        "license": "License"
+      }
+    }
+  }
+}

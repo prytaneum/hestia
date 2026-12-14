@@ -1,82 +1,312 @@
 {
   "pt-BR": {
-    "app.account.accounts": {"source":"cd61a56c98b11105","target":"e146e333ee5379fb"},
-    "app.account.add": {"source":"889791e4718fdbf2","target":"66c9b1806a6a65bf"},
-    "app.account.minecraft": {"source":"5a61e69416c6cb9d","target":"1f8763a2b58ad457"},
-    "app.account.not_signed_in": {"source":"cf447143055d5e36","target":"aad525b51824fd93"},
-    "app.account.sign_in": {"source":"a36c771fd8372c24","target":"ea878ad814645a39"},
-    "app.account.sign_out": {"source":"0ec2107eda434f0c","target":"df4fed6528cb36f1"},
-    "app.account.waiting": {"source":"b7469ec0e79f2d24","target":"a9a44196d6ebebee"},
-    "app.errors.auth.account_not_found": {"source":"a23ee1b5d2b95d1f","target":"25567539d192928e"},
-    "app.errors.auth.age_verification": {"source":"248a5ecd1d4ae921","target":"aaadcb649264f147"},
-    "app.errors.auth.banned": {"source":"764d25522f2ee55b","target":"3b5f2dc25ee4905f"},
-    "app.errors.auth.cancelled": {"source":"15fd667a1b37c900","target":"d878bf39c5743e44"},
-    "app.errors.auth.child_account": {"source":"6eb2b54b35e63443","target":"ea11ca380781bfb7"},
-    "app.errors.auth.internal": {"source":"d6b395ced7852bd4","target":"e66e7fa9adfbd8cd"},
-    "app.errors.auth.network": {"source":"d20b10f980cc6691","target":"13e617484ac3a9da"},
-    "app.errors.auth.no_xbox_account": {"source":"e154f32d6cef6451","target":"29158f070326eefa"},
-    "app.errors.auth.not_owned": {"source":"64c63b20cd016e7b","target":"cd68208c27d93e90"},
-    "app.errors.auth.region_unavailable": {"source":"7251254beaa32afd","target":"2a031d1c66aa7a20"},
-    "app.errors.auth.service": {"source":"d8e46d4d9eeaf0dd","target":"a0554def1e75f3e2"},
-    "app.errors.auth.session_expired": {"source":"60a1b992da5ce8e1","target":"946c72778a4a0bf7"},
-    "app.errors.auth.terms_not_accepted": {"source":"3bcd8d81cc57379b","target":"f4bdd240655fc1c0"},
-    "app.errors.auth.timed_out": {"source":"229cb8599a17da6b","target":"a6b0a1f7c4892b36"},
-    "app.errors.common.internal": {"source":"e740b0f1bca5f0d4","target":"741ea2f3620f48af"},
-    "app.errors.common.unknown": {"source":"e740b0f1bca5f0d4","target":"741ea2f3620f48af"},
-    "app.errors.storage.env_override": {"source":"ef9ed5234a6774f2","target":"1c72416a02d4fe8e"},
-    "app.errors.storage.internal": {"source":"52e8d060ed3e4697","target":"119f9171e1ba6bfc"},
-    "app.errors.storage.locked": {"source":"292f1892d952e6b0","target":"300b8fc80dffd1e5"},
-    "app.errors.storage.not_a_directory": {"source":"838d015f8a9eddb4","target":"c1ca637b40a1c20c"},
-    "app.errors.storage.not_absolute": {"source":"a645a85f185ea6af","target":"7fd247803905cf6c"},
-    "app.errors.storage.not_empty": {"source":"524d009330b00acc","target":"085fe811f73a7816"},
-    "app.errors.storage.not_writable": {"source":"99401ed1f9645494","target":"29edc2194d5a6013"},
-    "app.errors.storage.overlaps": {"source":"62293e4f175ae92d","target":"a67d5c3e6c3ed98a"},
-    "app.errors.storage.same_as_current": {"source":"188a709e8bdb2a29","target":"810f9c7bd926a68c"},
-    "app.errors.storage.unsupported_layout": {"source":"6a057f4dc463f893","target":"ac869020217f24cd"},
-    "app.errors.storage.verification": {"source":"49fad4aab4845d90","target":"ad9e8b8cf33ed381"},
-    "app.groups.launcher": {"source":"b5dfc8ae2944bf23","target":"fa1e3e1512420e18"},
-    "app.groups.profile": {"source":"7cb0aa36940c208e","target":"28258c7c131c8d29"},
-    "app.nav.browse": {"source":"e43b6607040201b2","target":"4c4f3c3af435833b"},
-    "app.nav.instances": {"source":"9a63e6b3d3dee597","target":"6051b9d706bead67"},
-    "app.nav.library": {"source":"723c4605e63a7cde","target":"8cf2ebf5217becf8"},
-    "app.nav.screenshots": {"source":"27d8618a3f7b55b6","target":"2882b154ad2125ff"},
-    "app.nav.servers": {"source":"a83a84031eff9b78","target":"c96e86ad4a4ffab4"},
-    "app.nav.settings": {"source":"8ea09a57f5234935","target":"ee5d1c2b346b2294"},
-    "app.nav.skins": {"source":"de39f1ed6979a72e","target":"f6be3c02b173fd3d"},
-    "app.pinned.add": {"source":"42aea9f2a5073731","target":"54fd81e47f28fe04"},
-    "app.pinned.empty": {"source":"f3f6ea86c5d20e11","target":"14d15678b6c758bc"},
-    "app.pinned.title": {"source":"45d72e8e5222f437","target":"ea1512ce1b7d409d"},
-    "app.storage.change": {"source":"eb332246e4143a5b","target":"942198c7d9b3fc93"},
-    "app.storage.description": {"source":"144c376ef21d19a1","target":"ced3d4643f27c890"},
-    "app.storage.dialog.cancel": {"source":"0aa5f985f0d3e48a","target":"53251406160fb43e"},
-    "app.storage.dialog.description": {"source":"77cdce616b258e02","target":"d51cd6d600c44252"},
-    "app.storage.dialog.move": {"source":"6a6093f5d88386df","target":"7d549d9de4775f2e"},
-    "app.storage.dialog.move_hint": {"source":"04ac6b01b8de49bd","target":"5c0b2fd6d60f2e9e"},
-    "app.storage.dialog.move_hint_size": {"source":"11d5235f3c8d0d86","target":"a7da14538d96355c"},
-    "app.storage.dialog.switch": {"source":"425b8a7c536437ac","target":"b24410bd0550fc49"},
-    "app.storage.dialog.switch_hint": {"source":"8d020afadcf52394","target":"00dd0d9277d812d9"},
-    "app.storage.dialog.title_change": {"source":"3f3ac1a8b1f1aa8a","target":"cd96388c1e8304f9"},
-    "app.storage.dialog.title_reset": {"source":"405c3abb4632fb23","target":"a9f477b691a9a5f6"},
-    "app.storage.env_locked": {"source":"1447bdf9faf5443e","target":"a01488b69af84c95"},
-    "app.storage.move.failed": {"source":"682f74fb081e6757","target":"494dc901f00145ad"},
-    "app.storage.move.failed_hint": {"source":"ab02a96ab111061a","target":"3f4554d899aa2476"},
-    "app.storage.move.from": {"source":"f42e650529be22a8","target":"bc3a0ad0fc64d93b"},
-    "app.storage.move.keep_open": {"source":"d517f35c62716624","target":"fef79b8f686a929f"},
-    "app.storage.move.progress": {"source":"cb0847867fee6c17","target":"63ee979649bcaf1e"},
-    "app.storage.move.restart": {"source":"03fab3e1b23316a9","target":"3c4a32be0f4035ba"},
-    "app.storage.move.title": {"source":"677b744fdde01f1a","target":"bcda0401fb2c666b"},
-    "app.storage.move.to": {"source":"1eba84b933429e7d","target":"123ae7d1a2cd6305"},
-    "app.storage.open": {"source":"a630d9845d9cc731","target":"d8986784e38aaaae"},
-    "app.storage.picker_title": {"source":"7fff3ecf8b9a6273","target":"90a7fb3f9b720f8f"},
-    "app.storage.reset": {"source":"f8801f3389f6ba0a","target":"c43a826210d4b496"},
-    "app.storage.source.default": {"source":"f0c73f42174dd44c","target":"fdc075ab00fad4af"},
-    "app.storage.source.env": {"source":"6d9a7b50973debd1","target":"fee176fb69e6c705"},
-    "app.storage.source.pointer": {"source":"a057206d2954611a","target":"1af71ebd6a299522"},
-    "app.storage.title": {"source":"ed3e9ee303c7bd6b","target":"ee2f54c255e2ac82"},
-    "app.tagline": {"source":"3a83cdae1f9ef4dd","target":"330ab8fc5f0faacb"},
-    "app.window.close": {"source":"82be8f31ff36df1e","target":"bd860ef17b4429ff"},
-    "app.window.maximize": {"source":"7cd73d7bf39fa29f","target":"dc08452f0d0fe31d"},
-    "app.window.minimize": {"source":"60d0f23242ab1544","target":"e6cc5d907ceac97c"},
-    "app.window.restore": {"source":"f95d69e19ad1477c","target":"a9a48f925c8321aa"}
+    "app.account.accounts": {
+      "source": "cd61a56c98b11105",
+      "target": "e146e333ee5379fb"
+    },
+    "app.account.add": {
+      "source": "889791e4718fdbf2",
+      "target": "66c9b1806a6a65bf"
+    },
+    "app.account.minecraft": {
+      "source": "5a61e69416c6cb9d",
+      "target": "1f8763a2b58ad457"
+    },
+    "app.account.not_signed_in": {
+      "source": "cf447143055d5e36",
+      "target": "aad525b51824fd93"
+    },
+    "app.account.sign_in": {
+      "source": "a36c771fd8372c24",
+      "target": "ea878ad814645a39"
+    },
+    "app.account.sign_out": {
+      "source": "0ec2107eda434f0c",
+      "target": "df4fed6528cb36f1"
+    },
+    "app.account.waiting": {
+      "source": "b7469ec0e79f2d24",
+      "target": "a9a44196d6ebebee"
+    },
+    "app.errors.auth.account_not_found": {
+      "source": "a23ee1b5d2b95d1f",
+      "target": "25567539d192928e"
+    },
+    "app.errors.auth.age_verification": {
+      "source": "248a5ecd1d4ae921",
+      "target": "aaadcb649264f147"
+    },
+    "app.errors.auth.banned": {
+      "source": "764d25522f2ee55b",
+      "target": "3b5f2dc25ee4905f"
+    },
+    "app.errors.auth.cancelled": {
+      "source": "15fd667a1b37c900",
+      "target": "d878bf39c5743e44"
+    },
+    "app.errors.auth.child_account": {
+      "source": "6eb2b54b35e63443",
+      "target": "ea11ca380781bfb7"
+    },
+    "app.errors.auth.internal": {
+      "source": "d6b395ced7852bd4",
+      "target": "e66e7fa9adfbd8cd"
+    },
+    "app.errors.auth.network": {
+      "source": "d20b10f980cc6691",
+      "target": "13e617484ac3a9da"
+    },
+    "app.errors.auth.no_xbox_account": {
+      "source": "e154f32d6cef6451",
+      "target": "29158f070326eefa"
+    },
+    "app.errors.auth.not_owned": {
+      "source": "64c63b20cd016e7b",
+      "target": "cd68208c27d93e90"
+    },
+    "app.errors.auth.region_unavailable": {
+      "source": "7251254beaa32afd",
+      "target": "2a031d1c66aa7a20"
+    },
+    "app.errors.auth.service": {
+      "source": "d8e46d4d9eeaf0dd",
+      "target": "a0554def1e75f3e2"
+    },
+    "app.errors.auth.session_expired": {
+      "source": "60a1b992da5ce8e1",
+      "target": "946c72778a4a0bf7"
+    },
+    "app.errors.auth.terms_not_accepted": {
+      "source": "3bcd8d81cc57379b",
+      "target": "f4bdd240655fc1c0"
+    },
+    "app.errors.auth.timed_out": {
+      "source": "229cb8599a17da6b",
+      "target": "a6b0a1f7c4892b36"
+    },
+    "app.errors.common.internal": {
+      "source": "e740b0f1bca5f0d4",
+      "target": "741ea2f3620f48af"
+    },
+    "app.errors.common.unknown": {
+      "source": "e740b0f1bca5f0d4",
+      "target": "741ea2f3620f48af"
+    },
+    "app.errors.storage.env_override": {
+      "source": "ef9ed5234a6774f2",
+      "target": "1c72416a02d4fe8e"
+    },
+    "app.errors.storage.internal": {
+      "source": "52e8d060ed3e4697",
+      "target": "119f9171e1ba6bfc"
+    },
+    "app.errors.storage.locked": {
+      "source": "292f1892d952e6b0",
+      "target": "300b8fc80dffd1e5"
+    },
+    "app.errors.storage.not_a_directory": {
+      "source": "838d015f8a9eddb4",
+      "target": "c1ca637b40a1c20c"
+    },
+    "app.errors.storage.not_absolute": {
+      "source": "a645a85f185ea6af",
+      "target": "7fd247803905cf6c"
+    },
+    "app.errors.storage.not_empty": {
+      "source": "524d009330b00acc",
+      "target": "085fe811f73a7816"
+    },
+    "app.errors.storage.not_writable": {
+      "source": "99401ed1f9645494",
+      "target": "29edc2194d5a6013"
+    },
+    "app.errors.storage.overlaps": {
+      "source": "62293e4f175ae92d",
+      "target": "a67d5c3e6c3ed98a"
+    },
+    "app.errors.storage.same_as_current": {
+      "source": "188a709e8bdb2a29",
+      "target": "810f9c7bd926a68c"
+    },
+    "app.errors.storage.unsupported_layout": {
+      "source": "6a057f4dc463f893",
+      "target": "ac869020217f24cd"
+    },
+    "app.errors.storage.verification": {
+      "source": "49fad4aab4845d90",
+      "target": "ad9e8b8cf33ed381"
+    },
+    "app.groups.launcher": {
+      "source": "b5dfc8ae2944bf23",
+      "target": "fa1e3e1512420e18"
+    },
+    "app.groups.profile": {
+      "source": "7cb0aa36940c208e",
+      "target": "28258c7c131c8d29"
+    },
+    "app.nav.browse": {
+      "source": "e43b6607040201b2",
+      "target": "4c4f3c3af435833b"
+    },
+    "app.nav.instances": {
+      "source": "9a63e6b3d3dee597",
+      "target": "6051b9d706bead67"
+    },
+    "app.nav.library": {
+      "source": "723c4605e63a7cde",
+      "target": "8cf2ebf5217becf8"
+    },
+    "app.nav.screenshots": {
+      "source": "27d8618a3f7b55b6",
+      "target": "2882b154ad2125ff"
+    },
+    "app.nav.servers": {
+      "source": "a83a84031eff9b78",
+      "target": "c96e86ad4a4ffab4"
+    },
+    "app.nav.settings": {
+      "source": "8ea09a57f5234935",
+      "target": "ee5d1c2b346b2294"
+    },
+    "app.nav.skins": {
+      "source": "de39f1ed6979a72e",
+      "target": "f6be3c02b173fd3d"
+    },
+    "app.pinned.add": {
+      "source": "42aea9f2a5073731",
+      "target": "54fd81e47f28fe04"
+    },
+    "app.pinned.empty": {
+      "source": "f3f6ea86c5d20e11",
+      "target": "14d15678b6c758bc"
+    },
+    "app.pinned.title": {
+      "source": "45d72e8e5222f437",
+      "target": "ea1512ce1b7d409d"
+    },
+    "app.storage.change": {
+      "source": "eb332246e4143a5b",
+      "target": "942198c7d9b3fc93"
+    },
+    "app.storage.description": {
+      "source": "144c376ef21d19a1",
+      "target": "ced3d4643f27c890"
+    },
+    "app.storage.dialog.cancel": {
+      "source": "0aa5f985f0d3e48a",
+      "target": "53251406160fb43e"
+    },
+    "app.storage.dialog.description": {
+      "source": "77cdce616b258e02",
+      "target": "d51cd6d600c44252"
+    },
+    "app.storage.dialog.move": {
+      "source": "6a6093f5d88386df",
+      "target": "7d549d9de4775f2e"
+    },
+    "app.storage.dialog.move_hint": {
+      "source": "04ac6b01b8de49bd",
+      "target": "5c0b2fd6d60f2e9e"
+    },
+    "app.storage.dialog.move_hint_size": {
+      "source": "11d5235f3c8d0d86",
+      "target": "a7da14538d96355c"
+    },
+    "app.storage.dialog.switch": {
+      "source": "425b8a7c536437ac",
+      "target": "b24410bd0550fc49"
+    },
+    "app.storage.dialog.switch_hint": {
+      "source": "8d020afadcf52394",
+      "target": "00dd0d9277d812d9"
+    },
+    "app.storage.dialog.title_change": {
+      "source": "3f3ac1a8b1f1aa8a",
+      "target": "cd96388c1e8304f9"
+    },
+    "app.storage.dialog.title_reset": {
+      "source": "405c3abb4632fb23",
+      "target": "a9f477b691a9a5f6"
+    },
+    "app.storage.env_locked": {
+      "source": "1447bdf9faf5443e",
+      "target": "a01488b69af84c95"
+    },
+    "app.storage.move.failed": {
+      "source": "682f74fb081e6757",
+      "target": "494dc901f00145ad"
+    },
+    "app.storage.move.failed_hint": {
+      "source": "ab02a96ab111061a",
+      "target": "3f4554d899aa2476"
+    },
+    "app.storage.move.from": {
+      "source": "f42e650529be22a8",
+      "target": "bc3a0ad0fc64d93b"
+    },
+    "app.storage.move.keep_open": {
+      "source": "d517f35c62716624",
+      "target": "fef79b8f686a929f"
+    },
+    "app.storage.move.progress": {
+      "source": "cb0847867fee6c17",
+      "target": "63ee979649bcaf1e"
+    },
+    "app.storage.move.restart": {
+      "source": "03fab3e1b23316a9",
+      "target": "3c4a32be0f4035ba"
+    },
+    "app.storage.move.title": {
+      "source": "677b744fdde01f1a",
+      "target": "bcda0401fb2c666b"
+    },
+    "app.storage.move.to": {
+      "source": "1eba84b933429e7d",
+      "target": "123ae7d1a2cd6305"
+    },
+    "app.storage.open": {
+      "source": "a630d9845d9cc731",
+      "target": "d8986784e38aaaae"
+    },
+    "app.storage.picker_title": {
+      "source": "7fff3ecf8b9a6273",
+      "target": "90a7fb3f9b720f8f"
+    },
+    "app.storage.reset": {
+      "source": "f8801f3389f6ba0a",
+      "target": "c43a826210d4b496"
+    },
+    "app.storage.source.default": {
+      "source": "f0c73f42174dd44c",
+      "target": "fdc075ab00fad4af"
+    },
+    "app.storage.source.env": {
+      "source": "6d9a7b50973debd1",
+      "target": "fee176fb69e6c705"
+    },
+    "app.storage.source.pointer": {
+      "source": "a057206d2954611a",
+      "target": "1af71ebd6a299522"
+    },
+    "app.tagline": {
+      "source": "3a83cdae1f9ef4dd",
+      "target": "330ab8fc5f0faacb"
+    },
+    "app.window.close": {
+      "source": "82be8f31ff36df1e",
+      "target": "bd860ef17b4429ff"
+    },
+    "app.window.maximize": {
+      "source": "7cd73d7bf39fa29f",
+      "target": "dc08452f0d0fe31d"
+    },
+    "app.window.minimize": {
+      "source": "60d0f23242ab1544",
+      "target": "e6cc5d907ceac97c"
+    },
+    "app.window.restore": {
+      "source": "f95d69e19ad1477c",
+      "target": "a9a48f925c8321aa"
+    }
   }
 }

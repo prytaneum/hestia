@@ -1,0 +1,56 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "storage": {
+      "description": "Onde o Hestia guarda instâncias, arquivos do jogo e o banco de dados.",
+      "source": {
+        "default": "Local padrão",
+        "pointer": "Local personalizado",
+        "env": "Definido por HESTIA_HOME"
+      },
+      "env_locked": "A variável de ambiente HESTIA_HOME define este local, então ele não pode ser alterado aqui.",
+      "change": "Alterar…",
+      "reset": "Restaurar padrão",
+      "open": "Abrir pasta",
+      "picker_title": "Escolha uma pasta para os dados do Hestia",
+      "scheduled": {
+        "switch": "O Hestia vai usar esta pasta depois de reiniciar.",
+        "move": "Seus dados serão movidos para esta pasta quando o Hestia reiniciar.",
+        "restart": "Reiniciar agora"
+      },
+      "move": {
+        "title": "Movendo seus dados",
+        "keep_open": "Mantenha o Hestia aberto. Ele reinicia quando a transferência terminar.",
+        "failed": "Falha ao mover",
+        "failed_hint": "Seus dados foram mantidos no local original.",
+        "restart": "Reiniciar",
+        "from": "De",
+        "to": "Para"
+      },
+      "relocate": {
+        "title_change": "Alterar local de armazenamento",
+        "title_reset": "Restaurar local de armazenamento",
+        "description": "O Hestia usa esta pasta depois de reiniciar:",
+        "switch": "Trocar",
+        "switch_hint": "Usa a nova pasta. Seus dados atuais ficam onde estão.",
+        "move": "Mover dados",
+        "move_hint": "Move seus dados atuais para a nova pasta.",
+        "move_hint_size": "Move seus dados atuais ({size}) para a nova pasta.",
+        "apply": "Aplicar"
+      }
+    },
+    "settings": {
+      "storage": {
+        "legend": "Pasta de dados",
+        "location": "Local",
+        "change_label": "Alterar pasta",
+        "change_hint": "Use outra pasta do Hestia ou mova seus dados para uma nova.",
+        "open_label": "Abrir no gerenciador de arquivos",
+        "open_hint": "Navegue pela pasta diretamente.",
+        "reset_hint": "Voltar para {path}",
+        "restart_title": "Reinicie para aplicar",
+        "badge": "Reiniciar"
+      }
+    }
+  }
+}

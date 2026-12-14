@@ -1,0 +1,56 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "storage": {
+      "description": "Where Hestia keeps instances, game files and its database.",
+      "source": {
+        "default": "Default location",
+        "pointer": "Custom location",
+        "env": "Set by HESTIA_HOME"
+      },
+      "env_locked": "The HESTIA_HOME environment variable sets this location, so it can't be changed here.",
+      "change": "Change…",
+      "reset": "Reset to default",
+      "open": "Open folder",
+      "picker_title": "Choose a folder for Hestia's data",
+      "scheduled": {
+        "switch": "Hestia will use this folder after it restarts.",
+        "move": "Your data moves to this folder when Hestia restarts.",
+        "restart": "Restart now"
+      },
+      "move": {
+        "title": "Moving your data",
+        "keep_open": "Keep Hestia open. It restarts when the move finishes.",
+        "failed": "The move failed",
+        "failed_hint": "Your data was left in its original location.",
+        "restart": "Restart",
+        "from": "From",
+        "to": "To"
+      },
+      "relocate": {
+        "title_change": "Change storage location",
+        "title_reset": "Reset storage location",
+        "description": "Hestia uses this folder after it restarts:",
+        "switch": "Switch",
+        "switch_hint": "Use the new folder. Your current data stays where it is.",
+        "move": "Move data",
+        "move_hint": "Move your current data to the new folder.",
+        "move_hint_size": "Move your current data ({size}) to the new folder.",
+        "apply": "Apply"
+      }
+    },
+    "settings": {
+      "storage": {
+        "legend": "Data folder",
+        "location": "Location",
+        "change_label": "Change folder",
+        "change_hint": "Switch to another Hestia folder, or move your data to a new one.",
+        "open_label": "Open in file manager",
+        "open_hint": "Browse the folder directly.",
+        "reset_hint": "Go back to {path}",
+        "restart_title": "Restart to apply",
+        "badge": "Restart"
+      }
+    }
+  }
+}
