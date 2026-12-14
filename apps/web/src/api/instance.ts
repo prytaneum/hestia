@@ -2,6 +2,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
 import { client } from './client';
 import type { AppError } from './error';
+import type { Usage } from './usage';
 
 export const LOADER_KINDS = [
   'vanilla',
@@ -83,6 +84,7 @@ export type InstanceStatus =
       state: 'running';
       pid: number | null;
       offline: boolean;
+      memoryMax: number | null;
       warnings: LaunchWarning[];
     }
   | { state: 'exited'; code: number | null }
@@ -105,8 +107,14 @@ export interface LogEvent {
   lines: LogLine[];
 }
 
+export interface UsageEvent {
+  id: string;
+  usage: Usage;
+}
+
 const STATUS_EVENT = 'instance:status';
 const LOG_EVENT = 'instance:log';
+const USAGE_EVENT = 'instance:usage';
 
 export const instanceApi = {
   gameVersions: () =>
@@ -133,10 +141,13 @@ export const instanceApi = {
   status: () => client.call<StatusEvent[]>('plugin:instance|status'),
   dismiss: (id: string) => client.call<void>('plugin:instance|dismiss', { id }),
   logs: (id: string) => client.call<LogLine[]>('plugin:instance|logs', { id }),
+  usage: (id: string) => client.call<Usage[]>('plugin:instance|usage', { id }),
   openFolder: (id: string) =>
     client.call<void>('plugin:instance|open_folder', { id }),
   onStatus: (handler: (event: StatusEvent) => void): Promise<UnlistenFn> =>
     listen<StatusEvent>(STATUS_EVENT, (event) => handler(event.payload)),
   onLog: (handler: (event: LogEvent) => void): Promise<UnlistenFn> =>
     listen<LogEvent>(LOG_EVENT, (event) => handler(event.payload)),
+  onUsage: (handler: (event: UsageEvent) => void): Promise<UnlistenFn> =>
+    listen<UsageEvent>(USAGE_EVENT, (event) => handler(event.payload)),
 };

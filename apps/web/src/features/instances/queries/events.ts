@@ -2,10 +2,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { type InstanceStatus, instanceApi, type LogLine } from '@/api/instance';
+import type { Usage } from '@/api/usage';
 import { useSubscription } from '@/hooks/use-subscription';
 import { setEntry } from '@/lib/keyed-query';
 
-import { detailQuery, listQuery, logsQuery, statusesQuery } from './options';
+import { USAGE_CAPACITY } from '../model/usage';
+import {
+  detailQuery,
+  listQuery,
+  logsQuery,
+  statusesQuery,
+  usageQuery,
+} from './options';
 
 const LOG_CAPACITY = 10_000;
 
@@ -24,6 +32,7 @@ export function useInstanceEvents() {
           );
           if (status.state === 'starting') {
             queryClient.setQueryData<LogLine[]>(logsQuery(id).queryKey, []);
+            queryClient.setQueryData<Usage[]>(usageQuery(id).queryKey, []);
           }
           if (status.state === 'running' || status.state === 'exited') {
             queryClient.invalidateQueries(listQuery);
@@ -41,6 +50,19 @@ export function useInstanceEvents() {
           queryClient.setQueryData<LogLine[]>(
             logsQuery(id).queryKey,
             (prev) => prev && [...prev, ...lines].slice(-LOG_CAPACITY),
+          ),
+        ),
+      [queryClient],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        instanceApi.onUsage(({ id, usage }) =>
+          queryClient.setQueryData<Usage[]>(
+            usageQuery(id).queryKey,
+            (prev) => prev && [...prev, usage].slice(-USAGE_CAPACITY),
           ),
         ),
       [queryClient],

@@ -45,3 +45,10 @@ export const logsQuery = (id: string) =>
     queryFn: () => instanceApi.logs(id),
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+export const usageQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'usage', id],
+    queryFn: () => instanceApi.usage(id),
+    staleTime: Number.POSITIVE_INFINITY,
+  });

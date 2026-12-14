@@ -4,6 +4,8 @@ import { m } from '@/paraglide/messages.js';
 
 export type Statuses = ById<InstanceStatus>;
 
+export type RunningStatus = Extract<InstanceStatus, { state: 'running' }>;
+
 export type PreparingStatus = Extract<
   InstanceStatus,
   { state: 'resolving' | 'java' | 'downloading' | 'starting' }

@@ -4,12 +4,16 @@ import type { Instance, InstanceStatus } from '@/api/instance';
 import { SideCard } from '@/components/detail/side-card';
 import { Stat } from '@/components/detail/stat';
 import { StatCard } from '@/components/detail/stat-card';
+import { UsagePanel } from '@/components/metrics/usage-panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { majorLabel, useJavaRuntimes } from '@/features/java';
 import { formatDate, formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { loaderLabel } from '../model/loader';
+import type { RunningStatus } from '../model/status';
+import { memoryLimit, USAGE_WINDOW_MS } from '../model/usage';
+import { useInstanceUsage } from '../queries/usage';
 
 export function OverviewTab({
   instance,
@@ -72,6 +76,7 @@ export function OverviewTab({
             </AlertDescription>
           </Alert>
         ))}
+        <InstanceUsage id={instance.id} running={running} />
       </div>
 
       <div className="space-y-4">
@@ -98,5 +103,23 @@ export function OverviewTab({
         </SideCard>
       </div>
     </div>
+  );
+}
+
+function InstanceUsage({
+  id,
+  running,
+}: {
+  id: string;
+  running: RunningStatus | undefined;
+}) {
+  const samples = useInstanceUsage(id).data;
+  return (
+    <UsagePanel
+      samples={(running && samples) || []}
+      span={USAGE_WINDOW_MS}
+      memoryLimit={running && memoryLimit(running.memoryMax)}
+      live={running !== undefined}
+    />
   );
 }
