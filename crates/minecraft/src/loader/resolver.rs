@@ -1,6 +1,6 @@
 use super::{LoaderError, LoaderKind, LoaderVersion, Loaders, merge};
 use crate::core::fs;
-use crate::game::{GamePaths, ResolvedVersion, VersionInfo};
+use crate::game::{ResolvedVersion, VersionInfo};
 
 impl Loaders {
     pub(crate) async fn validate(
@@ -32,26 +32,52 @@ impl Loaders {
         loader: LoaderKind,
         loader_version: Option<&str>,
     ) -> Result<ResolvedVersion, LoaderError> {
-        let entry = self.catalog.find(game).await?;
-        let mut info = self.catalog.info(&entry).await?;
-        if let Some(patch) = self
-            .get(loader)?
-            .patch(game, loader_version.unwrap_or_default())
-            .await?
-        {
-            info = merge(info, patch);
-        }
         let id = compose_id(game, loader, loader_version);
         if !fs::is_single(&id) {
             return Err(LoaderError::UnsafePath(id));
         }
-        info.id.clone_from(&id);
-        write_resolved(&self.paths, &id, &info).await?;
+        let path = self.paths.version_file(&id, "json");
+        let info = match self.merged(game, loader, loader_version).await {
+            Ok(mut info) => {
+                info.id.clone_from(&id);
+                fs::write_json(&path, &info)
+                    .await
+                    .map_err(LoaderError::io(&path))?;
+                info
+            }
+            Err(error) => match fs::read_json::<VersionInfo>(&path).await {
+                Some(info) => {
+                    tracing::warn!(%error, "metadata unavailable, using the installed version");
+                    info
+                }
+                None => return Err(error),
+            },
+        };
         Ok(ResolvedVersion {
             id,
             game: game.to_owned(),
             info,
         })
+    }
+
+    async fn merged(
+        &self,
+        game: &str,
+        loader: LoaderKind,
+        loader_version: Option<&str>,
+    ) -> Result<VersionInfo, LoaderError> {
+        let entry = self.catalog.find(game).await?;
+        let info = self.catalog.info(&entry).await?;
+        Ok(
+            match self
+                .get(loader)?
+                .patch(game, loader_version.unwrap_or_default())
+                .await?
+            {
+                Some(patch) => merge(info, patch),
+                None => info,
+            },
+        )
     }
 
     async fn choose(
@@ -96,15 +122,4 @@ fn compose_id(game: &str, loader: LoaderKind, version: Option<&str>) -> String {
         (LoaderKind::Vanilla, _) | (_, None) => game.to_owned(),
         (loader, Some(version)) => format!("{game}-{loader}-{version}"),
     }
-}
-
-async fn write_resolved(
-    paths: &GamePaths,
-    id: &str,
-    info: &VersionInfo,
-) -> Result<(), LoaderError> {
-    let path = paths.version_file(id, "json");
-    fs::write_json(&path, info)
-        .await
-        .map_err(LoaderError::io(&path))
 }
