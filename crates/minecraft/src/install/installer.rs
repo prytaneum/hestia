@@ -38,6 +38,7 @@ pub struct Installer {
     paths: GamePaths,
     downloader: Downloader,
     locks: Locks<String>,
+    processor_locks: Locks<String>,
 }
 
 impl Installer {
@@ -46,6 +47,7 @@ impl Installer {
             paths,
             downloader,
             locks: Locks::default(),
+            processor_locks: Locks::default(),
         }
     }
 
@@ -105,7 +107,10 @@ impl Installer {
             assets::copy_virtual(&self.paths, &index_ref.id, &index).await?;
         }
         client::link(&self.paths, resolved).await?;
-        processors::run(&self.paths, resolved, target, &mut on_progress).await?;
+        {
+            let _processors = self.processor_locks.acquire(&resolved.game).await;
+            processors::run(&self.paths, resolved, target, &mut on_progress).await?;
+        }
         marker.write(&marker_path).await?;
         tracing::info!("version installed");
         Ok(InstalledVersion {
