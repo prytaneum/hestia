@@ -4,7 +4,9 @@ use std::time::{Duration, Instant};
 
 use minecraft::auth::Auth;
 use minecraft::game::Game;
-use minecraft::instance::{InstanceError, Instances, LaunchOptions, Launched, Launcher, Stage};
+use minecraft::instance::{
+    InstanceError, Instances, LaunchOptions, Launched, Launcher, Stage, Toolkit,
+};
 use minecraft::java::Java;
 use minecraft::launch::{Direct, LogLine};
 use tauri::{AppHandle, Emitter, Manager};
@@ -58,7 +60,7 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
             let java = app.state::<Java>();
             let force = matches!(operation, Operation::Repair);
             instances
-                .install(id, &game, &java, force, on_stage)
+                .install(id, toolkit(&game, &java), force, on_stage)
                 .await
                 .map(|()| InstanceStatus::Idle)
         }
@@ -99,10 +101,8 @@ async fn launch(
         .launch(
             id,
             &Launcher {
-                game: &game,
-                java: &java,
+                toolkit: toolkit(&game, &java),
                 auth: &auth,
-                runner: &Direct,
             },
             options,
             on_stage,
@@ -160,5 +160,13 @@ async fn flush(app: AppHandle, id: Uuid, pending: Arc<Mutex<Vec<LogLine>>>, done
         if finished {
             break;
         }
+    }
+}
+
+fn toolkit<'a>(game: &'a Game, java: &'a Java) -> Toolkit<'a> {
+    Toolkit {
+        game,
+        java,
+        runner: &Direct,
     }
 }

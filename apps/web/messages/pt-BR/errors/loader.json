@@ -3,7 +3,10 @@
   "errors": {
     "loader": {
       "not_found": "{loader} ainda não está disponível",
+      "unsupported": "{loader} não suporta o Minecraft {game}",
       "version_not_found": "{loader} {version} não está disponível para o Minecraft {game}",
+      "network": "Não foi possível acessar os servidores de loaders da Modrinth",
+      "service": "Os servidores de loaders da Modrinth responderam com um erro ({status})",
       "invalid_response": "Os metadados do mod loader são inesperados",
       "internal": "Algo deu errado com o mod loader"
     }

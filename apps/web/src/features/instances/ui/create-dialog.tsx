@@ -18,12 +18,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
 import { m } from '@/paraglide/messages.js';
 
 import { createFormDefaults, createFormSchema } from '../model/create-form';
-import { LOADERS, loaderLabel, loaderSummary } from '../model/loader';
+import {
+  hasLoaderVersions,
+  LOADERS,
+  loaderLabel,
+  loaderSummary,
+} from '../model/loader';
 import { useLoaders } from '../queries/catalog';
 import { useCreateInstance } from '../queries/instances';
+import { LoaderVersionField } from './loader-version-field';
 import { VersionList } from './version-list';
 
 export function CreateDialog({
@@ -64,6 +71,7 @@ function CreateForm({ onClose }: { onClose: () => void }) {
       }),
   });
   const version = useSelector(form.store, (state) => state.values.gameVersion);
+  const loader = useSelector(form.store, (state) => state.values.loader);
 
   return (
     <>
@@ -98,6 +106,7 @@ function CreateForm({ onClose }: { onClose: () => void }) {
                       onSelect={() => {
                         field.handleChange(kind);
                         form.setFieldValue('gameVersion', '');
+                        form.setFieldValue('loaderVersion', null);
                       }}
                     />
                   ))}
@@ -109,24 +118,43 @@ function CreateForm({ onClose }: { onClose: () => void }) {
             <form.Field name="gameVersion">
               {(field) => (
                 <VersionList
+                  loader={loader}
                   value={field.state.value}
-                  onChange={field.handleChange}
+                  onChange={(next) => {
+                    field.handleChange(next);
+                    form.setFieldValue('loaderVersion', null);
+                  }}
                 />
               )}
             </form.Field>
           )}
           {step === 'details' && (
-            <form.AppField name="name">
-              {(field) => (
-                <field.TextField
-                  id="create-name"
-                  autoFocus
-                  label={m['app.instances.create.name_label']()}
-                  description={m['app.instances.create.name_hint']()}
-                  placeholder={version}
-                />
+            <FieldGroup>
+              <form.AppField name="name">
+                {(field) => (
+                  <field.TextField
+                    id="create-name"
+                    autoFocus
+                    label={m['app.instances.create.name_label']()}
+                    description={m['app.instances.create.name_hint']()}
+                    placeholder={version}
+                  />
+                )}
+              </form.AppField>
+              {hasLoaderVersions(loader) && (
+                <form.Field name="loaderVersion">
+                  {(field) => (
+                    <LoaderVersionField
+                      id="create-loader-version"
+                      loader={loader}
+                      game={version}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
+                  )}
+                </form.Field>
               )}
-            </form.AppField>
+            </FieldGroup>
           )}
         </div>
 

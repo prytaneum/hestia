@@ -4,13 +4,17 @@ use std::path::{Path, PathBuf};
 use common::error::{AppError, ErrorCode, ErrorPayload, Params};
 
 use super::LoaderKind;
+use crate::core::cache::FetchError;
 use crate::game::GameError;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]
 pub enum LoaderErrorCode {
     NotFound,
+    Unsupported,
     VersionNotFound,
+    Network,
+    Service,
     InvalidResponse,
     Internal,
 }
@@ -23,12 +27,20 @@ impl ErrorCode for LoaderErrorCode {
 pub enum LoaderError {
     #[error("loader {0} is not available")]
     NotFound(LoaderKind),
+    #[error("{loader} does not support Minecraft {game}")]
+    Unsupported { loader: LoaderKind, game: String },
     #[error("{loader} {version} is not available for Minecraft {game}")]
     VersionNotFound {
         loader: LoaderKind,
         version: String,
         game: String,
     },
+    #[error("network error: {0}")]
+    Network(#[source] reqwest::Error),
+    #[error("service responded with status {status}: {body}")]
+    Service { status: u16, body: String },
+    #[error("invalid response: {0}")]
+    InvalidResponse(#[source] serde_json::Error),
     #[error("metadata listed an unsafe path {0}")]
     UnsafePath(String),
     #[error(transparent)]
@@ -50,14 +62,27 @@ impl LoaderError {
     }
 }
 
+impl From<FetchError> for LoaderError {
+    fn from(error: FetchError) -> Self {
+        match error {
+            FetchError::Network(source) => Self::Network(source),
+            FetchError::Service { status, body } => Self::Service { status, body },
+            FetchError::InvalidResponse(source) => Self::InvalidResponse(source),
+        }
+    }
+}
+
 impl AppError for LoaderError {
     type Code = LoaderErrorCode;
 
     fn code(&self) -> LoaderErrorCode {
         match self {
             Self::NotFound(_) => LoaderErrorCode::NotFound,
+            Self::Unsupported { .. } => LoaderErrorCode::Unsupported,
             Self::VersionNotFound { .. } => LoaderErrorCode::VersionNotFound,
-            Self::UnsafePath(_) => LoaderErrorCode::InvalidResponse,
+            Self::Network(_) => LoaderErrorCode::Network,
+            Self::Service { .. } => LoaderErrorCode::Service,
+            Self::InvalidResponse(_) | Self::UnsafePath(_) => LoaderErrorCode::InvalidResponse,
             Self::Game(_) | Self::Io { .. } | Self::Internal(_) => LoaderErrorCode::Internal,
         }
     }
@@ -65,6 +90,10 @@ impl AppError for LoaderError {
     fn params(&self) -> Params {
         match self {
             Self::NotFound(loader) => Params::from([("loader", loader.to_string())]),
+            Self::Unsupported { loader, game } => {
+                Params::from([("loader", loader.to_string()), ("game", game.clone())])
+            }
+            Self::Service { status, .. } => Params::from([("status", status.to_string())]),
             Self::VersionNotFound {
                 loader,
                 version,

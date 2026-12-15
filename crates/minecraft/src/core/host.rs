@@ -53,6 +53,13 @@ pub enum Os {
 }
 
 impl Os {
+    pub fn classpath_separator(self) -> &'static str {
+        match self {
+            Self::Linux => ":",
+            Self::Windows => ";",
+        }
+    }
+
     pub fn current() -> Option<Self> {
         match std::env::consts::OS {
             "linux" => Some(Self::Linux),

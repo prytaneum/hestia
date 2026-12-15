@@ -68,6 +68,7 @@ pub enum Stage {
     Resolving,
     Java { done: u64, total: u64 },
     Downloading { done: u64, total: u64 },
+    Processing { done: u64, total: u64 },
     Starting,
 }
 
@@ -77,9 +78,14 @@ pub struct Launched {
     pub warnings: Vec<LaunchWarning>,
 }
 
-pub struct Launcher<'a> {
+#[derive(Clone, Copy)]
+pub struct Toolkit<'a> {
     pub game: &'a Game,
     pub java: &'a Java,
-    pub auth: &'a Auth,
     pub runner: &'a dyn Runner,
+}
+
+pub struct Launcher<'a> {
+    pub toolkit: Toolkit<'a>,
+    pub auth: &'a Auth,
 }

@@ -107,6 +107,15 @@ pub struct Runtime {
     pub executable: PathBuf,
 }
 
+impl Runtime {
+    pub fn home(&self) -> Option<PathBuf> {
+        self.executable
+            .parent()
+            .and_then(Path::parent)
+            .map(Path::to_path_buf)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Requirement {
     pub component: Option<String>,

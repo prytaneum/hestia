@@ -1,14 +1,14 @@
 use std::path::{Path, PathBuf};
 
-use common::download::{Downloader, Progress};
+use common::download::Downloader;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::jobs::{Jobs, single};
 use super::libraries::{self, NativeJar};
-use super::{assets, client};
+use super::{InstallProgress, InstallTarget, assets, client, processor};
 use crate::core::fs::{self, Locks};
-use crate::core::host::{Arch, Os};
+use crate::core::host::Arch;
 use crate::game::{AssetIndex, Environment, Features, GameError, GamePaths, ResolvedVersion};
 
 const INSTALL_REVISION: &str = "1";
@@ -40,24 +40,23 @@ impl Installer {
         }
     }
 
-    #[tracing::instrument(skip_all, fields(id = %resolved.id, ?java_arch, force))]
+    #[tracing::instrument(skip_all, fields(id = %resolved.id, java_arch = ?target.runtime.arch, force))]
     pub(crate) async fn install(
         &self,
         resolved: &ResolvedVersion,
-        os: Os,
-        java_arch: Arch,
+        target: &InstallTarget<'_>,
         force: bool,
-        on_progress: impl FnMut(Progress),
+        mut on_progress: impl FnMut(InstallProgress),
     ) -> Result<InstalledVersion, GameError> {
         let _guard = self.locks.acquire(&resolved.id).await;
         let environment = Environment {
-            os,
-            arch: java_arch,
+            os: target.os,
+            arch: target.runtime.arch,
             features: Features::default(),
         };
         let marker = InstallMarker {
             revision: revision(resolved)?,
-            java_arch,
+            java_arch: target.runtime.arch,
         };
         let marker_path = self.paths.installed_marker(&resolved.id);
         let index_ref = assets::index_ref(&resolved.info)?;
@@ -69,7 +68,11 @@ impl Installer {
         {
             let planned = self.plan(resolved, &environment, &index)?;
             let virtual_dir = self.virtual_dir(&index_ref.id, &index)?;
-            if complete(&self.paths, resolved, &planned.jobs, virtual_dir.as_deref()).await {
+            let extra: Vec<PathBuf> = virtual_dir
+                .into_iter()
+                .chain(processor::artifacts(&self.paths, resolved)?)
+                .collect();
+            if complete(&self.paths, resolved, &planned.jobs, &extra).await {
                 tracing::debug!("version already installed");
                 return Ok(InstalledVersion {
                     index_id: index_ref.id.clone(),
@@ -84,13 +87,16 @@ impl Installer {
         let planned = self.plan(resolved, &environment, &index)?;
         tracing::debug!(files = planned.jobs.len(), "downloading version files");
         self.downloader
-            .run(planned.jobs.into_vec(), on_progress)
+            .run(planned.jobs.into_vec(), |progress| {
+                on_progress(InstallProgress::Download(progress));
+            })
             .await?;
         libraries::extract(&self.paths, &resolved.id, planned.natives).await?;
         if index.is_virtual {
             assets::copy_virtual(&self.paths, &index_ref.id, &index).await?;
         }
         client::link(&self.paths, resolved).await?;
+        processor::run(&self.paths, resolved, target, &mut on_progress).await?;
         marker.write(&marker_path).await?;
         tracing::info!("version installed");
         Ok(InstalledVersion {
@@ -165,7 +171,7 @@ pub(super) async fn complete(
     paths: &GamePaths,
     resolved: &ResolvedVersion,
     jobs: &Jobs,
-    virtual_dir: Option<&Path>,
+    extra: &[PathBuf],
 ) -> bool {
     let required = [
         paths.version_file(&resolved.id, "jar"),
@@ -173,8 +179,8 @@ pub(super) async fn complete(
     ];
     for path in required
         .iter()
-        .map(std::path::PathBuf::as_path)
-        .chain(virtual_dir)
+        .chain(extra)
+        .map(PathBuf::as_path)
         .chain(jobs.dests())
     {
         if !tokio::fs::try_exists(path).await.unwrap_or(false) {

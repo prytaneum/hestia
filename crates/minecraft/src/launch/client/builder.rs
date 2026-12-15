@@ -59,7 +59,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         &environment,
         paths.version_file(&resolved.id, "jar"),
     )?;
-    let separator = if os == Os::Windows { ";" } else { ":" };
+    let separator = os.classpath_separator();
 
     let placeholders = placeholders(
         input,
@@ -87,11 +87,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
     );
     let game_args = game_arguments(input, &environment, &placeholders);
 
-    let java_home = runtime
-        .executable
-        .parent()
-        .and_then(Path::parent)
-        .map(Path::to_path_buf);
+    let java_home = runtime.home();
     let mut read_only = vec![
         paths.libraries.clone(),
         paths.assets.clone(),
@@ -177,14 +173,15 @@ fn game_arguments(
     placeholders: &Placeholders,
 ) -> Vec<String> {
     let info = &input.resolved.info;
-    let mut arguments = info
-        .minecraft_arguments
-        .as_deref()
-        .map(|legacy| legacy_game_arguments(legacy, placeholders))
-        .unwrap_or_default();
-    if let Some(modern) = info.arguments.as_ref() {
-        arguments.extend(render(&modern.game, environment, placeholders));
-    }
+    let modern = info
+        .arguments
+        .as_ref()
+        .filter(|arguments| !arguments.game.is_empty());
+    let mut arguments = match (modern, info.minecraft_arguments.as_deref()) {
+        (Some(modern), _) => render(&modern.game, environment, placeholders),
+        (None, Some(legacy)) => legacy_game_arguments(legacy, placeholders),
+        (None, None) => Vec::new(),
+    };
     if info.minecraft_arguments.is_some() && environment.features.has_custom_resolution {
         arguments.extend(
             [

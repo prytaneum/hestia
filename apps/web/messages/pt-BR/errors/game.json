@@ -6,6 +6,7 @@
       "network": "Não foi possível acessar os servidores da Mojang",
       "service": "Os servidores da Mojang responderam com um erro ({status})",
       "invalid_response": "Os servidores da Mojang enviaram uma resposta inesperada",
+      "processor": "Uma etapa da instalação do mod loader falhou ({jar})",
       "internal": "Algo deu errado ao preparar o Minecraft"
     }
   }

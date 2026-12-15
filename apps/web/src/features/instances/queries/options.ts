@@ -1,6 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { type InstanceStatus, instanceApi } from '@/api/instance';
+import {
+  type InstanceStatus,
+  instanceApi,
+  type LoaderKind,
+} from '@/api/instance';
 import { byId } from '@/lib/by-id';
 
 import type { Statuses } from '../model/status';
@@ -20,11 +24,19 @@ export const detailQuery = (id: string) =>
     retry: false,
   });
 
-export const gameVersionsQuery = queryOptions({
-  queryKey: [...instanceKey, 'game-versions'],
-  queryFn: instanceApi.gameVersions,
-  staleTime: VERSIONS_STALE_MS,
-});
+export const gameVersionsQuery = (loader: LoaderKind) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'game-versions', loader],
+    queryFn: () => instanceApi.gameVersions(loader),
+    staleTime: VERSIONS_STALE_MS,
+  });
+
+export const loaderVersionsQuery = (loader: LoaderKind, game: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'loader-versions', loader, game],
+    queryFn: () => instanceApi.loaderVersions(loader, game),
+    staleTime: VERSIONS_STALE_MS,
+  });
 
 export const loadersQuery = queryOptions({
   queryKey: [...instanceKey, 'loaders'],

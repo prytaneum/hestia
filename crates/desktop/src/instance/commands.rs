@@ -16,8 +16,11 @@ use crate::command::CommandResult;
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all, err(level = "warn", Debug))]
-pub async fn game_versions(game: State<'_, Game>) -> CommandResult<Vec<GameVersion>> {
-    Ok(game.versions().await?)
+pub async fn game_versions(
+    game: State<'_, Game>,
+    loader: LoaderKind,
+) -> CommandResult<Vec<GameVersion>> {
+    Ok(game.versions(loader).await?)
 }
 
 #[tauri::command]

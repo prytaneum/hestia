@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::Rule;
+use super::{Coordinate, Rule};
 
 const MOJANG_LIBRARIES: &str = "https://libraries.minecraft.net/";
 
@@ -51,22 +51,10 @@ pub(crate) struct Extract {
     pub exclude: Vec<String>,
 }
 
-struct Coordinates<'a> {
-    group: &'a str,
-    artifact: &'a str,
-    version: &'a str,
-    classifier: Option<&'a str>,
-    extension: &'a str,
-}
-
 impl Library {
     pub(crate) fn key(&self) -> Option<(&str, &str, Option<&str>)> {
-        let coordinates = self.coordinates()?;
-        Some((
-            coordinates.group,
-            coordinates.artifact,
-            coordinates.classifier,
-        ))
+        let coordinate = Coordinate::parse(&self.name)?;
+        Some((coordinate.group, coordinate.artifact, coordinate.classifier))
     }
 
     pub(crate) fn natives_classifier(&self, os: &str, bits: &str) -> Option<String> {
@@ -91,7 +79,11 @@ impl Library {
             return None;
         }
         let path = self.maven_path(None)?;
-        let base = self.url.as_deref().unwrap_or(MOJANG_LIBRARIES);
+        let base = self
+            .url
+            .as_deref()
+            .filter(|url| !url.is_empty())
+            .unwrap_or(MOJANG_LIBRARIES);
         let separator = if base.ends_with('/') { "" } else { "/" };
         Some(Artifact {
             url: format!("{base}{separator}{path}"),
@@ -116,43 +108,8 @@ impl Library {
     }
 
     fn maven_path(&self, classifier: Option<&str>) -> Option<String> {
-        let coordinates = self.coordinates()?;
-        let classifier = classifier.or(coordinates.classifier);
-        let file = match classifier {
-            Some(classifier) => format!(
-                "{}-{}-{classifier}.{}",
-                coordinates.artifact, coordinates.version, coordinates.extension
-            ),
-            None => format!(
-                "{}-{}.{}",
-                coordinates.artifact, coordinates.version, coordinates.extension
-            ),
-        };
-        Some(format!(
-            "{}/{}/{}/{file}",
-            coordinates.group.replace('.', "/"),
-            coordinates.artifact,
-            coordinates.version
-        ))
-    }
-
-    fn coordinates(&self) -> Option<Coordinates<'_>> {
-        let (name, extension) = self.name.split_once('@').unwrap_or((&self.name, "jar"));
-        let mut parts = name.split(':');
-        let group = parts.next()?;
-        let artifact = parts.next()?;
-        let version = parts.next()?;
-        let classifier = parts.next();
-        if parts.next().is_some() {
-            return None;
-        }
-        Some(Coordinates {
-            group,
-            artifact,
-            version,
-            classifier,
-            extension,
-        })
+        let coordinate = Coordinate::parse(&self.name)?;
+        Some(coordinate.path_with(classifier.or(coordinate.classifier)))
     }
 }
 

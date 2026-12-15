@@ -1,4 +1,6 @@
-use super::{Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion, VersionPatch};
+use super::{
+    GameSupport, Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion, VersionPatch,
+};
 
 pub(super) struct Vanilla;
 
@@ -7,6 +9,10 @@ impl Loader for Vanilla {
 
     fn new(_context: LoaderContext) -> Self {
         Self
+    }
+
+    async fn games(&self) -> Result<GameSupport, LoaderError> {
+        Ok(GameSupport::Any)
     }
 
     async fn versions(&self, _game: &str) -> Result<Vec<LoaderVersion>, LoaderError> {

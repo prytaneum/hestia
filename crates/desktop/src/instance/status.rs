@@ -20,6 +20,10 @@ pub enum InstanceStatus {
         done: u64,
         total: u64,
     },
+    Processing {
+        done: u64,
+        total: u64,
+    },
     Starting,
     Running {
         pid: Option<u32>,
@@ -42,6 +46,7 @@ impl InstanceStatus {
             Self::Resolving
                 | Self::Java { .. }
                 | Self::Downloading { .. }
+                | Self::Processing { .. }
                 | Self::Starting
                 | Self::Running { .. }
         )
@@ -58,6 +63,7 @@ impl From<Stage> for InstanceStatus {
             Stage::Resolving => Self::Resolving,
             Stage::Java { done, total } => Self::Java { done, total },
             Stage::Downloading { done, total } => Self::Downloading { done, total },
+            Stage::Processing { done, total } => Self::Processing { done, total },
             Stage::Starting => Self::Starting,
         }
     }

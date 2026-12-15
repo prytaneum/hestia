@@ -13,6 +13,7 @@ pub enum GameErrorCode {
     Network,
     Service,
     InvalidResponse,
+    Processor,
     Internal,
 }
 
@@ -32,6 +33,8 @@ pub enum GameError {
     InvalidResponse(#[source] serde_json::Error),
     #[error("metadata listed an unsafe path {0}")]
     UnsafePath(String),
+    #[error("install processor {jar} failed: {detail}")]
+    Processor { jar: String, detail: String },
     #[error(transparent)]
     Download(#[from] DownloadError),
     #[error("{}: {source}", path.display())]
@@ -70,6 +73,7 @@ impl AppError for GameError {
             Self::Network(_) => GameErrorCode::Network,
             Self::Service { .. } => GameErrorCode::Service,
             Self::InvalidResponse(_) | Self::UnsafePath(_) => GameErrorCode::InvalidResponse,
+            Self::Processor { .. } => GameErrorCode::Processor,
             Self::Download(_) | Self::Io { .. } | Self::Internal(_) => GameErrorCode::Internal,
         }
     }
@@ -78,6 +82,7 @@ impl AppError for GameError {
         match self {
             Self::VersionNotFound(version) => Params::from([("version", version.clone())]),
             Self::Service { status, .. } => Params::from([("status", status.to_string())]),
+            Self::Processor { jar, .. } => Params::from([("jar", jar.clone())]),
             _ => Params::new(),
         }
     }

@@ -79,6 +79,7 @@ export type InstanceStatus =
   | { state: 'resolving' }
   | { state: 'java'; done: number; total: number }
   | { state: 'downloading'; done: number; total: number }
+  | { state: 'processing'; done: number; total: number }
   | { state: 'starting' }
   | {
       state: 'running';
@@ -117,8 +118,8 @@ const LOG_EVENT = 'instance:log';
 const USAGE_EVENT = 'instance:usage';
 
 export const instanceApi = {
-  gameVersions: () =>
-    client.call<GameVersion[]>('plugin:instance|game_versions'),
+  gameVersions: (loader: LoaderKind) =>
+    client.call<GameVersion[]>('plugin:instance|game_versions', { loader }),
   loaders: () => client.call<LoaderKind[]>('plugin:instance|loaders'),
   loaderVersions: (loader: LoaderKind, game: string) =>
     client.call<LoaderVersion[]>('plugin:instance|loader_versions', {

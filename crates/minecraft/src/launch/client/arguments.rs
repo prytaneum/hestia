@@ -27,12 +27,16 @@ pub(crate) fn jvm_arguments(
     placeholders: &Placeholders,
     options: &JvmOptions<'_>,
 ) -> Vec<String> {
-    let mut arguments = match info.arguments.as_ref() {
-        Some(arguments) if !arguments.jvm.is_empty() => {
-            render(&arguments.jvm, environment, placeholders)
-        }
-        _ => legacy_jvm_defaults(placeholders),
+    let declared = info
+        .arguments
+        .as_ref()
+        .map_or(&[][..], |arguments| arguments.jvm.as_slice());
+    let mut arguments = if declared.iter().any(declares_classpath) {
+        Vec::new()
+    } else {
+        legacy_jvm_defaults(placeholders)
     };
+    arguments.extend(render(declared, environment, placeholders));
     arguments.push(format!("-Xmx{}M", options.memory_max));
     if let (Some(config), Some(path)) = (info.log_config(), options.log_config) {
         arguments.push(config.argument.replace("${path}", &path.to_string_lossy()));
@@ -101,6 +105,17 @@ pub(crate) fn render(
     }
     rendered
 }
+
+fn declares_classpath(argument: &Argument) -> bool {
+    match argument {
+        Argument::Plain(value) => value == CLASSPATH,
+        Argument::Conditional { value, .. } => {
+            value.values().iter().any(|value| value == CLASSPATH)
+        }
+    }
+}
+
+const CLASSPATH: &str = "${classpath}";
 
 const JVM_DEFAULTS: &[&str] = &[
     "-Djava.library.path=${natives_directory}",

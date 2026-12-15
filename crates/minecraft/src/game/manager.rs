@@ -1,12 +1,11 @@
-use common::download::{Downloader, Progress};
+use common::download::Downloader;
 use common::http::Client;
 
 use super::{
-    GameError, GamePaths, GameVersion, InstalledVersion, Installer, LoaderContext, LoaderError,
-    LoaderKind, LoaderVersion, Loaders, ResolvedVersion, Versions,
+    GameError, GamePaths, GameVersion, InstallProgress, InstallTarget, InstalledVersion, Installer,
+    LoaderContext, LoaderError, LoaderKind, LoaderVersion, Loaders, ResolvedVersion, Versions,
 };
 use crate::core::cache::Cache;
-use crate::core::host::{Arch, Os};
 
 pub struct Game {
     paths: GamePaths,
@@ -17,12 +16,9 @@ pub struct Game {
 
 impl Game {
     pub fn new(http: Client, downloader: Downloader, paths: GamePaths) -> Self {
-        let cache = Cache::new(paths.cache.clone(), http.clone());
+        let cache = Cache::new(paths.cache.clone(), http);
         let loaders = Loaders::new(LoaderContext {
             cache: cache.join("loaders"),
-            http,
-            downloader: downloader.clone(),
-            dir: paths.libraries.clone(),
         });
         tracing::info!(root = %paths.versions.display(), "game manager ready");
         Self {
@@ -33,8 +29,11 @@ impl Game {
         }
     }
 
-    pub async fn versions(&self) -> Result<Vec<GameVersion>, GameError> {
-        self.versions.list().await
+    pub async fn versions(&self, loader: LoaderKind) -> Result<Vec<GameVersion>, LoaderError> {
+        let support = self.loaders.games(loader).await?;
+        let mut versions = self.versions.list().await?;
+        versions.retain(|version| support.allows(&version.id));
+        Ok(versions)
     }
 
     pub fn loaders(&self) -> Vec<LoaderKind> {
@@ -78,13 +77,12 @@ impl Game {
     pub(crate) async fn install(
         &self,
         resolved: &ResolvedVersion,
-        os: Os,
-        java_arch: Arch,
+        target: &InstallTarget<'_>,
         force: bool,
-        on_progress: impl FnMut(Progress),
+        on_progress: impl FnMut(InstallProgress),
     ) -> Result<InstalledVersion, GameError> {
         self.installer
-            .install(resolved, os, java_arch, force, on_progress)
+            .install(resolved, target, force, on_progress)
             .await
     }
 }

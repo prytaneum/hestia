@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { useId, useMemo, useState } from 'react';
 
-import type { GameVersion } from '@/api/instance';
+import type { GameVersion, LoaderKind } from '@/api/instance';
 import { ErrorText } from '@/components/error-text';
 import { SearchInput } from '@/components/search-input';
 import { Badge } from '@/components/ui/badge';
@@ -14,13 +14,15 @@ import { m } from '@/paraglide/messages.js';
 import { useGameVersions } from '../queries/catalog';
 
 export function VersionList({
+  loader,
   value,
   onChange,
 }: {
+  loader: LoaderKind;
   value: string;
   onChange: (version: string) => void;
 }) {
-  const versions = useGameVersions();
+  const versions = useGameVersions(loader);
   const [search, setSearch] = useState('');
   const [showAll, setShowAll] = useState(false);
   const showAllId = useId();

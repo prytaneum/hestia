@@ -1,5 +1,8 @@
+use super::meta::{Fabric, Forge, Modded, NeoForge, Quilt};
 use super::vanilla::Vanilla;
-use super::{ErasedLoader, Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion, merge};
+use super::{
+    ErasedLoader, GameSupport, Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion, merge,
+};
 use crate::core::fs;
 use crate::game::{GamePaths, ResolvedVersion, VersionInfo, Versions};
 
@@ -15,11 +18,19 @@ impl Loaders {
             registered: Vec::new(),
         };
         loaders.register::<Vanilla>();
+        loaders.register::<Modded<Fabric>>();
+        loaders.register::<Modded<Quilt>>();
+        loaders.register::<Modded<Forge>>();
+        loaders.register::<Modded<NeoForge>>();
         loaders
     }
 
     pub(crate) fn kinds(&self) -> Vec<LoaderKind> {
         self.registered.iter().map(|loader| loader.kind()).collect()
+    }
+
+    pub(crate) async fn games(&self, kind: LoaderKind) -> Result<GameSupport, LoaderError> {
+        self.get(kind)?.games().await
     }
 
     pub(crate) async fn versions(
@@ -39,26 +50,8 @@ impl Loaders {
     ) -> Result<Option<String>, LoaderError> {
         versions.find(game).await?;
         let loader_version = match loader {
-            LoaderKind::Vanilla => {
-                self.versions(loader, game).await?;
-                None
-            }
-            _ => {
-                let version = loader_version.ok_or_else(|| LoaderError::VersionNotFound {
-                    loader,
-                    version: String::new(),
-                    game: game.to_owned(),
-                })?;
-                let available = self.versions(loader, game).await?;
-                if !available.iter().any(|candidate| candidate.id == version) {
-                    return Err(LoaderError::VersionNotFound {
-                        loader,
-                        version,
-                        game: game.to_owned(),
-                    });
-                }
-                Some(version)
-            }
+            LoaderKind::Vanilla => None,
+            _ => Some(self.choose(loader, game, loader_version).await?),
         };
         let id = compose_id(game, loader, loader_version.as_deref());
         if !fs::is_single(&id) {
@@ -102,6 +95,35 @@ impl Loaders {
         })
     }
 
+    async fn choose(
+        &self,
+        loader: LoaderKind,
+        game: &str,
+        requested: Option<String>,
+    ) -> Result<String, LoaderError> {
+        let unsupported = || LoaderError::Unsupported {
+            loader,
+            game: game.to_owned(),
+        };
+        if !self.games(loader).await?.allows(game) {
+            return Err(unsupported());
+        }
+        let available = self.versions(loader, game).await?;
+        match requested {
+            Some(version) if available.iter().any(|candidate| candidate.id == version) => {
+                Ok(version)
+            }
+            Some(version) => Err(LoaderError::VersionNotFound {
+                loader,
+                version,
+                game: game.to_owned(),
+            }),
+            None => recommended(&available)
+                .map(|candidate| candidate.id.clone())
+                .ok_or_else(unsupported),
+        }
+    }
+
     fn register<L: Loader>(&mut self) {
         self.registered.push(Box::new(L::new(self.context.clone())));
         tracing::debug!(kind = %L::KIND, "loader registered");
@@ -114,6 +136,13 @@ impl Loaders {
             .map(AsRef::as_ref)
             .ok_or(LoaderError::NotFound(kind))
     }
+}
+
+fn recommended(available: &[LoaderVersion]) -> Option<&LoaderVersion> {
+    available
+        .iter()
+        .find(|candidate| candidate.stable)
+        .or_else(|| available.first())
 }
 
 fn compose_id(game: &str, loader: LoaderKind, version: Option<&str>) -> String {

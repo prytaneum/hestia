@@ -56,7 +56,7 @@ impl Runner for Direct {
         command.creation_flags(CREATE_NO_WINDOW);
 
         let child = command.spawn()?;
-        tracing::info!(pid = ?child.id(), "game process spawned");
+        tracing::info!(pid = ?child.id(), main_class = %spec.main_class, "java process spawned");
         Ok(Box::new(DirectChild { child }))
     }
 }

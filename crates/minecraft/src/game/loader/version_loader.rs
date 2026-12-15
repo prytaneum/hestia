@@ -1,18 +1,17 @@
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
 
-use common::download::Downloader;
-use common::http::Client;
 use serde::Serialize;
 
-use super::{LoaderError, LoaderKind, VersionPatch};
+use super::{GameSupport, LoaderError, LoaderKind, VersionPatch};
 use crate::core::cache::Cache;
 
 pub(crate) trait Loader: Send + Sync + 'static {
     const KIND: LoaderKind;
 
     fn new(context: LoaderContext) -> Self;
+
+    fn games(&self) -> impl Future<Output = Result<GameSupport, LoaderError>> + Send;
 
     fn versions(
         &self,
@@ -31,6 +30,8 @@ type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub(super) trait ErasedLoader: Send + Sync {
     fn kind(&self) -> LoaderKind;
 
+    fn games(&self) -> BoxFuture<'_, Result<GameSupport, LoaderError>>;
+
     fn versions<'a>(
         &'a self,
         game: &'a str,
@@ -46,6 +47,10 @@ pub(super) trait ErasedLoader: Send + Sync {
 impl<L: Loader> ErasedLoader for L {
     fn kind(&self) -> LoaderKind {
         L::KIND
+    }
+
+    fn games(&self) -> BoxFuture<'_, Result<GameSupport, LoaderError>> {
+        Box::pin(Loader::games(self))
     }
 
     fn versions<'a>(
@@ -65,12 +70,8 @@ impl<L: Loader> ErasedLoader for L {
 }
 
 #[derive(Clone)]
-#[expect(dead_code, reason = "consumed by modded loaders")]
 pub(crate) struct LoaderContext {
     pub cache: Cache,
-    pub http: Client,
-    pub downloader: Downloader,
-    pub dir: PathBuf,
 }
 
 #[derive(Debug, Clone, Serialize)]

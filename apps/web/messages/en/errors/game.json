@@ -6,6 +6,7 @@
       "network": "Couldn't reach Mojang's servers",
       "service": "Mojang's servers responded with an error ({status})",
       "invalid_response": "Mojang's servers sent an unexpected response",
+      "processor": "A mod loader install step failed ({jar})",
       "internal": "Something went wrong preparing Minecraft"
     }
   }

@@ -24,6 +24,11 @@
         "forge": "The long-standing loader behind most classic mods.",
         "neoforge": "A community fork of Forge for recent versions."
       },
+      "loader_version": {
+        "label": "Loader version",
+        "hint": "Defaults to the recommended version.",
+        "recommended": "{version} (recommended)"
+      },
       "filter": {
         "loader": "Loader"
       },
@@ -64,6 +69,7 @@
         "resolving": "Preparing",
         "java": "Downloading Java",
         "downloading": "Downloading",
+        "processing": "Installing loader",
         "starting": "Starting",
         "running": "Running",
         "failed": "Couldn't start",

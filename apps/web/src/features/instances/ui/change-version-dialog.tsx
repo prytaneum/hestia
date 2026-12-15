@@ -15,8 +15,10 @@ import {
 } from '@/components/ui/dialog';
 import { m } from '@/paraglide/messages.js';
 
+import { hasLoaderVersions } from '../model/loader';
 import { instanceUpdate } from '../model/update';
 import { useUpdateInstance } from '../queries/instances';
+import { LoaderVersionField } from './loader-version-field';
 import { VersionList } from './version-list';
 
 export function ChangeVersionDialog({
@@ -55,11 +57,15 @@ function ChangeVersionForm({
 }) {
   const update = useUpdateInstance(instance.id);
   const form = useAppForm({
-    defaultValues: { gameVersion: instance.gameVersion },
+    defaultValues: {
+      gameVersion: instance.gameVersion,
+      loaderVersion: instance.loaderVersion,
+    },
     onSubmit: ({ value }) =>
       update.mutate(instanceUpdate(instance, value), { onSuccess: onDone }),
   });
   const unchanged = useSelector(form.store, (state) => state.isDefaultValue);
+  const version = useSelector(form.store, (state) => state.values.gameVersion);
 
   return (
     <form
@@ -72,11 +78,31 @@ function ChangeVersionForm({
       <form.Field name="gameVersion">
         {(field) => (
           <VersionList
+            loader={instance.loader}
             value={field.state.value}
-            onChange={field.handleChange}
+            onChange={(next) => {
+              field.handleChange(next);
+              form.setFieldValue(
+                'loaderVersion',
+                next === instance.gameVersion ? instance.loaderVersion : null,
+              );
+            }}
           />
         )}
       </form.Field>
+      {hasLoaderVersions(instance.loader) && (
+        <form.Field name="loaderVersion">
+          {(field) => (
+            <LoaderVersionField
+              id="change-loader-version"
+              loader={instance.loader}
+              game={version}
+              value={field.state.value}
+              onChange={field.handleChange}
+            />
+          )}
+        </form.Field>
+      )}
       <ErrorText error={update.error} />
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>

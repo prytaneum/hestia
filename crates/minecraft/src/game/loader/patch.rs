@@ -1,14 +1,15 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
-use crate::game::{Arguments, Library, VersionInfo};
+use crate::game::{Arguments, Library, Processor, SidedData, VersionInfo};
 
 #[derive(Debug, Clone)]
 pub(crate) struct VersionPatch {
-    pub id: String,
     pub main_class: Option<String>,
     pub minecraft_arguments: Option<String>,
     pub arguments: Arguments,
     pub libraries: Vec<Library>,
+    pub data: BTreeMap<String, SidedData>,
+    pub processors: Vec<Processor>,
 }
 
 pub(crate) fn merge(mut info: VersionInfo, patch: VersionPatch) -> VersionInfo {
@@ -48,6 +49,7 @@ pub(crate) fn merge(mut info: VersionInfo, patch: VersionPatch) -> VersionInfo {
     if patch.minecraft_arguments.is_some() {
         info.minecraft_arguments = patch.minecraft_arguments;
     }
-    info.id = patch.id;
+    info.data = patch.data;
+    info.processors = patch.processors;
     info
 }

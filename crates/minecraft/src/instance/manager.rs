@@ -1,16 +1,16 @@
 use chrono::Utc;
-use common::download::Progress;
 use db::{Database, Repository};
 use uuid::Uuid;
 
 use super::{
     Instance, InstanceError, InstancePaths, InstanceUpdate, LaunchOptions, Launched, Launcher,
-    NewInstance, Stage, settings, store,
+    NewInstance, Stage, Toolkit, settings, store,
 };
 use crate::core::fs;
 use crate::core::host::Host;
-use crate::game::{Game, InstalledVersion, ResolvedVersion, map_to_resources};
-use crate::java::Java;
+use crate::game::{
+    Game, InstallProgress, InstallTarget, InstalledVersion, ResolvedVersion, map_to_resources,
+};
 use crate::launch::client::{self, Prepare};
 use crate::launch::{GameProcess, RunningMarker};
 
@@ -138,16 +138,15 @@ impl Instances {
         Ok(())
     }
 
-    #[tracing::instrument(skip(self, game, java, on_stage))]
+    #[tracing::instrument(skip(self, toolkit, on_stage))]
     pub async fn install(
         &self,
         id: Uuid,
-        game: &Game,
-        java: &Java,
+        toolkit: Toolkit<'_>,
         force: bool,
         on_stage: impl FnMut(Stage),
     ) -> Result<(), InstanceError> {
-        self.prepare(id, game, java, force, on_stage).await?;
+        self.prepare(id, toolkit, force, on_stage).await?;
         Ok(())
     }
 
@@ -159,12 +158,8 @@ impl Instances {
         options: LaunchOptions,
         mut on_stage: impl FnMut(Stage),
     ) -> Result<Launched, InstanceError> {
-        let Launcher {
-            game,
-            java,
-            auth,
-            runner,
-        } = *launcher;
+        let Launcher { toolkit, auth } = *launcher;
+        let Toolkit { game, runner, .. } = toolkit;
         if self.running(id).await.is_some() {
             return Err(InstanceError::Running(id));
         }
@@ -174,7 +169,7 @@ impl Instances {
             selected,
             installed,
             host,
-        } = self.prepare(id, game, java, false, &mut on_stage).await?;
+        } = self.prepare(id, toolkit, false, &mut on_stage).await?;
 
         let game_dir = self.paths.instance(id);
         tokio::fs::create_dir_all(&game_dir)
@@ -248,11 +243,11 @@ impl Instances {
     async fn prepare(
         &self,
         id: Uuid,
-        game: &Game,
-        java: &Java,
+        toolkit: Toolkit<'_>,
         force: bool,
         mut on_stage: impl FnMut(Stage),
     ) -> Result<Prepared, InstanceError> {
+        let Toolkit { game, java, runner } = toolkit;
         on_stage(Stage::Resolving);
         let host = self.host.ok_or(InstanceError::UnsupportedPlatform)?;
         let instance = self.get(id).await?;
@@ -270,19 +265,21 @@ impl Instances {
             });
         })
         .await?;
+        let target = InstallTarget {
+            os: host.os,
+            runtime: &selected.runtime,
+            runner,
+        };
         let installed = game
-            .install(
-                &resolved,
-                host.os,
-                selected.runtime.arch,
-                force,
-                |progress: Progress| {
-                    on_stage(Stage::Downloading {
+            .install(&resolved, &target, force, |progress| {
+                on_stage(match progress {
+                    InstallProgress::Download(progress) => Stage::Downloading {
                         done: progress.done_bytes,
                         total: progress.total_bytes,
-                    });
-                },
-            )
+                    },
+                    InstallProgress::Process { done, total } => Stage::Processing { done, total },
+                });
+            })
             .await?;
         Ok(Prepared {
             instance,
