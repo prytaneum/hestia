@@ -87,9 +87,16 @@ impl Instances {
     ) -> Result<Instance, InstanceError> {
         let current = self.get(id).await?;
         let name = validate_name(&update.name)?;
-        let loader_version = loaders
-            .validate(&update.game_version, update.loader, update.loader_version)
-            .await?;
+        let unchanged = update.game_version == current.game_version
+            && update.loader == current.loader
+            && update.loader_version == current.loader_version;
+        let loader_version = if unchanged {
+            update.loader_version
+        } else {
+            loaders
+                .validate(&update.game_version, update.loader, update.loader_version)
+                .await?
+        };
         let instance = Instance {
             name,
             game_version: update.game_version,
