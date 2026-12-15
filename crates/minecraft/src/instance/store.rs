@@ -1,7 +1,8 @@
 use db::minecraft::MinecraftInstance;
 
-use super::{Instance, InstanceError, Resolution};
+use super::{Instance, InstanceError};
 use crate::java::RuntimeId;
+use crate::launch::client::Resolution;
 
 pub(crate) fn to_row(instance: &Instance) -> Result<MinecraftInstance, InstanceError> {
     let jvm_args = instance

@@ -1,16 +1,28 @@
 use std::path::{Path, PathBuf};
 
-use super::account::{ACCESS_TOKEN, Credentials, SESSION};
-use super::arguments::{
-    JvmOptions, Placeholders, classpath, jvm_arguments, legacy_game_arguments, render,
+use serde::{Deserialize, Serialize};
+
+use super::{
+    ACCESS_TOKEN, Credentials, JvmOptions, Placeholders, SESSION, classpath, jvm_arguments,
+    legacy_game_arguments, render,
 };
 use crate::auth::CLIENT_ID;
 use crate::core::host::Os;
 use crate::game::{Environment, Features, GameError, GamePaths, InstalledVersion, ResolvedVersion};
-use crate::instance::LaunchDefaults;
-use crate::instance::{Instance, Resolution};
 use crate::java::Runtime;
 use crate::launch::LaunchSpec;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Resolution {
+    pub width: u32,
+    pub height: u32,
+}
+
+pub(crate) struct LaunchSettings {
+    pub memory_max: u32,
+    pub jvm_args: Vec<String>,
+    pub resolution: Option<Resolution>,
+}
 
 const LAUNCHER_NAME: &str = "hestia";
 const USER_TYPE: &str = "msa";
@@ -22,8 +34,7 @@ pub(crate) struct Prepare<'a> {
     pub resolved: &'a ResolvedVersion,
     pub installed: &'a InstalledVersion,
     pub runtime: &'a Runtime,
-    pub instance: &'a Instance,
-    pub defaults: &'a LaunchDefaults,
+    pub settings: &'a LaunchSettings,
     pub credentials: &'a Credentials,
     pub os: Os,
 }
@@ -35,18 +46,16 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         resolved,
         installed,
         runtime,
-        instance,
-        defaults,
+        settings,
         os,
         ..
     } = *input;
     let info = &resolved.info;
-    let resolution = instance.resolution.or(defaults.resolution);
     let environment = Environment {
         os,
         arch: runtime.arch,
         features: Features {
-            has_custom_resolution: resolution.is_some(),
+            has_custom_resolution: settings.resolution.is_some(),
             ..Features::default()
         },
     };
@@ -70,11 +79,9 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
             classpath: &classpath,
             separator,
         },
-        resolution,
     );
 
-    let memory_max = instance.memory_max.unwrap_or(defaults.memory_max);
-    let user_args = instance.jvm_args.as_ref().unwrap_or(&defaults.jvm_args);
+    let memory_max = settings.memory_max;
     let jvm_args = jvm_arguments(
         info,
         &environment,
@@ -82,7 +89,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         &JvmOptions {
             memory_max,
             log_config: installed.log_config.as_deref(),
-            user: user_args,
+            user: &settings.jvm_args,
         },
     );
     let game_args = game_arguments(input, &environment, &placeholders);
@@ -118,15 +125,12 @@ struct Locations<'a> {
     separator: &'static str,
 }
 
-fn placeholders(
-    input: &Prepare<'_>,
-    locations: &Locations<'_>,
-    resolution: Option<Resolution>,
-) -> Placeholders {
+fn placeholders(input: &Prepare<'_>, locations: &Locations<'_>) -> Placeholders {
     let Prepare {
         paths,
         resolved,
         installed,
+        settings,
         credentials,
         ..
     } = *input;
@@ -160,7 +164,7 @@ fn placeholders(
             .collect::<Vec<_>>()
             .join(locations.separator),
     );
-    if let Some(resolution) = resolution {
+    if let Some(resolution) = settings.resolution {
         placeholders.set("resolution_width", resolution.width.to_string());
         placeholders.set("resolution_height", resolution.height.to_string());
     }

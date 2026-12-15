@@ -2,20 +2,21 @@ use db::settings::Setting;
 use db::{Database, Repository};
 use serde::de::DeserializeOwned;
 
-use super::{InstanceError, Resolution};
+use super::InstanceError;
+use crate::launch::client::Resolution;
 
 const MEMORY_MAX: &str = "launch.memory_max";
 const JVM_ARGS: &str = "launch.jvm_args";
 const RESOLUTION: &str = "launch.resolution";
 const DEFAULT_MEMORY_MAX: u32 = 2048;
 
-pub(crate) struct LaunchDefaults {
+pub(super) struct LaunchDefaults {
     pub memory_max: u32,
     pub jvm_args: Vec<String>,
     pub resolution: Option<Resolution>,
 }
 
-pub(crate) async fn defaults(db: &Database) -> Result<LaunchDefaults, InstanceError> {
+pub(super) async fn defaults(db: &Database) -> Result<LaunchDefaults, InstanceError> {
     Ok(LaunchDefaults {
         memory_max: read(db, MEMORY_MAX).await?.unwrap_or(DEFAULT_MEMORY_MAX),
         jvm_args: read(db, JVM_ARGS).await?.unwrap_or_default(),

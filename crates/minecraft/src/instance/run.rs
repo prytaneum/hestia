@@ -1,0 +1,227 @@
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::java::{self, SelectedJava};
+use super::settings::{self, LaunchDefaults};
+use super::{Instance, InstanceError, Instances, account};
+use crate::auth::Auth;
+use crate::core::host::Host;
+use crate::game::{InstalledVersion, ResolvedVersion};
+use crate::install::{InstallProgress, InstallTarget, Installer, map_to_resources};
+use crate::java::Java;
+use crate::launch::client::{self, LaunchSettings, Prepare};
+use crate::launch::{GameProcess, Runner, RunningMarker};
+use crate::loader::Loaders;
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct LaunchOptions {
+    pub account: Option<Uuid>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum Stage {
+    Resolving,
+    Java { done: u64, total: u64 },
+    Downloading { done: u64, total: u64 },
+    Processing { done: u64, total: u64 },
+    Starting,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LaunchWarning {
+    JavaMismatch { expected: u32, found: u32 },
+}
+
+pub struct Launched {
+    pub process: GameProcess,
+    pub offline: bool,
+    pub warnings: Vec<LaunchWarning>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Toolkit<'a> {
+    pub loaders: &'a Loaders,
+    pub installer: &'a Installer,
+    pub java: &'a Java,
+    pub runner: &'a dyn Runner,
+}
+
+pub struct Launcher<'a> {
+    pub toolkit: Toolkit<'a>,
+    pub auth: &'a Auth,
+}
+
+struct Prepared {
+    instance: Instance,
+    resolved: ResolvedVersion,
+    selected: SelectedJava,
+    installed: InstalledVersion,
+    host: Host,
+}
+
+impl Instances {
+    #[tracing::instrument(skip(self, toolkit, on_stage))]
+    pub async fn install(
+        &self,
+        id: Uuid,
+        toolkit: Toolkit<'_>,
+        force: bool,
+        on_stage: impl FnMut(Stage),
+    ) -> Result<(), InstanceError> {
+        self.prepare(id, toolkit, force, on_stage).await?;
+        Ok(())
+    }
+
+    #[tracing::instrument(skip(self, launcher, on_stage))]
+    pub async fn launch(
+        &self,
+        id: Uuid,
+        launcher: &Launcher<'_>,
+        options: LaunchOptions,
+        mut on_stage: impl FnMut(Stage),
+    ) -> Result<Launched, InstanceError> {
+        let Launcher { toolkit, auth } = *launcher;
+        let Toolkit {
+            installer, runner, ..
+        } = toolkit;
+        if self.running(id).await.is_some() {
+            return Err(InstanceError::Running(id));
+        }
+        let Prepared {
+            instance,
+            resolved,
+            selected,
+            installed,
+            host,
+        } = self.prepare(id, toolkit, false, &mut on_stage).await?;
+
+        let game_dir = self.paths.instance(id);
+        tokio::fs::create_dir_all(&game_dir)
+            .await
+            .map_err(InstanceError::io(&game_dir))?;
+        if installed.index.map_to_resources {
+            map_to_resources(installer.paths(), &installed.index, &game_dir).await?;
+        }
+
+        let account = account::credentials(auth, options.account).await?;
+        on_stage(Stage::Starting);
+        let defaults = settings::defaults(&self.db).await?;
+        let spec = client::prepare(&Prepare {
+            paths: installer.paths(),
+            game_dir: &game_dir,
+            resolved: &resolved,
+            installed: &installed,
+            runtime: &selected.runtime,
+            settings: &launch_settings(&instance, defaults),
+            credentials: &account.credentials,
+            os: host.os,
+        })?;
+        tracing::debug!(?spec, "launch spec prepared");
+
+        let memory_max = spec.memory_max;
+        let java_path = spec.java.clone();
+        let secrets = account.credentials.secrets();
+        let child = runner
+            .spawn(spec, &secrets)
+            .map_err(InstanceError::io(&java_path))?;
+        if let Some(pid) = child.pid() {
+            RunningMarker::new(pid, memory_max)
+                .await
+                .write(&game_dir)
+                .await
+                .map_err(InstanceError::io(&game_dir))?;
+        }
+        self.db.instances().set_last_played(id, Utc::now()).await?;
+        Ok(Launched {
+            process: GameProcess::new(child, secrets, game_dir, memory_max),
+            offline: account.offline,
+            warnings: selected.warnings,
+        })
+    }
+
+    pub async fn running(&self, id: Uuid) -> Option<RunningMarker> {
+        let dir = self.paths.instance(id);
+        let marker = RunningMarker::read(&dir).await?;
+        if marker.alive().await {
+            Some(marker)
+        } else {
+            tracing::info!(%id, pid = marker.pid, "removing stale running marker");
+            RunningMarker::remove(&dir).await;
+            None
+        }
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn kill(&self, id: Uuid) -> bool {
+        match self.running(id).await {
+            Some(marker) => marker.kill().await,
+            None => false,
+        }
+    }
+
+    async fn prepare(
+        &self,
+        id: Uuid,
+        toolkit: Toolkit<'_>,
+        force: bool,
+        mut on_stage: impl FnMut(Stage),
+    ) -> Result<Prepared, InstanceError> {
+        let Toolkit {
+            loaders,
+            installer,
+            java,
+            runner,
+        } = toolkit;
+        on_stage(Stage::Resolving);
+        let host = self.host.ok_or(InstanceError::UnsupportedPlatform)?;
+        let instance = self.get(id).await?;
+        let resolved = loaders
+            .resolve(
+                &instance.game_version,
+                instance.loader,
+                instance.loader_version.as_deref(),
+            )
+            .await?;
+        let selected = java::select_java(java, &instance, &resolved.info, host, |progress| {
+            on_stage(Stage::Java {
+                done: progress.done_bytes,
+                total: progress.total_bytes,
+            });
+        })
+        .await?;
+        let target = InstallTarget {
+            os: host.os,
+            runtime: &selected.runtime,
+            runner,
+        };
+        let installed = installer
+            .install(&resolved, &target, force, |progress| {
+                on_stage(match progress {
+                    InstallProgress::Download(progress) => Stage::Downloading {
+                        done: progress.done_bytes,
+                        total: progress.total_bytes,
+                    },
+                    InstallProgress::Process { done, total } => Stage::Processing { done, total },
+                });
+            })
+            .await?;
+        Ok(Prepared {
+            instance,
+            resolved,
+            selected,
+            installed,
+            host,
+        })
+    }
+}
+
+fn launch_settings(instance: &Instance, defaults: LaunchDefaults) -> LaunchSettings {
+    LaunchSettings {
+        memory_max: instance.memory_max.unwrap_or(defaults.memory_max),
+        jvm_args: instance.jvm_args.clone().unwrap_or(defaults.jvm_args),
+        resolution: instance.resolution.or(defaults.resolution),
+    }
+}

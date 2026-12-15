@@ -1,15 +1,16 @@
+mod account;
 mod error;
+mod java;
 mod manager;
 mod model;
 mod paths;
+mod run;
 mod settings;
 mod store;
 
+pub use crate::launch::client::Resolution;
 pub use error::{InstanceError, InstanceErrorCode};
 pub use manager::Instances;
-pub use model::{
-    Instance, InstanceUpdate, LaunchOptions, LaunchWarning, Launched, Launcher, NewInstance,
-    Resolution, Stage, Toolkit,
-};
+pub use model::{Instance, InstanceUpdate, NewInstance};
 pub use paths::InstancePaths;
-pub(crate) use settings::LaunchDefaults;
+pub use run::{LaunchOptions, LaunchWarning, Launched, Launcher, Stage, Toolkit};

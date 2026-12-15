@@ -15,13 +15,13 @@ const MANAGED: &[&str] = &[
     "-Dminecraft.launcher.version=",
 ];
 
-pub(crate) struct JvmOptions<'a> {
+pub(super) struct JvmOptions<'a> {
     pub memory_max: u32,
     pub log_config: Option<&'a Path>,
     pub user: &'a [String],
 }
 
-pub(crate) fn jvm_arguments(
+pub(super) fn jvm_arguments(
     info: &VersionInfo,
     environment: &Environment,
     placeholders: &Placeholders,
@@ -51,38 +51,7 @@ pub(crate) fn jvm_arguments(
     arguments
 }
 
-pub(crate) fn classpath(
-    libraries: &[Library],
-    root: &Path,
-    environment: &Environment,
-    client: PathBuf,
-) -> Result<Vec<PathBuf>, GameError> {
-    let mut seen = HashSet::new();
-    let mut entries = Vec::new();
-    for library in libraries
-        .iter()
-        .filter(|library| library.include_in_classpath)
-        .filter(|library| allows(library.rules.as_deref(), environment))
-    {
-        let Some(artifact) = library.artifact() else {
-            continue;
-        };
-        let relative = artifact
-            .path
-            .as_deref()
-            .ok_or_else(|| GameError::UnsafePath(library.name.clone()))?;
-        let path = fs::contained(Path::new(relative))
-            .map(|relative| root.join(relative))
-            .ok_or_else(|| GameError::UnsafePath(relative.to_owned()))?;
-        if seen.insert(path.clone()) {
-            entries.push(path);
-        }
-    }
-    entries.push(client);
-    Ok(entries)
-}
-
-pub(crate) fn render(
+pub(super) fn render(
     arguments: &[Argument],
     environment: &Environment,
     placeholders: &Placeholders,
@@ -130,7 +99,7 @@ fn legacy_jvm_defaults(placeholders: &Placeholders) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn legacy_game_arguments(arguments: &str, placeholders: &Placeholders) -> Vec<String> {
+pub(super) fn legacy_game_arguments(arguments: &str, placeholders: &Placeholders) -> Vec<String> {
     arguments
         .split(' ')
         .filter(|argument| !argument.is_empty())
@@ -138,22 +107,53 @@ pub(crate) fn legacy_game_arguments(arguments: &str, placeholders: &Placeholders
         .collect()
 }
 
-pub(crate) struct Placeholders {
+pub(super) fn classpath(
+    libraries: &[Library],
+    root: &Path,
+    environment: &Environment,
+    client: PathBuf,
+) -> Result<Vec<PathBuf>, GameError> {
+    let mut seen = HashSet::new();
+    let mut entries = Vec::new();
+    for library in libraries
+        .iter()
+        .filter(|library| library.include_in_classpath)
+        .filter(|library| allows(library.rules.as_deref(), environment))
+    {
+        let Some(artifact) = library.artifact() else {
+            continue;
+        };
+        let relative = artifact
+            .path
+            .as_deref()
+            .ok_or_else(|| GameError::UnsafePath(library.name.clone()))?;
+        let path = fs::contained(Path::new(relative))
+            .map(|relative| root.join(relative))
+            .ok_or_else(|| GameError::UnsafePath(relative.to_owned()))?;
+        if seen.insert(path.clone()) {
+            entries.push(path);
+        }
+    }
+    entries.push(client);
+    Ok(entries)
+}
+
+pub(super) struct Placeholders {
     values: HashMap<&'static str, String>,
 }
 
 impl Placeholders {
-    pub(crate) fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             values: HashMap::new(),
         }
     }
 
-    pub(crate) fn set(&mut self, key: &'static str, value: impl Into<String>) {
+    pub(super) fn set(&mut self, key: &'static str, value: impl Into<String>) {
         self.values.insert(key, value.into());
     }
 
-    pub(crate) fn substitute(&self, argument: &str) -> String {
+    pub(super) fn substitute(&self, argument: &str) -> String {
         let mut out = String::with_capacity(argument.len());
         let mut rest = argument;
         while let Some(start) = rest.find("${") {

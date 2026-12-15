@@ -6,8 +6,8 @@ use uuid::Uuid;
 
 use crate::auth::AuthError;
 use crate::game::GameError;
-use crate::game::LoaderError;
 use crate::java::JavaError;
+use crate::loader::LoaderError;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]

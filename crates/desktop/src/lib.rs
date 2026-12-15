@@ -9,9 +9,10 @@ mod storage;
 
 use common::download::Downloader;
 use minecraft::auth::Auth;
-use minecraft::game::Game;
+use minecraft::install::Installer;
 use minecraft::instance::Instances;
 use minecraft::java::Java;
+use minecraft::loader::Loaders;
 use tauri::Manager;
 
 const DOWNLOAD_CONCURRENCY: usize = 16;
@@ -46,7 +47,9 @@ pub fn run() {
                 downloader.clone(),
                 java::paths(&layout),
             )))?;
-            handle.manage(Game::new(http.clone(), downloader, game::paths(&layout)));
+            let game_paths = game::paths(&layout);
+            handle.manage(Loaders::new(http.clone(), game_paths.clone()));
+            handle.manage(Installer::new(game_paths, downloader));
             handle.plugin(instance::plugin(Instances::new(
                 database.clone(),
                 instance::paths(&layout),

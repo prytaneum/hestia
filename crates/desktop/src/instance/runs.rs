@@ -3,12 +3,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use minecraft::auth::Auth;
-use minecraft::game::Game;
+use minecraft::install::Installer;
 use minecraft::instance::{
     InstanceError, Instances, LaunchOptions, Launched, Launcher, Stage, Toolkit,
 };
 use minecraft::java::Java;
 use minecraft::launch::{Direct, LogLine};
+use minecraft::loader::Loaders;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 use uuid::Uuid;
@@ -56,11 +57,12 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
     let result = match operation {
         Operation::Install | Operation::Repair => {
             let instances = app.state::<Instances>();
-            let game = app.state::<Game>();
+            let loaders = app.state::<Loaders>();
+            let installer = app.state::<Installer>();
             let java = app.state::<Java>();
             let force = matches!(operation, Operation::Repair);
             instances
-                .install(id, toolkit(&game, &java), force, on_stage)
+                .install(id, toolkit(&loaders, &installer, &java), force, on_stage)
                 .await
                 .map(|()| InstanceStatus::Idle)
         }
@@ -89,7 +91,8 @@ async fn launch(
 ) -> Result<InstanceStatus, InstanceError> {
     let instances = app.state::<Instances>();
     let processes = app.state::<Processes>();
-    let game = app.state::<Game>();
+    let loaders = app.state::<Loaders>();
+    let installer = app.state::<Installer>();
     let java = app.state::<Java>();
     let auth = app.state::<Auth>();
 
@@ -101,7 +104,7 @@ async fn launch(
         .launch(
             id,
             &Launcher {
-                toolkit: toolkit(&game, &java),
+                toolkit: toolkit(&loaders, &installer, &java),
                 auth: &auth,
             },
             options,
@@ -163,9 +166,10 @@ async fn flush(app: AppHandle, id: Uuid, pending: Arc<Mutex<Vec<LogLine>>>, done
     }
 }
 
-fn toolkit<'a>(game: &'a Game, java: &'a Java) -> Toolkit<'a> {
+fn toolkit<'a>(loaders: &'a Loaders, installer: &'a Installer, java: &'a Java) -> Toolkit<'a> {
     Toolkit {
-        game,
+        loaders,
+        installer,
         java,
         runner: &Direct,
     }

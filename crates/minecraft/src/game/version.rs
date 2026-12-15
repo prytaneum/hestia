@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Library, Processor, Rule, SidedData};
+use super::{Library, Rule};
 use crate::java::Requirement;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -91,28 +92,6 @@ impl ArgumentValue {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub(crate) struct Logging {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub client: Option<LoggingConfig>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct LoggingConfig {
-    pub argument: String,
-    pub file: LogFile,
-    #[serde(rename = "type")]
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct LogFile {
-    pub id: String,
-    pub sha1: String,
-    pub size: u64,
-    pub url: String,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AssetIndexRef {
@@ -144,9 +123,64 @@ impl AssetObject {
     }
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(crate) struct Logging {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client: Option<LoggingConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct LoggingConfig {
+    pub argument: String,
+    pub file: LogFile,
+    #[serde(rename = "type")]
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct LogFile {
+    pub id: String,
+    pub sha1: String,
+    pub size: u64,
+    pub url: String,
+}
+
+const CLIENT: &str = "client";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct Processor {
+    pub jar: String,
+    #[serde(default)]
+    pub classpath: Vec<String>,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sides: Option<Vec<String>>,
+}
+
+impl Processor {
+    pub(crate) fn runs_on_client(&self) -> bool {
+        self.sides
+            .as_ref()
+            .is_none_or(|sides| sides.iter().any(|side| side == CLIENT))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct SidedData {
+    pub client: String,
+    pub server: String,
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct ResolvedVersion {
     pub id: String,
     pub game: String,
     pub info: VersionInfo,
+}
+
+pub(crate) struct InstalledVersion {
+    pub index_id: String,
+    pub index: AssetIndex,
+    pub log_config: Option<PathBuf>,
 }
