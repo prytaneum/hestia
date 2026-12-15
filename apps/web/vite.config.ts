@@ -35,6 +35,29 @@ export default defineConfig({
     ],
   },
 
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'tanstack',
+              test: /node_modules[\\/]@tanstack[\\/](react-router|router-core|history|react-query|query-core)[\\/]/,
+            },
+            {
+              name: 'base-ui',
+              test: /node_modules[\\/]@(base-ui|floating-ui)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
+
   clearScreen: false,
   server: {
     port: 1420,
