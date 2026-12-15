@@ -61,6 +61,9 @@ fn client(resolved: &ResolvedVersion) -> impl Iterator<Item = &Processor> {
 }
 
 fn variables(paths: &GamePaths, resolved: &ResolvedVersion) -> Result<Variables, GameError> {
+    let root = paths.libraries.parent().ok_or_else(|| {
+        GameError::Internal(format!("{} has no parent", paths.libraries.display()))
+    })?;
     Variables::new(
         &paths.libraries,
         &resolved.info.data,
@@ -72,6 +75,7 @@ fn variables(paths: &GamePaths, resolved: &ResolvedVersion) -> Result<Variables,
             ),
             ("MINECRAFT_VERSION", Value::Text(resolved.game.clone())),
             ("LIBRARY_DIR", Value::Path(paths.libraries.clone())),
+            ("ROOT", Value::Path(root.to_path_buf())),
         ],
     )
 }
