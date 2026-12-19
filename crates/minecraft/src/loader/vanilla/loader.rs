@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 
+use crate::content::ContentKind;
 use crate::loader::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion, VersionPatch};
 
 pub(in crate::loader) struct Vanilla;
@@ -8,6 +9,14 @@ pub(in crate::loader) struct Vanilla;
 impl Loader for Vanilla {
     fn kind(&self) -> LoaderKind {
         LoaderKind::Vanilla
+    }
+
+    fn content(&self) -> &'static [ContentKind] {
+        &[
+            ContentKind::ResourcePack,
+            ContentKind::DataPack,
+            ContentKind::World,
+        ]
     }
 
     async fn games(&self) -> Result<GameSupport, LoaderError> {

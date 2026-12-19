@@ -1,0 +1,551 @@
+use std::collections::{HashMap, HashSet};
+
+use async_trait::async_trait;
+use common::http::Client;
+use common::pagination::Paginated;
+use db::Database;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use super::key::{self, KeyStatus};
+use super::wire::{
+    CategoryWire, Data, FileIndex, FileWire, Fingerprints, ModWire, SearchResponse, channel,
+};
+use crate::content::files::Hashes;
+use crate::content::provider::{
+    Category, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort, Target, Version,
+    compatible, filters_loader, http,
+};
+use crate::content::{ContentError, ContentKind, Source};
+use crate::loader::LoaderKind;
+
+const API: &str = "https://api.curseforge.com/v1";
+const MINECRAFT: u32 = 432;
+const MAX_PAGE: u32 = 50;
+const MAX_INDEX: u32 = 10_000;
+const BATCH: usize = 500;
+const MAX_CATEGORIES: usize = 10;
+const MAX_GAME_VERSIONS: usize = 4;
+
+const CLASSES: [(ContentKind, u32); 6] = [
+    (ContentKind::Mod, 6),
+    (ContentKind::ResourcePack, 12),
+    (ContentKind::World, 17),
+    (ContentKind::ShaderPack, 6552),
+    (ContentKind::DataPack, 6945),
+    (ContentKind::Modpack, 4471),
+];
+
+pub(crate) struct CurseForge {
+    http: Client,
+    db: Database,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PackFileRef {
+    pub project_id: u64,
+    pub file_id: u64,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct PackFile {
+    pub kind: Option<ContentKind>,
+    pub project: Option<Project>,
+    pub version: Version,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModIds<'a> {
+    mod_ids: &'a [u64],
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileIds<'a> {
+    file_ids: &'a [u64],
+}
+
+#[derive(Serialize)]
+struct FingerprintLookup<'a> {
+    fingerprints: &'a [u32],
+}
+
+impl CurseForge {
+    pub(crate) fn new(http: Client, db: Database) -> Self {
+        Self { http, db }
+    }
+
+    pub(crate) async fn key_status(&self) -> Result<KeyStatus, ContentError> {
+        key::status(&self.db).await
+    }
+
+    pub(crate) async fn set_key(&self, value: Option<&str>) -> Result<(), ContentError> {
+        let value = value.map(str::trim).filter(|value| !value.is_empty());
+        if let Some(candidate) = value {
+            http::json::<serde_json::Value>(
+                &ProviderId::CURSEFORGE,
+                self.http
+                    .get(format!("{API}/games/{MINECRAFT}"))
+                    .header("x-api-key", candidate),
+            )
+            .await
+            .map_err(rejected_key)?;
+        }
+        key::store(&self.db, value).await
+    }
+
+    pub(crate) async fn pack_files(
+        &self,
+        refs: &[PackFileRef],
+    ) -> Result<Vec<PackFile>, ContentError> {
+        let file_ids: Vec<u64> = refs.iter().map(|file| file.file_id).collect();
+        let mod_ids: Vec<u64> = refs.iter().map(|file| file.project_id).collect();
+        let mut mods: HashMap<u64, ModWire> = self
+            .mods(&mod_ids)
+            .await?
+            .into_iter()
+            .map(|wire| (wire.id, wire))
+            .collect();
+        Ok(self
+            .files(&file_ids)
+            .await?
+            .into_iter()
+            .map(|file| {
+                let wire = mods.remove(&file.mod_id);
+                PackFile {
+                    kind: wire.as_ref().and_then(|wire| kind_of(wire.class_id?)),
+                    project: wire.map(ModWire::project),
+                    version: file.version(),
+                }
+            })
+            .collect())
+    }
+
+    async fn key(&self) -> Result<String, ContentError> {
+        key::resolve(&self.db)
+            .await?
+            .ok_or(ContentError::MissingKey)
+    }
+
+    async fn get<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, String)],
+    ) -> Result<T, ContentError> {
+        let request = self
+            .http
+            .get(format!("{API}{path}"))
+            .header("x-api-key", self.key().await?)
+            .query(query);
+        http::json(&ProviderId::CURSEFORGE, request)
+            .await
+            .map_err(rejected_key)
+    }
+
+    async fn post<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        body: &impl Serialize,
+    ) -> Result<T, ContentError> {
+        let request = self
+            .http
+            .post(format!("{API}{path}"))
+            .header("x-api-key", self.key().await?)
+            .json(body);
+        http::json(&ProviderId::CURSEFORGE, request)
+            .await
+            .map_err(rejected_key)
+    }
+
+    async fn mods(&self, ids: &[u64]) -> Result<Vec<ModWire>, ContentError> {
+        let mut mods = Vec::new();
+        for chunk in ids.chunks(BATCH) {
+            let found: Data<Vec<ModWire>> = self.post("/mods", &ModIds { mod_ids: chunk }).await?;
+            mods.extend(found.data);
+        }
+        Ok(mods)
+    }
+
+    async fn files(&self, ids: &[u64]) -> Result<Vec<FileWire>, ContentError> {
+        let mut files = Vec::new();
+        for chunk in ids.chunks(BATCH) {
+            let found: Data<Vec<FileWire>> = self
+                .post("/mods/files", &FileIds { file_ids: chunk })
+                .await?;
+            files.extend(found.data);
+        }
+        Ok(files)
+    }
+}
+
+#[async_trait]
+impl Provider for CurseForge {
+    fn id(&self) -> ProviderId {
+        ProviderId::CURSEFORGE
+    }
+
+    fn kinds(&self) -> &'static [ContentKind] {
+        &[
+            ContentKind::Mod,
+            ContentKind::ResourcePack,
+            ContentKind::ShaderPack,
+            ContentKind::DataPack,
+            ContentKind::World,
+            ContentKind::Modpack,
+        ]
+    }
+
+    async fn available(&self) -> bool {
+        matches!(key::resolve(&self.db).await, Ok(Some(_)))
+    }
+
+    async fn categories(&self, kind: ContentKind) -> Result<Vec<Category>, ContentError> {
+        let class = class(kind);
+        let found: Data<Vec<CategoryWire>> = self
+            .get(
+                "/categories",
+                &[
+                    ("gameId", MINECRAFT.to_string()),
+                    ("classId", class.to_string()),
+                ],
+            )
+            .await?;
+        let names: HashMap<u64, String> = found
+            .data
+            .iter()
+            .map(|category| (category.id, category.name.clone()))
+            .collect();
+        let mut categories: Vec<Category> = found
+            .data
+            .into_iter()
+            .filter(|category| !category.is_class.unwrap_or(false))
+            .map(|category| {
+                let group = category
+                    .parent_category_id
+                    .filter(|parent| *parent != u64::from(class))
+                    .and_then(|parent| names.get(&parent).cloned());
+                category.category(group)
+            })
+            .collect();
+        categories.sort_by(|a, b| a.group.cmp(&b.group).then_with(|| a.name.cmp(&b.name)));
+        Ok(categories)
+    }
+
+    async fn details(&self, project: &str) -> Result<ProjectDetails, ContentError> {
+        let ids = [numeric(project)?];
+        let path = format!("/mods/{}/description", ids[0]);
+        let (body, mods) =
+            tokio::try_join!(self.get::<Data<String>>(&path, &[]), self.mods(&ids),)?;
+        let wire = mods
+            .into_iter()
+            .next()
+            .ok_or_else(|| ContentError::NotFound(project.to_owned()))?;
+        Ok(wire.details(body.data))
+    }
+
+    async fn search(&self, query: &SearchQuery) -> Result<Paginated<Project>, ContentError> {
+        let limit = query.page.limit().min(MAX_PAGE);
+        let offset = query.page.offset;
+        if offset + limit > MAX_INDEX {
+            return Ok(Paginated {
+                items: Vec::new(),
+                total: u64::from(MAX_INDEX),
+                limit,
+                offset,
+            });
+        }
+        let single = match query.kinds.as_slice() {
+            [kind] => Some(*kind),
+            _ => None,
+        };
+        let mut params = vec![
+            ("gameId", MINECRAFT.to_string()),
+            ("sortField", sort_field(query.sort).to_string()),
+            ("sortOrder", "desc".to_owned()),
+            ("index", offset.to_string()),
+            ("pageSize", limit.to_string()),
+        ];
+        let text = query.text.trim();
+        if !text.is_empty() {
+            params.push(("searchFilter", text.to_owned()));
+        }
+        let games: Vec<String> = query
+            .target
+            .game_versions()
+            .into_iter()
+            .take(MAX_GAME_VERSIONS)
+            .collect();
+        if !games.is_empty() {
+            params.push((
+                "gameVersions",
+                serde_json::to_string(&games).unwrap_or_default(),
+            ));
+        }
+        if let Some(kind) = single {
+            params.push(("classId", class(kind).to_string()));
+            let codes: Vec<u8> = filters_loader(kind, &query.target)
+                .map(|loader| {
+                    compatible(loader)
+                        .iter()
+                        .filter_map(|name| loader_code(name))
+                        .collect()
+                })
+                .unwrap_or_default();
+            if !codes.is_empty() {
+                params.push((
+                    "modLoaderTypes",
+                    serde_json::to_string(&codes).unwrap_or_default(),
+                ));
+            }
+        }
+        let categories: Vec<u64> = query
+            .categories
+            .iter()
+            .filter_map(|id| id.parse().ok())
+            .take(MAX_CATEGORIES)
+            .collect();
+        if single.is_some() && !categories.is_empty() {
+            params.push((
+                "categoryIds",
+                serde_json::to_string(&categories).unwrap_or_default(),
+            ));
+        }
+        let response: SearchResponse = self.get("/mods/search", &params).await?;
+        Ok(Paginated {
+            items: response
+                .data
+                .into_iter()
+                .filter(|wire| fits(wire, &query.kinds, &query.target))
+                .map(ModWire::project)
+                .collect(),
+            total: response.pagination.total_count.min(u64::from(MAX_INDEX)),
+            limit: response.pagination.page_size,
+            offset: response.pagination.index,
+        })
+    }
+
+    async fn projects(&self, ids: &[String]) -> Result<Vec<Project>, ContentError> {
+        let ids: Vec<u64> = ids.iter().filter_map(|id| id.parse().ok()).collect();
+        Ok(self
+            .mods(&ids)
+            .await?
+            .into_iter()
+            .map(ModWire::project)
+            .collect())
+    }
+
+    async fn versions(
+        &self,
+        project: &str,
+        kind: ContentKind,
+        target: &Target,
+    ) -> Result<Vec<Version>, ContentError> {
+        let path = format!("/mods/{}/files", numeric(project)?);
+        let games = target.game_versions();
+        let mut files = Vec::new();
+        for game in games
+            .iter()
+            .map(Some)
+            .chain(games.is_empty().then_some(None))
+        {
+            let mut params = vec![("pageSize", MAX_PAGE.to_string())];
+            if let Some(game) = game {
+                params.push(("gameVersion", game.clone()));
+            }
+            let found: Data<Vec<FileWire>> = self.get(&path, &params).await?;
+            files.extend(found.data);
+        }
+        let mut seen = HashSet::new();
+        let loader = filters_loader(kind, target);
+        Ok(files
+            .into_iter()
+            .filter(|file| seen.insert(file.id))
+            .map(FileWire::version)
+            .filter(|version| {
+                loader.is_none_or(|loader| {
+                    version.loaders.is_empty()
+                        || version
+                            .loaders
+                            .iter()
+                            .any(|name| compatible(loader).contains(&name.as_str()))
+                })
+            })
+            .collect())
+    }
+
+    async fn version(&self, project: Option<&str>, id: &str) -> Result<Version, ContentError> {
+        let project = project.ok_or_else(|| ContentError::NotFound(id.to_owned()))?;
+        let file: Data<FileWire> = self
+            .get(
+                &format!("/mods/{}/files/{}", numeric(project)?, numeric(id)?),
+                &[],
+            )
+            .await?;
+        Ok(file.data.version())
+    }
+
+    async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError> {
+        if files.is_empty() {
+            return Ok(Vec::new());
+        }
+        let fingerprints: Vec<u32> = files.iter().map(|file| file.fingerprint).collect();
+        let by_fingerprint: HashMap<u64, &str> = files
+            .iter()
+            .map(|file| (u64::from(file.fingerprint), file.sha1.as_str()))
+            .collect();
+        let found: Data<Fingerprints> = self
+            .post(
+                &format!("/fingerprints/{MINECRAFT}"),
+                &FingerprintLookup {
+                    fingerprints: &fingerprints,
+                },
+            )
+            .await?;
+        Ok(found
+            .data
+            .exact_matches
+            .into_iter()
+            .filter_map(|found| {
+                let sha1 = (*by_fingerprint.get(&found.file.file_fingerprint)?).to_owned();
+                Some((sha1, found.file.version()))
+            })
+            .collect())
+    }
+
+    async fn updates(
+        &self,
+        installed: &[(String, Source)],
+        kind: ContentKind,
+        target: &Target,
+    ) -> Result<Vec<(String, Version)>, ContentError> {
+        let ids: Vec<u64> = installed
+            .iter()
+            .filter_map(|(_, source)| source.project_id.parse().ok())
+            .collect();
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let games = target.game_versions();
+        let loader = filters_loader(kind, target);
+        let mut latest = Vec::new();
+        for wire in self.mods(&ids).await? {
+            let best = wire
+                .latest_files_indexes
+                .iter()
+                .filter(|index| matches(index, &games, loader))
+                .min_by_key(|index| {
+                    (
+                        channel(index.release_type),
+                        std::cmp::Reverse(index.file_id),
+                    )
+                });
+            if let Some(best) = best {
+                latest.push(best.file_id);
+            }
+        }
+        let mut by_project: HashMap<&str, Vec<&str>> = HashMap::new();
+        for (sha1, source) in installed {
+            by_project
+                .entry(source.project_id.as_str())
+                .or_default()
+                .push(sha1.as_str());
+        }
+        let mut updates = Vec::new();
+        for version in self
+            .files(&latest)
+            .await?
+            .into_iter()
+            .map(FileWire::version)
+        {
+            for sha1 in by_project
+                .get(version.project_id.as_str())
+                .into_iter()
+                .flatten()
+            {
+                updates.push(((*sha1).to_owned(), version.clone()));
+            }
+        }
+        Ok(updates)
+    }
+}
+
+fn class(kind: ContentKind) -> u32 {
+    CLASSES
+        .iter()
+        .find(|(candidate, _)| *candidate == kind)
+        .map_or(6, |(_, id)| *id)
+}
+
+pub(super) fn kind_of(class: u32) -> Option<ContentKind> {
+    CLASSES
+        .iter()
+        .find(|(_, id)| *id == class)
+        .map(|(kind, _)| *kind)
+}
+
+fn fits(wire: &ModWire, kinds: &[ContentKind], target: &Target) -> bool {
+    let Some(kind) = wire.class_id.and_then(kind_of) else {
+        return false;
+    };
+    if !kinds.contains(&kind) {
+        return false;
+    }
+    if kinds.len() == 1 {
+        return true;
+    }
+    let games = target.game_versions();
+    let loader = filters_loader(kind, target);
+    wire.latest_files_indexes
+        .iter()
+        .any(|index| matches(index, &games, loader))
+}
+
+fn matches(index: &FileIndex, games: &[String], loader: Option<LoaderKind>) -> bool {
+    (games.is_empty() || games.contains(&index.game_version))
+        && loader.is_none_or(|loader| {
+            index
+                .mod_loader
+                .and_then(loader_name)
+                .is_none_or(|name| compatible(loader).contains(&name))
+        })
+}
+
+fn sort_field(sort: Sort) -> u8 {
+    match sort {
+        Sort::Relevance | Sort::Follows => 2,
+        Sort::Downloads => 6,
+        Sort::Newest => 11,
+        Sort::Updated => 3,
+    }
+}
+
+const LOADER_CODES: [(&str, u8); 4] = [("forge", 1), ("fabric", 4), ("quilt", 5), ("neoforge", 6)];
+
+fn loader_code(name: &str) -> Option<u8> {
+    LOADER_CODES
+        .iter()
+        .find(|(candidate, _)| *candidate == name)
+        .map(|(_, code)| *code)
+}
+
+fn loader_name(code: u8) -> Option<&'static str> {
+    LOADER_CODES
+        .iter()
+        .find(|(_, candidate)| *candidate == code)
+        .map(|(name, _)| *name)
+}
+
+fn rejected_key(error: ContentError) -> ContentError {
+    match error {
+        ContentError::Service {
+            status: 401 | 403, ..
+        } => ContentError::InvalidKey,
+        error => error,
+    }
+}
+
+fn numeric(id: &str) -> Result<u64, ContentError> {
+    id.parse()
+        .map_err(|_| ContentError::NotFound(id.to_owned()))
+}

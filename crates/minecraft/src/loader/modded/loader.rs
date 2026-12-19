@@ -3,6 +3,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 
 use super::{Manifest, Profile};
+use crate::content::ContentKind;
 use crate::core::cache::Cache;
 use crate::core::fs;
 use crate::loader::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion, VersionPatch};
@@ -60,6 +61,16 @@ impl Modded {
 impl Loader for Modded {
     fn kind(&self) -> LoaderKind {
         self.kind
+    }
+
+    fn content(&self) -> &'static [ContentKind] {
+        &[
+            ContentKind::Mod,
+            ContentKind::ResourcePack,
+            ContentKind::ShaderPack,
+            ContentKind::DataPack,
+            ContentKind::World,
+        ]
     }
 
     async fn games(&self) -> Result<GameSupport, LoaderError> {

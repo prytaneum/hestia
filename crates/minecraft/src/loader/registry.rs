@@ -3,6 +3,7 @@ use common::http::Client;
 use super::modded::Modded;
 use super::vanilla::{Catalog, GameVersion, Vanilla};
 use super::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion};
+use crate::content::ContentKind;
 use crate::core::cache::Cache;
 use crate::game::GamePaths;
 
@@ -33,6 +34,10 @@ impl Loaders {
 
     pub fn kinds(&self) -> Vec<LoaderKind> {
         self.registered.iter().map(|loader| loader.kind()).collect()
+    }
+
+    pub fn content(&self, kind: LoaderKind) -> Result<&'static [ContentKind], LoaderError> {
+        Ok(self.get(kind)?.content())
     }
 
     pub async fn game_versions(&self, kind: LoaderKind) -> Result<Vec<GameVersion>, LoaderError> {

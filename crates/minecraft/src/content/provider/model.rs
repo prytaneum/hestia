@@ -1,0 +1,101 @@
+use chrono::{DateTime, Utc};
+use serde::Serialize;
+
+use super::ProviderId;
+use crate::content::ContentKind;
+
+const CHANNELS: [Channel; 3] = [Channel::Release, Channel::Beta, Channel::Alpha];
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Project {
+    pub provider: ProviderId,
+    pub kind: ContentKind,
+    pub id: String,
+    pub slug: String,
+    pub title: String,
+    pub summary: String,
+    pub author: Option<String>,
+    pub icon_url: Option<String>,
+    pub downloads: u64,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BodyFormat {
+    Markdown,
+    Html,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectDetails {
+    pub body: String,
+    pub format: BodyFormat,
+    pub source_url: Option<String>,
+    pub issues_url: Option<String>,
+    pub wiki_url: Option<String>,
+    pub discord_url: Option<String>,
+    pub categories: Vec<String>,
+    pub followers: Option<u64>,
+    pub updated: Option<DateTime<Utc>>,
+    pub license: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Category {
+    pub id: String,
+    pub name: String,
+    pub group: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Channel {
+    Release,
+    Beta,
+    Alpha,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Version {
+    pub provider: ProviderId,
+    pub project_id: String,
+    pub id: String,
+    pub number: String,
+    pub channel: Channel,
+    pub published: DateTime<Utc>,
+    pub game_versions: Vec<String>,
+    pub loaders: Vec<String>,
+    pub file: VersionFile,
+    #[serde(skip)]
+    pub dependencies: Vec<Dependency>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VersionFile {
+    pub name: String,
+    pub url: Option<String>,
+    pub size: u64,
+    pub sha1: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Dependency {
+    pub project_id: Option<String>,
+    pub version_id: Option<String>,
+}
+
+pub(crate) fn newest(mut versions: Vec<Version>) -> Option<Version> {
+    versions.sort_by_key(|version| std::cmp::Reverse(version.published));
+    let channel = CHANNELS
+        .into_iter()
+        .find(|allowed| versions.iter().any(|version| version.channel <= *allowed))?;
+    versions
+        .into_iter()
+        .find(|version| version.channel <= channel)
+}

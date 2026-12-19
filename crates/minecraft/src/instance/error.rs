@@ -5,6 +5,7 @@ use common::error::{AppError, ErrorCode, ErrorPayload, Params};
 use uuid::Uuid;
 
 use crate::auth::AuthError;
+use crate::content::ContentError;
 use crate::game::GameError;
 use crate::java::JavaError;
 use crate::loader::LoaderError;
@@ -44,6 +45,8 @@ pub enum InstanceError {
     Java(#[from] JavaError),
     #[error(transparent)]
     Auth(#[from] AuthError),
+    #[error(transparent)]
+    Content(#[from] ContentError),
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -77,6 +80,7 @@ impl AppError for InstanceError {
             | Self::Loader(_)
             | Self::Java(_)
             | Self::Auth(_)
+            | Self::Content(_)
             | Self::Io { .. }
             | Self::Db(_)
             | Self::Internal(_) => InstanceErrorCode::Internal,
@@ -93,6 +97,7 @@ impl AppError for InstanceError {
             Self::Loader(error) => Some(ErrorPayload::of(error)),
             Self::Java(error) => Some(ErrorPayload::of(error)),
             Self::Auth(error) => Some(ErrorPayload::of(error)),
+            Self::Content(error) => Some(ErrorPayload::of(error)),
             _ => None,
         }
     }

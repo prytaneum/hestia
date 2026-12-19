@@ -1,0 +1,331 @@
+use std::collections::HashMap;
+
+use async_trait::async_trait;
+use common::http::Client;
+use common::pagination::Paginated;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, VersionWire};
+use crate::content::files::Hashes;
+use crate::content::provider::{
+    Category, Environment, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort,
+    Target, Version, compatible, filters_loader, http,
+};
+use crate::content::{ContentError, ContentKind, Source};
+
+const API: &str = "https://api.modrinth.com/v2";
+const ALGORITHM: &str = "sha1";
+const SHADER_LOADERS: [&str; 4] = ["iris", "optifine", "canvas", "vanilla"];
+
+pub(in crate::content::provider) struct Modrinth {
+    http: Client,
+}
+
+#[derive(Serialize)]
+struct HashLookup<'a> {
+    hashes: Vec<&'a str>,
+    algorithm: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    loaders: Option<Vec<&'static str>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    game_versions: Option<Vec<String>>,
+}
+
+impl Modrinth {
+    pub(in crate::content::provider) fn new(http: Client) -> Self {
+        Self { http }
+    }
+
+    async fn get<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, String)],
+    ) -> Result<T, ContentError> {
+        http::json(
+            &ProviderId::MODRINTH,
+            self.http.get(format!("{API}{path}")).query(query),
+        )
+        .await
+    }
+
+    async fn post<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        body: &impl Serialize,
+    ) -> Result<T, ContentError> {
+        http::json(
+            &ProviderId::MODRINTH,
+            self.http.post(format!("{API}{path}")).json(body),
+        )
+        .await
+    }
+
+    fn project_type(kind: ContentKind) -> Result<&'static str, ContentError> {
+        Ok(match kind {
+            ContentKind::Mod => "mod",
+            ContentKind::ResourcePack => "resourcepack",
+            ContentKind::ShaderPack => "shader",
+            ContentKind::DataPack => "datapack",
+            ContentKind::Modpack => "modpack",
+            ContentKind::World => {
+                return Err(ContentError::Unsupported {
+                    provider: ProviderId::MODRINTH,
+                    kind,
+                });
+            }
+        })
+    }
+
+    fn facets(query: &SearchQuery) -> Result<Vec<Vec<String>>, ContentError> {
+        let mut facets = vec![
+            query
+                .kinds
+                .iter()
+                .map(|kind| Ok(format!("project_type:{}", Self::project_type(*kind)?)))
+                .collect::<Result<Vec<_>, ContentError>>()?,
+        ];
+        let loaders = Self::loader_facet(query);
+        if !loaders.is_empty() {
+            facets.push(
+                loaders
+                    .iter()
+                    .map(|name| format!("categories:{name}"))
+                    .collect(),
+            );
+        }
+        let games = query.target.game_versions();
+        if !games.is_empty() {
+            facets.push(
+                games
+                    .iter()
+                    .map(|game| format!("versions:{game}"))
+                    .collect(),
+            );
+        }
+        for category in &query.categories {
+            facets.push(vec![format!("categories:{category}")]);
+        }
+        if let Some(environment) = query.environment {
+            let side = match environment {
+                Environment::Client => "client_side",
+                Environment::Server => "server_side",
+            };
+            facets.push(vec![format!("{side}:required"), format!("{side}:optional")]);
+        }
+        Ok(facets)
+    }
+
+    fn loader_facet(query: &SearchQuery) -> Vec<&'static str> {
+        if let [kind] = query.kinds.as_slice() {
+            return filters_loader(*kind, &query.target)
+                .map(|loader| compatible(loader).to_vec())
+                .unwrap_or_default();
+        }
+        let Some(loader) = query.target.loader else {
+            return Vec::new();
+        };
+        let mut names = compatible(loader).to_vec();
+        if names.is_empty() {
+            return names;
+        }
+        if query.kinds.contains(&ContentKind::ResourcePack) {
+            names.push("minecraft");
+        }
+        if query.kinds.contains(&ContentKind::ShaderPack) {
+            names.extend(SHADER_LOADERS);
+        }
+        if query.kinds.contains(&ContentKind::DataPack) {
+            names.push("datapack");
+        }
+        names
+    }
+
+    fn index(sort: Sort) -> &'static str {
+        match sort {
+            Sort::Relevance => "relevance",
+            Sort::Downloads => "downloads",
+            Sort::Follows => "follows",
+            Sort::Newest => "newest",
+            Sort::Updated => "updated",
+        }
+    }
+
+    fn loaders(kind: ContentKind, target: &Target) -> Option<Vec<&'static str>> {
+        match kind {
+            ContentKind::DataPack => Some(vec!["datapack"]),
+            ContentKind::ResourcePack => Some(vec!["minecraft"]),
+            _ => filters_loader(kind, target).map(|loader| compatible(loader).to_vec()),
+        }
+    }
+}
+
+#[async_trait]
+impl Provider for Modrinth {
+    fn id(&self) -> ProviderId {
+        ProviderId::MODRINTH
+    }
+
+    fn kinds(&self) -> &'static [ContentKind] {
+        &[
+            ContentKind::Mod,
+            ContentKind::ResourcePack,
+            ContentKind::ShaderPack,
+            ContentKind::DataPack,
+            ContentKind::Modpack,
+        ]
+    }
+
+    fn environment(&self) -> bool {
+        true
+    }
+
+    async fn categories(&self, kind: ContentKind) -> Result<Vec<Category>, ContentError> {
+        let project_type = match kind {
+            ContentKind::DataPack => "mod",
+            _ => Self::project_type(kind)?,
+        };
+        let tags: Vec<CategoryWire> = self.get("/tag/category", &[]).await?;
+        let mut categories: Vec<Category> = tags
+            .into_iter()
+            .filter(|tag| tag.project_type == project_type)
+            .map(CategoryWire::category)
+            .collect();
+        categories.sort_by(|a, b| a.group.cmp(&b.group).then_with(|| a.name.cmp(&b.name)));
+        Ok(categories)
+    }
+
+    async fn details(&self, project: &str) -> Result<ProjectDetails, ContentError> {
+        let details: DetailsWire = self.get(&format!("/project/{project}"), &[]).await?;
+        Ok(details.details())
+    }
+
+    async fn search(&self, query: &SearchQuery) -> Result<Paginated<Project>, ContentError> {
+        let facets = Self::facets(query)?;
+        let response: SearchResponse = self
+            .get(
+                "/search",
+                &[
+                    ("query", query.text.trim().to_owned()),
+                    ("facets", serde_json::to_string(&facets).unwrap_or_default()),
+                    ("index", Self::index(query.sort).to_owned()),
+                    ("offset", query.page.offset.to_string()),
+                    ("limit", query.page.limit().to_string()),
+                ],
+            )
+            .await?;
+        Ok(Paginated {
+            items: response
+                .hits
+                .into_iter()
+                .map(|hit| hit.project(single(&query.kinds)))
+                .collect(),
+            total: response.total_hits,
+            limit: response.limit,
+            offset: response.offset,
+        })
+    }
+
+    async fn projects(&self, ids: &[String]) -> Result<Vec<Project>, ContentError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let projects: Vec<ProjectWire> = self
+            .get(
+                "/projects",
+                &[("ids", serde_json::to_string(ids).unwrap_or_default())],
+            )
+            .await?;
+        Ok(projects.into_iter().map(ProjectWire::project).collect())
+    }
+
+    async fn versions(
+        &self,
+        project: &str,
+        kind: ContentKind,
+        target: &Target,
+    ) -> Result<Vec<Version>, ContentError> {
+        let mut query = Vec::new();
+        if let Some(loaders) = Self::loaders(kind, target) {
+            query.push((
+                "loaders",
+                serde_json::to_string(&loaders).unwrap_or_default(),
+            ));
+        }
+        let games = target.game_versions();
+        if !games.is_empty() {
+            query.push((
+                "game_versions",
+                serde_json::to_string(&games).unwrap_or_default(),
+            ));
+        }
+        let versions: Vec<VersionWire> = self
+            .get(&format!("/project/{project}/version"), &query)
+            .await?;
+        Ok(versions
+            .into_iter()
+            .filter_map(VersionWire::version)
+            .collect())
+    }
+
+    async fn version(&self, _project: Option<&str>, id: &str) -> Result<Version, ContentError> {
+        let version: VersionWire = self.get(&format!("/version/{id}"), &[]).await?;
+        version
+            .version()
+            .ok_or_else(|| ContentError::NotFound(id.to_owned()))
+    }
+
+    async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError> {
+        if files.is_empty() {
+            return Ok(Vec::new());
+        }
+        let found: HashMap<String, VersionWire> = self
+            .post(
+                "/version_files",
+                &HashLookup {
+                    hashes: files.iter().map(|file| file.sha1.as_str()).collect(),
+                    algorithm: ALGORITHM,
+                    loaders: None,
+                    game_versions: None,
+                },
+            )
+            .await?;
+        Ok(found
+            .into_iter()
+            .filter_map(|(sha1, version)| Some((sha1, version.version()?)))
+            .collect())
+    }
+
+    async fn updates(
+        &self,
+        installed: &[(String, Source)],
+        kind: ContentKind,
+        target: &Target,
+    ) -> Result<Vec<(String, Version)>, ContentError> {
+        if installed.is_empty() {
+            return Ok(Vec::new());
+        }
+        let found: HashMap<String, VersionWire> = self
+            .post(
+                "/version_files/update",
+                &HashLookup {
+                    hashes: installed.iter().map(|(sha1, _)| sha1.as_str()).collect(),
+                    algorithm: ALGORITHM,
+                    loaders: Self::loaders(kind, target),
+                    game_versions: Some(target.game_versions()).filter(|games| !games.is_empty()),
+                },
+            )
+            .await?;
+        Ok(found
+            .into_iter()
+            .filter_map(|(sha1, version)| Some((sha1, version.version()?)))
+            .collect())
+    }
+}
+
+fn single(kinds: &[ContentKind]) -> Option<ContentKind> {
+    match kinds {
+        [kind] => Some(*kind),
+        _ => None,
+    }
+}

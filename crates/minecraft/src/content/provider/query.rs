@@ -1,0 +1,101 @@
+use common::pagination::Page;
+use serde::Deserialize;
+
+use super::ProviderId;
+use crate::content::ContentKind;
+use crate::loader::LoaderKind;
+
+const LEGACY_MAJOR: &str = "1";
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Target {
+    pub game_version: Option<String>,
+    pub loader: Option<LoaderKind>,
+}
+
+impl Target {
+    pub(crate) fn game_versions(&self) -> Vec<String> {
+        self.game_version
+            .as_deref()
+            .map(|game| hotfix_line(game).unwrap_or_else(|| vec![game.to_owned()]))
+            .unwrap_or_default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sort {
+    #[default]
+    Relevance,
+    Downloads,
+    Follows,
+    Newest,
+    Updated,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Environment {
+    Client,
+    Server,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchQuery {
+    pub provider: ProviderId,
+    pub kinds: Vec<ContentKind>,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub target: Target,
+    #[serde(default)]
+    pub sort: Sort,
+    #[serde(default)]
+    pub categories: Vec<String>,
+    #[serde(default)]
+    pub environment: Option<Environment>,
+    #[serde(default)]
+    pub page: Page,
+}
+
+pub(crate) fn compatible(loader: LoaderKind) -> &'static [&'static str] {
+    match loader {
+        LoaderKind::Vanilla => &[],
+        LoaderKind::Fabric => &["fabric"],
+        LoaderKind::Quilt => &["quilt", "fabric"],
+        LoaderKind::Forge => &["forge"],
+        LoaderKind::NeoForge => &["neoforge"],
+    }
+}
+
+pub(crate) fn filters_loader(kind: ContentKind, target: &Target) -> Option<LoaderKind> {
+    match kind {
+        ContentKind::Mod | ContentKind::Modpack => target.loader,
+        _ => None,
+    }
+}
+
+fn hotfix_line(game: &str) -> Option<Vec<String>> {
+    let mut parts = game.split('.');
+    let (year, drop, hotfix) = (parts.next()?, parts.next()?, parts.next().unwrap_or("0"));
+    if parts.next().is_some()
+        || year == LEGACY_MAJOR
+        || ![year, drop, hotfix].iter().all(|part| numeric(part))
+    {
+        return None;
+    }
+    let hotfix: u32 = hotfix.parse().ok()?;
+    let base = format!("{year}.{drop}");
+    let mut line = vec![game.to_owned()];
+    if hotfix > 0 {
+        line.push(base.clone());
+        line.extend((1..hotfix).rev().map(|earlier| format!("{base}.{earlier}")));
+    }
+    Some(line)
+}
+
+fn numeric(part: &str) -> bool {
+    !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())
+}

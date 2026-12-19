@@ -4,10 +4,13 @@ use async_trait::async_trait;
 use serde::Serialize;
 
 use super::{LoaderError, LoaderKind, VersionPatch};
+use crate::content::ContentKind;
 
 #[async_trait]
 pub(super) trait Loader: Send + Sync {
     fn kind(&self) -> LoaderKind;
+
+    fn content(&self) -> &'static [ContentKind];
 
     async fn games(&self) -> Result<GameSupport, LoaderError>;
 

@@ -1,0 +1,165 @@
+use std::io;
+use std::path::{Path, PathBuf};
+
+use common::download::DownloadError;
+use common::error::{AppError, ErrorCode, ErrorPayload, Params};
+
+use super::{ContentKind, ProviderId};
+use crate::loader::LoaderKind;
+
+#[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
+#[strum(serialize_all = "snake_case")]
+pub enum ContentErrorCode {
+    NotFound,
+    InvalidName,
+    UnsupportedFile,
+    WorldRequired,
+    Unsupported,
+    LoaderUnsupported,
+    NoCompatibleVersion,
+    DistributionBlocked,
+    MissingKey,
+    InvalidKey,
+    InvalidArchive,
+    NotAPack,
+    Network,
+    Service,
+    InvalidResponse,
+    Internal,
+}
+
+impl ErrorCode for ContentErrorCode {
+    const DOMAIN: &'static str = "content";
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ContentError {
+    #[error("{0} not found")]
+    NotFound(String),
+    #[error("{0:?} is not a valid name")]
+    InvalidName(String),
+    #[error("{0} is not a supported file for this folder")]
+    UnsupportedFile(String),
+    #[error("data packs need a world")]
+    WorldRequired,
+    #[error("{provider} does not offer {kind}")]
+    Unsupported {
+        provider: ProviderId,
+        kind: ContentKind,
+    },
+    #[error("{loader} instances do not support {kind}")]
+    LoaderUnsupported {
+        loader: LoaderKind,
+        kind: ContentKind,
+    },
+    #[error("{project} has no version compatible with this game")]
+    NoCompatibleVersion { project: String },
+    #[error("{project} can only be downloaded from {url}")]
+    DistributionBlocked { project: String, url: String },
+    #[error("no CurseForge API key is configured")]
+    MissingKey,
+    #[error("the CurseForge API key was rejected")]
+    InvalidKey,
+    #[error("{0} is not a Minecraft world archive")]
+    InvalidArchive(String),
+    #[error("{0} is not a Modrinth or CurseForge modpack")]
+    NotAPack(String),
+    #[error("network error: {0}")]
+    Network(#[source] reqwest::Error),
+    #[error("{provider} responded with status {status}: {body}")]
+    Service {
+        provider: ProviderId,
+        status: u16,
+        body: String,
+    },
+    #[error("invalid response from {provider}: {source}")]
+    InvalidResponse {
+        provider: ProviderId,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error(transparent)]
+    Download(#[from] DownloadError),
+    #[error(transparent)]
+    Db(#[from] db::DbError),
+    #[error("{}: {source}", path.display())]
+    Io {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    #[error("internal error: {0}")]
+    Internal(String),
+}
+
+impl ContentError {
+    pub(crate) fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
+        let path = path.to_path_buf();
+        move |source| Self::Io { path, source }
+    }
+}
+
+impl AppError for ContentError {
+    type Code = ContentErrorCode;
+
+    fn code(&self) -> ContentErrorCode {
+        match self {
+            Self::NotFound(_) => ContentErrorCode::NotFound,
+            Self::InvalidName(_) => ContentErrorCode::InvalidName,
+            Self::UnsupportedFile(_) => ContentErrorCode::UnsupportedFile,
+            Self::WorldRequired => ContentErrorCode::WorldRequired,
+            Self::Unsupported { .. } => ContentErrorCode::Unsupported,
+            Self::LoaderUnsupported { .. } => ContentErrorCode::LoaderUnsupported,
+            Self::NoCompatibleVersion { .. } => ContentErrorCode::NoCompatibleVersion,
+            Self::DistributionBlocked { .. } => ContentErrorCode::DistributionBlocked,
+            Self::MissingKey => ContentErrorCode::MissingKey,
+            Self::InvalidKey => ContentErrorCode::InvalidKey,
+            Self::InvalidArchive(_) => ContentErrorCode::InvalidArchive,
+            Self::NotAPack(_) => ContentErrorCode::NotAPack,
+            Self::Network(_) => ContentErrorCode::Network,
+            Self::Service { .. } => ContentErrorCode::Service,
+            Self::InvalidResponse { .. } => ContentErrorCode::InvalidResponse,
+            Self::Download(_) | Self::Db(_) | Self::Io { .. } | Self::Internal(_) => {
+                ContentErrorCode::Internal
+            }
+        }
+    }
+
+    fn params(&self) -> Params {
+        match self {
+            Self::NotFound(name)
+            | Self::InvalidName(name)
+            | Self::UnsupportedFile(name)
+            | Self::InvalidArchive(name)
+            | Self::NotAPack(name) => Params::from([("name", name.clone())]),
+            Self::Unsupported { provider, kind } => Params::from([
+                ("provider", provider.to_string()),
+                ("kind", kind.to_string()),
+            ]),
+            Self::LoaderUnsupported { loader, kind } => {
+                Params::from([("loader", loader.to_string()), ("kind", kind.to_string())])
+            }
+            Self::NoCompatibleVersion { project } => Params::from([("project", project.clone())]),
+            Self::DistributionBlocked { project, url } => {
+                Params::from([("project", project.clone()), ("url", url.clone())])
+            }
+            Self::Service {
+                provider, status, ..
+            } => Params::from([
+                ("provider", provider.to_string()),
+                ("status", status.to_string()),
+            ]),
+            Self::InvalidResponse { provider, .. } => {
+                Params::from([("provider", provider.to_string())])
+            }
+            _ => Params::new(),
+        }
+    }
+
+    fn delegate(&self) -> Option<ErrorPayload> {
+        match self {
+            Self::Download(error) => Some(ErrorPayload::of(error)),
+            _ => None,
+        }
+    }
+}

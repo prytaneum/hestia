@@ -1,0 +1,268 @@
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+
+use common::download::{Checksum, Job};
+use serde::{Deserialize, Serialize};
+
+use super::files::{self, LocalFile, scan};
+use super::kind::entry;
+use super::provider::{Project, Provider, ProviderId, Target, Version, newest};
+use super::{Content, ContentError, ContentKind, Folder, Source};
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallRequest {
+    pub provider: ProviderId,
+    pub project_id: String,
+    #[serde(default)]
+    pub version_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallReport {
+    pub installed: Vec<String>,
+    pub missing: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Update {
+    pub file_name: String,
+    pub version: Version,
+}
+
+struct Plan {
+    versions: Vec<Version>,
+    missing: Vec<String>,
+}
+
+impl Content {
+    #[tracing::instrument(skip(self, root, target), fields(kind = %folder.kind))]
+    pub async fn install(
+        &self,
+        root: &Path,
+        folder: &Folder,
+        target: &Target,
+        request: &InstallRequest,
+    ) -> Result<InstallReport, ContentError> {
+        let provider = self.providers.ready(&request.provider).await?;
+        if folder.kind == ContentKind::Modpack || !provider.kinds().contains(&folder.kind) {
+            return Err(ContentError::Unsupported {
+                provider: request.provider.clone(),
+                kind: folder.kind,
+            });
+        }
+        let primary = self.pick(provider, request, folder.kind, target).await?;
+        if folder.kind == ContentKind::World {
+            let project = self.project(&request.provider, &request.project_id).await?;
+            blocked(&primary, Some(&project))?;
+            let name = self.install_world(root, &primary, &project.title).await?;
+            return Ok(InstallReport {
+                installed: vec![name],
+                missing: Vec::new(),
+            });
+        }
+
+        let dir = folder.resolve(root).await?;
+        let local = scan(&dir, folder.kind).await?;
+        let sources = self.identify(&local).await;
+        let existing: HashSet<String> = sources
+            .values()
+            .filter(|source| source.provider == request.provider)
+            .filter(|source| source.project_id != primary.project_id)
+            .map(|source| source.project_id.clone())
+            .collect();
+        let plan = resolve(provider, primary, folder.kind, target, &existing).await?;
+        let ids: Vec<String> = plan
+            .versions
+            .iter()
+            .map(|version| version.project_id.clone())
+            .chain(plan.missing.iter().cloned())
+            .collect();
+        let projects: HashMap<String, Project> = provider
+            .projects(&ids)
+            .await?
+            .into_iter()
+            .map(|project| (project.id.clone(), project))
+            .collect();
+        for version in &plan.versions {
+            blocked(version, projects.get(&version.project_id))?;
+        }
+
+        let jobs = plan
+            .versions
+            .iter()
+            .map(|version| job(&dir, version))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.downloader.run(jobs, |_| {}).await?;
+
+        let mut installed = Vec::new();
+        for version in &plan.versions {
+            let project = projects.get(&version.project_id);
+            if let Some(project) = project {
+                self.remember(&dir, version, project).await;
+            }
+            replace(&dir, &local, &sources, version).await?;
+            installed.push(project.map_or_else(|| version.file.name.clone(), |p| p.title.clone()));
+        }
+        tracing::info!(count = installed.len(), "content installed");
+        Ok(InstallReport {
+            installed,
+            missing: plan
+                .missing
+                .iter()
+                .map(|id| {
+                    projects
+                        .get(id)
+                        .map_or_else(|| id.clone(), |p| p.title.clone())
+                })
+                .collect(),
+        })
+    }
+
+    pub(super) async fn pick(
+        &self,
+        provider: &dyn Provider,
+        request: &InstallRequest,
+        kind: ContentKind,
+        target: &Target,
+    ) -> Result<Version, ContentError> {
+        match &request.version_id {
+            Some(id) => provider.version(Some(&request.project_id), id).await,
+            None => newest(provider.versions(&request.project_id, kind, target).await?).ok_or_else(
+                || ContentError::NoCompatibleVersion {
+                    project: request.project_id.clone(),
+                },
+            ),
+        }
+    }
+
+    pub async fn updates(
+        &self,
+        root: &Path,
+        folder: &Folder,
+        target: &Target,
+    ) -> Result<Vec<Update>, ContentError> {
+        let dir = folder.resolve(root).await?;
+        let local = scan(&dir, folder.kind).await?;
+        let sources = self.identify(&local).await;
+        let names: HashMap<&str, &str> = local
+            .iter()
+            .filter_map(|file| Some((file.hashes.as_ref()?.sha1.as_str(), file.file_name.as_str())))
+            .collect();
+        let mut updates = Vec::new();
+        for provider in self.providers.all() {
+            let installed: Vec<(String, Source)> = sources
+                .iter()
+                .filter(|(_, source)| source.provider == provider.id())
+                .map(|(sha1, source)| (sha1.clone(), source.clone()))
+                .collect();
+            if installed.is_empty() || !provider.available().await {
+                continue;
+            }
+            for (sha1, version) in provider.updates(&installed, folder.kind, target).await? {
+                let (Some(source), Some(name)) = (sources.get(&sha1), names.get(sha1.as_str()))
+                else {
+                    continue;
+                };
+                if version.id != source.version_id && version.project_id == source.project_id {
+                    updates.push(Update {
+                        file_name: (*name).to_owned(),
+                        version,
+                    });
+                }
+            }
+        }
+        Ok(updates)
+    }
+}
+
+pub(super) fn job(dir: &Path, version: &Version) -> Result<Job, ContentError> {
+    let url = version
+        .file
+        .url
+        .clone()
+        .ok_or_else(|| ContentError::NotFound(version.file.name.clone()))?;
+    let mut job = Job::new(url, entry(dir, &version.file.name)?);
+    if version.file.size > 0 {
+        job = job.size(version.file.size);
+    }
+    if let Some(sha1) = &version.file.sha1 {
+        job = job.checksum(Checksum::Sha1(sha1.clone()));
+    }
+    Ok(job)
+}
+
+pub(super) fn blocked(version: &Version, project: Option<&Project>) -> Result<(), ContentError> {
+    if version.file.url.is_some() {
+        return Ok(());
+    }
+    Err(ContentError::DistributionBlocked {
+        project: project.map_or_else(|| version.project_id.clone(), |p| p.title.clone()),
+        url: project.map(|p| p.url.clone()).unwrap_or_default(),
+    })
+}
+
+async fn resolve(
+    provider: &dyn Provider,
+    primary: Version,
+    kind: ContentKind,
+    target: &Target,
+    existing: &HashSet<String>,
+) -> Result<Plan, ContentError> {
+    let mut planned = HashSet::from([primary.project_id.clone()]);
+    let mut versions = vec![primary.clone()];
+    let mut missing = Vec::new();
+    let mut stack = vec![primary];
+    while let Some(version) = stack.pop() {
+        for dependency in &version.dependencies {
+            let project = dependency.project_id.as_deref();
+            if project.is_some_and(|id| existing.contains(id) || planned.contains(id)) {
+                continue;
+            }
+            let found = match (dependency.version_id.as_deref(), project) {
+                (Some(id), project) => provider.version(project, id).await.ok(),
+                (None, Some(project)) => newest(provider.versions(project, kind, target).await?),
+                (None, None) => None,
+            };
+            match found {
+                Some(found) if existing.contains(&found.project_id) => {}
+                Some(found) if planned.insert(found.project_id.clone()) => {
+                    versions.push(found.clone());
+                    stack.push(found);
+                }
+                Some(_) => {}
+                None => missing.extend(project.map(str::to_owned)),
+            }
+        }
+    }
+    Ok(Plan { versions, missing })
+}
+
+async fn replace(
+    dir: &Path,
+    local: &[LocalFile],
+    sources: &HashMap<String, Source>,
+    version: &Version,
+) -> Result<(), ContentError> {
+    let mut disable = false;
+    for file in local {
+        let same_project = file
+            .hashes
+            .as_ref()
+            .and_then(|hashes| sources.get(&hashes.sha1))
+            .is_some_and(|source| {
+                source.provider == version.provider && source.project_id == version.project_id
+            });
+        if !same_project || file.file_name == version.file.name {
+            continue;
+        }
+        disable |= !file.enabled;
+        files::remove(dir, &file.file_name).await?;
+    }
+    if disable {
+        files::toggle(dir, &version.file.name, false).await?;
+    }
+    Ok(())
+}
