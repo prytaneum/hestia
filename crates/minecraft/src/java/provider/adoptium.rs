@@ -16,12 +16,14 @@ pub(crate) struct Adoptium {
     cache: Cache,
 }
 
-impl ArchiveProvider for Adoptium {
-    const VENDOR: Vendor = Vendor::Adoptium;
-
-    fn new(cache: Cache) -> Self {
+impl Adoptium {
+    pub(super) fn new(cache: Cache) -> Self {
         Self { cache }
     }
+}
+
+impl ArchiveProvider for Adoptium {
+    const VENDOR: Vendor = Vendor::Adoptium;
 
     #[tracing::instrument(level = "debug", skip(self))]
     async fn latest(&self, host: Host, major: u32) -> Result<Option<ArchiveRelease>, JavaError> {

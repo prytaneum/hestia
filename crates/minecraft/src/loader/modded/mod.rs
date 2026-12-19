@@ -1,7 +1,7 @@
-mod flavor;
 mod loader;
-mod metadata;
+mod manifest;
+mod profile;
 
-use flavor::Flavor;
-pub(super) use flavor::{Fabric, Forge, NeoForge, Quilt};
 pub(super) use loader::Modded;
+use manifest::Manifest;
+use profile::Profile;

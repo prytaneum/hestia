@@ -2552,6 +2552,7 @@ checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
 name = "minecraft"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "base64 0.23.1",
  "chrono",
  "common",

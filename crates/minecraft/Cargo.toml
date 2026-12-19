@@ -11,6 +11,7 @@ rust-version.workspace = true
 common = { workspace = true, features = ["download"] }
 db = { workspace = true }
 
+async-trait = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
 flate2 = { workspace = true }

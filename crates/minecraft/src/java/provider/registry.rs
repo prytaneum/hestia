@@ -1,9 +1,9 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use common::http::Client;
 
 use super::adoptium::Adoptium;
-use super::java_provider::{ErasedProvider, JavaProvider};
+use super::java_provider::JavaProvider;
 use super::mojang::Mojang;
 use super::zulu::Zulu;
 use crate::core::host::Host;
@@ -12,22 +12,21 @@ use crate::java::download::InstallPlan;
 use crate::java::{JavaError, Release, RuntimeId, Vendor};
 
 pub(crate) struct Providers {
-    http: Client,
-    cache_root: PathBuf,
-    registered: Vec<Box<dyn ErasedProvider>>,
+    registered: Vec<Box<dyn JavaProvider>>,
 }
 
 impl Providers {
     pub(crate) fn new(http: Client, cache_root: &Path) -> Self {
-        let mut providers = Self {
-            http,
-            cache_root: cache_root.to_path_buf(),
-            registered: Vec::new(),
+        let cache = |vendor: Vendor, http: Client| {
+            Cache::new(vendor, cache_root.join(vendor.to_string()), http)
         };
-        providers.register::<Mojang>();
-        providers.register::<Adoptium>();
-        providers.register::<Zulu>();
-        providers
+        Self {
+            registered: vec![
+                Box::new(Mojang::new(cache(Vendor::Mojang, http.clone()))),
+                Box::new(Adoptium::new(cache(Vendor::Adoptium, http.clone()))),
+                Box::new(Zulu::new(cache(Vendor::Zulu, http))),
+            ],
+        }
     }
 
     pub(crate) async fn releases(
@@ -55,18 +54,7 @@ impl Providers {
             .await
     }
 
-    fn register<P: JavaProvider>(&mut self) {
-        let vendor = P::VENDOR;
-        let cache = Cache::new(
-            vendor,
-            self.cache_root.join(vendor.to_string()),
-            self.http.clone(),
-        );
-        self.registered.push(Box::new(P::new(cache)));
-        tracing::debug!(%vendor, "java provider registered");
-    }
-
-    fn get(&self, vendor: Vendor) -> Option<&dyn ErasedProvider> {
+    fn get(&self, vendor: Vendor) -> Option<&dyn JavaProvider> {
         let found = self
             .registered
             .iter()

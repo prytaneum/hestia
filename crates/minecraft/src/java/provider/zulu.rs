@@ -17,12 +17,14 @@ pub(crate) struct Zulu {
     cache: Cache,
 }
 
-impl ArchiveProvider for Zulu {
-    const VENDOR: Vendor = Vendor::Zulu;
-
-    fn new(cache: Cache) -> Self {
+impl Zulu {
+    pub(super) fn new(cache: Cache) -> Self {
         Self { cache }
     }
+}
+
+impl ArchiveProvider for Zulu {
+    const VENDOR: Vendor = Vendor::Zulu;
 
     #[tracing::instrument(level = "debug", skip(self))]
     async fn latest(&self, host: Host, major: u32) -> Result<Option<ArchiveRelease>, JavaError> {

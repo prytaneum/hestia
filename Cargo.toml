@@ -15,6 +15,7 @@ db = { path = "crates/db" }
 minecraft = { path = "crates/minecraft" }
 storage = { path = "crates/storage" }
 
+async-trait = "0.1"
 base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 flate2 = "1.1"

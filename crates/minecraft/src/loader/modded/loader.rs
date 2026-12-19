@@ -1,32 +1,39 @@
-use std::marker::PhantomData;
 use std::time::Duration;
 
-use super::Flavor;
-use super::metadata::{Manifest, Profile};
+use async_trait::async_trait;
+
+use super::{Manifest, Profile};
 use crate::core::cache::Cache;
 use crate::core::fs;
-use crate::loader::{
-    GameSupport, Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion, VersionPatch,
-};
+use crate::loader::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion, VersionPatch};
 
 const META_URL: &str = "https://launcher-meta.modrinth.com";
 const MANIFEST_FILE: &str = "manifest.json";
 const MANIFEST_TTL: Duration = Duration::from_secs(10 * 60);
 
-pub(in crate::loader) struct Modded<F> {
+pub(in crate::loader) struct Modded {
+    kind: LoaderKind,
+    path: &'static str,
     cache: Cache,
-    flavor: PhantomData<F>,
 }
 
-impl<F: Flavor> Modded<F> {
+impl Modded {
+    pub(in crate::loader) fn new(kind: LoaderKind, path: &'static str, cache: &Cache) -> Self {
+        Self {
+            kind,
+            path,
+            cache: cache.join(<&str>::from(kind)),
+        }
+    }
+
     async fn manifest(&self, ttl: Duration) -> Result<Manifest, LoaderError> {
-        let url = format!("{META_URL}/{}/{MANIFEST_FILE}", F::PATH);
+        let url = format!("{META_URL}/{}/{MANIFEST_FILE}", self.path);
         Ok(self.cache.json(&url, MANIFEST_FILE, Some(ttl)).await?)
     }
 
     async fn profile(&self, game: &str, version: &str) -> Result<Profile, LoaderError> {
         let missing = || LoaderError::VersionNotFound {
-            loader: F::KIND,
+            loader: self.kind,
             version: version.to_owned(),
             game: game.to_owned(),
         };
@@ -49,14 +56,10 @@ impl<F: Flavor> Modded<F> {
     }
 }
 
-impl<F: Flavor> Loader for Modded<F> {
-    const KIND: LoaderKind = F::KIND;
-
-    fn new(context: LoaderContext) -> Self {
-        Self {
-            cache: context.cache.join(<&str>::from(F::KIND)),
-            flavor: PhantomData,
-        }
+#[async_trait]
+impl Loader for Modded {
+    fn kind(&self) -> LoaderKind {
+        self.kind
     }
 
     async fn games(&self) -> Result<GameSupport, LoaderError> {

@@ -1,14 +1,13 @@
-use crate::loader::{
-    GameSupport, Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion, VersionPatch,
-};
+use async_trait::async_trait;
+
+use crate::loader::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion, VersionPatch};
 
 pub(in crate::loader) struct Vanilla;
 
+#[async_trait]
 impl Loader for Vanilla {
-    const KIND: LoaderKind = LoaderKind::Vanilla;
-
-    fn new(_context: LoaderContext) -> Self {
-        Self
+    fn kind(&self) -> LoaderKind {
+        LoaderKind::Vanilla
     }
 
     async fn games(&self) -> Result<GameSupport, LoaderError> {

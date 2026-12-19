@@ -10,7 +10,7 @@ mod vanilla;
 pub use error::{LoaderError, LoaderErrorCode};
 pub use kind::LoaderKind;
 pub use loader_trait::LoaderVersion;
-use loader_trait::{ErasedLoader, GameSupport, Loader, LoaderContext};
+use loader_trait::{GameSupport, Loader};
 use patch::{VersionPatch, merge};
 pub use registry::Loaders;
 pub use vanilla::{GameVersion, VersionKind};

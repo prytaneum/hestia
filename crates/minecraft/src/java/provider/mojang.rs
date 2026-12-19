@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
+use async_trait::async_trait;
 use common::download::Checksum;
 use serde::Deserialize;
 
@@ -16,11 +17,16 @@ pub(crate) struct Mojang {
     cache: Cache,
 }
 
-impl JavaProvider for Mojang {
-    const VENDOR: Vendor = Vendor::Mojang;
-
-    fn new(cache: Cache) -> Self {
+impl Mojang {
+    pub(super) fn new(cache: Cache) -> Self {
         Self { cache }
+    }
+}
+
+#[async_trait]
+impl JavaProvider for Mojang {
+    fn vendor(&self) -> Vendor {
+        Vendor::Mojang
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
@@ -39,7 +45,7 @@ impl JavaProvider for Mojang {
 
     #[tracing::instrument(level = "debug", skip(self))]
     async fn plan(&self, host: Host, key: &str) -> Result<(Release, InstallPlan), JavaError> {
-        let id = RuntimeId::managed(Self::VENDOR, key);
+        let id = RuntimeId::managed(Vendor::Mojang, key);
         let (release, entry) = self
             .entries(host)
             .await?

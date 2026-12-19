@@ -1,38 +1,34 @@
 use common::http::Client;
 
-use super::modded::{Fabric, Forge, Modded, NeoForge, Quilt};
+use super::modded::Modded;
 use super::vanilla::{Catalog, GameVersion, Vanilla};
-use super::{
-    ErasedLoader, GameSupport, Loader, LoaderContext, LoaderError, LoaderKind, LoaderVersion,
-};
+use super::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion};
 use crate::core::cache::Cache;
 use crate::game::GamePaths;
 
 pub struct Loaders {
     pub(super) paths: GamePaths,
     pub(super) catalog: Catalog,
-    context: LoaderContext,
-    registered: Vec<Box<dyn ErasedLoader>>,
+    registered: Vec<Box<dyn Loader>>,
 }
 
 impl Loaders {
     pub fn new(http: Client, paths: GamePaths) -> Self {
         let cache = Cache::new(paths.cache.clone(), http);
-        let mut loaders = Self {
+        let modded = cache.join("loaders");
+        let registered: Vec<Box<dyn Loader>> = vec![
+            Box::new(Vanilla),
+            Box::new(Modded::new(LoaderKind::Fabric, "fabric/v0", &modded)),
+            Box::new(Modded::new(LoaderKind::Quilt, "quilt/v1", &modded)),
+            Box::new(Modded::new(LoaderKind::Forge, "forge/v0", &modded)),
+            Box::new(Modded::new(LoaderKind::NeoForge, "neo/v0", &modded)),
+        ];
+        tracing::info!(root = %paths.versions.display(), "loaders ready");
+        Self {
             catalog: Catalog::new(cache.join("mojang")),
-            context: LoaderContext {
-                cache: cache.join("loaders"),
-            },
-            registered: Vec::new(),
+            registered,
             paths,
-        };
-        loaders.register::<Vanilla>();
-        loaders.register::<Modded<Fabric>>();
-        loaders.register::<Modded<Quilt>>();
-        loaders.register::<Modded<Forge>>();
-        loaders.register::<Modded<NeoForge>>();
-        tracing::info!(root = %loaders.paths.versions.display(), "loaders ready");
-        loaders
+        }
     }
 
     pub fn kinds(&self) -> Vec<LoaderKind> {
@@ -58,16 +54,11 @@ impl Loaders {
         self.get(kind)?.games().await
     }
 
-    pub(super) fn get(&self, kind: LoaderKind) -> Result<&dyn ErasedLoader, LoaderError> {
+    pub(super) fn get(&self, kind: LoaderKind) -> Result<&dyn Loader, LoaderError> {
         self.registered
             .iter()
             .find(|loader| loader.kind() == kind)
             .map(AsRef::as_ref)
             .ok_or(LoaderError::NotFound(kind))
-    }
-
-    fn register<L: Loader>(&mut self) {
-        self.registered.push(Box::new(L::new(self.context.clone())));
-        tracing::debug!(kind = %L::KIND, "loader registered");
     }
 }
