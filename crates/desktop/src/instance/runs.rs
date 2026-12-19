@@ -3,9 +3,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use minecraft::auth::Auth;
+use minecraft::content::Content;
 use minecraft::install::Installer;
 use minecraft::instance::{
-    InstanceError, Instances, LaunchOptions, Launched, Launcher, Stage, Toolkit,
+    InstanceError, Instances, LaunchOptions, Launched, Launcher, PackOrigin, Stage, Toolkit,
 };
 use minecraft::java::Java;
 use minecraft::loader::Loaders;
@@ -27,6 +28,7 @@ pub enum Operation {
     Install,
     Repair,
     Launch(LaunchOptions),
+    Pack(PackOrigin),
 }
 
 pub async fn start(app: &AppHandle, id: Uuid, operation: Operation) -> Result<(), InstanceError> {
@@ -67,6 +69,15 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
                 .map(|()| InstanceStatus::Idle)
         }
         Operation::Launch(options) => launch(app, id, options, on_stage).await,
+        Operation::Pack(origin) => {
+            let instances = app.state::<Instances>();
+            let loaders = app.state::<Loaders>();
+            let content = app.state::<Content>();
+            instances
+                .apply_pack(id, &loaders, &content, &origin, on_stage)
+                .await
+                .map(|()| InstanceStatus::Idle)
+        }
     };
     match result {
         Ok(status) => processes.set(app, id, status),

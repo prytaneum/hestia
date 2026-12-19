@@ -24,6 +24,11 @@ pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
             commands::logs,
             commands::usage,
             commands::open_folder,
+            commands::install_pack,
+            commands::import_pack,
+            commands::pack,
+            commands::pack_update,
+            commands::update_pack,
         ])
         .setup(move |app, _| {
             app.manage(instances);

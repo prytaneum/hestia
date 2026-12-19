@@ -1,6 +1,10 @@
+use std::path::PathBuf;
+
 use common::error::ErrorPayload;
+use minecraft::content::{Content, InstallRequest, Version};
 use minecraft::instance::{
-    Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, NewInstance,
+    Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, Modpack, NewInstance,
+    PackOrigin,
 };
 use minecraft::loader::{GameVersion, LoaderKind, LoaderVersion, Loaders};
 use minecraft::process::{LogLine, Usage};
@@ -185,4 +189,96 @@ pub async fn open_folder(
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(ErrorPayload::internal)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(app, instances, loaders, content), err(level = "warn", Debug))]
+pub async fn install_pack(
+    app: AppHandle,
+    instances: State<'_, Instances>,
+    loaders: State<'_, Loaders>,
+    content: State<'_, Content>,
+    request: InstallRequest,
+) -> CommandResult<Instance> {
+    start_pack(
+        &app,
+        &instances,
+        &loaders,
+        &content,
+        PackOrigin::Remote(request),
+    )
+    .await
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(app, instances, loaders, content), err(level = "warn", Debug))]
+pub async fn import_pack(
+    app: AppHandle,
+    instances: State<'_, Instances>,
+    loaders: State<'_, Loaders>,
+    content: State<'_, Content>,
+    path: PathBuf,
+) -> CommandResult<Instance> {
+    start_pack(
+        &app,
+        &instances,
+        &loaders,
+        &content,
+        PackOrigin::Local(path),
+    )
+    .await
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(instances), fields(%id), err(level = "warn", Debug))]
+pub async fn pack(instances: State<'_, Instances>, id: Uuid) -> CommandResult<Option<Modpack>> {
+    Ok(instances.pack(id).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(instances, content), fields(%id), err(level = "warn", Debug))]
+pub async fn pack_update(
+    instances: State<'_, Instances>,
+    content: State<'_, Content>,
+    id: Uuid,
+) -> CommandResult<Option<Version>> {
+    Ok(instances.pack_update(id, &content).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(app, instances), fields(%id), err(level = "warn", Debug))]
+pub async fn update_pack(
+    app: AppHandle,
+    instances: State<'_, Instances>,
+    id: Uuid,
+    version_id: String,
+) -> CommandResult<()> {
+    let Some(Modpack {
+        provider: Some(provider),
+        project_id: Some(project_id),
+        ..
+    }) = instances.pack(id).await?
+    else {
+        return Err(InstanceError::NotFound(id).into());
+    };
+    let request = InstallRequest {
+        provider,
+        project_id,
+        version_id: Some(version_id),
+    };
+    Ok(runs::start(&app, id, Operation::Pack(PackOrigin::Remote(request))).await?)
+}
+
+async fn start_pack(
+    app: &AppHandle,
+    instances: &Instances,
+    loaders: &Loaders,
+    content: &Content,
+    origin: PackOrigin,
+) -> CommandResult<Instance> {
+    let instance = instances
+        .create_from_pack(loaders, content, &origin)
+        .await?;
+    runs::start(app, instance.id, Operation::Pack(origin)).await?;
+    Ok(instance)
 }

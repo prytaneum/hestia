@@ -50,6 +50,11 @@ const INSTANCE: &[&str] = &[
     "dismiss",
     "logs",
     "open_folder",
+    "install_pack",
+    "import_pack",
+    "pack",
+    "pack_update",
+    "update_pack",
 ];
 
 const CONTENT: &[&str] = &[
