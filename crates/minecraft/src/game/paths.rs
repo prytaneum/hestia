@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use uuid::Uuid;
 
+use super::Side;
+
 const INSTALLED: &str = ".installed";
 
 #[derive(Debug, Clone)]
@@ -21,6 +23,13 @@ impl GamePaths {
 
     pub(crate) fn version_file(&self, id: &str, extension: &str) -> PathBuf {
         self.version_dir(id).join(format!("{id}.{extension}"))
+    }
+
+    pub(crate) fn game_jar(&self, game: &str, side: Side) -> PathBuf {
+        match side {
+            Side::Client => self.version_file(game, "jar"),
+            Side::Server => self.version_dir(game).join(format!("{game}-server.jar")),
+        }
     }
 
     pub(crate) fn installed_marker(&self, id: &str) -> PathBuf {

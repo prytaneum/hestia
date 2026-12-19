@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use common::download::{Checksum, Job};
 
 use super::{Jobs, single};
-use crate::game::{GameError, GamePaths, ResolvedVersion, VersionInfo};
+use crate::game::{GameError, GamePaths, ResolvedVersion, Side, VersionInfo};
 
 pub(in crate::install) fn job(
     paths: &GamePaths,
@@ -13,10 +13,10 @@ pub(in crate::install) fn job(
 ) -> Result<(), GameError> {
     let client = resolved
         .info
-        .client()
+        .download(Side::Client)
         .ok_or_else(|| GameError::Internal(format!("{} has no client download", resolved.game)))?;
-    let dir = single(&paths.versions, &resolved.game)?;
-    let dest = dir.join(format!("{}.jar", resolved.game));
+    single(&paths.versions, &resolved.game)?;
+    let dest = paths.game_jar(&resolved.game, Side::Client);
     jobs.add(
         Job::new(client.url.clone(), dest)
             .size(client.size)
@@ -32,7 +32,7 @@ pub(in crate::install) async fn link(
     if resolved.id == resolved.game {
         return Ok(());
     }
-    let source = paths.version_file(&resolved.game, "jar");
+    let source = paths.game_jar(&resolved.game, Side::Client);
     let target = paths.version_file(&resolved.id, "jar");
     if let Some(parent) = target.parent() {
         tokio::fs::create_dir_all(parent)

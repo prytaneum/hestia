@@ -5,23 +5,23 @@ use std::path::{Path, PathBuf};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 use super::variables::{Value, Variables};
-use crate::game::{GameError, GamePaths, Processor, ResolvedVersion};
+use crate::game::{GameError, GamePaths, Processor, ResolvedVersion, Side};
 use crate::install::{InstallProgress, InstallTarget};
 use crate::process::{LaunchSpec, Secrets};
 
-const SIDE: &str = "client";
 const MEMORY_MAX: u32 = 2048;
 const OUTPUT_TAIL: usize = 20;
 
 pub(in crate::install) fn artifacts(
     paths: &GamePaths,
     resolved: &ResolvedVersion,
+    side: Side,
 ) -> Result<Vec<PathBuf>, GameError> {
-    let mut processors = client(resolved).peekable();
+    let mut processors = sided(resolved, side).peekable();
     if processors.peek().is_none() {
         return Ok(Vec::new());
     }
-    let variables = variables(paths, resolved)?;
+    let variables = variables(paths, resolved, side)?;
     let mut artifacts = Vec::new();
     for processor in processors {
         for argument in &processor.args {
@@ -37,11 +37,11 @@ pub(in crate::install) async fn run(
     target: &InstallTarget<'_>,
     on_progress: &mut impl FnMut(InstallProgress),
 ) -> Result<(), GameError> {
-    let processors: Vec<_> = client(resolved).collect();
+    let processors: Vec<_> = sided(resolved, target.side).collect();
     if processors.is_empty() {
         return Ok(());
     }
-    let variables = variables(paths, resolved)?;
+    let variables = variables(paths, resolved, target.side)?;
     let total = processors.len() as u64;
     on_progress(InstallProgress::Process { done: 0, total });
     for (done, processor) in (1..).zip(processors) {
@@ -52,26 +52,31 @@ pub(in crate::install) async fn run(
     Ok(())
 }
 
-fn client(resolved: &ResolvedVersion) -> impl Iterator<Item = &Processor> {
+fn sided(resolved: &ResolvedVersion, side: Side) -> impl Iterator<Item = &Processor> {
     resolved
         .info
         .processors
         .iter()
-        .filter(|processor| processor.runs_on_client())
+        .filter(move |processor| processor.runs_on(side))
 }
 
-fn variables(paths: &GamePaths, resolved: &ResolvedVersion) -> Result<Variables, GameError> {
+fn variables(
+    paths: &GamePaths,
+    resolved: &ResolvedVersion,
+    side: Side,
+) -> Result<Variables, GameError> {
     let root = paths.libraries.parent().ok_or_else(|| {
         GameError::Internal(format!("{} has no parent", paths.libraries.display()))
     })?;
     Variables::new(
         &paths.libraries,
         &resolved.info.data,
+        side,
         [
-            ("SIDE", Value::Text(SIDE.to_owned())),
+            ("SIDE", Value::Text(side.to_string())),
             (
                 "MINECRAFT_JAR",
-                Value::Path(paths.version_file(&resolved.game, "jar")),
+                Value::Path(paths.game_jar(&resolved.game, side)),
             ),
             ("MINECRAFT_VERSION", Value::Text(resolved.game.clone())),
             ("LIBRARY_DIR", Value::Path(paths.libraries.clone())),

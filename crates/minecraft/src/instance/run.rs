@@ -7,7 +7,7 @@ use super::settings::{self, LaunchDefaults};
 use super::{Instance, InstanceError, Instances, account};
 use crate::auth::Auth;
 use crate::core::host::Host;
-use crate::game::{InstalledVersion, ResolvedVersion};
+use crate::game::{InstalledVersion, ResolvedVersion, Side};
 use crate::install::{InstallProgress, InstallTarget, Installer, map_to_resources};
 use crate::java::Java;
 use crate::launch::client::{self, LaunchSettings, Prepare};
@@ -193,6 +193,7 @@ impl Instances {
         })
         .await?;
         let target = InstallTarget {
+            side: Side::Client,
             os: host.os,
             runtime: &selected.runtime,
             runner,

@@ -10,6 +10,7 @@ use crate::core::fs::Locks;
 use crate::core::host::Os;
 use crate::game::{
     AssetIndex, Environment, Features, GameError, GamePaths, InstalledVersion, ResolvedVersion,
+    Side,
 };
 use crate::java::Runtime;
 use crate::process::Runner;
@@ -21,6 +22,7 @@ pub(crate) enum InstallProgress {
 }
 
 pub(crate) struct InstallTarget<'a> {
+    pub side: Side,
     pub os: Os,
     pub runtime: &'a Runtime,
     pub runner: &'a dyn Runner,
@@ -81,7 +83,7 @@ impl Installer {
             let virtual_dir = self.virtual_dir(&index_ref.id, &index)?;
             let extra: Vec<PathBuf> = virtual_dir
                 .into_iter()
-                .chain(processors::artifacts(&self.paths, resolved)?)
+                .chain(processors::artifacts(&self.paths, resolved, target.side)?)
                 .collect();
             if complete(&self.paths, resolved, &planned.jobs, &extra).await {
                 tracing::debug!("version already installed");

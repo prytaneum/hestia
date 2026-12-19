@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Library, Rule};
+use super::{Library, Rule, Side};
 use crate::java::Requirement;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,6 +39,8 @@ pub(crate) struct VersionInfo {
 pub(crate) struct VersionDownloads {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client: Option<Download>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<Download>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -49,8 +51,12 @@ pub(crate) struct Download {
 }
 
 impl VersionInfo {
-    pub(crate) fn client(&self) -> Option<&Download> {
-        self.downloads.as_ref()?.client.as_ref()
+    pub(crate) fn download(&self, side: Side) -> Option<&Download> {
+        let downloads = self.downloads.as_ref()?;
+        match side {
+            Side::Client => downloads.client.as_ref(),
+            Side::Server => downloads.server.as_ref(),
+        }
     }
 
     pub(crate) fn log_config(&self) -> Option<&LoggingConfig> {
@@ -145,8 +151,6 @@ pub(crate) struct LogFile {
     pub url: String,
 }
 
-const CLIENT: &str = "client";
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Processor {
     pub jar: String,
@@ -159,10 +163,11 @@ pub(crate) struct Processor {
 }
 
 impl Processor {
-    pub(crate) fn runs_on_client(&self) -> bool {
+    pub(crate) fn runs_on(&self, side: Side) -> bool {
+        let side: &str = side.into();
         self.sides
             .as_ref()
-            .is_none_or(|sides| sides.iter().any(|side| side == CLIENT))
+            .is_none_or(|sides| sides.iter().any(|candidate| candidate == side))
     }
 }
 
@@ -170,6 +175,15 @@ impl Processor {
 pub(crate) struct SidedData {
     pub client: String,
     pub server: String,
+}
+
+impl SidedData {
+    pub(crate) fn get(&self, side: Side) -> &str {
+        match side {
+            Side::Client => &self.client,
+            Side::Server => &self.server,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]

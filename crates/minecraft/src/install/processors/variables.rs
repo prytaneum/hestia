@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::game::{Coordinate, GameError, SidedData};
+use crate::game::{Coordinate, GameError, Side, SidedData};
 use crate::install::resources::contained;
 
 pub(super) enum Value {
@@ -27,11 +27,12 @@ impl Variables {
     pub(super) fn new(
         libraries: &Path,
         data: &BTreeMap<String, SidedData>,
+        side: Side,
         builtins: impl IntoIterator<Item = (&'static str, Value)>,
     ) -> Result<Self, GameError> {
         let mut values = BTreeMap::new();
         for (key, entry) in data {
-            values.insert(key.clone(), parse(libraries, &entry.client)?);
+            values.insert(key.clone(), parse(libraries, entry.get(side))?);
         }
         values.extend(
             builtins
