@@ -1,13 +1,15 @@
 import { ArrowClockwiseIcon, PlusIcon } from '@phosphor-icons/react';
 import { cn } from 'cn';
 
+import type { Runtime } from '@/api/java';
 import { ErrorText } from '@/components/error-text';
 import { QueryState } from '@/components/query-state';
 import { SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
 import { Button } from '@/components/ui/button';
-import { Item, ItemActions } from '@/components/ui/item';
+import { Item, ItemActions, ItemFooter } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 
 import { useAddCustomJava, useDetectedJava } from '../queries/runtimes';
@@ -15,7 +17,6 @@ import { RuntimeContent } from './runtime-content';
 
 export function DetectedSection() {
   const detected = useDetectedJava();
-  const add = useAddCustomJava();
   const scanning = detected.isFetching;
 
   return (
@@ -51,25 +52,41 @@ export function DetectedSection() {
         {(runtimes) => (
           <SettingList>
             {runtimes.map((runtime) => (
-              <Item key={runtime.id} variant="outline" role="listitem">
-                <RuntimeContent runtime={runtime} />
-                <ItemActions>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={add.isPending}
-                    onClick={() => add.mutate(runtime.executable)}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    {m['app.settings.java.add']()}
-                  </Button>
-                </ItemActions>
-              </Item>
+              <DetectedItem key={runtime.id} runtime={runtime} />
             ))}
           </SettingList>
         )}
       </QueryState>
-      <ErrorText error={add.error} />
     </SettingsSection>
+  );
+}
+
+function DetectedItem({ runtime }: { runtime: Runtime }) {
+  const add = useAddCustomJava();
+
+  return (
+    <Item variant="outline" role="listitem">
+      <RuntimeContent runtime={runtime} />
+      <ItemActions>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={add.isPending}
+          onClick={() => add.mutate(runtime.executable)}
+        >
+          {add.isPending ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <PlusIcon data-icon="inline-start" />
+          )}
+          {m['app.settings.java.add']()}
+        </Button>
+      </ItemActions>
+      {add.error && (
+        <ItemFooter>
+          <ErrorText error={add.error} />
+        </ItemFooter>
+      )}
+    </Item>
   );
 }
