@@ -55,6 +55,10 @@ impl Database {
         minecraft::Instances::new(&self.pool)
     }
 
+    pub fn instance_packs(&self) -> minecraft::InstancePacks<'_> {
+        minecraft::InstancePacks::new(&self.pool)
+    }
+
     pub fn settings(&self) -> settings::Settings<'_> {
         settings::Settings::new(&self.pool)
     }

@@ -46,3 +46,16 @@ CREATE TABLE instances (
     created_at     TEXT NOT NULL,
     last_played_at TEXT
 );
+
+CREATE TABLE instance_packs (
+    instance_id BLOB PRIMARY KEY NOT NULL REFERENCES instances (id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    version     TEXT NOT NULL,
+    provider    TEXT,
+    project_id  TEXT,
+    version_id  TEXT,
+    icon_url    TEXT,
+    url         TEXT,
+    files       TEXT NOT NULL,
+    blocked     TEXT NOT NULL
+);
