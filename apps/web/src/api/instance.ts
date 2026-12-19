@@ -1,6 +1,7 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
 import { client } from './client';
+import type { InstallRequest, ProviderId, Version } from './content';
 import type { AppError } from './error';
 import type { Usage } from './usage';
 
@@ -113,6 +114,22 @@ export interface UsageEvent {
   usage: Usage;
 }
 
+export interface Blocked {
+  name: string;
+  url: string;
+}
+
+export interface Modpack {
+  name: string;
+  version: string;
+  provider: ProviderId | null;
+  projectId: string | null;
+  versionId: string | null;
+  iconUrl: string | null;
+  url: string | null;
+  blocked: Blocked[];
+}
+
 const STATUS_EVENT = 'instance:status';
 const LOG_EVENT = 'instance:log';
 const USAGE_EVENT = 'instance:usage';
@@ -145,6 +162,16 @@ export const instanceApi = {
   usage: (id: string) => client.call<Usage[]>('plugin:instance|usage', { id }),
   openFolder: (id: string) =>
     client.call<void>('plugin:instance|open_folder', { id }),
+  installPack: (request: InstallRequest) =>
+    client.call<Instance>('plugin:instance|install_pack', { request }),
+  importPack: (path: string) =>
+    client.call<Instance>('plugin:instance|import_pack', { path }),
+  pack: (id: string) =>
+    client.call<Modpack | null>('plugin:instance|pack', { id }),
+  packUpdate: (id: string) =>
+    client.call<Version | null>('plugin:instance|pack_update', { id }),
+  updatePack: (id: string, versionId: string) =>
+    client.call<void>('plugin:instance|update_pack', { id, versionId }),
   onStatus: (handler: (event: StatusEvent) => void): Promise<UnlistenFn> =>
     listen<StatusEvent>(STATUS_EVENT, (event) => handler(event.payload)),
   onLog: (handler: (event: LogEvent) => void): Promise<UnlistenFn> =>

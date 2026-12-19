@@ -11,9 +11,10 @@ import { formatDate, formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { loaderLabel } from '../model/loader';
-import type { RunningStatus } from '../model/status';
+import { isBusy, type RunningStatus } from '../model/status';
 import { memoryLimit, USAGE_WINDOW_MS } from '../model/usage';
 import { useInstanceUsage } from '../queries/usage';
+import { PackCard } from './detail-pack-card';
 
 export function OverviewTab({
   instance,
@@ -80,6 +81,7 @@ export function OverviewTab({
       </div>
 
       <div className="space-y-4">
+        <PackCard id={instance.id} busy={isBusy(status)} />
         <SideCard title={m['app.instances.overview.details']()}>
           <div className="divide-y divide-border">
             <Stat

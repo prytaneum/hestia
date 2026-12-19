@@ -64,3 +64,16 @@ export const usageQuery = (id: string) =>
     queryFn: () => instanceApi.usage(id),
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+export const packQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'pack', id],
+    queryFn: () => instanceApi.pack(id),
+  });
+
+export const packUpdateQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'pack-update', id],
+    queryFn: () => instanceApi.packUpdate(id),
+    staleTime: VERSIONS_STALE_MS,
+  });

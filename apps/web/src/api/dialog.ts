@@ -14,4 +14,8 @@ export const dialogApi = {
     const paths = await open({ multiple: true, title, filters });
     return paths ?? [];
   },
+  pickFile: async (title: string, filters: FileFilter[]) => {
+    const path = await open({ title, filters });
+    return typeof path === 'string' ? path : null;
+  },
 };

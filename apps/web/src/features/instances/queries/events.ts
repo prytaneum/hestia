@@ -11,6 +11,8 @@ import {
   detailQuery,
   listQuery,
   logsQuery,
+  packQuery,
+  packUpdateQuery,
   statusesQuery,
   usageQuery,
 } from './options';
@@ -37,6 +39,12 @@ export function useInstanceEvents() {
           if (status.state === 'running' || status.state === 'exited') {
             queryClient.invalidateQueries(listQuery);
             queryClient.invalidateQueries(detailQuery(id));
+          }
+          if (status.state === 'idle' || status.state === 'failed') {
+            queryClient.invalidateQueries(listQuery);
+            queryClient.invalidateQueries(detailQuery(id));
+            queryClient.invalidateQueries(packQuery(id));
+            queryClient.invalidateQueries(packUpdateQuery(id));
           }
         }),
       [queryClient],

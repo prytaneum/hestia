@@ -1,21 +1,32 @@
-import { CubeIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react';
+import {
+  CompassIcon,
+  CubeIcon,
+  MagnifyingGlassIcon,
+  PackageIcon,
+  PlusIcon,
+} from '@phosphor-icons/react';
+import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
+import { dialogApi } from '@/api/dialog';
 import type { LoaderKind } from '@/api/instance';
 import { Collection } from '@/components/collection/collection';
 import { FilterMenu } from '@/components/collection/filter-menu';
 import type { View } from '@/components/collection/view';
 import { ViewToggle } from '@/components/collection/view-toggle';
 import { EmptyState } from '@/components/empty-state';
+import { ErrorText } from '@/components/error-text';
 import { QueryState } from '@/components/query-state';
 import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BrowseDialog, kindFilters } from '@/features/content';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
 import { LOADERS, loaderLabel } from '../model/loader';
 import { useInstances } from '../queries/instances';
+import { useImportPack, useInstallPack } from '../queries/packs';
 import { useInstanceStatuses } from '../queries/session';
 import { RemoveInstanceDialog } from './instance-actions';
 import { InstanceTile } from './list-tile';
@@ -42,7 +53,26 @@ export function InstancesPage({
   const statuses = useInstanceStatuses();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  const importPack = useImportPack();
+  const installPack = useInstallPack();
+  const [browsingPacks, setBrowsingPacks] = useState(false);
+  const navigate = useNavigate();
   const list = instances.data ?? [];
+
+  const pickPack = async () => {
+    const path = await dialogApi.pickFile(
+      m['app.instances.pack.import_picker_title'](),
+      kindFilters.modpack,
+    );
+    if (!path) return;
+    importPack.mutate(path, {
+      onSuccess: (instance) =>
+        navigate({
+          to: '/instances/$instanceId',
+          params: { instanceId: instance.id },
+        }),
+    });
+  };
 
   const loaders = useMemo(
     () =>
@@ -62,10 +92,29 @@ export function InstancesPage({
   );
 
   const newButton = (
-    <Button size="sm" onClick={() => setCreating(true)}>
-      <PlusIcon data-icon="inline-start" weight="bold" />
-      {m['app.instances.new']()}
-    </Button>
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setBrowsingPacks(true)}
+      >
+        <CompassIcon data-icon="inline-start" />
+        {m['app.content.browse_modpacks']()}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={importPack.isPending}
+        onClick={pickPack}
+      >
+        <PackageIcon data-icon="inline-start" />
+        {m['app.instances.pack.import']()}
+      </Button>
+      <Button size="sm" onClick={() => setCreating(true)}>
+        <PlusIcon data-icon="inline-start" weight="bold" />
+        {m['app.instances.new']()}
+      </Button>
+    </>
   );
 
   return (
@@ -90,6 +139,31 @@ export function InstancesPage({
           </div>
         </div>
       )}
+      <ErrorText error={importPack.error ?? installPack.error} />
+      <BrowseDialog
+        kinds={['modpack']}
+        section={browsingPacks ? 'modpack' : null}
+        onSectionChange={() => undefined}
+        onClose={() => setBrowsingPacks(false)}
+        instance={null}
+        installingPack={
+          installPack.isPending ? installPack.variables : undefined
+        }
+        onInstallPack={(project) =>
+          installPack.mutate(
+            { provider: project.provider, projectId: project.id },
+            {
+              onSuccess: (instance) => {
+                setBrowsingPacks(false);
+                navigate({
+                  to: '/instances/$instanceId',
+                  params: { instanceId: instance.id },
+                });
+              },
+            },
+          )
+        }
+      />
       <QueryState
         query={instances}
         pending={

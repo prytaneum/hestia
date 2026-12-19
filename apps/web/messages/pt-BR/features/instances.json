@@ -136,6 +136,19 @@
         "title": "Trocar versão",
         "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los.",
         "submit": "Trocar versão"
+      },
+      "pack": {
+        "title": "Modpack",
+        "version": "Versão {version}",
+        "update_available": "{version} está disponível",
+        "update": "Atualizar modpack",
+        "up_to_date": "Atualizado",
+        "reinstall": "Reinstalar",
+        "blocked_title": "Baixe estes manualmente",
+        "blocked_description": "Os autores não permitem que outros apps os baixem. Salve cada arquivo na pasta mods da instância.",
+        "import": "Importar modpack",
+        "import_picker_title": "Importar um modpack",
+        "open_download": "Abrir página de download"
       }
     }
   }
