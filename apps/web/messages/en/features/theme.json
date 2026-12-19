@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "theme": {
+      "legend": "Appearance",
+      "label": "Theme",
+      "hint": "System follows your operating system.",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  }
+}

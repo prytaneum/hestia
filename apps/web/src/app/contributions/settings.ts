@@ -2,6 +2,7 @@ import {
   CoffeeIcon,
   HardDrivesIcon,
   InfoIcon,
+  PaintBrushIcon,
   SlidersHorizontalIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
@@ -14,6 +15,7 @@ import {
   settingsSections,
 } from '@/features/settings';
 import { StorageBadge, StorageSection } from '@/features/storage';
+import { AppearanceSection } from '@/features/theme';
 import { m } from '@/paraglide/messages.js';
 
 export function registerSettings() {
@@ -24,6 +26,13 @@ export function registerSettings() {
       label: m['app.settings.sections.general'],
       icon: SlidersHorizontalIcon,
       content: GeneralSection,
+    },
+    {
+      id: 'appearance',
+      order: 20,
+      label: m['app.settings.sections.appearance'],
+      icon: PaintBrushIcon,
+      content: AppearanceSection,
     },
     {
       id: 'accounts',

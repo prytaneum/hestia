@@ -5,6 +5,7 @@
       "description": "Preferências, contas e armazenamento do Hestia.",
       "sections": {
         "general": "Geral",
+        "appearance": "Aparência",
         "accounts": "Contas",
         "storage": "Armazenamento",
         "java": "Java",

@@ -11,7 +11,7 @@ import { m } from '@/paraglide/messages.js';
 import { useInstanceLogs } from '../queries/session';
 
 const levelClass: Partial<Record<LogLevel, string>> = {
-  warn: 'text-amber-500',
+  warn: 'text-warning',
   error: 'text-destructive',
   fatal: 'font-semibold text-destructive',
 };

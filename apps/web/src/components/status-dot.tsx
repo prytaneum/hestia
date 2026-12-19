@@ -2,7 +2,7 @@ import { cn } from 'cn';
 
 const tones = {
   on: 'bg-ember',
-  warn: 'bg-amber-500',
+  warn: 'bg-warning',
   off: 'bg-muted-foreground/40',
 } as const;
 

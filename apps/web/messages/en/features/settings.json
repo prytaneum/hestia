@@ -5,6 +5,7 @@
       "description": "Preferences, accounts and storage for Hestia.",
       "sections": {
         "general": "General",
+        "appearance": "Appearance",
         "accounts": "Accounts",
         "storage": "Storage",
         "java": "Java",
