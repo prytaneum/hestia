@@ -10,7 +10,7 @@ use crate::auth::CLIENT_ID;
 use crate::core::host::Os;
 use crate::game::{Environment, Features, GameError, GamePaths, InstalledVersion, ResolvedVersion};
 use crate::java::Runtime;
-use crate::launch::LaunchSpec;
+use crate::process::LaunchSpec;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resolution {

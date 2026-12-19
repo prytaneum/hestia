@@ -8,8 +8,8 @@ use minecraft::instance::{
     InstanceError, Instances, LaunchOptions, Launched, Launcher, Stage, Toolkit,
 };
 use minecraft::java::Java;
-use minecraft::launch::{Direct, LogLine};
 use minecraft::loader::Loaders;
+use minecraft::process::{Direct, LogLine};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 use uuid::Uuid;

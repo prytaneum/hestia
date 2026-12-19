@@ -12,7 +12,7 @@ use crate::game::{
     AssetIndex, Environment, Features, GameError, GamePaths, InstalledVersion, ResolvedVersion,
 };
 use crate::java::Runtime;
-use crate::launch::Runner;
+use crate::process::Runner;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum InstallProgress {

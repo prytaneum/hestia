@@ -7,7 +7,7 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use super::variables::{Value, Variables};
 use crate::game::{GameError, GamePaths, Processor, ResolvedVersion};
 use crate::install::{InstallProgress, InstallTarget};
-use crate::launch::{LaunchSpec, Secrets};
+use crate::process::{LaunchSpec, Secrets};
 
 const SIDE: &str = "client";
 const MEMORY_MAX: u32 = 2048;

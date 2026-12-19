@@ -11,8 +11,8 @@ use crate::game::{InstalledVersion, ResolvedVersion};
 use crate::install::{InstallProgress, InstallTarget, Installer, map_to_resources};
 use crate::java::Java;
 use crate::launch::client::{self, LaunchSettings, Prepare};
-use crate::launch::{GameProcess, Runner, RunningMarker};
 use crate::loader::Loaders;
+use crate::process::{GameProcess, Runner, RunningMarker};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct LaunchOptions {

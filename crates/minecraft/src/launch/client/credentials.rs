@@ -2,7 +2,7 @@ use std::fmt;
 
 use uuid::Uuid;
 
-use crate::launch::Secrets;
+use crate::process::Secrets;
 
 pub(crate) const ACCESS_TOKEN: &str = "${auth_access_token}";
 pub(crate) const SESSION: &str = "${auth_session}";

@@ -2,8 +2,8 @@ use common::error::ErrorPayload;
 use minecraft::instance::{
     Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, NewInstance,
 };
-use minecraft::launch::{LogLine, Usage};
 use minecraft::loader::{GameVersion, LoaderKind, LoaderVersion, Loaders};
+use minecraft::process::{LogLine, Usage};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
