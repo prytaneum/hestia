@@ -5,6 +5,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+    --animate-step: step 0.9s step-end infinite;
+
+    @keyframes step {
+        0% {
+            opacity: 1;
+        }
+        33.33%,
+        100% {
+            opacity: 0.25;
+        }
+    }
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Montserrat Variable', sans-serif;
@@ -196,4 +210,10 @@
     width: 20%;
     animation: progress-sweep 1.15s ease-in-out infinite;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='spinner'] rect {
+        animation-duration: 1.8s;
+    }
 }
