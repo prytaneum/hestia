@@ -1,5 +1,6 @@
 mod auth;
 mod command;
+mod content;
 mod game;
 mod instance;
 mod java;
@@ -9,6 +10,7 @@ mod storage;
 
 use common::download::Downloader;
 use minecraft::auth::Auth;
+use minecraft::content::Content;
 use minecraft::install::Installer;
 use minecraft::instance::Instances;
 use minecraft::java::Java;
@@ -49,10 +51,16 @@ pub fn run() {
             )))?;
             let game_paths = game::paths(&layout);
             handle.manage(Loaders::new(http.clone(), game_paths.clone()));
-            handle.manage(Installer::new(game_paths, downloader));
+            handle.manage(Installer::new(game_paths, downloader.clone()));
             handle.plugin(instance::plugin(Instances::new(
                 database.clone(),
                 instance::paths(&layout),
+            )))?;
+            handle.plugin(content::plugin(Content::new(
+                database.clone(),
+                http.clone(),
+                downloader,
+                content::paths(&layout),
             )))?;
             handle.plugin(auth::plugin(Auth::new(database, http)))?;
             tracing::info!("startup complete");

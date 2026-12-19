@@ -1,76 +1,92 @@
 use tauri_build::{Attributes, DefaultPermissionRule, InlinedPlugin};
 
+const AUTH: &[&str] = &[
+    "login",
+    "accounts",
+    "active_account",
+    "set_active",
+    "remove_account",
+];
+
+const STORAGE: &[&str] = &[
+    "info",
+    "size",
+    "relocate",
+    "reset",
+    "move_status",
+    "open",
+    "restart",
+];
+
+const JAVA: &[&str] = &[
+    "runtimes",
+    "detect",
+    "catalog",
+    "install",
+    "update",
+    "install_status",
+    "install_dismiss",
+    "remove_runtime",
+    "updates",
+    "add_custom",
+    "vendor",
+    "set_vendor",
+];
+
+const INSTANCE: &[&str] = &[
+    "game_versions",
+    "loaders",
+    "loader_versions",
+    "list",
+    "get",
+    "create",
+    "update_instance",
+    "remove",
+    "install_instance",
+    "repair",
+    "launch",
+    "stop",
+    "status",
+    "dismiss",
+    "logs",
+    "open_folder",
+];
+
+const CONTENT: &[&str] = &[
+    "providers",
+    "search",
+    "categories",
+    "project_details",
+    "versions",
+    "content_kinds",
+    "list_content",
+    "install_content",
+    "add_files",
+    "toggle",
+    "remove_file",
+    "content_updates",
+    "worlds",
+    "remove_world",
+    "backup_world",
+    "open_content_folder",
+    "curseforge_key",
+    "set_curseforge_key",
+];
+
+fn inlined(commands: &'static [&'static str]) -> InlinedPlugin {
+    InlinedPlugin::new()
+        .commands(commands)
+        .default_permission(DefaultPermissionRule::AllowAllCommands)
+}
+
 fn main() {
     tauri_build::try_build(
         Attributes::new()
-            .plugin(
-                "auth",
-                InlinedPlugin::new()
-                    .commands(&[
-                        "login",
-                        "accounts",
-                        "active_account",
-                        "set_active",
-                        "remove_account",
-                    ])
-                    .default_permission(DefaultPermissionRule::AllowAllCommands),
-            )
-            .plugin(
-                "storage",
-                InlinedPlugin::new()
-                    .commands(&[
-                        "info",
-                        "size",
-                        "relocate",
-                        "reset",
-                        "move_status",
-                        "open",
-                        "restart",
-                    ])
-                    .default_permission(DefaultPermissionRule::AllowAllCommands),
-            )
-            .plugin(
-                "java",
-                InlinedPlugin::new()
-                    .commands(&[
-                        "runtimes",
-                        "detect",
-                        "catalog",
-                        "install",
-                        "update",
-                        "install_status",
-                        "install_dismiss",
-                        "remove_runtime",
-                        "updates",
-                        "add_custom",
-                        "vendor",
-                        "set_vendor",
-                    ])
-                    .default_permission(DefaultPermissionRule::AllowAllCommands),
-            )
-            .plugin(
-                "instance",
-                InlinedPlugin::new()
-                    .commands(&[
-                        "game_versions",
-                        "loaders",
-                        "loader_versions",
-                        "list",
-                        "get",
-                        "create",
-                        "update_instance",
-                        "remove",
-                        "install_instance",
-                        "repair",
-                        "launch",
-                        "stop",
-                        "status",
-                        "dismiss",
-                        "logs",
-                        "open_folder",
-                    ])
-                    .default_permission(DefaultPermissionRule::AllowAllCommands),
-            ),
+            .plugin("auth", inlined(AUTH))
+            .plugin("storage", inlined(STORAGE))
+            .plugin("java", inlined(JAVA))
+            .plugin("instance", inlined(INSTANCE))
+            .plugin("content", inlined(CONTENT)),
     )
     .expect("failed to run tauri-build");
 }
