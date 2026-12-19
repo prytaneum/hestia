@@ -1,30 +1,17 @@
-import {
-  CoffeeIcon,
-  GearSixIcon,
-  SlidersHorizontalIcon,
-} from '@phosphor-icons/react';
-import { type ComponentType, useState } from 'react';
+import { GearSixIcon } from '@phosphor-icons/react';
+import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import {
-  SidebarDialog,
-  type SidebarDialogItem,
-  sidebarItems,
-} from '@/components/sidebar-dialog';
+import { SidebarDialog } from '@/components/sidebar-dialog';
 import { Button } from '@/components/ui/button';
+import { useRegistry } from '@/lib/registry';
 import { m } from '@/paraglide/messages.js';
 
-import {
-  INSTANCE_SETTINGS_SECTIONS,
-  type InstanceSettingsSection,
-  type SettingsSectionProps,
-} from '../model/sections';
 import { isBusy } from '../model/status';
 import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
+import { instanceSettingsSections } from '../registry';
 import { settingsStore, useSettingsDialog } from '../store';
-import { GeneralSettings } from './settings-general';
-import { JavaSettings } from './settings-java';
 
 export function InstanceSettingsDialog() {
   const { isOpen, instanceId, section, select, close } = useSettingsDialog();
@@ -50,12 +37,13 @@ function InstanceSettings({
 }: {
   id: string;
   open: boolean;
-  section: InstanceSettingsSection;
-  onSelect: (section: InstanceSettingsSection) => void;
+  section: string;
+  onSelect: (section: string) => void;
   onClose: () => void;
 }) {
   const instance = useInstance(id).data;
   const busy = isBusy(useInstanceStatus(id));
+  const sections = useRegistry(instanceSettingsSections);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
 
@@ -74,7 +62,7 @@ function InstanceSettings({
         title={m['app.instances.settings.title']({ name: instance.name })}
         description={m['app.instances.settings.description']()}
         root={instance.name}
-        items={instanceSettingsNav}
+        items={sections}
         active={section}
         onSelect={(next) => {
           if (next !== section) guard(() => onSelect(next));
@@ -104,29 +92,6 @@ function InstanceSettings({
     </>
   );
 }
-
-type InstanceSettingsNavEntry = Omit<
-  SidebarDialogItem<InstanceSettingsSection>,
-  'id'
-> & {
-  content: ComponentType<SettingsSectionProps>;
-};
-
-const instanceSettingsNav = sidebarItems<
-  InstanceSettingsSection,
-  InstanceSettingsNavEntry
->(INSTANCE_SETTINGS_SECTIONS, {
-  general: {
-    label: m['app.instances.settings.general'],
-    icon: SlidersHorizontalIcon,
-    content: GeneralSettings,
-  },
-  java: {
-    label: m['app.instances.settings.java'],
-    icon: CoffeeIcon,
-    content: JavaSettings,
-  },
-});
 
 export function SettingsButton({ instanceId }: { instanceId: string }) {
   const label = m['app.instances.action.settings']();

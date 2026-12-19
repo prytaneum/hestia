@@ -1,7 +1,5 @@
-import { enumParam } from '@/lib/search-param';
+export const DEFAULT_TAB = 'overview';
 
-const INSTANCE_TABS = ['overview', 'logs'] as const;
-
-export type InstanceTab = (typeof INSTANCE_TABS)[number];
-
-export const tabParam = enumParam(INSTANCE_TABS, 'overview');
+export function tabParam(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== DEFAULT_TAB ? value : undefined;
+}

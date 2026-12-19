@@ -1,5 +1,5 @@
-import type { Icon } from '@phosphor-icons/react';
-import type { ComponentType, ReactNode } from 'react';
+import { cn } from 'cn';
+import type { ReactNode } from 'react';
 
 import {
   Breadcrumb,
@@ -14,30 +14,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-} from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 
-export interface SidebarDialogItem<Id extends string> {
-  id: Id;
-  label: () => string;
-  icon: Icon;
-  badge?: ComponentType;
-}
+import { SideNav, type SideNavItem } from './side-nav';
 
-export function sidebarItems<Id extends string, Item>(
-  ids: readonly Id[],
-  items: Record<Id, Item>,
-): (Item & { id: Id })[] {
-  return ids.map((id) => ({ ...items[id], id }));
-}
+export type SidebarDialogItem<Id extends string> = SideNavItem<Id>;
 
 export function SidebarDialog<
   Id extends string,
@@ -51,6 +32,7 @@ export function SidebarDialog<
   items,
   active,
   onSelect,
+  scroll = true,
   children,
 }: {
   open: boolean;
@@ -58,9 +40,10 @@ export function SidebarDialog<
   title: string;
   description: string;
   root: string;
-  items: Item[];
+  items: readonly Item[];
   active: Id;
   onSelect: (id: Id) => void;
+  scroll?: boolean;
   children: (item: Item) => ReactNode;
 }) {
   const current = items.find((item) => item.id === active) ?? items[0];
@@ -76,33 +59,7 @@ export function SidebarDialog<
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">{description}</DialogDescription>
         <SidebarProvider className="min-h-0 items-stretch">
-          <Sidebar collapsible="none" className="w-52 border-r">
-            <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {items.map((item) => {
-                      const ItemIcon = item.icon;
-                      const Badge = item.badge;
-                      const selected = item.id === current.id;
-                      return (
-                        <SidebarMenuItem key={item.id}>
-                          <SidebarMenuButton
-                            isActive={selected}
-                            onClick={() => onSelect(item.id)}
-                          >
-                            <ItemIcon weight={selected ? 'fill' : 'regular'} />
-                            <span>{item.label()}</span>
-                          </SidebarMenuButton>
-                          {Badge && <Badge />}
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            </SidebarContent>
-          </Sidebar>
+          <SideNav items={items} active={current.id} onSelect={onSelect} />
           <main className="flex min-w-0 flex-1 flex-col">
             <header className="flex h-12 shrink-0 items-center border-b px-4">
               <Breadcrumb className="min-w-0">
@@ -117,7 +74,12 @@ export function SidebarDialog<
                 </BreadcrumbList>
               </Breadcrumb>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto p-6">
+            <div
+              className={cn(
+                'min-h-0 flex-1 p-6',
+                scroll ? 'overflow-y-auto' : 'flex flex-col',
+              )}
+            >
               {children(current)}
             </div>
           </main>

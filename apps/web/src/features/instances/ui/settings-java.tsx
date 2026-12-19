@@ -7,9 +7,9 @@ import { RuntimeSelect } from '@/features/java';
 import { m } from '@/paraglide/messages.js';
 
 import { javaFormSchema, javaFormValues } from '../model/java-form';
-import type { SettingsSectionProps } from '../model/sections';
 import { instanceUpdate } from '../model/update';
 import { useUpdateInstance } from '../queries/instances';
+import type { SettingsSectionProps } from '../registry';
 
 export function JavaSettings({
   instance,

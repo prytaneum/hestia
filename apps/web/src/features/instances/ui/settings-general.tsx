@@ -13,9 +13,9 @@ import { m } from '@/paraglide/messages.js';
 
 import { generalFormSchema, generalFormValues } from '../model/general-form';
 import { loaderLabel } from '../model/loader';
-import type { SettingsSectionProps } from '../model/sections';
 import { instanceUpdate } from '../model/update';
 import { useUpdateInstance } from '../queries/instances';
+import type { SettingsSectionProps } from '../registry';
 import { useInstanceActions } from './instance-actions';
 import { ChangeVersionDialog } from './version-change-dialog';
 

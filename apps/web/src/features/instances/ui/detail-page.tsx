@@ -1,5 +1,6 @@
 import { CubeIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
+import { cn } from 'cn';
 
 import type { Instance } from '@/api/instance';
 import { DetailHero } from '@/components/detail/detail-hero';
@@ -8,15 +9,16 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { errorMessage } from '@/lib/errors';
+import { useRegistry } from '@/lib/registry';
 import { m } from '@/paraglide/messages.js';
 
 import { isNotFound } from '../model/errors';
 import { loaderLabel } from '../model/loader';
-import type { InstanceTab } from '../model/routes';
+import { DEFAULT_TAB } from '../model/routes';
+import { isBusy } from '../model/status';
 import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
-import { LogsTab } from './detail-logs';
-import { OverviewTab } from './detail-overview';
+import { instanceTabs } from '../registry';
 import { InstanceActionsMenu, RemoveInstanceDialog } from './instance-actions';
 import { LaunchControl } from './launch-control';
 import { LaunchNotice } from './launch-notice';
@@ -27,8 +29,8 @@ const TRIGGER =
   'h-auto flex-none px-0 py-3 after:bg-ember group-data-horizontal/tabs:after:-bottom-px';
 
 interface TabProps {
-  tab: InstanceTab;
-  onTabChange: (tab: InstanceTab) => void;
+  tab: string;
+  onTabChange: (tab: string) => void;
 }
 
 export function InstanceDetailPage({
@@ -70,6 +72,9 @@ function InstanceDetail({
 }: TabProps & { instance: Instance }) {
   const status = useInstanceStatus(instance.id);
   const navigate = useNavigate();
+  const tabs = useRegistry(instanceTabs);
+  const busy = isBusy(status);
+  const active = tabs.some((entry) => entry.id === tab) ? tab : DEFAULT_TAB;
   const failed =
     status?.state === 'failed' ||
     (status?.state === 'exited' && status.code !== null && status.code !== 0);
@@ -101,28 +106,30 @@ function InstanceDetail({
       />
 
       <Tabs
-        value={tab}
-        onValueChange={(value) => onTabChange(value as InstanceTab)}
+        value={active}
+        onValueChange={(value) => onTabChange(value as string)}
         className="min-h-0 flex-1 gap-0"
       >
         <TabsList
           variant="line"
           className="h-auto w-full justify-start gap-6 p-0"
         >
-          <TabsTrigger value="overview" className={TRIGGER}>
-            {m['app.instances.tabs.overview']()}
-          </TabsTrigger>
-          <TabsTrigger value="logs" className={TRIGGER}>
-            {m['app.instances.tabs.logs']()}
-          </TabsTrigger>
+          {tabs.map((entry) => (
+            <TabsTrigger key={entry.id} value={entry.id} className={TRIGGER}>
+              {entry.label()}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        <TabsContent value="overview" className="flex flex-col pt-4">
-          <OverviewTab instance={instance} status={status} />
-        </TabsContent>
-        <TabsContent value="logs" className="flex min-h-0 flex-col pt-4">
-          <LogsTab id={instance.id} name={instance.name} />
-        </TabsContent>
+        {tabs.map((entry) => (
+          <TabsContent
+            key={entry.id}
+            value={entry.id}
+            className={cn('flex flex-col pt-4', entry.fill && 'min-h-0')}
+          >
+            <entry.content instance={instance} status={status} busy={busy} />
+          </TabsContent>
+        ))}
       </Tabs>
 
       <InstanceSettingsDialog />

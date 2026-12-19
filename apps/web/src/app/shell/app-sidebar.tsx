@@ -12,15 +12,19 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useRegistry } from '@/lib/registry';
 import { m } from '@/paraglide/messages.js';
 
-import { navGroups } from './nav';
+import { navGroups, navItems } from './nav';
 import { NavAccount } from './nav-account';
 import { NavLinks } from './nav-links';
 import { NavPinned } from './nav-pinned';
 import { NavSettings } from './nav-settings';
 
 export function AppSidebar() {
+  const groups = useRegistry(navGroups);
+  const items = useRegistry(navItems);
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center" data-tauri-drag-region>
@@ -42,12 +46,16 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {navGroups.map((group) => (
-          <SidebarGroup key={group.label()}>
-            <SidebarGroupLabel>{group.label()}</SidebarGroupLabel>
-            <NavLinks items={group.items} />
-          </SidebarGroup>
-        ))}
+        {groups.map((group) => {
+          const links = items.filter((item) => item.group === group.id);
+          if (links.length === 0) return null;
+          return (
+            <SidebarGroup key={group.id}>
+              <SidebarGroupLabel>{group.label()}</SidebarGroupLabel>
+              <NavLinks items={links} />
+            </SidebarGroup>
+          );
+        })}
         <NavPinned />
         <SidebarGroup className="mt-auto">
           <NavSettings />

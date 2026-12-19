@@ -11,12 +11,13 @@ import {
 } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { WindowControls } from '@/components/window-controls';
+import { useRegistry } from '@/lib/registry';
 
-import { activeItem } from './nav';
+import { activeItem, navItems } from './nav';
 
 export function AppHeader() {
   const { pathname } = useLocation();
-  const page = activeItem(pathname);
+  const page = activeItem(pathname, useRegistry(navItems));
   const crumbs = useMatches({
     select: (matches) =>
       matches.flatMap((match) =>

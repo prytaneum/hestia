@@ -1,53 +1,31 @@
 import type { Icon } from '@phosphor-icons/react';
-import {
-  CubeIcon,
-  HardDrivesIcon,
-  ImagesIcon,
-  PackageIcon,
-  StorefrontIcon,
-  TShirtIcon,
-} from '@phosphor-icons/react';
 import type { LinkProps } from '@tanstack/react-router';
 
-import { m } from '@/paraglide/messages.js';
+import { type Contribution, createRegistry } from '@/lib/registry';
 
-export interface NavItem {
+export interface NavGroup extends Contribution {
+  label: () => string;
+}
+
+export interface NavItem extends Contribution {
+  group: string;
   to: NonNullable<LinkProps['to']>;
   label: () => string;
   icon: Icon;
 }
 
-export interface NavGroup {
-  label: () => string;
-  items: NavItem[];
-}
+export const navGroups = createRegistry<NavGroup>();
 
-export const navGroups: NavGroup[] = [
-  {
-    label: m['app.groups.launcher'],
-    items: [
-      { to: '/', label: m['app.nav.library'], icon: PackageIcon },
-      { to: '/browse', label: m['app.nav.browse'], icon: StorefrontIcon },
-      { to: '/instances', label: m['app.nav.instances'], icon: CubeIcon },
-      { to: '/servers', label: m['app.nav.servers'], icon: HardDrivesIcon },
-    ],
-  },
-  {
-    label: m['app.groups.profile'],
-    items: [
-      { to: '/skins', label: m['app.nav.skins'], icon: TShirtIcon },
-      { to: '/screenshots', label: m['app.nav.screenshots'], icon: ImagesIcon },
-    ],
-  },
-];
+export const navItems = createRegistry<NavItem>();
 
 export function isActive(pathname: string, item: NavItem): boolean {
   if (item.to === '/') return pathname === '/';
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
-export function activeItem(pathname: string): NavItem | undefined {
-  return navGroups
-    .flatMap((group) => group.items)
-    .find((item) => isActive(pathname, item));
+export function activeItem(
+  pathname: string,
+  items: readonly NavItem[],
+): NavItem | undefined {
+  return items.find((item) => isActive(pathname, item));
 }

@@ -1,7 +1,7 @@
 import { FileTextIcon } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 
-import type { LogLevel, LogLine } from '@/api/instance';
+import type { Instance, LogLevel, LogLine } from '@/api/instance';
 import { EmptyState } from '@/components/empty-state';
 import { type LogRow, LogView } from '@/components/log-view';
 import { SearchInput } from '@/components/search-input';
@@ -38,8 +38,8 @@ function toRow(line: LogLine): LogRow {
   };
 }
 
-export function LogsTab({ id, name }: { id: string; name: string }) {
-  const lines = useInstanceLogs(id).data ?? [];
+export function LogsTab({ instance }: { instance: Instance }) {
+  const lines = useInstanceLogs(instance.id).data ?? [];
   const [filter, setFilter] = useState('');
 
   const rows = useMemo(
@@ -71,7 +71,7 @@ export function LogsTab({ id, name }: { id: string; name: string }) {
         </p>
       ) : (
         <LogView
-          aria-label={name}
+          aria-label={instance.name}
           rows={rows}
           latestLabel={m['app.instances.logs.latest']()}
         />

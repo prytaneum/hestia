@@ -15,7 +15,7 @@ const loadFeatures = () =>
 
 const MARKER_TRANSITION = { duration: 0.24, ease: [0.16, 1, 0.3, 1] } as const;
 
-export function NavLinks({ items }: { items: NavItem[] }) {
+export function NavLinks({ items }: { items: readonly NavItem[] }) {
   const { pathname } = useLocation();
 
   return (
@@ -25,7 +25,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
           const active = isActive(pathname, item);
           const Icon = item.icon;
           return (
-            <SidebarMenuItem key={item.to}>
+            <SidebarMenuItem key={item.id}>
               <SidebarMenuButton
                 isActive={active}
                 tooltip={item.label()}

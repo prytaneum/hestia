@@ -2,8 +2,6 @@ import { createStore, useSelector } from '@tanstack/react-store';
 
 import type { Instance } from '@/api/instance';
 
-import type { InstanceSettingsSection } from './model/sections';
-
 interface RemoveState {
   isOpen: boolean;
   target: Instance | null;
@@ -25,16 +23,15 @@ export function useRemoveDialog() {
 interface SettingsState {
   isOpen: boolean;
   instanceId: string | null;
-  section: InstanceSettingsSection;
+  section: string;
 }
 
 export const settingsStore = createStore(
   { isOpen: false, instanceId: null, section: 'general' } as SettingsState,
   ({ setState }) => ({
-    open: (instanceId: string, section: InstanceSettingsSection = 'general') =>
+    open: (instanceId: string, section = 'general') =>
       setState(() => ({ isOpen: true, instanceId, section })),
-    select: (section: InstanceSettingsSection) =>
-      setState((state) => ({ ...state, section })),
+    select: (section: string) => setState((state) => ({ ...state, section })),
     close: () => setState((state) => ({ ...state, isOpen: false })),
   }),
 );

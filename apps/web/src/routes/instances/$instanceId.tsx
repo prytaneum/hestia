@@ -3,12 +3,11 @@ import { createFileRoute } from '@tanstack/react-router';
 import {
   InstanceCrumb,
   InstanceDetailPage,
-  type InstanceTab,
   tabParam,
 } from '@/features/instances';
 
 interface InstanceSearch {
-  tab?: InstanceTab;
+  tab?: string;
 }
 
 export const Route = createFileRoute('/instances/$instanceId')({
