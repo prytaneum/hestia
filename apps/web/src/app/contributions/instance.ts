@@ -1,5 +1,6 @@
 import { CoffeeIcon, SlidersHorizontalIcon } from '@phosphor-icons/react';
 
+import { ContentTab, WorldsTab } from '@/features/content';
 import {
   GeneralSettings,
   instanceSettingsSections,
@@ -17,6 +18,20 @@ export function registerInstance() {
       order: 10,
       label: m['app.instances.tabs.overview'],
       content: OverviewTab,
+    },
+    {
+      id: 'content',
+      order: 20,
+      label: m['app.instances.tabs.content'],
+      content: ContentTab,
+      fill: true,
+    },
+    {
+      id: 'worlds',
+      order: 30,
+      label: m['app.instances.tabs.worlds'],
+      content: WorldsTab,
+      fill: true,
     },
     {
       id: 'logs',

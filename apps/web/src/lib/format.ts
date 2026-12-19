@@ -72,3 +72,9 @@ export function formatTime(date: string | number | Date): string {
     new Date(date),
   );
 }
+
+export function formatCount(count: number): string {
+  return new Intl.NumberFormat(getLocale(), { notation: 'compact' }).format(
+    count,
+  );
+}

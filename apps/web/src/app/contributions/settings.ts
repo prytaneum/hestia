@@ -3,11 +3,13 @@ import {
   HardDrivesIcon,
   InfoIcon,
   PaintBrushIcon,
+  PuzzlePieceIcon,
   SlidersHorizontalIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
 
 import { AccountsSection } from '@/features/auth';
+import { CurseForgeSection } from '@/features/content';
 import { JavaSection } from '@/features/java';
 import {
   AboutSection,
@@ -55,6 +57,13 @@ export function registerSettings() {
       label: m['app.settings.sections.java'],
       icon: CoffeeIcon,
       content: JavaSection,
+    },
+    {
+      id: 'content',
+      order: 60,
+      label: m['app.settings.sections.content'],
+      icon: PuzzlePieceIcon,
+      content: CurseForgeSection,
     },
     {
       id: 'about',

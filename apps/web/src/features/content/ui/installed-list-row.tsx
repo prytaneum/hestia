@@ -1,0 +1,189 @@
+import {
+  ArrowCircleUpIcon,
+  ArrowSquareOutIcon,
+  DotsThreeIcon,
+  TrashIcon,
+} from '@phosphor-icons/react';
+import { cn } from 'cn';
+import { useState } from 'react';
+
+import type { Version } from '@/api/content';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ErrorText } from '@/components/error-text';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemTitle,
+} from '@/components/ui/item';
+import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
+import { m } from '@/paraglide/messages.js';
+
+import { kindSingular, providerLabel } from '../model/kinds';
+import {
+  type InstalledFile,
+  useInstallContent,
+  useRemoveContent,
+  useToggleContent,
+} from '../queries/files';
+import { ContentMedia } from './content-media';
+
+export function ContentRow({
+  instanceId,
+  file,
+  selected,
+  onSelect,
+  showKind,
+  update,
+}: {
+  instanceId: string;
+  file: InstalledFile;
+  selected: boolean;
+  onSelect: (checked: boolean) => void;
+  showKind: boolean;
+  update: Version | undefined;
+}) {
+  const { folder, source } = file;
+  const toggle = useToggleContent(instanceId, folder);
+  const remove = useRemoveContent(instanceId, folder);
+  const install = useInstallContent(instanceId, folder);
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <Item size="sm" className={cn(selected && 'bg-muted/50')}>
+      <Checkbox
+        checked={selected}
+        aria-label={m['app.content.select']({ name: file.name })}
+        onCheckedChange={onSelect}
+      />
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-2.5',
+          !file.enabled && 'opacity-50 grayscale',
+        )}
+      >
+        <ContentMedia src={source?.iconUrl} kind={folder.kind} />
+        <ItemContent className="min-w-0">
+          <ItemTitle>{file.name}</ItemTitle>
+          <ItemDescription className="line-clamp-1">
+            {source
+              ? `${source.version} · ${file.fileName}`
+              : `${m['app.content.local']()} · ${file.fileName}`}
+          </ItemDescription>
+        </ItemContent>
+      </div>
+      <ItemActions>
+        {showKind && (
+          <Badge variant="outline">{kindSingular[folder.kind]()}</Badge>
+        )}
+        {update && (
+          <Button
+            variant="secondary"
+            size="xs"
+            disabled={install.isPending}
+            title={m['app.content.update_to']({ version: update.number })}
+            onClick={() =>
+              install.mutate({
+                provider: update.provider,
+                projectId: update.projectId,
+                versionId: update.id,
+              })
+            }
+          >
+            {install.isPending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <ArrowCircleUpIcon data-icon="inline-start" />
+            )}
+            {m['app.content.update']()}
+          </Button>
+        )}
+        <Switch
+          size="sm"
+          checked={file.enabled}
+          aria-label={m['app.content.toggle']({ name: file.name })}
+          onCheckedChange={(enabled) => toggle.mutate({ file, enabled })}
+        />
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={m['app.action.more']()}
+                title={m['app.action.more']()}
+              />
+            }
+          >
+            <DotsThreeIcon weight="bold" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            {source && (
+              <>
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    render={
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    <ArrowSquareOutIcon />
+                    {m['app.content.open_on']({
+                      provider: providerLabel[source.provider](),
+                    })}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => setConfirming(true)}
+              >
+                <TrashIcon />
+                {m['app.content.remove']()}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </ItemActions>
+      {(toggle.error || install.error) && (
+        <ItemFooter>
+          <ErrorText error={toggle.error ?? install.error} />
+        </ItemFooter>
+      )}
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={m['app.content.remove_title']({ name: file.name })}
+        description={m['app.content.remove_description']()}
+        confirmLabel={m['app.content.remove']()}
+        pending={remove.isPending}
+        error={remove.error}
+        onConfirm={() =>
+          remove.mutate(file.fileName, {
+            onSuccess: () => setConfirming(false),
+          })
+        }
+      />
+    </Item>
+  );
+}

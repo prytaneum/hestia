@@ -2,7 +2,6 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app": {
     "nav": {
-      "browse": "Explorar conteúdo",
       "instances": "Instâncias",
       "library": "Biblioteca",
       "screenshots": "Capturas",

@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BrowseRouteImport } from './routes/browse'
 import { Route as ScreenshotsRouteImport } from './routes/screenshots'
 import { Route as ServersRouteImport } from './routes/servers'
 import { Route as SkinsRouteImport } from './routes/skins'
@@ -20,11 +19,6 @@ import { Route as InstancesInstanceIdRouteImport } from './routes/instances/$ins
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrowseRoute = BrowseRouteImport.update({
-  id: '/browse',
-  path: '/browse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScreenshotsRoute = ScreenshotsRouteImport.update({
@@ -55,7 +49,6 @@ const InstancesInstanceIdRoute = InstancesInstanceIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/browse': typeof BrowseRoute
   '/screenshots': typeof ScreenshotsRoute
   '/servers': typeof ServersRoute
   '/skins': typeof SkinsRoute
@@ -64,7 +57,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/browse': typeof BrowseRoute
   '/screenshots': typeof ScreenshotsRoute
   '/servers': typeof ServersRoute
   '/skins': typeof SkinsRoute
@@ -74,7 +66,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/browse': typeof BrowseRoute
   '/screenshots': typeof ScreenshotsRoute
   '/servers': typeof ServersRoute
   '/skins': typeof SkinsRoute
@@ -85,7 +76,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/browse'
     | '/screenshots'
     | '/servers'
     | '/skins'
@@ -94,7 +84,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/browse'
     | '/screenshots'
     | '/servers'
     | '/skins'
@@ -103,7 +92,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/browse'
     | '/screenshots'
     | '/servers'
     | '/skins'
@@ -113,7 +101,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BrowseRoute: typeof BrowseRoute
   ScreenshotsRoute: typeof ScreenshotsRoute
   ServersRoute: typeof ServersRoute
   SkinsRoute: typeof SkinsRoute
@@ -128,13 +115,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/browse': {
-      id: '/browse'
-      path: '/browse'
-      fullPath: '/browse'
-      preLoaderRoute: typeof BrowseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/screenshots': {
@@ -177,7 +157,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BrowseRoute: BrowseRoute,
   ScreenshotsRoute: ScreenshotsRoute,
   ServersRoute: ServersRoute,
   SkinsRoute: SkinsRoute,

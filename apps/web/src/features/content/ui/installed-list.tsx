@@ -1,0 +1,300 @@
+import {
+  ArrowCircleUpIcon,
+  MagnifyingGlassIcon,
+  PowerIcon,
+} from '@phosphor-icons/react';
+import { useState } from 'react';
+
+import type { Folder } from '@/api/content';
+import type { Instance } from '@/api/instance';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { EmptyState } from '@/components/empty-state';
+import { ErrorText } from '@/components/error-text';
+import { QueryState } from '@/components/query-state';
+import { SearchInput } from '@/components/search-input';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
+import { Toggle } from '@/components/ui/toggle';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { VirtualList } from '@/components/virtual-list';
+import { matchesQuery } from '@/lib/matches-query';
+import { m } from '@/paraglide/messages.js';
+
+import { fileKey, kindIcon, kindLabel } from '../model/kinds';
+import {
+  type BulkAction,
+  type InstalledFile,
+  type PendingUpdate,
+  useBulkContent,
+  useInstalled,
+  useInstalledUpdates,
+  useUpdateInstalled,
+} from '../queries/files';
+import { BROWSE_ALL, BrowseDialog, type BrowseSection } from './browse-dialog';
+import { AddContentButton } from './installed-list-add';
+import { ContentRow } from './installed-list-row';
+import { SelectionBar } from './installed-list-selection';
+
+const ALL = 'all';
+const ROW_ESTIMATE = 56;
+
+export function ContentList({
+  instance,
+  folders,
+}: {
+  instance: Instance;
+  folders: Folder[];
+}) {
+  const installed = useInstalled(instance.id, folders);
+  const list = installed.data ?? [];
+  const updates = useInstalledUpdates(
+    instance.id,
+    folders,
+    list.some((file) => file.source !== null),
+  );
+  const updateAll = useUpdateInstalled(instance.id);
+  const bulk = useBulkContent(instance.id);
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState<string>(ALL);
+  const [onlyUpdates, setOnlyUpdates] = useState(false);
+  const [onlyDisabled, setOnlyDisabled] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [browsing, setBrowsing] = useState<BrowseSection | null>(null);
+  const kinds = folders.map((folder) => folder.kind);
+  const multiple = folders.length > 1;
+  const EmptyIcon = kindIcon[kinds[0] ?? 'mod'];
+
+  const keyOf = (file: InstalledFile) => fileKey(file.folder, file.fileName);
+  const updateOf = (file: InstalledFile) => updates.get(keyOf(file));
+  const shown = list.filter(
+    (file) =>
+      (type === ALL || file.folder.kind === type) &&
+      (!onlyUpdates || updateOf(file) !== undefined) &&
+      (!onlyDisabled || !file.enabled) &&
+      matchesQuery(search, file.name, file.fileName),
+  );
+  const chosen = shown.filter((file) => selected.has(keyOf(file)));
+  const pendingFor = (files: InstalledFile[]): PendingUpdate[] =>
+    files.flatMap((file) => {
+      const version = updateOf(file);
+      return version
+        ? [
+            {
+              folder: file.folder,
+              request: {
+                provider: version.provider,
+                projectId: version.projectId,
+                versionId: version.id,
+              },
+            },
+          ]
+        : [];
+    });
+  const allUpdates = pendingFor(list);
+  const chosenUpdates = pendingFor(chosen);
+  const allChosen = shown.length > 0 && chosen.length === shown.length;
+  const busy = bulk.isPending || updateAll.isPending;
+
+  const clear = () => setSelected(new Set());
+  const toggleOne = (file: InstalledFile, checked: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (checked) next.add(keyOf(file));
+      else next.delete(keyOf(file));
+      return next;
+    });
+  const toggleAll = (checked: boolean) =>
+    setSelected(checked ? new Set(shown.map(keyOf)) : new Set());
+  const runBulk = (action: BulkAction) =>
+    bulk.mutate({ action, files: chosen }, { onSuccess: clear });
+  const browse = () =>
+    setBrowsing(
+      kinds.find((kind) => kind === type) ?? (multiple ? BROWSE_ALL : kinds[0]),
+    );
+
+  const addContent = (
+    <AddContentButton
+      instanceId={instance.id}
+      folders={folders}
+      onBrowse={browse}
+    />
+  );
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {multiple && (
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            spacing={0}
+            value={[type]}
+            onValueChange={([next]) => {
+              if (!next) return;
+              setType(next);
+              clear();
+            }}
+          >
+            <ToggleGroupItem value={ALL}>
+              {m['app.content.all']()}
+              <Badge variant="ghost">{list.length}</Badge>
+            </ToggleGroupItem>
+            {kinds.map((kind) => (
+              <ToggleGroupItem key={kind} value={kind}>
+                {kindLabel[kind]()}
+                <Badge variant="ghost">
+                  {list.filter((file) => file.folder.kind === kind).length}
+                </Badge>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          {allUpdates.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => updateAll.mutate(allUpdates)}
+            >
+              {updateAll.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <ArrowCircleUpIcon data-icon="inline-start" />
+              )}
+              {m['app.content.update_all']({
+                count: String(allUpdates.length),
+              })}
+            </Button>
+          )}
+          {addContent}
+        </div>
+      </div>
+      {list.length > 0 && (
+        <div className="flex min-h-8 flex-wrap items-center gap-2">
+          <Checkbox
+            checked={allChosen}
+            indeterminate={chosen.length > 0 && !allChosen}
+            aria-label={m['app.content.select_all']()}
+            onCheckedChange={toggleAll}
+            className="mx-3"
+          />
+          {chosen.length > 0 ? (
+            <SelectionBar
+              count={chosen.length}
+              busy={busy}
+              updates={chosenUpdates.length}
+              onEnable={() => runBulk('enable')}
+              onDisable={() => runBulk('disable')}
+              onUpdate={() =>
+                updateAll.mutate(chosenUpdates, { onSuccess: clear })
+              }
+              onRemove={() => setConfirmingRemove(true)}
+              onClear={clear}
+            />
+          ) : (
+            <>
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={m['app.content.filter']()}
+                className="w-64"
+              />
+              <Toggle
+                variant="outline"
+                size="sm"
+                pressed={onlyUpdates}
+                onPressedChange={setOnlyUpdates}
+              >
+                <ArrowCircleUpIcon data-icon="inline-start" />
+                {m['app.content.quick.updates']()}
+              </Toggle>
+              <Toggle
+                variant="outline"
+                size="sm"
+                pressed={onlyDisabled}
+                onPressedChange={setOnlyDisabled}
+              >
+                <PowerIcon data-icon="inline-start" />
+                {m['app.content.quick.disabled']()}
+              </Toggle>
+            </>
+          )}
+        </div>
+      )}
+      <ErrorText error={updateAll.error ?? bulk.error} />
+      <QueryState
+        query={installed}
+        pending={<Skeleton className="h-40" />}
+        empty={
+          <EmptyState
+            className="flex-1"
+            icon={<EmptyIcon />}
+            title={m['app.content.empty_title']()}
+            description={m['app.content.empty_description']()}
+            action={addContent}
+          />
+        }
+      >
+        {() =>
+          shown.length === 0 ? (
+            <EmptyState
+              icon={<MagnifyingGlassIcon />}
+              title={m['app.content.no_match']()}
+            />
+          ) : (
+            <VirtualList
+              items={shown}
+              getKey={keyOf}
+              estimateSize={ROW_ESTIMATE}
+              renderItem={(file) => (
+                <ContentRow
+                  instanceId={instance.id}
+                  file={file}
+                  selected={selected.has(keyOf(file))}
+                  onSelect={(checked) => toggleOne(file, checked)}
+                  showKind={multiple && type === ALL}
+                  update={updateOf(file)}
+                />
+              )}
+            />
+          )
+        }
+      </QueryState>
+      <ConfirmDialog
+        open={confirmingRemove}
+        onOpenChange={setConfirmingRemove}
+        title={m['app.content.remove_selected_title']({
+          count: String(chosen.length),
+        })}
+        description={m['app.content.remove_selected_description']()}
+        confirmLabel={m['app.content.remove']()}
+        pending={bulk.isPending}
+        error={bulk.error}
+        onConfirm={() =>
+          bulk.mutate(
+            { action: 'remove', files: chosen },
+            {
+              onSuccess: () => {
+                clear();
+                setConfirmingRemove(false);
+              },
+            },
+          )
+        }
+      />
+      <BrowseDialog
+        kinds={kinds}
+        section={browsing}
+        onSectionChange={setBrowsing}
+        onClose={() => setBrowsing(null)}
+        instance={instance}
+        world={folders[0]?.world}
+      />
+    </div>
+  );
+}

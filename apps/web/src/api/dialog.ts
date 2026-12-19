@@ -1,8 +1,17 @@
 import { open } from '@tauri-apps/plugin-dialog';
 
+export interface FileFilter {
+  name: string;
+  extensions: string[];
+}
+
 export const dialogApi = {
   pickFolder: async (title: string, defaultPath?: string) => {
     const path = await open({ directory: true, title, defaultPath });
     return typeof path === 'string' ? path : null;
+  },
+  pickFiles: async (title: string, filters: FileFilter[]) => {
+    const paths = await open({ multiple: true, title, filters });
+    return paths ?? [];
   },
 };

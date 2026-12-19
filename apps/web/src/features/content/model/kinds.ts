@@ -1,0 +1,72 @@
+import {
+  DatabaseIcon,
+  GlobeHemisphereWestIcon,
+  type Icon,
+  PackageIcon,
+  PaletteIcon,
+  PuzzlePieceIcon,
+  SunIcon,
+} from '@phosphor-icons/react';
+
+import type { ContentKind, Folder, ProviderId } from '@/api/content';
+import type { FileFilter } from '@/api/dialog';
+import { m } from '@/paraglide/messages.js';
+
+export const FILE_KINDS = ['mod', 'resource_pack', 'shader_pack'] as const;
+
+export type FileKind = (typeof FILE_KINDS)[number];
+
+export const kindLabel: Record<ContentKind, () => string> = {
+  mod: m['app.content.kind.mod'],
+  resource_pack: m['app.content.kind.resource_pack'],
+  shader_pack: m['app.content.kind.shader_pack'],
+  data_pack: m['app.content.kind.data_pack'],
+  world: m['app.content.kind.world'],
+  modpack: m['app.content.kind.modpack'],
+};
+
+export const kindSingular: Record<ContentKind, () => string> = {
+  mod: m['app.content.kind_one.mod'],
+  resource_pack: m['app.content.kind_one.resource_pack'],
+  shader_pack: m['app.content.kind_one.shader_pack'],
+  data_pack: m['app.content.kind_one.data_pack'],
+  world: m['app.content.kind_one.world'],
+  modpack: m['app.content.kind_one.modpack'],
+};
+
+export const kindIcon: Record<ContentKind, Icon> = {
+  mod: PuzzlePieceIcon,
+  resource_pack: PaletteIcon,
+  shader_pack: SunIcon,
+  data_pack: DatabaseIcon,
+  world: GlobeHemisphereWestIcon,
+  modpack: PackageIcon,
+};
+
+export const providerLabel: Record<ProviderId, () => string> = {
+  modrinth: m['app.content.provider.modrinth'],
+  curseforge: m['app.content.provider.curseforge'],
+};
+
+const ZIP: FileFilter[] = [{ name: 'Zip', extensions: ['zip'] }];
+
+export const kindFilters: Record<ContentKind, FileFilter[]> = {
+  mod: [{ name: 'Java archive', extensions: ['jar'] }],
+  resource_pack: ZIP,
+  shader_pack: ZIP,
+  data_pack: ZIP,
+  world: ZIP,
+  modpack: [{ name: 'Modpack', extensions: ['mrpack', 'zip'] }],
+};
+
+export function fileKinds(supported: readonly ContentKind[]): FileKind[] {
+  return FILE_KINDS.filter((kind) => supported.includes(kind));
+}
+
+export function folderKey(folder: Folder) {
+  return [folder.kind, folder.world ?? null] as const;
+}
+
+export function fileKey(folder: Folder, fileName: string) {
+  return `${folder.kind}:${folder.world ?? ''}:${fileName}`;
+}

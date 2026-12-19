@@ -17,6 +17,7 @@
       "./messages/{locale}/features/instances.json",
       "./messages/{locale}/features/java.json",
       "./messages/{locale}/features/storage.json",
+      "./messages/{locale}/features/content.json",
       "./messages/{locale}/features/theme.json",
       "./messages/{locale}/errors/common.json",
       "./messages/{locale}/errors/auth.json",
@@ -25,7 +26,8 @@
       "./messages/{locale}/errors/java.json",
       "./messages/{locale}/errors/instance.json",
       "./messages/{locale}/errors/game.json",
-      "./messages/{locale}/errors/loader.json"
+      "./messages/{locale}/errors/loader.json",
+      "./messages/{locale}/errors/content.json"
     ]
   }
 }

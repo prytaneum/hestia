@@ -1,0 +1,23 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "content": {
+      "not_found": "{name} não foi encontrado",
+      "invalid_name": "{name} não é um nome válido",
+      "unsupported_file": "{name} não pode ir nesta pasta",
+      "world_required": "Escolha um mundo para os pacotes de dados",
+      "unsupported": "{provider} não oferece {kind}",
+      "loader_unsupported": "O loader desta instância não suporta {kind}",
+      "no_compatible_version": "Nenhuma versão é compatível com esta instância",
+      "distribution_blocked": "{project} só pode ser baixado pela página do CurseForge",
+      "missing_key": "Adicione uma chave de API do CurseForge nas Configurações",
+      "invalid_key": "O CurseForge recusou a chave de API",
+      "invalid_archive": "{name} não é um mundo do Minecraft",
+      "not_a_pack": "{name} não é um modpack do Modrinth ou do CurseForge",
+      "network": "Não foi possível acessar o provedor de conteúdo",
+      "service": "{provider} respondeu com um erro ({status})",
+      "invalid_response": "{provider} enviou uma resposta inesperada",
+      "internal": "Algo deu errado ao gerenciar o conteúdo"
+    }
+  }
+}

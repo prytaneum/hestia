@@ -3,7 +3,6 @@ import {
   HardDrivesIcon,
   ImagesIcon,
   PackageIcon,
-  StorefrontIcon,
   TShirtIcon,
 } from '@phosphor-icons/react';
 
@@ -24,14 +23,6 @@ export function registerNav() {
       to: '/',
       label: m['app.nav.library'],
       icon: PackageIcon,
-    },
-    {
-      id: 'browse',
-      group: 'launcher',
-      order: 15,
-      to: '/browse',
-      label: m['app.nav.browse'],
-      icon: StorefrontIcon,
     },
     {
       id: 'instances',

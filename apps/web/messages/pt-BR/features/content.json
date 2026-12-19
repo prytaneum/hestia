@@ -1,0 +1,146 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "content": {
+      "kind": {
+        "mod": "Mods",
+        "resource_pack": "Pacotes de recursos",
+        "shader_pack": "Shaders",
+        "data_pack": "Pacotes de dados",
+        "world": "Mundos",
+        "modpack": "Modpacks"
+      },
+      "provider": {
+        "modrinth": "Modrinth",
+        "curseforge": "CurseForge"
+      },
+      "channel": {
+        "release": "Estável",
+        "beta": "Beta",
+        "alpha": "Alpha"
+      },
+      "filter": "Filtrar instalados",
+      "browse": "Explorar",
+      "add_files": "Adicionar arquivos",
+      "open_folder": "Abrir pasta",
+      "files_picker_title": "Adicionar arquivos",
+      "empty_title": "Nada instalado",
+      "empty_description": "Explore o Modrinth ou o CurseForge, ou adicione arquivos que você já tem.",
+      "no_match": "Nada corresponde ao filtro",
+      "toggle": "Ativar {name}",
+      "update": "Atualizar",
+      "update_to": "Atualizar para {version}",
+      "update_all": "Atualizar tudo ({count})",
+      "remove": "Remover",
+      "remove_title": "Remover {name}?",
+      "remove_description": "O arquivo é apagado desta instância.",
+      "local": "Arquivo local",
+      "browse_title": "Explorar conteúdo",
+      "search": "Buscar projetos",
+      "no_results": "Nenhum projeto encontrado",
+      "install": "Instalar",
+      "installed": "Instalado",
+      "versions": "Versões",
+      "no_versions": "Nenhuma versão compatível",
+      "missing": "Nenhuma versão compatível de: {names}",
+      "by_author": "por {author}",
+      "downloads": "{count} downloads",
+      "provider_unavailable": "Adicione uma chave de API do CurseForge nas Configurações para explorar o CurseForge.",
+      "install_pack": "Criar instância",
+      "worlds": {
+        "empty_title": "Nenhum mundo ainda",
+        "empty_description": "Os mundos criados no jogo aparecem aqui. Você também pode adicionar um arquivo de mundo ou explorar o CurseForge.",
+        "add": "Adicionar mundo",
+        "picker_title": "Adicionar um arquivo de mundo",
+        "never_played": "Nunca jogado",
+        "last_played": "Jogado {time}",
+        "datapacks": "Pacotes de dados",
+        "datapacks_title": "Pacotes de dados · {world}",
+        "datapacks_description": "Os pacotes de dados carregam na próxima vez que este mundo abrir.",
+        "backup": "Fazer backup",
+        "backed_up": "Salvo em backups/{name}",
+        "remove_title": "Apagar {name}?",
+        "remove_description": "O mundo é apagado. Faça um backup antes se quiser guardá-lo.",
+        "delete": "Apagar"
+      },
+      "settings": {
+        "legend": "CurseForge",
+        "description": "O CurseForge precisa de uma chave de API para explorar e baixar.",
+        "key_label": "Chave de API",
+        "key_hint_builtin": "Esta versão inclui uma chave. Adicione a sua para substituí-la.",
+        "key_hint_custom": "Usando a sua própria chave.",
+        "key_hint_none": "Crie uma chave no console do CurseForge for Studios.",
+        "key_placeholder": "Cole uma chave de API",
+        "clear": "Remover chave"
+      },
+      "sort": {
+        "relevance": "Relevância",
+        "downloads": "Downloads",
+        "follows": "Seguidores",
+        "newest": "Mais recentes",
+        "updated": "Atualizados recentemente"
+      },
+      "environment": {
+        "label": "Ambiente",
+        "any": "Qualquer ambiente",
+        "client": "Cliente",
+        "server": "Servidor"
+      },
+      "categories": "Categorias",
+      "category_group": {
+        "categories": "Categorias",
+        "features": "Recursos",
+        "resolutions": "Resoluções",
+        "performance_impact": "Impacto no desempenho"
+      },
+      "hide_installed": "Ocultar instalados",
+      "installed_version": "Instalado · {version}",
+      "loading_more": "Carregando mais…",
+      "version_channels": "Canais",
+      "version_meta": "{games} · {date}",
+      "details": {
+        "open_on": "Abrir no {provider}",
+        "source": "Código-fonte",
+        "issues": "Problemas",
+        "wiki": "Wiki",
+        "discord": "Discord",
+        "empty": "Este projeto não tem descrição.",
+        "links": "Links",
+        "info": "Detalhes",
+        "downloads": "Downloads",
+        "followers": "Seguidores",
+        "updated": "Atualizado",
+        "license": "Licença",
+        "platform": "Plataforma"
+      },
+      "add_content": "Adicionar conteúdo",
+      "all": "Todos",
+      "filters": "Filtros",
+      "filters_clear": "Limpar filtros",
+      "browse_description": "Encontre e instale conteúdo do Modrinth e do CurseForge.",
+      "open_on": "Abrir no {provider}",
+      "kind_one": {
+        "mod": "Mod",
+        "resource_pack": "Pacote de recursos",
+        "shader_pack": "Shader",
+        "data_pack": "Pacote de dados",
+        "world": "Mundo",
+        "modpack": "Modpack"
+      },
+      "browse_modpacks": "Explorar modpacks",
+      "selected_count": "{count} selecionados",
+      "select_all": "Selecionar todos",
+      "select": "Selecionar {name}",
+      "enable": "Ativar",
+      "disable": "Desativar",
+      "clear_selection": "Limpar seleção",
+      "quick": {
+        "updates": "Atualizações disponíveis",
+        "disabled": "Desativados"
+      },
+      "add_options": "Mais formas de adicionar",
+      "remove_selected_title": "Remover {count} itens?",
+      "remove_selected_description": "Os arquivos selecionados serão excluídos desta instância."
+    }
+  }
+}
