@@ -23,8 +23,8 @@ import { isBusy } from '../model/status';
 import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
 import { settingsStore, useSettingsDialog } from '../store';
-import { GeneralSettings } from './general-settings';
-import { JavaSettings } from './java-settings';
+import { GeneralSettings } from './settings-general';
+import { JavaSettings } from './settings-java';
 
 export function InstanceSettingsDialog() {
   const { isOpen, instanceId, section, select, close } = useSettingsDialog();

@@ -15,11 +15,11 @@ import { loaderLabel } from '../model/loader';
 import type { InstanceTab } from '../model/routes';
 import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
+import { LogsTab } from './detail-logs';
+import { OverviewTab } from './detail-overview';
 import { InstanceActionsMenu, RemoveInstanceDialog } from './instance-actions';
 import { LaunchControl } from './launch-control';
 import { LaunchNotice } from './launch-notice';
-import { LogsTab } from './logs-tab';
-import { OverviewTab } from './overview-tab';
 import { InstanceSettingsDialog, SettingsButton } from './settings-dialog';
 import { StatusBadge } from './status-badge';
 

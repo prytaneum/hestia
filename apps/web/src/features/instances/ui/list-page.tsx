@@ -17,10 +17,10 @@ import { m } from '@/paraglide/messages.js';
 import { LOADERS, loaderLabel } from '../model/loader';
 import { useInstances } from '../queries/instances';
 import { useInstanceStatuses } from '../queries/session';
-import { CreateDialog } from './create-dialog';
 import { RemoveInstanceDialog } from './instance-actions';
-import { InstanceTile } from './instance-tile';
+import { InstanceTile } from './list-tile';
 import { InstanceSettingsDialog } from './settings-dialog';
+import { CreateDialog } from './version-create-dialog';
 
 const SKELETON_KEYS = Array.from(
   { length: 8 },

@@ -16,8 +16,8 @@ import { loaderLabel } from '../model/loader';
 import type { SettingsSectionProps } from '../model/sections';
 import { instanceUpdate } from '../model/update';
 import { useUpdateInstance } from '../queries/instances';
-import { ChangeVersionDialog } from './change-version-dialog';
 import { useInstanceActions } from './instance-actions';
+import { ChangeVersionDialog } from './version-change-dialog';
 
 export function GeneralSettings({
   instance,

@@ -18,8 +18,8 @@ import { m } from '@/paraglide/messages.js';
 import { hasLoaderVersions } from '../model/loader';
 import { instanceUpdate } from '../model/update';
 import { useUpdateInstance } from '../queries/instances';
-import { LoaderVersionField } from './loader-version-field';
 import { VersionList } from './version-list';
+import { LoaderVersionField } from './version-loader-field';
 
 export function ChangeVersionDialog({
   instance,

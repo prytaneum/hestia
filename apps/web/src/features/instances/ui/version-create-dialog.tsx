@@ -30,8 +30,8 @@ import {
 } from '../model/loader';
 import { useLoaders } from '../queries/catalog';
 import { useCreateInstance } from '../queries/instances';
-import { LoaderVersionField } from './loader-version-field';
 import { VersionList } from './version-list';
+import { LoaderVersionField } from './version-loader-field';
 
 export function CreateDialog({
   open,
