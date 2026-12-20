@@ -1,7 +1,7 @@
 use std::fmt::Write;
 use std::fs::File;
 use std::io::{self, Read};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Serialize;
 use sha1::{Digest, Sha1};
@@ -78,42 +78,12 @@ impl Content {
     ) -> Result<(), ContentError> {
         remove(&folder.resolve(root).await?, file_name).await
     }
-
-    pub async fn add_files(
-        &self,
-        root: &Path,
-        folder: &Folder,
-        paths: &[PathBuf],
-    ) -> Result<Vec<String>, ContentError> {
-        let mut added = Vec::new();
-        if folder.kind == ContentKind::World {
-            for path in paths {
-                let name = path
-                    .file_stem()
-                    .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned());
-                added.push(self.unpack_world(root, path, &name).await?);
-            }
-            return Ok(added);
-        }
-        let dir = folder.resolve(root).await?;
-        for path in paths {
-            added.push(copy_in(&dir, folder.kind, path).await?);
-        }
-        Ok(added)
-    }
 }
 
 impl ContentFile {
     fn new(file: LocalFile, source: Option<Source>) -> Self {
         let name = source.as_ref().map_or_else(
-            || {
-                Path::new(base_name(&file.file_name))
-                    .file_stem()
-                    .map_or_else(
-                        || file.file_name.clone(),
-                        |stem| stem.to_string_lossy().into_owned(),
-                    )
-            },
+            || display_name(&file.file_name),
             |source| source.title.clone(),
         );
         Self {
@@ -206,7 +176,11 @@ pub(crate) async fn remove(dir: &Path, file_name: &str) -> Result<(), ContentErr
     .map_err(ContentError::io(&path))
 }
 
-async fn copy_in(dir: &Path, kind: ContentKind, source: &Path) -> Result<String, ContentError> {
+pub(crate) async fn copy_in(
+    dir: &Path,
+    kind: ContentKind,
+    source: &Path,
+) -> Result<String, ContentError> {
     let name = source
         .file_name()
         .and_then(|name| name.to_str())
@@ -223,6 +197,13 @@ async fn copy_in(dir: &Path, kind: ContentKind, source: &Path) -> Result<String,
         .await
         .map_err(ContentError::io(source))?;
     Ok(name)
+}
+
+pub(crate) fn display_name(file_name: &str) -> String {
+    Path::new(base_name(file_name)).file_stem().map_or_else(
+        || file_name.to_owned(),
+        |stem| stem.to_string_lossy().into_owned(),
+    )
 }
 
 fn base_name(file_name: &str) -> &str {

@@ -66,7 +66,7 @@ const CONTENT: &[&str] = &[
     "content_kinds",
     "list_content",
     "install_content",
-    "add_files",
+    "import_file",
     "toggle",
     "remove_file",
     "content_updates",

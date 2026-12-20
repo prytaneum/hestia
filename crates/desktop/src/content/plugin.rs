@@ -15,7 +15,7 @@ pub fn plugin(content: Content) -> TauriPlugin<Wry> {
             commands::content_kinds,
             commands::list_content,
             commands::install_content,
-            commands::add_files,
+            commands::import_file,
             commands::toggle,
             commands::remove_file,
             commands::content_updates,

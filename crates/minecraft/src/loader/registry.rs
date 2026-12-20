@@ -23,14 +23,28 @@ impl Loaders {
                 LoaderKind::Fabric,
                 "Fabric",
                 "fabric/v0",
+                &["fabric.mod.json"],
                 &modded,
             )),
-            Box::new(Modded::new(LoaderKind::Quilt, "Quilt", "quilt/v1", &modded)),
-            Box::new(Modded::new(LoaderKind::Forge, "Forge", "forge/v0", &modded)),
+            Box::new(Modded::new(
+                LoaderKind::Quilt,
+                "Quilt",
+                "quilt/v1",
+                &["quilt.mod.json"],
+                &modded,
+            )),
+            Box::new(Modded::new(
+                LoaderKind::Forge,
+                "Forge",
+                "forge/v0",
+                &["META-INF/mods.toml", "mcmod.info"],
+                &modded,
+            )),
             Box::new(Modded::new(
                 LoaderKind::NeoForge,
                 "NeoForge",
                 "neo/v0",
+                &["META-INF/neoforge.mods.toml"],
                 &modded,
             )),
         ];
@@ -55,6 +69,13 @@ impl Loaders {
 
     pub fn content(&self, kind: LoaderKind) -> Result<&'static [ContentKind], LoaderError> {
         Ok(self.get(kind)?.content())
+    }
+
+    pub fn mod_manifests(&self) -> Vec<&'static str> {
+        self.registered
+            .iter()
+            .flat_map(|loader| loader.mod_manifests().iter().copied())
+            .collect()
     }
 
     pub async fn game_versions(&self, kind: LoaderKind) -> Result<Vec<GameVersion>, LoaderError> {

@@ -38,7 +38,7 @@ pub enum ContentError {
     NotFound(String),
     #[error("{0:?} is not a valid name")]
     InvalidName(String),
-    #[error("{0} is not a supported file for this folder")]
+    #[error("{0} is not content that can be added here")]
     UnsupportedFile(String),
     #[error("data packs need a world")]
     WorldRequired,

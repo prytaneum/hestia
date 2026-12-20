@@ -17,7 +17,7 @@ use super::{Content, ContentError};
 use crate::core::fs;
 
 const SAVES: &str = "saves";
-const LEVEL: &str = "level.dat";
+pub(super) const LEVEL: &str = "level.dat";
 const ICON: &str = "icon.png";
 const BACKUPS: &str = "backups";
 const SESSION_LOCK: &str = "session.lock";

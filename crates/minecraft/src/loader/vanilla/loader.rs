@@ -27,6 +27,10 @@ impl Loader for Vanilla {
         ]
     }
 
+    fn mod_manifests(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     async fn games(&self) -> Result<GameSupport, LoaderError> {
         Ok(GameSupport::Any)
     }

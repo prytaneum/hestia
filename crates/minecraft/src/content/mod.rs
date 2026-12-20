@@ -1,6 +1,8 @@
 mod error;
 mod files;
+mod formats;
 mod identity;
+mod import;
 mod install;
 mod kind;
 mod manager;
@@ -11,6 +13,7 @@ mod worlds;
 pub use error::{ContentError, ContentErrorCode};
 pub use files::ContentFile;
 pub use identity::Source;
+pub use import::{Imported, Inspection};
 pub use install::{InstallReport, InstallRequest, Planned, Update};
 pub use kind::{ContentKind, Folder};
 pub use manager::{Content, ContentPaths};

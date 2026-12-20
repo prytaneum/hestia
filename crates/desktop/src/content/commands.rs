@@ -5,9 +5,9 @@ use common::download::Progress;
 use common::error::ErrorPayload;
 use common::pagination::Paginated;
 use minecraft::content::{
-    Category, Content, ContentFile, ContentKind, Folder, InstallReport, InstallRequest, KeyStatus,
-    Planned, Project, ProjectDetails, ProviderId, ProviderInfo, SearchQuery, Target, Update,
-    Version, World,
+    Category, Content, ContentFile, ContentKind, Folder, Imported, InstallReport, InstallRequest,
+    KeyStatus, Planned, Project, ProjectDetails, ProviderId, ProviderInfo, SearchQuery, Target,
+    Update, Version, World,
 };
 use minecraft::instance::{InstanceError, Instances};
 use minecraft::loader::Loaders;
@@ -142,17 +142,22 @@ pub async fn install_content(
 
 #[tauri::command]
 #[tracing::instrument(skip(content, instances, loaders), fields(%instance_id), err(level = "warn", Debug))]
-pub async fn add_files(
+pub async fn import_file(
     content: State<'_, Content>,
     instances: State<'_, Instances>,
     loaders: State<'_, Loaders>,
     instance_id: Uuid,
-    folder: Folder,
-    paths: Vec<PathBuf>,
-) -> CommandResult<Vec<String>> {
+    path: PathBuf,
+    world: Option<String>,
+) -> CommandResult<Imported> {
     let (root, target) = scope(&instances, instance_id).await?;
-    ensure(&loaders, &target, folder.kind)?;
-    Ok(content.add_files(&root, &folder, &paths).await?)
+    let inspection = content
+        .inspect(&path, &loaders.mod_manifests(), world.as_deref())
+        .await?;
+    ensure(&loaders, &target, inspection.kind)?;
+    Ok(content
+        .import(&root, &path, &inspection, world.as_deref())
+        .await?)
 }
 
 #[tauri::command]
