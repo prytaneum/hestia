@@ -104,6 +104,18 @@
     --sidebar-accent-foreground: oklch(0.3 0.012 60);
     --sidebar-border: oklch(0.86 0.008 75);
     --sidebar-ring: oklch(0.65 0.01 60);
+    --icon-rose: linear-gradient(#d62e63, #f95c62);
+    --icon-orange: linear-gradient(#ff8d29, #ffb452);
+    --icon-yellow: linear-gradient(#ffc629, #ffee53);
+    --icon-lime: linear-gradient(#6fda1d, #cbff50);
+    --icon-green: linear-gradient(#0b9f21, #4fd24b);
+    --icon-purple: linear-gradient(#4739ff, #6670ff);
+    --icon-blue: linear-gradient(#227eff, #5ec1ff);
+    --icon-lavender: linear-gradient(#c056fd, #b889ff);
+    --icon-pink: linear-gradient(#f640c0, #ff7bf1);
+    --icon-light-gray: linear-gradient(#aeaeae, #d9d9d9);
+    --icon-gray: linear-gradient(#373c4c, #4c4f58);
+    --icon-dark-gray: linear-gradient(#1b1d29, #252731);
 }
 
 .dark {

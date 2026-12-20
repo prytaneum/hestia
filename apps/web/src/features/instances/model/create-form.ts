@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { randomIcon } from './icon';
+
 export const createFormSchema = z
   .object({
     loader: z.string().min(1),
@@ -12,6 +14,7 @@ export const createFormSchema = z
     gameVersion,
     loader,
     loaderVersion,
+    icon: randomIcon(),
   }));
 
 export type CreateFormValues = z.input<typeof createFormSchema>;

@@ -1,16 +1,13 @@
-import type { Icon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 
-import { Thumbnail } from '@/components/thumbnail';
-
 export function DetailHero({
-  icon,
+  media,
   name,
   badges,
   actions,
   notice,
 }: {
-  icon: Icon;
+  media: ReactNode;
   name: string;
   badges: ReactNode;
   actions: ReactNode;
@@ -19,7 +16,7 @@ export function DetailHero({
   return (
     <div className="flex flex-col gap-4 pb-4">
       <div className="flex items-center gap-4">
-        <Thumbnail icon={icon} size="2xl" />
+        {media}
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-heading text-lg font-semibold">
             {name}

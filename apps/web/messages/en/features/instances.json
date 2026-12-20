@@ -124,6 +124,52 @@
         "memory_invalid": "Enter a whole number of megabytes",
         "resolution_invalid": "Use the format 1920×1080"
       },
+      "icon": {
+        "group": {
+          "blocks": "Blocks",
+          "items_and_mobs": "Items and mobs",
+          "loaders": "Loaders"
+        },
+        "background": {
+          "rose": "Rose",
+          "orange": "Orange",
+          "yellow": "Yellow",
+          "lime": "Lime",
+          "green": "Green",
+          "purple": "Purple",
+          "blue": "Blue",
+          "lavender": "Lavender",
+          "pink": "Pink",
+          "light_gray": "Light gray",
+          "gray": "Gray",
+          "dark_gray": "Dark gray"
+        },
+        "symbol": {
+          "grass_block": "Grass block",
+          "crafting_table": "Crafting table",
+          "furnace": "Furnace",
+          "chest": "Chest",
+          "bookshelf": "Bookshelf",
+          "redstone_block": "Redstone block",
+          "sticky_piston": "Sticky piston",
+          "slime_block": "Slime block",
+          "cake": "Cake",
+          "campfire": "Campfire",
+          "pickaxe": "Pickaxe",
+          "sword": "Sword",
+          "zombie": "Zombie",
+          "creeper": "Creeper",
+          "skeleton": "Skeleton",
+          "ender_dragon": "Ender dragon",
+          "ender_chest": "Ender chest",
+          "sculk_sensor": "Sculk sensor",
+          "beacon": "Beacon",
+          "enchanting_table": "Enchanting table",
+          "lantern": "Lantern",
+          "tnt": "TNT",
+          "command_block": "Command block"
+        }
+      },
       "change_version": {
         "title": "Change version",
         "description": "Your worlds stay, but an older version may not open them.",

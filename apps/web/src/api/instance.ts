@@ -34,6 +34,16 @@ export interface Resolution {
   height: number;
 }
 
+export interface GeneratedIcon {
+  kind: 'generated';
+  background: string;
+  symbol: string;
+}
+
+export type InstanceIcon = GeneratedIcon | { kind: 'image'; key: string };
+
+export type IconChoice = GeneratedIcon | { kind: 'image'; png: string };
+
 export interface Instance {
   id: string;
   name: string;
@@ -46,6 +56,7 @@ export interface Instance {
   resolution: Resolution | null;
   createdAt: string;
   lastPlayedAt: string | null;
+  icon: InstanceIcon | null;
 }
 
 export interface NewInstance {
@@ -53,9 +64,10 @@ export interface NewInstance {
   gameVersion: string;
   loader: LoaderKind;
   loaderVersion: string | null;
+  icon: IconChoice | null;
 }
 
-export interface InstanceUpdate extends NewInstance {
+export interface InstanceUpdate extends Omit<NewInstance, 'icon'> {
   javaRuntime: string | null;
   memoryMax: number | null;
   jvmArgs: string[] | null;
@@ -146,6 +158,12 @@ export const instanceApi = {
     client.call<Instance>('plugin:instance|create', { instance }),
   update: (id: string, update: InstanceUpdate) =>
     client.call<Instance>('plugin:instance|update_instance', { id, update }),
+  setIcon: (id: string, icon: IconChoice | null) =>
+    client.call<Instance>('plugin:instance|set_icon', { id, icon }),
+  readIcon: (path: string) =>
+    client.call<string>('plugin:instance|read_icon', { path }),
+  iconImage: (id: string) =>
+    client.call<string | null>('plugin:instance|icon_image', { id }),
   remove: (id: string) => client.call<void>('plugin:instance|remove', { id }),
   install: (id: string) =>
     client.call<void>('plugin:instance|install_instance', { id }),

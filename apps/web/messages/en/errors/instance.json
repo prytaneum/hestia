@@ -4,6 +4,7 @@
     "instance": {
       "not_found": "This instance doesn't exist anymore",
       "invalid_name": "Give the instance a name",
+      "invalid_icon": "Choose a PNG, JPEG, WebP or GIF image up to 20 MB",
       "no_account": "Sign in with a Microsoft account to play",
       "unsupported_platform": "This Minecraft version can't run on this system",
       "running": "The instance is busy. Wait for it to finish or stop the game",

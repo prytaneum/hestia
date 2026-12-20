@@ -1,4 +1,4 @@
-import { CubeIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from 'cn';
 
@@ -20,6 +20,7 @@ import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
 import { instanceTabs } from '../registry';
 import { InstanceActionsMenu, RemoveInstanceDialog } from './instance-actions';
+import { InstanceIcon } from './instance-icon';
 import { LaunchControl } from './launch-control';
 import { LaunchNotice } from './launch-notice';
 import { InstanceSettingsDialog, SettingsButton } from './settings-dialog';
@@ -81,7 +82,7 @@ function InstanceDetail({
   return (
     <div className="flex h-full flex-col">
       <DetailHero
-        icon={CubeIcon}
+        media={<InstanceIcon instance={instance} size="2xl" />}
         name={instance.name}
         notice={failed && <LaunchNotice instance={instance} status={status} />}
         badges={

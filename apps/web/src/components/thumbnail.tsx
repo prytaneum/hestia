@@ -1,5 +1,6 @@
 import type { Icon } from '@phosphor-icons/react';
 import { cn } from 'cn';
+import type { CSSProperties } from 'react';
 
 const sizes = {
   lg: { box: 'size-9', glyph: 'size-5' },
@@ -9,12 +10,16 @@ const sizes = {
 
 export function Thumbnail({
   icon: Glyph,
+  src,
   size = 'lg',
   className,
+  style,
 }: {
   icon: Icon;
+  src?: string | null;
   size?: keyof typeof sizes;
   className?: string;
+  style?: CSSProperties;
 }) {
   const { box, glyph } = sizes[size];
   return (
@@ -24,8 +29,13 @@ export function Thumbnail({
         box,
         className,
       )}
+      style={style}
     >
-      <Glyph className={glyph} />
+      {src ? (
+        <img src={src} alt="" className="size-full object-cover" />
+      ) : (
+        <Glyph className={glyph} />
+      )}
     </span>
   );
 }

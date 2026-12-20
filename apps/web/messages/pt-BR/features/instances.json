@@ -124,6 +124,52 @@
         "memory_invalid": "Digite um número inteiro de megabytes",
         "resolution_invalid": "Use o formato 1920×1080"
       },
+      "icon": {
+        "group": {
+          "blocks": "Blocos",
+          "items_and_mobs": "Itens e criaturas",
+          "loaders": "Loaders"
+        },
+        "background": {
+          "rose": "Rosa-avermelhado",
+          "orange": "Laranja",
+          "yellow": "Amarelo",
+          "lime": "Lima",
+          "green": "Verde",
+          "purple": "Roxo",
+          "blue": "Azul",
+          "lavender": "Lavanda",
+          "pink": "Rosa",
+          "light_gray": "Cinza-claro",
+          "gray": "Cinza",
+          "dark_gray": "Cinza-escuro"
+        },
+        "symbol": {
+          "grass_block": "Bloco de grama",
+          "crafting_table": "Bancada de trabalho",
+          "furnace": "Fornalha",
+          "chest": "Baú",
+          "bookshelf": "Estante de livros",
+          "redstone_block": "Bloco de redstone",
+          "sticky_piston": "Pistão grudento",
+          "slime_block": "Bloco de slime",
+          "cake": "Bolo",
+          "campfire": "Fogueira",
+          "pickaxe": "Picareta",
+          "sword": "Espada",
+          "zombie": "Zumbi",
+          "creeper": "Creeper",
+          "skeleton": "Esqueleto",
+          "ender_dragon": "Dragão Ender",
+          "ender_chest": "Baú do Ender",
+          "sculk_sensor": "Sensor de sculk",
+          "beacon": "Sinalizador",
+          "enchanting_table": "Mesa de encantamentos",
+          "lantern": "Lanterna",
+          "tnt": "TNT",
+          "command_block": "Bloco de comando"
+        }
+      },
       "change_version": {
         "title": "Trocar versão",
         "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los.",

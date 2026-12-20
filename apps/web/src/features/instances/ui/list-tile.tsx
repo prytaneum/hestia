@@ -1,15 +1,14 @@
-import { CubeIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 
 import type { Instance, InstanceStatus } from '@/api/instance';
 import type { View } from '@/components/collection/view';
-import { Thumbnail } from '@/components/thumbnail';
 import { formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { useLoaderName } from '../queries/catalog';
 import { InstanceContextMenu } from './instance-actions';
+import { InstanceIcon } from './instance-icon';
 import { LaunchControl } from './launch-control';
 import { StatusBadge } from './status-badge';
 
@@ -44,8 +43,8 @@ export function InstanceTile({
         <div
           className={cn('shrink-0', grid && 'w-full border-b border-border')}
         >
-          <Thumbnail
-            icon={CubeIcon}
+          <InstanceIcon
+            instance={instance}
             size={grid ? 'full' : 'lg'}
             className={cn(
               grid &&

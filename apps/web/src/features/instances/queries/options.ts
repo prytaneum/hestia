@@ -24,6 +24,13 @@ export const detailQuery = (id: string) =>
     retry: false,
   });
 
+export const iconImageQuery = (id: string, key: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'icon', id, key],
+    queryFn: () => instanceApi.iconImage(id),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 export const gameVersionsQuery = (loader: LoaderKind) =>
   queryOptions({
     queryKey: [...instanceKey, 'game-versions', loader],
