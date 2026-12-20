@@ -1,3 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/skins')({ component: () => null });
+import { WardrobePage } from '@/features/skins';
+
+export const Route = createFileRoute('/skins')({ component: WardrobePage });
