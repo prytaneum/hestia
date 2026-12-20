@@ -11,6 +11,7 @@ export function useWorlds(instanceId: string, enabled = true) {
 export function useRemoveWorld(instanceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (world: string) => contentApi.removeWorld(instanceId, world),
     onSettled: () => queryClient.invalidateQueries(worldsQuery(instanceId)),
   });
@@ -18,6 +19,7 @@ export function useRemoveWorld(instanceId: string) {
 
 export function useBackupWorld(instanceId: string) {
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (world: string) => contentApi.backupWorld(instanceId, world),
   });
 }

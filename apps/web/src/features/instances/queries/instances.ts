@@ -21,6 +21,7 @@ export function useInstance(id: string) {
 export function useCreateInstance() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (instance: NewInstance) => instanceApi.create(instance),
     onSuccess: (instance) => {
       queryClient.setQueryData(detailQuery(instance.id).queryKey, instance);
@@ -32,6 +33,7 @@ export function useCreateInstance() {
 export function useUpdateInstance(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (update: InstanceUpdate) => instanceApi.update(id, update),
     onSuccess: (instance: Instance) => {
       queryClient.setQueryData(detailQuery(id).queryKey, instance);
@@ -51,6 +53,7 @@ async function removeOrGone(id: string) {
 export function useRemoveInstance() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: removeOrGone,
     onSuccess: (_, id) => {
       queryClient.removeQueries(detailQuery(id));

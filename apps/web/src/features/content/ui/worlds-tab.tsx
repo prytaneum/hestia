@@ -94,7 +94,6 @@ export function WorldsTab({
           <FolderOpenIcon />
         </Button>
       </div>
-      <ErrorText error={add.error ?? openFolder.error} />
       <QueryState
         query={worlds}
         pending={<Skeleton className="h-40" />}

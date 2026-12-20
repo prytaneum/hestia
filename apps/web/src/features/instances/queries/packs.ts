@@ -27,6 +27,7 @@ export function usePackUpdate(id: string, enabled: boolean) {
 function useCreateFromPack<T>(start: (input: T) => Promise<Instance>) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: start,
     onSuccess: (instance) => {
       queryClient.setQueryData(detailQuery(instance.id).queryKey, instance);
@@ -54,6 +55,7 @@ export function useImportPack() {
 export function useUpdatePack(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (versionId: string) => instanceApi.updatePack(id, versionId),
     onMutate: () =>
       setEntry<InstanceStatus>(queryClient, statusesQuery.queryKey, id, {

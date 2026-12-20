@@ -15,6 +15,7 @@ export function useDetectedJava() {
 export function useRemoveJava() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: javaApi.remove,
     onSettled: () => {
       queryClient.invalidateQueries(runtimesQuery);
@@ -27,6 +28,7 @@ export function useRemoveJava() {
 export function useAddCustomJava() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: javaApi.addCustom,
     onSuccess: (runtime) => {
       queryClient.invalidateQueries(runtimesQuery);

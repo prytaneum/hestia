@@ -109,6 +109,7 @@ export function useToggleContent(instanceId: string, folder: Folder) {
   const refresh = useRefresh(instanceId, folder);
   const { queryKey } = filesQuery(instanceId, folder);
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: ({ file, enabled }: { file: ContentFile; enabled: boolean }) =>
       contentApi.toggle(instanceId, folder, file.fileName, enabled),
     onMutate: ({ file, enabled }) =>
@@ -123,6 +124,7 @@ export function useToggleContent(instanceId: string, folder: Folder) {
 
 export function useRemoveContent(instanceId: string, folder: Folder) {
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (fileName: string) =>
       contentApi.remove(instanceId, folder, fileName),
     onSettled: useRefresh(instanceId, folder),
@@ -139,6 +141,7 @@ export function useAddContentFiles(instanceId: string, folder: Folder) {
 
 export function useInstallContent(instanceId: string, folder: Folder) {
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (request: InstallRequest) =>
       contentApi.install(instanceId, folder, request),
     onSettled: useRefresh(instanceId, folder),
@@ -148,6 +151,7 @@ export function useInstallContent(instanceId: string, folder: Folder) {
 export function useUpdateInstalled(instanceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: async (updates: PendingUpdate[]) => {
       for (const { folder, request } of updates) {
         await contentApi.install(instanceId, folder, request);
@@ -163,6 +167,7 @@ export type BulkAction = 'enable' | 'disable' | 'remove';
 export function useBulkContent(instanceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: async ({
       action,
       files,

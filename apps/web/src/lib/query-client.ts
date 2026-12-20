@@ -1,10 +1,24 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
-import { logError } from './errors';
+import { errorMessage, logError } from './errors';
+import { notify } from './notify';
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: { inlineError?: boolean };
+  }
+}
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: logError }),
-  mutationCache: new MutationCache({ onError: logError }),
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _result, mutation) => {
+      logError(error);
+      if (!mutation.meta?.inlineError) {
+        notify({ title: errorMessage(error), level: 'error' });
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       networkMode: 'always',

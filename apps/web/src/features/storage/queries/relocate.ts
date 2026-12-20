@@ -11,6 +11,7 @@ export type RelocateTarget =
 export function useRelocate() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: ({
       target,
       mode,

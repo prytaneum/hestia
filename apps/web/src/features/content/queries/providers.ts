@@ -15,6 +15,7 @@ export function useCurseForgeKey() {
 export function useSetCurseForgeKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: contentApi.setCurseforgeKey,
     onSuccess: () => {
       queryClient.invalidateQueries(keyQuery);

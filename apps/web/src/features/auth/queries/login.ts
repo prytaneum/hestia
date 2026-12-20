@@ -11,6 +11,7 @@ export function useLogin() {
   const { loginStarted, loginFinished, loginFailed } = authStore.actions;
 
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: authApi.login,
     onMutate: loginStarted,
     onSuccess: loginFinished,
