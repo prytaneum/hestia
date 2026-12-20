@@ -19,6 +19,7 @@ use super::events::{
     INSTALL_PLANNED_EVENT, INSTALL_PROGRESS_EVENT, InstallPlannedEvent, InstallProgressEvent,
 };
 use super::scope::{ensure, scope, supported};
+use super::share::share;
 use crate::command::CommandResult;
 use crate::instance::Processes;
 
@@ -135,14 +136,17 @@ pub async fn install_content(
             );
         }
     };
-    Ok(content
+    let report = content
         .install(&root, &folder, &target, &request, on_plan, on_progress)
-        .await?)
+        .await?;
+    share(&app, instance_id, folder.kind);
+    Ok(report)
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(content, instances, loaders), fields(%instance_id), err(level = "warn", Debug))]
+#[tracing::instrument(skip(app, content, instances, loaders), fields(%instance_id), err(level = "warn", Debug))]
 pub async fn import_file(
+    app: AppHandle,
     content: State<'_, Content>,
     instances: State<'_, Instances>,
     loaders: State<'_, Loaders>,
@@ -155,14 +159,17 @@ pub async fn import_file(
         .inspect(&path, &loaders.mod_manifests(), world.as_deref())
         .await?;
     ensure(&loaders, &target, inspection.kind)?;
-    Ok(content
+    let imported = content
         .import(&root, &path, &inspection, world.as_deref())
-        .await?)
+        .await?;
+    share(&app, instance_id, inspection.kind);
+    Ok(imported)
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(content, instances), fields(%instance_id), err(level = "warn", Debug))]
+#[tracing::instrument(skip(app, content, instances), fields(%instance_id), err(level = "warn", Debug))]
 pub async fn toggle(
+    app: AppHandle,
     content: State<'_, Content>,
     instances: State<'_, Instances>,
     instance_id: Uuid,
@@ -171,12 +178,15 @@ pub async fn toggle(
     enabled: bool,
 ) -> CommandResult<String> {
     let (root, _) = scope(&instances, instance_id).await?;
-    Ok(content.toggle(&root, &folder, &file_name, enabled).await?)
+    let name = content.toggle(&root, &folder, &file_name, enabled).await?;
+    share(&app, instance_id, folder.kind);
+    Ok(name)
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(content, instances), fields(%instance_id), err(level = "warn", Debug))]
+#[tracing::instrument(skip(app, content, instances), fields(%instance_id), err(level = "warn", Debug))]
 pub async fn remove_file(
+    app: AppHandle,
     content: State<'_, Content>,
     instances: State<'_, Instances>,
     instance_id: Uuid,
@@ -184,7 +194,9 @@ pub async fn remove_file(
     file_name: String,
 ) -> CommandResult<()> {
     let (root, _) = scope(&instances, instance_id).await?;
-    Ok(content.remove(&root, &folder, &file_name).await?)
+    content.remove(&root, &folder, &file_name).await?;
+    share(&app, instance_id, folder.kind);
+    Ok(())
 }
 
 #[tauri::command]

@@ -3,6 +3,7 @@ mod events;
 mod paths;
 mod plugin;
 mod scope;
+mod share;
 
 pub use paths::paths;
 pub use plugin::plugin;

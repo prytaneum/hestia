@@ -7,6 +7,7 @@ mod runs;
 mod screenshot_protocol;
 mod screenshots;
 mod status;
+mod sync;
 mod usage;
 
 pub use paths::paths;

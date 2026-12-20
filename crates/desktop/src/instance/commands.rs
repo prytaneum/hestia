@@ -169,7 +169,10 @@ pub async fn status(
                     usage::track(&app, id, marker.pid);
                 }
             }
-            None if detached => processes.set(&app, id, InstanceStatus::Exited { code: None }),
+            None if detached => {
+                instances.sync(id, None).await;
+                processes.set(&app, id, InstanceStatus::Exited { code: None });
+            }
             None => {}
         }
     }

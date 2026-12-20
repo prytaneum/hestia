@@ -2,7 +2,7 @@ use minecraft::instance::Instances;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Wry};
 
-use super::{Processes, commands, screenshots};
+use super::{Processes, commands, screenshots, sync};
 
 pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
     Builder::new("instance")
@@ -36,10 +36,23 @@ pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
             screenshots::remove_screenshot,
             screenshots::copy_screenshot,
             screenshots::reveal_screenshot,
+            sync::sync_status,
+            sync::sync_sources,
+            sync::enable_sync,
+            sync::disable_sync,
+            sync::instance_sync,
+            sync::set_instance_sync,
+            sync::shared_options,
+            sync::set_shared_option,
+            sync::set_option_synced,
         ])
         .setup(move |app, _| {
             app.manage(instances);
             app.manage(Processes::default());
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                app.state::<Instances>().sync_idle().await;
+            });
             Ok(())
         })
         .build()

@@ -63,6 +63,15 @@ const INSTANCE: &[&str] = &[
     "remove_screenshot",
     "copy_screenshot",
     "reveal_screenshot",
+    "sync_status",
+    "sync_sources",
+    "enable_sync",
+    "disable_sync",
+    "instance_sync",
+    "set_instance_sync",
+    "shared_options",
+    "set_shared_option",
+    "set_option_synced",
 ];
 
 const CONTENT: &[&str] = &[
