@@ -1,6 +1,10 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import { DEFAULT_PREFERENCE } from './model/preference';
+import { usePrefersDark } from '@/hooks/use-prefers-dark';
+import { useRegistry } from '@/lib/registry';
+
+import { DEFAULT_PREFERENCE, resolveTheme } from './model/preference';
+import { themes } from './registry';
 
 const STORAGE_KEY = 'hestia.theme';
 
@@ -27,4 +31,9 @@ export const themeStore = createStore(
 export function useThemePreference() {
   const { preference } = useSelector(themeStore, (current) => current);
   return { preference, choose: themeStore.actions.choose };
+}
+
+export function useActiveTheme() {
+  const { preference } = useThemePreference();
+  return resolveTheme(preference, usePrefersDark(), useRegistry(themes));
 }

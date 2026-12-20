@@ -56,7 +56,9 @@
                 "importNames": ["invoke"]
               },
               "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
-              "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
+"@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog.",
+              "@tauri-apps/plugin-notification": "Send OS notifications through @/lib/notify.",
+              "sonner": "Show toasts through @/lib/notify."
             },
             "patterns": [
               {
@@ -96,7 +98,9 @@
                     "importNames": ["invoke"]
                   },
                   "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
-                  "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
+"@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog.",
+                  "@tauri-apps/plugin-notification": "Send OS notifications through @/lib/notify.",
+                  "sonner": "Show toasts through @/lib/notify."
                 },
                 "patterns": [
                   {
@@ -111,7 +115,7 @@
       }
     },
     {
-      "includes": ["**/src/api/**"],
+      "includes": ["**/src/api/**", "**/src/lib/notify.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -142,7 +146,9 @@
                     "importNames": ["invoke"]
                   },
                   "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
-                  "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
+"@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog.",
+                  "@tauri-apps/plugin-notification": "Send OS notifications through @/lib/notify.",
+                  "sonner": "Show toasts through @/lib/notify."
                 },
                 "patterns": [
                   {

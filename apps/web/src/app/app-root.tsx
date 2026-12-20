@@ -1,11 +1,13 @@
+import { Toaster } from '@/components/ui/sonner';
 import { MoveScreen, useStorageInfo } from '@/features/storage';
-import { ThemeSync } from '@/features/theme';
+import { ThemeSync, useActiveTheme } from '@/features/theme';
 
 import { LiveSync } from './live-sync';
 import { AppLayout } from './shell/app-layout';
 
 export function AppRoot() {
   const { data, isPending } = useStorageInfo();
+  const theme = useActiveTheme();
 
   return (
     <>
@@ -16,6 +18,7 @@ export function AppRoot() {
       ) : (
         <AppLayout />
       )}
+      <Toaster position="bottom-right" theme={theme?.mode} />
     </>
   );
 }
