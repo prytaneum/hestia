@@ -140,7 +140,11 @@
       },
       "add_options": "More ways to add",
       "remove_selected_title": "Remove {count} items?",
-      "remove_selected_description": "The selected files are deleted from this instance."
+      "remove_selected_description": "The selected files are deleted from this instance.",
+      "notice": {
+        "updated": "Updated {count} items",
+        "updating": "Updating {count} items"
+      }
     }
   }
 }

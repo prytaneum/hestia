@@ -12,18 +12,32 @@ import {
   type InstallRequest,
   type Version,
 } from '@/api/content';
+import { setEntry } from '@/lib/keyed-query';
+import { notify } from '@/lib/notify';
+import { m } from '@/paraglide/messages.js';
 
 import { fileKey } from '../model/kinds';
 import {
   filesQuery,
+  installKey,
   instanceKey,
   kindsQuery,
+  type Transfer,
+  transferId,
+  transfersQuery,
+  UPDATE_ALL,
+  updateAllKey,
   updatesQuery,
   worldsQuery,
 } from './options';
 
 export interface InstalledFile extends ContentFile {
   folder: Folder;
+}
+
+export interface ContentInstall {
+  request: InstallRequest;
+  title: string;
 }
 
 export interface PendingUpdate {
@@ -139,26 +153,59 @@ export function useAddContentFiles(instanceId: string, folder: Folder) {
   });
 }
 
+function useClearTransfer() {
+  const queryClient = useQueryClient();
+  return (id: string) =>
+    setEntry<Transfer>(queryClient, transfersQuery.queryKey, id, null);
+}
+
 export function useInstallContent(instanceId: string, folder: Folder) {
+  const refresh = useRefresh(instanceId, folder);
+  const clearTransfer = useClearTransfer();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: (request: InstallRequest) =>
+    mutationKey: installKey(instanceId, folder.kind),
+    mutationFn: ({ request }: ContentInstall) =>
       contentApi.install(instanceId, folder, request),
-    onSettled: useRefresh(instanceId, folder),
+    onSettled: (_report, _error, { request }) => {
+      clearTransfer(transferId(instanceId, request.projectId));
+      refresh();
+    },
   });
 }
 
 export function useUpdateInstalled(instanceId: string) {
   const queryClient = useQueryClient();
+  const clearTransfer = useClearTransfer();
   return useMutation({
     meta: { inlineError: true },
+    mutationKey: updateAllKey(instanceId),
     mutationFn: async (updates: PendingUpdate[]) => {
-      for (const { folder, request } of updates) {
-        await contentApi.install(instanceId, folder, request);
+      for (const [index, { folder, request }] of updates.entries()) {
+        setEntry<Transfer>(
+          queryClient,
+          transfersQuery.queryKey,
+          transferId(instanceId, UPDATE_ALL),
+          { done: index, total: updates.length },
+        );
+        try {
+          await contentApi.install(instanceId, folder, request);
+        } finally {
+          clearTransfer(transferId(instanceId, request.projectId));
+        }
       }
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) }),
+    onSuccess: (_, updates) =>
+      notify({
+        level: 'success',
+        title: m['app.content.notice.updated']({
+          count: String(updates.length),
+        }),
+      }),
+    onSettled: () => {
+      clearTransfer(transferId(instanceId, UPDATE_ALL));
+      queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) });
+    },
   });
 }
 

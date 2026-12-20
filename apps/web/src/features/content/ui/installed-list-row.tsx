@@ -98,9 +98,12 @@ export function ContentRow({
             title={m['app.content.update_to']({ version: update.number })}
             onClick={() =>
               install.mutate({
-                provider: update.provider,
-                projectId: update.projectId,
-                versionId: update.id,
+                request: {
+                  provider: update.provider,
+                  projectId: update.projectId,
+                  versionId: update.id,
+                },
+                title: file.name,
               })
             }
           >

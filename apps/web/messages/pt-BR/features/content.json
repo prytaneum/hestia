@@ -140,7 +140,11 @@
       },
       "add_options": "Mais formas de adicionar",
       "remove_selected_title": "Remover {count} itens?",
-      "remove_selected_description": "Os arquivos selecionados serão excluídos desta instância."
+      "remove_selected_description": "Os arquivos selecionados serão excluídos desta instância.",
+      "notice": {
+        "updated": "{count} itens atualizados",
+        "updating": "Atualizando {count} itens"
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
 export { kindFilters } from './model/kinds';
+export { useContentActivity } from './queries/activity';
 export { useContentEvents } from './queries/events';
 export { BrowseDialog } from './ui/browse-dialog';
 export { CurseForgeSection } from './ui/curseforge-section';

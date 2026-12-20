@@ -8,6 +8,7 @@ import {
   type SearchQuery,
   type Target,
 } from '@/api/content';
+import type { ById } from '@/lib/by-id';
 
 import { folderKey } from '../model/kinds';
 
@@ -19,6 +20,32 @@ const CATALOG_STALE_MS = 60 * 60_000;
 
 export const instanceKey = (instanceId: string) =>
   [...contentKey, 'instance', instanceId] as const;
+
+export interface Transfer {
+  done: number;
+  total: number;
+}
+
+export const installRootKey = [...contentKey, 'install'] as const;
+
+export const installKey = (instanceId: string, kind?: ContentKind) =>
+  [...installRootKey, instanceId, kind] as const;
+
+export const updateAllRootKey = [...contentKey, 'update-all'] as const;
+
+export const updateAllKey = (instanceId: string) =>
+  [...updateAllRootKey, instanceId] as const;
+
+export const UPDATE_ALL = 'update-all';
+
+export const transferId = (instanceId: string, projectId: string) =>
+  `${instanceId}:${projectId}`;
+
+export const transfersQuery = queryOptions({
+  queryKey: [...contentKey, 'transfers'],
+  queryFn: (): ById<Transfer> => ({}),
+  staleTime: Number.POSITIVE_INFINITY,
+});
 
 export const providersQuery = queryOptions({
   queryKey: [...contentKey, 'providers'],

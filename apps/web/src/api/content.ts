@@ -1,4 +1,4 @@
-import { client } from './client';
+import { client, type Unlisten } from './client';
 import type { LoaderKind } from './instance';
 import type { Page, Paginated } from './pagination';
 
@@ -157,6 +157,15 @@ export interface KeyStatus {
   custom: boolean;
 }
 
+export interface InstallProgressEvent {
+  instanceId: string;
+  projectId: string;
+  done: number;
+  total: number;
+}
+
+const INSTALL_PROGRESS_EVENT = 'content:install-progress';
+
 export const contentApi = {
   providers: () => client.call<ProviderInfo[]>('plugin:content|providers'),
   search: (query: SearchQuery) =>
@@ -236,4 +245,8 @@ export const contentApi = {
   curseforgeKey: () => client.call<KeyStatus>('plugin:content|curseforge_key'),
   setCurseforgeKey: (key: string | null) =>
     client.call<void>('plugin:content|set_curseforge_key', { key }),
+  onInstallProgress: (
+    handler: (event: InstallProgressEvent) => void,
+  ): Promise<Unlisten> =>
+    client.listen<InstallProgressEvent>(INSTALL_PROGRESS_EVENT, handler),
 };

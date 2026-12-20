@@ -1,10 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { contentApi } from '@/api/content';
 import { instanceApi } from '@/api/instance';
 import { useSubscription } from '@/hooks/use-subscription';
+import { setEntry } from '@/lib/keyed-query';
 
-import { instanceKey } from './options';
+import {
+  instanceKey,
+  type Transfer,
+  transferId,
+  transfersQuery,
+} from './options';
 
 export function useContentEvents() {
   const queryClient = useQueryClient();
@@ -17,6 +24,21 @@ export function useContentEvents() {
             queryClient.invalidateQueries({ queryKey: instanceKey(id) });
           }
         }),
+      [queryClient],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        contentApi.onInstallProgress(({ instanceId, projectId, done, total }) =>
+          setEntry<Transfer>(
+            queryClient,
+            transfersQuery.queryKey,
+            transferId(instanceId, projectId),
+            { done, total },
+          ),
+        ),
       [queryClient],
     ),
   );

@@ -1,3 +1,4 @@
+import { registerActivity } from './contributions/activity';
 import { registerInstance } from './contributions/instance';
 import { registerLiveSync } from './contributions/live-sync';
 import { registerNav } from './contributions/nav';
@@ -10,4 +11,5 @@ export function registerBuiltins() {
   registerInstance();
   registerLiveSync();
   registerThemes();
+  registerActivity();
 }

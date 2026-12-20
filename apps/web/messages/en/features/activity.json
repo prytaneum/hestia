@@ -1,0 +1,10 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "activity": {
+      "title": "Activity",
+      "empty": "Nothing in progress.",
+      "working": "Working…"
+    }
+  }
+}

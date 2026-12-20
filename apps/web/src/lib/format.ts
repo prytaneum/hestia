@@ -45,11 +45,15 @@ export function formatDate(date: string | Date): string {
   );
 }
 
-export function formatProgress(done: number, total: number): string {
-  return m['app.progress']({
-    done: formatBytes(done),
-    total: formatBytes(total),
-  });
+export type ProgressUnit = 'bytes' | 'count';
+
+export function formatProgress(
+  done: number,
+  total: number,
+  unit: ProgressUnit = 'bytes',
+): string {
+  const format = unit === 'bytes' ? formatBytes : String;
+  return m['app.progress']({ done: format(done), total: format(total) });
 }
 
 export function formatPercent(ratio: number): string {

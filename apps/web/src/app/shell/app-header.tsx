@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { WindowControls } from '@/components/window-controls';
+import { ActivityMenu } from '@/features/activity';
 import { useRegistry } from '@/lib/registry';
 
 import { activeItem, navItems } from './nav';
@@ -73,6 +74,7 @@ export function AppHeader() {
 
       <div className="flex-1" data-tauri-drag-region />
 
+      <ActivityMenu />
       <WindowControls />
     </header>
   );

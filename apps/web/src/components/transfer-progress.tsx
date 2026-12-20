@@ -1,13 +1,15 @@
-import { formatProgress } from '@/lib/format';
+import { formatProgress, type ProgressUnit } from '@/lib/format';
 
 export function TransferProgress({
   done,
   total,
   label,
+  unit,
 }: {
   done: number;
   total: number;
   label: string;
+  unit?: ProgressUnit;
 }) {
   const known = total > 0;
   const percent = known ? Math.round((done / total) * 100) : 0;
@@ -32,7 +34,7 @@ export function TransferProgress({
         )}
       </div>
       <div className="flex justify-between text-muted-foreground tabular-nums">
-        <span>{known ? formatProgress(done, total) : label}</span>
+        <span>{known ? formatProgress(done, total, unit) : label}</span>
         {known && <span>{percent}%</span>}
       </div>
     </div>

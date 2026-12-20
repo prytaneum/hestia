@@ -62,8 +62,8 @@ export function InstallAction({
           disabled={install.isPending || installed !== undefined}
           onClick={() =>
             install.mutate({
-              provider: project.provider,
-              projectId: project.id,
+              request: { provider: project.provider, projectId: project.id },
+              title: project.title,
             })
           }
         >
@@ -96,9 +96,12 @@ export function InstallAction({
                 installedVersion={installed?.source?.versionId}
                 onSelect={(versionId) =>
                   install.mutate({
-                    provider: project.provider,
-                    projectId: project.id,
-                    versionId,
+                    request: {
+                      provider: project.provider,
+                      projectId: project.id,
+                      versionId,
+                    },
+                    title: project.title,
                   })
                 }
               />
