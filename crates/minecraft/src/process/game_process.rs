@@ -107,7 +107,7 @@ impl GameProcess {
         RunningMarker::remove(&self.game_dir).await;
 
         let status = status?;
-        tracing::info!(code = ?status.code(), "game process exited");
-        Ok(status.code())
+        tracing::info!(code = ?status.code(), stopping, "game process exited");
+        Ok(status.code().filter(|_| !stopping))
     }
 }
