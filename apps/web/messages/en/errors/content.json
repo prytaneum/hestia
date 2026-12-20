@@ -4,7 +4,7 @@
     "content": {
       "not_found": "{name} wasn't found",
       "invalid_name": "{name} isn't a valid name",
-      "unsupported_file": "{name} can't go in this folder",
+      "unsupported_file": "{name} isn't content that can be added here",
       "world_required": "Choose a world for data packs",
       "unsupported": "{provider} doesn't offer {kind}",
       "loader_unsupported": "This instance's loader doesn't support {kind}",

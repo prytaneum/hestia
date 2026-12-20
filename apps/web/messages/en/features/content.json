@@ -153,7 +153,17 @@
         "removed_many": "Removed {count} items",
         "world_removed": "Deleted {name}",
         "key_saved": "API key saved",
-        "key_removed": "API key removed"
+        "key_removed": "API key removed",
+        "import_linked": "Linked to {provider}, so it can be updated",
+        "import_local": "Kept as a local file. Update it manually",
+        "import_summary": "{linked} linked for updates · {local} local",
+        "import_failed": "Couldn't add {name}",
+        "import_failed_many": "Couldn't add {count} files"
+      },
+      "importing": "Adding files…",
+      "drop": {
+        "title": "Drop to add to {target}",
+        "description": "{count} files · each is sorted by type and linked to its source when recognized"
       }
     }
   }

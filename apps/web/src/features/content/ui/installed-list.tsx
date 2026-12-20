@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { Folder } from '@/api/content';
 import type { Instance } from '@/api/instance';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DropOverlay } from '@/components/drop-overlay';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorText } from '@/components/error-text';
 import { QueryState } from '@/components/query-state';
@@ -20,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VirtualList } from '@/components/virtual-list';
+import { useFileDrop } from '@/hooks/use-file-drop';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
@@ -29,6 +31,7 @@ import {
   type InstalledFile,
   type PendingUpdate,
   useBulkContent,
+  useImportFiles,
   useInstalled,
   useInstalledUpdates,
   useUpdateInstalled,
@@ -65,7 +68,12 @@ export function ContentList({
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [browsing, setBrowsing] = useState<BrowseSection | null>(null);
   const kinds = folders.map((folder) => folder.kind);
+  const world = folders[0]?.world;
   const multiple = folders.length > 1;
+  const importFiles = useImportFiles(instance.id, world);
+  const { ref: dropRef, drag } = useFileDrop<HTMLDivElement>({
+    onDrop: (paths) => importFiles.mutate(paths),
+  });
   const EmptyIcon = kindIcon[kinds[0] ?? 'mod'];
 
   const keyOf = (file: InstalledFile) => fileKey(file.folder, file.fileName);
@@ -121,11 +129,19 @@ export function ContentList({
       instanceId={instance.id}
       folders={folders}
       onBrowse={browse}
+      onAddFiles={(paths) => importFiles.mutate(paths)}
     />
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div ref={dropRef} className="relative flex min-h-0 flex-1 flex-col gap-3">
+      <DropOverlay
+        active={drag !== null}
+        title={m['app.content.drop.title']({ target: world ?? instance.name })}
+        description={m['app.content.drop.description']({
+          count: String(drag?.count ?? 0),
+        })}
+      />
       <div className="flex flex-wrap items-center gap-2">
         {multiple && (
           <ToggleGroup
@@ -154,6 +170,12 @@ export function ContentList({
           </ToggleGroup>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {importFiles.isPending && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner />
+              {m['app.content.importing']()}
+            </span>
+          )}
           {allUpdates.length > 0 && (
             <Button
               variant="secondary"

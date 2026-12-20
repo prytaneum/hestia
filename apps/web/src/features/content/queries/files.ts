@@ -9,16 +9,20 @@ import {
   type ContentFile,
   contentApi,
   type Folder,
+  type Imported,
   type InstallRequest,
   type Version,
 } from '@/api/content';
+import { errorMessage } from '@/lib/errors';
 import { setEntry } from '@/lib/keyed-query';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
-import { fileKey } from '../model/kinds';
+import { fileNameOf } from '../model/file-name';
+import { fileKey, providerLabel } from '../model/kinds';
 import {
   filesQuery,
+  importKey,
   installKey,
   instanceKey,
   kindsQuery,
@@ -38,6 +42,16 @@ export interface InstalledFile extends ContentFile {
 export interface ContentInstall {
   request: InstallRequest;
   title: string;
+}
+
+export interface ImportFailure {
+  path: string;
+  error: unknown;
+}
+
+export interface ImportResult {
+  imported: Imported[];
+  failed: ImportFailure[];
 }
 
 export interface PendingUpdate {
@@ -150,22 +164,78 @@ export function useRemoveContent(instanceId: string, folder: Folder) {
   });
 }
 
-export function useAddContentFiles(instanceId: string, folder: Folder) {
+export function useImportFiles(instanceId: string, world?: string) {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (paths: string[]) =>
-      contentApi.addFiles(instanceId, folder, paths),
-    onSuccess: (added) =>
-      notify({
-        level: 'success',
-        title:
-          added.length === 1
-            ? m['app.content.notice.added']({ name: added[0] })
-            : m['app.content.notice.added_many']({
-                count: String(added.length),
-              }),
-      }),
-    onSettled: useRefresh(instanceId, folder),
+    meta: { inlineError: true },
+    mutationKey: importKey(instanceId),
+    mutationFn: async (paths: string[]): Promise<ImportResult> => {
+      const result: ImportResult = { imported: [], failed: [] };
+      for (const path of paths) {
+        try {
+          result.imported.push(
+            await contentApi.importFile(instanceId, path, world),
+          );
+        } catch (error) {
+          result.failed.push({ path, error });
+        }
+      }
+      return result;
+    },
+    onSuccess: notifyImported,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) }),
   });
+}
+
+function notifyImported({ imported, failed }: ImportResult) {
+  const [first] = imported;
+  if (first) {
+    const linked = imported.filter((item) => item.source !== null).length;
+    notify({
+      level: 'success',
+      title:
+        imported.length === 1
+          ? m['app.content.notice.added']({ name: first.name })
+          : m['app.content.notice.added_many']({
+              count: String(imported.length),
+            }),
+      body:
+        imported.length > 1
+          ? m['app.content.notice.import_summary']({
+              linked: String(linked),
+              local: String(imported.length - linked),
+            })
+          : first.source
+            ? m['app.content.notice.import_linked']({
+                provider: providerLabel[first.source.provider](),
+              })
+            : m['app.content.notice.import_local'](),
+    });
+  }
+  const [failure] = failed;
+  if (failure) {
+    notify({
+      level: 'error',
+      title:
+        failed.length === 1
+          ? m['app.content.notice.import_failed']({
+              name: fileNameOf(failure.path),
+            })
+          : m['app.content.notice.import_failed_many']({
+              count: String(failed.length),
+            }),
+      body:
+        failed.length === 1
+          ? errorMessage(failure.error)
+          : failed
+              .map(
+                ({ path, error }) =>
+                  `${fileNameOf(path)}: ${errorMessage(error)}`,
+              )
+              .join('\n'),
+    });
+  }
 }
 
 function useClearTransfer() {

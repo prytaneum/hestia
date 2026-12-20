@@ -31,6 +31,9 @@ export const installRootKey = [...contentKey, 'install'] as const;
 export const installKey = (instanceId: string, kind?: ContentKind) =>
   [...installRootKey, instanceId, kind] as const;
 
+export const importKey = (instanceId: string) =>
+  [...contentKey, 'import', instanceId] as const;
+
 export const updateAllRootKey = [...contentKey, 'update-all'] as const;
 
 export const updateAllKey = (instanceId: string) =>

@@ -4,7 +4,7 @@
     "content": {
       "not_found": "{name} não foi encontrado",
       "invalid_name": "{name} não é um nome válido",
-      "unsupported_file": "{name} não pode ir nesta pasta",
+      "unsupported_file": "{name} não é um conteúdo que pode ser adicionado aqui",
       "world_required": "Escolha um mundo para os pacotes de dados",
       "unsupported": "{provider} não oferece {kind}",
       "loader_unsupported": "O loader desta instância não suporta {kind}",

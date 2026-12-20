@@ -153,7 +153,17 @@
         "removed_many": "{count} itens removidos",
         "world_removed": "{name} excluído",
         "key_saved": "Chave de API salva",
-        "key_removed": "Chave de API removida"
+        "key_removed": "Chave de API removida",
+        "import_linked": "Vinculado ao {provider}, então pode ser atualizado",
+        "import_local": "Mantido como arquivo local. Atualize manualmente",
+        "import_summary": "{linked} vinculados para atualizações · {local} locais",
+        "import_failed": "Não foi possível adicionar {name}",
+        "import_failed_many": "Não foi possível adicionar {count} arquivos"
+      },
+      "importing": "Adicionando arquivos…",
+      "drop": {
+        "title": "Solte para adicionar a {target}",
+        "description": "{count} arquivos · cada um é classificado por tipo e vinculado à origem quando reconhecido"
       }
     }
   }

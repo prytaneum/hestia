@@ -141,6 +141,12 @@ export interface InstallReport {
   missing: string[];
 }
 
+export interface Imported {
+  name: string;
+  kind: ContentKind;
+  source: Source | null;
+}
+
 export interface Update {
   fileName: string;
   version: Version;
@@ -202,11 +208,11 @@ export const contentApi = {
       folder,
       request,
     }),
-  addFiles: (instanceId: string, folder: Folder, paths: string[]) =>
-    client.call<string[]>('plugin:content|add_files', {
+  importFile: (instanceId: string, path: string, world?: string) =>
+    client.call<Imported>('plugin:content|import_file', {
       instanceId,
-      folder,
-      paths,
+      path,
+      world: world ?? null,
     }),
   toggle: (
     instanceId: string,

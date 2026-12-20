@@ -13,6 +13,7 @@ import type { World } from '@/api/content';
 import { dialogApi } from '@/api/dialog';
 import type { Instance } from '@/api/instance';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DropOverlay } from '@/components/drop-overlay';
 import { EmptyState } from '@/components/empty-state';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
@@ -26,11 +27,12 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { VirtualList } from '@/components/virtual-list';
+import { useFileDrop } from '@/hooks/use-file-drop';
 import { formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { kindFilters } from '../model/kinds';
-import { useAddContentFiles, useOpenContentFolder } from '../queries/files';
+import { useImportFiles, useOpenContentFolder } from '../queries/files';
 import { useBackupWorld, useRemoveWorld, useWorlds } from '../queries/worlds';
 import { BrowseDialog } from './browse-dialog';
 import { ContentMedia } from './content-media';
@@ -47,7 +49,10 @@ export function WorldsTab({
   busy: boolean;
 }) {
   const worlds = useWorlds(instance.id);
-  const add = useAddContentFiles(instance.id, WORLDS);
+  const add = useImportFiles(instance.id);
+  const { ref: dropRef, drag } = useFileDrop<HTMLDivElement>({
+    onDrop: (paths) => add.mutate(paths),
+  });
   const openFolder = useOpenContentFolder(instance.id);
   const [browsing, setBrowsing] = useState(false);
   const [datapacks, setDatapacks] = useState<string | null>(null);
@@ -68,7 +73,11 @@ export function WorldsTab({
         disabled={add.isPending}
         onClick={pickArchive}
       >
-        <FilePlusIcon data-icon="inline-start" />
+        {add.isPending ? (
+          <Spinner data-icon="inline-start" />
+        ) : (
+          <FilePlusIcon data-icon="inline-start" />
+        )}
         {m['app.content.worlds.add']()}
       </Button>
       <Button size="sm" onClick={() => setBrowsing(true)}>
@@ -79,7 +88,14 @@ export function WorldsTab({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div ref={dropRef} className="relative flex min-h-0 flex-1 flex-col gap-3">
+      <DropOverlay
+        active={drag !== null}
+        title={m['app.content.drop.title']({ target: instance.name })}
+        description={m['app.content.drop.description']({
+          count: String(drag?.count ?? 0),
+        })}
+      />
       <div className="flex items-center justify-end gap-2">
         {actions}
         <Button

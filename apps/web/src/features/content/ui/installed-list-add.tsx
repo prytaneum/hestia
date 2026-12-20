@@ -4,7 +4,6 @@ import {
   FolderOpenIcon,
   PlusIcon,
 } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
 
 import type { Folder } from '@/api/content';
 import { dialogApi } from '@/api/dialog';
@@ -22,19 +21,28 @@ import {
 import { m } from '@/paraglide/messages.js';
 
 import { kindFilters, kindLabel } from '../model/kinds';
-import { useAddContentFiles, useOpenContentFolder } from '../queries/files';
+import { useOpenContentFolder } from '../queries/files';
 
 export function AddContentButton({
   instanceId,
   folders,
   onBrowse,
+  onAddFiles,
 }: {
   instanceId: string;
   folders: Folder[];
   onBrowse: () => void;
+  onAddFiles: (paths: string[]) => void;
 }) {
   const openFolder = useOpenContentFolder(instanceId);
   const multiple = folders.length > 1;
+  const pickFiles = async () => {
+    const paths = await dialogApi.pickFiles(
+      m['app.content.files_picker_title'](),
+      folders.flatMap((folder) => kindFilters[folder.kind]),
+    );
+    if (paths.length > 0) onAddFiles(paths);
+  };
 
   return (
     <ButtonGroup>
@@ -56,23 +64,10 @@ export function AddContentButton({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuGroup>
-            {multiple && (
-              <DropdownMenuLabel>
-                {m['app.content.add_files']()}
-              </DropdownMenuLabel>
-            )}
-            {folders.map((folder) => (
-              <AddFilesItem
-                key={folder.kind}
-                instanceId={instanceId}
-                folder={folder}
-              >
-                <FilePlusIcon />
-                {multiple
-                  ? kindLabel[folder.kind]()
-                  : m['app.content.add_files']()}
-              </AddFilesItem>
-            ))}
+            <DropdownMenuItem onClick={pickFiles}>
+              <FilePlusIcon />
+              {m['app.content.add_files']()}
+            </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -97,24 +92,4 @@ export function AddContentButton({
       </DropdownMenu>
     </ButtonGroup>
   );
-}
-
-function AddFilesItem({
-  instanceId,
-  folder,
-  children,
-}: {
-  instanceId: string;
-  folder: Folder;
-  children: ReactNode;
-}) {
-  const add = useAddContentFiles(instanceId, folder);
-  const pick = async () => {
-    const paths = await dialogApi.pickFiles(
-      m['app.content.files_picker_title'](),
-      kindFilters[folder.kind],
-    );
-    if (paths.length > 0) add.mutate(paths);
-  };
-  return <DropdownMenuItem onClick={pick}>{children}</DropdownMenuItem>;
 }
