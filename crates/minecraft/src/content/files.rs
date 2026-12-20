@@ -1,15 +1,17 @@
 use std::fmt::Write;
-use std::io;
+use std::fs::File;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use sha1::{Digest, Sha1};
 
 use super::kind::entry;
-use super::provider::fingerprint;
+use super::provider::Fingerprint;
 use super::{Content, ContentError, ContentKind, Folder, Source};
 
 pub(crate) const DISABLED: &str = ".disabled";
+const CHUNK: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -159,7 +161,7 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
 
 pub(crate) async fn hash_file(path: &Path) -> Result<Hashes, ContentError> {
     let owned = path.to_path_buf();
-    tokio::task::spawn_blocking(move || std::fs::read(&owned).map(|bytes| hash(&bytes)))
+    tokio::task::spawn_blocking(move || hash(&owned))
         .await
         .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
         .map_err(ContentError::io(path))
@@ -241,16 +243,37 @@ fn accepts(kind: ContentKind, name: &str, is_dir: bool) -> bool {
     }
 }
 
-fn hash(bytes: &[u8]) -> Hashes {
-    let sha1 = Sha1::digest(bytes)
+fn hash(path: &Path) -> io::Result<Hashes> {
+    let mut sha1 = Sha1::new();
+    let mut counted = 0;
+    chunks(path, |chunk| {
+        sha1.update(chunk);
+        counted += Fingerprint::counted(chunk);
+    })?;
+    let mut fingerprint = Fingerprint::new(counted);
+    chunks(path, |chunk| fingerprint.update(chunk))?;
+    let sha1 = sha1
+        .finalize()
         .iter()
         .fold(String::with_capacity(40), |mut out, byte| {
             let _ = write!(out, "{byte:02x}");
             out
         });
-    Hashes {
+    Ok(Hashes {
         sha1,
-        fingerprint: fingerprint(bytes),
+        fingerprint: fingerprint.finish(),
+    })
+}
+
+fn chunks(path: &Path, mut each: impl FnMut(&[u8])) -> io::Result<()> {
+    let mut file = File::open(path)?;
+    let mut buffer = vec![0; CHUNK];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            return Ok(());
+        }
+        each(&buffer[..read]);
     }
 }
 

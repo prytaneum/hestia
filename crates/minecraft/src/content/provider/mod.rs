@@ -7,7 +7,7 @@ mod query;
 mod registry;
 
 pub use curseforge::KeyStatus;
-pub(crate) use curseforge::{PackFileRef, fingerprint};
+pub(crate) use curseforge::{Fingerprint, PackFileRef};
 pub(crate) use model::newest;
 pub use model::{
     BodyFormat, Category, Channel, Dependency, Project, ProjectDetails, Version, VersionFile,
