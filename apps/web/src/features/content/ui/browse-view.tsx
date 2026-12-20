@@ -41,28 +41,30 @@ import { DEFAULT_FILTERS, instanceTarget, sortLabel } from '../model/filters';
 import { kindSingular, providerLabel } from '../model/kinds';
 import { useSearch } from '../queries/browse';
 import { useInstalled } from '../queries/files';
+import { projectKey, usePendingInstalls } from '../queries/installs';
 import { useProviders } from '../queries/providers';
 import { BrowseFilters } from './browse-filters';
-import { InstallAction } from './browse-install-action';
+import { InstallAction, type InstallState } from './browse-install-action';
 import { ProjectDialog } from './browse-project-dialog';
+import { BrowseSession } from './browse-session';
 import { ContentMedia } from './content-media';
 
 const SEARCH_DELAY_MS = 300;
 const ROW_ESTIMATE = 76;
 const SKELETON_KEYS = ['a', 'b', 'c', 'd', 'e'];
 
-const projectKey = (provider: ProviderId, id: string) => `${provider}:${id}`;
-
 export function BrowseView({
   kinds,
   instance,
   world,
+  since,
   onInstallPack,
   installingPack,
 }: {
   kinds: readonly ContentKind[];
   instance: Instance | null;
   world?: string;
+  since: number;
   onInstallPack?: (project: Project) => void;
   installingPack?: InstallRequest;
 }) {
@@ -98,6 +100,14 @@ export function BrowseView({
     }
     return map;
   }, [files.data]);
+  const pending = usePendingInstalls(instance?.id ?? '');
+  const installing = new Set(pending.map((item) => item.key));
+  const stateOf = (key: string): InstallState =>
+    installing.has(key)
+      ? 'installing'
+      : installed.has(key)
+        ? 'installed'
+        : 'idle';
 
   const target = packs ? {} : instanceTarget(instance);
   const search = useSearch(
@@ -137,13 +147,15 @@ export function BrowseView({
       );
     }
     if (!instance) return null;
+    const key = projectKey(project.provider, project.id);
     return (
       <InstallAction
         project={project}
         folder={folderOf(project.kind)}
-        instance={instance}
+        instanceId={instance.id}
         target={target}
-        installed={installed.get(projectKey(project.provider, project.id))}
+        state={stateOf(key)}
+        installedVersion={installed.get(key)?.source?.versionId}
       />
     );
   };
@@ -247,6 +259,7 @@ export function BrowseView({
           )}
         </QueryState>
       )}
+      {instance && <BrowseSession instanceId={instance.id} since={since} />}
       <ProjectDialog
         project={selected}
         action={selected && actionFor(selected)}

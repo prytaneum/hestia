@@ -4,6 +4,7 @@ import {
   type ContentKind,
   contentApi,
   type Folder,
+  type Planned,
   type ProviderId,
   type SearchQuery,
   type Target,
@@ -28,8 +29,8 @@ export interface Transfer {
 
 export const installRootKey = [...contentKey, 'install'] as const;
 
-export const installKey = (instanceId: string, kind?: ContentKind) =>
-  [...installRootKey, instanceId, kind] as const;
+export const installKey = (instanceId: string) =>
+  [...installRootKey, instanceId] as const;
 
 export const importKey = (instanceId: string) =>
   [...contentKey, 'import', instanceId] as const;
@@ -47,6 +48,12 @@ export const transferId = (instanceId: string, projectId: string) =>
 export const transfersQuery = queryOptions({
   queryKey: [...contentKey, 'transfers'],
   queryFn: (): ById<Transfer> => ({}),
+  staleTime: Number.POSITIVE_INFINITY,
+});
+
+export const plansQuery = queryOptions({
+  queryKey: [...contentKey, 'plans'],
+  queryFn: (): ById<Planned[]> => ({}),
   staleTime: Number.POSITIVE_INFINITY,
 });
 

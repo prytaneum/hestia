@@ -4,12 +4,10 @@ import { useState } from 'react';
 import {
   CHANNELS,
   type Channel,
-  type ContentFile,
   type Folder,
   type Project,
   type Target,
 } from '@/api/content';
-import type { Instance } from '@/api/instance';
 import { ErrorText } from '@/components/error-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,84 +35,71 @@ const channelLabel: Record<Channel, () => string> = {
   alpha: m['app.content.channel.alpha'],
 };
 
+export type InstallState = 'idle' | 'installing' | 'installed';
+
 export function InstallAction({
   project,
   folder,
-  instance,
+  instanceId,
   target,
-  installed,
+  state,
+  installedVersion,
 }: {
   project: Project;
   folder: Folder;
-  instance: Instance;
+  instanceId: string;
   target: Target;
-  installed: ContentFile | undefined;
+  state: InstallState;
+  installedVersion: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const install = useInstallContent(instance.id, folder);
-  const missing = install.data?.missing ?? [];
+  const install = useInstallContent(instanceId);
+  const installing = state === 'installing';
+  const run = (versionId?: string) =>
+    install.mutate({
+      folder,
+      request: { provider: project.provider, projectId: project.id, versionId },
+      title: project.title,
+      iconUrl: project.iconUrl,
+    });
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-1">
-      <div className="flex">
-        <Button
-          size="sm"
-          disabled={install.isPending || installed !== undefined}
-          onClick={() =>
-            install.mutate({
-              request: { provider: project.provider, projectId: project.id },
-              title: project.title,
-            })
-          }
-        >
-          {install.isPending && <Spinner data-icon="inline-start" />}
-          {installed && <CheckIcon data-icon="inline-start" />}
-          {installed
+    <div className="flex shrink-0">
+      <Button size="sm" disabled={state !== 'idle'} onClick={() => run()}>
+        {installing && <Spinner data-icon="inline-start" />}
+        {state === 'installed' && <CheckIcon data-icon="inline-start" />}
+        {installing
+          ? m['app.content.installing']()
+          : state === 'installed'
             ? m['app.content.installed']()
             : m['app.content.install']()}
-        </Button>
-        <DropdownMenu open={open} onOpenChange={setOpen}>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label={m['app.content.versions']()}
-                title={m['app.content.versions']()}
-                disabled={install.isPending}
-              />
-            }
-          >
-            <CaretDownIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="max-h-80 w-72">
-            {open && (
-              <VersionMenu
-                project={project}
-                folder={folder}
-                target={target}
-                installedVersion={installed?.source?.versionId}
-                onSelect={(versionId) =>
-                  install.mutate({
-                    request: {
-                      provider: project.provider,
-                      projectId: project.id,
-                      versionId,
-                    },
-                    title: project.title,
-                  })
-                }
-              />
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {missing.length > 0 && (
-        <p className="max-w-56 text-right text-xs text-warning">
-          {m['app.content.missing']({ names: missing.join(', ') })}
-        </p>
-      )}
-      <ErrorText error={install.error} className="max-w-56 text-right" />
+      </Button>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={m['app.content.versions']()}
+              title={m['app.content.versions']()}
+              disabled={installing}
+            />
+          }
+        >
+          <CaretDownIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-80 w-72">
+          {open && (
+            <VersionMenu
+              project={project}
+              folder={folder}
+              target={target}
+              installedVersion={installedVersion}
+              onSelect={run}
+            />
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

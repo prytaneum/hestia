@@ -43,7 +43,7 @@ export function useContentActivity() {
     });
 
   return [
-    ...installs.map(({ id, key: [, , instanceId, kind], install }) => {
+    ...installs.map(({ id, key: [, , instanceId], install }) => {
       const transfer =
         transfers[transferId(instanceId, install.request.projectId)];
       return {
@@ -51,7 +51,7 @@ export function useContentActivity() {
         title: install.title,
         done: transfer?.done ?? 0,
         total: transfer?.total ?? 0,
-        open: openTab(instanceId, kind),
+        open: openTab(instanceId, install.folder.kind),
       };
     }),
     ...updates.map(({ id, key: [, , instanceId], updates: pending }) => {

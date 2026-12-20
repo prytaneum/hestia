@@ -36,13 +36,17 @@ import {
   useInstalledUpdates,
   useUpdateInstalled,
 } from '../queries/files';
+import { type PendingInstall, usePendingInstalls } from '../queries/installs';
 import { BROWSE_ALL, BrowseDialog, type BrowseSection } from './browse-dialog';
 import { AddContentButton } from './installed-list-add';
+import { PendingRow } from './installed-list-pending';
 import { ContentRow } from './installed-list-row';
 import { SelectionBar } from './installed-list-selection';
 
 const ALL = 'all';
 const ROW_ESTIMATE = 56;
+
+type Row = { pending: PendingInstall } | { file: InstalledFile };
 
 export function ContentList({
   instance,
@@ -74,6 +78,13 @@ export function ContentList({
   const { ref: dropRef, drag } = useFileDrop<HTMLDivElement>({
     onDrop: (paths) => importFiles.mutate(paths),
   });
+  const pending = usePendingInstalls(instance.id).filter(({ folder }) =>
+    folders.some(
+      (own) =>
+        own.kind === folder.kind &&
+        (own.world ?? null) === (folder.world ?? null),
+    ),
+  );
   const EmptyIcon = kindIcon[kinds[0] ?? 'mod'];
 
   const keyOf = (file: InstalledFile) => fileKey(file.folder, file.fileName);
@@ -85,6 +96,18 @@ export function ContentList({
       (!onlyDisabled || !file.enabled) &&
       matchesQuery(search, file.name, file.fileName),
   );
+  const shownPending =
+    onlyUpdates || onlyDisabled
+      ? []
+      : pending.filter(
+          (item) =>
+            (type === ALL || item.folder.kind === type) &&
+            matchesQuery(search, item.title),
+        );
+  const rows: Row[] = [
+    ...shownPending.map((item) => ({ pending: item })),
+    ...shown.map((file) => ({ file })),
+  ];
   const chosen = shown.filter((file) => selected.has(keyOf(file)));
   const pendingFor = (files: InstalledFile[]): PendingUpdate[] =>
     files.flatMap((file) => {
@@ -251,6 +274,7 @@ export function ContentList({
       <ErrorText error={updateAll.error ?? bulk.error} />
       <QueryState
         query={installed}
+        isEmpty={(files) => files.length === 0 && pending.length === 0}
         pending={<Skeleton className="h-40" />}
         empty={
           <EmptyState
@@ -263,26 +287,37 @@ export function ContentList({
         }
       >
         {() =>
-          shown.length === 0 ? (
+          rows.length === 0 ? (
             <EmptyState
               icon={<MagnifyingGlassIcon />}
               title={m['app.content.no_match']()}
             />
           ) : (
             <VirtualList
-              items={shown}
-              getKey={keyOf}
+              items={rows}
+              getKey={(row) =>
+                'pending' in row
+                  ? `pending:${row.pending.key}`
+                  : keyOf(row.file)
+              }
               estimateSize={ROW_ESTIMATE}
-              renderItem={(file) => (
-                <ContentRow
-                  instanceId={instance.id}
-                  file={file}
-                  selected={selected.has(keyOf(file))}
-                  onSelect={(checked) => toggleOne(file, checked)}
-                  showKind={multiple && type === ALL}
-                  update={updateOf(file)}
-                />
-              )}
+              renderItem={(row) =>
+                'pending' in row ? (
+                  <PendingRow
+                    item={row.pending}
+                    showKind={multiple && type === ALL}
+                  />
+                ) : (
+                  <ContentRow
+                    instanceId={instance.id}
+                    file={row.file}
+                    selected={selected.has(keyOf(row.file))}
+                    onSelect={(checked) => toggleOne(row.file, checked)}
+                    showKind={multiple && type === ALL}
+                    update={updateOf(row.file)}
+                  />
+                )
+              }
             />
           )
         }

@@ -141,6 +141,13 @@ export interface InstallReport {
   missing: string[];
 }
 
+export interface Planned {
+  projectId: string;
+  title: string;
+  iconUrl: string | null;
+  version: string;
+}
+
 export interface Imported {
   name: string;
   kind: ContentKind;
@@ -170,7 +177,14 @@ export interface InstallProgressEvent {
   total: number;
 }
 
+export interface InstallPlannedEvent {
+  instanceId: string;
+  projectId: string;
+  items: Planned[];
+}
+
 const INSTALL_PROGRESS_EVENT = 'content:install-progress';
+const INSTALL_PLANNED_EVENT = 'content:install-planned';
 
 export const contentApi = {
   providers: () => client.call<ProviderInfo[]>('plugin:content|providers'),
@@ -255,4 +269,8 @@ export const contentApi = {
     handler: (event: InstallProgressEvent) => void,
   ): Promise<Unlisten> =>
     client.listen<InstallProgressEvent>(INSTALL_PROGRESS_EVENT, handler),
+  onInstallPlanned: (
+    handler: (event: InstallPlannedEvent) => void,
+  ): Promise<Unlisten> =>
+    client.listen<InstallPlannedEvent>(INSTALL_PLANNED_EVENT, handler),
 };

@@ -1,4 +1,5 @@
 import { SquaresFourIcon } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
 
 import type { ContentKind, InstallRequest, Project } from '@/api/content';
 import type { Instance } from '@/api/instance';
@@ -34,6 +35,12 @@ export function BrowseDialog({
   onInstallPack?: (project: Project) => void;
   installingPack?: InstallRequest;
 }) {
+  const open = section !== null;
+  const [since, setSince] = useState(() => Date.now());
+  useEffect(() => {
+    if (open) setSince(Date.now());
+  }, [open]);
+
   const items: SidebarDialogItem<BrowseSection>[] = kinds.map((id) => ({
     id,
     label: kindLabel[id],
@@ -49,7 +56,7 @@ export function BrowseDialog({
 
   return (
     <SidebarDialog
-      open={section !== null}
+      open={open}
       onClose={onClose}
       title={m['app.content.browse_title']()}
       description={m['app.content.browse_description']()}
@@ -65,6 +72,7 @@ export function BrowseDialog({
           kinds={item.id === BROWSE_ALL ? kinds : [item.id]}
           instance={instance}
           world={world}
+          since={since}
           onInstallPack={onInstallPack}
           installingPack={installingPack}
         />

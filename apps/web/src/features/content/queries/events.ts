@@ -8,6 +8,7 @@ import { setEntry } from '@/lib/keyed-query';
 
 import {
   instanceKey,
+  plansQuery,
   type Transfer,
   transferId,
   transfersQuery,
@@ -37,6 +38,21 @@ export function useContentEvents() {
             transfersQuery.queryKey,
             transferId(instanceId, projectId),
             { done, total },
+          ),
+        ),
+      [queryClient],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        contentApi.onInstallPlanned(({ instanceId, projectId, items }) =>
+          setEntry(
+            queryClient,
+            plansQuery.queryKey,
+            transferId(instanceId, projectId),
+            items,
           ),
         ),
       [queryClient],

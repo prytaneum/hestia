@@ -1,4 +1,5 @@
 import {
+  type QueryClient,
   useMutation,
   useQueries,
   useQuery,
@@ -10,7 +11,9 @@ import {
   contentApi,
   type Folder,
   type Imported,
+  type InstallReport,
   type InstallRequest,
+  type Planned,
   type Version,
 } from '@/api/content';
 import { errorMessage } from '@/lib/errors';
@@ -26,6 +29,7 @@ import {
   installKey,
   instanceKey,
   kindsQuery,
+  plansQuery,
   type Transfer,
   transferId,
   transfersQuery,
@@ -35,13 +39,18 @@ import {
   worldsQuery,
 } from './options';
 
+const INSTALL_GC_MS = 30 * 60_000;
+
 export interface InstalledFile extends ContentFile {
   folder: Folder;
 }
 
 export interface ContentInstall {
+  folder: Folder;
   request: InstallRequest;
   title: string;
+  iconUrl?: string | null;
+  update?: boolean;
 }
 
 export interface ImportFailure {
@@ -121,15 +130,21 @@ export function useContentUpdates(
   return useQuery({ ...updatesQuery(instanceId, folder), enabled });
 }
 
+function refreshFolder(
+  queryClient: QueryClient,
+  instanceId: string,
+  folder: Folder,
+) {
+  queryClient.invalidateQueries(filesQuery(instanceId, folder));
+  queryClient.invalidateQueries(updatesQuery(instanceId, folder));
+  if (folder.kind === 'world') {
+    queryClient.invalidateQueries(worldsQuery(instanceId));
+  }
+}
+
 function useRefresh(instanceId: string, folder: Folder) {
   const queryClient = useQueryClient();
-  return () => {
-    queryClient.invalidateQueries(filesQuery(instanceId, folder));
-    queryClient.invalidateQueries(updatesQuery(instanceId, folder));
-    if (folder.kind === 'world') {
-      queryClient.invalidateQueries(worldsQuery(instanceId));
-    }
-  };
+  return () => refreshFolder(queryClient, instanceId, folder);
 }
 
 export function useToggleContent(instanceId: string, folder: Folder) {
@@ -240,31 +255,46 @@ function notifyImported({ imported, failed }: ImportResult) {
 
 function useClearTransfer() {
   const queryClient = useQueryClient();
-  return (id: string) =>
+  return (id: string) => {
     setEntry<Transfer>(queryClient, transfersQuery.queryKey, id, null);
+    setEntry<Planned[]>(queryClient, plansQuery.queryKey, id, null);
+  };
 }
 
-export function useInstallContent(instanceId: string, folder: Folder) {
-  const refresh = useRefresh(instanceId, folder);
+export function useInstallContent(instanceId: string) {
+  const queryClient = useQueryClient();
   const clearTransfer = useClearTransfer();
   return useMutation({
     meta: { inlineError: true },
-    mutationKey: installKey(instanceId, folder.kind),
-    mutationFn: ({ request }: ContentInstall) =>
+    mutationKey: installKey(instanceId),
+    gcTime: INSTALL_GC_MS,
+    mutationFn: ({ folder, request }: ContentInstall) =>
       contentApi.install(instanceId, folder, request),
-    onSuccess: ({ missing }, { title }) =>
+    onSuccess: (report, { title }) => notifyInstalled(report, title),
+    onError: (error, { title }) =>
       notify({
-        level: missing.length > 0 ? 'warning' : 'success',
-        title: m['app.content.notice.installed']({ name: title }),
-        body:
-          missing.length > 0
-            ? m['app.content.missing']({ names: missing.join(', ') })
-            : undefined,
+        level: 'error',
+        title: m['app.content.notice.install_failed']({ name: title }),
+        body: errorMessage(error),
       }),
-    onSettled: (_report, _error, { request }) => {
+    onSettled: (_report, _error, { folder, request }) => {
       clearTransfer(transferId(instanceId, request.projectId));
-      refresh();
+      refreshFolder(queryClient, instanceId, folder);
     },
+  });
+}
+
+function notifyInstalled({ installed, missing }: InstallReport, title: string) {
+  const also = installed.filter((name) => name !== title);
+  notify({
+    level: missing.length > 0 ? 'warning' : 'success',
+    title: m['app.content.notice.installed']({ name: title }),
+    body:
+      missing.length > 0
+        ? m['app.content.missing']({ names: missing.join(', ') })
+        : also.length > 0
+          ? m['app.content.notice.installed_with']({ names: also.join(', ') })
+          : undefined,
   });
 }
 

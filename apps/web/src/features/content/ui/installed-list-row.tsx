@@ -60,7 +60,7 @@ export function ContentRow({
   const { folder, source } = file;
   const toggle = useToggleContent(instanceId, folder);
   const remove = useRemoveContent(instanceId, folder);
-  const install = useInstallContent(instanceId, folder);
+  const install = useInstallContent(instanceId);
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -98,12 +98,14 @@ export function ContentRow({
             title={m['app.content.update_to']({ version: update.number })}
             onClick={() =>
               install.mutate({
+                folder,
                 request: {
                   provider: update.provider,
                   projectId: update.projectId,
                   versionId: update.id,
                 },
                 title: file.name,
+                update: true,
               })
             }
           >
@@ -168,9 +170,9 @@ export function ContentRow({
           </DropdownMenuContent>
         </DropdownMenu>
       </ItemActions>
-      {(toggle.error || install.error) && (
+      {toggle.error && (
         <ItemFooter>
-          <ErrorText error={toggle.error ?? install.error} />
+          <ErrorText error={toggle.error} />
         </ItemFooter>
       )}
       <ConfirmDialog
