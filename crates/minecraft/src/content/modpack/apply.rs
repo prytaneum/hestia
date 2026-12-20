@@ -14,6 +14,8 @@ use crate::content::provider::{Project, Target, Version};
 use crate::content::{Content, ContentError, ContentKind, InstallRequest};
 use crate::core::fs;
 
+const RESOURCE_PACKS: &str = "resourcepacks";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Blocked {
@@ -97,7 +99,14 @@ impl Content {
         previous: &[String],
         on_progress: impl FnMut(Progress),
     ) -> Result<Applied, ContentError> {
-        let (jobs, applied, known) = self.plan_pack(root, manifest).await?;
+        let (jobs, mut applied, known) = self.plan_pack(root, manifest).await?;
+        let (source, prefixes) = (archive.to_path_buf(), manifest.overrides.clone());
+        applied.files.extend(
+            tokio::task::spawn_blocking(move || bundled_packs(&source, &prefixes))
+                .await
+                .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+                .map_err(ContentError::io(archive))?,
+        );
         remove_stale(root, previous, &applied.files).await;
         self.downloader.run(jobs, on_progress).await?;
         for (dir, version, project) in &known {
@@ -160,7 +169,7 @@ impl Content {
 
         for file in self.providers.curseforge.pack_files(&refs).await? {
             let folder = match file.kind {
-                Some(ContentKind::ResourcePack) => "resourcepacks",
+                Some(ContentKind::ResourcePack) => RESOURCE_PACKS,
                 Some(ContentKind::ShaderPack) => "shaderpacks",
                 Some(ContentKind::Mod) | None => "mods",
                 Some(kind) => {
@@ -219,6 +228,23 @@ async fn remove_stale(root: &Path, previous: &[String], current: &[String]) {
     }
 }
 
+fn bundled_packs(archive: &Path, prefixes: &[String]) -> io::Result<Vec<String>> {
+    let zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
+    Ok(zip
+        .file_names()
+        .flatten()
+        .filter(|name| !name.ends_with('/'))
+        .filter_map(|name| {
+            prefixes
+                .iter()
+                .find_map(|prefix| Path::new(name.as_ref()).strip_prefix(prefix).ok())
+                .and_then(fs::contained)
+        })
+        .filter(|path| path.starts_with(RESOURCE_PACKS))
+        .map(|path| slashed(&path))
+        .collect())
+}
+
 fn overrides(archive: &Path, root: &Path, prefixes: &[String]) -> io::Result<()> {
     let mut zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
     for prefix in prefixes {
@@ -238,7 +264,7 @@ fn overrides(archive: &Path, root: &Path, prefixes: &[String]) -> io::Result<()>
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent)?;
             }
-            io::copy(&mut entry, &mut File::create(&target)?)?;
+            io::copy(&mut entry, &mut File::create(placed(target))?)?;
         }
     }
     Ok(())
