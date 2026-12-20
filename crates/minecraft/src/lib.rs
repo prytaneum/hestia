@@ -8,3 +8,4 @@ pub mod java;
 pub mod launch;
 pub mod loader;
 pub mod process;
+pub mod skins;
