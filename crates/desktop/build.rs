@@ -78,6 +78,16 @@ const CONTENT: &[&str] = &[
     "set_curseforge_key",
 ];
 
+const SKINS: &[&str] = &[
+    "wardrobe",
+    "read_texture",
+    "add_skin",
+    "update_skin",
+    "equip_skin",
+    "remove_skin",
+    "set_cape",
+];
+
 fn inlined(commands: &'static [&'static str]) -> InlinedPlugin {
     InlinedPlugin::new()
         .commands(commands)
@@ -91,7 +101,8 @@ fn main() {
             .plugin("storage", inlined(STORAGE))
             .plugin("java", inlined(JAVA))
             .plugin("instance", inlined(INSTANCE))
-            .plugin("content", inlined(CONTENT)),
+            .plugin("content", inlined(CONTENT))
+            .plugin("skins", inlined(SKINS)),
     )
     .expect("failed to run tauri-build");
 }

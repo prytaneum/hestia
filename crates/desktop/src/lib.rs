@@ -6,6 +6,7 @@ mod instance;
 mod java;
 mod logging;
 mod ring;
+mod skins;
 mod storage;
 
 use common::download::Downloader;
@@ -15,6 +16,7 @@ use minecraft::install::Installer;
 use minecraft::instance::Instances;
 use minecraft::java::Java;
 use minecraft::loader::Loaders;
+use minecraft::skins::Skins;
 use tauri::Manager;
 
 const DOWNLOAD_CONCURRENCY: usize = 16;
@@ -62,6 +64,11 @@ pub fn run() {
                 http.clone(),
                 downloader,
                 content::paths(&layout),
+            )))?;
+            handle.plugin(skins::plugin(Skins::new(
+                database.clone(),
+                http.clone(),
+                layout.skins(),
             )))?;
             handle.plugin(auth::plugin(Auth::new(database, http)))?;
             tracing::info!("startup complete");

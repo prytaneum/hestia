@@ -12,6 +12,7 @@
     "java:default",
     "instance:default",
     "content:default",
+    "skins:default",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-is-maximized",
