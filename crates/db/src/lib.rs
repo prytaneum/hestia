@@ -59,6 +59,10 @@ impl Database {
         minecraft::InstancePacks::new(&self.pool)
     }
 
+    pub fn instance_sync(&self) -> minecraft::InstanceSync<'_> {
+        minecraft::InstanceSync::new(&self.pool)
+    }
+
     pub fn minecraft_skins(&self) -> minecraft::MinecraftSkins<'_> {
         minecraft::MinecraftSkins::new(&self.pool)
     }

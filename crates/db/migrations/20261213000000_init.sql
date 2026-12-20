@@ -61,6 +61,19 @@ CREATE TABLE instance_packs (
     blocked     TEXT NOT NULL
 );
 
+CREATE TABLE synced_files (
+    kind    TEXT PRIMARY KEY NOT NULL,
+    entries TEXT NOT NULL
+);
+
+CREATE TABLE instance_sync (
+    instance_id BLOB NOT NULL REFERENCES instances (id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,
+    excluded    INTEGER NOT NULL DEFAULT 0,
+    agreed      TEXT,
+    PRIMARY KEY (instance_id, kind)
+);
+
 CREATE TABLE minecraft_skins (
     key      TEXT PRIMARY KEY NOT NULL,
     name     TEXT NOT NULL,
