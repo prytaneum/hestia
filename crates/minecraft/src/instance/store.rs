@@ -1,6 +1,6 @@
 use db::minecraft::MinecraftInstance;
 
-use super::{Instance, InstanceError};
+use super::{Instance, InstanceError, InstanceIcon};
 use crate::java::RuntimeId;
 use crate::launch::client::Resolution;
 
@@ -24,6 +24,11 @@ pub(crate) fn to_row(instance: &Instance) -> Result<MinecraftInstance, InstanceE
         height: instance.resolution.map(|resolution| resolution.height),
         created_at: instance.created_at,
         last_played_at: instance.last_played_at,
+        icon: instance
+            .icon
+            .as_ref()
+            .map(InstanceIcon::to_json)
+            .transpose()?,
     })
 }
 
@@ -55,5 +60,6 @@ pub(crate) fn from_row(row: MinecraftInstance) -> Result<Instance, InstanceError
             .map(|(width, height)| Resolution { width, height }),
         created_at: row.created_at,
         last_played_at: row.last_played_at,
+        icon: row.icon.and_then(|icon| serde_json::from_str(&icon).ok()),
     })
 }

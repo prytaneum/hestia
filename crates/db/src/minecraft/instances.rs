@@ -19,6 +19,7 @@ pub struct MinecraftInstance {
     pub height: Option<u32>,
     pub created_at: DateTime<Utc>,
     pub last_played_at: Option<DateTime<Utc>>,
+    pub icon: Option<String>,
 }
 
 impl Entity for MinecraftInstance {
@@ -39,6 +40,7 @@ impl Entity for MinecraftInstance {
         "height",
         "created_at",
         "last_played_at",
+        "icon",
     ];
     const ORDER_BY: &'static str = "name COLLATE NOCASE";
 
@@ -56,6 +58,7 @@ impl Entity for MinecraftInstance {
             .bind(self.height)
             .bind(self.created_at)
             .bind(self.last_played_at)
+            .bind(&self.icon)
     }
 }
 
@@ -91,7 +94,8 @@ impl<'a> Instances<'a> {
                 width AS "width: u32",
                 height AS "height: u32",
                 created_at AS "created_at: DateTime<Utc>",
-                last_played_at AS "last_played_at: DateTime<Utc>"
+                last_played_at AS "last_played_at: DateTime<Utc>",
+                icon
                FROM instances
                ORDER BY last_played_at IS NULL, last_played_at DESC, name COLLATE NOCASE"#
         )
@@ -107,6 +111,13 @@ impl<'a> Instances<'a> {
         )
         .execute(self.pool)
         .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    pub async fn set_icon(&self, id: Uuid, icon: Option<&str>) -> Result<bool, DbError> {
+        let result = sqlx::query!("UPDATE instances SET icon = ? WHERE id = ?", icon, id)
+            .execute(self.pool)
+            .await?;
         Ok(result.rows_affected() > 0)
     }
 }

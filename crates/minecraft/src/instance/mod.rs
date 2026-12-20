@@ -1,5 +1,6 @@
 mod account;
 mod error;
+mod icon;
 mod java;
 mod manager;
 mod model;
@@ -11,6 +12,7 @@ mod store;
 
 pub use crate::launch::client::Resolution;
 pub use error::{InstanceError, InstanceErrorCode};
+pub use icon::{IconChoice, InstanceIcon};
 pub use manager::Instances;
 pub use model::{Instance, InstanceUpdate, NewInstance};
 pub use modpack::{Modpack, PackOrigin};

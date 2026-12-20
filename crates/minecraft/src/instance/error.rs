@@ -15,6 +15,7 @@ use crate::loader::LoaderError;
 pub enum InstanceErrorCode {
     NotFound,
     InvalidName,
+    InvalidIcon,
     NoAccount,
     UnsupportedPlatform,
     Running,
@@ -31,6 +32,8 @@ pub enum InstanceError {
     NotFound(Uuid),
     #[error("instance name must not be empty")]
     InvalidName,
+    #[error("instance icon must be a PNG, JPEG, WebP or GIF image within the size limit")]
+    InvalidIcon,
     #[error("no Minecraft account is signed in")]
     NoAccount,
     #[error("this Minecraft version is not supported on this platform")]
@@ -73,6 +76,7 @@ impl AppError for InstanceError {
         match self {
             Self::NotFound(_) => InstanceErrorCode::NotFound,
             Self::InvalidName => InstanceErrorCode::InvalidName,
+            Self::InvalidIcon => InstanceErrorCode::InvalidIcon,
             Self::NoAccount => InstanceErrorCode::NoAccount,
             Self::UnsupportedPlatform => InstanceErrorCode::UnsupportedPlatform,
             Self::Running(_) => InstanceErrorCode::Running,

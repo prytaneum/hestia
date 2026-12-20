@@ -53,8 +53,17 @@ impl Instances {
         let loader_version = loaders
             .validate(&new.game_version, new.loader, new.loader_version)
             .await?;
+        let id = Uuid::new_v4();
+        let dir = self.paths.instance(id);
+        tokio::fs::create_dir_all(&dir)
+            .await
+            .map_err(InstanceError::io(&dir))?;
+        let icon = match new.icon {
+            Some(choice) => Some(self.store_icon(id, choice).await?),
+            None => None,
+        };
         let instance = Instance {
-            id: Uuid::new_v4(),
+            id,
             name,
             game_version: new.game_version,
             loader: new.loader,
@@ -65,11 +74,8 @@ impl Instances {
             resolution: None,
             created_at: Utc::now(),
             last_played_at: None,
+            icon,
         };
-        let dir = self.paths.instance(instance.id);
-        tokio::fs::create_dir_all(&dir)
-            .await
-            .map_err(InstanceError::io(&dir))?;
         self.db
             .instances()
             .insert(&store::to_row(&instance)?)

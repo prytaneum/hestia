@@ -58,6 +58,7 @@ impl Instances {
                         .find_map(|loader| loader.parse().ok())
                         .unwrap_or(LoaderKind::Vanilla),
                     loader_version: None,
+                    icon: None,
                 }
             }
             PackOrigin::Local(path) => {
@@ -67,6 +68,7 @@ impl Instances {
                     game_version: manifest.game_version,
                     loader: manifest.loader,
                     loader_version: None,
+                    icon: None,
                 }
             }
         };

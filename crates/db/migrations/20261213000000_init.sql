@@ -44,7 +44,8 @@ CREATE TABLE instances (
     width          INTEGER,
     height         INTEGER,
     created_at     TEXT NOT NULL,
-    last_played_at TEXT
+    last_played_at TEXT,
+    icon           TEXT
 );
 
 CREATE TABLE instance_packs (

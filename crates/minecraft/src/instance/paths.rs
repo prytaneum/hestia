@@ -13,6 +13,10 @@ impl InstancePaths {
         self.instances.join(id.to_string())
     }
 
+    pub(crate) fn icon(&self, id: Uuid, key: Uuid) -> PathBuf {
+        self.instance(id).join(format!(".hestia-icon-{key}.png"))
+    }
+
     pub(crate) fn staging_dir(&self, label: &str, id: &str) -> PathBuf {
         self.staging
             .join(format!("instance-{label}-{id}-{}", Uuid::new_v4()))

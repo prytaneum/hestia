@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::{IconChoice, InstanceIcon};
 use crate::java::RuntimeId;
 use crate::launch::client::Resolution;
 use crate::loader::LoaderKind;
@@ -20,6 +21,7 @@ pub struct Instance {
     pub resolution: Option<Resolution>,
     pub created_at: DateTime<Utc>,
     pub last_played_at: Option<DateTime<Utc>>,
+    pub icon: Option<InstanceIcon>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -29,6 +31,7 @@ pub struct NewInstance {
     pub game_version: String,
     pub loader: LoaderKind,
     pub loader_version: Option<String>,
+    pub icon: Option<IconChoice>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
