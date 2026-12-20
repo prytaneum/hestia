@@ -72,12 +72,13 @@ impl Content {
         &self,
         project: &Project,
         version: &Version,
+        on_progress: impl FnMut(Progress),
     ) -> Result<PackArchive, ContentError> {
         blocked(version, Some(project))?;
         let staging = self.staging("pack");
         let job = job(&staging, version)?;
         let path = job.dest.clone();
-        if let Err(error) = self.downloader.run(vec![job], |_| {}).await {
+        if let Err(error) = self.downloader.run(vec![job], on_progress).await {
             fs::discard(&staging).await;
             return Err(error.into());
         }

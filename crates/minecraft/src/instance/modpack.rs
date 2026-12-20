@@ -87,7 +87,14 @@ impl Instances {
         let (archive, link) = match origin {
             PackOrigin::Remote(request) => {
                 let (project, version) = content.pack_version(request).await?;
-                let archive = content.download_pack(&project, &version).await?;
+                let archive = content
+                    .download_pack(&project, &version, |progress| {
+                        on_stage(Stage::Downloading {
+                            done: progress.done_bytes,
+                            total: progress.total_bytes,
+                        });
+                    })
+                    .await?;
                 (archive, Some((project, version)))
             }
             PackOrigin::Local(path) => (PackArchive::local(path), None),
