@@ -59,6 +59,10 @@ impl Database {
         minecraft::InstancePacks::new(&self.pool)
     }
 
+    pub fn minecraft_skins(&self) -> minecraft::MinecraftSkins<'_> {
+        minecraft::MinecraftSkins::new(&self.pool)
+    }
+
     pub fn settings(&self) -> settings::Settings<'_> {
         settings::Settings::new(&self.pool)
     }

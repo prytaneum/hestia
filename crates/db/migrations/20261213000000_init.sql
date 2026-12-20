@@ -59,3 +59,10 @@ CREATE TABLE instance_packs (
     files       TEXT NOT NULL,
     blocked     TEXT NOT NULL
 );
+
+CREATE TABLE minecraft_skins (
+    key      TEXT PRIMARY KEY NOT NULL,
+    name     TEXT NOT NULL,
+    variant  TEXT NOT NULL,
+    added_at TEXT NOT NULL
+);
