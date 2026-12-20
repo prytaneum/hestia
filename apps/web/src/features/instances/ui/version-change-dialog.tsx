@@ -16,10 +16,8 @@ import {
 import { m } from '@/paraglide/messages.js';
 
 import { instanceUpdate } from '../model/update';
-import { useLoader } from '../queries/catalog';
 import { useUpdateInstance } from '../queries/instances';
-import { VersionList } from './version-list';
-import { LoaderVersionField } from './version-loader-field';
+import { VersionFields } from './version-fields';
 
 export function ChangeVersionDialog({
   instance,
@@ -32,7 +30,7 @@ export function ChangeVersionDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[36rem] max-h-[calc(100dvh-2rem)] flex-col sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{m['app.instances.change_version.title']()}</DialogTitle>
           <DialogDescription>
@@ -56,7 +54,6 @@ function ChangeVersionForm({
   onDone: () => void;
 }) {
   const update = useUpdateInstance(instance.id);
-  const hasVersions = useLoader(instance.loader)?.hasVersions;
   const form = useAppForm({
     defaultValues: {
       gameVersion: instance.gameVersion,
@@ -66,44 +63,29 @@ function ChangeVersionForm({
       update.mutate(instanceUpdate(instance, value), { onSuccess: onDone }),
   });
   const unchanged = useSelector(form.store, (state) => state.isDefaultValue);
-  const version = useSelector(form.store, (state) => state.values.gameVersion);
+  const values = useSelector(form.store, (state) => state.values);
 
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col gap-4"
+      className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      <form.Field name="gameVersion">
-        {(field) => (
-          <VersionList
-            loader={instance.loader}
-            value={field.state.value}
-            onChange={(next) => {
-              field.handleChange(next);
-              form.setFieldValue(
-                'loaderVersion',
-                next === instance.gameVersion ? instance.loaderVersion : null,
-              );
-            }}
-          />
-        )}
-      </form.Field>
-      {hasVersions && (
-        <form.Field name="loaderVersion">
-          {(field) => (
-            <LoaderVersionField
-              id="change-loader-version"
-              loader={instance.loader}
-              game={version}
-              value={field.state.value}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
-      )}
+      <VersionFields
+        loader={instance.loader}
+        game={values.gameVersion}
+        loaderVersion={values.loaderVersion}
+        onGame={(next) => {
+          form.setFieldValue('gameVersion', next);
+          form.setFieldValue(
+            'loaderVersion',
+            next === instance.gameVersion ? instance.loaderVersion : null,
+          );
+        }}
+        onLoaderVersion={(next) => form.setFieldValue('loaderVersion', next)}
+      />
       <ErrorText error={update.error} />
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>

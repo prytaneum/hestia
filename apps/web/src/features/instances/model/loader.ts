@@ -13,6 +13,10 @@ export function loaderSummary(id: LoaderKind): string | undefined {
   return summaries[id]?.();
 }
 
+export function loaderSymbol(id: LoaderKind): string {
+  return id === 'vanilla' ? 'grass_block' : id;
+}
+
 export function findLoader(
   loaders: LoaderInfo[] | undefined,
   id: LoaderKind,

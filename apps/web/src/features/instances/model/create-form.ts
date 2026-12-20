@@ -1,27 +1,26 @@
-import { z } from 'zod';
+import type { IconChoice, LoaderKind, NewInstance } from '@/api/instance';
 
 import { randomIcon } from './icon';
 
-export const createFormSchema = z
-  .object({
-    loader: z.string().min(1),
-    gameVersion: z.string().min(1),
-    loaderVersion: z.string().nullable(),
-    name: z.string().trim(),
-  })
-  .transform(({ loader, gameVersion, loaderVersion, name }) => ({
-    name: name || gameVersion,
-    gameVersion,
-    loader,
-    loaderVersion,
-    icon: randomIcon(),
-  }));
+export interface CreateFormValues {
+  loader: LoaderKind;
+  gameVersion: string;
+  loaderVersion: string | null;
+  name: string;
+  icon: IconChoice | null;
+}
 
-export type CreateFormValues = z.input<typeof createFormSchema>;
-
-export const createFormDefaults: CreateFormValues = {
+export const createFormDefaults = (): CreateFormValues => ({
   loader: 'vanilla',
   gameVersion: '',
   loaderVersion: null,
   name: '',
-};
+  icon: randomIcon(),
+});
+
+export function newInstance(
+  values: CreateFormValues,
+  gameVersion: string,
+): NewInstance {
+  return { ...values, gameVersion, name: values.name.trim() || gameVersion };
+}

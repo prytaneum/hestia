@@ -19,26 +19,21 @@
       },
       "loader_version": {
         "label": "Loader version",
-        "hint": "Defaults to the recommended version.",
-        "recommended": "{version} (recommended)"
+        "recommended": "Recommended"
       },
       "filter": {
         "loader": "Loader"
       },
       "create": {
-        "step": {
-          "loader": "Choose how the game runs.",
-          "version": "Choose a Minecraft version.",
-          "details": "Name your instance. Hestia downloads the game the first time you play."
-        },
-        "search": "Filter versions",
-        "show_snapshots": "Show snapshots and old versions",
+        "loader": "Loader",
+        "version": "Minecraft version",
+        "latest": "Latest",
         "snapshot": "Snapshot",
         "old": "Old",
-        "loading": "Loading…",
+        "show_all": "Show snapshots and old versions",
         "no_versions": "No versions match",
         "name_label": "Name",
-        "name_hint": "Leave empty to name it after the version.",
+        "download_note": "The game downloads on first launch.",
         "submit": "Create instance"
       },
       "action": {

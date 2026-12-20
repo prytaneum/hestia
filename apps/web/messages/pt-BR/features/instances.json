@@ -19,26 +19,21 @@
       },
       "loader_version": {
         "label": "Versão do loader",
-        "hint": "Por padrão, usa a versão recomendada.",
-        "recommended": "{version} (recomendada)"
+        "recommended": "Recomendada"
       },
       "filter": {
         "loader": "Loader"
       },
       "create": {
-        "step": {
-          "loader": "Escolha como o jogo roda.",
-          "version": "Escolha uma versão do Minecraft.",
-          "details": "Dê um nome à instância. O Hestia baixa o jogo na primeira vez que você jogar."
-        },
-        "search": "Filtrar versões",
-        "show_snapshots": "Mostrar snapshots e versões antigas",
+        "loader": "Loader",
+        "version": "Versão do Minecraft",
+        "latest": "Última",
         "snapshot": "Snapshot",
         "old": "Antiga",
-        "loading": "Carregando…",
+        "show_all": "Mostrar snapshots e versões antigas",
         "no_versions": "Nenhuma versão encontrada",
         "name_label": "Nome",
-        "name_hint": "Deixe em branco para usar o nome da versão.",
+        "download_note": "O jogo é baixado na primeira execução.",
         "submit": "Criar instância"
       },
       "action": {
