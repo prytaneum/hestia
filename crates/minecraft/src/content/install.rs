@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use common::download::{Checksum, Job};
+use common::download::{Checksum, Job, Progress};
 use serde::{Deserialize, Serialize};
 
 use super::files::{self, LocalFile, scan};
@@ -38,13 +38,14 @@ struct Plan {
 }
 
 impl Content {
-    #[tracing::instrument(skip(self, root, target), fields(kind = %folder.kind))]
+    #[tracing::instrument(skip(self, root, target, on_progress), fields(kind = %folder.kind))]
     pub async fn install(
         &self,
         root: &Path,
         folder: &Folder,
         target: &Target,
         request: &InstallRequest,
+        on_progress: impl FnMut(Progress),
     ) -> Result<InstallReport, ContentError> {
         let provider = self.providers.ready(&request.provider).await?;
         if folder.kind == ContentKind::Modpack || !provider.kinds().contains(&folder.kind) {
@@ -57,7 +58,9 @@ impl Content {
         if folder.kind == ContentKind::World {
             let project = self.project(&request.provider, &request.project_id).await?;
             blocked(&primary, Some(&project))?;
-            let name = self.install_world(root, &primary, &project.title).await?;
+            let name = self
+                .install_world(root, &primary, &project.title, on_progress)
+                .await?;
             return Ok(InstallReport {
                 installed: vec![name],
                 missing: Vec::new(),
@@ -95,7 +98,7 @@ impl Content {
             .iter()
             .map(|version| job(&dir, version))
             .collect::<Result<Vec<_>, _>>()?;
-        self.downloader.run(jobs, |_| {}).await?;
+        self.downloader.run(jobs, on_progress).await?;
 
         let mut installed = Vec::new();
         for version in &plan.versions {

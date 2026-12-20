@@ -1,5 +1,7 @@
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
+use common::download::Progress;
 use common::error::ErrorPayload;
 use common::pagination::Paginated;
 use minecraft::content::{
@@ -8,13 +10,16 @@ use minecraft::content::{
 };
 use minecraft::instance::{InstanceError, Instances};
 use minecraft::loader::Loaders;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
+use super::events::{INSTALL_PROGRESS_EVENT, InstallProgressEvent};
 use super::scope::{ensure, scope, supported};
 use crate::command::CommandResult;
 use crate::instance::Processes;
+
+const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
@@ -89,8 +94,9 @@ pub async fn list_content(
 }
 
 #[tauri::command]
-#[tracing::instrument(skip(content, instances, loaders), fields(%instance_id), err(level = "warn", Debug))]
+#[tracing::instrument(skip(app, content, instances, loaders), fields(%instance_id), err(level = "warn", Debug))]
 pub async fn install_content(
+    app: AppHandle,
     content: State<'_, Content>,
     instances: State<'_, Instances>,
     loaders: State<'_, Loaders>,
@@ -100,7 +106,25 @@ pub async fn install_content(
 ) -> CommandResult<InstallReport> {
     let (root, target) = scope(&instances, instance_id).await?;
     ensure(&loaders, &target, folder.kind)?;
-    Ok(content.install(&root, &folder, &target, &request).await?)
+    let mut last_emit: Option<Instant> = None;
+    let on_progress = |progress: Progress| {
+        let finished = progress.done_files == progress.total_files;
+        if finished || last_emit.is_none_or(|at| at.elapsed() >= EMIT_INTERVAL) {
+            last_emit = Some(Instant::now());
+            let _ = app.emit(
+                INSTALL_PROGRESS_EVENT,
+                InstallProgressEvent {
+                    instance_id,
+                    project_id: request.project_id.clone(),
+                    done: progress.done_bytes,
+                    total: progress.total_bytes,
+                },
+            );
+        }
+    };
+    Ok(content
+        .install(&root, &folder, &target, &request, on_progress)
+        .await?)
 }
 
 #[tauri::command]

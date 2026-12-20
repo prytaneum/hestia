@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use chrono::{DateTime, Local, Utc};
+use common::download::Progress;
 use serde::Serialize;
 use zip::CompressionMethod;
 use zip::write::{SimpleFileOptions, ZipWriter};
@@ -104,12 +105,13 @@ impl Content {
         root: &Path,
         version: &Version,
         title: &str,
+        on_progress: impl FnMut(Progress),
     ) -> Result<String, ContentError> {
         let staging = self.staging("world-download");
         let job = job(&staging, version)?;
         let archive = job.dest.clone();
         let result = async {
-            self.downloader.run(vec![job], |_| {}).await?;
+            self.downloader.run(vec![job], on_progress).await?;
             self.unpack_world(root, &archive, title).await
         }
         .await;
