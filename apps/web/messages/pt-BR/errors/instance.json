@@ -8,6 +8,8 @@
       "no_account": "Entre com uma conta Microsoft para jogar",
       "unsupported_platform": "Esta versão do Minecraft não roda neste sistema",
       "running": "A instância está ocupada. Aguarde terminar ou pare o jogo",
+      "screenshot_not_found": "{name} não existe mais",
+      "invalid_screenshot": "{name} não é uma imagem legível",
       "internal": "Algo deu errado com esta instância"
     }
   }

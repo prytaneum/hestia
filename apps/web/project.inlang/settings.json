@@ -21,6 +21,7 @@
       "./messages/{locale}/features/theme.json",
       "./messages/{locale}/features/activity.json",
       "./messages/{locale}/features/skins.json",
+      "./messages/{locale}/features/screenshots.json",
       "./messages/{locale}/errors/common.json",
       "./messages/{locale}/errors/auth.json",
       "./messages/{locale}/errors/storage.json",

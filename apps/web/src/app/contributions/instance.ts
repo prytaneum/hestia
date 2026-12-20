@@ -9,6 +9,7 @@ import {
   LogsTab,
   OverviewTab,
 } from '@/features/instances';
+import { ScreenshotsTab } from '@/features/screenshots';
 import { m } from '@/paraglide/messages.js';
 
 export function registerInstance() {
@@ -31,6 +32,13 @@ export function registerInstance() {
       order: 30,
       label: m['app.instances.tabs.worlds'],
       content: WorldsTab,
+      fill: true,
+    },
+    {
+      id: 'screenshots',
+      order: 35,
+      label: m['app.instances.tabs.screenshots'],
+      content: ScreenshotsTab,
       fill: true,
     },
     {

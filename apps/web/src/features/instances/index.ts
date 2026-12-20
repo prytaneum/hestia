@@ -1,6 +1,7 @@
 export { tabParam } from './model/routes';
 export { useInstanceActivity } from './queries/activity';
 export { useInstanceEvents } from './queries/events';
+export { useInstances } from './queries/instances';
 export {
   type InstanceSettingsEntry,
   type InstanceTabEntry,
