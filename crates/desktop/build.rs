@@ -52,6 +52,7 @@ const INSTANCE: &[&str] = &[
     "status",
     "dismiss",
     "logs",
+    "usage",
     "open_folder",
     "install_pack",
     "import_pack",
