@@ -14,9 +14,12 @@ import { m } from '@/paraglide/messages.js';
 import { generalFormSchema, generalFormValues } from '../model/general-form';
 import { instanceUpdate } from '../model/update';
 import { useLoaderName } from '../queries/catalog';
+import { useIconSource, useSetIcon } from '../queries/icons';
 import { useUpdateInstance } from '../queries/instances';
 import type { SettingsSectionProps } from '../registry';
+import { IconPicker } from './icon-picker';
 import { useInstanceActions } from './instance-actions';
+import { InstanceIcon } from './instance-icon';
 import { ChangeVersionDialog } from './version-change-dialog';
 
 export function GeneralSettings({
@@ -42,6 +45,8 @@ function IdentitySettings({
   onDirtyChange,
 }: SettingsSectionProps) {
   const update = useUpdateInstance(instance.id);
+  const setIcon = useSetIcon(instance.id);
+  const image = useIconSource(instance);
   const loader = useLoaderName(instance.loader);
   const { state, run } = useSaveState();
   const [changing, setChanging] = useState(false);
@@ -77,6 +82,20 @@ function IdentitySettings({
           description={busy && m['app.instances.settings.stop_to_change']()}
         >
           <SettingList>
+            <SettingItem label={m['app.instances.icon.label']()}>
+              <IconPicker
+                icon={instance.icon}
+                image={image}
+                subject={{
+                  name: instance.name,
+                  meta: `${loader} · ${instance.gameVersion}`,
+                }}
+                disabled={setIcon.isPending}
+                onChange={(icon) => setIcon.mutate(icon)}
+              >
+                <InstanceIcon instance={instance} />
+              </IconPicker>
+            </SettingItem>
             <SettingItem
               htmlFor="instance-name"
               label={m['app.instances.settings.name']()}

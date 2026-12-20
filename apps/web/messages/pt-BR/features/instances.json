@@ -125,10 +125,33 @@
         "resolution_invalid": "Use o formato 1920×1080"
       },
       "icon": {
+        "label": "Ícone",
+        "edit": "Editar ícone",
+        "shuffle": "Sortear",
+        "remove": "Remover ícone",
+        "save": "Salvar ícone",
+        "tabs": {
+          "design": "Design",
+          "image": "Sua imagem"
+        },
+        "background_label": "Fundo",
+        "symbol_label": "Símbolo",
         "group": {
           "blocks": "Blocos",
           "items_and_mobs": "Itens e criaturas",
           "loaders": "Loaders"
+        },
+        "image": {
+          "drop": "Solte uma imagem aqui",
+          "drop_active": "Usar esta imagem",
+          "formats": "PNG, JPEG, WebP ou GIF, até 20 MB",
+          "choose": "Escolher imagem",
+          "replace": "Escolher outra",
+          "picker_title": "Escolha uma imagem para o ícone",
+          "filter": "Imagens",
+          "zoom": "Zoom",
+          "position": "Posicionar imagem",
+          "position_hint": "Arraste para posicionar, role para ampliar"
         },
         "background": {
           "rose": "Rosa-avermelhado",

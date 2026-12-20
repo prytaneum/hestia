@@ -125,10 +125,33 @@
         "resolution_invalid": "Use the format 1920×1080"
       },
       "icon": {
+        "label": "Icon",
+        "edit": "Edit icon",
+        "shuffle": "Shuffle",
+        "remove": "Remove icon",
+        "save": "Save icon",
+        "tabs": {
+          "design": "Design",
+          "image": "Your image"
+        },
+        "background_label": "Background",
+        "symbol_label": "Symbol",
         "group": {
           "blocks": "Blocks",
           "items_and_mobs": "Items and mobs",
           "loaders": "Loaders"
+        },
+        "image": {
+          "drop": "Drop an image here",
+          "drop_active": "Use this image",
+          "formats": "PNG, JPEG, WebP or GIF, up to 20 MB",
+          "choose": "Choose image",
+          "replace": "Choose another",
+          "picker_title": "Choose an icon image",
+          "filter": "Images",
+          "zoom": "Zoom",
+          "position": "Position image",
+          "position_hint": "Drag to position, scroll to zoom"
         },
         "background": {
           "rose": "Rose",

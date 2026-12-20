@@ -36,7 +36,8 @@
       "back": "Voltar",
       "next": "Próximo",
       "edit": "Editar",
-      "remove": "Remover"
+      "remove": "Remover",
+      "undo": "Desfazer"
     },
     "status": {
       "copied": "Copiado",
