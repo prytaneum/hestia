@@ -3,8 +3,8 @@
   "app": {
     "activity": {
       "title": "Activity",
-      "empty": "Nothing in progress.",
-      "working": "Working…"
+      "working": "Working…",
+      "more": "+{count} more"
     }
   }
 }

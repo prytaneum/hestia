@@ -3,4 +3,4 @@ export {
   type ActivitySource,
   activitySources,
 } from './registry';
-export { ActivityMenu } from './ui/activity-menu';
+export { ActivityBar } from './ui/activity-bar';

@@ -3,8 +3,8 @@
   "app": {
     "activity": {
       "title": "Atividade",
-      "empty": "Nada em andamento.",
-      "working": "Trabalhando…"
+      "working": "Trabalhando…",
+      "more": "+{count} outros"
     }
   }
 }
