@@ -1,6 +1,4 @@
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-
-import { client } from './client';
+import { client, type Unlisten } from './client';
 import type { InstallRequest, ProviderId, Version } from './content';
 import type { AppError } from './error';
 import type { Usage } from './usage';
@@ -172,10 +170,10 @@ export const instanceApi = {
     client.call<Version | null>('plugin:instance|pack_update', { id }),
   updatePack: (id: string, versionId: string) =>
     client.call<void>('plugin:instance|update_pack', { id, versionId }),
-  onStatus: (handler: (event: StatusEvent) => void): Promise<UnlistenFn> =>
-    listen<StatusEvent>(STATUS_EVENT, (event) => handler(event.payload)),
-  onLog: (handler: (event: LogEvent) => void): Promise<UnlistenFn> =>
-    listen<LogEvent>(LOG_EVENT, (event) => handler(event.payload)),
-  onUsage: (handler: (event: UsageEvent) => void): Promise<UnlistenFn> =>
-    listen<UsageEvent>(USAGE_EVENT, (event) => handler(event.payload)),
+  onStatus: (handler: (event: StatusEvent) => void): Promise<Unlisten> =>
+    client.listen<StatusEvent>(STATUS_EVENT, handler),
+  onLog: (handler: (event: LogEvent) => void): Promise<Unlisten> =>
+    client.listen<LogEvent>(LOG_EVENT, handler),
+  onUsage: (handler: (event: UsageEvent) => void): Promise<Unlisten> =>
+    client.listen<UsageEvent>(USAGE_EVENT, handler),
 };

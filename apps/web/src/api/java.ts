@@ -1,6 +1,4 @@
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-
-import { client } from './client';
+import { client, type Unlisten } from './client';
 import type { AppError } from './error';
 
 export const VENDORS = ['mojang', 'adoptium', 'zulu'] as const;
@@ -67,8 +65,6 @@ export const javaApi = {
     client.call<void>('plugin:java|set_vendor', { vendor }),
   onInstallProgress: (
     handler: (event: InstallEvent) => void,
-  ): Promise<UnlistenFn> =>
-    listen<InstallEvent>(INSTALL_PROGRESS_EVENT, (event) =>
-      handler(event.payload),
-    ),
+  ): Promise<Unlisten> =>
+    client.listen<InstallEvent>(INSTALL_PROGRESS_EVENT, handler),
 };

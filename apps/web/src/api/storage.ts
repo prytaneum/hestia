@@ -1,6 +1,4 @@
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-
-import { client } from './client';
+import { client, type Unlisten } from './client';
 import type { AppError } from './error';
 
 export type StorageSource = 'env' | 'pointer' | 'default';
@@ -41,8 +39,6 @@ export const storageApi = {
     client.call<MoveStatus | null>('plugin:storage|move_status'),
   open: () => client.call<void>('plugin:storage|open'),
   restart: () => client.call<void>('plugin:storage|restart'),
-  onMoveProgress: (
-    handler: (status: MoveStatus) => void,
-  ): Promise<UnlistenFn> =>
-    listen<MoveStatus>(MOVE_PROGRESS_EVENT, (event) => handler(event.payload)),
+  onMoveProgress: (handler: (status: MoveStatus) => void): Promise<Unlisten> =>
+    client.listen<MoveStatus>(MOVE_PROGRESS_EVENT, handler),
 };

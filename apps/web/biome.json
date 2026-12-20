@@ -55,6 +55,7 @@
                 "message": "Reach the backend through @/api, which owns the transport.",
                 "importNames": ["invoke"]
               },
+              "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
               "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
             },
             "patterns": [
@@ -94,6 +95,7 @@
                     "message": "Reach the backend through @/api, which owns the transport.",
                     "importNames": ["invoke"]
                   },
+                  "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
                   "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
                 },
                 "patterns": [
@@ -139,6 +141,7 @@
                     "message": "Reach the backend through @/api, which owns the transport.",
                     "importNames": ["invoke"]
                   },
+                  "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
                   "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog."
                 },
                 "patterns": [
