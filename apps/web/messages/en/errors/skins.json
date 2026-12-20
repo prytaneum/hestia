@@ -1,0 +1,15 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "skins": {
+      "not_found": "That skin no longer exists",
+      "not_a_png": "{name} is not a PNG image",
+      "unsupported_size": "Skins must be 64×64 or 64×32, this one is {width}×{height}",
+      "rate_limited": "Mojang is limiting requests, try again in a minute",
+      "network": "Couldn't reach Mojang",
+      "service": "Mojang responded with an error ({status})",
+      "invalid_response": "Mojang sent an unexpected response",
+      "internal": "Something went wrong while managing skins"
+    }
+  }
+}

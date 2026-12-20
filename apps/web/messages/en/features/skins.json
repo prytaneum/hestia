@@ -1,0 +1,58 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "skins": {
+      "add": "Add skin",
+      "equip": "Equip",
+      "equipped": "Equipped",
+      "unnamed": "Unnamed skin",
+      "no_cape": "No cape",
+      "drop": "Drop to add this skin",
+      "picker_title": "Choose a skin texture",
+      "signed_out_title": "Sign in to manage skins",
+      "signed_out_description": "Skins and capes belong to your Minecraft account.",
+      "reset": "Reset",
+      "equipping": "Equipping…",
+      "turn_around": "Turn around",
+      "previous": "Previous",
+      "next": "Next",
+      "variant": {
+        "classic": "Wide",
+        "slim": "Slim"
+      },
+      "tabs": {
+        "library": "Your skins",
+        "defaults": "Default skins",
+        "capes": "Capes"
+      },
+      "browse": {
+        "open": "Show all",
+        "skins": "All skins",
+        "search": "Search by name",
+        "no_match": "Nothing matches your search"
+      },
+      "create": {
+        "title": "New skin",
+        "hint": "A 64×64 PNG. You can also drop it here.",
+        "choose": "Choose a PNG"
+      },
+      "editor": {
+        "edit_title": "Edit skin",
+        "name": "Name",
+        "name_required": "Enter a name",
+        "arms": "Arm style",
+        "arms_detected": "Detected from the file. Change it if the arms look wrong.",
+        "arms_edit": "If this skin is equipped, the change applies right away.",
+        "other_file": "Choose another file",
+        "submit": "Add and equip"
+      },
+      "remove": {
+        "title": "Remove {name}?",
+        "description": "The skin is deleted from your saved skins."
+      },
+      "notice": {
+        "removed": "{name} removed"
+      }
+    }
+  }
+}

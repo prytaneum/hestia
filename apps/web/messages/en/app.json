@@ -34,7 +34,9 @@
       "discard": "Discard",
       "save": "Save",
       "back": "Back",
-      "next": "Next"
+      "next": "Next",
+      "edit": "Edit",
+      "remove": "Remove"
     },
     "status": {
       "copied": "Copied",

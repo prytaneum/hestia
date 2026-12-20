@@ -1,0 +1,58 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "skins": {
+      "add": "Adicionar skin",
+      "equip": "Equipar",
+      "equipped": "Equipada",
+      "unnamed": "Skin sem nome",
+      "no_cape": "Sem capa",
+      "drop": "Solte para adicionar esta skin",
+      "picker_title": "Escolha uma textura de skin",
+      "signed_out_title": "Entre para gerenciar skins",
+      "signed_out_description": "Skins e capas pertencem à sua conta Minecraft.",
+      "reset": "Redefinir",
+      "equipping": "Equipando…",
+      "turn_around": "Virar",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "variant": {
+        "classic": "Largo",
+        "slim": "Fino"
+      },
+      "tabs": {
+        "library": "Suas skins",
+        "defaults": "Skins padrão",
+        "capes": "Capas"
+      },
+      "browse": {
+        "open": "Mostrar tudo",
+        "skins": "Todas as skins",
+        "search": "Buscar por nome",
+        "no_match": "Nada corresponde à sua busca"
+      },
+      "create": {
+        "title": "Nova skin",
+        "hint": "Um PNG de 64×64. Você também pode soltá-lo aqui.",
+        "choose": "Escolher PNG"
+      },
+      "editor": {
+        "edit_title": "Editar skin",
+        "name": "Nome",
+        "name_required": "Digite um nome",
+        "arms": "Estilo de braço",
+        "arms_detected": "Detectado pelo arquivo. Mude se os braços parecerem errados.",
+        "arms_edit": "Se esta skin estiver equipada, a mudança é aplicada na hora.",
+        "other_file": "Escolher outro arquivo",
+        "submit": "Adicionar e equipar"
+      },
+      "remove": {
+        "title": "Remover {name}?",
+        "description": "A skin é excluída das suas skins salvas."
+      },
+      "notice": {
+        "removed": "{name} removida"
+      }
+    }
+  }
+}
