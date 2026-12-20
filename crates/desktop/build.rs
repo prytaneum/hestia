@@ -59,6 +59,10 @@ const INSTANCE: &[&str] = &[
     "pack",
     "pack_update",
     "update_pack",
+    "screenshots",
+    "remove_screenshot",
+    "copy_screenshot",
+    "reveal_screenshot",
 ];
 
 const CONTENT: &[&str] = &[
