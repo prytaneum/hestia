@@ -60,6 +60,21 @@ impl Content {
         Ok(listed)
     }
 
+    pub(crate) async fn recognized_all(
+        &self,
+        root: &Path,
+        folder: &Folder,
+    ) -> Result<bool, ContentError> {
+        for file in scan(&folder.resolve(root).await?, folder.kind).await? {
+            if let Some(hashes) = &file.hashes
+                && !self.index.settled(&hashes.sha1).await
+            {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     pub async fn toggle(
         &self,
         root: &Path,
@@ -206,7 +221,7 @@ pub(crate) fn display_name(file_name: &str) -> String {
     )
 }
 
-fn base_name(file_name: &str) -> &str {
+pub(crate) fn base_name(file_name: &str) -> &str {
     file_name.strip_suffix(DISABLED).unwrap_or(file_name)
 }
 

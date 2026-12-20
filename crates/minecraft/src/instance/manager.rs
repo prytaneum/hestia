@@ -1,9 +1,9 @@
 use chrono::Utc;
 use db::{Database, Repository};
-use tokio::sync::Semaphore;
+use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
 
-use super::{Instance, InstanceError, InstancePaths, InstanceUpdate, NewInstance, store};
+use super::{Instance, InstanceError, InstancePaths, InstanceUpdate, NewInstance, SyncKind, store};
 use crate::core::fs;
 use crate::core::host::Host;
 use crate::loader::Loaders;
@@ -15,6 +15,8 @@ pub struct Instances {
     pub(super) paths: InstancePaths,
     pub(super) host: Option<Host>,
     pub(super) decoding: Semaphore,
+    pub(super) syncing: Mutex<()>,
+    pub(super) syncing_packs: Mutex<()>,
 }
 
 impl Instances {
@@ -25,6 +27,8 @@ impl Instances {
             paths,
             host: Host::current(),
             decoding: Semaphore::new(CONCURRENT_DECODES),
+            syncing: Mutex::new(()),
+            syncing_packs: Mutex::new(()),
         }
     }
 
@@ -123,6 +127,12 @@ impl Instances {
             .instances()
             .update(&store::to_row(&instance)?)
             .await?;
+        if !unchanged {
+            self.db
+                .instance_sync()
+                .forget(id, Some(SyncKind::ResourcePacks.into()))
+                .await?;
+        }
         tracing::info!("instance updated");
         Ok(instance)
     }

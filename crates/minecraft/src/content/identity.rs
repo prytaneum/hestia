@@ -68,6 +68,10 @@ impl Index {
         }
     }
 
+    pub(crate) async fn settled(&self, sha1: &str) -> bool {
+        self.get(sha1).await.is_some()
+    }
+
     async fn put(&self, sha1: &str, source: Option<&Source>) {
         if !is_sha1(sha1) {
             return;

@@ -12,6 +12,7 @@ mod worlds;
 
 pub use error::{ContentError, ContentErrorCode};
 pub use files::ContentFile;
+pub(crate) use files::base_name;
 pub use identity::Source;
 pub use import::{Imported, Inspection};
 pub use install::{InstallReport, InstallRequest, Planned, Update};

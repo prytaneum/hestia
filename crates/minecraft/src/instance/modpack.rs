@@ -122,6 +122,9 @@ impl Instances {
         let result = async {
             let manifest = content.read_pack(archive.path()).await?;
             self.retarget(loaders, &current, &manifest).await?;
+            self.sync(id, None).await;
+            self.sync_packs(id, content, None).await;
+            self.db.instance_sync().forget(id, None).await?;
             let applied = content
                 .apply_pack(
                     &self.paths.instance(id),
@@ -136,6 +139,7 @@ impl Instances {
                     },
                 )
                 .await?;
+            self.sync(id, None).await;
             let link = link.as_ref().map(|(project, version)| (project, version));
             let (name, number) = match link {
                 Some((project, version)) => (project.title.clone(), version.number.clone()),

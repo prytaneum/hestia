@@ -4,8 +4,9 @@ use uuid::Uuid;
 
 use super::java::{self, SelectedJava};
 use super::settings::{self, LaunchDefaults};
-use super::{Instance, InstanceError, Instances, account};
+use super::{Instance, InstanceError, Instances, SyncKind, account};
 use crate::auth::Auth;
+use crate::content::Content;
 use crate::core::host::Host;
 use crate::game::{InstalledVersion, ResolvedVersion, Side};
 use crate::install::{InstallProgress, InstallTarget, Installer, map_to_resources};
@@ -33,6 +34,7 @@ pub enum Stage {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LaunchWarning {
     JavaMismatch { expected: u32, found: u32 },
+    SyncSkipped { sync: SyncKind },
 }
 
 pub struct Launched {
@@ -52,6 +54,7 @@ pub struct Toolkit<'a> {
 pub struct Launcher<'a> {
     pub toolkit: Toolkit<'a>,
     pub auth: &'a Auth,
+    pub content: &'a Content,
 }
 
 struct Prepared {
@@ -83,7 +86,11 @@ impl Instances {
         options: LaunchOptions,
         mut on_stage: impl FnMut(Stage),
     ) -> Result<Launched, InstanceError> {
-        let Launcher { toolkit, auth } = *launcher;
+        let Launcher {
+            toolkit,
+            auth,
+            content,
+        } = *launcher;
         let Toolkit {
             installer, runner, ..
         } = toolkit;
@@ -93,7 +100,7 @@ impl Instances {
         let Prepared {
             instance,
             resolved,
-            selected,
+            mut selected,
             installed,
             host,
         } = self.prepare(id, toolkit, false, &mut on_stage).await?;
@@ -105,6 +112,17 @@ impl Instances {
         if installed.index.map_to_resources {
             map_to_resources(installer.paths(), &installed.index, &game_dir).await?;
         }
+
+        let client_jar = installer.paths().game_jar(&resolved.game, Side::Client);
+        let mut skipped = self.sync(id, Some(&client_jar)).await;
+        if !self.sync_packs(id, content, Some(&client_jar)).await {
+            skipped.push(SyncKind::ResourcePacks);
+        }
+        selected.warnings.extend(
+            skipped
+                .into_iter()
+                .map(|sync| LaunchWarning::SyncSkipped { sync }),
+        );
 
         let account = account::credentials(auth, options.account).await?;
         on_stage(Stage::Starting);

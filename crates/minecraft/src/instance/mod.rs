@@ -10,6 +10,7 @@ mod run;
 mod screenshots;
 mod settings;
 mod store;
+mod sync;
 
 pub use crate::launch::client::Resolution;
 pub use error::{InstanceError, InstanceErrorCode};
@@ -20,3 +21,4 @@ pub use modpack::{Modpack, PackOrigin};
 pub use paths::InstancePaths;
 pub use run::{LaunchOptions, LaunchWarning, Launched, Launcher, Stage, Toolkit};
 pub use screenshots::{Screenshot, ScreenshotPixels};
+pub use sync::{InstanceSync, SharedOption, SyncKind, SyncStatus};

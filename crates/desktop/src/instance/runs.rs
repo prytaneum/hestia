@@ -106,6 +106,7 @@ async fn launch(
     let installer = app.state::<Installer>();
     let java = app.state::<Java>();
     let auth = app.state::<Auth>();
+    let content = app.state::<Content>();
 
     let Launched {
         process,
@@ -117,6 +118,7 @@ async fn launch(
             &Launcher {
                 toolkit: toolkit(&loaders, &installer, &java),
                 auth: &auth,
+                content: &content,
             },
             options,
             on_stage,
@@ -157,6 +159,8 @@ async fn launch(
         )
         .await;
     done.store(true, Ordering::Release);
+    instances.sync(id, None).await;
+    instances.sync_packs(id, &content, None).await;
     result
         .map(|code| InstanceStatus::Exited { code })
         .map_err(|error| InstanceError::Internal(error.to_string()))
