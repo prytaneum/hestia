@@ -19,6 +19,8 @@ pub enum InstanceErrorCode {
     NoAccount,
     UnsupportedPlatform,
     Running,
+    ScreenshotNotFound,
+    InvalidScreenshot,
     Internal,
 }
 
@@ -40,6 +42,14 @@ pub enum InstanceError {
     UnsupportedPlatform,
     #[error("instance {0} is running")]
     Running(Uuid),
+    #[error("screenshot {0} not found")]
+    ScreenshotNotFound(String),
+    #[error("screenshot {name} could not be decoded: {source}")]
+    InvalidScreenshot {
+        name: String,
+        #[source]
+        source: image::ImageError,
+    },
     #[error(transparent)]
     Game(#[from] GameError),
     #[error(transparent)]
@@ -80,6 +90,8 @@ impl AppError for InstanceError {
             Self::NoAccount => InstanceErrorCode::NoAccount,
             Self::UnsupportedPlatform => InstanceErrorCode::UnsupportedPlatform,
             Self::Running(_) => InstanceErrorCode::Running,
+            Self::ScreenshotNotFound(_) => InstanceErrorCode::ScreenshotNotFound,
+            Self::InvalidScreenshot { .. } => InstanceErrorCode::InvalidScreenshot,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
@@ -92,7 +104,12 @@ impl AppError for InstanceError {
     }
 
     fn params(&self) -> Params {
-        Params::new()
+        match self {
+            Self::ScreenshotNotFound(name) | Self::InvalidScreenshot { name, .. } => {
+                Params::from([("name", name.clone())])
+            }
+            _ => Params::new(),
+        }
     }
 
     fn delegate(&self) -> Option<ErrorPayload> {

@@ -19,6 +19,7 @@ async-trait = "0.1"
 base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 flate2 = "1.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 p256 = { version = "0.14", features = ["ecdsa", "pem"] }
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "multipart", "query", "rustls"] }
@@ -60,6 +61,15 @@ unnested_or_patterns = "warn"
 explicit_iter_loop = "warn"
 needless_continue = "warn"
 
+
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
 
 [profile.release]
 codegen-units = 1

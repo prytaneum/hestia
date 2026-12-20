@@ -1,5 +1,6 @@
 use chrono::Utc;
 use db::{Database, Repository};
+use tokio::sync::Semaphore;
 use uuid::Uuid;
 
 use super::{Instance, InstanceError, InstancePaths, InstanceUpdate, NewInstance, store};
@@ -7,10 +8,13 @@ use crate::core::fs;
 use crate::core::host::Host;
 use crate::loader::Loaders;
 
+const CONCURRENT_DECODES: usize = 4;
+
 pub struct Instances {
     pub(super) db: Database,
     pub(super) paths: InstancePaths,
     pub(super) host: Option<Host>,
+    pub(super) decoding: Semaphore,
 }
 
 impl Instances {
@@ -20,6 +24,7 @@ impl Instances {
             db,
             paths,
             host: Host::current(),
+            decoding: Semaphore::new(CONCURRENT_DECODES),
         }
     }
 
@@ -136,6 +141,7 @@ impl Instances {
                 .map_err(InstanceError::io(&dir))?;
         }
         self.db.instances().delete(&id).await?;
+        fs::discard(&self.paths.instance_thumbnails(id)).await;
         tracing::info!("instance removed");
         Ok(())
     }
