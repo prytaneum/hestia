@@ -22,7 +22,7 @@ import { Item, ItemActions, ItemFooter } from '@/components/ui/item';
 import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
 
-import { majorLabel } from '../model/labels';
+import { runtimeLabel } from '../model/labels';
 import { useUpdateJava } from '../queries/installs';
 import { useRemoveJava } from '../queries/runtimes';
 import { InstallFooter } from './install-footer';
@@ -42,7 +42,7 @@ export function RuntimeItem({
   const [confirming, setConfirming] = useState(false);
   const running = status?.state === 'running';
 
-  const removeRuntime = () => remove.mutate(runtime.id);
+  const removeRuntime = () => remove.mutate(runtime);
 
   return (
     <Item variant="outline" role="listitem">
@@ -96,7 +96,7 @@ export function RuntimeItem({
         open={confirming}
         onOpenChange={setConfirming}
         title={m['app.settings.java.uninstall_title']({
-          name: `${majorLabel(runtime.major)} (${runtime.version})`,
+          name: runtimeLabel(runtime),
         })}
         description={m['app.settings.java.uninstall_description']()}
         confirmLabel={m['app.settings.java.uninstall']()}

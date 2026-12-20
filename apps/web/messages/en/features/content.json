@@ -143,7 +143,17 @@
       "remove_selected_description": "The selected files are deleted from this instance.",
       "notice": {
         "updated": "Updated {count} items",
-        "updating": "Updating {count} items"
+        "updating": "Updating {count} items",
+        "installed": "Installed {name}",
+        "removed": "Removed {name}",
+        "added": "Added {name}",
+        "added_many": "Added {count} items",
+        "enabled_many": "Enabled {count} items",
+        "disabled_many": "Disabled {count} items",
+        "removed_many": "Removed {count} items",
+        "world_removed": "Deleted {name}",
+        "key_saved": "API key saved",
+        "key_removed": "API key removed"
       }
     }
   }

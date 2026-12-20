@@ -143,7 +143,17 @@
       "remove_selected_description": "Os arquivos selecionados serão excluídos desta instância.",
       "notice": {
         "updated": "{count} itens atualizados",
-        "updating": "Atualizando {count} itens"
+        "updating": "Atualizando {count} itens",
+        "installed": "{name} instalado",
+        "removed": "{name} removido",
+        "added": "{name} adicionado",
+        "added_many": "{count} itens adicionados",
+        "enabled_many": "{count} itens ativados",
+        "disabled_many": "{count} itens desativados",
+        "removed_many": "{count} itens removidos",
+        "world_removed": "{name} excluído",
+        "key_saved": "Chave de API salva",
+        "key_removed": "Chave de API removida"
       }
     }
   }

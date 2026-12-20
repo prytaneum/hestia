@@ -154,7 +154,8 @@
         "ready": "{name} is ready",
         "failed": "{name} ran into a problem",
         "crashed": "{name} crashed",
-        "view_logs": "View logs"
+        "view_logs": "View logs",
+        "removed": "Removed {name}"
       }
     }
   }

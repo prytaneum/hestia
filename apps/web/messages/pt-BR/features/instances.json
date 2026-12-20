@@ -154,7 +154,8 @@
         "ready": "{name} está pronta",
         "failed": "{name} encontrou um problema",
         "crashed": "{name} travou",
-        "view_logs": "Ver logs"
+        "view_logs": "Ver logs",
+        "removed": "{name} removida"
       }
     }
   }

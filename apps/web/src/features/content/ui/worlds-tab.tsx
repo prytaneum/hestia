@@ -14,7 +14,6 @@ import { dialogApi } from '@/api/dialog';
 import type { Instance } from '@/api/instance';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
-import { ErrorText } from '@/components/error-text';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,7 +21,6 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemFooter,
   ItemTitle,
 } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -195,16 +193,6 @@ function WorldRow({
           <TrashIcon />
         </Button>
       </ItemActions>
-      {(backup.data || backup.error) && (
-        <ItemFooter>
-          {backup.data && (
-            <ItemDescription>
-              {m['app.content.worlds.backed_up']({ name: backup.data })}
-            </ItemDescription>
-          )}
-          <ErrorText error={backup.error} />
-        </ItemFooter>
-      )}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

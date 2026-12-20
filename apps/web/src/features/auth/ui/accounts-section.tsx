@@ -127,7 +127,7 @@ function AccountItem({
           variant="destructive"
           size="sm"
           disabled={remove.isPending}
-          onClick={() => remove.mutate(account.id)}
+          onClick={() => remove.mutate(account)}
         >
           {m['app.account.sign_out']()}
         </Button>

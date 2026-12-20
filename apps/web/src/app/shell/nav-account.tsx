@@ -127,7 +127,7 @@ function AccountMenu({ active }: { active: Account }) {
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
-          onClick={() => remove.mutate(active.id)}
+          onClick={() => remove.mutate(active)}
         >
           <SignOutIcon />
           {m['app.account.sign_out']()}

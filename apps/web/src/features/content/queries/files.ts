@@ -139,8 +139,13 @@ export function useToggleContent(instanceId: string, folder: Folder) {
 export function useRemoveContent(instanceId: string, folder: Folder) {
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: (fileName: string) =>
-      contentApi.remove(instanceId, folder, fileName),
+    mutationFn: (file: ContentFile) =>
+      contentApi.remove(instanceId, folder, file.fileName),
+    onSuccess: (_, file) =>
+      notify({
+        level: 'success',
+        title: m['app.content.notice.removed']({ name: file.name }),
+      }),
     onSettled: useRefresh(instanceId, folder),
   });
 }
@@ -149,6 +154,16 @@ export function useAddContentFiles(instanceId: string, folder: Folder) {
   return useMutation({
     mutationFn: (paths: string[]) =>
       contentApi.addFiles(instanceId, folder, paths),
+    onSuccess: (added) =>
+      notify({
+        level: 'success',
+        title:
+          added.length === 1
+            ? m['app.content.notice.added']({ name: added[0] })
+            : m['app.content.notice.added_many']({
+                count: String(added.length),
+              }),
+      }),
     onSettled: useRefresh(instanceId, folder),
   });
 }
@@ -167,6 +182,15 @@ export function useInstallContent(instanceId: string, folder: Folder) {
     mutationKey: installKey(instanceId, folder.kind),
     mutationFn: ({ request }: ContentInstall) =>
       contentApi.install(instanceId, folder, request),
+    onSuccess: ({ missing }, { title }) =>
+      notify({
+        level: missing.length > 0 ? 'warning' : 'success',
+        title: m['app.content.notice.installed']({ name: title }),
+        body:
+          missing.length > 0
+            ? m['app.content.missing']({ names: missing.join(', ') })
+            : undefined,
+      }),
     onSettled: (_report, _error, { request }) => {
       clearTransfer(transferId(instanceId, request.projectId));
       refresh();
@@ -211,6 +235,12 @@ export function useUpdateInstalled(instanceId: string) {
 
 export type BulkAction = 'enable' | 'disable' | 'remove';
 
+const BULK_NOTICE: Record<BulkAction, (params: { count: string }) => string> = {
+  enable: m['app.content.notice.enabled_many'],
+  disable: m['app.content.notice.disabled_many'],
+  remove: m['app.content.notice.removed_many'],
+};
+
 export function useBulkContent(instanceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -235,6 +265,11 @@ export function useBulkContent(instanceId: string) {
         }
       }
     },
+    onSuccess: (_, { action, files }) =>
+      notify({
+        level: 'success',
+        title: BULK_NOTICE[action]({ count: String(files.length) }),
+      }),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) }),
   });

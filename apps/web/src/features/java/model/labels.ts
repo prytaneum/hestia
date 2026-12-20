@@ -23,6 +23,10 @@ export function majorLabel(major: number): string {
   return m['app.settings.java.major']({ major: String(major) });
 }
 
+export function runtimeLabel(runtime: Runtime): string {
+  return `${majorLabel(runtime.major)} (${runtime.version})`;
+}
+
 export function runtimeDetails(runtime: Runtime): string {
   if (runtime.source.kind === 'detected') return runtime.arch;
   return m['app.settings.java.details']({

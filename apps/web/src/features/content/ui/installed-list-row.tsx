@@ -182,7 +182,7 @@ export function ContentRow({
         pending={remove.isPending}
         error={remove.error}
         onConfirm={() =>
-          remove.mutate(file.fileName, {
+          remove.mutate(file, {
             onSuccess: () => setConfirming(false),
           })
         }

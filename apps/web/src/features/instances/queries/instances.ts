@@ -6,6 +6,8 @@ import {
   instanceApi,
   type NewInstance,
 } from '@/api/instance';
+import { notify } from '@/lib/notify';
+import { m } from '@/paraglide/messages.js';
 
 import { isNotFound } from '../model/errors';
 import { detailQuery, listQuery } from './options';
@@ -54,9 +56,13 @@ export function useRemoveInstance() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: removeOrGone,
-    onSuccess: (_, id) => {
-      queryClient.removeQueries(detailQuery(id));
+    mutationFn: (instance: Instance) => removeOrGone(instance.id),
+    onSuccess: (_, instance) => {
+      queryClient.removeQueries(detailQuery(instance.id));
+      notify({
+        level: 'success',
+        title: m['app.instances.notice.removed']({ name: instance.name }),
+      });
     },
     onSettled: () => queryClient.invalidateQueries(listQuery),
   });

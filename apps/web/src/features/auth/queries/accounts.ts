@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { authApi } from '@/api/auth';
+import { type Account, authApi } from '@/api/auth';
 import { firstPage, type Page } from '@/api/pagination';
+import { notify } from '@/lib/notify';
+import { m } from '@/paraglide/messages.js';
 
 import { accountsQuery, activeAccountQuery, authKey } from './options';
 
@@ -25,5 +27,13 @@ export function useSetActiveAccount() {
 
 export function useRemoveAccount() {
   const invalidate = useInvalidateAuth();
-  return useMutation({ mutationFn: authApi.remove, onSettled: invalidate });
+  return useMutation({
+    mutationFn: (account: Account) => authApi.remove(account.id),
+    onSuccess: (_, account) =>
+      notify({
+        level: 'success',
+        title: m['app.account.notice.signed_out']({ name: account.name }),
+      }),
+    onSettled: invalidate,
+  });
 }

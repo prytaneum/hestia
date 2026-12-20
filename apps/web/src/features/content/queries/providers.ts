@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { contentApi } from '@/api/content';
+import { notify } from '@/lib/notify';
+import { m } from '@/paraglide/messages.js';
 
 import { keyQuery, providersQuery, searchKey } from './options';
 
@@ -17,7 +19,13 @@ export function useSetCurseForgeKey() {
   return useMutation({
     meta: { inlineError: true },
     mutationFn: contentApi.setCurseforgeKey,
-    onSuccess: () => {
+    onSuccess: (_, key) => {
+      notify({
+        level: 'success',
+        title: key
+          ? m['app.content.notice.key_saved']()
+          : m['app.content.notice.key_removed'](),
+      });
       queryClient.invalidateQueries(keyQuery);
       queryClient.invalidateQueries(providersQuery);
       queryClient.removeQueries({ queryKey: searchKey });

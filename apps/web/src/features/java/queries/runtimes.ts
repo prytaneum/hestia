@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { javaApi } from '@/api/java';
+import { javaApi, type Runtime } from '@/api/java';
+import { notify } from '@/lib/notify';
+import { m } from '@/paraglide/messages.js';
 
+import { runtimeLabel } from '../model/labels';
 import { detectedQuery, runtimesQuery, updatesQuery } from './options';
 
 export function useJavaRuntimes() {
@@ -16,7 +19,14 @@ export function useRemoveJava() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: javaApi.remove,
+    mutationFn: (runtime: Runtime) => javaApi.remove(runtime.id),
+    onSuccess: (_, runtime) =>
+      notify({
+        level: 'success',
+        title: m['app.settings.java.notice.removed']({
+          name: runtimeLabel(runtime),
+        }),
+      }),
     onSettled: () => {
       queryClient.invalidateQueries(runtimesQuery);
       queryClient.invalidateQueries(updatesQuery);

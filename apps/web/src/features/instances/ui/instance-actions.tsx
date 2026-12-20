@@ -148,7 +148,7 @@ export function RemoveInstanceDialog({
       confirmLabel={m['app.instances.action.remove']()}
       onConfirm={() => {
         if (!target) return;
-        remove.mutate(target.id, {
+        remove.mutate(target, {
           onSuccess: () => {
             close();
             settingsStore.actions.close();

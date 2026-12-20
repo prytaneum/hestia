@@ -50,7 +50,8 @@
         "add": "Add",
         "notice": {
           "ready": "Java {version} is ready",
-          "failed": "Couldn't install Java"
+          "failed": "Couldn't install Java",
+          "removed": "Removed {name}"
         }
       }
     }
