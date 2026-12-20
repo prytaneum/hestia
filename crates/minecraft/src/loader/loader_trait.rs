@@ -10,6 +10,10 @@ use crate::content::ContentKind;
 pub(super) trait Loader: Send + Sync {
     fn kind(&self) -> LoaderKind;
 
+    fn name(&self) -> &'static str;
+
+    fn versioned(&self) -> bool;
+
     fn content(&self) -> &'static [ContentKind];
 
     async fn games(&self) -> Result<GameSupport, LoaderError>;

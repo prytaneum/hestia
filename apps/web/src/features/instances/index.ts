@@ -1,4 +1,3 @@
-export { LOADERS } from './model/loader';
 export { tabParam } from './model/routes';
 export { useInstanceActivity } from './queries/activity';
 export { useInstanceEvents } from './queries/events';

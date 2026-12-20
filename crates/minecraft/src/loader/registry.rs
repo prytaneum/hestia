@@ -2,7 +2,7 @@ use common::http::Client;
 
 use super::modded::Modded;
 use super::vanilla::{Catalog, GameVersion, Vanilla};
-use super::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion};
+use super::{GameSupport, Loader, LoaderError, LoaderInfo, LoaderKind, LoaderVersion};
 use crate::content::ContentKind;
 use crate::core::cache::Cache;
 use crate::game::GamePaths;
@@ -19,10 +19,20 @@ impl Loaders {
         let modded = cache.join("loaders");
         let registered: Vec<Box<dyn Loader>> = vec![
             Box::new(Vanilla),
-            Box::new(Modded::new(LoaderKind::Fabric, "fabric/v0", &modded)),
-            Box::new(Modded::new(LoaderKind::Quilt, "quilt/v1", &modded)),
-            Box::new(Modded::new(LoaderKind::Forge, "forge/v0", &modded)),
-            Box::new(Modded::new(LoaderKind::NeoForge, "neo/v0", &modded)),
+            Box::new(Modded::new(
+                LoaderKind::Fabric,
+                "Fabric",
+                "fabric/v0",
+                &modded,
+            )),
+            Box::new(Modded::new(LoaderKind::Quilt, "Quilt", "quilt/v1", &modded)),
+            Box::new(Modded::new(LoaderKind::Forge, "Forge", "forge/v0", &modded)),
+            Box::new(Modded::new(
+                LoaderKind::NeoForge,
+                "NeoForge",
+                "neo/v0",
+                &modded,
+            )),
         ];
         tracing::info!(root = %paths.versions.display(), "loaders ready");
         Self {
@@ -32,8 +42,15 @@ impl Loaders {
         }
     }
 
-    pub fn kinds(&self) -> Vec<LoaderKind> {
-        self.registered.iter().map(|loader| loader.kind()).collect()
+    pub fn info(&self) -> Vec<LoaderInfo> {
+        self.registered
+            .iter()
+            .map(|loader| LoaderInfo {
+                id: loader.kind(),
+                name: loader.name(),
+                has_versions: loader.versioned(),
+            })
+            .collect()
     }
 
     pub fn content(&self, kind: LoaderKind) -> Result<&'static [ContentKind], LoaderError> {

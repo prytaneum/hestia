@@ -1,10 +1,8 @@
 import { z } from 'zod';
 
-import { LOADER_KINDS } from '@/api/instance';
-
 export const createFormSchema = z
   .object({
-    loader: z.enum(LOADER_KINDS),
+    loader: z.string().min(1),
     gameVersion: z.string().min(1),
     loaderVersion: z.string().nullable(),
     name: z.string().trim(),

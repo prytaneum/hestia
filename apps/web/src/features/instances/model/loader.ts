@@ -1,21 +1,7 @@
-import {
-  LOADER_KINDS,
-  type LoaderKind,
-  type LoaderVersion,
-} from '@/api/instance';
+import type { LoaderInfo, LoaderKind, LoaderVersion } from '@/api/instance';
 import { m } from '@/paraglide/messages.js';
 
-export const LOADERS = LOADER_KINDS;
-
-export const loaderLabel: Record<LoaderKind, () => string> = {
-  vanilla: m['app.instances.loader.vanilla'],
-  fabric: m['app.instances.loader.fabric'],
-  quilt: m['app.instances.loader.quilt'],
-  forge: m['app.instances.loader.forge'],
-  neoforge: m['app.instances.loader.neoforge'],
-};
-
-export const loaderSummary: Record<LoaderKind, () => string> = {
+const summaries: Partial<Record<LoaderKind, () => string>> = {
   vanilla: m['app.instances.loader_summary.vanilla'],
   fabric: m['app.instances.loader_summary.fabric'],
   quilt: m['app.instances.loader_summary.quilt'],
@@ -23,8 +9,15 @@ export const loaderSummary: Record<LoaderKind, () => string> = {
   neoforge: m['app.instances.loader_summary.neoforge'],
 };
 
-export function hasLoaderVersions(loader: LoaderKind): boolean {
-  return loader !== 'vanilla';
+export function loaderSummary(id: LoaderKind): string | undefined {
+  return summaries[id]?.();
+}
+
+export function findLoader(
+  loaders: LoaderInfo[] | undefined,
+  id: LoaderKind,
+): LoaderInfo | undefined {
+  return loaders?.find((loader) => loader.id === id);
 }
 
 export function recommendedLoaderVersion(

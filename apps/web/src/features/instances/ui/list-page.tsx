@@ -24,7 +24,7 @@ import { BrowseDialog, kindFilters } from '@/features/content';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
-import { LOADERS, loaderLabel } from '../model/loader';
+import { useLoaders } from '../queries/catalog';
 import { useInstances } from '../queries/instances';
 import { useImportPack, useInstallPack } from '../queries/packs';
 import { useInstanceStatuses } from '../queries/session';
@@ -58,6 +58,10 @@ export function InstancesPage({
   const [browsingPacks, setBrowsingPacks] = useState(false);
   const navigate = useNavigate();
   const list = instances.data ?? [];
+  const registry = useLoaders().data;
+  const active = registry?.some((info) => info.id === loader)
+    ? loader
+    : undefined;
 
   const pickPack = async () => {
     const path = await dialogApi.pickFile(
@@ -76,19 +80,19 @@ export function InstancesPage({
 
   const loaders = useMemo(
     () =>
-      LOADERS.filter((kind) => list.some((item) => item.loader === kind)).map(
-        (kind) => ({ value: kind, label: loaderLabel[kind]() }),
-      ),
-    [list],
+      (registry ?? [])
+        .filter((info) => list.some((item) => item.loader === info.id))
+        .map((info) => ({ value: info.id, label: info.name })),
+    [registry, list],
   );
   const shown = useMemo(
     () =>
       list.filter(
         (item) =>
-          (!loader || item.loader === loader) &&
+          (!active || item.loader === active) &&
           matchesQuery(query, item.name, item.gameVersion),
       ),
-    [list, loader, query],
+    [list, active, query],
   );
 
   const newButton = (
@@ -131,7 +135,7 @@ export function InstancesPage({
             <FilterMenu
               title={m['app.instances.filter.loader']()}
               options={loaders}
-              value={loader}
+              value={active}
               onChange={onLoaderChange}
             />
             <ViewToggle view={view} onView={onViewChange} />

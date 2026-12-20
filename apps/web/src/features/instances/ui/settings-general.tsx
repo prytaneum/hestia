@@ -12,8 +12,8 @@ import { FieldGroup } from '@/components/ui/field';
 import { m } from '@/paraglide/messages.js';
 
 import { generalFormSchema, generalFormValues } from '../model/general-form';
-import { loaderLabel } from '../model/loader';
 import { instanceUpdate } from '../model/update';
+import { useLoaderName } from '../queries/catalog';
 import { useUpdateInstance } from '../queries/instances';
 import type { SettingsSectionProps } from '../registry';
 import { useInstanceActions } from './instance-actions';
@@ -42,6 +42,7 @@ function IdentitySettings({
   onDirtyChange,
 }: SettingsSectionProps) {
   const update = useUpdateInstance(instance.id);
+  const loader = useLoaderName(instance.loader);
   const { state, run } = useSaveState();
   const [changing, setChanging] = useState(false);
 
@@ -95,7 +96,7 @@ function IdentitySettings({
                 <>
                   {m['app.instances.settings.version']()}
                   <span className="font-mono text-muted-foreground">
-                    {loaderLabel[instance.loader]()} {instance.gameVersion}
+                    {loader} {instance.gameVersion}
                   </span>
                 </>
               }

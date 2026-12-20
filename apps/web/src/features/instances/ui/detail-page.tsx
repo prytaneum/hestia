@@ -13,9 +13,9 @@ import { useRegistry } from '@/lib/registry';
 import { m } from '@/paraglide/messages.js';
 
 import { isNotFound } from '../model/errors';
-import { loaderLabel } from '../model/loader';
 import { DEFAULT_TAB } from '../model/routes';
 import { isBusy, isCrash } from '../model/status';
+import { useLoaderName } from '../queries/catalog';
 import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
 import { instanceTabs } from '../registry';
@@ -71,6 +71,7 @@ function InstanceDetail({
   onTabChange,
 }: TabProps & { instance: Instance }) {
   const status = useInstanceStatus(instance.id);
+  const loader = useLoaderName(instance.loader);
   const navigate = useNavigate();
   const tabs = useRegistry(instanceTabs);
   const busy = isBusy(status);
@@ -86,7 +87,7 @@ function InstanceDetail({
         badges={
           <>
             <Badge variant="secondary" className="uppercase">
-              {loaderLabel[instance.loader]()}
+              {loader}
             </Badge>
             <Badge variant="outline" className="font-mono">
               {instance.gameVersion}

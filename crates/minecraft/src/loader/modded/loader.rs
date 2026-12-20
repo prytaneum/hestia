@@ -14,14 +14,21 @@ const MANIFEST_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(in crate::loader) struct Modded {
     kind: LoaderKind,
+    name: &'static str,
     path: &'static str,
     cache: Cache,
 }
 
 impl Modded {
-    pub(in crate::loader) fn new(kind: LoaderKind, path: &'static str, cache: &Cache) -> Self {
+    pub(in crate::loader) fn new(
+        kind: LoaderKind,
+        name: &'static str,
+        path: &'static str,
+        cache: &Cache,
+    ) -> Self {
         Self {
             kind,
+            name,
             path,
             cache: cache.join(<&str>::from(kind)),
         }
@@ -61,6 +68,14 @@ impl Modded {
 impl Loader for Modded {
     fn kind(&self) -> LoaderKind {
         self.kind
+    }
+
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn versioned(&self) -> bool {
+        true
     }
 
     fn content(&self) -> &'static [ContentKind] {

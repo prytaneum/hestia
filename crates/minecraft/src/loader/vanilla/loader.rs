@@ -11,6 +11,14 @@ impl Loader for Vanilla {
         LoaderKind::Vanilla
     }
 
+    fn name(&self) -> &'static str {
+        "Vanilla"
+    }
+
+    fn versioned(&self) -> bool {
+        false
+    }
+
     fn content(&self) -> &'static [ContentKind] {
         &[
             ContentKind::ResourcePack,

@@ -10,13 +10,6 @@
       "never_played": "Nunca jogada",
       "last_played": "Jogada {time}",
       "not_found": "Esta instância não existe mais.",
-      "loader": {
-        "vanilla": "Vanilla",
-        "fabric": "Fabric",
-        "quilt": "Quilt",
-        "forge": "Forge",
-        "neoforge": "NeoForge"
-      },
       "loader_summary": {
         "vanilla": "O jogo exatamente como a Mojang o distribui.",
         "fabric": "Um loader leve para mods modernos.",
@@ -38,7 +31,6 @@
           "version": "Escolha uma versão do Minecraft.",
           "details": "Dê um nome à instância. O Hestia baixa o jogo na primeira vez que você jogar."
         },
-        "soon": "Em breve",
         "search": "Filtrar versões",
         "show_snapshots": "Mostrar snapshots e versões antigas",
         "snapshot": "Snapshot",

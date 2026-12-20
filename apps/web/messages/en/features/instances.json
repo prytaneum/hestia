@@ -10,13 +10,6 @@
       "never_played": "Never played",
       "last_played": "Last played {time}",
       "not_found": "This instance doesn't exist anymore.",
-      "loader": {
-        "vanilla": "Vanilla",
-        "fabric": "Fabric",
-        "quilt": "Quilt",
-        "forge": "Forge",
-        "neoforge": "NeoForge"
-      },
       "loader_summary": {
         "vanilla": "The game exactly as Mojang ships it.",
         "fabric": "A lightweight loader for modern mods.",
@@ -38,7 +31,6 @@
           "version": "Choose a Minecraft version.",
           "details": "Name your instance. Hestia downloads the game the first time you play."
         },
-        "soon": "Soon",
         "search": "Filter versions",
         "show_snapshots": "Show snapshots and old versions",
         "snapshot": "Snapshot",

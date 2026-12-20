@@ -6,7 +6,7 @@ use minecraft::instance::{
     Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, Modpack, NewInstance,
     PackOrigin,
 };
-use minecraft::loader::{GameVersion, LoaderKind, LoaderVersion, Loaders};
+use minecraft::loader::{GameVersion, LoaderInfo, LoaderKind, LoaderVersion, Loaders};
 use minecraft::process::{LogLine, Usage};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -29,8 +29,8 @@ pub async fn game_versions(
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn loaders(loaders: State<'_, Loaders>) -> CommandResult<Vec<LoaderKind>> {
-    Ok(loaders.kinds())
+pub async fn loaders(loaders: State<'_, Loaders>) -> CommandResult<Vec<LoaderInfo>> {
+    Ok(loaders.info())
 }
 
 #[tauri::command]

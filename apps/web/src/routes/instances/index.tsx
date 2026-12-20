@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import type { LoaderKind } from '@/api/instance';
 import { VIEWS, type View } from '@/components/collection/view';
-import { InstancesPage, LOADERS } from '@/features/instances';
+import { InstancesPage } from '@/features/instances';
 import { enumParam } from '@/lib/search-param';
 
 interface InstancesSearch {
@@ -11,12 +11,11 @@ interface InstancesSearch {
 }
 
 const viewParam = enumParam(VIEWS, 'grid');
-const loaderParam = enumParam(LOADERS);
 
 export const Route = createFileRoute('/instances/')({
   validateSearch: (search: Record<string, unknown>): InstancesSearch => ({
     view: viewParam(search.view),
-    loader: loaderParam(search.loader),
+    loader: typeof search.loader === 'string' ? search.loader : undefined,
   }),
   component: RouteComponent,
 });

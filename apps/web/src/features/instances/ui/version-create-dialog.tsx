@@ -4,11 +4,11 @@ import { useNavigate } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useState } from 'react';
 
-import type { LoaderKind } from '@/api/instance';
+import type { LoaderInfo } from '@/api/instance';
 import { ErrorText } from '@/components/error-text';
 import { useAppForm } from '@/components/form/use-app-form';
+import { QueryState } from '@/components/query-state';
 import { StepDots } from '@/components/step-dots';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,12 +22,7 @@ import { FieldGroup } from '@/components/ui/field';
 import { m } from '@/paraglide/messages.js';
 
 import { createFormDefaults, createFormSchema } from '../model/create-form';
-import {
-  hasLoaderVersions,
-  LOADERS,
-  loaderLabel,
-  loaderSummary,
-} from '../model/loader';
+import { findLoader, loaderSummary } from '../model/loader';
 import { useLoaders } from '../queries/catalog';
 import { useCreateInstance } from '../queries/instances';
 import { VersionList } from './version-list';
@@ -51,7 +46,7 @@ export function CreateDialog({
 
 function CreateForm({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>('loader');
-  const available = useLoaders().data ?? ['vanilla'];
+  const loaders = useLoaders();
   const create = useCreateInstance();
   const navigate = useNavigate();
   const index = STEPS.indexOf(step);
@@ -72,6 +67,7 @@ function CreateForm({ onClose }: { onClose: () => void }) {
   });
   const version = useSelector(form.store, (state) => state.values.gameVersion);
   const loader = useSelector(form.store, (state) => state.values.loader);
+  const hasVersions = findLoader(loaders.data, loader)?.hasVersions;
 
   return (
     <>
@@ -96,21 +92,24 @@ function CreateForm({ onClose }: { onClose: () => void }) {
           {step === 'loader' && (
             <form.Field name="loader">
               {(field) => (
-                <div className="grid gap-2">
-                  {LOADERS.map((kind) => (
-                    <LoaderOption
-                      key={kind}
-                      loader={kind}
-                      selected={kind === field.state.value}
-                      available={available.includes(kind)}
-                      onSelect={() => {
-                        field.handleChange(kind);
-                        form.setFieldValue('gameVersion', '');
-                        form.setFieldValue('loaderVersion', null);
-                      }}
-                    />
-                  ))}
-                </div>
+                <QueryState query={loaders}>
+                  {(list) => (
+                    <div className="grid gap-2">
+                      {list.map((info) => (
+                        <LoaderOption
+                          key={info.id}
+                          loader={info}
+                          selected={info.id === field.state.value}
+                          onSelect={() => {
+                            field.handleChange(info.id);
+                            form.setFieldValue('gameVersion', '');
+                            form.setFieldValue('loaderVersion', null);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </QueryState>
               )}
             </form.Field>
           )}
@@ -141,7 +140,7 @@ function CreateForm({ onClose }: { onClose: () => void }) {
                   />
                 )}
               </form.AppField>
-              {hasLoaderVersions(loader) && (
+              {hasVersions && (
                 <form.Field name="loaderVersion">
                   {(field) => (
                     <LoaderVersionField
@@ -202,38 +201,30 @@ function CreateForm({ onClose }: { onClose: () => void }) {
 function LoaderOption({
   loader,
   selected,
-  available,
   onSelect,
 }: {
-  loader: LoaderKind;
+  loader: LoaderInfo;
   selected: boolean;
-  available: boolean;
   onSelect: () => void;
 }) {
+  const summary = loaderSummary(loader.id);
+
   return (
     <button
       type="button"
       aria-pressed={selected}
-      disabled={!available}
       onClick={onSelect}
       className={cn(
-        'flex flex-col items-start gap-0.5 p-3 text-left ring-1 transition-colors outline-none focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+        'flex flex-col items-start gap-0.5 p-3 text-left ring-1 transition-colors outline-none focus-visible:ring-ring',
         selected
           ? 'bg-muted ring-ember'
-          : 'ring-border enabled:hover:bg-muted/60 enabled:hover:ring-foreground/20',
+          : 'ring-border hover:bg-muted/60 hover:ring-foreground/20',
       )}
     >
-      <span className="flex w-full items-center gap-2">
-        <span className="flex-1 text-sm font-medium">
-          {loaderLabel[loader]()}
-        </span>
-        {!available && (
-          <Badge variant="outline">{m['app.instances.create.soon']()}</Badge>
-        )}
-      </span>
-      <span className="text-xs text-muted-foreground">
-        {loaderSummary[loader]()}
-      </span>
+      <span className="text-sm font-medium">{loader.name}</span>
+      {summary && (
+        <span className="text-xs text-muted-foreground">{summary}</span>
+      )}
     </button>
   );
 }

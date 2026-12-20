@@ -8,7 +8,7 @@ import { Thumbnail } from '@/components/thumbnail';
 import { formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
-import { loaderLabel } from '../model/loader';
+import { useLoaderName } from '../queries/catalog';
 import { InstanceContextMenu } from './instance-actions';
 import { LaunchControl } from './launch-control';
 import { StatusBadge } from './status-badge';
@@ -23,7 +23,8 @@ export function InstanceTile({
   view: View;
 }) {
   const grid = view === 'grid';
-  const meta = `${loaderLabel[instance.loader]()} · ${instance.gameVersion}`;
+  const loader = useLoaderName(instance.loader);
+  const meta = `${loader} · ${instance.gameVersion}`;
   const played = instance.lastPlayedAt
     ? m['app.instances.last_played']({
         time: formatRelative(instance.lastPlayedAt),

@@ -1,4 +1,5 @@
 mod error;
+mod info;
 mod kind;
 mod loader_trait;
 mod modded;
@@ -8,6 +9,7 @@ mod resolver;
 mod vanilla;
 
 pub use error::{LoaderError, LoaderErrorCode};
+pub use info::LoaderInfo;
 pub use kind::LoaderKind;
 pub use loader_trait::LoaderVersion;
 use loader_trait::{GameSupport, Loader};

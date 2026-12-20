@@ -10,9 +10,9 @@ import { majorLabel, useJavaRuntimes } from '@/features/java';
 import { formatDate, formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
-import { loaderLabel } from '../model/loader';
 import { isBusy, type RunningStatus } from '../model/status';
 import { memoryLimit, USAGE_WINDOW_MS } from '../model/usage';
+import { useLoaderName } from '../queries/catalog';
 import { useInstanceUsage } from '../queries/usage';
 import { PackCard } from './detail-pack-card';
 
@@ -24,6 +24,7 @@ export function OverviewTab({
   status: InstanceStatus | undefined;
 }) {
   const runtimes = useJavaRuntimes().data ?? [];
+  const loader = useLoaderName(instance.loader);
   const runtime = runtimes.find((item) => item.id === instance.javaRuntime);
   const java = runtime
     ? majorLabel(runtime.major)
@@ -43,7 +44,7 @@ export function OverviewTab({
       <div className="flex flex-col gap-5">
         <p className="max-w-2xl text-sm leading-relaxed text-foreground/90">
           {m['app.instances.overview.summary']({
-            loader: loaderLabel[instance.loader](),
+            loader,
             version: instance.gameVersion,
           })}
         </p>
@@ -84,10 +85,7 @@ export function OverviewTab({
         <PackCard id={instance.id} busy={isBusy(status)} />
         <SideCard title={m['app.instances.overview.details']()}>
           <div className="divide-y divide-border">
-            <Stat
-              label={m['app.instances.overview.loader']()}
-              value={loaderLabel[instance.loader]()}
-            />
+            <Stat label={m['app.instances.overview.loader']()} value={loader} />
             <Stat
               label={m['app.instances.overview.version']()}
               value={instance.gameVersion}

@@ -3,15 +3,14 @@ import type { InstallRequest, ProviderId, Version } from './content';
 import type { AppError } from './error';
 import type { Usage } from './usage';
 
-export const LOADER_KINDS = [
-  'vanilla',
-  'fabric',
-  'quilt',
-  'forge',
-  'neoforge',
-] as const;
+export type LoaderKind = string;
 
-export type LoaderKind = (typeof LOADER_KINDS)[number];
+export interface LoaderInfo {
+  id: LoaderKind;
+  name: string;
+  hasVersions: boolean;
+}
+
 export type VersionKind =
   | 'release'
   | 'snapshot'
@@ -135,7 +134,7 @@ const USAGE_EVENT = 'instance:usage';
 export const instanceApi = {
   gameVersions: (loader: LoaderKind) =>
     client.call<GameVersion[]>('plugin:instance|game_versions', { loader }),
-  loaders: () => client.call<LoaderKind[]>('plugin:instance|loaders'),
+  loaders: () => client.call<LoaderInfo[]>('plugin:instance|loaders'),
   loaderVersions: (loader: LoaderKind, game: string) =>
     client.call<LoaderVersion[]>('plugin:instance|loader_versions', {
       loader,

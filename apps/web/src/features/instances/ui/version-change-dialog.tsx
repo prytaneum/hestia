@@ -15,8 +15,8 @@ import {
 } from '@/components/ui/dialog';
 import { m } from '@/paraglide/messages.js';
 
-import { hasLoaderVersions } from '../model/loader';
 import { instanceUpdate } from '../model/update';
+import { useLoader } from '../queries/catalog';
 import { useUpdateInstance } from '../queries/instances';
 import { VersionList } from './version-list';
 import { LoaderVersionField } from './version-loader-field';
@@ -56,6 +56,7 @@ function ChangeVersionForm({
   onDone: () => void;
 }) {
   const update = useUpdateInstance(instance.id);
+  const hasVersions = useLoader(instance.loader)?.hasVersions;
   const form = useAppForm({
     defaultValues: {
       gameVersion: instance.gameVersion,
@@ -90,7 +91,7 @@ function ChangeVersionForm({
           />
         )}
       </form.Field>
-      {hasLoaderVersions(instance.loader) && (
+      {hasVersions && (
         <form.Field name="loaderVersion">
           {(field) => (
             <LoaderVersionField
