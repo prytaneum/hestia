@@ -6,7 +6,8 @@ use common::error::ErrorPayload;
 use common::pagination::Paginated;
 use minecraft::content::{
     Category, Content, ContentFile, ContentKind, Folder, InstallReport, InstallRequest, KeyStatus,
-    Project, ProjectDetails, ProviderId, ProviderInfo, SearchQuery, Target, Update, Version, World,
+    Planned, Project, ProjectDetails, ProviderId, ProviderInfo, SearchQuery, Target, Update,
+    Version, World,
 };
 use minecraft::instance::{InstanceError, Instances};
 use minecraft::loader::Loaders;
@@ -14,7 +15,9 @@ use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
-use super::events::{INSTALL_PROGRESS_EVENT, InstallProgressEvent};
+use super::events::{
+    INSTALL_PLANNED_EVENT, INSTALL_PROGRESS_EVENT, InstallPlannedEvent, InstallProgressEvent,
+};
 use super::scope::{ensure, scope, supported};
 use crate::command::CommandResult;
 use crate::instance::Processes;
@@ -106,6 +109,16 @@ pub async fn install_content(
 ) -> CommandResult<InstallReport> {
     let (root, target) = scope(&instances, instance_id).await?;
     ensure(&loaders, &target, folder.kind)?;
+    let on_plan = |items: &[Planned]| {
+        let _ = app.emit(
+            INSTALL_PLANNED_EVENT,
+            InstallPlannedEvent {
+                instance_id,
+                project_id: &request.project_id,
+                items,
+            },
+        );
+    };
     let mut last_emit: Option<Instant> = None;
     let on_progress = |progress: Progress| {
         let finished = progress.done_files == progress.total_files;
@@ -123,7 +136,7 @@ pub async fn install_content(
         }
     };
     Ok(content
-        .install(&root, &folder, &target, &request, on_progress)
+        .install(&root, &folder, &target, &request, on_plan, on_progress)
         .await?)
 }
 

@@ -11,7 +11,7 @@ mod worlds;
 pub use error::{ContentError, ContentErrorCode};
 pub use files::ContentFile;
 pub use identity::Source;
-pub use install::{InstallReport, InstallRequest, Update};
+pub use install::{InstallReport, InstallRequest, Planned, Update};
 pub use kind::{ContentKind, Folder};
 pub use manager::{Content, ContentPaths};
 pub use modpack::{Applied, Blocked, PackArchive, PackManifest};

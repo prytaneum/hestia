@@ -27,6 +27,15 @@ pub struct InstallReport {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Planned {
+    pub project_id: String,
+    pub title: String,
+    pub icon_url: Option<String>,
+    pub version: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Update {
     pub file_name: String,
     pub version: Version,
@@ -38,13 +47,14 @@ struct Plan {
 }
 
 impl Content {
-    #[tracing::instrument(skip(self, root, target, on_progress), fields(kind = %folder.kind))]
+    #[tracing::instrument(skip(self, root, target, on_plan, on_progress), fields(kind = %folder.kind))]
     pub async fn install(
         &self,
         root: &Path,
         folder: &Folder,
         target: &Target,
         request: &InstallRequest,
+        on_plan: impl FnOnce(&[Planned]),
         on_progress: impl FnMut(Progress),
     ) -> Result<InstallReport, ContentError> {
         let provider = self.providers.ready(&request.provider).await?;
@@ -92,6 +102,13 @@ impl Content {
         for version in &plan.versions {
             blocked(version, projects.get(&version.project_id))?;
         }
+        on_plan(
+            &plan
+                .versions
+                .iter()
+                .map(|version| planned(version, projects.get(&version.project_id)))
+                .collect::<Vec<_>>(),
+        );
 
         let jobs = plan
             .versions
@@ -106,7 +123,15 @@ impl Content {
             if let Some(project) = project {
                 self.remember(&dir, version, project).await;
             }
-            replace(&dir, &local, &sources, version).await?;
+            replace(
+                &dir,
+                &local,
+                &sources,
+                &version.provider,
+                &version.project_id,
+                &version.file.name,
+            )
+            .await?;
             installed.push(project.map_or_else(|| version.file.name.clone(), |p| p.title.clone()));
         }
         tracing::info!(count = installed.len(), "content installed");
@@ -243,11 +268,13 @@ async fn resolve(
     Ok(Plan { versions, missing })
 }
 
-async fn replace(
+pub(super) async fn replace(
     dir: &Path,
     local: &[LocalFile],
     sources: &HashMap<String, Source>,
-    version: &Version,
+    provider: &ProviderId,
+    project_id: &str,
+    keep: &str,
 ) -> Result<(), ContentError> {
     let mut disable = false;
     for file in local {
@@ -255,17 +282,24 @@ async fn replace(
             .hashes
             .as_ref()
             .and_then(|hashes| sources.get(&hashes.sha1))
-            .is_some_and(|source| {
-                source.provider == version.provider && source.project_id == version.project_id
-            });
-        if !same_project || file.file_name == version.file.name {
+            .is_some_and(|source| source.provider == *provider && source.project_id == project_id);
+        if !same_project || file.file_name == keep {
             continue;
         }
         disable |= !file.enabled;
         files::remove(dir, &file.file_name).await?;
     }
     if disable {
-        files::toggle(dir, &version.file.name, false).await?;
+        files::toggle(dir, keep, false).await?;
     }
     Ok(())
+}
+
+fn planned(version: &Version, project: Option<&Project>) -> Planned {
+    Planned {
+        project_id: version.project_id.clone(),
+        title: project.map_or_else(|| version.file.name.clone(), |p| p.title.clone()),
+        icon_url: project.and_then(|p| p.icon_url.clone()),
+        version: version.number.clone(),
+    }
 }
