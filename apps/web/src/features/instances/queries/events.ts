@@ -18,6 +18,7 @@ import {
   logsQuery,
   packQuery,
   packUpdateQuery,
+  sharedOptionsQuery,
   statusesQuery,
   usageQuery,
 } from './options';
@@ -89,6 +90,7 @@ export function useInstanceEvents() {
           if (status.state === 'running' || status.state === 'exited') {
             queryClient.invalidateQueries(listQuery);
             queryClient.invalidateQueries(detailQuery(id));
+            queryClient.invalidateQueries(sharedOptionsQuery);
           }
           if (status.state === 'idle' || status.state === 'failed') {
             queryClient.invalidateQueries(listQuery);

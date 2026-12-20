@@ -1,4 +1,5 @@
 import {
+  ArrowsClockwiseIcon,
   CoffeeIcon,
   HardDrivesIcon,
   InfoIcon,
@@ -10,6 +11,7 @@ import {
 
 import { AccountsSection } from '@/features/auth';
 import { CurseForgeSection } from '@/features/content';
+import { SyncSection } from '@/features/instances';
 import { JavaSection } from '@/features/java';
 import {
   AboutSection,
@@ -64,6 +66,13 @@ export function registerSettings() {
       label: m['app.settings.sections.content'],
       icon: PuzzlePieceIcon,
       content: CurseForgeSection,
+    },
+    {
+      id: 'sync',
+      order: 70,
+      label: m['app.settings.sections.sync'],
+      icon: ArrowsClockwiseIcon,
+      content: SyncSection,
     },
     {
       id: 'about',

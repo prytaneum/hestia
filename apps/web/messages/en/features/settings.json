@@ -10,6 +10,7 @@
         "storage": "Storage",
         "java": "Java",
         "content": "Content",
+        "sync": "Syncing",
         "about": "About"
       },
       "language": {

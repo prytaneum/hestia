@@ -17,3 +17,5 @@ export { InstanceDetailPage } from './ui/detail-page';
 export { InstancesPage } from './ui/list-page';
 export { GeneralSettings } from './ui/settings-general';
 export { JavaSettings } from './ui/settings-java';
+export { SyncSettings } from './ui/settings-sync';
+export { SyncSection } from './ui/sync-section';

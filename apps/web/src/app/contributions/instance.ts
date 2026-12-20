@@ -1,4 +1,8 @@
-import { CoffeeIcon, SlidersHorizontalIcon } from '@phosphor-icons/react';
+import {
+  ArrowsClockwiseIcon,
+  CoffeeIcon,
+  SlidersHorizontalIcon,
+} from '@phosphor-icons/react';
 
 import { ContentTab, WorldsTab } from '@/features/content';
 import {
@@ -8,6 +12,7 @@ import {
   JavaSettings,
   LogsTab,
   OverviewTab,
+  SyncSettings,
 } from '@/features/instances';
 import { ScreenshotsTab } from '@/features/screenshots';
 import { m } from '@/paraglide/messages.js';
@@ -63,6 +68,13 @@ export function registerInstance() {
       label: m['app.instances.settings.java'],
       icon: CoffeeIcon,
       content: JavaSettings,
+    },
+    {
+      id: 'sync',
+      order: 30,
+      label: m['app.instances.settings.sync'],
+      icon: ArrowsClockwiseIcon,
+      content: SyncSettings,
     },
   );
 }

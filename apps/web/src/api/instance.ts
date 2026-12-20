@@ -1,6 +1,7 @@
 import { client, type Unlisten } from './client';
 import type { InstallRequest, ProviderId, Version } from './content';
 import type { AppError } from './error';
+import type { SyncKind } from './sync';
 import type { Usage } from './usage';
 
 export type LoaderKind = string;
@@ -78,11 +79,9 @@ export interface LaunchOptions {
   account?: string;
 }
 
-export type LaunchWarning = {
-  kind: 'java_mismatch';
-  expected: number;
-  found: number;
-};
+export type LaunchWarning =
+  | { kind: 'java_mismatch'; expected: number; found: number }
+  | { kind: 'sync_skipped'; sync: SyncKind };
 
 export type InstanceStatus =
   | { state: 'idle' }

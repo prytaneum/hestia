@@ -1,6 +1,6 @@
 import { WarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 
-import type { Instance, InstanceStatus } from '@/api/instance';
+import type { Instance, InstanceStatus, LaunchWarning } from '@/api/instance';
 import { SideCard } from '@/components/detail/side-card';
 import { Stat } from '@/components/detail/stat';
 import { StatCard } from '@/components/detail/stat-card';
@@ -11,6 +11,7 @@ import { formatDate, formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { isBusy, type RunningStatus } from '../model/status';
+import { syncLabel } from '../model/sync';
 import { memoryLimit, USAGE_WINDOW_MS } from '../model/usage';
 import { useLoaderName } from '../queries/catalog';
 import { useInstanceUsage } from '../queries/usage';
@@ -68,14 +69,9 @@ export function OverviewTab({
           </Alert>
         )}
         {running?.warnings.map((warning) => (
-          <Alert key={warning.kind}>
+          <Alert key={warningText(warning)}>
             <WarningIcon />
-            <AlertDescription>
-              {m['app.instances.status.java_mismatch']({
-                expected: String(warning.expected),
-                found: String(warning.found),
-              })}
-            </AlertDescription>
+            <AlertDescription>{warningText(warning)}</AlertDescription>
           </Alert>
         ))}
         <InstanceUsage id={instance.id} running={running} />
@@ -122,4 +118,15 @@ function InstanceUsage({
       live={running !== undefined}
     />
   );
+}
+
+function warningText(warning: LaunchWarning) {
+  return warning.kind === 'java_mismatch'
+    ? m['app.instances.status.java_mismatch']({
+        expected: String(warning.expected),
+        found: String(warning.found),
+      })
+    : m['app.instances.status.sync_skipped']({
+        kind: syncLabel(warning.sync),
+      });
 }

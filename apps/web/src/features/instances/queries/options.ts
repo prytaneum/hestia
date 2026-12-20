@@ -5,6 +5,7 @@ import {
   instanceApi,
   type LoaderKind,
 } from '@/api/instance';
+import { type SyncKind, syncApi } from '@/api/sync';
 import { byId } from '@/lib/by-id';
 
 import type { Statuses } from '../model/status';
@@ -84,3 +85,28 @@ export const packUpdateQuery = (id: string) =>
     queryFn: () => instanceApi.packUpdate(id),
     staleTime: VERSIONS_STALE_MS,
   });
+
+export const syncKey = [...instanceKey, 'sync'] as const;
+
+export const syncStatusQuery = queryOptions({
+  queryKey: [...syncKey, 'status'],
+  queryFn: syncApi.status,
+});
+
+export const syncSourcesQuery = (kind: SyncKind) =>
+  queryOptions({
+    queryKey: [...syncKey, 'sources', kind],
+    queryFn: () => syncApi.sources(kind),
+    staleTime: 0,
+  });
+
+export const instanceSyncQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...syncKey, 'instance', id],
+    queryFn: () => syncApi.instance(id),
+  });
+
+export const sharedOptionsQuery = queryOptions({
+  queryKey: [...syncKey, 'options'],
+  queryFn: syncApi.options,
+});
