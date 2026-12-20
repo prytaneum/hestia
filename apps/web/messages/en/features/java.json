@@ -47,7 +47,11 @@
         "scan": "Scan again",
         "scanning": "Scanning…",
         "detect_empty": "Nothing new found.",
-        "add": "Add"
+        "add": "Add",
+        "notice": {
+          "ready": "Java {version} is ready",
+          "failed": "Couldn't install Java"
+        }
       }
     }
   }

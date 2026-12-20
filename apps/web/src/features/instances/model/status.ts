@@ -22,6 +22,12 @@ export function isPreparing(
   );
 }
 
+export function isCrash(status: InstanceStatus | undefined) {
+  return (
+    status?.state === 'exited' && status.code !== null && status.code !== 0
+  );
+}
+
 export function isBusy(status: InstanceStatus | undefined) {
   return isPreparing(status) || status?.state === 'running';
 }

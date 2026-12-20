@@ -15,7 +15,7 @@ import { m } from '@/paraglide/messages.js';
 import { isNotFound } from '../model/errors';
 import { loaderLabel } from '../model/loader';
 import { DEFAULT_TAB } from '../model/routes';
-import { isBusy } from '../model/status';
+import { isBusy, isCrash } from '../model/status';
 import { useInstance } from '../queries/instances';
 import { useInstanceStatus } from '../queries/session';
 import { instanceTabs } from '../registry';
@@ -75,9 +75,7 @@ function InstanceDetail({
   const tabs = useRegistry(instanceTabs);
   const busy = isBusy(status);
   const active = tabs.some((entry) => entry.id === tab) ? tab : DEFAULT_TAB;
-  const failed =
-    status?.state === 'failed' ||
-    (status?.state === 'exited' && status.code !== null && status.code !== 0);
+  const failed = status?.state === 'failed' || isCrash(status);
 
   return (
     <div className="flex h-full flex-col">

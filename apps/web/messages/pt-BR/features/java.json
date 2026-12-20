@@ -47,7 +47,11 @@
         "scan": "Procurar de novo",
         "scanning": "Procurando…",
         "detect_empty": "Nada novo encontrado.",
-        "add": "Adicionar"
+        "add": "Adicionar",
+        "notice": {
+          "ready": "Java {version} está pronto",
+          "failed": "Não foi possível instalar o Java"
+        }
       }
     }
   }

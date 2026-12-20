@@ -149,6 +149,12 @@
         "import": "Importar modpack",
         "import_picker_title": "Importar um modpack",
         "open_download": "Abrir página de download"
+      },
+      "notice": {
+        "ready": "{name} está pronta",
+        "failed": "{name} encontrou um problema",
+        "crashed": "{name} travou",
+        "view_logs": "Ver logs"
       }
     }
   }
