@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use common::error::ErrorPayload;
 use minecraft::content::{Content, InstallRequest, Version};
 use minecraft::instance::{
-    Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, Modpack, NewInstance,
-    PackOrigin,
+    IconChoice, Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, Modpack,
+    NewInstance, PackOrigin,
 };
 use minecraft::loader::{GameVersion, LoaderInfo, LoaderKind, LoaderVersion, Loaders};
 use minecraft::process::{LogLine, Usage};
@@ -74,6 +74,31 @@ pub async fn update_instance(
     update: InstanceUpdate,
 ) -> CommandResult<Instance> {
     Ok(instances.update(&loaders, id, update).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(instances, icon), fields(%id), err(level = "warn", Debug))]
+pub async fn set_icon(
+    instances: State<'_, Instances>,
+    id: Uuid,
+    icon: Option<IconChoice>,
+) -> CommandResult<Instance> {
+    Ok(instances.set_icon(id, icon).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(instances), err(level = "warn", Debug))]
+pub async fn read_icon(instances: State<'_, Instances>, path: PathBuf) -> CommandResult<String> {
+    Ok(instances.read_icon(&path).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(instances), fields(%id), err(level = "warn", Debug))]
+pub async fn icon_image(
+    instances: State<'_, Instances>,
+    id: Uuid,
+) -> CommandResult<Option<String>> {
+    Ok(instances.icon_image(id).await?)
 }
 
 #[tauri::command]
