@@ -13,7 +13,11 @@ const MANAGED: &[&str] = &[
     "-Dlog4j.configurationFile=",
     "-Dminecraft.launcher.brand=",
     "-Dminecraft.launcher.version=",
+    "-Dstdout.encoding=",
+    "-Dstderr.encoding=",
 ];
+
+const OUTPUT_ENCODING: [&str; 2] = ["-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8"];
 
 pub(super) struct JvmOptions<'a> {
     pub memory_max: u32,
@@ -38,6 +42,7 @@ pub(super) fn jvm_arguments(
     };
     arguments.extend(render(declared, environment, placeholders));
     arguments.push(format!("-Xmx{}M", options.memory_max));
+    arguments.extend(OUTPUT_ENCODING.map(str::to_owned));
     if let (Some(config), Some(path)) = (info.log_config(), options.log_config) {
         arguments.push(config.argument.replace("${path}", &path.to_string_lossy()));
     }
