@@ -1,4 +1,4 @@
-import { Outlet } from '@tanstack/react-router';
+import { Outlet, useMatches } from '@tanstack/react-router';
 
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -9,6 +9,11 @@ import { AppHeader } from './app-header';
 import { AppSidebar } from './app-sidebar';
 
 export function AppLayout() {
+  const hidesActivityBar = useMatches({
+    select: (matches) =>
+      matches.some((match) => match.staticData.hidesActivityBar),
+  });
+
   return (
     <TooltipProvider>
       <SidebarProvider className="h-svh overflow-hidden">
@@ -18,7 +23,7 @@ export function AppLayout() {
           <main className="min-h-0 flex-1 overflow-y-auto p-4">
             <Outlet />
           </main>
-          <ActivityBar />
+          {!hidesActivityBar && <ActivityBar />}
         </SidebarInset>
       </SidebarProvider>
       <SettingsDialog />
