@@ -14,6 +14,7 @@ pub enum StorageErrorCode {
     Busy,
     UnsupportedLayout,
     Verification,
+    NoUserDir,
     Internal,
 }
 

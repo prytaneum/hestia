@@ -35,6 +35,8 @@ pub enum StorageError {
         found: u32,
         supported: u32,
     },
+    #[error("no per-user config or data directory is set")]
+    NoUserDir,
     #[error("copied data in {0} does not match the source")]
     Verification(PathBuf),
     #[error("{path} is invalid: {source}")]
@@ -72,7 +74,7 @@ impl StorageError {
             | Self::UnsupportedLayout { path, .. }
             | Self::Parse { path, .. }
             | Self::Io { path, .. } => Some(path),
-            Self::EnvOverride | Self::Busy => None,
+            Self::EnvOverride | Self::Busy | Self::NoUserDir => None,
         }
     }
 }
@@ -93,6 +95,7 @@ impl AppError for StorageError {
             Self::Busy => StorageErrorCode::Busy,
             Self::UnsupportedLayout { .. } => StorageErrorCode::UnsupportedLayout,
             Self::Verification(_) => StorageErrorCode::Verification,
+            Self::NoUserDir => StorageErrorCode::NoUserDir,
             Self::Parse { .. } | Self::Io { .. } => StorageErrorCode::Internal,
         }
     }

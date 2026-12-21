@@ -10,6 +10,7 @@
       "not_writable": "O Hestia não consegue gravar em {path}",
       "locked": "Outra janela do Hestia está usando {path}",
       "env_override": "O local é definido por HESTIA_HOME",
+      "no_user_dir": "Nenhuma pasta de usuário está definida para esta conta",
       "busy": "Um jogo está em execução. Feche-o primeiro",
       "unsupported_layout": "{path} foi criada por uma versão mais nova do Hestia",
       "verification": "Os arquivos copiados em {path} não conferem com os originais",

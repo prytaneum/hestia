@@ -4,6 +4,7 @@ use super::{BOOTSTRAP_FILE, BuildKind, Platform};
 
 const APP_DIR: &str = "Hestia";
 const DEBUG_HOME: &str = "data";
+const DAEMON_DIR: &str = "daemon";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Roots {
@@ -31,6 +32,10 @@ impl Roots {
 
     pub fn default_home(&self) -> &Path {
         &self.default_home
+    }
+
+    pub fn daemon(&self) -> PathBuf {
+        self.anchor.join(DAEMON_DIR)
     }
 
     pub fn bootstrap(&self) -> PathBuf {

@@ -10,6 +10,7 @@
       "not_writable": "Hestia can't write to {path}",
       "locked": "Another Hestia window is using {path}",
       "env_override": "The location is set by HESTIA_HOME",
+      "no_user_dir": "No per-user folder is set for this account",
       "busy": "A game is running. Close it first",
       "unsupported_layout": "{path} was created by a newer version of Hestia",
       "verification": "Copied files in {path} don't match the originals",
