@@ -1,3 +1,4 @@
+mod artwork;
 mod auth;
 mod command;
 mod content;
@@ -5,11 +6,13 @@ mod game;
 mod instance;
 mod java;
 mod logging;
+mod multiplayer;
 mod ring;
 mod skins;
 mod storage;
 
 use common::download::Downloader;
+use minecraft::artwork::LauncherArt;
 use minecraft::auth::Auth;
 use minecraft::content::Content;
 use minecraft::install::Installer;
@@ -65,6 +68,11 @@ pub fn run() {
             handle.plugin(instance::plugin(Instances::new(
                 database.clone(),
                 instance::paths(&layout),
+            )))?;
+            handle.plugin(multiplayer::plugin())?;
+            handle.plugin(artwork::plugin(LauncherArt::new(
+                http.clone(),
+                artwork::cache(&layout),
             )))?;
             handle.plugin(content::plugin(Content::new(
                 database.clone(),

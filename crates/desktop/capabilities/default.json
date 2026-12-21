@@ -7,11 +7,13 @@
   ],
   "permissions": [
     "core:default",
+    "artwork:default",
     "auth:default",
     "storage:default",
     "java:default",
     "instance:default",
     "content:default",
+    "multiplayer:default",
     "skins:default",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

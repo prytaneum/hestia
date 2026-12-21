@@ -1,5 +1,7 @@
 use tauri_build::{Attributes, DefaultPermissionRule, InlinedPlugin};
 
+const ARTWORK: &[&str] = &["hero"];
+
 const AUTH: &[&str] = &[
     "login",
     "accounts",
@@ -48,6 +50,8 @@ const INSTANCE: &[&str] = &[
     "install_instance",
     "repair",
     "launch",
+    "quick_play_support",
+    "recent_plays",
     "stop",
     "status",
     "dismiss",
@@ -95,6 +99,13 @@ const CONTENT: &[&str] = &[
     "set_curseforge_key",
 ];
 
+const MULTIPLAYER: &[&str] = &[
+    "saved_servers",
+    "add_server",
+    "update_server",
+    "remove_server",
+];
+
 const SKINS: &[&str] = &[
     "wardrobe",
     "read_texture",
@@ -114,11 +125,13 @@ fn inlined(commands: &'static [&'static str]) -> InlinedPlugin {
 fn main() {
     tauri_build::try_build(
         Attributes::new()
+            .plugin("artwork", inlined(ARTWORK))
             .plugin("auth", inlined(AUTH))
             .plugin("storage", inlined(STORAGE))
             .plugin("java", inlined(JAVA))
             .plugin("instance", inlined(INSTANCE))
             .plugin("content", inlined(CONTENT))
+            .plugin("multiplayer", inlined(MULTIPLAYER))
             .plugin("skins", inlined(SKINS)),
     )
     .expect("failed to run tauri-build");

@@ -10,6 +10,7 @@ use minecraft::instance::{
 };
 use minecraft::java::Java;
 use minecraft::loader::Loaders;
+use minecraft::multiplayer::ServerJoin;
 use minecraft::process::{Direct, LogLine};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
@@ -19,6 +20,7 @@ use super::Processes;
 use super::events::{LOG_EVENT, LogEvent};
 use super::status::InstanceStatus;
 use super::usage;
+use crate::multiplayer::{JOINED_EVENT, JoinedEvent};
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 const FLUSH_INTERVAL: Duration = Duration::from_millis(100);
@@ -150,6 +152,9 @@ async fn launch(
                 let _ = stopped.await;
             },
             |line: LogLine| {
+                if let Some(join) = ServerJoin::detect(&line.message) {
+                    tauri::async_runtime::spawn(joined(app.clone(), id, join));
+                }
                 processes.push_log(id, line.clone());
                 pending
                     .lock()
@@ -164,6 +169,19 @@ async fn launch(
     result
         .map(|code| InstanceStatus::Exited { code })
         .map_err(|error| InstanceError::Internal(error.to_string()))
+}
+
+async fn joined(app: AppHandle, id: Uuid, join: ServerJoin) {
+    match app
+        .state::<Instances>()
+        .record_join(id, &join.address)
+        .await
+    {
+        Ok(()) => {
+            let _ = app.emit(JOINED_EVENT, JoinedEvent { instance_id: id });
+        }
+        Err(error) => tracing::warn!(%id, %error, "failed to record server join"),
+    }
 }
 
 async fn flush(app: AppHandle, id: Uuid, pending: Arc<Mutex<Vec<LogLine>>>, done: Arc<AtomicBool>) {

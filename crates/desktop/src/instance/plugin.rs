@@ -21,6 +21,8 @@ pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
             commands::install_instance,
             commands::repair,
             commands::launch,
+            commands::quick_play_support,
+            commands::recent_plays,
             commands::stop,
             commands::status,
             commands::dismiss,

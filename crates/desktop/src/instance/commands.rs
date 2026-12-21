@@ -4,7 +4,7 @@ use common::error::ErrorPayload;
 use minecraft::content::{Content, InstallRequest, Version};
 use minecraft::instance::{
     IconChoice, Instance, InstanceError, InstanceUpdate, Instances, LaunchOptions, Modpack,
-    NewInstance, PackOrigin,
+    NewInstance, PackOrigin, QuickPlaySupport, RecentPlay,
 };
 use minecraft::loader::{GameVersion, LoaderInfo, LoaderKind, LoaderVersion, Loaders};
 use minecraft::process::{LogLine, Usage};
@@ -130,6 +130,33 @@ pub async fn repair(app: AppHandle, id: Uuid) -> CommandResult<()> {
 #[tracing::instrument(skip(app), fields(%id), err(level = "warn", Debug))]
 pub async fn launch(app: AppHandle, id: Uuid, options: Option<LaunchOptions>) -> CommandResult<()> {
     Ok(runs::start(&app, id, Operation::Launch(options.unwrap_or_default())).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(instances, loaders), fields(%id), err(level = "warn", Debug))]
+pub async fn quick_play_support(
+    instances: State<'_, Instances>,
+    loaders: State<'_, Loaders>,
+    id: Uuid,
+) -> CommandResult<QuickPlaySupport> {
+    let instance = instances.get(id).await?;
+    Ok(loaders.quick_play(&instance.game_version).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(
+    level = "debug",
+    skip(instances, loaders, content),
+    err(level = "warn", Debug)
+)]
+pub async fn recent_plays(
+    instances: State<'_, Instances>,
+    loaders: State<'_, Loaders>,
+    content: State<'_, Content>,
+    id: Option<Uuid>,
+    limit: usize,
+) -> CommandResult<Vec<RecentPlay>> {
+    Ok(instances.recent(&content, &loaders, id, limit).await?)
 }
 
 #[tauri::command]
