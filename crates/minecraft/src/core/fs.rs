@@ -1,6 +1,7 @@
 use std::collections::HashMap;
+use std::fs::File;
 use std::hash::Hash;
-use std::io;
+use std::io::{self, Read, Seek};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -10,6 +11,7 @@ use serde::de::DeserializeOwned;
 use tokio::io::AsyncReadExt;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 use uuid::Uuid;
+use zip::ZipArchive;
 
 const RENAME_ATTEMPTS: u32 = 5;
 const RENAME_BACKOFF: Duration = Duration::from_millis(200);
@@ -174,4 +176,32 @@ pub(crate) async fn canonical(path: &Path) -> io::Result<PathBuf> {
     tokio::task::spawn_blocking(move || dunce::canonicalize(owned))
         .await
         .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+}
+
+pub(crate) fn unzip<R: Read + Seek>(
+    zip: &mut ZipArchive<R>,
+    prefix: &Path,
+    root: &Path,
+    place: impl Fn(PathBuf) -> PathBuf,
+    mut on_bytes: impl FnMut(u64),
+) -> io::Result<()> {
+    for index in 0..zip.len() {
+        let mut entry = zip.by_index(index)?;
+        let Some(name) = entry.enclosed_name() else {
+            continue;
+        };
+        let Some(relative) = name.strip_prefix(prefix).ok().and_then(contained) else {
+            continue;
+        };
+        let target = root.join(relative);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&target)?;
+            continue;
+        }
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        on_bytes(io::copy(&mut entry, &mut File::create(place(target))?)?);
+    }
+    Ok(())
 }

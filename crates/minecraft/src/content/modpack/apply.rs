@@ -100,13 +100,7 @@ impl Content {
         on_progress: impl FnMut(Progress),
     ) -> Result<Applied, ContentError> {
         let (jobs, mut applied, known) = self.plan_pack(root, manifest).await?;
-        let (source, prefixes) = (archive.to_path_buf(), manifest.overrides.clone());
-        applied.files.extend(
-            tokio::task::spawn_blocking(move || bundled_packs(&source, &prefixes))
-                .await
-                .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
-                .map_err(ContentError::io(archive))?,
-        );
+        applied.files.extend(bundled(archive, manifest).await?);
         remove_stale(root, previous, &applied.files).await;
         self.downloader.run(jobs, on_progress).await?;
         for (dir, version, project) in &known {
@@ -128,6 +122,17 @@ impl Content {
             "pack applied"
         );
         Ok(applied)
+    }
+
+    pub async fn pack_files(
+        &self,
+        root: &Path,
+        archive: &Path,
+        manifest: &PackManifest,
+    ) -> Result<Vec<String>, ContentError> {
+        let (_, mut applied, _) = self.plan_pack(root, manifest).await?;
+        applied.files.extend(bundled(archive, manifest).await?);
+        Ok(applied.files)
     }
 
     async fn plan_pack(
@@ -208,6 +213,14 @@ impl Content {
 
 type Known = (PathBuf, Version, Project);
 
+async fn bundled(archive: &Path, manifest: &PackManifest) -> Result<Vec<String>, ContentError> {
+    let (source, prefixes) = (archive.to_path_buf(), manifest.overrides.clone());
+    tokio::task::spawn_blocking(move || bundled_packs(&source, &prefixes))
+        .await
+        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+        .map_err(ContentError::io(archive))
+}
+
 async fn remove_stale(root: &Path, previous: &[String], current: &[String]) {
     let current: HashSet<&str> = current.iter().map(String::as_str).collect();
     for stale in previous
@@ -248,24 +261,7 @@ fn bundled_packs(archive: &Path, prefixes: &[String]) -> io::Result<Vec<String>>
 fn overrides(archive: &Path, root: &Path, prefixes: &[String]) -> io::Result<()> {
     let mut zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
     for prefix in prefixes {
-        for index in 0..zip.len() {
-            let mut entry = zip.by_index(index)?;
-            let Some(name) = entry.enclosed_name() else {
-                continue;
-            };
-            let Some(relative) = name.strip_prefix(prefix).ok().and_then(fs::contained) else {
-                continue;
-            };
-            let target = root.join(relative);
-            if entry.is_dir() {
-                std::fs::create_dir_all(&target)?;
-                continue;
-            }
-            if let Some(parent) = target.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            io::copy(&mut entry, &mut File::create(placed(target))?)?;
-        }
+        fs::unzip(&mut zip, Path::new(prefix), root, placed, |_| {})?;
     }
     Ok(())
 }

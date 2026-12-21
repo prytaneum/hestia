@@ -25,6 +25,27 @@ impl Loaders {
         Ok(loader_version)
     }
 
+    pub(crate) async fn matching(
+        &self,
+        loader: LoaderKind,
+        game: &str,
+        wanted: Option<String>,
+    ) -> Result<Option<String>, LoaderError> {
+        let Some(wanted) = wanted.filter(|_| loader != LoaderKind::Vanilla) else {
+            return Ok(None);
+        };
+        let suffix = format!("-{wanted}");
+        let infix = format!("-{wanted}-");
+        Ok(Some(
+            self.versions(loader, game)
+                .await?
+                .into_iter()
+                .map(|version| version.id)
+                .find(|id| *id == wanted || id.ends_with(&suffix) || id.contains(&infix))
+                .unwrap_or(wanted),
+        ))
+    }
+
     #[tracing::instrument(skip(self))]
     pub(crate) async fn resolve(
         &self,

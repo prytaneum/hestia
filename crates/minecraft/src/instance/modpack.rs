@@ -215,18 +215,13 @@ impl Instances {
         current: &Instance,
         manifest: &PackManifest,
     ) -> Result<(), InstanceError> {
-        let loader_version = match &manifest.loader_version {
-            Some(wanted) => Some(
-                loaders
-                    .versions(manifest.loader, &manifest.game_version)
-                    .await?
-                    .into_iter()
-                    .map(|version| version.id)
-                    .find(|id| id == wanted || id.ends_with(&format!("-{wanted}")))
-                    .unwrap_or_else(|| wanted.clone()),
-            ),
-            None => None,
-        };
+        let loader_version = loaders
+            .matching(
+                manifest.loader,
+                &manifest.game_version,
+                manifest.loader_version.clone(),
+            )
+            .await?;
         if current.game_version == manifest.game_version
             && current.loader == manifest.loader
             && current.loader_version == loader_version
