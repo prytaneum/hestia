@@ -619,7 +619,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "0.1.0"
+version = "1.0.0-beta.4"
 dependencies = [
  "reqwest",
  "serde",
@@ -901,7 +901,7 @@ checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
 name = "db"
-version = "0.1.0"
+version = "1.0.0-beta.4"
 dependencies = [
  "chrono",
  "common",
@@ -966,7 +966,7 @@ dependencies = [
 
 [[package]]
 name = "desktop"
-version = "0.1.0"
+version = "1.0.0-beta.4"
 dependencies = [
  "common",
  "db",
@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "minecraft"
-version = "0.1.0"
+version = "1.0.0-beta.4"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4747,7 +4747,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "storage"
-version = "0.1.0"
+version = "1.0.0-beta.4"
 dependencies = [
  "common",
  "serde",
