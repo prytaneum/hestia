@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::Side;
 
 const INSTALLED: &str = ".installed";
+const BUNDLE: &str = "hestia";
 
 #[derive(Debug, Clone)]
 pub struct GamePaths {
@@ -34,6 +35,10 @@ impl GamePaths {
 
     pub(crate) fn installed_marker(&self, id: &str) -> PathBuf {
         self.version_dir(id).join(INSTALLED)
+    }
+
+    pub(crate) fn bundle_dir(&self) -> PathBuf {
+        self.libraries.join(BUNDLE)
     }
 
     pub(crate) fn natives_dir(&self, id: &str) -> PathBuf {

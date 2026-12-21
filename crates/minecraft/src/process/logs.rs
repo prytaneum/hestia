@@ -37,7 +37,7 @@ pub struct LogLine {
     pub message: String,
 }
 
-pub(super) async fn read_lines(
+pub(crate) async fn read_lines(
     reader: Box<dyn AsyncRead + Send + Unpin>,
     stream: LogStream,
     secrets: Arc<Secrets>,

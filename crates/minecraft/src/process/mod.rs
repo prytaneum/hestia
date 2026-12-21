@@ -8,7 +8,8 @@ mod usage;
 
 pub use game_process::GameProcess;
 use log4j::Log4jParser;
-use logs::{LogFile, read_lines};
+use logs::LogFile;
+pub(crate) use logs::read_lines;
 pub use logs::{LogLevel, LogLine, LogStream};
 pub use marker::RunningMarker;
 pub use runner::{BoxFuture, Direct, GameChild, LaunchSpec, Runner};
