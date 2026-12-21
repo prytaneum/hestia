@@ -1,5 +1,6 @@
 plugins {
     java
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 providers.gradleProperty("hestia.buildDir").orNull?.let {
@@ -24,5 +25,10 @@ tasks.withType<AbstractArchiveTask>().configureEach {
 }
 
 tasks.jar {
+    enabled = false
+}
+
+tasks.shadowJar {
     archiveFileName = "hestia-java.jar"
+    addMultiReleaseAttribute = false
 }

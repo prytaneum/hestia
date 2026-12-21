@@ -3,12 +3,11 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
-use crate::core::fs;
 use serde::Serialize;
 use tokio::process::Command;
 
 use crate::core::host::Arch;
-use crate::java::JavaError;
+use crate::java::{JavaError, bundle};
 
 const TIMEOUT: Duration = Duration::from_secs(15);
 const STDERR_LIMIT: usize = 512;
@@ -33,7 +32,9 @@ pub(crate) async fn probe(executable: &Path, jar_dir: &Path) -> Result<ProbeRepo
         }
     };
 
-    let jar = install_jar(jar_dir).await?;
+    let jar = bundle::install(jar_dir)
+        .await
+        .map_err(JavaError::io(jar_dir))?;
     let mut command = Command::new(executable);
     command
         .arg("-cp")
@@ -132,23 +133,4 @@ fn arch(os_arch: &str) -> Option<Arch> {
     }
 }
 
-const FILE_NAME: &str = "hestia-java.jar";
-const BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/java/libs/hestia-java.jar"));
-
 const MAIN_CLASS: &str = "hestia.probe.JavaProbe";
-
-async fn install_jar(dir: &Path) -> Result<PathBuf, JavaError> {
-    let target = dir.join(FILE_NAME);
-    if tokio::fs::read(&target)
-        .await
-        .is_ok_and(|existing| existing == BYTES)
-    {
-        return Ok(target);
-    }
-
-    fs::write_atomic(&target, BYTES)
-        .await
-        .map_err(JavaError::io(&target))?;
-    tracing::debug!(path = %target.display(), "probe jar installed");
-    Ok(target)
-}

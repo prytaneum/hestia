@@ -31,7 +31,7 @@ fn main() {
 
     let status = Command::new(&wrapper)
         .current_dir(&project)
-        .arg("jar")
+        .arg("shadowJar")
         .arg(build_dir)
         .arg("--project-cache-dir")
         .arg(out_dir.join("gradle"))

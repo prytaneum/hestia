@@ -1,3 +1,4 @@
+pub(crate) mod bundle;
 mod discover;
 mod download;
 mod error;
