@@ -8,6 +8,7 @@ use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
 use super::{locate, probe};
+use crate::core::fs::canonical;
 use crate::java::{Runtime, RuntimeId, Source};
 
 const CONCURRENCY: usize = 8;
@@ -27,13 +28,13 @@ pub(crate) async fn scan(probe_dir: &Path, known: &HashSet<PathBuf>) -> Vec<Runt
     let mut executables = BTreeSet::new();
     for home in &candidates.homes {
         if let Some(relative) = locate(home).await
-            && let Ok(executable) = tokio::fs::canonicalize(home.join(relative)).await
+            && let Ok(executable) = canonical(&home.join(relative)).await
         {
             executables.insert(executable);
         }
     }
     for executable in &candidates.executables {
-        match tokio::fs::canonicalize(executable).await {
+        match canonical(executable).await {
             Ok(resolved) if resolved.file_name() == executable.file_name() => {
                 executables.insert(resolved);
             }

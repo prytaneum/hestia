@@ -6,6 +6,7 @@ use db::{Database, Repository};
 use uuid::Uuid;
 
 use super::{locate, probe};
+use crate::core::fs;
 use crate::java::{JavaError, Runtime, RuntimeId, Source};
 
 pub(crate) async fn list(db: &Database) -> Result<Vec<Runtime>, JavaError> {
@@ -75,7 +76,7 @@ async fn resolve(path: &Path) -> Result<PathBuf, JavaError> {
         path: path.to_path_buf(),
         reason,
     };
-    let canonical = tokio::fs::canonicalize(path)
+    let canonical = fs::canonical(path)
         .await
         .map_err(|error| invalid(error.to_string()))?;
     let metadata = tokio::fs::metadata(&canonical)

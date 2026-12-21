@@ -164,3 +164,10 @@ pub(crate) async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     tokio::fs::write(&staged, bytes).await?;
     tokio::fs::rename(&staged, path).await
 }
+
+pub(crate) async fn canonical(path: &Path) -> io::Result<PathBuf> {
+    let owned = path.to_path_buf();
+    tokio::task::spawn_blocking(move || dunce::canonicalize(owned))
+        .await
+        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+}

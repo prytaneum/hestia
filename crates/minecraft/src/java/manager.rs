@@ -12,6 +12,7 @@ use super::{
     JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
     settings,
 };
+use crate::core::fs;
 use crate::core::host::{Arch, Host};
 
 pub struct Java {
@@ -49,7 +50,7 @@ impl Java {
         let mut known = HashSet::new();
         for runtime in self.runtimes().await? {
             known.insert(
-                tokio::fs::canonicalize(&runtime.executable)
+                fs::canonical(&runtime.executable)
                     .await
                     .unwrap_or(runtime.executable),
             );
