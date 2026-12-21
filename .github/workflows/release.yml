@@ -108,7 +108,6 @@ jobs:
         run: cargo fetch --locked
 
       - name: Build installers
-        working-directory: crates/desktop
         env:
           HESTIA_CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
