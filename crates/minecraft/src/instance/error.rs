@@ -9,6 +9,7 @@ use crate::content::ContentError;
 use crate::game::GameError;
 use crate::java::JavaError;
 use crate::loader::LoaderError;
+use crate::multiplayer::MultiplayerError;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]
@@ -21,6 +22,7 @@ pub enum InstanceErrorCode {
     Running,
     ScreenshotNotFound,
     InvalidScreenshot,
+    QuickPlayUnsupported,
     Internal,
 }
 
@@ -50,6 +52,8 @@ pub enum InstanceError {
         #[source]
         source: image::ImageError,
     },
+    #[error("this Minecraft version cannot open that directly")]
+    QuickPlayUnsupported,
     #[error(transparent)]
     Game(#[from] GameError),
     #[error(transparent)]
@@ -60,6 +64,8 @@ pub enum InstanceError {
     Auth(#[from] AuthError),
     #[error(transparent)]
     Content(#[from] ContentError),
+    #[error(transparent)]
+    Multiplayer(#[from] MultiplayerError),
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -92,11 +98,13 @@ impl AppError for InstanceError {
             Self::Running(_) => InstanceErrorCode::Running,
             Self::ScreenshotNotFound(_) => InstanceErrorCode::ScreenshotNotFound,
             Self::InvalidScreenshot { .. } => InstanceErrorCode::InvalidScreenshot,
+            Self::QuickPlayUnsupported => InstanceErrorCode::QuickPlayUnsupported,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
             | Self::Auth(_)
             | Self::Content(_)
+            | Self::Multiplayer(_)
             | Self::Io { .. }
             | Self::Db(_)
             | Self::Internal(_) => InstanceErrorCode::Internal,
@@ -119,6 +127,7 @@ impl AppError for InstanceError {
             Self::Java(error) => Some(ErrorPayload::of(error)),
             Self::Auth(error) => Some(ErrorPayload::of(error)),
             Self::Content(error) => Some(ErrorPayload::of(error)),
+            Self::Multiplayer(error) => Some(ErrorPayload::of(error)),
             _ => None,
         }
     }

@@ -1,7 +1,6 @@
 mod commands;
 mod contract;
 mod hotbars;
-mod nbt;
 mod options;
 mod servers;
 

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use tokio::io::AsyncReadExt;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 use uuid::Uuid;
 
@@ -114,6 +115,23 @@ impl<K: Eq + Hash + Clone> Locks<K> {
             .clone();
         lock.lock_owned().await
     }
+}
+
+pub(crate) async fn read_limited(path: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
+    let file = match tokio::fs::File::open(path).await {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes).await?;
+    if u64::try_from(bytes.len()).is_ok_and(|size| size > limit) {
+        return Err(io::Error::new(
+            io::ErrorKind::FileTooLarge,
+            "file is too large",
+        ));
+    }
+    Ok(Some(bytes))
 }
 
 pub(crate) async fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {

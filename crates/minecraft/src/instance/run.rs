@@ -4,20 +4,25 @@ use uuid::Uuid;
 
 use super::java::{self, SelectedJava};
 use super::settings::{self, LaunchDefaults};
-use super::{Instance, InstanceError, Instances, SyncKind, account};
+use super::{Instance, InstanceError, Instances, SyncKind, account, quick_play};
 use crate::auth::Auth;
 use crate::content::Content;
 use crate::core::host::Host;
 use crate::game::{InstalledVersion, ResolvedVersion, Side};
 use crate::install::{InstallProgress, InstallTarget, Installer, map_to_resources};
 use crate::java::Java;
-use crate::launch::client::{self, LaunchSettings, Prepare};
+use crate::launch::client::{self, LaunchSettings, Prepare, QuickPlay};
 use crate::loader::Loaders;
+use crate::multiplayer::ServerAddress;
 use crate::process::{GameProcess, Runner, RunningMarker};
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LaunchOptions {
+    #[serde(default)]
     pub account: Option<Uuid>,
+    #[serde(default)]
+    pub quick_play: Option<QuickPlay>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -97,6 +102,9 @@ impl Instances {
         if self.running(id).await.is_some() {
             return Err(InstanceError::Running(id));
         }
+        if let Some(quick_play) = &options.quick_play {
+            self.check_quick_play(id, quick_play).await?;
+        }
         let Prepared {
             instance,
             resolved,
@@ -124,6 +132,10 @@ impl Instances {
                 .map(|sync| LaunchWarning::SyncSkipped { sync }),
         );
 
+        let quick_play = match &options.quick_play {
+            Some(quick_play) => Some(quick_play::target(&resolved.info, quick_play).await?),
+            None => None,
+        };
         let account = account::credentials(auth, options.account).await?;
         on_stage(Stage::Starting);
         let defaults = settings::defaults(&self.db).await?;
@@ -135,6 +147,7 @@ impl Instances {
             runtime: &selected.runtime,
             settings: &launch_settings(&instance, defaults),
             credentials: &account.credentials,
+            quick_play: quick_play.as_ref(),
             os: host.os,
         })?;
         tracing::debug!(?spec, "launch spec prepared");
@@ -153,6 +166,10 @@ impl Instances {
                 .map_err(InstanceError::io(&game_dir))?;
         }
         self.db.instances().set_last_played(id, Utc::now()).await?;
+        if let Some(QuickPlay::Server { address }) = &options.quick_play {
+            self.record_join(id, &ServerAddress::parse(address)?)
+                .await?;
+        }
         Ok(Launched {
             process: GameProcess::new(child, secrets, game_dir, memory_max),
             offline: account.offline,

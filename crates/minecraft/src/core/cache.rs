@@ -73,6 +73,19 @@ impl Cache {
         Ok(value)
     }
 
+    #[tracing::instrument(level = "debug", skip(self), fields(dir = %self.dir.display()))]
+    pub(crate) async fn bytes(&self, url: &str, name: &str) -> Result<Vec<u8>, FetchError> {
+        let path = self.dir.join(name);
+        if let Ok(bytes) = tokio::fs::read(&path).await {
+            return Ok(bytes);
+        }
+        let bytes = self.fetch(url).await?;
+        if let Err(error) = fs::write_atomic(&path, &bytes).await {
+            tracing::warn!(path = %path.display(), %error, "failed to write cache");
+        }
+        Ok(bytes)
+    }
+
     async fn fetch(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         let response = send_with_retry(self.http.get(url))
             .await

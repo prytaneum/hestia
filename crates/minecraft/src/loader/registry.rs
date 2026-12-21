@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use common::http::Client;
 
 use super::modded::Modded;
@@ -5,7 +6,7 @@ use super::vanilla::{Catalog, GameVersion, Vanilla};
 use super::{GameSupport, Loader, LoaderError, LoaderInfo, LoaderKind, LoaderVersion};
 use crate::content::ContentKind;
 use crate::core::cache::Cache;
-use crate::game::GamePaths;
+use crate::game::{GamePaths, QuickPlaySupport};
 
 pub struct Loaders {
     pub(super) paths: GamePaths,
@@ -83,6 +84,15 @@ impl Loaders {
         let mut versions = self.catalog.list().await?;
         versions.retain(|version| support.allows(&version.id));
         Ok(versions)
+    }
+
+    pub async fn released(&self, game: &str) -> Result<DateTime<Utc>, LoaderError> {
+        Ok(self.catalog.find(game).await?.release_time)
+    }
+
+    pub async fn quick_play(&self, game: &str) -> Result<QuickPlaySupport, LoaderError> {
+        let entry = self.catalog.find(game).await?;
+        Ok(self.catalog.info(&entry).await?.quick_play().into())
     }
 
     pub async fn versions(

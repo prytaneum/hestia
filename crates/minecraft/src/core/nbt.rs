@@ -1,5 +1,7 @@
 use std::io;
 
+use super::mutf8;
+
 pub const END: u8 = 0;
 pub const BYTE: u8 = 1;
 pub const INT: u8 = 3;
@@ -26,7 +28,7 @@ impl Field<'_> {
     }
 
     pub fn text(&self) -> Option<String> {
-        (self.tag == STRING).then(|| String::from_utf8_lossy(&self.payload[2..]).into_owned())
+        (self.tag == STRING).then(|| mutf8::decode(&self.payload[2..]))
     }
 }
 
@@ -56,8 +58,24 @@ pub fn list(payload: &[u8]) -> io::Result<Vec<&[u8]>> {
     (0..cursor.length()?).map(|_| cursor.payload(tag)).collect()
 }
 
+pub fn string(text: &str) -> io::Result<Vec<u8>> {
+    let encoded = mutf8::encode(text);
+    let mut bytes = u16::try_from(encoded.len())
+        .map_err(io::Error::other)?
+        .to_be_bytes()
+        .to_vec();
+    bytes.extend(encoded);
+    Ok(bytes)
+}
+
 pub fn write_root(fields: &[Field<'_>]) -> Vec<u8> {
     let mut bytes = vec![COMPOUND, 0, 0];
+    bytes.extend(write_compound(fields));
+    bytes
+}
+
+pub fn write_compound(fields: &[Field<'_>]) -> Vec<u8> {
+    let mut bytes = Vec::new();
     for field in fields {
         bytes.push(field.tag);
         bytes.extend(

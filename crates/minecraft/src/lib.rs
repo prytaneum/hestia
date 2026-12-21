@@ -1,3 +1,4 @@
+pub mod artwork;
 pub mod auth;
 pub mod content;
 pub mod core;
@@ -7,5 +8,6 @@ pub mod instance;
 pub mod java;
 pub mod launch;
 pub mod loader;
+pub mod multiplayer;
 pub mod process;
 pub mod skins;

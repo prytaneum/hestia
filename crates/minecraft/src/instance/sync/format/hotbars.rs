@@ -5,7 +5,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 
 use super::Format;
-use super::nbt::{self, Field};
+use crate::core::nbt::{self, Field};
 use crate::instance::sync::entry::Values;
 
 const DATA_VERSION: &[u8] = b"DataVersion";

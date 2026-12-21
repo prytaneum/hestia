@@ -19,6 +19,7 @@ use crate::core::fs;
 const SAVES: &str = "saves";
 pub(super) const LEVEL: &str = "level.dat";
 const ICON: &str = "icon.png";
+const MAX_ICON: u64 = 4 * 1024 * 1024;
 const BACKUPS: &str = "backups";
 const SESSION_LOCK: &str = "session.lock";
 const FORBIDDEN: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
@@ -34,6 +35,23 @@ pub struct World {
 
 impl Content {
     pub async fn worlds(&self, root: &Path) -> Result<Vec<World>, ContentError> {
+        let mut worlds = Vec::new();
+        for (name, last_played) in self.world_dates(root).await? {
+            let icon = self.world_icon(root, &name).await;
+            worlds.push(World {
+                name,
+                last_played,
+                icon,
+            });
+        }
+        worlds.sort_by_key(|world| std::cmp::Reverse(world.last_played));
+        Ok(worlds)
+    }
+
+    pub(crate) async fn world_dates(
+        &self,
+        root: &Path,
+    ) -> Result<Vec<(String, Option<DateTime<Utc>>)>, ContentError> {
         let dir = saves(root);
         let mut entries = match tokio::fs::read_dir(&dir).await {
             Ok(entries) => entries,
@@ -54,18 +72,18 @@ impl Content {
                 .and_then(|metadata| metadata.modified())
                 .ok()
                 .map(DateTime::<Utc>::from);
-            let icon = tokio::fs::read(path.join(ICON))
-                .await
-                .ok()
-                .map(|bytes| format!("data:image/png;base64,{}", BASE64_STANDARD.encode(bytes)));
-            worlds.push(World {
-                name,
-                last_played,
-                icon,
-            });
+            worlds.push((name, last_played));
         }
-        worlds.sort_by_key(|world| std::cmp::Reverse(world.last_played));
         Ok(worlds)
+    }
+
+    pub(crate) async fn world_icon(&self, root: &Path, world: &str) -> Option<String> {
+        let path = entry(&saves(root), world).ok()?.join(ICON);
+        let bytes = fs::read_limited(&path, MAX_ICON).await.ok()??;
+        Some(format!(
+            "data:image/png;base64,{}",
+            BASE64_STANDARD.encode(bytes)
+        ))
     }
 
     pub async fn backup_world(&self, root: &Path, world: &str) -> Result<String, ContentError> {

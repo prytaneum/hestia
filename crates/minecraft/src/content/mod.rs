@@ -25,3 +25,4 @@ pub use provider::{
     ProviderInfo, SearchQuery, Sort, Target, Version, VersionFile,
 };
 pub use worlds::World;
+pub(crate) use worlds::existing_world;

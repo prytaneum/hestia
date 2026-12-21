@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{Library, Rule, Side};
@@ -12,6 +13,8 @@ pub(crate) struct VersionInfo {
     pub id: String,
     #[serde(rename = "type", default)]
     pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_time: Option<DateTime<Utc>>,
     pub main_class: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minecraft_arguments: Option<String>,

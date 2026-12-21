@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ACCESS_TOKEN, Credentials, JvmOptions, Placeholders, SESSION, classpath, jvm_arguments,
-    legacy_game_arguments, render,
+    ACCESS_TOKEN, Credentials, JvmOptions, Placeholders, QuickPlayTarget, SESSION, classpath,
+    jvm_arguments, legacy_game_arguments, render,
 };
 use crate::auth::CLIENT_ID;
 use crate::core::host::Os;
@@ -36,6 +36,7 @@ pub(crate) struct Prepare<'a> {
     pub runtime: &'a Runtime,
     pub settings: &'a LaunchSettings,
     pub credentials: &'a Credentials,
+    pub quick_play: Option<&'a QuickPlayTarget>,
     pub os: Os,
 }
 
@@ -47,6 +48,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         installed,
         runtime,
         settings,
+        quick_play,
         os,
         ..
     } = *input;
@@ -56,6 +58,8 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         arch: runtime.arch,
         features: Features {
             has_custom_resolution: settings.resolution.is_some(),
+            is_quick_play_singleplayer: matches!(quick_play, Some(QuickPlayTarget::World(_))),
+            is_quick_play_multiplayer: matches!(quick_play, Some(QuickPlayTarget::Server(_))),
             ..Features::default()
         },
     };
@@ -132,6 +136,7 @@ fn placeholders(input: &Prepare<'_>, locations: &Locations<'_>) -> Placeholders 
         installed,
         settings,
         credentials,
+        quick_play,
         ..
     } = *input;
     let info = &resolved.info;
@@ -168,6 +173,13 @@ fn placeholders(input: &Prepare<'_>, locations: &Locations<'_>) -> Placeholders 
         placeholders.set("resolution_width", resolution.width.to_string());
         placeholders.set("resolution_height", resolution.height.to_string());
     }
+    match quick_play {
+        Some(QuickPlayTarget::World(world)) => placeholders.set("quickPlaySingleplayer", world),
+        Some(QuickPlayTarget::Server(address)) => {
+            placeholders.set("quickPlayMultiplayer", address);
+        }
+        Some(QuickPlayTarget::LegacyServer { .. }) | None => {}
+    }
     placeholders
 }
 
@@ -197,6 +209,14 @@ fn game_arguments(
             .iter()
             .map(|argument| placeholders.substitute(argument)),
         );
+    }
+    if let Some(QuickPlayTarget::LegacyServer { host, port }) = input.quick_play {
+        arguments.extend([
+            "--server".to_owned(),
+            host.clone(),
+            "--port".to_owned(),
+            port.to_string(),
+        ]);
     }
     arguments
 }
