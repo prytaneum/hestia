@@ -2,6 +2,7 @@ mod artwork;
 mod auth;
 mod command;
 mod content;
+mod daemon;
 mod game;
 mod instance;
 mod java;
@@ -70,6 +71,10 @@ pub fn run() {
                 instance::paths(&layout),
             )))?;
             handle.plugin(multiplayer::plugin())?;
+            let roots = handle.state::<storage::Storage>().roots().clone();
+            handle.plugin(daemon::plugin(client::LocalDaemon::new(
+                &client::ContextStore::new(&roots),
+            )))?;
             handle.plugin(artwork::plugin(LauncherArt::new(
                 http.clone(),
                 artwork::cache(&layout),

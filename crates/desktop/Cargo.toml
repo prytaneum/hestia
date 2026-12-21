@@ -6,6 +6,9 @@ version.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[[bin]]
+name = "hestia-desktop"
+path = "src/main.rs"
 
 [lib]
 name = "hestia_lib"
@@ -15,6 +18,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+client = { workspace = true }
 common = { workspace = true, features = ["http", "download"] }
 db = { workspace = true }
 minecraft = { workspace = true }

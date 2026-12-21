@@ -77,6 +77,10 @@ pub fn boot(app: &AppHandle) -> Result<Boot, Box<dyn std::error::Error>> {
 }
 
 impl Storage {
+    pub fn roots(&self) -> &Roots {
+        &self.roots
+    }
+
     fn scheduled(&self) -> Option<Scheduled> {
         self.scheduled
             .lock()

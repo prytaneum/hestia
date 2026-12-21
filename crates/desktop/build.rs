@@ -107,6 +107,13 @@ const CONTENT: &[&str] = &[
     "set_curseforge_key",
 ];
 
+const DAEMON: &[&str] = &[
+    "daemon_status",
+    "start_daemon",
+    "daemon_autostart",
+    "set_daemon_autostart",
+];
+
 const MULTIPLAYER: &[&str] = &[
     "saved_servers",
     "add_server",
@@ -140,6 +147,7 @@ fn main() {
             .plugin("instance", inlined(INSTANCE))
             .plugin("content", inlined(CONTENT))
             .plugin("multiplayer", inlined(MULTIPLAYER))
+            .plugin("daemon", inlined(DAEMON))
             .plugin("skins", inlined(SKINS)),
     )
     .expect("failed to run tauri-build");
