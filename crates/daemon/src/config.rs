@@ -38,4 +38,6 @@ impl Config {
 pub struct Args {
     #[arg(short = 'H', long = "host", value_name = "ENDPOINT")]
     pub hosts: Vec<Endpoint>,
+    #[arg(long, help = "Let the daemon's group connect to its unix sockets")]
+    pub group_socket: bool,
 }

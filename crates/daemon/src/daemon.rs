@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use api::protocol::Endpoint;
 use storage::{Platform, Roots};
@@ -11,8 +11,18 @@ use crate::remote::RemoteAccess;
 use crate::state::AppState;
 use crate::{Args, DaemonError};
 
+const LOG_DIR: &str = "logs";
+
+pub fn dir() -> Result<PathBuf, DaemonError> {
+    Ok(Roots::new(&Platform::current()?).daemon())
+}
+
+pub fn log_dir() -> Result<PathBuf, DaemonError> {
+    Ok(dir()?.join(LOG_DIR))
+}
+
 pub async fn run(args: Args) -> Result<(), DaemonError> {
-    let dir = Roots::new(&Platform::current()?).daemon();
+    let dir = dir()?;
     ensure_private_dir(&dir)?;
     let mut config = Config::load(&dir)?;
     if !args.hosts.is_empty() {
@@ -31,10 +41,12 @@ pub async fn run(args: Args) -> Result<(), DaemonError> {
         tracing::info!(fingerprint = %remote.fingerprint(), "remote access enabled");
     }
 
-    let Listeners { incoming, sockets } = listener::bind(&config.hosts, acceptor.as_ref()).await?;
-    let app = router(AppState::new(remote)).into_make_service_with_connect_info::<Peer>();
+    let Listeners { incoming, sockets } =
+        listener::bind(&config.hosts, acceptor.as_ref(), args.group_socket).await?;
+    let state = AppState::new(remote);
+    let app = router(state.clone()).into_make_service_with_connect_info::<Peer>();
     axum::serve(incoming, app)
-        .with_graceful_shutdown(shutdown())
+        .with_graceful_shutdown(shutdown(state))
         .await
         .map_err(DaemonError::io("server"))?;
     drop(sockets);
@@ -42,10 +54,11 @@ pub async fn run(args: Args) -> Result<(), DaemonError> {
     Ok(())
 }
 
-async fn shutdown() {
+async fn shutdown(state: AppState) {
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {}
         () = terminate() => {}
+        () = state.shutdown_requested() => {}
     }
     tracing::info!("shutting down");
 }

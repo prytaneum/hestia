@@ -12,8 +12,9 @@ use crate::DaemonError;
 use crate::listener::Peer;
 
 const SOCKET_MODE: u32 = 0o600;
+const GROUP_SOCKET_MODE: u32 = 0o660;
 
-pub async fn bind(path: &Path, sender: Sender) -> Result<SocketFile, DaemonError> {
+pub async fn bind(path: &Path, group: bool, sender: Sender) -> Result<SocketFile, DaemonError> {
     if UnixStream::connect(path).await.is_ok() {
         return Err(DaemonError::AlreadyRunning(path.display().to_string()));
     }
@@ -31,7 +32,12 @@ pub async fn bind(path: &Path, sender: Sender) -> Result<SocketFile, DaemonError
 
     let listener = UnixListener::bind(path).map_err(DaemonError::io(path.display()))?;
     let socket = SocketFile(path.to_owned());
-    std::fs::set_permissions(path, Permissions::from_mode(SOCKET_MODE))
+    let mode = if group {
+        GROUP_SOCKET_MODE
+    } else {
+        SOCKET_MODE
+    };
+    std::fs::set_permissions(path, Permissions::from_mode(mode))
         .map_err(DaemonError::io(path.display()))?;
 
     tokio::spawn(async move {

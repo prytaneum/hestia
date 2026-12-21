@@ -17,7 +17,10 @@ pub struct Listeners {
 pub async fn bind(
     endpoints: &[Endpoint],
     tls: Option<&TlsAcceptor>,
+    group_socket: bool,
 ) -> Result<Listeners, DaemonError> {
+    #[cfg(not(unix))]
+    let _ = group_socket;
     let (sender, incoming) = Incoming::channel();
     let mut sockets = Vec::new();
 
@@ -25,7 +28,9 @@ pub async fn bind(
         let unsupported = || DaemonError::UnsupportedHost(endpoint.clone());
         let socket = match endpoint {
             #[cfg(unix)]
-            Endpoint::Unix(path) => Some(super::unix::bind(path, sender.clone()).await?),
+            Endpoint::Unix(path) => {
+                Some(super::unix::bind(path, group_socket, sender.clone()).await?)
+            }
             #[cfg(windows)]
             Endpoint::Pipe(name) => {
                 super::pipe::bind(name, sender.clone())?;
