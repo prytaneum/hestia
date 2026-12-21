@@ -1,0 +1,143 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Versions agree
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          tauri="$(jq -r .version crates/desktop/tauri.conf.json)"
+          echo "Cargo.toml=$cargo tauri.conf.json=$tauri"
+          if [ "$cargo" != "$tauri" ]; then
+            echo "::error::Cargo.toml ($cargo) and tauri.conf.json ($tauri) disagree"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$cargo" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $cargo"
+            exit 1
+          fi
+          if [[ "$cargo" == *-* ]]; then
+            echo "prerelease=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  ci:
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: preflight
+    name: build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux-x86_64
+            bundles: deb,rpm,appimage
+          - os: windows-latest
+            name: windows-x86_64
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev librsvg2-dev patchelf file
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+          save-if: ${{ github.ref_type != 'tag' }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+          cache-dependency-path: |
+            crates/minecraft/java/*.gradle*
+            crates/minecraft/java/gradle/wrapper/gradle-wrapper.properties
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install frontend dependencies
+        working-directory: apps/web
+        run: bun install --frozen-lockfile
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2.13.1
+
+      - name: Verify the lockfile is current
+        run: cargo fetch --locked
+
+      - name: Build installers
+        working-directory: crates/desktop
+        env:
+          HESTIA_CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hestia-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/nsis/*-setup.exe
+
+  publish:
+    needs: [preflight, ci, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          prerelease: ${{ needs.preflight.outputs.prerelease }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: artifacts/*
