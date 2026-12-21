@@ -1,6 +1,6 @@
 import type { Instance, RecentPlay } from '@/api/instance';
 
-const LIMIT = 5;
+const LIMIT = 10;
 
 export interface RecentEntry {
   instance: Instance;

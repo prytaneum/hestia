@@ -33,9 +33,9 @@ import { m } from '@/paraglide/messages.js';
 
 import { type RecentEntry, recentEntries } from '../model/recent';
 import { useLibraryState } from '../store';
+import { RecentShelf } from './library-recent-shelf';
 import { PlayArt } from './play-art';
 
-const CARDS = 'grid grid-cols-[repeat(5,minmax(0,10rem))] gap-3';
 const SKELETON_KEYS = Array.from({ length: 5 }, (_, index) => `card-${index}`);
 
 export function LibraryRecent({
@@ -49,41 +49,40 @@ export function LibraryRecent({
   const statuses = useInstanceStatuses();
 
   return (
-    <section className="flex shrink-0 flex-col gap-2.5 p-4">
-      <h2 className="text-sm font-semibold">{m['app.library.recent']()}</h2>
-      <QueryState
-        query={plays}
-        pending={
-          <div className={CARDS}>
-            {SKELETON_KEYS.map((key) => (
-              <Skeleton key={key} className="aspect-[5/7]" />
+    <QueryState
+      query={plays}
+      pending={
+        <RecentShelf title={m['app.library.recent']()}>
+          {SKELETON_KEYS.map((key) => (
+            <Skeleton key={key} className="aspect-[5/7]" />
+          ))}
+        </RecentShelf>
+      }
+    >
+      {(data) => {
+        const entries = recentEntries(instances, data, selected?.id);
+        return entries.length === 0 ? (
+          <section className="flex shrink-0 flex-col gap-2.5 p-4">
+            <h2 className="text-sm font-semibold">
+              {m['app.library.recent']()}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {m['app.library.recent_empty']()}
+            </p>
+          </section>
+        ) : (
+          <RecentShelf title={m['app.library.recent']()}>
+            {entries.map((entry) => (
+              <RecentCard
+                key={entry.instance.id}
+                entry={entry}
+                status={statuses[entry.instance.id]}
+              />
             ))}
-          </div>
-        }
-      >
-        {(data) => {
-          const entries = recentEntries(instances, data, selected?.id);
-          if (entries.length === 0) {
-            return (
-              <p className="text-xs text-muted-foreground">
-                {m['app.library.recent_empty']()}
-              </p>
-            );
-          }
-          return (
-            <div className={CARDS}>
-              {entries.map((entry) => (
-                <RecentCard
-                  key={entry.instance.id}
-                  entry={entry}
-                  status={statuses[entry.instance.id]}
-                />
-              ))}
-            </div>
-          );
-        }}
-      </QueryState>
-    </section>
+          </RecentShelf>
+        );
+      }}
+    </QueryState>
   );
 }
 
