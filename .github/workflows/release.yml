@@ -1,12 +1,13 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
   workflow_dispatch: {}
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -15,20 +16,45 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  TAG: ${{ github.event.workflow_run.head_branch }}
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   preflight:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        startsWith(github.event.workflow_run.head_branch, 'v')
+      )
     runs-on: ubuntu-latest
     outputs:
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ env.SHA }}
           persist-credentials: false
+
+      - name: Tag points at the tested commit
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null || true)"
+          if [ -z "$ref" ]; then
+            echo "::error::$TAG is not a tag"
+            exit 1
+          fi
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$ref" --jq '.object.sha' 2>/dev/null || echo "$ref")"
+          if [ "$commit" != "$SHA" ]; then
+            echo "::error::tag $TAG ($commit) does not point at $SHA"
+            exit 1
+          fi
 
       - name: Versions agree
         id: version
-        shell: bash
         run: |
           set -euo pipefail
           cargo="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
@@ -38,8 +64,8 @@ jobs:
             echo "::error::Cargo.toml ($cargo) and tauri.conf.json ($tauri) disagree"
             exit 1
           fi
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$cargo" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match version $cargo"
+          if [ -n "$TAG" ] && [ "${TAG#v}" != "$cargo" ]; then
+            echo "::error::tag $TAG does not match version $cargo"
             exit 1
           fi
           if [[ "$cargo" == *-* ]]; then
@@ -47,10 +73,6 @@ jobs:
           else
             echo "prerelease=false" >>"$GITHUB_OUTPUT"
           fi
-
-  ci:
-    needs: preflight
-    uses: ./.github/workflows/ci.yml
 
   build:
     needs: preflight
@@ -69,6 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ env.SHA }}
           persist-credentials: false
 
       - name: Install Linux dependencies
@@ -83,7 +106,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.name }}
-          save-if: ${{ github.ref_type != 'tag' }}
 
       - uses: actions/setup-java@v6
         with:
@@ -123,8 +145,8 @@ jobs:
             target/release/bundle/nsis/*-setup.exe
 
   publish:
-    needs: [preflight, ci, build]
-    if: github.ref_type == 'tag'
+    needs: [preflight, build]
+    if: github.event_name == 'workflow_run'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -136,6 +158,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ env.TAG }}
           prerelease: ${{ needs.preflight.outputs.prerelease }}
           generate_release_notes: true
           fail_on_unmatched_files: true

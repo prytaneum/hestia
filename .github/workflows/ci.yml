@@ -3,7 +3,7 @@ name: ci
 on:
   push:
     branches: ["**"]
-  workflow_call: {}
+    tags: ["v*"]
   workflow_dispatch: {}
 
 concurrency:
@@ -18,7 +18,24 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
+  duplicate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    outputs:
+      skip: ${{ steps.check.outputs.should_skip }}
+    steps:
+      - id: check
+        uses: fkirc/skip-duplicate-actions@v5
+        with:
+          skip_after_successful_duplicate: "true"
+          concurrent_skipping: never
+          cancel_others: "false"
+          do_not_skip: '["workflow_dispatch"]'
+
   rust:
+    needs: duplicate
+    if: needs.duplicate.outputs.skip != 'true'
     name: rust (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -65,6 +82,8 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   web:
+    needs: duplicate
+    if: needs.duplicate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
