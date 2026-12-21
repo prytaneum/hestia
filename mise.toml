@@ -1,0 +1,97 @@
+[tools]
+rust = { version = "stable", components = "clippy,rustfmt" }
+bun = "latest"
+watchexec = "latest"
+cargo-binstall = "latest"
+"cargo:tauri-cli" = "2.13.1"
+"cargo:cargo-deb" = "latest"
+"cargo:cargo-generate-rpm" = "latest"
+
+[vars]
+release_state = "{{config_root}}/target/release/state"
+
+[env]
+_.path = ["{{config_root}}/target/debug"]
+HESTIA_LOG = "debug"
+
+[tasks.build]
+description = "Build hestia, hestiad and hestia-desktop"
+run = "cargo build -p cli -p daemon -p desktop"
+
+[tasks.cli]
+description = "Run hestia from source"
+run = "cargo run -q -p cli --"
+
+[tasks.daemon]
+description = "Run hestiad from source"
+run = "cargo run -q -p daemon --"
+
+[tasks."daemon:watch"]
+description = "Run hestiad and restart it on changes"
+run = "watchexec -r -e rs,toml -w crates -w Cargo.toml -- cargo run -q -p daemon"
+
+[tasks.desktop]
+description = "Run the desktop app with the web dev server"
+run = ["cargo build -p cli -p daemon", "cargo-tauri dev"]
+
+[tasks.dev]
+description = "Run hestiad (watched) and the desktop app together"
+depends = ["daemon:watch", "desktop"]
+
+[tasks.release]
+description = "Build release hestia, hestiad and hestia-desktop"
+run = ["cargo build --release -p cli -p daemon", "cargo-tauri build --no-bundle"]
+
+[tasks."cli:release"]
+description = "Run the release hestia with isolated state"
+env = { XDG_CONFIG_HOME = "{{vars.release_state}}/config", XDG_DATA_HOME = "{{vars.release_state}}/data", APPDATA = "{{vars.release_state}}/appdata", HESTIA_HOME = "{{vars.release_state}}/home" }
+run = "cargo run -q --release -p cli --"
+
+[tasks."daemon:release"]
+description = "Run the release hestiad with isolated state"
+env = { XDG_CONFIG_HOME = "{{vars.release_state}}/config", XDG_DATA_HOME = "{{vars.release_state}}/data", APPDATA = "{{vars.release_state}}/appdata", HESTIA_HOME = "{{vars.release_state}}/home" }
+run = "cargo run -q --release -p daemon --"
+
+[tasks."desktop:release"]
+description = "Build and run the release desktop app with isolated state"
+depends = ["release"]
+env = { XDG_CONFIG_HOME = "{{vars.release_state}}/config", XDG_DATA_HOME = "{{vars.release_state}}/data", APPDATA = "{{vars.release_state}}/appdata", HESTIA_HOME = "{{vars.release_state}}/home" }
+run = "target/release/hestia-desktop"
+run_windows = "target\\release\\hestia-desktop.exe"
+
+[tasks.bundle]
+description = "Build the installers and packages for this OS"
+shell = "bash -c"
+run = [
+  "cargo build --release -p cli -p daemon",
+  "cargo-tauri build --bundles deb,rpm,appimage",
+  "cargo deb -p cli --no-build",
+  "version=$(cargo pkgid -p cli | sed 's/.*[#@]//'); cargo generate-rpm -p crates/cli -s \"version = \\\"${version//-/\\~}\\\"\"",
+]
+run_windows = [
+  "cargo build --release -p cli -p daemon",
+  "version=$(cargo pkgid -p cli | sed 's/.*[#@]//'); makensis -NOCD \"-DVERSION=$version\" -DBINDIR=target/release \"-DOUTFILE=target/release/hestia-server_${version}_x64-setup.exe\" packaging/windows/hestia-server.nsi",
+  "cargo-tauri build --bundles nsis",
+]
+
+[tasks.check]
+description = "Format check, clippy and frontend checks"
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --workspace --all-targets -- -D warnings",
+  "cd apps/web && bunx biome check src && bunx tsc --noEmit",
+]
+
+[tasks.fix]
+description = "Format Rust and fix frontend lint"
+run = ["cargo fmt --all", "cd apps/web && bunx biome check --write src"]
+
+[tasks.clean-state]
+description = "Delete debug state: contexts, daemon and home under target/debug"
+run = "rm -rf target/debug/context.json target/debug/contexts target/debug/daemon target/debug/data"
+run_windows = "powershell -NoProfile -Command \"Remove-Item -Recurse -Force -ErrorAction SilentlyContinue target/debug/context.json, target/debug/contexts, target/debug/daemon, target/debug/data\""
+
+[tasks."clean-state:release"]
+description = "Delete the isolated release state"
+run = "rm -rf {{vars.release_state}}"
+run_windows = "powershell -NoProfile -Command \"Remove-Item -Recurse -Force -ErrorAction SilentlyContinue '{{vars.release_state}}'\""
