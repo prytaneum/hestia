@@ -124,6 +124,7 @@ struct FileWire {
 #[derive(Debug, Deserialize)]
 struct HashesWire {
     sha1: Option<String>,
+    sha512: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,7 +137,24 @@ struct DependencyWire {
 impl VersionWire {
     pub(super) fn version(self) -> Option<Version> {
         let index = self.files.iter().position(|file| file.primary).unwrap_or(0);
-        let file = self.files.into_iter().nth(index)?;
+        self.with_file(index)
+    }
+
+    pub(super) fn version_for(self, sha1: &str) -> Option<Version> {
+        let index = self
+            .files
+            .iter()
+            .position(|file| file.hashes.sha1.as_deref() == Some(sha1))
+            .or_else(|| self.files.iter().position(|file| file.primary))
+            .unwrap_or(0);
+        self.with_file(index)
+    }
+
+    fn with_file(mut self, index: usize) -> Option<Version> {
+        if index >= self.files.len() {
+            return None;
+        }
+        let file = self.files.swap_remove(index);
         Some(Version {
             provider: ProviderId::MODRINTH,
             project_id: self.project_id,
@@ -155,6 +173,7 @@ impl VersionWire {
                 url: Some(file.url),
                 size: file.size,
                 sha1: file.hashes.sha1,
+                sha512: file.hashes.sha512,
             },
             dependencies: self
                 .dependencies

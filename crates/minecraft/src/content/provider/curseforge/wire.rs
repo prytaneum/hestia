@@ -222,6 +222,7 @@ impl FileWire {
                     .into_iter()
                     .find(|hash| hash.algo == SHA1)
                     .map(|hash| hash.value),
+                sha512: None,
             },
             dependencies: self
                 .dependencies

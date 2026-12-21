@@ -292,7 +292,10 @@ impl Provider for Modrinth {
             .await?;
         Ok(found
             .into_iter()
-            .filter_map(|(sha1, version)| Some((sha1, version.version()?)))
+            .filter_map(|(sha1, version)| {
+                let version = version.version_for(&sha1)?;
+                Some((sha1, version))
+            })
             .collect())
     }
 

@@ -82,6 +82,8 @@ pub struct VersionFile {
     pub url: Option<String>,
     pub size: u64,
     pub sha1: Option<String>,
+    #[serde(skip)]
+    pub sha512: Option<String>,
 }
 
 #[derive(Debug, Clone)]
