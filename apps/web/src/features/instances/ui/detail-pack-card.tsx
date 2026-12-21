@@ -3,10 +3,13 @@ import {
   ArrowClockwiseIcon,
   ArrowSquareOutIcon,
   CopyIcon,
+  LinkBreakIcon,
   PackageIcon,
 } from '@phosphor-icons/react';
+import { useState } from 'react';
 
 import type { Blocked } from '@/api/instance';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SideCard } from '@/components/detail/side-card';
 import { ErrorText } from '@/components/error-text';
 import { Thumbnail } from '@/components/thumbnail';
@@ -14,13 +17,20 @@ import { Button } from '@/components/ui/button';
 import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
 
-import { usePack, usePackUpdate, useUpdatePack } from '../queries/packs';
+import {
+  usePack,
+  usePackUpdate,
+  useUnlinkPack,
+  useUpdatePack,
+} from '../queries/packs';
 
 export function PackCard({ id, busy }: { id: string; busy: boolean }) {
   const pack = usePack(id).data;
   const linked = Boolean(pack?.versionId);
   const update = usePackUpdate(id, linked).data;
   const apply = useUpdatePack(id);
+  const unlink = useUnlinkPack(id);
+  const [unlinking, setUnlinking] = useState(false);
 
   if (!pack) return null;
 
@@ -69,7 +79,29 @@ export function PackCard({ id, busy }: { id: string; busy: boolean }) {
           ))}
         <ErrorText error={apply.error} />
         {pack.blocked.length > 0 && <BlockedFiles files={pack.blocked} />}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start text-muted-foreground"
+          disabled={busy || unlink.isPending}
+          onClick={() => setUnlinking(true)}
+        >
+          <LinkBreakIcon data-icon="inline-start" />
+          {m['app.instances.pack.unlink']()}
+        </Button>
       </div>
+      <ConfirmDialog
+        open={unlinking}
+        onOpenChange={setUnlinking}
+        title={m['app.instances.pack.unlink_title']({ name: pack.name })}
+        description={m['app.instances.pack.unlink_description']()}
+        confirmLabel={m['app.instances.pack.unlink']()}
+        pending={unlink.isPending}
+        error={unlink.error}
+        onConfirm={() =>
+          unlink.mutate(undefined, { onSuccess: () => setUnlinking(false) })
+        }
+      />
     </SideCard>
   );
 }

@@ -24,7 +24,7 @@ export function usePackUpdate(id: string, enabled: boolean) {
   return useQuery({ ...packUpdateQuery(id), enabled });
 }
 
-function useCreateFromPack<T>(start: (input: T) => Promise<Instance>) {
+export function useCreateAndStart<T>(start: (input: T) => Promise<Instance>) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
@@ -43,13 +43,13 @@ function useCreateFromPack<T>(start: (input: T) => Promise<Instance>) {
 }
 
 export function useInstallPack() {
-  return useCreateFromPack((request: InstallRequest) =>
+  return useCreateAndStart((request: InstallRequest) =>
     instanceApi.installPack(request),
   );
 }
 
 export function useImportPack() {
-  return useCreateFromPack(instanceApi.importPack);
+  return useCreateAndStart(instanceApi.importPack);
 }
 
 export function useUpdatePack(id: string) {
@@ -62,5 +62,17 @@ export function useUpdatePack(id: string) {
         state: 'resolving',
       }),
     onError: () => queryClient.invalidateQueries(statusesQuery),
+  });
+}
+
+export function useUnlinkPack(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { inlineError: true },
+    mutationFn: () => instanceApi.unlinkPack(id),
+    onSuccess: () => {
+      queryClient.setQueryData(packQuery(id).queryKey, null);
+      queryClient.removeQueries(packUpdateQuery(id));
+    },
   });
 }

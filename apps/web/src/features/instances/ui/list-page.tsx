@@ -1,4 +1,5 @@
 import {
+  ArrowSquareInIcon,
   CompassIcon,
   CubeIcon,
   MagnifyingGlassIcon,
@@ -20,14 +21,17 @@ import { QueryState } from '@/components/query-state';
 import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BrowseDialog, kindFilters } from '@/features/content';
+import { BrowseDialog } from '@/features/content';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
+import { IMPORT_FILTERS } from '../model/imports';
 import { useLoaders } from '../queries/catalog';
 import { useInstances } from '../queries/instances';
 import { useImportPack, useInstallPack } from '../queries/packs';
 import { useInstanceStatuses } from '../queries/session';
+import { ExportDialog } from './export-dialog';
+import { ImportDialog } from './import-dialog';
 import { RemoveInstanceDialog } from './instance-actions';
 import { InstanceTile } from './list-tile';
 import { InstanceSettingsDialog } from './settings-dialog';
@@ -53,6 +57,7 @@ export function InstancesPage({
   const statuses = useInstanceStatuses();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const importPack = useImportPack();
   const installPack = useInstallPack();
   const [browsingPacks, setBrowsingPacks] = useState(false);
@@ -66,7 +71,7 @@ export function InstancesPage({
   const pickPack = async () => {
     const path = await dialogApi.pickFile(
       m['app.instances.pack.import_picker_title'](),
-      kindFilters.modpack,
+      IMPORT_FILTERS,
     );
     if (!path) return;
     importPack.mutate(path, {
@@ -113,6 +118,10 @@ export function InstancesPage({
       >
         <PackageIcon data-icon="inline-start" />
         {m['app.instances.pack.import']()}
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
+        <ArrowSquareInIcon data-icon="inline-start" />
+        {m['app.instances.import.open']()}
       </Button>
       <Button size="sm" onClick={() => setCreating(true)}>
         <PlusIcon data-icon="inline-start" weight="bold" />
@@ -208,7 +217,9 @@ export function InstancesPage({
         }
       </QueryState>
       <CreateDialog open={creating} onOpenChange={setCreating} />
+      <ImportDialog open={importing} onOpenChange={setImporting} />
       <InstanceSettingsDialog />
+      <ExportDialog />
       <RemoveInstanceDialog />
     </div>
   );

@@ -52,6 +52,34 @@ export const loadersQuery = queryOptions({
   staleTime: Number.POSITIVE_INFINITY,
 });
 
+export const importSourcesQuery = queryOptions({
+  queryKey: [...instanceKey, 'import', 'sources'],
+  queryFn: instanceApi.importSources,
+  staleTime: 0,
+});
+
+export const importCandidatesQuery = (source: string, root: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'import', 'candidates', source, root],
+    queryFn: () => instanceApi.importCandidates(source, root),
+    staleTime: 0,
+    retry: false,
+  });
+
+export const exportFormatsQuery = queryOptions({
+  queryKey: [...instanceKey, 'export', 'formats'],
+  queryFn: instanceApi.exportFormats,
+  staleTime: Number.POSITIVE_INFINITY,
+});
+
+export const exportTreeQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'export', 'tree', id],
+    queryFn: () => instanceApi.exportTree(id),
+    staleTime: 0,
+    gcTime: 0,
+  });
+
 export const statusesQuery = queryOptions({
   queryKey: [...instanceKey, 'statuses'],
   queryFn: async (): Promise<Statuses> =>

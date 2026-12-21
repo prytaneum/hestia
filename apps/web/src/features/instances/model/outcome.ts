@@ -24,11 +24,15 @@ export function outcomeNotice(
       body: m['app.instances.status.exited_code']({ code: String(next.code) }),
     };
   }
-  if (next.state === 'idle' && isPreparing(prev)) {
+  if (next.state === 'idle' && isPreparing(prev) && !exported(prev)) {
     return {
       level: 'success',
       title: m['app.instances.notice.ready']({ name }),
     };
   }
   return null;
+}
+
+function exported(prev: InstanceStatus | undefined) {
+  return prev?.state === 'exporting';
 }

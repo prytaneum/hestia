@@ -1,4 +1,4 @@
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 
 export interface FileFilter {
   name: string;
@@ -18,4 +18,6 @@ export const dialogApi = {
     const path = await open({ title, filters });
     return typeof path === 'string' ? path : null;
   },
+  saveFile: async (title: string, defaultPath: string, filters: FileFilter[]) =>
+    (await save({ title, defaultPath, filters })) ?? null,
 };

@@ -11,7 +11,10 @@
       "screenshot_not_found": "{name} não existe mais",
       "invalid_screenshot": "{name} não é uma imagem legível",
       "internal": "Algo deu errado com esta instância",
-      "quick_play_unsupported": "Esta versão do Minecraft não abre mundos ou servidores diretamente"
+      "quick_play_unsupported": "Esta versão do Minecraft não abre mundos ou servidores diretamente",
+      "import_not_found": "{name} não foi encontrado",
+      "import_unsupported": "{name} não pode ser importado para o Hestia",
+      "export_format_not_found": "O formato {name} não está disponível"
     }
   }
 }

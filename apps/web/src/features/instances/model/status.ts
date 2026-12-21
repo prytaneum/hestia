@@ -8,7 +8,16 @@ export type RunningStatus = Extract<InstanceStatus, { state: 'running' }>;
 
 export type PreparingStatus = Extract<
   InstanceStatus,
-  { state: 'resolving' | 'java' | 'downloading' | 'processing' | 'starting' }
+  {
+    state:
+      | 'resolving'
+      | 'java'
+      | 'downloading'
+      | 'processing'
+      | 'copying'
+      | 'exporting'
+      | 'starting';
+  }
 >;
 
 export function isPreparing(
@@ -16,9 +25,15 @@ export function isPreparing(
 ): status is PreparingStatus {
   return (
     status !== undefined &&
-    ['resolving', 'java', 'downloading', 'processing', 'starting'].includes(
-      status.state,
-    )
+    [
+      'resolving',
+      'java',
+      'downloading',
+      'processing',
+      'copying',
+      'exporting',
+      'starting',
+    ].includes(status.state)
   );
 }
 
@@ -40,6 +55,10 @@ export function stageLabel(status: PreparingStatus): string {
       return m['app.instances.status.downloading']();
     case 'processing':
       return m['app.instances.status.processing']();
+    case 'copying':
+      return m['app.instances.status.copying']();
+    case 'exporting':
+      return m['app.instances.status.exporting']();
     case 'starting':
       return m['app.instances.status.starting']();
     default:
@@ -51,7 +70,9 @@ export function stageFill(status: PreparingStatus): number | null {
   if (
     status.state !== 'java' &&
     status.state !== 'downloading' &&
-    status.state !== 'processing'
+    status.state !== 'processing' &&
+    status.state !== 'copying' &&
+    status.state !== 'exporting'
   )
     return null;
   return status.total > 0 ? Math.min(1, status.done / status.total) : null;

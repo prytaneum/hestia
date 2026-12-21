@@ -107,6 +107,8 @@ export type InstanceStatus =
   | { state: 'java'; done: number; total: number }
   | { state: 'downloading'; done: number; total: number }
   | { state: 'processing'; done: number; total: number }
+  | { state: 'copying'; done: number; total: number }
+  | { state: 'exporting'; done: number; total: number }
   | { state: 'starting' }
   | {
       state: 'running';
@@ -156,9 +158,67 @@ export interface Modpack {
   blocked: Blocked[];
 }
 
+export interface ImportSource {
+  id: string;
+  name: string;
+  root: string | null;
+}
+
+export interface ImportCandidate {
+  folder: string;
+  name: string;
+  gameVersion: string;
+  loader: LoaderKind | null;
+  loaderName: string;
+  loaderVersion: string | null;
+  icon: IconChoice | null;
+  memoryMax: number | null;
+  jvmArgs: string[] | null;
+  resolution: Resolution | null;
+  pack: InstallRequest | null;
+}
+
+export interface ExportFormat {
+  id: string;
+  name: string;
+  extension: string;
+  versioned: boolean;
+}
+
+export interface ExportEntry {
+  path: string;
+  size: number;
+}
+
+export interface ExportTree {
+  entries: ExportEntry[];
+  unchecked: string[];
+}
+
+export interface ExportRequest {
+  format: string;
+  dest: string;
+  include: string[];
+  name: string;
+  version: string;
+}
+
+export interface ExportedEvent {
+  id: string;
+  path: string;
+  linksFailed: boolean;
+}
+
+export interface PackLinkFailedEvent {
+  id: string;
+  error: AppError;
+}
+
 const STATUS_EVENT = 'instance:status';
 const LOG_EVENT = 'instance:log';
 const USAGE_EVENT = 'instance:usage';
+const PACK_LINK_FAILED_EVENT = 'instance:pack-link-failed';
+const EXPORTED_EVENT = 'instance:exported';
 
 export const instanceApi = {
   gameVersions: (loader: LoaderKind) =>
@@ -211,10 +271,39 @@ export const instanceApi = {
     client.call<Version | null>('plugin:instance|pack_update', { id }),
   updatePack: (id: string, versionId: string) =>
     client.call<void>('plugin:instance|update_pack', { id, versionId }),
+  unlinkPack: (id: string) =>
+    client.call<void>('plugin:instance|unlink_pack', { id }),
+  importSources: () =>
+    client.call<ImportSource[]>('plugin:instance|import_sources'),
+  importCandidates: (source: string, root: string) =>
+    client.call<ImportCandidate[]>('plugin:instance|import_candidates', {
+      source,
+      root,
+    }),
+  exportFormats: () =>
+    client.call<ExportFormat[]>('plugin:instance|export_formats'),
+  exportTree: (id: string) =>
+    client.call<ExportTree>('plugin:instance|export_tree', { id }),
+  exportInstance: (id: string, request: ExportRequest) =>
+    client.call<void>('plugin:instance|export_instance', { id, request }),
+  revealExport: (path: string) =>
+    client.call<void>('plugin:instance|reveal_export', { path }),
+  importInstance: (source: string, root: string, folder: string) =>
+    client.call<Instance>('plugin:instance|import_instance', {
+      source,
+      root,
+      folder,
+    }),
   onStatus: (handler: (event: StatusEvent) => void): Promise<Unlisten> =>
     client.listen<StatusEvent>(STATUS_EVENT, handler),
   onLog: (handler: (event: LogEvent) => void): Promise<Unlisten> =>
     client.listen<LogEvent>(LOG_EVENT, handler),
   onUsage: (handler: (event: UsageEvent) => void): Promise<Unlisten> =>
     client.listen<UsageEvent>(USAGE_EVENT, handler),
+  onPackLinkFailed: (
+    handler: (event: PackLinkFailedEvent) => void,
+  ): Promise<Unlisten> =>
+    client.listen<PackLinkFailedEvent>(PACK_LINK_FAILED_EVENT, handler),
+  onExported: (handler: (event: ExportedEvent) => void): Promise<Unlisten> =>
+    client.listen<ExportedEvent>(EXPORTED_EVENT, handler),
 };

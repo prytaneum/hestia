@@ -42,7 +42,8 @@
         "open_folder": "Abrir pasta",
         "repair": "Reparar arquivos",
         "remove": "Remover",
-        "settings": "Configurações"
+        "settings": "Configurações",
+        "export": "Exportar…"
       },
       "stop": {
         "title": "Parar {name}?",
@@ -65,7 +66,9 @@
         "java_mismatch": "Esta versão espera Java {expected}, mas o Java {found} está selecionado.",
         "exited_code": "O jogo fechou com o código {code}. Veja os logs para detalhes.",
         "launching": "{stage} {percent}%",
-        "sync_skipped": "Não foi possível sincronizar: {kind}. Esta instância iniciou com a própria cópia."
+        "sync_skipped": "Não foi possível sincronizar: {kind}. Esta instância iniciou com a própria cópia.",
+        "copying": "Copiando arquivos",
+        "exporting": "Exportando"
       },
       "tabs": {
         "overview": "Visão geral",
@@ -208,14 +211,18 @@
         "blocked_description": "Os autores não permitem que outros apps os baixem. Salve cada arquivo na pasta mods da instância.",
         "import": "Importar modpack",
         "import_picker_title": "Importar um modpack",
-        "open_download": "Abrir página de download"
+        "open_download": "Abrir página de download",
+        "unlink": "Desvincular modpack",
+        "unlink_title": "Desvincular {name}?",
+        "unlink_description": "Os arquivos continuam nesta instância, mas o Hestia não vai mais oferecer atualizações deste modpack. Isso não pode ser desfeito."
       },
       "notice": {
         "ready": "{name} está pronta",
         "failed": "{name} encontrou um problema",
         "crashed": "{name} travou",
         "view_logs": "Ver logs",
-        "removed": "{name} removida"
+        "removed": "{name} removida",
+        "pack_unlinked": "{name} foi importada sem o vínculo com o modpack"
       },
       "sync": {
         "title": "Sincronização",
@@ -478,6 +485,52 @@
             "9": "Espaço 9 da barra"
           }
         }
+      },
+      "import": {
+        "open": "Importar de launcher",
+        "title": "Importar de outro launcher",
+        "description": "O Hestia copia as instâncias que você escolher. As originais não são alteradas.",
+        "change_folder": "Trocar pasta",
+        "choose_folder": "Escolher pasta",
+        "choose_other": "Escolher outra pasta",
+        "choose_title": "Escolha a pasta do {name}",
+        "no_folder": "Nenhuma pasta selecionada",
+        "not_found_title": "{name} não foi encontrado",
+        "not_found_description": "Escolha a pasta onde o {name} guarda seus dados.",
+        "unreadable_title": "Não foi possível ler esta pasta",
+        "empty_title": "Nenhuma instância aqui",
+        "empty_description": "O {name} não tem instâncias nesta pasta.",
+        "select_all": "Selecionar todas",
+        "selected_count": "{selected} de {total} selecionadas",
+        "search": "Buscar instâncias",
+        "none_match": "Nenhuma instância corresponde à busca",
+        "modpack": "Modpack",
+        "duplicate": "Já está no Hestia",
+        "unsupported": "Usa {loader}, que o Hestia não consegue executar",
+        "sync_note": "As instâncias importadas mantêm as próprias configurações e não são sincronizadas.",
+        "submit": "Importar ({count})"
+      },
+      "export": {
+        "title": "Exportar {name}",
+        "description": "Escolha um formato e os arquivos a incluir.",
+        "format_label": "Formato",
+        "format": {
+          "mrpack": "Compartilhe como modpack. Mods do Modrinth viram links, o resto é incluído.",
+          "prism": "Abra no Prism Launcher ou no MultiMC.",
+          "hestia": "Uma cópia completa para outro Hestia, com configurações e ícone."
+        },
+        "name_label": "Nome do pack",
+        "version_label": "Versão",
+        "files": "Arquivos",
+        "summary": "{count} arquivos · {size}",
+        "expand": "Expandir {name}",
+        "collapse": "Recolher {name}",
+        "include": "Incluir {name}",
+        "save_title": "Exportar instância",
+        "submit": "Exportar",
+        "done": "{name} exportada",
+        "show": "Mostrar na pasta",
+        "embedded_all": "Não foi possível acessar o Modrinth, então todos os arquivos foram incluídos no arquivo."
       }
     }
   }

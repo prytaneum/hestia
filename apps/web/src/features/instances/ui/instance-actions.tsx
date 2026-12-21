@@ -1,5 +1,6 @@
 import {
   DotsThreeIcon,
+  ExportIcon,
   FolderOpenIcon,
   GearSixIcon,
   TrashIcon,
@@ -30,7 +31,12 @@ import { m } from '@/paraglide/messages.js';
 import { isBusy } from '../model/status';
 import { useOpenInstanceFolder, useRemoveInstance } from '../queries/instances';
 import { useInstanceStatus, useRepairInstance } from '../queries/session';
-import { removeStore, settingsStore, useRemoveDialog } from '../store';
+import {
+  exportStore,
+  removeStore,
+  settingsStore,
+  useRemoveDialog,
+} from '../store';
 
 export function useInstanceActions(instance: Instance) {
   const busy = isBusy(useInstanceStatus(instance.id));
@@ -49,6 +55,13 @@ export function useInstanceActions(instance: Instance) {
       label: m['app.instances.action.settings'](),
       icon: GearSixIcon,
       onSelect: () => settingsStore.actions.open(instance.id),
+    },
+    export: {
+      id: 'export',
+      label: m['app.instances.action.export'](),
+      icon: ExportIcon,
+      onSelect: () => exportStore.actions.open(instance),
+      disabled: busy,
     },
     repair: {
       id: 'repair',
@@ -88,7 +101,12 @@ export function InstanceActionsMenu({ instance }: { instance: Instance }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         <ActionItems
-          actions={[actions.openFolder, actions.repair, actions.remove]}
+          actions={[
+            actions.openFolder,
+            actions.export,
+            actions.repair,
+            actions.remove,
+          ]}
           item={DropdownMenuItem}
           separator={DropdownMenuSeparator}
         />
@@ -114,6 +132,7 @@ export function InstanceContextMenu({
           actions={[
             actions.openFolder,
             actions.settings,
+            actions.export,
             actions.repair,
             actions.remove,
           ]}

@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { type InstanceStatus, instanceApi, type LogLine } from '@/api/instance';
 import type { Usage } from '@/api/usage';
 import { useSubscription } from '@/hooks/use-subscription';
+import { errorMessage } from '@/lib/errors';
 import { setEntry } from '@/lib/keyed-query';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
@@ -100,6 +101,44 @@ export function useInstanceEvents() {
           }
         }),
       [queryClient, announce],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        instanceApi.onPackLinkFailed(({ id, error }) =>
+          notify({
+            level: 'warning',
+            title: m['app.instances.notice.pack_unlinked']({
+              name: instanceName(queryClient, id) ?? '',
+            }),
+            body: errorMessage(error),
+          }),
+        ),
+      [queryClient],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        instanceApi.onExported(({ id, path, linksFailed }) =>
+          notify({
+            level: 'success',
+            title: m['app.instances.export.done']({
+              name: instanceName(queryClient, id) ?? '',
+            }),
+            body: linksFailed
+              ? m['app.instances.export.embedded_all']()
+              : undefined,
+            action: {
+              label: m['app.instances.export.show'](),
+              onClick: () => void instanceApi.revealExport(path),
+            },
+          }),
+        ),
+      [queryClient],
     ),
   );
 

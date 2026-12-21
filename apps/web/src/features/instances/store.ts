@@ -42,6 +42,24 @@ export function useSettingsDialog() {
   return { ...state, ...settingsStore.actions };
 }
 
+interface ExportState {
+  isOpen: boolean;
+  target: Instance | null;
+}
+
+export const exportStore = createStore(
+  { isOpen: false, target: null } as ExportState,
+  ({ setState }) => ({
+    open: (target: Instance) => setState(() => ({ isOpen: true, target })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useExportDialog() {
+  const state = useSelector(exportStore, (current) => current);
+  return { ...state, ...exportStore.actions };
+}
+
 export const targetStore = createStore(
   {} as ById<QuickPlay | undefined>,
   ({ setState }) => ({

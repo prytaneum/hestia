@@ -42,7 +42,8 @@
         "open_folder": "Open folder",
         "repair": "Repair files",
         "remove": "Remove",
-        "settings": "Settings"
+        "settings": "Settings",
+        "export": "Export…"
       },
       "stop": {
         "title": "Stop {name}?",
@@ -65,7 +66,9 @@
         "java_mismatch": "This version expects Java {expected}, but Java {found} is selected.",
         "exited_code": "The game closed with code {code}. Check the logs for details.",
         "launching": "{stage} {percent}%",
-        "sync_skipped": "Couldn't sync: {kind}. This instance started with its own copy."
+        "sync_skipped": "Couldn't sync: {kind}. This instance started with its own copy.",
+        "copying": "Copying files",
+        "exporting": "Exporting"
       },
       "tabs": {
         "overview": "Overview",
@@ -208,14 +211,18 @@
         "blocked_description": "Their authors don't allow other apps to download them. Save each file into the instance's mods folder.",
         "import": "Import modpack",
         "import_picker_title": "Import a modpack",
-        "open_download": "Open download page"
+        "open_download": "Open download page",
+        "unlink": "Unlink modpack",
+        "unlink_title": "Unlink {name}?",
+        "unlink_description": "The files stay in this instance, but Hestia won't offer updates for this modpack anymore. This can't be undone."
       },
       "notice": {
         "ready": "{name} is ready",
         "failed": "{name} ran into a problem",
         "crashed": "{name} crashed",
         "view_logs": "View logs",
-        "removed": "Removed {name}"
+        "removed": "Removed {name}",
+        "pack_unlinked": "{name} was imported without its modpack link"
       },
       "sync": {
         "title": "Syncing",
@@ -478,6 +485,52 @@
             "9": "Hotbar slot 9"
           }
         }
+      },
+      "import": {
+        "open": "Import from launcher",
+        "title": "Import from another launcher",
+        "description": "Hestia copies the instances you pick. The originals stay untouched.",
+        "change_folder": "Change folder",
+        "choose_folder": "Choose folder",
+        "choose_other": "Choose another folder",
+        "choose_title": "Choose the {name} folder",
+        "no_folder": "No folder selected",
+        "not_found_title": "Couldn't find {name}",
+        "not_found_description": "Choose the folder where {name} keeps its data.",
+        "unreadable_title": "Couldn't read this folder",
+        "empty_title": "No instances here",
+        "empty_description": "{name} has no instances in this folder.",
+        "select_all": "Select all",
+        "selected_count": "{selected} of {total} selected",
+        "search": "Search instances",
+        "none_match": "No instances match your search",
+        "modpack": "Modpack",
+        "duplicate": "Already in Hestia",
+        "unsupported": "Uses {loader}, which Hestia can't run",
+        "sync_note": "Imported instances keep their own settings and aren't synced.",
+        "submit": "Import ({count})"
+      },
+      "export": {
+        "title": "Export {name}",
+        "description": "Pick a format and the files to include.",
+        "format_label": "Format",
+        "format": {
+          "mrpack": "Share as a modpack. Mods from Modrinth are linked, everything else is included.",
+          "prism": "Open it in Prism Launcher or MultiMC.",
+          "hestia": "A full copy for another Hestia, with its settings and icon."
+        },
+        "name_label": "Pack name",
+        "version_label": "Version",
+        "files": "Files",
+        "summary": "{count} files · {size}",
+        "expand": "Expand {name}",
+        "collapse": "Collapse {name}",
+        "include": "Include {name}",
+        "save_title": "Export instance",
+        "submit": "Export",
+        "done": "Exported {name}",
+        "show": "Show in folder",
+        "embedded_all": "Couldn't reach Modrinth, so every file was included in the archive."
       }
     }
   }

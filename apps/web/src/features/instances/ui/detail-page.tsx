@@ -20,6 +20,7 @@ import { useInstance } from '../queries/instances';
 import { useQuickPlaySupport } from '../queries/quick-play';
 import { useInstanceStatus, useLaunchInstance } from '../queries/session';
 import { instanceTabs } from '../registry';
+import { ExportDialog } from './export-dialog';
 import { InstanceActionsMenu, RemoveInstanceDialog } from './instance-actions';
 import { InstanceIcon } from './instance-icon';
 import { LaunchControl } from './launch-control';
@@ -144,6 +145,7 @@ function InstanceDetail({
       </Tabs>
 
       <InstanceSettingsDialog />
+      <ExportDialog />
       <RemoveInstanceDialog onRemoved={() => navigate({ to: '/instances' })} />
     </div>
   );
