@@ -12,10 +12,10 @@ use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
-use super::Processes;
 use super::runs::{self, Operation};
 use super::status::{InstanceStatus, StatusEvent};
 use super::usage;
+use super::{Processes, import};
 use crate::command::CommandResult;
 
 #[tauri::command]
@@ -274,6 +274,9 @@ pub async fn import_pack(
     content: State<'_, Content>,
     path: PathBuf,
 ) -> CommandResult<Instance> {
+    if let Some((instance, candidate)) = instances.create_from_archive(&loaders, &path).await? {
+        return import::start(&app, instance, candidate).await;
+    }
     start_pack(
         &app,
         &instances,
@@ -322,6 +325,19 @@ pub async fn update_pack(
         version_id: Some(version_id),
     };
     Ok(runs::start(&app, id, Operation::Pack(PackOrigin::Remote(request))).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(instances, processes), fields(%id), err(level = "warn", Debug))]
+pub async fn unlink_pack(
+    instances: State<'_, Instances>,
+    processes: State<'_, Processes>,
+    id: Uuid,
+) -> CommandResult<()> {
+    if processes.is_active(id) {
+        return Err(InstanceError::Running(id).into());
+    }
+    Ok(instances.unlink_pack(id).await?)
 }
 
 async fn start_pack(

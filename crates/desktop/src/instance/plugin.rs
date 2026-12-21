@@ -2,7 +2,7 @@ use minecraft::instance::Instances;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Wry};
 
-use super::{Processes, commands, screenshots, sync};
+use super::{Processes, commands, export, import, screenshots, sync};
 
 pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
     Builder::new("instance")
@@ -34,6 +34,14 @@ pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
             commands::pack,
             commands::pack_update,
             commands::update_pack,
+            commands::unlink_pack,
+            import::import_sources,
+            import::import_candidates,
+            import::import_instance,
+            export::export_formats,
+            export::export_tree,
+            export::export_instance,
+            export::reveal_export,
             screenshots::screenshots,
             screenshots::remove_screenshot,
             screenshots::copy_screenshot,

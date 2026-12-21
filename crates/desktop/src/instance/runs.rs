@@ -6,7 +6,8 @@ use minecraft::auth::Auth;
 use minecraft::content::Content;
 use minecraft::install::Installer;
 use minecraft::instance::{
-    InstanceError, Instances, LaunchOptions, Launched, Launcher, PackOrigin, Stage, Toolkit,
+    Candidate, ExportRequest, InstanceError, Instances, LaunchOptions, Launched, Launcher,
+    PackOrigin, Stage, Toolkit,
 };
 use minecraft::java::Java;
 use minecraft::loader::Loaders;
@@ -17,7 +18,9 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use super::Processes;
-use super::events::{LOG_EVENT, LogEvent};
+use super::events::{
+    EXPORTED_EVENT, ExportedEvent, LOG_EVENT, LogEvent, PACK_LINK_FAILED_EVENT, PackLinkFailedEvent,
+};
 use super::status::InstanceStatus;
 use super::usage;
 use crate::multiplayer::{JOINED_EVENT, JoinedEvent};
@@ -31,6 +34,8 @@ pub enum Operation {
     Repair,
     Launch(LaunchOptions),
     Pack(PackOrigin),
+    Import(Box<Candidate>),
+    Export(Box<ExportRequest>),
 }
 
 pub async fn start(app: &AppHandle, id: Uuid, operation: Operation) -> Result<(), InstanceError> {
@@ -51,7 +56,13 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
     let processes = app.state::<Processes>();
     let mut last_emit: Option<Instant> = None;
     let on_stage = |stage: Stage| {
-        let progress = matches!(stage, Stage::Java { .. } | Stage::Downloading { .. });
+        let progress = matches!(
+            stage,
+            Stage::Java { .. }
+                | Stage::Downloading { .. }
+                | Stage::Copying { .. }
+                | Stage::Exporting { .. }
+        );
         if !progress || last_emit.is_none_or(|at| at.elapsed() >= EMIT_INTERVAL) {
             last_emit = Some(Instant::now());
             processes.set(app, id, stage.into());
@@ -80,6 +91,20 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
                 .await
                 .map(|()| InstanceStatus::Idle)
         }
+        Operation::Import(candidate) => import(app, id, &candidate, on_stage)
+            .await
+            .map(|()| InstanceStatus::Idle),
+        Operation::Export(request) => {
+            let instances = app.state::<Instances>();
+            let content = app.state::<Content>();
+            instances
+                .export(id, &content, &request, on_stage)
+                .await
+                .map(|exported| {
+                    let _ = app.emit(EXPORTED_EVENT, ExportedEvent { id, exported });
+                    InstanceStatus::Idle
+                })
+        }
     };
     match result {
         Ok(status) => processes.set(app, id, status),
@@ -94,6 +119,34 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
             );
         }
     }
+}
+
+async fn import(
+    app: &AppHandle,
+    id: Uuid,
+    candidate: &Candidate,
+    mut on_stage: impl FnMut(Stage),
+) -> Result<(), InstanceError> {
+    let instances = app.state::<Instances>();
+    instances.apply_import(id, candidate, &mut on_stage).await?;
+    let Some(request) = &candidate.pack else {
+        return Ok(());
+    };
+    let content = app.state::<Content>();
+    if let Err(error) = instances
+        .link_pack(id, &content, request, &mut on_stage)
+        .await
+    {
+        tracing::warn!(%error, "modpack link failed, instance left unlinked");
+        let _ = app.emit(
+            PACK_LINK_FAILED_EVENT,
+            PackLinkFailedEvent {
+                id,
+                error: error.into(),
+            },
+        );
+    }
+    Ok(())
 }
 
 async fn launch(
