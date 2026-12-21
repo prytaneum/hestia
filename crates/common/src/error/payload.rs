@@ -1,12 +1,14 @@
-use serde::Serialize;
+use std::collections::BTreeMap;
 
-use super::{AppError, CommonErrorCode, ErrorCode, Params};
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize)]
+use super::{AppError, CommonErrorCode, ErrorCode};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ErrorPayload {
     pub code: String,
-    #[serde(skip_serializing_if = "Params::is_empty")]
-    pub params: Params,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub params: BTreeMap<String, String>,
     pub detail: String,
 }
 
@@ -14,7 +16,7 @@ impl ErrorPayload {
     pub fn new(code: impl ErrorCode, detail: String) -> Self {
         Self {
             code: code.key(),
-            params: Params::new(),
+            params: BTreeMap::new(),
             detail,
         }
     }
@@ -26,7 +28,11 @@ impl ErrorPayload {
     pub fn of(error: &impl AppError) -> Self {
         error.delegate().unwrap_or_else(|| Self {
             code: error.code().key(),
-            params: error.params(),
+            params: error
+                .params()
+                .into_iter()
+                .map(|(key, value)| (key.to_owned(), value))
+                .collect(),
             detail: error.to_string(),
         })
     }
