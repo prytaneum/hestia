@@ -24,6 +24,8 @@
       "./messages/{locale}/features/screenshots.json",
       "./messages/{locale}/features/library.json",
       "./messages/{locale}/features/multiplayer.json",
+      "./messages/{locale}/features/daemon.json",
+      "./messages/{locale}/features/servers.json",
       "./messages/{locale}/errors/common.json",
       "./messages/{locale}/errors/auth.json",
       "./messages/{locale}/errors/storage.json",

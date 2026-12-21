@@ -6,6 +6,7 @@ import {
   TShirtIcon,
 } from '@phosphor-icons/react';
 
+import { useServersEnabled } from '@/features/daemon';
 import { m } from '@/paraglide/messages.js';
 
 import { navGroups, navItems } from '../shell/nav';
@@ -39,6 +40,7 @@ export function registerNav() {
       to: '/servers',
       label: m['app.nav.servers'],
       icon: HardDrivesIcon,
+      useVisible: useServersEnabled,
     },
     {
       id: 'skins',

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "servers": {
+      "empty_title": "Nenhum servidor ainda",
+      "empty_description": "Os servidores que você criar aparecerão aqui."
+    }
+  }
+}

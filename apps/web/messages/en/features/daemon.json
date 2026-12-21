@@ -1,0 +1,28 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "daemon": {
+      "start": "Start daemon",
+      "starting": "Starting…",
+      "local": {
+        "running": "Running · v{version}",
+        "stopped": "Installed, not running",
+        "not_installed": "Not installed on this computer"
+      },
+      "settings": {
+        "legend": "Server daemon",
+        "description": "Hosts and manages your Minecraft servers in the background. It comes with Hestia Server.",
+        "local_label": "This computer",
+        "autostart_label": "Start at login",
+        "autostart_hint": "Run the daemon in the background whenever you sign in",
+        "servers_label": "Server management",
+        "servers_hint": "Manage servers on daemons paired with hestia context add",
+        "servers_hint_auto": "On because Hestia Server is installed on this computer"
+      },
+      "gate": {
+        "stopped_title": "The daemon is stopped",
+        "stopped_description": "Start it to manage your servers."
+      }
+    }
+  }
+}

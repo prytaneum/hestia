@@ -6,12 +6,13 @@ import { createRoot } from 'react-dom/client';
 import { registerBuiltins } from './app/register-builtins';
 import { LocaleProvider } from './hooks/locale';
 import { installGlobalErrorLogging } from './lib/global-errors';
-import { queryClient } from './lib/query-client';
+import { queryClient, trackWindowFocus } from './lib/query-client';
 import { getRouter } from './router';
 import './styles.css';
 
 installGlobalErrorLogging();
 registerBuiltins();
+trackWindowFocus();
 
 const router = getRouter();
 

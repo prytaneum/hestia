@@ -1,6 +1,7 @@
 import {
   ArrowsClockwiseIcon,
   CoffeeIcon,
+  DesktopTowerIcon,
   HardDrivesIcon,
   InfoIcon,
   PackageIcon,
@@ -12,6 +13,7 @@ import {
 
 import { AccountsSection } from '@/features/auth';
 import { CurseForgeSection } from '@/features/content';
+import { DaemonSection } from '@/features/daemon';
 import { SyncSection } from '@/features/instances';
 import { JavaSection } from '@/features/java';
 import { LibrarySection } from '@/features/library';
@@ -82,6 +84,13 @@ export function registerSettings() {
       label: m['app.settings.sections.sync'],
       icon: ArrowsClockwiseIcon,
       content: SyncSection,
+    },
+    {
+      id: 'daemon',
+      order: 80,
+      label: m['app.settings.sections.daemon'],
+      icon: DesktopTowerIcon,
+      content: DaemonSection,
     },
     {
       id: 'about',

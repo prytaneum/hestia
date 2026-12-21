@@ -12,6 +12,7 @@ export interface NavItem extends Contribution {
   to: NonNullable<LinkProps['to']>;
   label: () => string;
   icon: Icon;
+  useVisible?: () => boolean;
 }
 
 export const navGroups = createRegistry<NavGroup>();

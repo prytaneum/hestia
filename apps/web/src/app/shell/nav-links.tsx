@@ -21,31 +21,40 @@ export function NavLinks({ items }: { items: readonly NavItem[] }) {
   return (
     <LazyMotion features={loadFeatures} strict>
       <SidebarMenu>
-        {items.map((item) => {
-          const active = isActive(pathname, item);
-          const Icon = item.icon;
-          return (
-            <SidebarMenuItem key={item.id}>
-              <SidebarMenuButton
-                isActive={active}
-                tooltip={item.label()}
-                className="relative"
-                render={<Link to={item.to} />}
-              >
-                {active && (
-                  <m.span
-                    layoutId="nav-active"
-                    transition={MARKER_TRANSITION}
-                    className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 bg-ember"
-                  />
-                )}
-                <Icon weight={active ? 'fill' : 'regular'} />
-                <span>{item.label()}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          );
-        })}
+        {items.map((item) => (
+          <NavLink
+            key={item.id}
+            item={item}
+            active={isActive(pathname, item)}
+          />
+        ))}
       </SidebarMenu>
     </LazyMotion>
+  );
+}
+
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const visible = item.useVisible?.() ?? true;
+  if (!visible) return null;
+  const Icon = item.icon;
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        isActive={active}
+        tooltip={item.label()}
+        className="relative"
+        render={<Link to={item.to} />}
+      >
+        {active && (
+          <m.span
+            layoutId="nav-active"
+            transition={MARKER_TRANSITION}
+            className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 bg-ember"
+          />
+        )}
+        <Icon weight={active ? 'fill' : 'regular'} />
+        <span>{item.label()}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

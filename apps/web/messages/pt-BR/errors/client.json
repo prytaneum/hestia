@@ -9,6 +9,12 @@
       "context_exists": "Já existe uma conexão de daemon com esse nome",
       "invalid_context_name": "Use até 64 letras, dígitos, '-' ou '_'",
       "default_context": "A conexão padrão não pode ser alterada",
+      "daemon_not_installed": "O daemon do Hestia não está instalado",
+      "daemon_exited": "O daemon parou durante a inicialização",
+      "daemon_start_timeout": "O daemon não respondeu após iniciar",
+      "daemon_stop_timeout": "O daemon não parou a tempo",
+      "autostart_unavailable": "A inicialização automática precisa do serviço do daemon do pacote Hestia Server",
+      "service_failed": "Não foi possível alterar o serviço do daemon",
       "protocol": "O daemon enviou uma resposta inesperada",
       "internal": "Erro na conexão com o daemon"
     }

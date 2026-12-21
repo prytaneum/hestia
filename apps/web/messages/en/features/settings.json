@@ -11,6 +11,7 @@
         "java": "Java",
         "content": "Content",
         "sync": "Syncing",
+        "daemon": "Daemon",
         "about": "About"
       },
       "language": {
