@@ -23,6 +23,8 @@ pub enum InstanceErrorCode {
     ScreenshotNotFound,
     InvalidScreenshot,
     QuickPlayUnsupported,
+    ImportNotFound,
+    ImportUnsupported,
     Internal,
 }
 
@@ -54,6 +56,10 @@ pub enum InstanceError {
     },
     #[error("this Minecraft version cannot open that directly")]
     QuickPlayUnsupported,
+    #[error("{0} could not be found")]
+    ImportNotFound(String),
+    #[error("{0} cannot be imported")]
+    ImportUnsupported(String),
     #[error(transparent)]
     Game(#[from] GameError),
     #[error(transparent)]
@@ -99,6 +105,8 @@ impl AppError for InstanceError {
             Self::ScreenshotNotFound(_) => InstanceErrorCode::ScreenshotNotFound,
             Self::InvalidScreenshot { .. } => InstanceErrorCode::InvalidScreenshot,
             Self::QuickPlayUnsupported => InstanceErrorCode::QuickPlayUnsupported,
+            Self::ImportNotFound(_) => InstanceErrorCode::ImportNotFound,
+            Self::ImportUnsupported(_) => InstanceErrorCode::ImportUnsupported,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
@@ -114,6 +122,9 @@ impl AppError for InstanceError {
     fn params(&self) -> Params {
         match self {
             Self::ScreenshotNotFound(name) | Self::InvalidScreenshot { name, .. } => {
+                Params::from([("name", name.clone())])
+            }
+            Self::ImportNotFound(name) | Self::ImportUnsupported(name) => {
                 Params::from([("name", name.clone())])
             }
             _ => Params::new(),

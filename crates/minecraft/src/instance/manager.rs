@@ -3,7 +3,9 @@ use db::{Database, Repository};
 use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
 
-use super::{Instance, InstanceError, InstancePaths, InstanceUpdate, NewInstance, SyncKind, store};
+use super::{
+    Importers, Instance, InstanceError, InstancePaths, InstanceUpdate, NewInstance, SyncKind, store,
+};
 use crate::core::fs;
 use crate::core::host::Host;
 use crate::loader::Loaders;
@@ -14,6 +16,7 @@ pub struct Instances {
     pub(super) db: Database,
     pub(super) paths: InstancePaths,
     pub(super) host: Option<Host>,
+    pub(super) importers: Importers,
     pub(super) decoding: Semaphore,
     pub(super) syncing: Mutex<()>,
     pub(super) syncing_packs: Mutex<()>,
@@ -26,6 +29,7 @@ impl Instances {
             db,
             paths,
             host: Host::current(),
+            importers: Importers::default(),
             decoding: Semaphore::new(CONCURRENT_DECODES),
             syncing: Mutex::new(()),
             syncing_packs: Mutex::new(()),

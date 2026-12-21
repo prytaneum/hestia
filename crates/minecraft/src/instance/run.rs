@@ -32,6 +32,7 @@ pub enum Stage {
     Java { done: u64, total: u64 },
     Downloading { done: u64, total: u64 },
     Processing { done: u64, total: u64 },
+    Copying { done: u64, total: u64 },
     Starting,
 }
 

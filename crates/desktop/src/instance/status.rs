@@ -24,6 +24,10 @@ pub enum InstanceStatus {
         done: u64,
         total: u64,
     },
+    Copying {
+        done: u64,
+        total: u64,
+    },
     Starting,
     Running {
         pid: Option<u32>,
@@ -47,6 +51,7 @@ impl InstanceStatus {
                 | Self::Java { .. }
                 | Self::Downloading { .. }
                 | Self::Processing { .. }
+                | Self::Copying { .. }
                 | Self::Starting
                 | Self::Running { .. }
         )
@@ -64,6 +69,7 @@ impl From<Stage> for InstanceStatus {
             Stage::Java { done, total } => Self::Java { done, total },
             Stage::Downloading { done, total } => Self::Downloading { done, total },
             Stage::Processing { done, total } => Self::Processing { done, total },
+            Stage::Copying { done, total } => Self::Copying { done, total },
             Stage::Starting => Self::Starting,
         }
     }

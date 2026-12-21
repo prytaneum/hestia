@@ -20,7 +20,7 @@ pub enum InstanceIcon {
     Image { key: Uuid },
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum IconChoice {
     Generated { background: String, symbol: String },
@@ -121,4 +121,15 @@ fn mime(bytes: &[u8]) -> Option<&'static str> {
 fn decode(data_url: &str) -> Option<Vec<u8>> {
     let png = STANDARD.decode(data_url.strip_prefix(DATA_URL)?).ok()?;
     (png.starts_with(PNG_SIGNATURE) && png.len() <= MAX_BYTES).then_some(png)
+}
+
+pub(crate) fn png_choice(bytes: &[u8]) -> Option<IconChoice> {
+    (bytes.starts_with(PNG_SIGNATURE) && bytes.len() <= MAX_BYTES).then(|| IconChoice::Image {
+        png: format!("{DATA_URL}{}", STANDARD.encode(bytes)),
+    })
+}
+
+pub(crate) async fn read_png(path: &Path) -> Option<IconChoice> {
+    let limit = u64::try_from(MAX_BYTES).ok()?;
+    png_choice(&fs::read_limited(path, limit).await.ok()??)
 }

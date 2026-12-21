@@ -164,6 +164,56 @@ impl Instances {
         result
     }
 
+    #[tracing::instrument(skip(self, content, request, on_stage))]
+    pub async fn link_pack(
+        &self,
+        id: Uuid,
+        content: &Content,
+        request: &InstallRequest,
+        mut on_stage: impl FnMut(Stage),
+    ) -> Result<(), InstanceError> {
+        on_stage(Stage::Resolving);
+        let (project, version) = content.pack_version(request).await?;
+        let archive = content
+            .download_pack(&project, &version, |progress| {
+                on_stage(Stage::Downloading {
+                    done: progress.done_bytes,
+                    total: progress.total_bytes,
+                });
+            })
+            .await?;
+        let result = async {
+            let manifest = content.read_pack(archive.path()).await?;
+            let files = content
+                .pack_files(&self.paths.instance(id), archive.path(), &manifest)
+                .await?;
+            self.db
+                .instance_packs()
+                .upsert(&row(
+                    id,
+                    Some((&project, &version)),
+                    &project.title,
+                    &version.number,
+                    &files,
+                    &[],
+                )?)
+                .await?;
+            tracing::info!("modpack linked");
+            Ok(())
+        }
+        .await;
+        archive.discard().await;
+        result
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn unlink_pack(&self, id: Uuid) -> Result<(), InstanceError> {
+        self.get(id).await?;
+        self.db.instance_packs().delete(&id).await?;
+        tracing::info!("modpack unlinked");
+        Ok(())
+    }
+
     pub async fn pack(&self, id: Uuid) -> Result<Option<Modpack>, InstanceError> {
         let Some(row) = self.db.instance_packs().get(&id).await? else {
             return Ok(None);

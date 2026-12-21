@@ -1,11 +1,13 @@
 mod account;
 mod error;
 mod icon;
+mod import;
 mod java;
 mod manager;
 mod model;
 mod modpack;
 mod paths;
+mod progress;
 mod quick_play;
 mod recent;
 mod run;
@@ -14,11 +16,13 @@ mod servers;
 mod settings;
 mod store;
 mod sync;
+mod walk;
 
 pub use crate::game::QuickPlaySupport;
 pub use crate::launch::client::{QuickPlay, Resolution};
 pub use error::{InstanceError, InstanceErrorCode};
 pub use icon::{IconChoice, InstanceIcon};
+pub use import::{Candidate, ImportFiles, ImportSource, Importers};
 pub use manager::Instances;
 pub use model::{Instance, InstanceUpdate, NewInstance};
 pub use modpack::{Modpack, PackOrigin};

@@ -9,7 +9,7 @@ use super::kind::entry;
 use super::provider::{Project, Provider, ProviderId, Target, Version, newest};
 use super::{Content, ContentError, ContentKind, Folder, Source};
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallRequest {
     pub provider: ProviderId,
