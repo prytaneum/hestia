@@ -4,7 +4,7 @@ import {
   MagnifyingGlassPlusIcon,
 } from '@phosphor-icons/react';
 
-import { dialogApi } from '@/api/dialog';
+import { dialogApi } from '@/api/native/dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';

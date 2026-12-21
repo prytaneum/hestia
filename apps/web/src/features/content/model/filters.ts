@@ -1,4 +1,4 @@
-import type { Category, Environment, Sort, Target } from '@/api/content';
+import type { Category, ContentTarget, Environment, Sort } from '@/api/content';
 import type { Instance } from '@/api/instance';
 import { m } from '@/paraglide/messages.js';
 
@@ -68,7 +68,7 @@ export function activeFilters(filters: BrowseFilters): number {
   );
 }
 
-export function instanceTarget(instance: Instance | null): Target {
+export function instanceTarget(instance: Instance | null): ContentTarget {
   if (!instance) return {};
   return { gameVersion: instance.gameVersion, loader: instance.loader };
 }

@@ -1,7 +1,7 @@
 import { TShirtIcon } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 
-import { dialogApi } from '@/api/dialog';
+import { dialogApi } from '@/api/native/dialog';
 import type { Skin, Wardrobe } from '@/api/skins';
 import { DropOverlay } from '@/components/drop-overlay';
 import { EmptyState } from '@/components/empty-state';

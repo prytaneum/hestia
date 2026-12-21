@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { SyncKind } from '@/api/sync';
+import type { SyncKind } from '@/api/instance';
 import { ErrorText } from '@/components/error-text';
 import { OptionSelect } from '@/components/option-select';
 import { QueryState } from '@/components/query-state';

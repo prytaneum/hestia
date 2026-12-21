@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { type DropPoint, fileDropApi } from '@/api/file-drop';
+import { type DropPoint, fileDropApi } from '@/api/native/file-drop';
 
 import { useSubscription } from './use-subscription';
 

@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { appApi } from '@/api/app';
+import { appApi } from '@/api/native/app';
 
 const versionQuery = queryOptions({
   queryKey: ['app', 'version'],

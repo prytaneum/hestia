@@ -6,7 +6,7 @@ import {
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
-import { dialogApi } from '@/api/dialog';
+import { dialogApi } from '@/api/native/dialog';
 import type { RelocateMode, Scheduled, StorageSource } from '@/api/storage';
 import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';

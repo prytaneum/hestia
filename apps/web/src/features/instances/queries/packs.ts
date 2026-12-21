@@ -1,11 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { InstallRequest } from '@/api/content';
-import {
-  type Instance,
-  type InstanceStatus,
-  instanceApi,
-} from '@/api/instance';
+import { type Instance, type InstanceStatus, packApi } from '@/api/instance';
 import { setEntry } from '@/lib/keyed-query';
 
 import {
@@ -44,19 +40,19 @@ export function useCreateAndStart<T>(start: (input: T) => Promise<Instance>) {
 
 export function useInstallPack() {
   return useCreateAndStart((request: InstallRequest) =>
-    instanceApi.installPack(request),
+    packApi.install(request),
   );
 }
 
 export function useImportPack() {
-  return useCreateAndStart(instanceApi.importPack);
+  return useCreateAndStart(packApi.import);
 }
 
 export function useUpdatePack(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: (versionId: string) => instanceApi.updatePack(id, versionId),
+    mutationFn: (versionId: string) => packApi.update(id, versionId),
     onMutate: () =>
       setEntry<InstanceStatus>(queryClient, statusesQuery.queryKey, id, {
         state: 'resolving',
@@ -69,7 +65,7 @@ export function useUnlinkPack(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: () => instanceApi.unlinkPack(id),
+    mutationFn: () => packApi.unlink(id),
     onSuccess: () => {
       queryClient.setQueryData(packQuery(id).queryKey, null);
       queryClient.removeQueries(packUpdateQuery(id));

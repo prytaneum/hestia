@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { authApi } from '@/api/auth';
-import type { Page } from '@/api/pagination';
+import type { Page } from '@/api/core/pagination';
 
 export const authKey = ['auth'] as const;
 

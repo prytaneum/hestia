@@ -1,7 +1,7 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { type KeyboardEvent, useEffect, useRef } from 'react';
 
-import { type Screenshot, screenshotsApi } from '@/api/screenshots';
+import { type Screenshot, screenshotsApi } from '@/api/instance';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

@@ -1,4 +1,4 @@
-import type { SyncKind } from '@/api/sync';
+import type { SyncKind } from '@/api/instance';
 import { m } from '@/paraglide/messages.js';
 
 export const syncLabel = (kind: SyncKind) =>

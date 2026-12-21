@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { contentApi } from '@/api/content';
+import { catalogApi } from '@/api/content';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
@@ -18,7 +18,7 @@ export function useSetCurseForgeKey() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: contentApi.setCurseforgeKey,
+    mutationFn: catalogApi.setCurseforgeKey,
     onSuccess: (_, key) => {
       notify({
         level: 'success',

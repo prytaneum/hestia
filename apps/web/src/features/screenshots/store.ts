@@ -1,6 +1,6 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { Screenshot } from '@/api/screenshots';
+import type { Screenshot } from '@/api/instance';
 
 interface RemoveDialogState {
   isOpen: boolean;

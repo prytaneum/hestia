@@ -1,4 +1,4 @@
-import { type Screenshot, screenshotsApi } from '@/api/screenshots';
+import { type Screenshot, screenshotsApi } from '@/api/instance';
 import { ActionItems } from '@/components/action-items';
 import {
   ContextMenu,

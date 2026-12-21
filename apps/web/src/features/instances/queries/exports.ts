@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type ExportRequest,
   type InstanceStatus,
-  instanceApi,
+  transferApi,
 } from '@/api/instance';
 import { setEntry } from '@/lib/keyed-query';
 
@@ -22,7 +22,7 @@ export function useExportInstance(id: string) {
   return useMutation({
     meta: { inlineError: true },
     mutationFn: (request: ExportRequest) =>
-      instanceApi.exportInstance(id, request),
+      transferApi.exportInstance(id, request),
     onSuccess: () =>
       setEntry<InstanceStatus>(queryClient, statusesQuery.queryKey, id, {
         state: 'resolving',

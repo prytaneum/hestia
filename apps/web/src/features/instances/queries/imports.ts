@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { instanceApi } from '@/api/instance';
+import { transferApi } from '@/api/instance';
 
 import { importCandidatesQuery, importSourcesQuery } from './options';
 import { useCreateAndStart } from './packs';
@@ -26,6 +26,6 @@ export function useImportInstance() {
       source: string;
       root: string;
       folder: string;
-    }) => instanceApi.importInstance(source, root, folder),
+    }) => transferApi.importInstance(source, root, folder),
   );
 }

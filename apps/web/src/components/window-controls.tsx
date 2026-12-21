@@ -1,33 +1,31 @@
 import { CopyIcon, MinusIcon, SquareIcon, XIcon } from '@phosphor-icons/react';
-import { isTauri } from '@tauri-apps/api/core';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { cn } from 'cn';
 import { useCallback, useState } from 'react';
 
+import { windowApi } from '@/api/native/window';
 import { useSubscription } from '@/hooks/use-subscription';
 import { m } from '@/paraglide/messages.js';
 
 export function WindowControls() {
   const [maximized, setMaximized] = useState(false);
-  const inApp = isTauri();
 
   useSubscription(
     useCallback(async () => {
-      if (!inApp) return () => {};
-      const win = getCurrentWindow();
+      if (!windowApi.available) return () => {};
       const sync = () =>
-        win
+        windowApi
           .isMaximized()
           .then(setMaximized)
           .catch(() => {});
       sync();
-      return win.onResized(sync);
-    }, [inApp]),
+      return windowApi.onResized(sync);
+    }, []),
   );
 
-  const minimize = () => inApp && getCurrentWindow().minimize();
-  const toggleMaximize = () => inApp && getCurrentWindow().toggleMaximize();
-  const close = () => inApp && getCurrentWindow().close();
+  const minimize = () => windowApi.available && windowApi.minimize();
+  const toggleMaximize = () =>
+    windowApi.available && windowApi.toggleMaximize();
+  const close = () => windowApi.available && windowApi.close();
 
   return (
     <div className="flex h-full">

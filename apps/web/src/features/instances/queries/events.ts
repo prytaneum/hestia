@@ -2,9 +2,15 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback } from 'react';
 
-import { type InstanceStatus, instanceApi, type LogLine } from '@/api/instance';
+import type { Usage } from '@/api/core/usage';
+import {
+  type InstanceStatus,
+  type LogLine,
+  packApi,
+  sessionApi,
+  transferApi,
+} from '@/api/instance';
 import { multiplayerApi } from '@/api/multiplayer';
-import type { Usage } from '@/api/usage';
 import { useSubscription } from '@/hooks/use-subscription';
 import { errorMessage } from '@/lib/errors';
 import { setEntry } from '@/lib/keyed-query';
@@ -78,7 +84,7 @@ export function useInstanceEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onStatus(({ id, ...status }) => {
+        sessionApi.onStatus(({ id, ...status }) => {
           announce(id, status);
           setEntry<InstanceStatus>(
             queryClient,
@@ -120,7 +126,7 @@ export function useInstanceEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onPackLinkFailed(({ id, error }) =>
+        packApi.onLinkFailed(({ id, error }) =>
           notify({
             level: 'warning',
             title: m['app.instances.notice.pack_unlinked']({
@@ -136,7 +142,7 @@ export function useInstanceEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onExported(({ id, path, linksFailed }) =>
+        transferApi.onExported(({ id, path, linksFailed }) =>
           notify({
             level: 'success',
             title: m['app.instances.export.done']({
@@ -147,7 +153,7 @@ export function useInstanceEvents() {
               : undefined,
             action: {
               label: m['app.instances.export.show'](),
-              onClick: () => void instanceApi.revealExport(path),
+              onClick: () => void transferApi.revealExport(path),
             },
           }),
         ),
@@ -158,7 +164,7 @@ export function useInstanceEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onLog(({ id, lines }) =>
+        sessionApi.onLog(({ id, lines }) =>
           queryClient.setQueryData<LogLine[]>(
             logsQuery(id).queryKey,
             (prev) => prev && [...prev, ...lines].slice(-LOG_CAPACITY),
@@ -171,7 +177,7 @@ export function useInstanceEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onUsage(({ id, usage }) =>
+        sessionApi.onUsage(({ id, usage }) =>
           queryClient.setQueryData<Usage[]>(
             usageQuery(id).queryKey,
             (prev) => prev && [...prev, usage].slice(-USAGE_CAPACITY),

@@ -2,9 +2,9 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import type {
   ContentKind,
+  ContentTarget,
   ProviderId,
   SearchQuery,
-  Target,
 } from '@/api/content';
 
 import {
@@ -22,7 +22,7 @@ export function useVersions(
   provider: ProviderId,
   projectId: string,
   kind: ContentKind,
-  target: Target,
+  target: ContentTarget,
   enabled: boolean,
 ) {
   return useQuery({

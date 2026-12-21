@@ -14,7 +14,7 @@ import {
   type InstallReport,
   type InstallRequest,
   type Planned,
-  type Version,
+  type ProjectVersion,
 } from '@/api/content';
 import { errorMessage } from '@/lib/errors';
 import { setEntry } from '@/lib/keyed-query';
@@ -103,7 +103,7 @@ export function useInstalledUpdates(
       enabled,
     })),
     combine: (results) => {
-      const updates = new Map<string, Version>();
+      const updates = new Map<string, ProjectVersion>();
       results.forEach((result, index) => {
         for (const update of result.data ?? []) {
           updates.set(fileKey(folders[index], update.fileName), update.version);

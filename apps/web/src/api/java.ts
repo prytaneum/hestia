@@ -1,5 +1,5 @@
-import { client, type Unlisten } from './client';
-import type { AppError } from './error';
+import type { AppError } from './core/error';
+import { client, type Unlisten } from './core/transport';
 
 export const VENDORS = ['mojang', 'adoptium', 'zulu'] as const;
 
@@ -29,7 +29,7 @@ export interface Release {
   revision: string;
 }
 
-export interface Update {
+export interface JavaUpdate {
   runtime: string;
   installed: string;
   available: Release;
@@ -45,24 +45,22 @@ export type InstallEvent = { id: string } & InstallStatus;
 const INSTALL_PROGRESS_EVENT = 'java:install-progress';
 
 export const javaApi = {
-  runtimes: () => client.call<Runtime[]>('plugin:java|runtimes'),
-  detect: () => client.call<Runtime[]>('plugin:java|detect'),
+  runtimes: () => client.call<Runtime[]>('java', 'runtimes'),
+  detect: () => client.call<Runtime[]>('java', 'detect'),
   catalog: (major: number) =>
-    client.call<Release[]>('plugin:java|catalog', { major }),
-  install: (id: string) => client.call<void>('plugin:java|install', { id }),
-  update: (id: string) => client.call<void>('plugin:java|update', { id }),
-  installStatus: () =>
-    client.call<InstallEvent[]>('plugin:java|install_status'),
+    client.call<Release[]>('java', 'catalog', { major }),
+  install: (id: string) => client.call<void>('java', 'install', { id }),
+  update: (id: string) => client.call<void>('java', 'update', { id }),
+  installStatus: () => client.call<InstallEvent[]>('java', 'install_status'),
   dismissInstall: (id: string) =>
-    client.call<void>('plugin:java|install_dismiss', { id }),
-  remove: (id: string) =>
-    client.call<void>('plugin:java|remove_runtime', { id }),
-  updates: () => client.call<Update[]>('plugin:java|updates'),
+    client.call<void>('java', 'install_dismiss', { id }),
+  remove: (id: string) => client.call<void>('java', 'remove_runtime', { id }),
+  updates: () => client.call<JavaUpdate[]>('java', 'updates'),
   addCustom: (path: string) =>
-    client.call<Runtime>('plugin:java|add_custom', { path }),
-  vendor: () => client.call<Vendor>('plugin:java|vendor'),
+    client.call<Runtime>('java', 'add_custom', { path }),
+  vendor: () => client.call<Vendor>('java', 'vendor'),
   setVendor: (vendor: Vendor) =>
-    client.call<void>('plugin:java|set_vendor', { vendor }),
+    client.call<void>('java', 'set_vendor', { vendor }),
   onInstallProgress: (
     handler: (event: InstallEvent) => void,
   ): Promise<Unlisten> =>

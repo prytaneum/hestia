@@ -1,5 +1,5 @@
-import type { FileFilter } from '@/api/dialog';
 import type { ImportCandidate, Instance } from '@/api/instance';
+import type { FileFilter } from '@/api/native/dialog';
 
 export function nameKey(name: string) {
   return name.trim().toLowerCase();

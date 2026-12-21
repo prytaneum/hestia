@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { screenshotsApi } from '@/api/screenshots';
+import { screenshotsApi } from '@/api/instance';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 

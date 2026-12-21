@@ -4,8 +4,12 @@ import {
   type InstanceStatus,
   instanceApi,
   type LoaderKind,
+  packApi,
+  type SyncKind,
+  sessionApi,
+  syncApi,
+  transferApi,
 } from '@/api/instance';
-import { type SyncKind, syncApi } from '@/api/sync';
 import { byId } from '@/lib/by-id';
 
 import type { Statuses } from '../model/status';
@@ -31,7 +35,7 @@ export const recentKey = [...instanceKey, 'recent'] as const;
 export const recentQuery = (id?: string) =>
   queryOptions({
     queryKey: [...recentKey, id ?? null],
-    queryFn: () => instanceApi.recentPlays(RECENT_LIMIT, id),
+    queryFn: () => sessionApi.recentPlays(RECENT_LIMIT, id),
     staleTime: 0,
   });
 
@@ -64,28 +68,28 @@ export const loadersQuery = queryOptions({
 
 export const importSourcesQuery = queryOptions({
   queryKey: [...instanceKey, 'import', 'sources'],
-  queryFn: instanceApi.importSources,
+  queryFn: transferApi.importSources,
   staleTime: 0,
 });
 
 export const importCandidatesQuery = (source: string, root: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'import', 'candidates', source, root],
-    queryFn: () => instanceApi.importCandidates(source, root),
+    queryFn: () => transferApi.importCandidates(source, root),
     staleTime: 0,
     retry: false,
   });
 
 export const exportFormatsQuery = queryOptions({
   queryKey: [...instanceKey, 'export', 'formats'],
-  queryFn: instanceApi.exportFormats,
+  queryFn: transferApi.exportFormats,
   staleTime: Number.POSITIVE_INFINITY,
 });
 
 export const exportTreeQuery = (id: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'export', 'tree', id],
-    queryFn: () => instanceApi.exportTree(id),
+    queryFn: () => transferApi.exportTree(id),
     staleTime: 0,
     gcTime: 0,
   });
@@ -93,41 +97,41 @@ export const exportTreeQuery = (id: string) =>
 export const statusesQuery = queryOptions({
   queryKey: [...instanceKey, 'statuses'],
   queryFn: async (): Promise<Statuses> =>
-    byId<InstanceStatus>(await instanceApi.status()),
+    byId<InstanceStatus>(await sessionApi.status()),
   staleTime: 0,
 });
 
 export const logsQuery = (id: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'logs', id],
-    queryFn: () => instanceApi.logs(id),
+    queryFn: () => sessionApi.logs(id),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
 export const usageQuery = (id: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'usage', id],
-    queryFn: () => instanceApi.usage(id),
+    queryFn: () => sessionApi.usage(id),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
 export const quickPlaySupportQuery = (id: string, gameVersion: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'quick-play', id, gameVersion],
-    queryFn: () => instanceApi.quickPlaySupport(id),
+    queryFn: () => sessionApi.quickPlaySupport(id),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
 export const packQuery = (id: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'pack', id],
-    queryFn: () => instanceApi.pack(id),
+    queryFn: () => packApi.get(id),
   });
 
 export const packUpdateQuery = (id: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'pack-update', id],
-    queryFn: () => instanceApi.packUpdate(id),
+    queryFn: () => packApi.available(id),
     staleTime: VERSIONS_STALE_MS,
   });
 

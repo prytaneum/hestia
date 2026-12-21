@@ -1,4 +1,4 @@
-import { client } from './client';
+import { client } from './core/transport';
 
 export const SKIN_VARIANTS = ['classic', 'slim'] as const;
 
@@ -37,25 +37,24 @@ export interface SkinDetails {
 
 export const skinsApi = {
   wardrobe: (account: string) =>
-    client.call<Wardrobe>('plugin:skins|wardrobe', { account }),
+    client.call<Wardrobe>('skins', 'wardrobe', { account }),
   readTexture: (path: string) =>
-    client.call<TextureFile>('plugin:skins|read_texture', { path }),
+    client.call<TextureFile>('skins', 'read_texture', { path }),
   add: (account: string, path: string, details: SkinDetails) =>
-    client.call<Wardrobe>('plugin:skins|add_skin', {
+    client.call<Wardrobe>('skins', 'add_skin', {
       account,
       path,
       ...details,
     }),
   update: (account: string, key: string, details: SkinDetails) =>
-    client.call<Wardrobe>('plugin:skins|update_skin', {
+    client.call<Wardrobe>('skins', 'update_skin', {
       account,
       key,
       ...details,
     }),
   equip: (account: string, key: string) =>
-    client.call<Wardrobe>('plugin:skins|equip_skin', { account, key }),
-  remove: (key: string) =>
-    client.call<void>('plugin:skins|remove_skin', { key }),
+    client.call<Wardrobe>('skins', 'equip_skin', { account, key }),
+  remove: (key: string) => client.call<void>('skins', 'remove_skin', { key }),
   setCape: (account: string, cape: string | null) =>
-    client.call<Wardrobe>('plugin:skins|set_cape', { account, cape }),
+    client.call<Wardrobe>('skins', 'set_cape', { account, cape }),
 };

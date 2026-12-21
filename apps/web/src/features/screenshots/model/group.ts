@@ -1,4 +1,4 @@
-import type { Screenshot } from '@/api/screenshots';
+import type { Screenshot } from '@/api/instance';
 import { formatDate } from '@/lib/format';
 import { enumParam } from '@/lib/search-param';
 

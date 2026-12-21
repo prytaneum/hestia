@@ -1,6 +1,6 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { AppError } from '@/api/error';
+import type { AppError } from '@/api/core/error';
 
 export type LoginState =
   | { status: 'idle' }

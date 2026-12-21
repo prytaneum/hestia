@@ -6,8 +6,8 @@ import {
 } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 
-import { dialogApi } from '@/api/dialog';
 import type { ImportCandidate, ImportSource } from '@/api/instance';
+import { dialogApi } from '@/api/native/dialog';
 import { EmptyState } from '@/components/empty-state';
 import { QueryState } from '@/components/query-state';
 import { SearchInput } from '@/components/search-input';

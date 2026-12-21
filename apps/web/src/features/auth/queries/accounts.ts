@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type Account, authApi } from '@/api/auth';
-import { firstPage, type Page } from '@/api/pagination';
+import { firstPage, type Page } from '@/api/core/pagination';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 

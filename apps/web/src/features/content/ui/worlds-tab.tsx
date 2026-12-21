@@ -11,8 +11,8 @@ import {
 import { useState } from 'react';
 
 import type { World } from '@/api/content';
-import { dialogApi } from '@/api/dialog';
 import type { Instance, QuickPlay, QuickPlaySupport } from '@/api/instance';
+import { dialogApi } from '@/api/native/dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DropOverlay } from '@/components/drop-overlay';

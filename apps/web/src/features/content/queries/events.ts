@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { contentApi } from '@/api/content';
-import { instanceApi } from '@/api/instance';
+import { sessionApi } from '@/api/instance';
 import { useSubscription } from '@/hooks/use-subscription';
 import { setEntry } from '@/lib/keyed-query';
 
@@ -20,7 +20,7 @@ export function useContentEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onStatus(({ id, state }) => {
+        sessionApi.onStatus(({ id, state }) => {
           if (state === 'idle' || state === 'exited') {
             queryClient.invalidateQueries({ queryKey: instanceKey(id) });
           }

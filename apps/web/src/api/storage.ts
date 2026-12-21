@@ -1,5 +1,5 @@
-import { client, type Unlisten } from './client';
-import type { AppError } from './error';
+import type { AppError } from './core/error';
+import { client, type Unlisten } from './core/transport';
 
 export type StorageSource = 'env' | 'pointer' | 'default';
 export type RelocateMode = 'switch' | 'move';
@@ -29,16 +29,15 @@ export type MoveStatus =
 const MOVE_PROGRESS_EVENT = 'storage:move-progress';
 
 export const storageApi = {
-  info: () => client.call<StorageInfo>('plugin:storage|info'),
-  size: () => client.call<number>('plugin:storage|size'),
+  info: () => client.call<StorageInfo>('storage', 'info'),
+  size: () => client.call<number>('storage', 'size'),
   relocate: (path: string, mode: RelocateMode) =>
-    client.call<void>('plugin:storage|relocate', { path, mode }),
+    client.call<void>('storage', 'relocate', { path, mode }),
   reset: (mode: RelocateMode) =>
-    client.call<void>('plugin:storage|reset', { mode }),
-  moveStatus: () =>
-    client.call<MoveStatus | null>('plugin:storage|move_status'),
-  open: () => client.call<void>('plugin:storage|open'),
-  restart: () => client.call<void>('plugin:storage|restart'),
+    client.call<void>('storage', 'reset', { mode }),
+  moveStatus: () => client.call<MoveStatus | null>('storage', 'move_status'),
+  open: () => client.call<void>('storage', 'open'),
+  restart: () => client.call<void>('storage', 'restart'),
   onMoveProgress: (handler: (status: MoveStatus) => void): Promise<Unlisten> =>
     client.listen<MoveStatus>(MOVE_PROGRESS_EVENT, handler),
 };

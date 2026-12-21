@@ -1,6 +1,6 @@
 import { CopyIcon, FolderOpenIcon, TrashIcon } from '@phosphor-icons/react';
 
-import type { Screenshot } from '@/api/screenshots';
+import type { Screenshot } from '@/api/instance';
 import type { Action } from '@/components/action-items';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { m } from '@/paraglide/messages.js';

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { contentApi } from '@/api/content';
+import { worldsApi } from '@/api/content';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
@@ -18,7 +18,7 @@ export function useRemoveWorld(instanceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: (world: string) => contentApi.removeWorld(instanceId, world),
+    mutationFn: (world: string) => worldsApi.remove(instanceId, world),
     onSuccess: (_, world) =>
       notify({
         level: 'success',
@@ -30,7 +30,7 @@ export function useRemoveWorld(instanceId: string) {
 
 export function useBackupWorld(instanceId: string) {
   return useMutation({
-    mutationFn: (world: string) => contentApi.backupWorld(instanceId, world),
+    mutationFn: (world: string) => worldsApi.backup(instanceId, world),
     onSuccess: (backup) =>
       notify({
         level: 'success',

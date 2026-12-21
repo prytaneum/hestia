@@ -6,7 +6,7 @@ import {
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
-import type { InstallStatus, Runtime, Update } from '@/api/java';
+import type { InstallStatus, JavaUpdate, Runtime } from '@/api/java';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorText } from '@/components/error-text';
 import { Badge } from '@/components/ui/badge';
@@ -34,7 +34,7 @@ export function RuntimeItem({
   status,
 }: {
   runtime: Runtime;
-  update?: Update;
+  update?: JavaUpdate;
   status?: InstallStatus;
 }) {
   const updateJava = useUpdateJava();

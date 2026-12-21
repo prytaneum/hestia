@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 
-import { notificationApi } from '@/api/notification';
+import { notificationApi } from '@/api/native/notification';
 
 import { logger } from './logger';
 

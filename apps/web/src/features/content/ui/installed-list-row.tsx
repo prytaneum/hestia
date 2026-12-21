@@ -7,7 +7,7 @@ import {
 import { cn } from 'cn';
 import { useState } from 'react';
 
-import type { Version } from '@/api/content';
+import type { ProjectVersion } from '@/api/content';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorText } from '@/components/error-text';
 import { Badge } from '@/components/ui/badge';
@@ -55,7 +55,7 @@ export function ContentRow({
   selected: boolean;
   onSelect: (checked: boolean) => void;
   showKind: boolean;
-  update: Version | undefined;
+  update: ProjectVersion | undefined;
 }) {
   const { folder, source } = file;
   const toggle = useToggleContent(instanceId, folder);

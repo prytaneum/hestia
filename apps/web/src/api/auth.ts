@@ -1,5 +1,5 @@
-import { client } from './client';
-import type { Page, Paginated } from './pagination';
+import type { Page, Paginated } from './core/pagination';
+import { client } from './core/transport';
 
 export interface Account {
   id: string;
@@ -8,13 +8,10 @@ export interface Account {
 }
 
 export const authApi = {
-  login: () => client.call<Account>('plugin:auth|login'),
+  login: () => client.call<Account>('auth', 'login'),
   accounts: (page: Page) =>
-    client.call<Paginated<Account>>('plugin:auth|accounts', { page }),
-  activeAccount: () =>
-    client.call<Account | null>('plugin:auth|active_account'),
-  setActive: (id: string) =>
-    client.call<void>('plugin:auth|set_active', { id }),
-  remove: (id: string) =>
-    client.call<void>('plugin:auth|remove_account', { id }),
+    client.call<Paginated<Account>>('auth', 'accounts', { page }),
+  activeAccount: () => client.call<Account | null>('auth', 'active_account'),
+  setActive: (id: string) => client.call<void>('auth', 'set_active', { id }),
+  remove: (id: string) => client.call<void>('auth', 'remove_account', { id }),
 };

@@ -1,4 +1,4 @@
-import { client, type Unlisten } from './client';
+import { client, type Unlisten } from './core/transport';
 
 export const RESOURCE_PACK_POLICIES = [
   'prompt',
@@ -27,19 +27,19 @@ const JOINED_EVENT = 'multiplayer:joined';
 
 export const multiplayerApi = {
   servers: (instanceId: string) =>
-    client.call<SavedServer[]>('plugin:multiplayer|saved_servers', {
+    client.call<SavedServer[]>('multiplayer', 'saved_servers', {
       instanceId,
     }),
   add: (instanceId: string, server: NewServer) =>
-    client.call<void>('plugin:multiplayer|add_server', { instanceId, server }),
+    client.call<void>('multiplayer', 'add_server', { instanceId, server }),
   update: (instanceId: string, address: string, server: NewServer) =>
-    client.call<void>('plugin:multiplayer|update_server', {
+    client.call<void>('multiplayer', 'update_server', {
       instanceId,
       address,
       server,
     }),
   remove: (instanceId: string, address: string) =>
-    client.call<void>('plugin:multiplayer|remove_server', {
+    client.call<void>('multiplayer', 'remove_server', {
       instanceId,
       address,
     }),

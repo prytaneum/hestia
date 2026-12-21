@@ -1,5 +1,4 @@
-import type { Instance } from '@/api/instance';
-import { type Screenshot, screenshotsApi } from '@/api/screenshots';
+import { type Instance, type Screenshot, screenshotsApi } from '@/api/instance';
 import { LaunchBar, useInstanceStatuses } from '@/features/instances';
 import { useScreenshots } from '@/features/screenshots';
 

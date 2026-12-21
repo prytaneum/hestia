@@ -4,6 +4,7 @@ import {
   type InstanceStatus,
   instanceApi,
   type QuickPlay,
+  sessionApi,
 } from '@/api/instance';
 import { setEntry } from '@/lib/keyed-query';
 
@@ -36,7 +37,7 @@ export function useLaunchInstance() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, quickPlay }: { id: string; quickPlay?: QuickPlay }) =>
-      instanceApi.launch(id, { quickPlay }),
+      sessionApi.launch(id, { quickPlay }),
     onMutate: ({ id, quickPlay }) => {
       targetStore.actions.remember(id, quickPlay);
       setEntry<InstanceStatus>(queryClient, statusesQuery.queryKey, id, {
@@ -52,14 +53,14 @@ export function useRepairInstance() {
 }
 
 export function useStopInstance() {
-  return useMutation({ mutationFn: instanceApi.stop });
+  return useMutation({ mutationFn: sessionApi.stop });
 }
 
 export function useDismissStatus() {
   const queryClient = useQueryClient();
   return (id: string) => {
     setEntry<InstanceStatus>(queryClient, statusesQuery.queryKey, id, null);
-    instanceApi.dismiss(id);
+    sessionApi.dismiss(id);
   };
 }
 

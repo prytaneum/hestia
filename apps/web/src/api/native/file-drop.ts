@@ -1,6 +1,6 @@
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
-import type { Unlisten } from './client';
+import type { Unlisten } from '../core/transport';
 
 export interface DropPoint {
   x: number;

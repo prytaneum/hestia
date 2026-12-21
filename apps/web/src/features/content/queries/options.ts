@@ -2,12 +2,14 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
 import {
   type ContentKind,
+  type ContentTarget,
+  catalogApi,
   contentApi,
   type Folder,
   type Planned,
   type ProviderId,
   type SearchQuery,
-  type Target,
+  worldsApi,
 } from '@/api/content';
 import type { ById } from '@/lib/by-id';
 
@@ -59,13 +61,13 @@ export const plansQuery = queryOptions({
 
 export const providersQuery = queryOptions({
   queryKey: [...contentKey, 'providers'],
-  queryFn: contentApi.providers,
+  queryFn: catalogApi.providers,
   staleTime: Number.POSITIVE_INFINITY,
 });
 
 export const keyQuery = queryOptions({
   queryKey: [...contentKey, 'curseforge-key'],
-  queryFn: contentApi.curseforgeKey,
+  queryFn: catalogApi.curseforgeKey,
   staleTime: Number.POSITIVE_INFINITY,
 });
 
@@ -75,7 +77,7 @@ export const searchQuery = (query: Omit<SearchQuery, 'page'>) =>
   infiniteQueryOptions({
     queryKey: [...searchKey, query],
     queryFn: ({ pageParam }) =>
-      contentApi.search({
+      catalogApi.search({
         ...query,
         page: { offset: pageParam, limit: PAGE_SIZE },
       }),
@@ -90,14 +92,14 @@ export const searchQuery = (query: Omit<SearchQuery, 'page'>) =>
 export const categoriesQuery = (provider: ProviderId, kind: ContentKind) =>
   queryOptions({
     queryKey: [...contentKey, 'categories', provider, kind],
-    queryFn: () => contentApi.categories(provider, kind),
+    queryFn: () => catalogApi.categories(provider, kind),
     staleTime: CATALOG_STALE_MS,
   });
 
 export const detailsQuery = (provider: ProviderId, projectId: string) =>
   queryOptions({
     queryKey: [...contentKey, 'details', provider, projectId],
-    queryFn: () => contentApi.details(provider, projectId),
+    queryFn: () => catalogApi.details(provider, projectId),
     staleTime: REMOTE_STALE_MS,
   });
 
@@ -105,11 +107,11 @@ export const versionsQuery = (
   provider: ProviderId,
   projectId: string,
   kind: ContentKind,
-  target: Target,
+  target: ContentTarget,
 ) =>
   queryOptions({
     queryKey: [...contentKey, 'versions', provider, projectId, kind, target],
-    queryFn: () => contentApi.versions(provider, projectId, kind, target),
+    queryFn: () => catalogApi.versions(provider, projectId, kind, target),
     staleTime: REMOTE_STALE_MS,
   });
 
@@ -136,5 +138,5 @@ export const updatesQuery = (instanceId: string, folder: Folder) =>
 export const worldsQuery = (instanceId: string) =>
   queryOptions({
     queryKey: [...instanceKey(instanceId), 'worlds'],
-    queryFn: () => contentApi.worlds(instanceId),
+    queryFn: () => worldsApi.list(instanceId),
   });

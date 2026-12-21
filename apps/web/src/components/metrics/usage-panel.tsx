@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { Usage } from '@/api/usage';
+import type { Usage } from '@/api/core/usage';
 import { StatusDot } from '@/components/status-dot';
 import {
   formatBytes,

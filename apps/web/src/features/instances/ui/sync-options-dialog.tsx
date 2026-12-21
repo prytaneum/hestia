@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 
-import type { SharedOption } from '@/api/sync';
+import type { SharedOption } from '@/api/instance';
 import { EmptyState } from '@/components/empty-state';
 import { SearchInput } from '@/components/search-input';
 import { SidebarDialog } from '@/components/sidebar-dialog';

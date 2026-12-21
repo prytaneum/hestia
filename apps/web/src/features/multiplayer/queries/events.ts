@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { instanceApi } from '@/api/instance';
+import { sessionApi } from '@/api/instance';
 import { multiplayerApi } from '@/api/multiplayer';
 import { useSubscription } from '@/hooks/use-subscription';
 
@@ -23,7 +23,7 @@ export function useMultiplayerEvents() {
   useSubscription(
     useCallback(
       () =>
-        instanceApi.onStatus(({ id, state }) => {
+        sessionApi.onStatus(({ id, state }) => {
           if (state === 'running' || state === 'exited' || state === 'idle') {
             queryClient.invalidateQueries(serversQuery(id));
           }

@@ -4,9 +4,9 @@ import { useState } from 'react';
 import {
   CHANNELS,
   type Channel,
+  type ContentTarget,
   type Folder,
   type Project,
-  type Target,
 } from '@/api/content';
 import { ErrorText } from '@/components/error-text';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +48,7 @@ export function InstallAction({
   project: Project;
   folder: Folder;
   instanceId: string;
-  target: Target;
+  target: ContentTarget;
   state: InstallState;
   installedVersion: string | undefined;
 }) {
@@ -113,7 +113,7 @@ function VersionMenu({
 }: {
   project: Project;
   folder: Folder;
-  target: Target;
+  target: ContentTarget;
   installedVersion: string | undefined;
   onSelect: (versionId: string) => void;
 }) {

@@ -9,7 +9,7 @@ import {
 } from '@phosphor-icons/react';
 
 import type { ContentKind, Folder, ProviderId } from '@/api/content';
-import type { FileFilter } from '@/api/dialog';
+import type { FileFilter } from '@/api/native/dialog';
 import { m } from '@/paraglide/messages.js';
 
 export const FILE_KINDS = ['mod', 'resource_pack', 'shader_pack'] as const;

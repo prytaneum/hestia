@@ -1,8 +1,8 @@
 import { useSelector } from '@tanstack/react-form';
 import { useMemo, useState } from 'react';
 
-import { dialogApi } from '@/api/dialog';
 import type { ExportFormat, ExportTree, Instance } from '@/api/instance';
+import { dialogApi } from '@/api/native/dialog';
 import { ErrorText } from '@/components/error-text';
 import { useAppForm } from '@/components/form/use-app-form';
 import { QueryState } from '@/components/query-state';

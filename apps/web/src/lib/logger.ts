@@ -1,15 +1,14 @@
-import { LogLevel } from '@tauri-apps/plugin-log';
 import pino, { type LogEvent } from 'pino';
 
-import { logApi } from '@/api/log';
+import { type LogLevelName, logApi } from '@/api/native/log';
 
-const LEVELS: Record<string, LogLevel> = {
-  trace: LogLevel.Trace,
-  debug: LogLevel.Debug,
-  info: LogLevel.Info,
-  warn: LogLevel.Warn,
-  error: LogLevel.Error,
-  fatal: LogLevel.Error,
+const LEVELS: Record<string, LogLevelName> = {
+  trace: 'trace',
+  debug: 'debug',
+  info: 'info',
+  warn: 'warn',
+  error: 'error',
+  fatal: 'error',
 };
 
 function stringify(value: unknown): string {
@@ -48,7 +47,7 @@ function send(label: string, event: LogEvent): void {
 
   logApi
     .write({
-      level: LEVELS[label] ?? LogLevel.Info,
+      level: LEVELS[label] ?? 'info',
       message: messages.map(stringify).join(' '),
       scope: typeof scope === 'string' ? scope : undefined,
       fields: keyValues,

@@ -2,8 +2,8 @@ import { CubeIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
-import { dialogApi } from '@/api/dialog';
 import type { LoaderKind } from '@/api/instance';
+import { dialogApi } from '@/api/native/dialog';
 import { Collection } from '@/components/collection/collection';
 import { FilterMenu } from '@/components/collection/filter-menu';
 import type { View } from '@/components/collection/view';

@@ -56,7 +56,9 @@
                 "importNames": ["invoke"]
               },
               "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
-"@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog.",
+              "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/native/dialog.",
+              "@tauri-apps/api/window": "Reach the window through @/api/native/window.",
+              "@tauri-apps/plugin-log": "Write logs through @/lib/logger.",
               "@tauri-apps/plugin-notification": "Send OS notifications through @/lib/notify.",
               "sonner": "Show toasts through @/lib/notify."
             },
@@ -98,7 +100,9 @@
                     "importNames": ["invoke"]
                   },
                   "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
-"@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog.",
+                  "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/native/dialog.",
+                  "@tauri-apps/api/window": "Reach the window through @/api/native/window.",
+                  "@tauri-apps/plugin-log": "Write logs through @/lib/logger.",
                   "@tauri-apps/plugin-notification": "Send OS notifications through @/lib/notify.",
                   "sonner": "Show toasts through @/lib/notify."
                 },
@@ -146,7 +150,9 @@
                     "importNames": ["invoke"]
                   },
                   "@tauri-apps/api/event": "Reach backend events through @/api, which owns the transport.",
-"@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/dialog.",
+                  "@tauri-apps/plugin-dialog": "Reach native dialogs through @/api/native/dialog.",
+                  "@tauri-apps/api/window": "Reach the window through @/api/native/window.",
+                  "@tauri-apps/plugin-log": "Write logs through @/lib/logger.",
                   "@tauri-apps/plugin-notification": "Send OS notifications through @/lib/notify.",
                   "sonner": "Show toasts through @/lib/notify."
                 },

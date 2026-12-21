@@ -1,4 +1,4 @@
-import { client } from './client';
+import { client } from '../core/transport';
 
 export const SYNC_KINDS = [
   'options',
@@ -27,24 +27,24 @@ export interface SharedOption {
 }
 
 export const syncApi = {
-  status: () => client.call<SyncStatus[]>('plugin:instance|sync_status'),
+  status: () => client.call<SyncStatus[]>('instance', 'sync_status'),
   sources: (kind: SyncKind) =>
-    client.call<string[]>('plugin:instance|sync_sources', { kind }),
+    client.call<string[]>('instance', 'sync_sources', { kind }),
   enable: (kind: SyncKind, source: string | null) =>
-    client.call<void>('plugin:instance|enable_sync', { kind, source }),
+    client.call<void>('instance', 'enable_sync', { kind, source }),
   disable: (kind: SyncKind) =>
-    client.call<void>('plugin:instance|disable_sync', { kind }),
+    client.call<void>('instance', 'disable_sync', { kind }),
   instance: (id: string) =>
-    client.call<InstanceSync[]>('plugin:instance|instance_sync', { id }),
+    client.call<InstanceSync[]>('instance', 'instance_sync', { id }),
   setInstance: (id: string, kind: SyncKind, included: boolean) =>
-    client.call<void>('plugin:instance|set_instance_sync', {
+    client.call<void>('instance', 'set_instance_sync', {
       id,
       kind,
       included,
     }),
-  options: () => client.call<SharedOption[]>('plugin:instance|shared_options'),
+  options: () => client.call<SharedOption[]>('instance', 'shared_options'),
   setOption: (key: string, value: string) =>
-    client.call<void>('plugin:instance|set_shared_option', { key, value }),
+    client.call<void>('instance', 'set_shared_option', { key, value }),
   setOptionSynced: (key: string, synced: boolean) =>
-    client.call<void>('plugin:instance|set_option_synced', { key, synced }),
+    client.call<void>('instance', 'set_option_synced', { key, synced }),
 };

@@ -6,7 +6,7 @@ import {
 } from '@phosphor-icons/react';
 
 import type { Folder } from '@/api/content';
-import { dialogApi } from '@/api/dialog';
+import { dialogApi } from '@/api/native/dialog';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import {

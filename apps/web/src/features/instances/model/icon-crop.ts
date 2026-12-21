@@ -1,4 +1,4 @@
-import type { AppError } from '@/api/error';
+import type { AppError } from '@/api/core/error';
 import type { IconChoice } from '@/api/instance';
 
 export const MAX_ZOOM = 4;

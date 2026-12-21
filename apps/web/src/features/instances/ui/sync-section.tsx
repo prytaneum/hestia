@@ -1,7 +1,7 @@
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
-import type { SyncKind } from '@/api/sync';
+import type { SyncKind } from '@/api/instance';
 import { QueryState } from '@/components/query-state';
 import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';

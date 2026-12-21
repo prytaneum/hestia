@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { screenshotsApi } from '@/api/screenshots';
+import { screenshotsApi } from '@/api/instance';
 
 export const screenshotsKey = ['screenshots'] as const;
 

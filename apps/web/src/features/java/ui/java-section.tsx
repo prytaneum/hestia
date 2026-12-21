@@ -1,7 +1,7 @@
 import { CoffeeIcon, FolderSimplePlusIcon } from '@phosphor-icons/react';
 
-import { dialogApi } from '@/api/dialog';
 import { VENDORS } from '@/api/java';
+import { dialogApi } from '@/api/native/dialog';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorText } from '@/components/error-text';
 import { OptionSelect } from '@/components/option-select';

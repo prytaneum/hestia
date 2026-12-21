@@ -1,4 +1,4 @@
-import type { AppError } from '@/api/error';
+import type { AppError } from '@/api/core/error';
 import { m } from '@/paraglide/messages.js';
 
 import { logger } from './logger';

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { type SharedOption, type SyncKind, syncApi } from '@/api/sync';
+import { type SharedOption, type SyncKind, syncApi } from '@/api/instance';
 
 import {
   instanceSyncQuery,
