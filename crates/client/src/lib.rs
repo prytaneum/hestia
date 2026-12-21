@@ -1,0 +1,11 @@
+mod client;
+mod context;
+mod context_store;
+mod error;
+mod pairing;
+mod transport;
+
+pub use client::Client;
+pub use context::{Context, Credentials, DEFAULT_CONTEXT};
+pub use context_store::ContextStore;
+pub use error::{ClientError, ClientErrorCode};

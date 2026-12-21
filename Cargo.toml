@@ -10,21 +10,30 @@ authors = ["toraaoo"]
 rust-version = "1.89"
 
 [workspace.dependencies]
+api = { path = "crates/api" }
+client = { path = "crates/client" }
 common = { path = "crates/common" }
 db = { path = "crates/db" }
 minecraft = { path = "crates/minecraft" }
 storage = { path = "crates/storage" }
 
 async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "tracing"] }
 base64 = "0.23"
 dunce = "1"
+clap = { version = "4", features = ["derive", "env"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 flate2 = "1.1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 p256 = { version = "0.14", features = ["ecdsa", "pem"] }
 rand = "0.10"
 percent-encoding = "2"
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"] }
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "multipart", "query", "rustls"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "logging", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11"
@@ -34,7 +43,10 @@ strum = { version = "0.28", features = ["derive"] }
 tar = "0.4"
 thiserror = "2"
 tokio = { version = "1", features = ["sync", "time"] }
+tower-service = "0.3"
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "logging", "tls12"] }
 tracing = "0.1.44"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 winreg = "0.56"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

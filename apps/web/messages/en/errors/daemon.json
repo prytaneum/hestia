@@ -1,0 +1,16 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "daemon": {
+      "invalid_request": "The request sent to the daemon was malformed",
+      "remote_disabled": "Remote access is turned off on this daemon",
+      "invalid_token": "The join token is invalid or has expired",
+      "unauthenticated": "This device isn't paired with the daemon",
+      "local_only": "This can only be done on the daemon's own machine",
+      "invalid_csr": "The pairing request was malformed",
+      "invalid_client_name": "Device names must be 1 to 64 printable characters",
+      "unknown_client": "No paired device has that id",
+      "internal": "The daemon ran into an error"
+    }
+  }
+}

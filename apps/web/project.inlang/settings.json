@@ -34,7 +34,9 @@
       "./messages/{locale}/errors/loader.json",
       "./messages/{locale}/errors/content.json",
       "./messages/{locale}/errors/skins.json",
-      "./messages/{locale}/errors/multiplayer.json"
+      "./messages/{locale}/errors/multiplayer.json",
+      "./messages/{locale}/errors/daemon.json",
+      "./messages/{locale}/errors/client.json"
     ]
   }
 }

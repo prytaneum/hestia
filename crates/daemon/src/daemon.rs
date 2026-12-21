@@ -1,0 +1,86 @@
+use std::path::Path;
+
+use api::protocol::Endpoint;
+use storage::{Platform, Roots};
+
+use crate::config::Config;
+use crate::http::router;
+use crate::listener::Peer;
+use crate::listener::{self, Listeners};
+use crate::remote::RemoteAccess;
+use crate::state::AppState;
+use crate::{Args, DaemonError};
+
+pub async fn run(args: Args) -> Result<(), DaemonError> {
+    let dir = Roots::new(&Platform::current()?).daemon();
+    ensure_private_dir(&dir)?;
+    let mut config = Config::load(&dir)?;
+    if !args.hosts.is_empty() {
+        config.hosts = args.hosts;
+    }
+
+    let tcp_port = config.hosts.iter().find_map(|host| match host {
+        Endpoint::Tcp { port, .. } => Some(*port),
+        Endpoint::Unix(_) | Endpoint::Pipe(_) => None,
+    });
+    let remote = tcp_port
+        .map(|port| RemoteAccess::open(&dir, port))
+        .transpose()?;
+    let acceptor = remote.as_ref().map(RemoteAccess::acceptor).transpose()?;
+    if let Some(remote) = &remote {
+        tracing::info!(fingerprint = %remote.fingerprint(), "remote access enabled");
+    }
+
+    let Listeners { incoming, sockets } = listener::bind(&config.hosts, acceptor.as_ref()).await?;
+    let app = router(AppState::new(remote)).into_make_service_with_connect_info::<Peer>();
+    axum::serve(incoming, app)
+        .with_graceful_shutdown(shutdown())
+        .await
+        .map_err(DaemonError::io("server"))?;
+    drop(sockets);
+    tracing::info!("daemon stopped");
+    Ok(())
+}
+
+async fn shutdown() {
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        () = terminate() => {}
+    }
+    tracing::info!("shutting down");
+}
+
+#[cfg(unix)]
+async fn terminate() {
+    use tokio::signal::unix::{SignalKind, signal};
+
+    match signal(SignalKind::terminate()) {
+        Ok(mut terminate) => {
+            terminate.recv().await;
+        }
+        Err(error) => {
+            tracing::warn!(%error, "cannot listen for SIGTERM");
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+#[cfg(not(unix))]
+async fn terminate() {
+    std::future::pending::<()>().await;
+}
+
+#[cfg(unix)]
+const DIR_MODE: u32 = 0o700;
+
+pub fn ensure_private_dir(path: &Path) -> Result<(), DaemonError> {
+    std::fs::create_dir_all(path).map_err(DaemonError::io(path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(DIR_MODE))
+            .map_err(DaemonError::io(path.display()))?;
+    }
+    Ok(())
+}

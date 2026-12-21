@@ -1,0 +1,16 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "daemon": {
+      "invalid_request": "A requisição enviada ao daemon está malformada",
+      "remote_disabled": "O acesso remoto está desativado neste daemon",
+      "invalid_token": "O token de pareamento é inválido ou expirou",
+      "unauthenticated": "Este dispositivo não está pareado com o daemon",
+      "local_only": "Isso só pode ser feito na própria máquina do daemon",
+      "invalid_csr": "A solicitação de pareamento está malformada",
+      "invalid_client_name": "Nomes de dispositivo devem ter de 1 a 64 caracteres imprimíveis",
+      "unknown_client": "Nenhum dispositivo pareado tem esse id",
+      "internal": "O daemon encontrou um erro"
+    }
+  }
+}

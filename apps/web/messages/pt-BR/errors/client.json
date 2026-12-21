@@ -1,0 +1,16 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "client": {
+      "unreachable": "Não foi possível alcançar o daemon",
+      "not_paired": "Este daemon precisa ser pareado primeiro",
+      "not_tcp": "Apenas daemons tcp:// podem ser pareados",
+      "unknown_context": "Essa conexão de daemon não existe",
+      "context_exists": "Já existe uma conexão de daemon com esse nome",
+      "invalid_context_name": "Use até 64 letras, dígitos, '-' ou '_'",
+      "default_context": "A conexão padrão não pode ser alterada",
+      "protocol": "O daemon enviou uma resposta inesperada",
+      "internal": "Erro na conexão com o daemon"
+    }
+  }
+}

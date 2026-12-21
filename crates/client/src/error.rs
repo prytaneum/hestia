@@ -1,0 +1,113 @@
+use std::fmt::Display;
+use std::io;
+use std::path::PathBuf;
+
+use common::error::ErrorCode;
+use common::error::{AppError, ErrorPayload};
+use storage::StorageError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ClientError {
+    #[error("cannot reach {endpoint}: {source}")]
+    Unreachable {
+        endpoint: String,
+        #[source]
+        source: io::Error,
+    },
+    #[error("{0} is not paired: add it with a join token from `hestia pair`")]
+    NotPaired(String),
+    #[error("{0} is not a tcp endpoint, only tcp endpoints are paired")]
+    NotTcp(String),
+    #[error("context {0:?} does not exist")]
+    UnknownContext(String),
+    #[error("context {0:?} already exists")]
+    ContextExists(String),
+    #[error("invalid context name {0:?}: use up to 64 letters, digits, '-' or '_'")]
+    InvalidContextName(String),
+    #[error("the default context cannot be changed")]
+    DefaultContext,
+    #[error("daemon connection failed: {0}")]
+    Protocol(#[from] hyper::Error),
+    #[error("daemon request failed: {0}")]
+    Request(hyper_util::client::legacy::Error),
+    #[error("unexpected daemon response: {0}")]
+    Decode(#[from] serde_json::Error),
+    #[error("{}", payload.detail)]
+    Daemon { status: u16, payload: ErrorPayload },
+    #[error(transparent)]
+    Storage(#[from] StorageError),
+    #[error("tls: {0}")]
+    Tls(#[from] rustls::Error),
+    #[error("certificate: {0}")]
+    Certificate(#[from] rcgen::Error),
+    #[error("invalid file {path}: {source}")]
+    File {
+        path: PathBuf,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("{target}: {source}")]
+    Io {
+        target: String,
+        #[source]
+        source: io::Error,
+    },
+}
+
+impl ClientError {
+    pub(crate) fn io(target: impl Display) -> impl FnOnce(io::Error) -> Self {
+        move |source| Self::Io {
+            target: target.to_string(),
+            source,
+        }
+    }
+}
+
+impl AppError for ClientError {
+    type Code = ClientErrorCode;
+
+    fn code(&self) -> ClientErrorCode {
+        match self {
+            Self::Unreachable { .. } => ClientErrorCode::Unreachable,
+            Self::NotPaired(_) => ClientErrorCode::NotPaired,
+            Self::NotTcp(_) => ClientErrorCode::NotTcp,
+            Self::UnknownContext(_) => ClientErrorCode::UnknownContext,
+            Self::ContextExists(_) => ClientErrorCode::ContextExists,
+            Self::InvalidContextName(_) => ClientErrorCode::InvalidContextName,
+            Self::DefaultContext => ClientErrorCode::DefaultContext,
+            Self::Protocol(_) | Self::Request(_) | Self::Decode(_) => ClientErrorCode::Protocol,
+            Self::Daemon { .. }
+            | Self::Storage(_)
+            | Self::Tls(_)
+            | Self::Certificate(_)
+            | Self::File { .. }
+            | Self::Io { .. } => ClientErrorCode::Internal,
+        }
+    }
+
+    fn delegate(&self) -> Option<ErrorPayload> {
+        match self {
+            Self::Daemon { payload, .. } if !payload.code.is_empty() => Some(payload.clone()),
+            Self::Storage(error) => Some(ErrorPayload::of(error)),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
+#[strum(serialize_all = "snake_case")]
+pub enum ClientErrorCode {
+    Unreachable,
+    NotPaired,
+    NotTcp,
+    UnknownContext,
+    ContextExists,
+    InvalidContextName,
+    DefaultContext,
+    Protocol,
+    Internal,
+}
+
+impl ErrorCode for ClientErrorCode {
+    const DOMAIN: &'static str = "client";
+}
