@@ -2,10 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { QuickPlaySupport } from '@/api/instance';
 
-import { recentQuery } from './options';
+import { latestPlaysQuery, recentQuery } from './options';
 
 export function useRecentPlays(instanceId?: string) {
   return useQuery(recentQuery(instanceId));
+}
+
+export function useLatestPlays(instanceCount: number) {
+  return useQuery(latestPlaysQuery(instanceCount));
 }
 
 export function usePlayableRecents(

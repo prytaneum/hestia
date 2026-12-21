@@ -4,6 +4,12 @@
     "library": {
       "quick_play": "Jogo rápido",
       "quick_play_empty": "Os mundos e servidores que você joga aparecem aqui.",
+      "recent": "Voltar a jogar",
+      "recent_empty": "As instâncias, mundos e servidores que você joga aparecem aqui.",
+      "play": "Jogar {name}",
+      "select": "Selecionar na Biblioteca",
+      "open_instance": "Abrir instância",
+      "new": "Novo",
       "choose_instance": "Escolher uma instância",
       "all_instances": "Todas as instâncias",
       "create_first": "Criar uma instância",

@@ -39,6 +39,13 @@ export const recentQuery = (id?: string) =>
     staleTime: 0,
   });
 
+export const latestPlaysQuery = (limit: number) =>
+  queryOptions({
+    queryKey: [...recentKey, 'latest', limit],
+    queryFn: () => sessionApi.recentPlays(limit, undefined, true),
+    staleTime: 0,
+  });
+
 export const iconImageQuery = (id: string, key: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'icon', id, key],

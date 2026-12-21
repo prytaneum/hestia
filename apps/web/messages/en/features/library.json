@@ -4,6 +4,12 @@
     "library": {
       "quick_play": "Quick play",
       "quick_play_empty": "Worlds and servers you play show up here.",
+      "recent": "Jump back in",
+      "recent_empty": "Instances, worlds and servers you play show up here.",
+      "play": "Play {name}",
+      "select": "Select in Library",
+      "open_instance": "Open instance",
+      "new": "New",
       "choose_instance": "Choose an instance",
       "all_instances": "All instances",
       "create_first": "Create an instance",

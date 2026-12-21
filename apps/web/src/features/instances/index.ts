@@ -6,7 +6,7 @@ export { useInstanceActivity } from './queries/activity';
 export { useLoaderName } from './queries/catalog';
 export { useInstanceEvents } from './queries/events';
 export { useInstances } from './queries/instances';
-export { useRecentPlays } from './queries/recent';
+export { useLatestPlays, useRecentPlays } from './queries/recent';
 export { useInstanceStatuses, useLaunchInstance } from './queries/session';
 export {
   type InstanceSettingsEntry,
