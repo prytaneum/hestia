@@ -63,6 +63,10 @@ impl Database {
         minecraft::InstanceSync::new(&self.pool)
     }
 
+    pub fn server_joins(&self) -> minecraft::ServerJoins<'_> {
+        minecraft::ServerJoins::new(&self.pool)
+    }
+
     pub fn minecraft_skins(&self) -> minecraft::MinecraftSkins<'_> {
         minecraft::MinecraftSkins::new(&self.pool)
     }

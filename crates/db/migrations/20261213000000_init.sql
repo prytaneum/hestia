@@ -80,3 +80,11 @@ CREATE TABLE minecraft_skins (
     variant  TEXT NOT NULL,
     added_at TEXT NOT NULL
 );
+
+CREATE TABLE server_joins (
+    instance_id BLOB NOT NULL REFERENCES instances (id) ON DELETE CASCADE,
+    host        TEXT NOT NULL,
+    port        INTEGER NOT NULL,
+    joined_at   TEXT NOT NULL,
+    PRIMARY KEY (instance_id, host, port)
+);
