@@ -1,0 +1,9 @@
+[Unit]
+Description=Hestia daemon
+
+[Service]
+ExecStart=/usr/bin/hestiad
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

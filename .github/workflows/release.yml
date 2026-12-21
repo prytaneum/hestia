@@ -126,13 +126,47 @@ jobs:
         with:
           tool: tauri-cli@2.13.1
 
+      - uses: taiki-e/install-action@v2
+        if: runner.os == 'Linux'
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
       - name: Verify the lockfile is current
         run: cargo fetch --locked
+
+      - name: Build CLI and daemon
+        run: cargo build --release --locked -p cli -p daemon
+
+      - name: Build Hestia Server installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          choco install nsis --no-progress -y
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          "/c/Program Files (x86)/NSIS/makensis.exe" -NOCD \
+            "-DVERSION=$version" -DBINDIR=target/release \
+            "-DOUTFILE=target/release/hestia-server_${version}_x64-setup.exe" \
+            packaging/windows/hestia-server.nsi
 
       - name: Build installers
         env:
           HESTIA_CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
+
+      - name: Package Hestia Server
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          cargo deb -p cli --no-build
+          cargo generate-rpm -p crates/cli -s "version = \"${version//-/\~}\""
+          dir="hestia-server-$version-linux-x86_64"
+          mkdir -p "$dir"
+          cp target/release/hestia target/release/hestiad \
+            packaging/linux/hestiad.service packaging/linux/hestiad.user.service \
+            packaging/linux/hestia.sysusers "$dir/"
+          tar czf "$dir.tar.gz" "$dir"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -143,6 +177,10 @@ jobs:
             target/release/bundle/rpm/*.rpm
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/nsis/*-setup.exe
+            target/debian/*.deb
+            target/generate-rpm/*.rpm
+            target/release/hestia-server_*_x64-setup.exe
+            hestia-server-*-linux-x86_64.tar.gz
 
   publish:
     needs: [preflight, build]

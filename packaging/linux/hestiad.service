@@ -1,0 +1,21 @@
+[Unit]
+Description=Hestia daemon
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=hestia
+Group=hestia
+ExecStart=/usr/bin/hestiad -H unix:///run/hestia/hestiad.sock --group-socket
+Restart=on-failure
+UMask=0007
+StateDirectory=hestia
+StateDirectoryMode=0750
+RuntimeDirectory=hestia
+RuntimeDirectoryMode=0750
+Environment=XDG_CONFIG_HOME=/var/lib/hestia/config
+Environment=XDG_DATA_HOME=/var/lib/hestia/data
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

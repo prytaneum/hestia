@@ -18,5 +18,33 @@ client = { workspace = true }
 clap = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt"] }
 
+[package.metadata.deb]
+name = "hestia-server"
+maintainer = "toraaoo"
+extended-description = "Hestia Server: the hestia command line client and the hestiad daemon that hosts Minecraft servers. Run it per user with `hestia daemon start`, or system-wide with `systemctl enable --now hestiad`."
+section = "games"
+maintainer-scripts = "../../packaging/linux/debian"
+assets = [
+    ["target/release/hestia", "usr/bin/", "755"],
+    ["target/release/hestiad", "usr/bin/", "755"],
+    ["../../packaging/linux/hestiad.service", "usr/lib/systemd/system/hestiad.service", "644"],
+    ["../../packaging/linux/hestiad.user.service", "usr/lib/systemd/user/hestiad.service", "644"],
+    ["../../packaging/linux/hestia.sysusers", "usr/lib/sysusers.d/hestia.conf", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "hestia-server"
+summary = "Hestia Server: command line client and daemon"
+assets = [
+    { source = "target/release/hestia", dest = "/usr/bin/hestia", mode = "755" },
+    { source = "target/release/hestiad", dest = "/usr/bin/hestiad", mode = "755" },
+    { source = "../../packaging/linux/hestiad.service", dest = "/usr/lib/systemd/system/hestiad.service", mode = "644" },
+    { source = "../../packaging/linux/hestiad.user.service", dest = "/usr/lib/systemd/user/hestiad.service", mode = "644" },
+    { source = "../../packaging/linux/hestia.sysusers", dest = "/usr/lib/sysusers.d/hestia.conf", mode = "644" },
+]
+post_install_script = "systemd-sysusers hestia.conf >/dev/null 2>&1 || :; systemctl daemon-reload >/dev/null 2>&1 || :; systemctl try-restart hestiad.service >/dev/null 2>&1 || :"
+pre_uninstall_script = "if [ $1 -eq 0 ]; then systemctl disable --now hestiad.service >/dev/null 2>&1 || :; fi"
+post_uninstall_script = "systemctl daemon-reload >/dev/null 2>&1 || :"
+
 [lints]
 workspace = true

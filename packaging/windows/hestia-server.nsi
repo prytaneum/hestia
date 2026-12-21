@@ -1,0 +1,120 @@
+!ifndef VERSION
+  !error "pass /DVERSION=<version>"
+!endif
+!ifndef BINDIR
+  !error "pass /DBINDIR=<directory holding hestia.exe and hestiad.exe>"
+!endif
+!ifndef OUTFILE
+  !error "pass /DOUTFILE=<installer path>"
+!endif
+
+Unicode true
+ManifestDPIAware true
+SetCompressor /SOLID lzma
+RequestExecutionLevel user
+
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "WinMessages.nsh"
+!include "WordFunc.nsh"
+!include "StrFunc.nsh"
+${StrLoc}
+
+!define PRODUCT "Hestia Server"
+!define PUBLISHER "Prytaneum"
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HestiaServer"
+!define APPPATHKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\hestiad.exe"
+!define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define RUNVALUE "hestiad"
+
+Name "${PRODUCT}"
+OutFile "${OUTFILE}"
+InstallDir "$LOCALAPPDATA\Programs\${PRODUCT}"
+InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
+
+!define MUI_ICON "${__FILEDIR__}\..\..\crates\desktop\icons\icon.ico"
+!define MUI_UNICON "${__FILEDIR__}\..\..\crates\desktop\icons\icon.ico"
+
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+Section "Install"
+  SetOutPath "$INSTDIR"
+  ${If} ${FileExists} "$INSTDIR\hestia.exe"
+    nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop'
+    Pop $0
+  ${EndIf}
+  File "${BINDIR}\hestia.exe"
+  File "${BINDIR}\hestiad.exe"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+
+  WriteRegStr HKCU "${APPPATHKEY}" "" "$INSTDIR\hestiad.exe"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${PRODUCT}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\hestiad.exe"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "${PUBLISHER}"
+  WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+
+  Call AddToPath
+SectionEnd
+
+Section "Uninstall"
+  nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop'
+  Pop $0
+  DeleteRegValue HKCU "${RUNKEY}" "${RUNVALUE}"
+  DeleteRegKey HKCU "${APPPATHKEY}"
+  Call un.RemoveFromPath
+  Delete "$INSTDIR\hestia.exe"
+  Delete "$INSTDIR\hestiad.exe"
+  Delete "$INSTDIR\uninstall.exe"
+  RMDir "$INSTDIR"
+  DeleteRegKey HKCU "${UNINSTKEY}"
+SectionEnd
+
+Function AddToPath
+  ClearErrors
+  ReadRegStr $0 HKCU "Environment" "Path"
+  ${If} ${Errors}
+    DetailPrint "The user PATH could not be read; add $INSTDIR to it manually."
+    Return
+  ${EndIf}
+  ${StrLoc} $1 ";$0;" ";$INSTDIR;" ">"
+  ${If} $1 != ""
+    Return
+  ${EndIf}
+  StrLen $1 "$0;$INSTDIR"
+  IntOp $2 ${NSIS_MAX_STRLEN} - 1
+  ${If} $1 >= $2
+    DetailPrint "The user PATH is too long to change safely; add $INSTDIR to it manually."
+    Return
+  ${EndIf}
+  ${If} $0 == ""
+    StrCpy $0 "$INSTDIR"
+  ${Else}
+    StrCpy $0 "$0;$INSTDIR"
+  ${EndIf}
+  WriteRegExpandStr HKCU "Environment" "Path" "$0"
+  SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+FunctionEnd
+
+Function un.RemoveFromPath
+  ClearErrors
+  ReadRegStr $0 HKCU "Environment" "Path"
+  ${If} ${Errors}
+    Return
+  ${EndIf}
+  ${un.WordReplace} ";$0;" ";$INSTDIR;" ";" "+" $1
+  StrCpy $1 $1 "" 1
+  StrCpy $1 $1 -1
+  ${If} $1 != $0
+    WriteRegExpandStr HKCU "Environment" "Path" "$1"
+    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+  ${EndIf}
+FunctionEnd
