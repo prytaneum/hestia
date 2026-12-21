@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use sha2::{Digest, Sha256};
 
 use super::ParseError;
 
@@ -11,8 +12,10 @@ pub const TLS_SERVER_NAME: &str = "hestiad";
 
 const DEFAULT_TCP_PORT: u16 = 7420;
 const UNIX_SOCKET: &str = "hestiad.sock";
+const SYSTEM_SOCKET: &str = "/run/hestia/hestiad.sock";
 const PIPE_PREFIX: &str = r"\\.\pipe\hestiad-";
 const PIPE_FALLBACK_USER: &str = "default";
+const PIPE_DIR_ID_BYTES: usize = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Endpoint {
@@ -24,15 +27,35 @@ pub enum Endpoint {
 impl Endpoint {
     pub fn local(daemon_dir: &Path) -> Self {
         if cfg!(windows) {
-            let user = std::env::var("USERNAME")
-                .ok()
-                .filter(|user| !user.is_empty())
-                .unwrap_or_else(|| PIPE_FALLBACK_USER.to_owned());
-            Self::Pipe(format!("{PIPE_PREFIX}{}", user.replace('\\', "-")))
+            Self::Pipe(format!(
+                "{PIPE_PREFIX}{}-{}",
+                pipe_user(),
+                pipe_dir_id(daemon_dir)
+            ))
         } else {
             Self::Unix(daemon_dir.join(UNIX_SOCKET))
         }
     }
+
+    pub fn system() -> Option<Self> {
+        cfg!(target_os = "linux").then(|| Self::Unix(PathBuf::from(SYSTEM_SOCKET)))
+    }
+}
+
+fn pipe_user() -> String {
+    std::env::var("USERNAME")
+        .ok()
+        .filter(|user| !user.is_empty())
+        .unwrap_or_else(|| PIPE_FALLBACK_USER.to_owned())
+        .replace('\\', "-")
+}
+
+fn pipe_dir_id(daemon_dir: &Path) -> String {
+    let key = daemon_dir.to_string_lossy().to_lowercase();
+    Sha256::digest(key.as_bytes())[..PIPE_DIR_ID_BYTES]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 impl FromStr for Endpoint {

@@ -42,3 +42,13 @@ impl Route for GetVersion {
     type Body = ();
     type Response = Version;
 }
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Shutdown;
+
+impl Route for Shutdown {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/shutdown";
+    type Body = ();
+    type Response = ();
+}
