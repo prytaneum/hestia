@@ -162,7 +162,11 @@ pub(crate) async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     staged.push(format!(".{}.tmp", Uuid::new_v4()));
     let staged = PathBuf::from(staged);
     tokio::fs::write(&staged, bytes).await?;
-    tokio::fs::rename(&staged, path).await
+    let result = rename(&staged, path).await;
+    if result.is_err() {
+        let _ = tokio::fs::remove_file(&staged).await;
+    }
+    result
 }
 
 pub(crate) async fn canonical(path: &Path) -> io::Result<PathBuf> {
