@@ -39,7 +39,14 @@ impl ContextStore {
     }
 
     pub fn local(&self) -> Context {
-        Context::adhoc(DEFAULT_CONTEXT.to_owned(), self.local.clone())
+        Context::adhoc(DEFAULT_CONTEXT.to_owned(), self.local_endpoint())
+    }
+
+    fn local_endpoint(&self) -> Endpoint {
+        match Endpoint::system() {
+            Some(system) if !socket_exists(&self.local) && socket_exists(&system) => system,
+            _ => self.local.clone(),
+        }
     }
 
     pub fn current(&self) -> Result<String, ClientError> {
@@ -176,4 +183,8 @@ fn is_device(name: &str) -> bool {
         }
         None => false,
     }
+}
+
+fn socket_exists(endpoint: &Endpoint) -> bool {
+    matches!(endpoint, Endpoint::Unix(path) if path.exists())
 }

@@ -26,6 +26,18 @@ pub enum ClientError {
     InvalidContextName(String),
     #[error("the default context cannot be changed")]
     DefaultContext,
+    #[error("hestiad is not installed")]
+    DaemonNotInstalled,
+    #[error("hestiad exited during startup: {0}")]
+    DaemonExited(String),
+    #[error("hestiad did not answer after starting")]
+    DaemonStartTimeout,
+    #[error("hestiad did not stop in time")]
+    DaemonStopTimeout,
+    #[error("autostart needs the hestiad service from the hestia-server package")]
+    AutostartUnavailable,
+    #[error("systemctl --user {0} hestiad.service failed")]
+    ServiceFailed(&'static str),
     #[error("daemon connection failed: {0}")]
     Protocol(#[from] hyper::Error),
     #[error("daemon request failed: {0}")]
@@ -75,6 +87,12 @@ impl AppError for ClientError {
             Self::ContextExists(_) => ClientErrorCode::ContextExists,
             Self::InvalidContextName(_) => ClientErrorCode::InvalidContextName,
             Self::DefaultContext => ClientErrorCode::DefaultContext,
+            Self::DaemonNotInstalled => ClientErrorCode::DaemonNotInstalled,
+            Self::DaemonExited(_) => ClientErrorCode::DaemonExited,
+            Self::DaemonStartTimeout => ClientErrorCode::DaemonStartTimeout,
+            Self::DaemonStopTimeout => ClientErrorCode::DaemonStopTimeout,
+            Self::AutostartUnavailable => ClientErrorCode::AutostartUnavailable,
+            Self::ServiceFailed(_) => ClientErrorCode::ServiceFailed,
             Self::Protocol(_) | Self::Request(_) | Self::Decode(_) => ClientErrorCode::Protocol,
             Self::Daemon { .. }
             | Self::Storage(_)
@@ -104,6 +122,12 @@ pub enum ClientErrorCode {
     ContextExists,
     InvalidContextName,
     DefaultContext,
+    DaemonNotInstalled,
+    DaemonExited,
+    DaemonStartTimeout,
+    DaemonStopTimeout,
+    AutostartUnavailable,
+    ServiceFailed,
     Protocol,
     Internal,
 }
