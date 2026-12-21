@@ -1,6 +1,6 @@
 use api::pairing::JoinToken;
 use api::protocol::Endpoint;
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Debug, Parser)]
 #[command(name = "hestia", version, about = "Hestia command line client")]
@@ -32,6 +32,24 @@ pub enum Command {
         about = "Manage the remote clients paired with this daemon"
     )]
     Client(ClientCommand),
+    #[command(subcommand, about = "Run the hestiad daemon on this computer")]
+    Daemon(DaemonCommand),
+}
+
+#[derive(Debug, Subcommand)]
+pub enum DaemonCommand {
+    #[command(about = "Start the daemon")]
+    Start,
+    #[command(about = "Stop the daemon")]
+    Stop,
+    #[command(about = "Show or set whether the daemon starts at login")]
+    Autostart { state: Option<Switch> },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum Switch {
+    On,
+    Off,
 }
 
 #[derive(Debug, Subcommand)]
