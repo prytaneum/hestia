@@ -5,6 +5,7 @@ mod identity;
 mod import;
 mod install;
 mod kind;
+mod links;
 mod manager;
 mod modpack;
 mod provider;

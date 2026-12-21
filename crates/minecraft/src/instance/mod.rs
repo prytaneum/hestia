@@ -1,5 +1,6 @@
 mod account;
 mod error;
+mod export;
 mod icon;
 mod import;
 mod java;
@@ -21,6 +22,7 @@ mod walk;
 pub use crate::game::QuickPlaySupport;
 pub use crate::launch::client::{QuickPlay, Resolution};
 pub use error::{InstanceError, InstanceErrorCode};
+pub use export::{ExportEntry, ExportFormat, ExportRequest, ExportTree, Exported, Exporters};
 pub use icon::{IconChoice, InstanceIcon};
 pub use import::{Candidate, ImportFiles, ImportSource, Importers};
 pub use manager::Instances;

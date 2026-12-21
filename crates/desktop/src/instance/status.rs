@@ -28,6 +28,10 @@ pub enum InstanceStatus {
         done: u64,
         total: u64,
     },
+    Exporting {
+        done: u64,
+        total: u64,
+    },
     Starting,
     Running {
         pid: Option<u32>,
@@ -52,6 +56,7 @@ impl InstanceStatus {
                 | Self::Downloading { .. }
                 | Self::Processing { .. }
                 | Self::Copying { .. }
+                | Self::Exporting { .. }
                 | Self::Starting
                 | Self::Running { .. }
         )
@@ -70,6 +75,7 @@ impl From<Stage> for InstanceStatus {
             Stage::Downloading { done, total } => Self::Downloading { done, total },
             Stage::Processing { done, total } => Self::Processing { done, total },
             Stage::Copying { done, total } => Self::Copying { done, total },
+            Stage::Exporting { done, total } => Self::Exporting { done, total },
             Stage::Starting => Self::Starting,
         }
     }

@@ -33,6 +33,7 @@ pub enum Stage {
     Downloading { done: u64, total: u64 },
     Processing { done: u64, total: u64 },
     Copying { done: u64, total: u64 },
+    Exporting { done: u64, total: u64 },
     Starting,
 }
 

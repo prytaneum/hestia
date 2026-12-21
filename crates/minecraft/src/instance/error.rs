@@ -25,6 +25,7 @@ pub enum InstanceErrorCode {
     QuickPlayUnsupported,
     ImportNotFound,
     ImportUnsupported,
+    ExportFormatNotFound,
     Internal,
 }
 
@@ -60,6 +61,8 @@ pub enum InstanceError {
     ImportNotFound(String),
     #[error("{0} cannot be imported")]
     ImportUnsupported(String),
+    #[error("export format {0} is not available")]
+    ExportFormatNotFound(String),
     #[error(transparent)]
     Game(#[from] GameError),
     #[error(transparent)]
@@ -107,6 +110,7 @@ impl AppError for InstanceError {
             Self::QuickPlayUnsupported => InstanceErrorCode::QuickPlayUnsupported,
             Self::ImportNotFound(_) => InstanceErrorCode::ImportNotFound,
             Self::ImportUnsupported(_) => InstanceErrorCode::ImportUnsupported,
+            Self::ExportFormatNotFound(_) => InstanceErrorCode::ExportFormatNotFound,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
@@ -124,9 +128,9 @@ impl AppError for InstanceError {
             Self::ScreenshotNotFound(name) | Self::InvalidScreenshot { name, .. } => {
                 Params::from([("name", name.clone())])
             }
-            Self::ImportNotFound(name) | Self::ImportUnsupported(name) => {
-                Params::from([("name", name.clone())])
-            }
+            Self::ImportNotFound(name)
+            | Self::ImportUnsupported(name)
+            | Self::ExportFormatNotFound(name) => Params::from([("name", name.clone())]),
             _ => Params::new(),
         }
     }

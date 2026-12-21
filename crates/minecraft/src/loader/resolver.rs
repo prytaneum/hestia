@@ -144,3 +144,14 @@ fn compose_id(game: &str, loader: LoaderKind, version: Option<&str>) -> String {
         (loader, Some(version)) => format!("{game}-{loader}-{version}"),
     }
 }
+
+pub(crate) fn short_version<'a>(game: &str, version: &'a str) -> &'a str {
+    let trimmed = version
+        .strip_prefix(game)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .unwrap_or(version);
+    trimmed
+        .strip_suffix(game)
+        .and_then(|rest| rest.strip_suffix('-'))
+        .unwrap_or(trimmed)
+}

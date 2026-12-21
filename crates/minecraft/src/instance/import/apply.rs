@@ -3,6 +3,7 @@ use std::path::Path;
 use strum::IntoEnumIterator;
 use uuid::Uuid;
 
+use super::hestia::read_hestia;
 use super::prism::read_archive;
 use super::{Candidate, ImportFiles, ImportSource, copy};
 use crate::instance::progress::Counter;
@@ -50,8 +51,12 @@ impl Instances {
         loaders: &Loaders,
         path: &Path,
     ) -> Result<Option<(Instance, Candidate)>, InstanceError> {
-        let Some(candidate) = read_archive(path).await? else {
-            return Ok(None);
+        let candidate = match read_hestia(path).await? {
+            Some(candidate) => candidate,
+            None => match read_archive(path).await? {
+                Some(candidate) => candidate,
+                None => return Ok(None),
+            },
         };
         Ok(Some((self.adopt(loaders, &candidate).await?, candidate)))
     }

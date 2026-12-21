@@ -1,6 +1,7 @@
 mod apply;
 mod candidate;
 mod copy;
+mod hestia;
 mod importer;
 mod modrinth;
 mod prism;

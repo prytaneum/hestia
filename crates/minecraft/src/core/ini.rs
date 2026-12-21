@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt::Write;
 use std::iter::Peekable;
 use std::str::Chars;
 
@@ -9,6 +10,48 @@ pub(crate) fn parse(text: &str) -> HashMap<String, String> {
         .filter_map(|line| line.split_once('='))
         .map(|(key, value)| (key.trim().to_owned(), unescape(value.trim())))
         .collect()
+}
+
+pub(crate) fn escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    if value.starts_with('@') {
+        out.push('@');
+    }
+    let mut quoted = value.starts_with(' ') || value.ends_with(' ');
+    let mut hex_follows = false;
+    for ch in value.chars() {
+        if matches!(ch, ';' | ',' | '=') {
+            quoted = true;
+        }
+        if hex_follows && ch.is_ascii_hexdigit() {
+            let _ = write!(out, "\\x{:x}", u32::from(ch));
+            continue;
+        }
+        hex_follows = false;
+        match ch {
+            '\0' => {
+                out.push_str("\\0");
+                hex_follows = true;
+            }
+            '\u{7}' => out.push_str("\\a"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{b}' => out.push_str("\\v"),
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(ch);
+            }
+            ch if u32::from(ch) <= 0x1f => {
+                let _ = write!(out, "\\x{:x}", u32::from(ch));
+                hex_follows = true;
+            }
+            ch => out.push(ch),
+        }
+    }
+    if quoted { format!("\"{out}\"") } else { out }
 }
 
 fn unescape(raw: &str) -> String {
