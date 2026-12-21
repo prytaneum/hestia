@@ -82,10 +82,11 @@ export const sessionApi = {
   dismiss: (id: string) => client.call<void>('instance', 'dismiss', { id }),
   quickPlaySupport: (id: string) =>
     client.call<QuickPlaySupport>('instance', 'quick_play_support', { id }),
-  recentPlays: (limit: number, id?: string) =>
+  recentPlays: (limit: number, id?: string, perInstance = false) =>
     client.call<RecentPlay[]>('instance', 'recent_plays', {
       id: id ?? null,
       limit,
+      perInstance,
     }),
   logs: (id: string) => client.call<LogLine[]>('instance', 'logs', { id }),
   usage: (id: string) => client.call<Usage[]>('instance', 'usage', { id }),

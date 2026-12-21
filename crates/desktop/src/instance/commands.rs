@@ -155,8 +155,11 @@ pub async fn recent_plays(
     content: State<'_, Content>,
     id: Option<Uuid>,
     limit: usize,
+    per_instance: bool,
 ) -> CommandResult<Vec<RecentPlay>> {
-    Ok(instances.recent(&content, &loaders, id, limit).await?)
+    Ok(instances
+        .recent(&content, &loaders, id, limit, per_instance)
+        .await?)
 }
 
 #[tauri::command]

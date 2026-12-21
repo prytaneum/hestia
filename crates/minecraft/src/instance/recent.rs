@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -29,6 +29,7 @@ impl Instances {
         loaders: &Loaders,
         instance: Option<Uuid>,
         limit: usize,
+        per_instance: bool,
     ) -> Result<Vec<RecentPlay>, InstanceError> {
         let mut instances = self.list().await?;
         instances.retain(|item| instance.is_none_or(|id| item.id == id));
@@ -46,9 +47,13 @@ impl Instances {
             .collect();
         let mut known: HashMap<&str, Option<QuickPlaySupport>> = HashMap::new();
         let mut recent = Vec::new();
+        let mut seen = HashSet::new();
         for play in found {
             if recent.len() == limit {
                 break;
+            }
+            if per_instance && seen.contains(&play.instance_id) {
+                continue;
             }
             let Some(game) = games.get(&play.instance_id).copied() else {
                 continue;
@@ -70,6 +75,7 @@ impl Instances {
                 QuickPlay::Server { .. } => support.server,
             });
             if playable {
+                seen.insert(play.instance_id);
                 recent.push(play);
             }
         }
