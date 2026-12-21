@@ -72,7 +72,8 @@
         "logs": "Logs",
         "content": "Content",
         "worlds": "Worlds",
-        "screenshots": "Screenshots"
+        "screenshots": "Screenshots",
+        "servers": "Servers"
       },
       "overview": {
         "summary": "{loader} {version}. Hestia keeps this instance's worlds, settings and screenshots in its own folder.",

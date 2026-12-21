@@ -5,13 +5,15 @@ import {
   FilePlusIcon,
   FolderOpenIcon,
   GlobeHemisphereWestIcon,
+  PlayIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import type { World } from '@/api/content';
 import { dialogApi } from '@/api/dialog';
-import type { Instance } from '@/api/instance';
+import type { Instance, QuickPlay, QuickPlaySupport } from '@/api/instance';
+import { ActionMenu } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DropOverlay } from '@/components/drop-overlay';
 import { EmptyState } from '@/components/empty-state';
@@ -34,6 +36,7 @@ import { m } from '@/paraglide/messages.js';
 import { kindFilters } from '../model/kinds';
 import { useImportFiles, useOpenContentFolder } from '../queries/files';
 import { useBackupWorld, useRemoveWorld, useWorlds } from '../queries/worlds';
+import { removeWorldStore, useRemoveWorldDialog } from '../store';
 import { BrowseDialog } from './browse-dialog';
 import { ContentMedia } from './content-media';
 import { DatapacksDialog } from './worlds-datapacks-dialog';
@@ -44,9 +47,13 @@ const ROW_ESTIMATE = 52;
 export function WorldsTab({
   instance,
   busy,
+  support,
+  play,
 }: {
   instance: Instance;
   busy: boolean;
+  support: QuickPlaySupport | undefined;
+  play: (target: QuickPlay) => void;
 }) {
   const worlds = useWorlds(instance.id);
   const add = useImportFiles(instance.id);
@@ -97,6 +104,11 @@ export function WorldsTab({
         })}
       />
       <div className="flex items-center justify-end gap-2">
+        {support?.world === false && (
+          <p className="mr-auto text-muted-foreground">
+            {m['app.content.worlds.play_unsupported']()}
+          </p>
+        )}
         {actions}
         <Button
           variant="outline"
@@ -130,12 +142,15 @@ export function WorldsTab({
                 instanceId={instance.id}
                 world={world}
                 busy={busy}
+                playable={support?.world ?? false}
+                onPlay={() => play({ kind: 'world', name: world.name })}
                 onDatapacks={() => setDatapacks(world.name)}
               />
             )}
           />
         )}
       </QueryState>
+      <RemoveWorldDialog instanceId={instance.id} />
       <DatapacksDialog
         instance={instance}
         world={datapacks}
@@ -156,16 +171,18 @@ function WorldRow({
   instanceId,
   world,
   busy,
+  playable,
+  onPlay,
   onDatapacks,
 }: {
   instanceId: string;
   world: World;
   busy: boolean;
+  playable: boolean;
+  onPlay: () => void;
   onDatapacks: () => void;
 }) {
-  const remove = useRemoveWorld(instanceId);
   const backup = useBackupWorld(instanceId);
-  const [confirming, setConfirming] = useState(false);
 
   return (
     <Item size="sm">
@@ -181,46 +198,70 @@ function WorldRow({
         </ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Button variant="outline" size="xs" onClick={onDatapacks}>
-          <DatabaseIcon data-icon="inline-start" />
-          {m['app.content.worlds.datapacks']()}
-        </Button>
+        {backup.isPending && <Spinner className="text-muted-foreground" />}
         <Button
           variant="outline"
-          size="xs"
-          disabled={backup.isPending}
-          onClick={() => backup.mutate(world.name)}
+          size="sm"
+          disabled={busy || !playable}
+          onClick={onPlay}
         >
-          {backup.isPending ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <ArchiveIcon data-icon="inline-start" />
-          )}
-          {m['app.content.worlds.backup']()}
+          <PlayIcon
+            data-icon="inline-start"
+            weight="fill"
+            className="text-ember"
+          />
+          {m['app.content.worlds.play']()}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          disabled={busy}
-          aria-label={m['app.content.worlds.delete']()}
-          title={m['app.content.worlds.delete']()}
-          onClick={() => setConfirming(true)}
-        >
-          <TrashIcon />
-        </Button>
+        <ActionMenu
+          actions={[
+            {
+              id: 'datapacks',
+              label: m['app.content.worlds.datapacks'](),
+              icon: DatabaseIcon,
+              onSelect: onDatapacks,
+            },
+            {
+              id: 'backup',
+              label: m['app.content.worlds.backup'](),
+              icon: ArchiveIcon,
+              onSelect: () => backup.mutate(world.name),
+              disabled: backup.isPending,
+            },
+            {
+              id: 'delete',
+              label: m['app.content.worlds.delete'](),
+              icon: TrashIcon,
+              onSelect: () => removeWorldStore.actions.open(world),
+              disabled: busy,
+              destructive: true,
+            },
+          ]}
+        />
       </ItemActions>
-      <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        title={m['app.content.worlds.remove_title']({ name: world.name })}
-        description={m['app.content.worlds.remove_description']()}
-        confirmLabel={m['app.content.worlds.delete']()}
-        pending={remove.isPending}
-        error={remove.error}
-        onConfirm={() =>
-          remove.mutate(world.name, { onSuccess: () => setConfirming(false) })
-        }
-      />
     </Item>
+  );
+}
+
+function RemoveWorldDialog({ instanceId }: { instanceId: string }) {
+  const { isOpen, target, close } = useRemoveWorldDialog();
+  const remove = useRemoveWorld(instanceId);
+
+  return (
+    <ConfirmDialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (next) return;
+        close();
+        remove.reset();
+      }}
+      title={m['app.content.worlds.remove_title']({ name: target?.name ?? '' })}
+      description={m['app.content.worlds.remove_description']()}
+      confirmLabel={m['app.content.worlds.delete']()}
+      pending={remove.isPending}
+      error={remove.error}
+      onConfirm={() => {
+        if (target) remove.mutate(target.name, { onSuccess: close });
+      }}
+    />
   );
 }

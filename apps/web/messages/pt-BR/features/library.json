@@ -1,0 +1,20 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "library": {
+      "quick_play": "Jogo rápido",
+      "quick_play_empty": "Os mundos e servidores que você joga aparecem aqui.",
+      "choose_instance": "Escolher uma instância",
+      "all_instances": "Todas as instâncias",
+      "create_first": "Criar uma instância",
+      "play_in": "Jogar {name} em {instance}",
+      "settings": {
+        "legend": "Biblioteca",
+        "launcher_art": "Arte do launcher do Minecraft",
+        "launcher_art_hint": "Carrega da Mojang a arte que corresponde à versão da instância selecionada. Quando desativada, sua captura mais recente é exibida."
+      },
+      "world": "Mundo",
+      "server": "Servidor"
+    }
+  }
+}

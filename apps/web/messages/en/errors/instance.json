@@ -10,7 +10,8 @@
       "running": "The instance is busy. Wait for it to finish or stop the game",
       "screenshot_not_found": "{name} doesn't exist anymore",
       "invalid_screenshot": "{name} isn't a readable image",
-      "internal": "Something went wrong with this instance"
+      "internal": "Something went wrong with this instance",
+      "quick_play_unsupported": "This Minecraft version can't open worlds or servers directly"
     }
   }
 }

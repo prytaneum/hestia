@@ -61,7 +61,9 @@
         "backed_up": "Saved to backups/{name}",
         "remove_title": "Delete {name}?",
         "remove_description": "The world is deleted. Back it up first if you might want it later.",
-        "delete": "Delete"
+        "delete": "Delete",
+        "play": "Play",
+        "play_unsupported": "Opening a world directly needs Minecraft 1.20 or newer."
       },
       "settings": {
         "legend": "CurseForge",

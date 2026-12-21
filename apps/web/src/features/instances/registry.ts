@@ -1,6 +1,11 @@
 import type { ComponentType } from 'react';
 
-import type { Instance, InstanceStatus } from '@/api/instance';
+import type {
+  Instance,
+  InstanceStatus,
+  QuickPlay,
+  QuickPlaySupport,
+} from '@/api/instance';
 import type { SidebarDialogItem } from '@/components/sidebar-dialog';
 import { type Contribution, createRegistry } from '@/lib/registry';
 
@@ -8,6 +13,8 @@ export interface InstanceTabProps {
   instance: Instance;
   status: InstanceStatus | undefined;
   busy: boolean;
+  support: QuickPlaySupport | undefined;
+  play: (target: QuickPlay) => void;
 }
 
 export interface InstanceTabEntry extends Contribution {

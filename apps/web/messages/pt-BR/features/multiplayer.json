@@ -1,0 +1,33 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "multiplayer": {
+      "add": "Adicionar servidor",
+      "join": "Entrar",
+      "last_joined": "Entrou {time}",
+      "never_joined": "Nunca entrou",
+      "unsupported": "Entrar diretamente requer o Minecraft 1.6 ou mais recente.",
+      "empty_title": "Nenhum servidor ainda",
+      "empty_description": "Os servidores adicionados aqui ou no jogo aparecem nos dois lugares.",
+      "remove_title": "Remover {name}?",
+      "remove_description": "O servidor é removido da lista desta instância.",
+      "resource_packs": {
+        "prompt": "Perguntar sempre",
+        "enabled": "Permitir",
+        "disabled": "Bloquear"
+      },
+      "form": {
+        "edit_title": "Editar servidor",
+        "description": "Também aparece na lista de servidores do próprio jogo.",
+        "name": "Nome",
+        "name_required": "Dê um nome para o servidor",
+        "address": "Endereço",
+        "address_required": "Digite o endereço do servidor",
+        "resource_packs": "Pacotes de recursos do servidor"
+      },
+      "notice": {
+        "removed": "{name} removido"
+      }
+    }
+  }
+}

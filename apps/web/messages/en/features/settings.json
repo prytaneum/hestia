@@ -20,7 +20,8 @@
       },
       "about": {
         "version": "Version",
-        "license": "License"
+        "license": "License",
+        "disclaimer": "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft."
       }
     }
   }

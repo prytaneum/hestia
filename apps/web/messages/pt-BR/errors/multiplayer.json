@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "multiplayer": {
+      "invalid_address": "{address} não é um endereço de servidor válido",
+      "invalid_name": "Dê ao servidor um nome mais curto e sem caracteres especiais",
+      "already_saved": "{address} já está na lista",
+      "not_found": "{address} não está mais na lista",
+      "unreadable_list": "Não foi possível ler a lista de servidores desta instância",
+      "internal": "Algo deu errado ao gerenciar os servidores"
+    }
+  }
+}

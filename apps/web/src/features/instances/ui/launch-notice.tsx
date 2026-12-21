@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/errors';
 import { m } from '@/paraglide/messages.js';
 
 import { useDismissStatus, useLaunchInstance } from '../queries/session';
+import { useLastTarget } from '../store';
 
 export function LaunchNotice({
   instance,
@@ -26,6 +27,7 @@ export function LaunchNotice({
 }) {
   const dismiss = useDismissStatus();
   const launch = useLaunchInstance();
+  const target = useLastTarget(instance.id);
 
   if (status?.state !== 'failed' && status?.state !== 'exited') return null;
   const failed = status.state === 'failed';
@@ -46,7 +48,9 @@ export function LaunchNotice({
           <Button
             variant="outline"
             size="xs"
-            onClick={() => launch.mutate(instance.id)}
+            onClick={() =>
+              launch.mutate({ id: instance.id, quickPlay: target })
+            }
           >
             <ArrowClockwiseIcon data-icon="inline-start" />
             {m['app.action.retry']()}

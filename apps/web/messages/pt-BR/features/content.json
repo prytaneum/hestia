@@ -61,7 +61,9 @@
         "backed_up": "Salvo em backups/{name}",
         "remove_title": "Apagar {name}?",
         "remove_description": "O mundo é apagado. Faça um backup antes se quiser guardá-lo.",
-        "delete": "Apagar"
+        "delete": "Apagar",
+        "play": "Jogar",
+        "play_unsupported": "Abrir um mundo diretamente requer o Minecraft 1.20 ou mais recente."
       },
       "settings": {
         "legend": "CurseForge",

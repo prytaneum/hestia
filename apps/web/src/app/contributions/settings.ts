@@ -3,6 +3,7 @@ import {
   CoffeeIcon,
   HardDrivesIcon,
   InfoIcon,
+  PackageIcon,
   PaintBrushIcon,
   PuzzlePieceIcon,
   SlidersHorizontalIcon,
@@ -13,6 +14,7 @@ import { AccountsSection } from '@/features/auth';
 import { CurseForgeSection } from '@/features/content';
 import { SyncSection } from '@/features/instances';
 import { JavaSection } from '@/features/java';
+import { LibrarySection } from '@/features/library';
 import {
   AboutSection,
   GeneralSection,
@@ -37,6 +39,13 @@ export function registerSettings() {
       label: m['app.settings.sections.appearance'],
       icon: PaintBrushIcon,
       content: AppearanceSection,
+    },
+    {
+      id: 'library',
+      order: 25,
+      label: m['app.nav.library'],
+      icon: PackageIcon,
+      content: LibrarySection,
     },
     {
       id: 'accounts',

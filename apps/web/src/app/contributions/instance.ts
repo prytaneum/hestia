@@ -14,6 +14,7 @@ import {
   OverviewTab,
   SyncSettings,
 } from '@/features/instances';
+import { ServersTab } from '@/features/multiplayer';
 import { ScreenshotsTab } from '@/features/screenshots';
 import { m } from '@/paraglide/messages.js';
 
@@ -37,6 +38,13 @@ export function registerInstance() {
       order: 30,
       label: m['app.instances.tabs.worlds'],
       content: WorldsTab,
+      fill: true,
+    },
+    {
+      id: 'servers',
+      order: 32,
+      label: m['app.instances.tabs.servers'],
+      content: ServersTab,
       fill: true,
     },
     {

@@ -72,7 +72,8 @@
         "logs": "Logs",
         "content": "Conteúdo",
         "worlds": "Mundos",
-        "screenshots": "Capturas"
+        "screenshots": "Capturas",
+        "servers": "Servidores"
       },
       "overview": {
         "summary": "{loader} {version}. O Hestia guarda os mundos, configurações e capturas desta instância na própria pasta dela.",

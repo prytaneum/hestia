@@ -75,8 +75,26 @@ export interface InstanceUpdate extends Omit<NewInstance, 'icon'> {
   resolution: Resolution | null;
 }
 
+export type QuickPlay =
+  | { kind: 'world'; name: string }
+  | { kind: 'server'; address: string };
+
+export interface QuickPlaySupport {
+  world: boolean;
+  server: boolean;
+}
+
+export interface RecentPlay {
+  instanceId: string;
+  target: QuickPlay;
+  name: string;
+  icon: string | null;
+  lastPlayed: string;
+}
+
 export interface LaunchOptions {
   account?: string;
+  quickPlay?: QuickPlay;
 }
 
 export type LaunchWarning =
@@ -169,6 +187,13 @@ export const instanceApi = {
   repair: (id: string) => client.call<void>('plugin:instance|repair', { id }),
   launch: (id: string, options?: LaunchOptions) =>
     client.call<void>('plugin:instance|launch', { id, options }),
+  quickPlaySupport: (id: string) =>
+    client.call<QuickPlaySupport>('plugin:instance|quick_play_support', { id }),
+  recentPlays: (limit: number, id?: string) =>
+    client.call<RecentPlay[]>('plugin:instance|recent_plays', {
+      id: id ?? null,
+      limit,
+    }),
   stop: (id: string) => client.call<void>('plugin:instance|stop', { id }),
   status: () => client.call<StatusEvent[]>('plugin:instance|status'),
   dismiss: (id: string) => client.call<void>('plugin:instance|dismiss', { id }),

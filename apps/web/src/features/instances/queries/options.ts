@@ -73,6 +73,13 @@ export const usageQuery = (id: string) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+export const quickPlaySupportQuery = (id: string, gameVersion: string) =>
+  queryOptions({
+    queryKey: [...instanceKey, 'quick-play', id, gameVersion],
+    queryFn: () => instanceApi.quickPlaySupport(id),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 export const packQuery = (id: string) =>
   queryOptions({
     queryKey: [...instanceKey, 'pack', id],

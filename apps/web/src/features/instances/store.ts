@@ -1,6 +1,7 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { Instance } from '@/api/instance';
+import type { Instance, QuickPlay } from '@/api/instance';
+import type { ById } from '@/lib/by-id';
 
 interface RemoveState {
   isOpen: boolean;
@@ -39,4 +40,16 @@ export const settingsStore = createStore(
 export function useSettingsDialog() {
   const state = useSelector(settingsStore, (current) => current);
   return { ...state, ...settingsStore.actions };
+}
+
+export const targetStore = createStore(
+  {} as ById<QuickPlay | undefined>,
+  ({ setState }) => ({
+    remember: (id: string, target: QuickPlay | undefined) =>
+      setState((targets) => ({ ...targets, [id]: target })),
+  }),
+);
+
+export function useLastTarget(id: string): QuickPlay | undefined {
+  return useSelector(targetStore, (targets) => targets[id]);
 }

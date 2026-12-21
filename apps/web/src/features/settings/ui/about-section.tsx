@@ -33,6 +33,9 @@ export function AboutSection() {
           GPL-3.0-only
         </SettingItem>
       </SettingList>
+      <p className="text-xs text-muted-foreground">
+        {m['app.settings.about.disclaimer']()}
+      </p>
     </div>
   );
 }

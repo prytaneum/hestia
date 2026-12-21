@@ -17,7 +17,8 @@ import { DEFAULT_TAB } from '../model/routes';
 import { isBusy, isCrash } from '../model/status';
 import { useLoaderName } from '../queries/catalog';
 import { useInstance } from '../queries/instances';
-import { useInstanceStatus } from '../queries/session';
+import { useQuickPlaySupport } from '../queries/quick-play';
+import { useInstanceStatus, useLaunchInstance } from '../queries/session';
 import { instanceTabs } from '../registry';
 import { InstanceActionsMenu, RemoveInstanceDialog } from './instance-actions';
 import { InstanceIcon } from './instance-icon';
@@ -73,6 +74,8 @@ function InstanceDetail({
 }: TabProps & { instance: Instance }) {
   const status = useInstanceStatus(instance.id);
   const loader = useLoaderName(instance.loader);
+  const support = useQuickPlaySupport(instance);
+  const launch = useLaunchInstance();
   const navigate = useNavigate();
   const tabs = useRegistry(instanceTabs);
   const busy = isBusy(status);
@@ -127,7 +130,15 @@ function InstanceDetail({
             value={entry.id}
             className={cn('flex flex-col pt-4', entry.fill && 'min-h-0')}
           >
-            <entry.content instance={instance} status={status} busy={busy} />
+            <entry.content
+              instance={instance}
+              status={status}
+              busy={busy}
+              support={support}
+              play={(quickPlay) =>
+                launch.mutate({ id: instance.id, quickPlay })
+              }
+            />
           </TabsContent>
         ))}
       </Tabs>

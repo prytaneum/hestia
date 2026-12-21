@@ -1,9 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { type InstanceStatus, instanceApi } from '@/api/instance';
+import {
+  type InstanceStatus,
+  instanceApi,
+  type QuickPlay,
+} from '@/api/instance';
 import { setEntry } from '@/lib/keyed-query';
 
 import type { Statuses } from '../model/status';
+import { targetStore } from '../store';
 import { logsQuery, statusesQuery } from './options';
 
 export function useInstanceStatuses(): Statuses {
@@ -28,7 +33,18 @@ function useStartMutation(start: (id: string) => Promise<void>) {
 }
 
 export function useLaunchInstance() {
-  return useStartMutation((id) => instanceApi.launch(id));
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, quickPlay }: { id: string; quickPlay?: QuickPlay }) =>
+      instanceApi.launch(id, { quickPlay }),
+    onMutate: ({ id, quickPlay }) => {
+      targetStore.actions.remember(id, quickPlay);
+      setEntry<InstanceStatus>(queryClient, statusesQuery.queryKey, id, {
+        state: 'resolving',
+      });
+    },
+    onError: () => queryClient.invalidateQueries(statusesQuery),
+  });
 }
 
 export function useRepairInstance() {
