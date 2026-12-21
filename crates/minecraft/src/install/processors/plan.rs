@@ -7,6 +7,7 @@ pub(super) struct Step {
     jar: PathBuf,
     classpath: Vec<PathBuf>,
     args: Vec<String>,
+    outputs: Vec<(PathBuf, String)>,
 }
 
 impl Step {
@@ -23,8 +24,26 @@ impl Step {
                 .iter()
                 .map(|argument| variables.render(argument))
                 .collect::<Result<_, _>>()?,
+            outputs: processor
+                .outputs
+                .iter()
+                .flatten()
+                .map(|(path, sha1)| output(variables, path, sha1))
+                .collect::<Result<_, _>>()?,
         })
     }
+}
+
+fn output(variables: &Variables, path: &str, sha1: &str) -> Result<(PathBuf, String), GameError> {
+    let sha1 = variables.render(sha1)?;
+    let sha1 = sha1
+        .strip_prefix('\'')
+        .and_then(|sha1| sha1.strip_suffix('\''))
+        .unwrap_or(&sha1);
+    Ok((
+        PathBuf::from(variables.render(path)?),
+        sha1.to_ascii_lowercase(),
+    ))
 }
 
 pub(super) fn encode(steps: &[Step]) -> Result<Vec<u8>, GameError> {
@@ -39,6 +58,11 @@ pub(super) fn encode(steps: &[Step]) -> Result<Vec<u8>, GameError> {
         plan.count(step.args.len())?;
         for argument in &step.args {
             plan.text(argument)?;
+        }
+        plan.count(step.outputs.len())?;
+        for (path, sha1) in &step.outputs {
+            plan.text(&path.to_string_lossy())?;
+            plan.text(sha1)?;
         }
     }
     Ok(plan.bytes)
