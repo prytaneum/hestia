@@ -27,6 +27,8 @@ pub(crate) struct LaunchSettings {
 const LAUNCHER_NAME: &str = "hestia";
 const USER_TYPE: &str = "msa";
 const XUID: &str = "0";
+const QUICK_PLAY_HOST: &str = "hestia.quickPlay.host";
+const QUICK_PLAY_PORT: &str = "hestia.quickPlay.port";
 
 pub(crate) struct Prepare<'a> {
     pub paths: &'a GamePaths,
@@ -86,7 +88,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
     );
 
     let memory_max = settings.memory_max;
-    let jvm_args = jvm_arguments(
+    let mut jvm_args = jvm_arguments(
         info,
         &environment,
         &placeholders,
@@ -106,6 +108,14 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         natives_dir,
     ];
     read_only.extend(java_home.clone());
+    if let Some(QuickPlayTarget::InjectedServer { host, port, agent }) = quick_play {
+        jvm_args.extend([
+            format!("-javaagent:{}", display(agent)),
+            format!("-D{QUICK_PLAY_HOST}={host}"),
+            format!("-D{QUICK_PLAY_PORT}={port}"),
+        ]);
+        read_only.extend(agent.parent().map(Path::to_path_buf));
+    }
 
     Ok(LaunchSpec {
         java: runtime.executable.clone(),
@@ -178,7 +188,8 @@ fn placeholders(input: &Prepare<'_>, locations: &Locations<'_>) -> Placeholders 
         Some(QuickPlayTarget::Server(address)) => {
             placeholders.set("quickPlayMultiplayer", address);
         }
-        Some(QuickPlayTarget::LegacyServer { .. }) | None => {}
+        Some(QuickPlayTarget::LegacyServer { .. } | QuickPlayTarget::InjectedServer { .. })
+        | None => {}
     }
     placeholders
 }

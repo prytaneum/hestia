@@ -135,7 +135,10 @@ impl Instances {
         );
 
         let quick_play = match &options.quick_play {
-            Some(quick_play) => Some(quick_play::target(&resolved.info, quick_play).await?),
+            Some(quick_play) => Some(
+                quick_play::target(&resolved.info, quick_play, &installer.paths().bundle_dir())
+                    .await?,
+            ),
             None => None,
         };
         let account = account::credentials(auth, options.account).await?;

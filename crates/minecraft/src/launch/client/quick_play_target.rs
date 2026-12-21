@@ -1,10 +1,20 @@
+use std::path::PathBuf;
+
 const PLACEHOLDER: &str = "${";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum QuickPlayTarget {
     World(String),
     Server(String),
-    LegacyServer { host: String, port: u16 },
+    LegacyServer {
+        host: String,
+        port: u16,
+    },
+    InjectedServer {
+        host: String,
+        port: u16,
+        agent: PathBuf,
+    },
 }
 
 pub(crate) fn is_safe(value: &str) -> bool {

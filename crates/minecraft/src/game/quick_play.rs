@@ -10,6 +10,7 @@ const USERNAME: &str = "--username";
 pub(crate) enum QuickPlayArguments {
     Modern { unescaped: bool },
     Server,
+    Injected,
     None,
 }
 
@@ -50,6 +51,11 @@ impl VersionInfo {
                 .is_some_and(|legacy| legacy.split(' ').any(|value| value == USERNAME));
         if named {
             QuickPlayArguments::Server
+        } else if self
+            .release_time
+            .is_some_and(|released| released >= first_multiplayer())
+        {
+            QuickPlayArguments::Injected
         } else {
             QuickPlayArguments::None
         }
@@ -65,6 +71,12 @@ fn mentions_worlds(argument: &Argument) -> bool {
                 .is_some_and(|features| features.contains_key(WORLD_FEATURE))
         }),
     }
+}
+
+fn first_multiplayer() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2010, 8, 3, 22, 0, 0)
+        .single()
+        .unwrap_or_default()
 }
 
 fn first_unescaped() -> DateTime<Utc> {
