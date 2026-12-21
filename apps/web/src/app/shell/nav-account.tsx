@@ -94,7 +94,7 @@ function AccountMenu({ active }: { active: Account }) {
         />
         <CaretUpDownIcon className="ml-auto" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="end" className="min-w-56">
+      <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{m['app.account.accounts']()}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
