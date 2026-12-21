@@ -12,6 +12,7 @@ import type { Statuses } from '../model/status';
 
 const instanceKey = ['instances'] as const;
 const VERSIONS_STALE_MS = 10 * 60_000;
+const RECENT_LIMIT = 5;
 
 export const listQuery = queryOptions({
   queryKey: [...instanceKey, 'list'],
@@ -23,6 +24,15 @@ export const detailQuery = (id: string) =>
     queryKey: [...instanceKey, 'detail', id],
     queryFn: () => instanceApi.get(id),
     retry: false,
+  });
+
+export const recentKey = [...instanceKey, 'recent'] as const;
+
+export const recentQuery = (id?: string) =>
+  queryOptions({
+    queryKey: [...recentKey, id ?? null],
+    queryFn: () => instanceApi.recentPlays(RECENT_LIMIT, id),
+    staleTime: 0,
   });
 
 export const iconImageQuery = (id: string, key: string) =>

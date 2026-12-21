@@ -1,40 +1,30 @@
 import { WarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 
-import type { Instance, InstanceStatus, LaunchWarning } from '@/api/instance';
+import type { LaunchWarning } from '@/api/instance';
 import { SideCard } from '@/components/detail/side-card';
 import { Stat } from '@/components/detail/stat';
-import { StatCard } from '@/components/detail/stat-card';
 import { UsagePanel } from '@/components/metrics/usage-panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { majorLabel, useJavaRuntimes } from '@/features/java';
 import { formatDate, formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
-import { isBusy, type RunningStatus } from '../model/status';
+import type { RunningStatus } from '../model/status';
 import { syncLabel } from '../model/sync';
 import { memoryLimit, USAGE_WINDOW_MS } from '../model/usage';
-import { useLoaderName } from '../queries/catalog';
+import { useInstanceFacts } from '../queries/facts';
 import { useInstanceUsage } from '../queries/usage';
+import type { InstanceTabProps } from '../registry';
+import { ContinueCard } from './detail-overview-continue';
 import { PackCard } from './detail-pack-card';
 
 export function OverviewTab({
   instance,
   status,
-}: {
-  instance: Instance;
-  status: InstanceStatus | undefined;
-}) {
-  const runtimes = useJavaRuntimes().data ?? [];
-  const loader = useLoaderName(instance.loader);
-  const runtime = runtimes.find((item) => item.id === instance.javaRuntime);
-  const java = runtime
-    ? majorLabel(runtime.major)
-    : m['app.instances.overview.java_auto']();
-  const memory = instance.memoryMax
-    ? m['app.instances.overview.memory_value']({
-        size: String(instance.memoryMax),
-      })
-    : m['app.instances.overview.memory_default']();
+  busy,
+  support,
+  play,
+}: InstanceTabProps) {
+  const facts = useInstanceFacts(instance);
   const lastPlayed = instance.lastPlayedAt
     ? formatRelative(instance.lastPlayedAt)
     : '—';
@@ -42,24 +32,7 @@ export function OverviewTab({
 
   return (
     <div className="grid flex-1 gap-6 lg:grid-cols-[1fr_260px]">
-      <div className="flex flex-col gap-5">
-        <p className="max-w-2xl text-sm leading-relaxed text-foreground/90">
-          {m['app.instances.overview.summary']({
-            loader,
-            version: instance.gameVersion,
-          })}
-        </p>
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard value={java} label={m['app.instances.overview.java']()} />
-          <StatCard
-            value={memory}
-            label={m['app.instances.overview.memory']()}
-          />
-          <StatCard
-            value={lastPlayed}
-            label={m['app.instances.overview.last_played']()}
-          />
-        </div>
+      <div className="flex flex-col gap-4">
         {running?.offline && (
           <Alert>
             <WifiSlashIcon />
@@ -74,19 +47,37 @@ export function OverviewTab({
             <AlertDescription>{warningText(warning)}</AlertDescription>
           </Alert>
         ))}
+        <ContinueCard
+          instanceId={instance.id}
+          busy={busy}
+          support={support}
+          play={play}
+        />
         <InstanceUsage id={instance.id} running={running} />
       </div>
 
       <div className="space-y-4">
-        <PackCard id={instance.id} busy={isBusy(status)} />
+        <PackCard id={instance.id} busy={busy} />
         <SideCard title={m['app.instances.overview.details']()}>
           <div className="divide-y divide-border">
-            <Stat label={m['app.instances.overview.loader']()} value={loader} />
+            <Stat
+              label={m['app.instances.overview.loader']()}
+              value={facts.loader}
+            />
             <Stat
               label={m['app.instances.overview.version']()}
               value={instance.gameVersion}
             />
-            <Stat label={m['app.instances.overview.java']()} value={java} />
+            <Stat
+              label={m['app.instances.overview.java']()}
+              value={facts.java ?? m['app.instances.overview.java_auto']()}
+            />
+            <Stat
+              label={m['app.instances.overview.memory']()}
+              value={
+                facts.memory ?? m['app.instances.overview.memory_default']()
+              }
+            />
             <Stat
               label={m['app.instances.overview.created']()}
               value={formatDate(instance.createdAt)}

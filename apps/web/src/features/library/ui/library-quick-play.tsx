@@ -1,8 +1,4 @@
-import {
-  GlobeHemisphereWestIcon,
-  HardDrivesIcon,
-  PlayIcon,
-} from '@phosphor-icons/react';
+import { PlayIcon } from '@phosphor-icons/react';
 
 import type { Instance, InstanceStatus, RecentPlay } from '@/api/instance';
 import { QueryState } from '@/components/query-state';
@@ -12,15 +8,16 @@ import {
   isPreparing,
   sameTarget,
   stageLabel,
+  targetIcon,
   useInstanceStatuses,
   useLastTarget,
   useLaunchInstance,
+  useRecentPlays,
 } from '@/features/instances';
 import { formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { playKey } from '../model/play';
-import { useRecentPlays } from '../queries/library';
 import { useLibraryState } from '../store';
 import { PlayArt } from './play-art';
 
@@ -87,8 +84,7 @@ function QuickPlayCard({
   const busy = isBusy(status);
   const last = useLastTarget(instance.id);
   const active = busy && last !== undefined && sameTarget(last, play.target);
-  const KindIcon =
-    play.target.kind === 'world' ? GlobeHemisphereWestIcon : HardDrivesIcon;
+  const KindIcon = targetIcon(play.target);
   const name = play.name || instance.name;
 
   let detail = formatRelative(play.lastPlayed);

@@ -4,7 +4,12 @@ import {
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react';
 
-import { ContentTab, WorldsTab } from '@/features/content';
+import {
+  ContentTab,
+  useContentCount,
+  useWorldCount,
+  WorldsTab,
+} from '@/features/content';
 import {
   GeneralSettings,
   instanceSettingsSections,
@@ -14,8 +19,8 @@ import {
   OverviewTab,
   SyncSettings,
 } from '@/features/instances';
-import { ServersTab } from '@/features/multiplayer';
-import { ScreenshotsTab } from '@/features/screenshots';
+import { ServersTab, useServerCount } from '@/features/multiplayer';
+import { ScreenshotsTab, useScreenshotCount } from '@/features/screenshots';
 import { m } from '@/paraglide/messages.js';
 
 export function registerInstance() {
@@ -31,6 +36,7 @@ export function registerInstance() {
       order: 20,
       label: m['app.instances.tabs.content'],
       content: ContentTab,
+      useCount: useContentCount,
       fill: true,
     },
     {
@@ -38,6 +44,7 @@ export function registerInstance() {
       order: 30,
       label: m['app.instances.tabs.worlds'],
       content: WorldsTab,
+      useCount: useWorldCount,
       fill: true,
     },
     {
@@ -45,6 +52,7 @@ export function registerInstance() {
       order: 32,
       label: m['app.instances.tabs.servers'],
       content: ServersTab,
+      useCount: useServerCount,
       fill: true,
     },
     {
@@ -52,6 +60,7 @@ export function registerInstance() {
       order: 35,
       label: m['app.instances.tabs.screenshots'],
       content: ScreenshotsTab,
+      useCount: useScreenshotCount,
       fill: true,
     },
     {

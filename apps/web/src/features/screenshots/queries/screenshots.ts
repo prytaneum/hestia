@@ -10,6 +10,10 @@ export function useScreenshots(instanceId?: string) {
   return useQuery(screenshotsQuery(instanceId));
 }
 
+export function useScreenshotCount(instanceId: string) {
+  return useScreenshots(instanceId).data?.length;
+}
+
 export function useRemoveScreenshot() {
   const queryClient = useQueryClient();
   return useMutation({

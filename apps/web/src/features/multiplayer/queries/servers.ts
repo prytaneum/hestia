@@ -14,6 +14,10 @@ export function useServers(instanceId: string) {
   return useQuery(serversQuery(instanceId));
 }
 
+export function useServerCount(instanceId: string) {
+  return useServers(instanceId).data?.length;
+}
+
 export function useSaveServer(instanceId: string, editing: SavedServer | null) {
   const queryClient = useQueryClient();
   return useMutation({

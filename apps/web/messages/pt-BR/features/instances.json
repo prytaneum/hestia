@@ -3,6 +3,12 @@
   "app": {
     "instances": {
       "new": "Nova instância",
+      "new_more": "Mais formas de adicionar uma instância",
+      "sort": {
+        "played": "Jogada recentemente",
+        "name": "Nome",
+        "created": "Criada recentemente"
+      },
       "search": "Buscar instâncias",
       "none_match": "Nenhuma instância encontrada",
       "empty_title": "Nenhuma instância ainda",
@@ -79,7 +85,6 @@
         "servers": "Servidores"
       },
       "overview": {
-        "summary": "{loader} {version}. O Hestia guarda os mundos, configurações e capturas desta instância na própria pasta dela.",
         "details": "Detalhes",
         "loader": "Loader",
         "version": "Versão",
@@ -531,6 +536,19 @@
         "done": "{name} exportada",
         "show": "Mostrar na pasta",
         "embedded_all": "Não foi possível acessar o Modrinth, então todos os arquivos foram incluídos no arquivo."
+      },
+      "meta": {
+        "java_auto": "Java (auto)",
+        "pack": "Modpack {name} {version}",
+        "pack_update": "Atualização disponível"
+      },
+      "quick_play": {
+        "title": "Jogo rápido"
+      },
+      "continue": {
+        "title": "Continuar",
+        "world": "Mundo · {time}",
+        "server": "Servidor · {time}"
       }
     }
   }

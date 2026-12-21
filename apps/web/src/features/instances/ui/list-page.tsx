@@ -1,11 +1,4 @@
-import {
-  ArrowSquareInIcon,
-  CompassIcon,
-  CubeIcon,
-  MagnifyingGlassIcon,
-  PackageIcon,
-  PlusIcon,
-} from '@phosphor-icons/react';
+import { CubeIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
@@ -17,15 +10,21 @@ import type { View } from '@/components/collection/view';
 import { ViewToggle } from '@/components/collection/view-toggle';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorText } from '@/components/error-text';
+import { OptionSelect } from '@/components/option-select';
 import { QueryState } from '@/components/query-state';
 import { SearchInput } from '@/components/search-input';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BrowseDialog } from '@/features/content';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
 import { IMPORT_FILTERS } from '../model/imports';
+import {
+  INSTANCE_SORTS,
+  type InstanceSort,
+  sortInstances,
+  sortLabel,
+} from '../model/sort';
 import { useLoaders } from '../queries/catalog';
 import { useInstances } from '../queries/instances';
 import { useImportPack, useInstallPack } from '../queries/packs';
@@ -33,7 +32,8 @@ import { useInstanceStatuses } from '../queries/session';
 import { ExportDialog } from './export-dialog';
 import { ImportDialog } from './import-dialog';
 import { RemoveInstanceDialog } from './instance-actions';
-import { InstanceTile } from './list-tile';
+import { NewInstanceMenu } from './list-page-new';
+import { InstanceRow, InstanceTile } from './list-tile';
 import { InstanceSettingsDialog } from './settings-dialog';
 import { CreateDialog } from './version-create-dialog';
 
@@ -44,13 +44,17 @@ const SKELETON_KEYS = Array.from(
 
 export function InstancesPage({
   view,
+  sort,
   loader,
   onViewChange,
+  onSortChange,
   onLoaderChange,
 }: {
   view: View;
+  sort: InstanceSort;
   loader: LoaderKind | undefined;
   onViewChange: (view: View) => void;
+  onSortChange: (sort: InstanceSort) => void;
   onLoaderChange: (loader: LoaderKind | undefined) => void;
 }) {
   const instances = useInstances();
@@ -92,42 +96,25 @@ export function InstancesPage({
   );
   const shown = useMemo(
     () =>
-      list.filter(
-        (item) =>
-          (!active || item.loader === active) &&
-          matchesQuery(query, item.name, item.gameVersion),
+      sortInstances(
+        list.filter(
+          (item) =>
+            (!active || item.loader === active) &&
+            matchesQuery(query, item.name, item.gameVersion),
+        ),
+        sort,
       ),
-    [list, active, query],
+    [list, active, query, sort],
   );
 
   const newButton = (
-    <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setBrowsingPacks(true)}
-      >
-        <CompassIcon data-icon="inline-start" />
-        {m['app.content.browse_modpacks']()}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={importPack.isPending}
-        onClick={pickPack}
-      >
-        <PackageIcon data-icon="inline-start" />
-        {m['app.instances.pack.import']()}
-      </Button>
-      <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
-        <ArrowSquareInIcon data-icon="inline-start" />
-        {m['app.instances.import.open']()}
-      </Button>
-      <Button size="sm" onClick={() => setCreating(true)}>
-        <PlusIcon data-icon="inline-start" weight="bold" />
-        {m['app.instances.new']()}
-      </Button>
-    </>
+    <NewInstanceMenu
+      importing={importPack.isPending}
+      onCreate={() => setCreating(true)}
+      onBrowsePacks={() => setBrowsingPacks(true)}
+      onImportPack={pickPack}
+      onImportLauncher={() => setImporting(true)}
+    />
   );
 
   return (
@@ -141,6 +128,15 @@ export function InstancesPage({
             className="w-64"
           />
           <div className="ml-auto flex items-center gap-2">
+            <OptionSelect
+              options={INSTANCE_SORTS.map((value) => ({
+                value,
+                label: sortLabel[value](),
+              }))}
+              value={sort}
+              onChange={onSortChange}
+              className="w-40"
+            />
             <FilterMenu
               title={m['app.instances.filter.loader']()}
               options={loaders}
@@ -204,14 +200,16 @@ export function InstancesPage({
             />
           ) : (
             <Collection view={view}>
-              {shown.map((instance) => (
-                <InstanceTile
-                  key={instance.id}
-                  instance={instance}
-                  status={statuses[instance.id]}
-                  view={view}
-                />
-              ))}
+              {shown.map((instance) => {
+                const Item = view === 'grid' ? InstanceTile : InstanceRow;
+                return (
+                  <Item
+                    key={instance.id}
+                    instance={instance}
+                    status={statuses[instance.id]}
+                  />
+                );
+              })}
             </Collection>
           )
         }

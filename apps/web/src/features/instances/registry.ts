@@ -20,6 +20,7 @@ export interface InstanceTabProps {
 export interface InstanceTabEntry extends Contribution {
   label: () => string;
   content: ComponentType<InstanceTabProps>;
+  useCount?: (instanceId: string) => number | undefined;
   fill?: boolean;
 }
 

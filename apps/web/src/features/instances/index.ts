@@ -1,10 +1,12 @@
-export { sameTarget } from './model/quick-play';
-export { tabParam } from './model/routes';
+export { sameTarget, targetIcon, targetKey } from './model/quick-play';
+export { sortParam, tabParam } from './model/routes';
+export { DEFAULT_SORT, type InstanceSort } from './model/sort';
 export { isBusy, isPreparing, stageLabel } from './model/status';
 export { useInstanceActivity } from './queries/activity';
 export { useLoaderName } from './queries/catalog';
 export { useInstanceEvents } from './queries/events';
 export { useInstances } from './queries/instances';
+export { useRecentPlays } from './queries/recent';
 export { useInstanceStatuses, useLaunchInstance } from './queries/session';
 export {
   type InstanceSettingsEntry,

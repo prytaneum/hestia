@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useCallback } from 'react';
 
 import { type InstanceStatus, instanceApi, type LogLine } from '@/api/instance';
+import { multiplayerApi } from '@/api/multiplayer';
 import type { Usage } from '@/api/usage';
 import { useSubscription } from '@/hooks/use-subscription';
 import { errorMessage } from '@/lib/errors';
@@ -19,6 +20,7 @@ import {
   logsQuery,
   packQuery,
   packUpdateQuery,
+  recentKey,
   sharedOptionsQuery,
   statusesQuery,
   usageQuery,
@@ -92,6 +94,7 @@ export function useInstanceEvents() {
             queryClient.invalidateQueries(listQuery);
             queryClient.invalidateQueries(detailQuery(id));
             queryClient.invalidateQueries(sharedOptionsQuery);
+            queryClient.invalidateQueries({ queryKey: recentKey });
           }
           if (status.state === 'idle' || status.state === 'failed') {
             queryClient.invalidateQueries(listQuery);
@@ -101,6 +104,16 @@ export function useInstanceEvents() {
           }
         }),
       [queryClient, announce],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        multiplayerApi.onJoined(() =>
+          queryClient.invalidateQueries({ queryKey: recentKey }),
+        ),
+      [queryClient],
     ),
   );
 

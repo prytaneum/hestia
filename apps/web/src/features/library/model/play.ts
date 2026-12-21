@@ -1,6 +1,6 @@
 import type { RecentPlay } from '@/api/instance';
+import { targetKey } from '@/features/instances';
 
 export function playKey({ instanceId, target }: RecentPlay): string {
-  const id = target.kind === 'world' ? target.name : target.address;
-  return `${instanceId}:${target.kind}:${id}`;
+  return `${instanceId}:${targetKey(target)}`;
 }

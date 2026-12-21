@@ -3,6 +3,12 @@
   "app": {
     "instances": {
       "new": "New instance",
+      "new_more": "More ways to add an instance",
+      "sort": {
+        "played": "Last played",
+        "name": "Name",
+        "created": "Recently created"
+      },
       "search": "Search instances",
       "none_match": "No instances match",
       "empty_title": "No instances yet",
@@ -79,7 +85,6 @@
         "servers": "Servers"
       },
       "overview": {
-        "summary": "{loader} {version}. Hestia keeps this instance's worlds, settings and screenshots in its own folder.",
         "details": "Details",
         "loader": "Loader",
         "version": "Version",
@@ -531,6 +536,19 @@
         "done": "Exported {name}",
         "show": "Show in folder",
         "embedded_all": "Couldn't reach Modrinth, so every file was included in the archive."
+      },
+      "meta": {
+        "java_auto": "Java (auto)",
+        "pack": "Modpack {name} {version}",
+        "pack_update": "Update available"
+      },
+      "quick_play": {
+        "title": "Quick play"
+      },
+      "continue": {
+        "title": "Continue",
+        "world": "World · {time}",
+        "server": "Server · {time}"
       }
     }
   }

@@ -7,12 +7,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { isBusy, useLaunchInstance } from '@/features/instances';
+import {
+  isBusy,
+  useLaunchInstance,
+  useRecentPlays,
+} from '@/features/instances';
 import { formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { playKey } from '../model/play';
-import { useRecentPlays } from '../queries/library';
 import { PlayArt } from './play-art';
 
 const SLOT = 52;

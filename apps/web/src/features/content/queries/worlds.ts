@@ -10,6 +10,10 @@ export function useWorlds(instanceId: string, enabled = true) {
   return useQuery({ ...worldsQuery(instanceId), enabled });
 }
 
+export function useWorldCount(instanceId: string) {
+  return useWorlds(instanceId).data?.length;
+}
+
 export function useRemoveWorld(instanceId: string) {
   const queryClient = useQueryClient();
   return useMutation({

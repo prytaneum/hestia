@@ -22,7 +22,7 @@ import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
 import { fileNameOf } from '../model/file-name';
-import { fileKey, providerLabel } from '../model/kinds';
+import { fileKey, fileKinds, providerLabel } from '../model/kinds';
 import {
   filesQuery,
   importKey,
@@ -379,4 +379,13 @@ export function useOpenContentFolder(instanceId: string) {
   return useMutation({
     mutationFn: (folder: Folder) => contentApi.openFolder(instanceId, folder),
   });
+}
+
+export function useContentCount(instanceId: string) {
+  const supported = useContentKinds(instanceId).data;
+  const installed = useInstalled(
+    instanceId,
+    supported ? fileKinds(supported).map((kind) => ({ kind })) : [],
+  );
+  return supported ? installed.data?.length : undefined;
 }
