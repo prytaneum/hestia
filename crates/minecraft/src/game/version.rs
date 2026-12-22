@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 use super::{Library, Rule, Side};
 use crate::java::Requirement;
 
+const LEGACY_JAVA_COMPONENT: &str = "jre-legacy";
+const LEGACY_JAVA_MAJOR: u32 = 8;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct VersionInfo {
@@ -60,6 +63,13 @@ impl VersionInfo {
             Side::Client => downloads.client.as_ref(),
             Side::Server => downloads.server.as_ref(),
         }
+    }
+
+    pub(crate) fn java_requirement(&self) -> Requirement {
+        self.java_version.clone().unwrap_or(Requirement {
+            component: Some(LEGACY_JAVA_COMPONENT.to_owned()),
+            major: LEGACY_JAVA_MAJOR,
+        })
     }
 
     pub(crate) fn log_config(&self) -> Option<&LoggingConfig> {

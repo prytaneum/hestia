@@ -6,38 +6,29 @@ use common::http::Client;
 use db::Database;
 
 use super::discover::{self, custom, installed};
-use super::download::{Installer, Resolver, select};
-use super::provider::Providers;
+use super::download::Resolver;
 use super::{
-    JavaError, JavaPaths, ProbeReport, Release, Requirement, Runtime, RuntimeId, Update, Vendor,
-    settings,
+    JavaError, JavaPaths, ManagedJava, ProbeReport, Release, Requirement, Runtime, RuntimeId,
+    Update, Vendor, settings,
 };
 use crate::core::fs;
-use crate::core::host::{Arch, Host};
+use crate::core::host::Arch;
 
 pub struct Java {
     db: Database,
-    paths: JavaPaths,
-    host: Option<Host>,
-    providers: Providers,
-    installer: Installer,
+    managed: ManagedJava,
 }
 
 impl Java {
     pub fn new(db: Database, http: Client, downloader: Downloader, paths: JavaPaths) -> Self {
-        let host = Host::current();
-        tracing::info!(?host, root = %paths.root.display(), "java manager ready");
         Self {
             db,
-            host,
-            providers: Providers::new(http, &paths.cache),
-            installer: Installer::new(paths.clone(), downloader),
-            paths,
+            managed: ManagedJava::new(http, downloader, paths),
         }
     }
 
     pub async fn runtimes(&self) -> Result<Vec<Runtime>, JavaError> {
-        let mut runtimes: Vec<Runtime> = installed::installed(&self.paths.root)
+        let mut runtimes: Vec<Runtime> = installed::installed(&self.managed.paths.root)
             .await?
             .iter()
             .map(installed::Installed::runtime)
@@ -55,11 +46,11 @@ impl Java {
                     .unwrap_or(runtime.executable),
             );
         }
-        Ok(discover::scan(&self.paths.probe_dir(), &known).await)
+        Ok(discover::scan(&self.managed.paths.probe_dir(), &known).await)
     }
 
     pub async fn add_custom(&self, path: &Path) -> Result<Runtime, JavaError> {
-        custom::add(&self.db, &self.paths.probe_dir(), path).await
+        custom::add(&self.db, &self.managed.paths.probe_dir(), path).await
     }
 
     #[tracing::instrument(skip(self))]
@@ -73,57 +64,29 @@ impl Java {
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
         let (release, plan) = self.resolver().await?.plan(id).await?;
-        self.installer.install(&release, plan, on_progress).await
+        self.managed
+            .installer
+            .install(&release, plan, on_progress)
+            .await
     }
 
-    #[tracing::instrument(skip_all, fields(major = requirement.major, component = ?requirement.component, %arch))]
     pub async fn ensure(
         &self,
         requirement: &Requirement,
         arch: Arch,
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
-        let native = self.host.ok_or(JavaError::UnsupportedPlatform)?;
-        let host = std::iter::once(native)
-            .chain(native.emulated())
-            .find(|host| host.arch == arch)
-            .ok_or(JavaError::UnsupportedPlatform)?;
-        let resolver = Resolver::exact(&self.providers, host, self.vendor().await?);
-        let preferred = requirement.preferred_id();
-
-        let installed: Vec<_> = installed::installed(&self.paths.root)
-            .await?
-            .into_iter()
-            .filter(|installed| {
-                installed.marker.major == requirement.major && installed.marker.arch == arch
-            })
-            .collect();
-        if let Some(found) = select(
-            &installed,
-            resolver.order(),
-            preferred.as_ref(),
-            |installed| (installed.marker.vendor, &installed.marker.id),
-        ) {
-            tracing::info!(id = %found.marker.id, "requirement satisfied by installed runtime");
-            return Ok(found.runtime());
-        }
-
-        let release = resolver
-            .best(requirement)
-            .await?
-            .ok_or(JavaError::NotAvailable {
-                major: requirement.major,
-            })?;
-        tracing::info!(id = %release.id, "installing runtime to satisfy requirement");
-        let (release, plan) = resolver.plan(&release.id).await?;
-        self.installer.install(&release, plan, on_progress).await
+        let vendor = self.vendor().await?;
+        self.managed
+            .ensure(requirement, arch, vendor, on_progress)
+            .await
     }
 
     #[tracing::instrument(skip(self))]
     pub async fn updates(&self) -> Result<Vec<Update>, JavaError> {
         let resolver = self.resolver().await?;
         let mut updates = Vec::new();
-        for installed in installed::installed(&self.paths.root).await? {
+        for installed in installed::installed(&self.managed.paths.root).await? {
             let marker = installed.marker;
             match resolver.latest(&marker).await {
                 Ok(Some(available)) if available.revision != marker.revision => {
@@ -149,7 +112,7 @@ impl Java {
         id: &RuntimeId,
         on_progress: impl FnMut(Progress),
     ) -> Result<Runtime, JavaError> {
-        let installed = installed::installed(&self.paths.root).await?;
+        let installed = installed::installed(&self.managed.paths.root).await?;
         if !installed.iter().any(|installed| installed.marker.id == *id) {
             return Err(JavaError::NotFound(id.clone()));
         }
@@ -160,7 +123,7 @@ impl Java {
         if id.custom_id().is_some() {
             custom::remove(&self.db, id).await
         } else {
-            self.installer.remove(id).await
+            self.managed.installer.remove(id).await
         }
     }
 
@@ -174,11 +137,10 @@ impl Java {
     }
 
     pub async fn probe(&self, executable: &Path) -> Result<ProbeReport, JavaError> {
-        discover::probe(executable, &self.paths.probe_dir()).await
+        discover::probe(executable, &self.managed.paths.probe_dir()).await
     }
 
     async fn resolver(&self) -> Result<Resolver<'_>, JavaError> {
-        let host = self.host.ok_or(JavaError::UnsupportedPlatform)?;
-        Ok(Resolver::new(&self.providers, host, self.vendor().await?))
+        self.managed.resolver(self.vendor().await?)
     }
 }

@@ -4,10 +4,7 @@ use super::{Instance, InstanceError, LaunchWarning};
 use crate::core::host::{Arch, Host};
 use crate::game::{Environment, Features, VersionInfo, arch_bits, os_name};
 use crate::install::applicable;
-use crate::java::{Java, JavaError, Requirement, Runtime};
-
-const LEGACY_COMPONENT: &str = "jre-legacy";
-const LEGACY_MAJOR: u32 = 8;
+use crate::java::{Java, JavaError, Runtime};
 
 pub(super) struct SelectedJava {
     pub runtime: Runtime,
@@ -21,10 +18,7 @@ pub(super) async fn select_java(
     host: Host,
     on_progress: impl FnMut(Progress),
 ) -> Result<SelectedJava, InstanceError> {
-    let requirement = info.java_version.clone().unwrap_or(Requirement {
-        component: Some(LEGACY_COMPONENT.to_owned()),
-        major: LEGACY_MAJOR,
-    });
+    let requirement = info.java_requirement();
 
     if let Some(id) = &instance.java_runtime {
         let runtime = java
