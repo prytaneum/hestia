@@ -4,10 +4,9 @@ use std::path::Path;
 use api::protocol::Endpoint;
 use clap::Parser;
 use serde::Deserialize;
+use storage::Layout;
 
 use crate::DaemonError;
-
-const CONFIG_FILE: &str = "daemon.json";
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -16,8 +15,8 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn load(dir: &Path, fallback_dir: &Path) -> Result<Self, DaemonError> {
-        let path = dir.join(CONFIG_FILE);
+    pub fn load(home: &Layout, fallback_dir: &Path) -> Result<Self, DaemonError> {
+        let path = home.daemon_config_file();
         let mut config: Self = match std::fs::read(&path) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(|source| DaemonError::File {
                 path: path.clone(),
@@ -27,7 +26,9 @@ impl Config {
             Err(error) => return Err(DaemonError::io(path.display())(error)),
         };
         if config.hosts.is_empty() {
-            config.hosts.push(Endpoint::local(dir, fallback_dir));
+            config
+                .hosts
+                .push(Endpoint::local(&home.daemon(), fallback_dir));
         }
         Ok(config)
     }

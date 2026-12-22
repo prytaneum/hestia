@@ -86,6 +86,10 @@ impl Layout {
         self.servers().join(id)
     }
 
+    pub fn daemon_config_file(&self) -> PathBuf {
+        self.daemon().join("daemon.json")
+    }
+
     pub fn daemon(&self) -> PathBuf {
         self.root.join(DAEMON)
     }

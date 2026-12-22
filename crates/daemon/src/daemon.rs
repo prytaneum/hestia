@@ -36,7 +36,7 @@ pub async fn run(args: Args) -> Result<(), DaemonError> {
     })?;
     let dir = home.daemon();
     ensure_private_dir(&dir)?;
-    let mut config = Config::load(&dir, &roots()?.daemon())?;
+    let mut config = Config::load(&home, &roots()?.daemon())?;
     if !args.hosts.is_empty() {
         config.hosts = args.hosts;
     }
