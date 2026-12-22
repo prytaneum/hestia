@@ -42,10 +42,14 @@ pub enum ClientError {
     Protocol(#[from] hyper::Error),
     #[error("daemon request failed: {0}")]
     Request(hyper_util::client::legacy::Error),
+    #[error("daemon connection failed: {0}")]
+    Socket(Box<tokio_tungstenite::tungstenite::Error>),
+    #[error("the daemon closed the connection")]
+    Disconnected,
     #[error("unexpected daemon response: {0}")]
     Decode(#[from] serde_json::Error),
     #[error("{}", payload.detail)]
-    Daemon { status: u16, payload: ErrorPayload },
+    Daemon { payload: ErrorPayload },
     #[error(transparent)]
     Storage(#[from] StorageError),
     #[error("tls: {0}")]
@@ -93,7 +97,11 @@ impl AppError for ClientError {
             Self::DaemonStopTimeout => ClientErrorCode::DaemonStopTimeout,
             Self::AutostartUnavailable => ClientErrorCode::AutostartUnavailable,
             Self::ServiceFailed(_) => ClientErrorCode::ServiceFailed,
-            Self::Protocol(_) | Self::Request(_) | Self::Decode(_) => ClientErrorCode::Protocol,
+            Self::Protocol(_)
+            | Self::Request(_)
+            | Self::Socket(_)
+            | Self::Disconnected
+            | Self::Decode(_) => ClientErrorCode::Protocol,
             Self::Daemon { .. }
             | Self::Storage(_)
             | Self::Tls(_)

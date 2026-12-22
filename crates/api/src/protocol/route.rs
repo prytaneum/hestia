@@ -31,6 +31,10 @@ pub fn segment(value: &str) -> impl Display + '_ {
 }
 
 pub fn paged(path: &str, page: Page) -> String {
-    let query = serde_urlencoded::to_string(page).expect("a page is always encodable");
+    with_query(path, &page)
+}
+
+pub fn with_query(path: &str, query: &impl Serialize) -> String {
+    let query = serde_urlencoded::to_string(query).expect("a query is always encodable");
     format!("{path}?{query}")
 }

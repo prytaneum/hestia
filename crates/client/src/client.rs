@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use api::protocol::{Endpoint, Envelope, ErrorEnvelope, Method, Route, TLS_SERVER_NAME};
+use api::protocol::{Endpoint, Envelope, ErrorEnvelope, Method, Route, Socket, TLS_SERVER_NAME};
 use common::error::ErrorPayload;
 use http_body_util::{BodyExt, Full};
 use hyper::body::Bytes;
@@ -12,12 +12,13 @@ use rustls::ClientConfig;
 use serde_json::Value;
 
 use crate::transport::{self, ConnectError, Connector};
-use crate::{ClientError, Context};
+use crate::{ClientError, Connection, Context};
 
 const JSON: &str = "application/json";
 
 pub struct Client {
     endpoint: Endpoint,
+    tls: Option<Arc<ClientConfig>>,
     pool: Pool<Connector, Full<Bytes>>,
 }
 
@@ -34,12 +35,21 @@ impl Client {
     pub(crate) fn with_tls(endpoint: Endpoint, tls: Option<Arc<ClientConfig>>) -> Self {
         let pool = Pool::builder(TokioExecutor::new())
             .pool_timer(TokioTimer::new())
-            .build(Connector::new(endpoint.clone(), tls));
-        Self { endpoint, pool }
+            .build(Connector::new(endpoint.clone(), tls.clone()));
+        Self {
+            endpoint,
+            tls,
+            pool,
+        }
     }
 
     pub fn endpoint(&self) -> &Endpoint {
         &self.endpoint
+    }
+
+    pub async fn open<S: Socket>(&self, socket: &S) -> Result<Connection<S>, ClientError> {
+        let io = transport::connect(&self.endpoint, self.tls.as_ref()).await?;
+        Connection::open(io, format!("ws://{TLS_SERVER_NAME}{}", socket.path())).await
     }
 
     pub async fn send<R: Route>(
@@ -87,9 +97,6 @@ impl Client {
             },
             |envelope| envelope.error,
         );
-        Err(ClientError::Daemon {
-            status: status.as_u16(),
-            payload,
-        })
+        Err(ClientError::Daemon { payload })
     }
 }
