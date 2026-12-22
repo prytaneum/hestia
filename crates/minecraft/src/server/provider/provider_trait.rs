@@ -1,11 +1,12 @@
 use std::path::Path;
 
 use async_trait::async_trait;
+use common::download::Progress;
 
 use super::SoftwareVersion;
 use crate::process::LaunchSpec;
-use crate::server::ServerError;
 use crate::server::ports::{PortSpec, Ports};
+use crate::server::{ServerError, Stage};
 
 #[async_trait]
 pub(in crate::server) trait ServerProvider: Send + Sync {
@@ -26,9 +27,14 @@ pub(in crate::server) struct Setup<'a> {
     pub memory_max: u32,
     pub jvm_args: &'a [String],
     pub note: &'a (dyn Fn(String) + Send + Sync),
+    pub on_stage: &'a (dyn Fn(Stage) + Send + Sync),
 }
 
 impl<'a> Setup<'a> {
+    pub fn downloading(&self, progress: Progress) {
+        (self.on_stage)(Stage::Downloading(progress));
+    }
+
     pub fn required_version(&self, software: &str) -> Result<&'a str, ServerError> {
         self.software_version
             .ok_or_else(|| ServerError::UnknownSoftwareVersion {

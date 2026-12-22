@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use common::download::Progress;
 use common::error::ErrorPayload;
 use uuid::Uuid;
 
@@ -28,7 +29,16 @@ pub struct Server {
 pub enum ServerStatus {
     #[default]
     Stopped,
-    Preparing,
+    Resolving,
+    Java {
+        done: u64,
+        total: u64,
+    },
+    Downloading {
+        done: u64,
+        total: u64,
+    },
+    Processing,
     Starting,
     Running,
     Stopping,
@@ -39,10 +49,37 @@ pub enum ServerStatus {
 
 impl ServerStatus {
     pub fn is_active(&self) -> bool {
+        !matches!(self, Self::Stopped | Self::Failed { .. })
+    }
+
+    pub fn is_preparing(&self) -> bool {
         matches!(
             self,
-            Self::Preparing | Self::Starting | Self::Running | Self::Stopping
+            Self::Resolving | Self::Java { .. } | Self::Downloading { .. } | Self::Processing
         )
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Stage {
+    Java(Progress),
+    Downloading(Progress),
+    Processing,
+}
+
+impl From<Stage> for ServerStatus {
+    fn from(stage: Stage) -> Self {
+        match stage {
+            Stage::Java(progress) => Self::Java {
+                done: progress.done_bytes,
+                total: progress.total_bytes,
+            },
+            Stage::Downloading(progress) => Self::Downloading {
+                done: progress.done_bytes,
+                total: progress.total_bytes,
+            },
+            Stage::Processing => Self::Processing,
+        }
     }
 }
 

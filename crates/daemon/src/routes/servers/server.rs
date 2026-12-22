@@ -123,7 +123,12 @@ pub fn wire(server: domain::Server) -> Server {
 pub fn status(status: domain::ServerStatus) -> ServerStatus {
     match status {
         domain::ServerStatus::Stopped => ServerStatus::Stopped,
-        domain::ServerStatus::Preparing => ServerStatus::Preparing,
+        domain::ServerStatus::Resolving => ServerStatus::Resolving,
+        domain::ServerStatus::Java { done, total } => ServerStatus::Java { done, total },
+        domain::ServerStatus::Downloading { done, total } => {
+            ServerStatus::Downloading { done, total }
+        }
+        domain::ServerStatus::Processing => ServerStatus::Processing,
         domain::ServerStatus::Starting => ServerStatus::Starting,
         domain::ServerStatus::Running => ServerStatus::Running,
         domain::ServerStatus::Stopping => ServerStatus::Stopping,

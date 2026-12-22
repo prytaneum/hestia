@@ -39,7 +39,7 @@ impl ServerProvider for Vanilla {
 
     async fn prepare(&self, setup: &Setup<'_>) -> Result<Launch, ServerError> {
         let game = self.host.game(setup.game_version).await?;
-        let jar = self.host.game_jar(&game).await?;
+        let jar = self.host.game_jar(setup, &game).await?;
         let runtime = self.host.runtime(&game, setup).await?;
         let program = Program {
             entry: vec!["-jar".to_owned(), text(&jar)],

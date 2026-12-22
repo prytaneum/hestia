@@ -80,9 +80,10 @@ impl ServerProvider for Knot {
             &paths.libraries,
             &environment,
             &host.toolkit.downloader,
+            |progress| setup.downloading(progress),
         )
         .await?;
-        let jar = host.game_jar(&game).await?;
+        let jar = host.game_jar(setup, &game).await?;
         let classpath = classpath(&profile.libraries, &paths.libraries, &environment, jar)?
             .iter()
             .map(|path| text(path))

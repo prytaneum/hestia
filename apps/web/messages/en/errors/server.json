@@ -13,6 +13,7 @@
       "no_server": "{software} has no server for Minecraft {game}",
       "install_failed": "The installer failed, see the server's log",
       "running": "The server is running",
+      "busy": "The server is busy, wait until it finishes",
       "not_running": "The server isn't running",
       "port_in_use": "Port {port} is already in use",
       "port_taken": "Port {port} is already the {name} port of {server}",

@@ -13,6 +13,7 @@
       "no_server": "{software} não tem servidor para o Minecraft {game}",
       "install_failed": "O instalador falhou, veja o log do servidor",
       "running": "O servidor está em execução",
+      "busy": "O servidor está ocupado, aguarde a conclusão",
       "not_running": "O servidor não está em execução",
       "port_in_use": "A porta {port} já está em uso",
       "port_taken": "A porta {port} já é a porta {name} de {server}",

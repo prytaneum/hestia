@@ -25,6 +25,7 @@ pub enum ServerErrorCode {
     NoServer,
     InstallFailed,
     Running,
+    Busy,
     NotRunning,
     PortInUse,
     PortTaken,
@@ -75,6 +76,8 @@ pub enum ServerError {
     InstallFailed,
     #[error("the server is running")]
     Running,
+    #[error("the server is busy, wait until it finishes")]
+    Busy,
     #[error("the server is not running")]
     NotRunning,
     #[error("port {0} is already in use")]
@@ -158,6 +161,7 @@ impl AppError for ServerError {
             Self::NoServer { .. } => ServerErrorCode::NoServer,
             Self::InstallFailed => ServerErrorCode::InstallFailed,
             Self::Running => ServerErrorCode::Running,
+            Self::Busy => ServerErrorCode::Busy,
             Self::NotRunning => ServerErrorCode::NotRunning,
             Self::PortInUse(_) => ServerErrorCode::PortInUse,
             Self::PortTaken { .. } => ServerErrorCode::PortTaken,
@@ -191,6 +195,7 @@ impl AppError for ServerError {
             Self::UnknownServer(_) => ErrorKind::NotFound,
             Self::NameTaken(_)
             | Self::Running
+            | Self::Busy
             | Self::NotRunning
             | Self::PortInUse(_)
             | Self::PortTaken { .. }

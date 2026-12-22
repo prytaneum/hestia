@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use common::download::Downloader;
+use common::download::{Downloader, Progress};
 
 use super::{Jobs, NativeJar};
 use crate::game::{Environment, GameError, Library, allows, arch_bits, os_name};
@@ -45,10 +45,11 @@ pub(crate) async fn fetch_libraries(
     root: &Path,
     environment: &Environment,
     downloader: &Downloader,
+    on_progress: impl FnMut(Progress),
 ) -> Result<(), GameError> {
     let mut planned = Jobs::default();
     jobs(libraries, root, environment, &mut planned)?;
-    Ok(downloader.run(planned.into_vec(), |_| {}).await?)
+    Ok(downloader.run(planned.into_vec(), on_progress).await?)
 }
 
 pub(crate) fn applicable<'a>(

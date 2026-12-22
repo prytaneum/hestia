@@ -32,8 +32,13 @@ const GAME_PORT: &str = "game";
 pub enum ServerCommand {
     #[command(visible_alias = "list", about = "List servers")]
     Ls,
-    #[command(about = "Create a server and print its id")]
+    #[command(about = "Create a server, install it and print its id")]
     Create(Create),
+    #[command(about = "Download everything a server needs, without starting it")]
+    Install {
+        #[arg(help = "Server name or id")]
+        server: String,
+    },
     #[command(visible_alias = "inspect", about = "Show a server")]
     Show {
         #[arg(help = "Server name or id")]
@@ -80,6 +85,7 @@ impl ServerCommand {
         match self {
             Self::Ls => ls::run(app).await,
             Self::Create(args) => create::run(app, args).await,
+            Self::Install { server } => start::install(app, server).await,
             Self::Show { server } => {
                 let server = app.client()?.send(&GetServer { server }, &()).await?;
                 app.output.show(&server, describe)
@@ -143,7 +149,10 @@ pub fn software(server: &Server) -> String {
 pub fn state(status: &ServerStatus) -> &'static str {
     match status {
         ServerStatus::Stopped => "stopped",
-        ServerStatus::Preparing => "preparing",
+        ServerStatus::Resolving => "resolving",
+        ServerStatus::Java { .. } => "installing java",
+        ServerStatus::Downloading { .. } => "downloading",
+        ServerStatus::Processing => "processing",
         ServerStatus::Starting => "starting",
         ServerStatus::Running => "running",
         ServerStatus::Stopping => "stopping",

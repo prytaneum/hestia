@@ -13,10 +13,10 @@ use crate::game::{ResolvedVersion, Side};
 use crate::java::{JavaError, Runtime, Vendor, bundle};
 use crate::loader::LoaderKind;
 use crate::process::LaunchSpec;
-use crate::server::ServerError;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::PropertiesFiles;
 use crate::server::provider::{Launch, Setup, SoftwareVersion};
+use crate::server::{ServerError, Stage};
 
 const CACHE: &str = "servers";
 const EULA_FILE: &str = "eula.txt";
@@ -102,29 +102,37 @@ impl JvmHost {
         Ok(self
             .toolkit
             .java
-            .ensure(&requirement, host.arch, Vendor::default(), |_| {
+            .ensure(&requirement, host.arch, Vendor::default(), |progress| {
                 if !installing {
                     installing = true;
                     (setup.note)(format!("Installing Java {}", requirement.major));
                 }
+                (setup.on_stage)(Stage::Java(progress));
             })
             .await?)
     }
 
-    pub(super) async fn game_jar(&self, game: &ResolvedVersion) -> Result<PathBuf, ServerError> {
+    pub(super) async fn fetch(&self, setup: &Setup<'_>, job: Job) -> Result<(), ServerError> {
+        let downloader = &self.toolkit.downloader;
+        Ok(downloader
+            .run(vec![job], |progress| setup.downloading(progress))
+            .await?)
+    }
+
+    pub(super) async fn game_jar(
+        &self,
+        setup: &Setup<'_>,
+        game: &ResolvedVersion,
+    ) -> Result<PathBuf, ServerError> {
         let download = game
             .info
             .download(Side::Server)
             .ok_or_else(|| ServerError::no_server(LoaderKind::Vanilla, &game.game))?;
         let jar = self.toolkit.paths.game_jar(&game.game, Side::Server);
-        self.toolkit
-            .downloader
-            .fetch(
-                Job::new(&download.url, &jar)
-                    .size(download.size)
-                    .checksum(Checksum::Sha1(download.sha1.clone())),
-            )
-            .await?;
+        let job = Job::new(&download.url, &jar)
+            .size(download.size)
+            .checksum(Checksum::Sha1(download.sha1.clone()));
+        self.fetch(setup, job).await?;
         Ok(jar)
     }
 
@@ -141,7 +149,7 @@ impl JvmHost {
         download: Job,
     ) -> Result<Launch, ServerError> {
         let jar = download.dest.clone();
-        self.toolkit.downloader.fetch(download).await?;
+        self.fetch(setup, download).await?;
         let game = self.game(setup.game_version).await?;
         let runtime = self.runtime(&game, setup).await?;
         let program = Program {

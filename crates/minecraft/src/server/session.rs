@@ -1,15 +1,17 @@
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::mem::discriminant;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use tokio::sync::{mpsc, oneshot, watch};
 
 use super::shim::{Request, now};
-use super::{LogLine, LogQuery, LogSource, Logs, ServerError, ServerStatus, Suggestions};
+use super::{LogLine, LogQuery, LogSource, Logs, ServerError, ServerStatus, Stage, Suggestions};
 
 const LOG_CAPACITY: usize = 5_000;
 const LOG_WAIT: Duration = Duration::from_secs(20);
 const LOG_BATCH: Duration = Duration::from_millis(50);
+const STAGE_INTERVAL: Duration = Duration::from_millis(100);
 
 pub(super) struct Session {
     state: Mutex<State>,
@@ -19,6 +21,8 @@ pub(super) struct Session {
 #[derive(Default)]
 struct State {
     status: ServerStatus,
+    staged: Option<Instant>,
+    busy: bool,
     lines: VecDeque<LogLine>,
     next: u64,
     suspended: bool,
@@ -31,7 +35,36 @@ struct State {
 
 pub(super) type Requests = mpsc::UnboundedReceiver<Request>;
 
+pub(super) struct Hold(Arc<Session>);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        self.0.lock().busy = false;
+    }
+}
+
 impl State {
+    fn idle(&self) -> Result<(), ServerError> {
+        if self.busy {
+            return Err(ServerError::Busy);
+        }
+        if self.status.is_active() {
+            return Err(ServerError::Running);
+        }
+        Ok(())
+    }
+
+    fn begin(&mut self) -> Result<Requests, ServerError> {
+        self.idle()?;
+        let (sender, requests) = mpsc::unbounded_channel();
+        self.status = ServerStatus::Resolving;
+        self.staged = None;
+        self.suspended = false;
+        self.restart = false;
+        self.run = Some(sender);
+        Ok(requests)
+    }
+
     fn push(&mut self, at: u64, source: LogSource, text: String) -> u64 {
         let position = at.max(self.next);
         if self.lines.len() == LOG_CAPACITY {
@@ -68,18 +101,23 @@ impl Session {
         self.lock().status.clone()
     }
 
-    pub(super) fn begin(&self) -> Result<Requests, ServerError> {
+    pub(super) fn begin(self: &Arc<Self>) -> Result<Requests, ServerError> {
+        self.update(State::begin)
+    }
+
+    pub(super) fn install(self: &Arc<Self>) -> Result<Requests, ServerError> {
         self.update(|state| {
-            if state.status.is_active() {
-                return Err(ServerError::Running);
-            }
-            let (sender, requests) = mpsc::unbounded_channel();
-            state.status = ServerStatus::Preparing;
-            state.suspended = false;
-            state.restart = false;
-            state.run = Some(sender);
+            let requests = state.begin()?;
+            state.busy = true;
             Ok(requests)
         })
+    }
+
+    pub(super) fn hold(self: &Arc<Self>) -> Result<Hold, ServerError> {
+        let mut state = self.lock();
+        state.idle()?;
+        state.busy = true;
+        Ok(Hold(self.clone()))
     }
 
     pub(super) fn replay(&self) {
@@ -89,10 +127,28 @@ impl Session {
         });
     }
 
+    pub(super) fn stage(&self, stage: Stage) {
+        let status = ServerStatus::from(stage);
+        {
+            let state = self.lock();
+            let repeated = discriminant(&state.status) == discriminant(&status);
+            let recent = state.staged.is_some_and(|at| at.elapsed() < STAGE_INTERVAL);
+            if !state.status.is_preparing() || (repeated && recent) {
+                return;
+            }
+        }
+        self.update(|state| {
+            if state.status.is_preparing() {
+                state.staged = Some(Instant::now());
+                state.status = status;
+            }
+        });
+    }
+
     pub(super) fn launched(&self, stop: String) {
         self.update(|state| {
             state.stop = Some(stop);
-            if state.status == ServerStatus::Preparing {
+            if state.status.is_preparing() {
                 state.status = ServerStatus::Starting;
             }
         });
@@ -102,29 +158,32 @@ impl Session {
         self.update(|state| {
             let crashed = state.status == ServerStatus::Running;
             if crashed {
-                state.status = ServerStatus::Preparing;
+                state.status = ServerStatus::Resolving;
                 state.push(now(), LogSource::Hestia, note);
             }
             crashed
         })
     }
 
-    pub(super) fn restart(&self) -> bool {
+    pub(super) fn restart(&self) -> Result<bool, ServerError> {
         let active = self.update(|state| {
+            if state.busy {
+                return Err(ServerError::Busy);
+            }
             state.restart = state.status.is_active();
-            state.restart
-        });
+            Ok(state.restart)
+        })?;
         if active {
             let _ = self.halt();
         }
-        active
+        Ok(active)
     }
 
     pub(super) fn restarting(&self) -> bool {
         self.update(|state| {
             let restart = std::mem::take(&mut state.restart);
             if restart {
-                state.status = ServerStatus::Preparing;
+                state.status = ServerStatus::Resolving;
                 state.push(now(), LogSource::Hestia, "Restarting".to_owned());
             }
             restart
@@ -146,6 +205,7 @@ impl Session {
     pub(super) fn finish(&self, status: ServerStatus, note: String) {
         self.update(|state| {
             state.status = status;
+            state.busy = false;
             state.run = None;
             state.completions.clear();
             state.push(now(), LogSource::Hestia, note);

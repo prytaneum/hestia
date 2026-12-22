@@ -1,5 +1,5 @@
 use std::fmt::Display;
-use std::io::{ErrorKind, Write};
+use std::io::{self, ErrorKind, IsTerminal, Write};
 use std::process::{ExitCode, exit};
 
 use api::protocol::ErrorEnvelope;
@@ -8,6 +8,8 @@ use clap::builder::styling::{AnsiColor, Style};
 use client::ClientError;
 use common::error::ErrorPayload;
 use serde::Serialize;
+
+use super::Progress;
 
 const ERROR: Style = AnsiColor::Red.on_default().bold();
 const HINT: Style = AnsiColor::Cyan.on_default().bold();
@@ -53,6 +55,10 @@ impl Output {
         if !self.json {
             diagnostic(message);
         }
+    }
+
+    pub fn progress(&self) -> Progress {
+        Progress::new(*self, !self.json && io::stderr().is_terminal())
     }
 
     pub fn fail(&self, error: &ClientError, message: &str, hint: Option<&str>) -> ExitCode {

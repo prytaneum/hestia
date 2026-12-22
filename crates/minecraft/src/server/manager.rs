@@ -14,7 +14,7 @@ use uuid::Uuid;
 use super::ports::{PortHolder, assign};
 use super::properties::PropertiesFiles;
 use super::provider::Providers;
-use super::session::{Requests, Session};
+use super::session::Session;
 use super::shim::Shims;
 use super::{
     NewServer, Ports, Property, Server, ServerError, ServerToolkit, ServerUpdate, SoftwareVersion,
@@ -161,9 +161,7 @@ impl ServerManager {
     #[tracing::instrument(skip(self))]
     pub async fn remove(&self, server: &str) -> Result<(), ServerError> {
         let record = self.find(server).await?;
-        if self.session(record.id).status().is_active() {
-            return Err(ServerError::Running);
-        }
+        let _held = self.claim(record.id, Session::hold)?;
         let dir = self.dir(record.id);
         let trash = self.root.join(format!("{}.removed", record.id));
         let staged = match fs::rename(&dir, &trash).await {
@@ -273,27 +271,24 @@ impl ServerManager {
         self.sessions().by_id.entry(id).or_default().clone()
     }
 
-    pub(super) fn begin(&self, id: Uuid) -> Result<(Arc<Session>, Requests), ServerError> {
+    pub(super) fn claim<T>(
+        &self,
+        id: Uuid,
+        claim: impl FnOnce(&Arc<Session>) -> Result<T, ServerError>,
+    ) -> Result<(Arc<Session>, T), ServerError> {
         let mut sessions = self.sessions();
         if sessions.closing {
             return Err(ServerError::ShuttingDown);
         }
         let session = sessions.by_id.entry(id).or_default().clone();
-        let requests = session.begin()?;
-        Ok((session, requests))
+        let claimed = claim(&session)?;
+        Ok((session, claimed))
     }
 
     pub(super) fn close(&self) -> Vec<Arc<Session>> {
         let mut sessions = self.sessions();
         sessions.closing = true;
         sessions.by_id.values().cloned().collect()
-    }
-
-    pub(super) fn accept_starts(&self) -> Result<(), ServerError> {
-        if self.sessions().closing {
-            return Err(ServerError::ShuttingDown);
-        }
-        Ok(())
     }
 
     fn sessions(&self) -> MutexGuard<'_, Sessions> {

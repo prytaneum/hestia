@@ -1,11 +1,11 @@
 use std::collections::VecDeque;
 
-use api::servers::{LogSource, RestartServer, ServerStatus, StartServer};
+use api::servers::{InstallServer, LogSource, RestartServer, ServerStatus, StartServer};
 use client::ClientError;
 
 use super::feed::Feed;
 use crate::app::App;
-use crate::ui::log_line;
+use crate::ui::{Progress, log_line};
 
 const FAILURE_TAIL: usize = 20;
 
@@ -27,7 +27,27 @@ pub async fn restart(app: &App, server: String) -> Result<(), ClientError> {
     until_running(app, feed, &server.name).await
 }
 
-async fn until_running(app: &App, mut feed: Feed, name: &str) -> Result<(), ClientError> {
+pub async fn install(app: &App, server: String) -> Result<(), ClientError> {
+    let client = app.client()?;
+    let mut feed = Feed::open(&client, &server, 0).await?;
+    feed.next().await?;
+    client.send(&InstallServer { server }, &()).await?;
+    settled(app, feed).await?;
+    Ok(())
+}
+
+async fn until_running(app: &App, feed: Feed, name: &str) -> Result<(), ClientError> {
+    let outcome = if settled(app, feed).await? {
+        "is running"
+    } else {
+        "was stopped before it was ready"
+    };
+    app.output.note(format_args!("{name} {outcome}"));
+    Ok(())
+}
+
+async fn settled(app: &App, mut feed: Feed) -> Result<bool, ClientError> {
+    let progress = app.output.progress();
     let mut begun = false;
     let mut tail = VecDeque::with_capacity(FAILURE_TAIL);
     loop {
@@ -36,7 +56,7 @@ async fn until_running(app: &App, mut feed: Feed, name: &str) -> Result<(), Clie
         for line in logs.lines {
             if line.source == LogSource::Hestia {
                 if !failed {
-                    app.output.note(line.text);
+                    progress.note(line.text);
                 }
                 continue;
             }
@@ -46,25 +66,30 @@ async fn until_running(app: &App, mut feed: Feed, name: &str) -> Result<(), Clie
             tail.push_back(line);
         }
         match logs.status {
-            ServerStatus::Preparing | ServerStatus::Starting | ServerStatus::Stopping => {
-                begun = true;
-            }
             ServerStatus::Running if !begun => {}
-            ServerStatus::Running => {
-                app.output.note(format_args!("{name} is running"));
-                return Ok(());
-            }
-            ServerStatus::Stopped => {
-                app.output
-                    .note(format_args!("{name} was stopped before it was ready"));
-                return Ok(());
-            }
+            ServerStatus::Running => return Ok(true),
+            ServerStatus::Stopped => return Ok(false),
             ServerStatus::Failed { error } => {
                 for line in &tail {
-                    app.output.note(log_line(line));
+                    progress.note(log_line(line));
                 }
                 return Err(ClientError::Daemon { payload: error });
             }
+            status => {
+                begun = true;
+                show(&progress, &status);
+            }
         }
+    }
+}
+
+fn show(progress: &Progress, status: &ServerStatus) {
+    match status {
+        ServerStatus::Java { done, total } => progress.bytes("Installing Java", *done, *total),
+        ServerStatus::Downloading { done, total } => progress.bytes("Downloading", *done, *total),
+        ServerStatus::Processing => progress.stage("Installing"),
+        ServerStatus::Starting => progress.stage("Starting"),
+        ServerStatus::Stopping => progress.stage("Stopping"),
+        _ => progress.stage("Resolving"),
     }
 }

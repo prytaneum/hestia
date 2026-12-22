@@ -9,9 +9,9 @@ use super::{JvmHost, Program};
 use crate::core::fs;
 use crate::game::{Coordinate, Library};
 use crate::loader::LoaderKind;
-use crate::server::ServerError;
 use crate::server::ports::PortSpec;
 use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::{ServerError, Stage};
 
 const ARTIFACTS: [&str; 2] = ["forge", "neoforge"];
 const INSTALLER: &str = "installer";
@@ -59,6 +59,7 @@ impl Forge {
 
     async fn fetch_installer(
         &self,
+        setup: &Setup<'_>,
         game: &str,
         coordinate: &Coordinate<'_>,
     ) -> Result<PathBuf, ServerError> {
@@ -84,7 +85,7 @@ impl Forge {
         let job = Job::new(url, &jar).checksum(Checksum::Sha1(
             String::from_utf8_lossy(&sha1).trim().to_owned(),
         ));
-        self.host.toolkit.downloader.fetch(job).await?;
+        self.host.fetch(setup, job).await?;
         Ok(jar)
     }
 }
@@ -121,11 +122,12 @@ impl ServerProvider for Forge {
         let entry = match current.filter(|_| installed == coordinate.version) {
             Some(entry) => entry,
             None => {
-                let installer = self.fetch_installer(&game.game, &coordinate).await?;
+                let installer = self.fetch_installer(setup, &game.game, &coordinate).await?;
                 (setup.note)(format!(
                     "Installing {} {}, this can take a few minutes",
                     self.kind, coordinate.version
                 ));
+                (setup.on_stage)(Stage::Processing);
                 host.run_installer(&runtime, &installer, setup).await?;
                 fs::write_atomic(&marker, coordinate.version.as_bytes())
                     .await

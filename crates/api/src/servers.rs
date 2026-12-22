@@ -28,7 +28,10 @@ pub struct Server {
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum ServerStatus {
     Stopped,
-    Preparing,
+    Resolving,
+    Java { done: u64, total: u64 },
+    Downloading { done: u64, total: u64 },
+    Processing,
     Starting,
     Running,
     Stopping,
@@ -206,6 +209,22 @@ impl Route for UpdateProperties {
 
     fn path(&self) -> String {
         format!("/v1/servers/{}/properties", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct InstallServer {
+    pub server: String,
+}
+
+impl Route for InstallServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/install";
+    type Body = ();
+    type Response = Data<Server>;
+
+    fn path(&self) -> String {
+        format!("/v1/servers/{}/install", segment(&self.server))
     }
 }
 

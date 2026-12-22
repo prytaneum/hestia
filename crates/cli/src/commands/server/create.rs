@@ -4,7 +4,7 @@ use api::servers::{CreateServer, NewServer};
 use clap::Args;
 use client::ClientError;
 
-use super::{game_port, parse_port, split_args};
+use super::{game_port, parse_port, split_args, start};
 use crate::app::App;
 use crate::ui::{confirm, parse_memory};
 
@@ -81,5 +81,5 @@ pub async fn run(app: &App, args: Create) -> Result<(), ClientError> {
         server.name,
         game_port(&server)
     ));
-    Ok(())
+    start::install(app, server.id.to_string()).await
 }

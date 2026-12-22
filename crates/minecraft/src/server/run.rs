@@ -6,11 +6,14 @@ use common::text::label;
 use uuid::Uuid;
 
 use super::provider::{Launch, Setup};
-use super::session::{Requests, Session};
+use super::session::{Hold, Requests, Session};
 use super::shim::{Event, Link, Previous};
 use super::{LogQuery, Logs, Server, ServerError, ServerManager, ServerStatus, Suggestions};
 
+const INSTALLED: &str = "Server installed";
+const INSTALL_CANCELLED: &str = "Install cancelled";
 const ENDED_UNSEEN: &str = "The server ended while Hestia wasn't connected to it";
+const STOPPED: &str = "Server stopped";
 const STILL_RUNNING: &str = "Waiting for the previous run to save and stop";
 const COMPLETION_TIMEOUT: Duration = Duration::from_secs(3);
 const STABLE_RUN: Duration = Duration::from_secs(60);
@@ -23,21 +26,37 @@ impl ServerManager {
     #[tracing::instrument(skip(self))]
     pub async fn start(self: &Arc<Self>, server: &str) -> Result<Server, ServerError> {
         let record = self.find(server).await?;
-        self.accept_starts()?;
-        self.db.servers().set_should_run(&record.id, true).await?;
-        let (session, requests) = self.begin(record.id)?;
-        self.spawn(record.id, session, requests, None);
+        self.launch(record.id).await?;
+        Ok(self.describe(record))
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn install(self: &Arc<Self>, server: &str) -> Result<Server, ServerError> {
+        let record = self.find(server).await?;
+        drop(self.hold(record.id).await?);
+        let (session, mut requests) = self.claim(record.id, Session::install)?;
+        let (manager, id) = (self.clone(), record.id);
+        tokio::spawn(async move {
+            let outcome = tokio::select! {
+                launch = manager.prepare(id, &session) => match launch {
+                    Ok(_) | Err(ServerError::PortInUse(_)) => Ok(INSTALLED),
+                    Err(error) => Err(error),
+                },
+                () = cancelled(&mut requests) => Ok(INSTALL_CANCELLED),
+            };
+            conclude(&session, outcome);
+        });
         Ok(self.describe(record))
     }
 
     #[tracing::instrument(skip(self))]
     pub async fn restart(self: &Arc<Self>, server: &str) -> Result<Server, ServerError> {
         let record = self.find(server).await?;
-        self.accept_starts()?;
-        self.db.servers().set_should_run(&record.id, true).await?;
-        if !self.session(record.id).restart() {
-            let (session, requests) = self.begin(record.id)?;
-            self.spawn(record.id, session, requests, None);
+        let (_, active) = self.claim(record.id, |session| session.restart())?;
+        if active {
+            self.db.servers().set_should_run(&record.id, true).await?;
+        } else {
+            self.launch(record.id).await?;
         }
         Ok(self.describe(record))
     }
@@ -70,7 +89,7 @@ impl ServerManager {
                 }
                 _ => None,
             };
-            let (session, requests) = self.begin(id)?;
+            let (session, requests) = self.claim(id, Session::begin)?;
             self.spawn(id, session, requests, link);
         }
         Ok(())
@@ -144,6 +163,24 @@ impl ServerManager {
         }
     }
 
+    async fn hold(&self, id: Uuid) -> Result<Hold, ServerError> {
+        let (_, hold) = self.claim(id, Session::hold)?;
+        match self.shims.previous(id).await {
+            Previous::Running(_) | Previous::Unreachable(_) => Err(ServerError::Running),
+            Previous::None | Previous::Ended { .. } => Ok(hold),
+        }
+    }
+
+    async fn launch(self: &Arc<Self>, id: Uuid) -> Result<(), ServerError> {
+        let (session, requests) = self.claim(id, Session::begin)?;
+        if let Err(error) = self.db.servers().set_should_run(&id, true).await {
+            session.finish(ServerStatus::Stopped, error.to_string());
+            return Err(error.into());
+        }
+        self.spawn(id, session, requests, None);
+        Ok(())
+    }
+
     async fn settle(&self, id: Uuid) {
         if let Err(error) = self.db.servers().set_should_run(&id, false).await {
             tracing::error!(%id, %error, "failed to record that the server should stay stopped");
@@ -202,21 +239,7 @@ impl ServerManager {
         if !session.suspended() {
             self.settle(id).await;
         }
-        match outcome {
-            Ok(()) => {
-                tracing::info!("server stopped");
-                session.finish(ServerStatus::Stopped, "Server stopped".to_owned());
-            }
-            Err(error) => {
-                tracing::warn!(%error, "server failed");
-                session.finish(
-                    ServerStatus::Failed {
-                        error: ErrorPayload::of(&error),
-                    },
-                    error.to_string(),
-                );
-            }
-        }
+        conclude(session, outcome.map(|()| STOPPED));
     }
 
     async fn attempt(
@@ -271,6 +294,7 @@ impl ServerManager {
                 memory_max: record.memory_max,
                 jvm_args: &record.jvm_args,
                 note: &|text| session.note(text),
+                on_stage: &|stage| session.stage(stage),
             })
             .await
     }
@@ -335,6 +359,24 @@ impl ServerManager {
             ServerStatus::Stopping => Ok(()),
             ServerStatus::Running if code == Some(0) => Ok(()),
             _ => Err(ServerError::Crashed(code)),
+        }
+    }
+}
+
+fn conclude(session: &Session, outcome: Result<&str, ServerError>) {
+    match outcome {
+        Ok(note) => {
+            tracing::info!(note, "server operation finished");
+            session.finish(ServerStatus::Stopped, note.to_owned());
+        }
+        Err(error) => {
+            tracing::warn!(%error, "server operation failed");
+            session.finish(
+                ServerStatus::Failed {
+                    error: ErrorPayload::of(&error),
+                },
+                error.to_string(),
+            );
         }
     }
 }
