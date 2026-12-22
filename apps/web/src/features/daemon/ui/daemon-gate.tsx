@@ -8,6 +8,8 @@ import { QueryState } from '@/components/query-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { m } from '@/paraglide/messages.js';
 
+import { hasPaired } from '../model/servers-flag';
+import { useRemotes } from '../queries/remotes';
 import { useServersFlag } from '../queries/servers-flag';
 import { useDaemonStatus, useStartDaemon } from '../queries/status';
 import { StartButton } from './start-button';
@@ -16,13 +18,14 @@ export function DaemonGate({ children }: { children: ReactNode }) {
   const status = useDaemonStatus();
   const start = useStartDaemon();
   const flag = useServersFlag();
+  const paired = hasPaired(useRemotes().data);
 
   if (flag === false) return <Navigate to="/" replace />;
 
   return (
     <QueryState query={status} pending={<Skeleton className="h-64" />}>
       {(local) => {
-        if (local.state === 'stopped') {
+        if (local.state === 'stopped' && !paired) {
           return (
             <EmptyState
               className="h-full"

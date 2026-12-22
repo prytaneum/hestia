@@ -8,13 +8,15 @@ import { Switch } from '@/components/ui/switch';
 import { m } from '@/paraglide/messages.js';
 
 import { localStatusLabel, localStatusTone } from '../model/labels';
-import { localDaemonFound } from '../model/servers-flag';
+import { hasPaired, localDaemonFound } from '../model/servers-flag';
 import {
   useDaemonAutostart,
   useSetDaemonAutostart,
 } from '../queries/autostart';
+import { useRemotes } from '../queries/remotes';
 import { useDaemonStatus, useStartDaemon } from '../queries/status';
 import { useDaemonPreferences } from '../store';
+import { RemotesSettings } from './settings-remotes';
 import { StartButton } from './start-button';
 
 export function DaemonSection() {
@@ -23,9 +25,10 @@ export function DaemonSection() {
   const autostart = useDaemonAutostart();
   const setAutostart = useSetDaemonAutostart();
   const { serversOptIn, setServersOptIn } = useDaemonPreferences();
+  const paired = hasPaired(useRemotes().data);
 
   return (
-    <FieldGroup>
+    <FieldGroup className="gap-8">
       <SettingsSection
         title={m['app.daemon.settings.legend']()}
         description={m['app.daemon.settings.description']()}
@@ -51,13 +54,15 @@ export function DaemonSection() {
                 description={
                   localDaemonFound(local)
                     ? m['app.daemon.settings.servers_hint_auto']()
-                    : m['app.daemon.settings.servers_hint']()
+                    : paired
+                      ? m['app.daemon.settings.servers_hint_remote']()
+                      : m['app.daemon.settings.servers_hint']()
                 }
               >
                 <Switch
                   id="daemon-servers"
-                  checked={serversOptIn || localDaemonFound(local)}
-                  disabled={localDaemonFound(local)}
+                  checked={serversOptIn || paired || localDaemonFound(local)}
+                  disabled={paired || localDaemonFound(local)}
                   onCheckedChange={setServersOptIn}
                 />
               </SettingItem>
@@ -80,6 +85,7 @@ export function DaemonSection() {
         </QueryState>
         <ErrorText error={start.error ?? setAutostart.error} />
       </SettingsSection>
+      <RemotesSettings />
     </FieldGroup>
   );
 }

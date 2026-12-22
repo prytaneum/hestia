@@ -2,12 +2,17 @@ import { useQuery } from '@tanstack/react-query';
 
 import { serversEnabled } from '../model/servers-flag';
 import { useDaemonPreferences } from '../store';
-import { statusQuery } from './options';
+import { remotesQuery, statusQuery } from './options';
 
 export function useServersFlag(): boolean | undefined {
-  const local = useQuery(statusQuery).data;
+  const status = useQuery(statusQuery);
+  const remotes = useQuery(remotesQuery);
   const { serversOptIn } = useDaemonPreferences();
-  return serversEnabled(local, serversOptIn);
+  return serversEnabled(
+    status.data,
+    remotes.data ?? (remotes.isError ? [] : undefined),
+    serversOptIn,
+  );
 }
 
 export function useServersEnabled(): boolean {

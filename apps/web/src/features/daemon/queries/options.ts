@@ -15,3 +15,8 @@ export const autostartQuery = queryOptions({
   queryKey: [...daemonKey, 'autostart'],
   queryFn: daemonApi.autostart,
 });
+
+export const remotesQuery = queryOptions({
+  queryKey: [...daemonKey, 'remotes'],
+  queryFn: daemonApi.remotes,
+});

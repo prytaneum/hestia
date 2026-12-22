@@ -2,13 +2,13 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "errors": {
     "client": {
-      "unreachable": "Can't reach the daemon",
-      "not_paired": "This daemon needs to be paired first",
+      "unreachable": "Can't reach the remote",
+      "not_paired": "This remote needs a new join code",
       "not_tcp": "Only tcp:// daemons can be paired",
-      "unknown_context": "That daemon connection doesn't exist",
-      "context_exists": "A daemon connection with that name already exists",
+      "unknown_context": "That remote doesn't exist",
+      "context_exists": "A remote with that name already exists",
       "invalid_context_name": "Use up to 64 letters, digits, '-' or '_'",
-      "default_context": "The default connection can't be changed",
+      "default_context": "The local daemon can't be changed",
       "daemon_not_installed": "The Hestia daemon isn't installed",
       "daemon_exited": "The daemon stopped while starting",
       "daemon_start_timeout": "The daemon didn't respond after starting",
@@ -16,7 +16,9 @@
       "autostart_unavailable": "Autostart needs the daemon service from the Hestia Server package",
       "service_failed": "The daemon service couldn't be changed",
       "protocol": "The daemon sent an unexpected response",
-      "internal": "Daemon connection error"
+      "internal": "Daemon connection error",
+      "invalid_endpoint": "That address isn't valid, use a host like 192.168.1.10",
+      "invalid_token": "That join code isn't valid, copy it again from hestia pair"
     }
   }
 }

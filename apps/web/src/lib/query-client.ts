@@ -4,7 +4,9 @@ import {
   QueryCache,
   QueryClient,
 } from '@tanstack/react-query';
+import type { NavigateOptions } from '@tanstack/react-router';
 
+import type { ContentKind } from '@/api/content';
 import { windowApi } from '@/api/native/window';
 
 import { errorMessage, logError } from './errors';
@@ -12,7 +14,10 @@ import { notify } from './notify';
 
 declare module '@tanstack/react-query' {
   interface Register {
-    mutationMeta: { inlineError?: boolean };
+    mutationMeta: {
+      inlineError?: boolean;
+      page?: (kind?: ContentKind) => NavigateOptions;
+    };
   }
 }
 

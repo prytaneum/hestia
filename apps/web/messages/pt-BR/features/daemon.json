@@ -7,21 +7,52 @@
       "local": {
         "running": "Em execução · v{version}",
         "stopped": "Instalado, parado",
-        "not_installed": "Não instalado neste computador"
+        "not_installed": "Não instalado"
       },
       "settings": {
         "legend": "Daemon de servidores",
         "description": "Hospeda e gerencia seus servidores de Minecraft em segundo plano. Vem com o Hestia Server.",
-        "local_label": "Este computador",
+        "local_label": "Daemon local",
         "autostart_label": "Iniciar com o sistema",
         "autostart_hint": "Executar o daemon em segundo plano sempre que você entrar",
         "servers_label": "Gerenciamento de servidores",
-        "servers_hint": "Gerencie servidores em daemons pareados com hestia context add",
-        "servers_hint_auto": "Ativado porque o Hestia Server está instalado neste computador"
+        "servers_hint": "Mostrar a página Servidores sem o Hestia Server nesta máquina, para conectar um remoto",
+        "servers_hint_auto": "Ativado porque o Hestia Server está instalado",
+        "servers_hint_remote": "Ativado porque há um remoto conectado"
       },
       "gate": {
         "stopped_title": "O daemon está parado",
         "stopped_description": "Inicie-o para gerenciar seus servidores."
+      },
+      "remote": {
+        "local": "Local",
+        "connected": "Conectado · v{version}",
+        "connecting": "Conectando…",
+        "unreachable": "Sem resposta. Tentando de novo…"
+      },
+      "connect": {
+        "title": "Conectar um remoto",
+        "description": "No remoto, instale o Hestia Server e execute isto. Ele mostra um código de entrada que vale uma vez.",
+        "name_label": "Nome",
+        "address_label": "Endereço",
+        "address_required": "Digite o endereço do remoto",
+        "token_label": "Código de entrada",
+        "token_hint": "O código que o hestia pair mostrou.",
+        "token_required": "Digite o código de entrada",
+        "submit": "Conectar"
+      },
+      "disconnect": {
+        "title": "Desconectar {name}?",
+        "description": "Os servidores dele continuam rodando. Você precisa de um novo código para conectar de novo.",
+        "submit": "Desconectar"
+      },
+      "remotes": {
+        "legend": "Remotos",
+        "description": "Gerencie servidores em outras máquinas que rodam o Hestia Server."
+      },
+      "notice": {
+        "connected": "{name} conectado",
+        "disconnected": "{name} desconectado"
       }
     }
   }

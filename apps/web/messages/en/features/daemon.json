@@ -7,21 +7,52 @@
       "local": {
         "running": "Running · v{version}",
         "stopped": "Installed, not running",
-        "not_installed": "Not installed on this computer"
+        "not_installed": "Not installed"
       },
       "settings": {
         "legend": "Server daemon",
         "description": "Hosts and manages your Minecraft servers in the background. It comes with Hestia Server.",
-        "local_label": "This computer",
+        "local_label": "Local daemon",
         "autostart_label": "Start at login",
         "autostart_hint": "Run the daemon in the background whenever you sign in",
         "servers_label": "Server management",
-        "servers_hint": "Manage servers on daemons paired with hestia context add",
-        "servers_hint_auto": "On because Hestia Server is installed on this computer"
+        "servers_hint": "Show the Servers page without Hestia Server on this machine, to connect a remote",
+        "servers_hint_auto": "On because Hestia Server is installed",
+        "servers_hint_remote": "On because a remote is connected"
       },
       "gate": {
         "stopped_title": "The daemon is stopped",
         "stopped_description": "Start it to manage your servers."
+      },
+      "remote": {
+        "local": "Local",
+        "connected": "Connected · v{version}",
+        "connecting": "Connecting…",
+        "unreachable": "Can't reach it. Trying again…"
+      },
+      "connect": {
+        "title": "Connect a remote",
+        "description": "On the remote, install Hestia Server, then run this. It prints a join code that works once.",
+        "name_label": "Name",
+        "address_label": "Address",
+        "address_required": "Enter the remote's address",
+        "token_label": "Join code",
+        "token_hint": "The code hestia pair printed.",
+        "token_required": "Enter the join code",
+        "submit": "Connect"
+      },
+      "disconnect": {
+        "title": "Disconnect {name}?",
+        "description": "Its servers keep running. You need a new join code to connect again.",
+        "submit": "Disconnect"
+      },
+      "remotes": {
+        "legend": "Remotes",
+        "description": "Manage servers on other machines that run Hestia Server."
+      },
+      "notice": {
+        "connected": "{name} connected",
+        "disconnected": "{name} disconnected"
       }
     }
   }
