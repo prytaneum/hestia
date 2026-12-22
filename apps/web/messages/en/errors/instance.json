@@ -3,7 +3,7 @@
   "errors": {
     "instance": {
       "not_found": "This instance doesn't exist anymore",
-      "invalid_name": "Give the instance a name",
+      "invalid_name": "Instance names must be 1 to 64 printable characters",
       "invalid_icon": "Choose a PNG, JPEG, WebP or GIF image up to 20 MB",
       "no_account": "Sign in with a Microsoft account to play",
       "unsupported_platform": "This Minecraft version can't run on this system",

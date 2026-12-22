@@ -2,6 +2,8 @@ use std::collections::HashSet;
 use std::io;
 use std::path::Path;
 
+use common::text::label;
+
 use super::{MultiplayerError, NewServer, ResourcePackPolicy, SavedServer, ServerAddress};
 use crate::core::fs;
 use crate::core::nbt::{self, Field};
@@ -172,14 +174,12 @@ fn icon_url(icon: &str) -> Option<String> {
 }
 
 fn validated(server: &NewServer) -> Result<NewServer, MultiplayerError> {
-    let name = server.name.trim();
-    if name.is_empty() || name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
-        return Err(MultiplayerError::InvalidName(server.name.clone()));
-    }
+    let name = label(&server.name, MAX_NAME)
+        .ok_or_else(|| MultiplayerError::InvalidName(server.name.clone()))?;
     let address = server.address.trim();
     ServerAddress::parse(address)?;
     Ok(NewServer {
-        name: name.to_owned(),
+        name,
         address: address.to_owned(),
         resource_packs: server.resource_packs,
     })

@@ -3,7 +3,7 @@
   "errors": {
     "instance": {
       "not_found": "Esta instância não existe mais",
-      "invalid_name": "Dê um nome para a instância",
+      "invalid_name": "Nomes de instância devem ter de 1 a 64 caracteres imprimíveis",
       "invalid_icon": "Escolha uma imagem PNG, JPEG, WebP ou GIF de até 20 MB",
       "no_account": "Entre com uma conta Microsoft para jogar",
       "unsupported_platform": "Esta versão do Minecraft não roda neste sistema",

@@ -1,6 +1,7 @@
 use api::clients::PairedClient;
 use api::pairing::{CreatePairing, Join, JoinRequest, JoinResponse, JoinToken, PairingToken};
 use chrono::Utc;
+use common::text::label;
 use rcgen::CertificateSigningRequestParams;
 
 use crate::ApiError;
@@ -46,10 +47,5 @@ async fn join(ctx: Ctx, _: Join, request: JoinRequest) -> Result<JoinResponse, A
 }
 
 fn client_name(raw: &str) -> Result<String, ApiError> {
-    let name = raw.trim();
-    let count = name.chars().count();
-    if count == 0 || count > MAX_NAME_CHARS || name.chars().any(char::is_control) {
-        return Err(ApiError::InvalidClientName);
-    }
-    Ok(name.to_owned())
+    label(raw, MAX_NAME_CHARS).ok_or(ApiError::InvalidClientName)
 }

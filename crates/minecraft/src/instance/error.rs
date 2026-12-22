@@ -37,7 +37,7 @@ impl ErrorCode for InstanceErrorCode {
 pub enum InstanceError {
     #[error("instance {0} not found")]
     NotFound(Uuid),
-    #[error("instance name must not be empty")]
+    #[error("instance names must be 1 to 64 printable characters")]
     InvalidName,
     #[error("instance icon must be a PNG, JPEG, WebP or GIF image within the size limit")]
     InvalidIcon,

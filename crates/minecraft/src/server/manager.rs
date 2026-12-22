@@ -6,9 +6,10 @@ use db::{DaemonDatabase, Repository};
 use uuid::Uuid;
 
 use super::{NewServer, Server, ServerError};
-use super::label::label;
+use common::text::label;
 
 const SOFTWARE: &[&str] = &["vanilla"];
+const MAX_LABEL_CHARS: usize = 64;
 
 pub struct ServerManager {
     db: DaemonDatabase,
@@ -22,12 +23,12 @@ impl ServerManager {
 
     #[tracing::instrument(skip_all, fields(name = %new.name, software = %new.software))]
     pub async fn create(&self, new: NewServer) -> Result<Server, ServerError> {
-        let name = label(&new.name).ok_or(ServerError::InvalidName)?;
+        let name = label(&new.name, MAX_LABEL_CHARS).ok_or(ServerError::InvalidName)?;
         if !SOFTWARE.contains(&new.software.as_str()) {
             return Err(ServerError::UnknownSoftware(new.software));
         }
         let game_version =
-            label(&new.game_version).ok_or(ServerError::InvalidGameVersion)?;
+            label(&new.game_version, MAX_LABEL_CHARS).ok_or(ServerError::InvalidGameVersion)?;
 
         let record = ServerRecord {
             id: Uuid::new_v4(),

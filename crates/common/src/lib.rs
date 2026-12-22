@@ -5,3 +5,4 @@ pub mod fs;
 #[cfg(feature = "http")]
 pub mod http;
 pub mod pagination;
+pub mod text;

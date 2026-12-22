@@ -1,5 +1,4 @@
 mod error;
-mod label;
 mod manager;
 mod model;
 

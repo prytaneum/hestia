@@ -1,4 +1,5 @@
 use chrono::Utc;
+use common::text::label;
 use db::{Database, Repository};
 use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
@@ -12,6 +13,7 @@ use crate::core::host::Host;
 use crate::loader::Loaders;
 
 const CONCURRENT_DECODES: usize = 4;
+const MAX_NAME_CHARS: usize = 64;
 
 pub struct Instances {
     pub(super) db: Database,
@@ -169,10 +171,5 @@ impl Instances {
 }
 
 fn validate_name(name: &str) -> Result<String, InstanceError> {
-    let name = name.trim();
-    if name.is_empty() {
-        Err(InstanceError::InvalidName)
-    } else {
-        Ok(name.to_owned())
-    }
+    label(name, MAX_NAME_CHARS).ok_or(InstanceError::InvalidName)
 }
