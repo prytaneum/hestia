@@ -47,10 +47,13 @@ export const kindIcon: Record<ContentKind, Icon> = {
   modpack: PackageIcon,
 };
 
-export const providerLabel: Record<ProviderId, () => string> = {
+const providers: Partial<Record<ProviderId, () => string>> = {
   modrinth: m['app.content.provider.modrinth'],
   curseforge: m['app.content.provider.curseforge'],
 };
+
+export const providerLabel = (id: ProviderId): string =>
+  providers[id]?.() ?? id;
 
 const JAR: FileFilter[] = [{ name: 'Java archive', extensions: ['jar'] }];
 const ZIP: FileFilter[] = [{ name: 'Zip', extensions: ['zip'] }];

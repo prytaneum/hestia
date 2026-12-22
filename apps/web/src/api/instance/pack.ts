@@ -1,28 +1,17 @@
-import type { InstallRequest, ProjectVersion, ProviderId } from '../content';
-import type { AppError } from '../core/error';
 import { client, type Unlisten } from '../core/transport';
-import type { Instance } from './instance';
+import type {
+  InstallRequest,
+  Instance,
+  Modpack,
+  PackLinkFailedEvent,
+  ProjectVersion,
+} from '../generated/desktop';
 
-export interface Blocked {
-  name: string;
-  url: string;
-}
-
-export interface Modpack {
-  name: string;
-  version: string;
-  provider: ProviderId | null;
-  projectId: string | null;
-  versionId: string | null;
-  iconUrl: string | null;
-  url: string | null;
-  blocked: Blocked[];
-}
-
-export interface PackLinkFailedEvent {
-  id: string;
-  error: AppError;
-}
+export type {
+  Blocked,
+  Modpack,
+  PackLinkFailedEvent,
+} from '../generated/desktop';
 
 const LINK_FAILED_EVENT = 'instance:pack-link-failed';
 

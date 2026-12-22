@@ -1,50 +1,16 @@
-import type { AppError } from '../core/error';
 import { client } from '../core/transport';
-import type { ServerRef, ServerStatus } from './server';
+import type { ConsoleRequest, ConsoleUpdate, Stats } from '../generated/daemon';
+import type { ServerRef } from './server';
 
-export interface ConsoleLine {
-  position: number;
-  source: 'server' | 'command' | 'hestia';
-  text: string;
-}
-
-export type ConsoleUpdate =
-  | { type: 'connected' }
-  | { type: 'disconnected'; error: AppError }
-  | { type: 'logs'; status: ServerStatus; lines: ConsoleLine[]; next: number }
-  | { type: 'sent'; next: number }
-  | { type: 'rejected'; error: AppError }
-  | { type: 'suggestions'; id: number; start: number; values: string[] };
-
-export type ConsoleRequest =
-  | { type: 'command'; command: string }
-  | { type: 'complete'; id: number; text: string };
-
-export interface Capacity {
-  used: number;
-  total: number;
-}
-
-export interface MachineStats {
-  cpu: number;
-  cores: number;
-  memory: Capacity;
-  disk: Capacity | null;
-}
-
-export interface ServerUsage {
-  cpu: number;
-  memory: number;
-  memoryMax: number | null;
-  blockRead: number;
-  blockWritten: number;
-}
-
-export interface Stats {
-  time: string;
-  machine: MachineStats;
-  servers: { id: string; name: string; usage: ServerUsage | null }[];
-}
+export type {
+  Capacity,
+  ConsoleRequest,
+  ConsoleUpdate,
+  LogLine as ConsoleLine,
+  MachineStats,
+  ServerUsage,
+  Stats,
+} from '../generated/daemon';
 
 export const serverStreamApi = {
   openConsole: (

@@ -11,7 +11,6 @@ import {
   type ContentKind,
   type Folder,
   type InstallRequest,
-  PROVIDERS,
   type Project,
   type ProviderId,
   SORTS,
@@ -33,7 +32,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { VirtualList } from '@/components/virtual-list';
 import { useDebounced } from '@/hooks/use-debounced';
 import { formatCount } from '@/lib/format';
-import { isOneOf } from '@/lib/is-one-of';
 import { m } from '@/paraglide/messages.js';
 
 import { DEFAULT_FILTERS, sortLabel } from '../model/filters';
@@ -181,11 +179,10 @@ export function BrowseView({
           <OptionSelect
             options={offering.map((provider) => ({
               value: provider.id,
-              label: providerLabel[provider.id](),
+              label: providerLabel(provider.id),
             }))}
             value={info.id}
             onChange={(next) => {
-              if (!isOneOf(PROVIDERS, next)) return;
               setProvider(next);
               setFilters((current) => ({ ...current, categories: [] }));
             }}

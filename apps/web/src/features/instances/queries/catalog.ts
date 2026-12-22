@@ -17,14 +17,14 @@ export function useLoaders() {
   return useQuery(loadersQuery);
 }
 
-export function useLoader(id: LoaderKind) {
+export function useLoader(id: string) {
   return useQuery({
     ...loadersQuery,
     select: (loaders) => findLoader(loaders, id),
   }).data;
 }
 
-export function useLoaderName(id: LoaderKind): string {
+export function useLoaderName(id: string): string {
   return useLoader(id)?.name ?? id;
 }
 

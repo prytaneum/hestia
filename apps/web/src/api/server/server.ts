@@ -1,155 +1,101 @@
-import type { ContentKind } from '../content';
-import type { AppError } from '../core/error';
+import type { Paginated } from '../core/pagination';
 import { client, type Unlisten } from '../core/transport';
-import type { GameVersion } from '../instance';
+import { request, type Sourced } from '../daemon';
+import type {
+  NewServer,
+  ServerUpdate,
+  StatusEvent,
+  Server as WireServer,
+} from '../generated/daemon';
 
-export type ServerStatus =
-  | { state: 'stopped' }
-  | { state: 'resolving' }
-  | { state: 'java'; done: number; total: number }
-  | { state: 'downloading'; done: number; total: number }
-  | { state: 'processing' }
-  | { state: 'starting' }
-  | { state: 'running' }
-  | { state: 'stopping' }
-  | { state: 'failed'; error: AppError };
+export type {
+  DiskUsage,
+  NewServer,
+  Property,
+  ServerDiskUsage,
+  ServerStatus,
+  ServerUpdate,
+  Software,
+  SoftwareVersion,
+} from '../generated/daemon';
 
-export interface ServerRef {
-  remote: string;
-  id: string;
-}
+export type Server = Sourced<WireServer>;
 
-export type Ports = Record<string, number>;
+export type ServerRef = Pick<Server, 'remote' | 'id'>;
 
-export interface Server extends ServerRef {
-  name: string;
-  software: string;
-  softwareVersion: string | null;
-  gameVersion: string;
-  ports: Ports;
-  memoryMax: number;
-  jvmArgs: string[];
-  createdAt: string;
-  status: ServerStatus;
-}
+export type Ports = Server['ports'];
 
-export interface NewServer {
-  name: string;
-  software: string;
-  softwareVersion?: string;
-  gameVersion: string;
-  ports?: Ports;
-  memoryMax?: number;
-  jvmArgs: string[];
-  eula: boolean;
-}
+export type ServerStatusEvent = Sourced<StatusEvent>;
 
-export interface ServerUpdate {
-  name?: string;
-  gameVersion?: string;
-  softwareVersion?: string;
-  ports?: Ports;
-  memoryMax?: number;
-  jvmArgs?: string[];
-}
-
-export interface Software {
-  id: string;
-  name: string;
-  content: ContentKind[];
-  loaders: string[];
-}
-
-export interface SoftwareVersion {
-  id: string;
-  stable: boolean;
-}
-
-export interface Property {
-  key: string;
-  value: string;
-  managed: boolean;
-}
-
-export interface ServerDiskUsage {
-  id: string;
-  name: string;
-  size: number;
-}
-
-export interface DiskUsage {
-  servers: ServerDiskUsage[];
-  gameFiles: number;
-  java: number;
-  cache: number;
-}
-
-export type ServerStatusEvent = ServerRef & ServerStatus;
-
-type WireServer = Omit<Server, 'remote'>;
+type ServerAction = 'install' | 'start' | 'stop' | 'restart' | 'kill';
 
 const STATUS_EVENT = 'server:status';
+const PAGE_SIZE = 100;
 
 const at =
   (remote: string) =>
   (server: WireServer): Server => ({ ...server, remote });
 
-const callServer = (
-  command: string,
-  { remote, id }: ServerRef,
-  args?: Record<string, unknown>,
-) =>
-  client
-    .call<WireServer>('server', command, { remote, server: id, ...args })
-    .then(at(remote));
+const act =
+  (action: ServerAction) =>
+  ({ remote, id }: ServerRef) =>
+    request(remote, `POST /v1/servers/{server}/${action}`, {
+      server: id,
+    }).then(at(remote));
+
+async function list(remote: string): Promise<Server[]> {
+  const servers: WireServer[] = [];
+  let found: Paginated<WireServer>;
+  let page = 0;
+  do {
+    page += 1;
+    found = await request(remote, 'GET /v1/servers', {
+      page,
+      pageSize: PAGE_SIZE,
+    });
+    servers.push(...found.data);
+  } while (page < found.pagination.totalPages);
+  return servers.map(at(remote));
+}
 
 export const serverApi = {
-  software: (remote: string) =>
-    client.call<Software[]>('server', 'software', { remote }),
+  software: (remote: string) => request(remote, 'GET /v1/server-software', {}),
   softwareGameVersions: (remote: string, software: string) =>
-    client.call<GameVersion[]>('server', 'software_game_versions', {
-      remote,
+    request(remote, 'GET /v1/server-software/{software}/game-versions', {
       software,
     }),
   softwareVersions: (remote: string, software: string, gameVersion: string) =>
-    client.call<SoftwareVersion[]>('server', 'software_versions', {
-      remote,
+    request(remote, 'GET /v1/server-software/{software}/versions', {
       software,
       gameVersion,
     }),
-  list: (remote: string) =>
-    client
-      .call<WireServer[]>('server', 'servers', { remote })
-      .then((servers) => servers.map(at(remote))),
+  list,
   create: (remote: string, server: NewServer) =>
-    client
-      .call<WireServer>('server', 'create_server', { remote, server })
-      .then(at(remote)),
-  update: (server: ServerRef, update: ServerUpdate) =>
-    callServer('update_server_settings', server, { update }),
+    request(remote, 'POST /v1/servers', {}, server).then(at(remote)),
+  update: ({ remote, id }: ServerRef, update: ServerUpdate) =>
+    request(remote, 'PATCH /v1/servers/{server}', { server: id }, update).then(
+      at(remote),
+    ),
   remove: ({ remote, id }: ServerRef) =>
-    client.call<void>('server', 'delete_server', { remote, server: id }),
-  install: (server: ServerRef) => callServer('install_server', server),
-  start: (server: ServerRef) => callServer('start_server', server),
-  stop: (server: ServerRef) => callServer('stop_server', server),
-  restart: (server: ServerRef) => callServer('restart_server', server),
-  kill: (server: ServerRef) => callServer('kill_server', server),
+    request(remote, 'DELETE /v1/servers/{server}', { server: id }),
+  install: act('install'),
+  start: act('start'),
+  stop: act('stop'),
+  restart: act('restart'),
+  kill: act('kill'),
   properties: ({ remote, id }: ServerRef) =>
-    client.call<Property[]>('server', 'server_properties', {
-      remote,
-      server: id,
-    }),
+    request(remote, 'GET /v1/servers/{server}/properties', { server: id }),
   setProperties: (
     { remote, id }: ServerRef,
     changes: Record<string, string | null>,
   ) =>
-    client.call<Property[]>('server', 'set_server_properties', {
+    request(
       remote,
-      server: id,
+      'PATCH /v1/servers/{server}/properties',
+      { server: id },
       changes,
-    }),
-  diskUsage: (remote: string) =>
-    client.call<DiskUsage>('server', 'disk_usage', { remote }),
+    ),
+  diskUsage: (remote: string) => request(remote, 'GET /v1/disk-usage', {}),
   openFolder: ({ id }: ServerRef) =>
     client.call<void>('server', 'open_server_folder', { server: id }),
   onStatus: (handler: (event: ServerStatusEvent) => void): Promise<Unlisten> =>

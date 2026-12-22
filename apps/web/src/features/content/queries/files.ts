@@ -223,7 +223,7 @@ function notifyImported({ imported, failed }: ImportResult) {
             })
           : first.source
             ? m['app.content.notice.import_linked']({
-                provider: providerLabel[first.source.provider](),
+                provider: providerLabel(first.source.provider),
               })
             : m['app.content.notice.import_local'](),
     });

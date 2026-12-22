@@ -1,27 +1,24 @@
+import { members } from './core/members';
 import { client, type Unlisten } from './core/transport';
+import type {
+  JoinedEvent,
+  NewServer,
+  ResourcePackPolicy,
+  SavedServer,
+} from './generated/desktop';
 
-export const RESOURCE_PACK_POLICIES = [
-  'prompt',
-  'enabled',
-  'disabled',
-] as const;
+export type {
+  JoinedEvent,
+  NewServer,
+  ResourcePackPolicy,
+  SavedServer,
+} from './generated/desktop';
 
-export type ResourcePackPolicy = (typeof RESOURCE_PACK_POLICIES)[number];
-
-export interface NewServer {
-  name: string;
-  address: string;
-  resourcePacks: ResourcePackPolicy;
-}
-
-export interface SavedServer extends NewServer {
-  icon: string | null;
-  lastJoined: string | null;
-}
-
-export interface JoinedEvent {
-  instanceId: string;
-}
+export const RESOURCE_PACK_POLICIES = members<ResourcePackPolicy>({
+  prompt: true,
+  enabled: true,
+  disabled: true,
+});
 
 const JOINED_EVENT = 'multiplayer:joined';
 

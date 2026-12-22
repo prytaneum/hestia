@@ -1,11 +1,7 @@
 import { client } from '../core/transport';
+import type { Screenshot } from '../generated/desktop';
 
-export interface Screenshot {
-  instanceId: string;
-  fileName: string;
-  takenAt: string;
-  size: number;
-}
+export type { Screenshot } from '../generated/desktop';
 
 const SCHEME = 'screenshot';
 

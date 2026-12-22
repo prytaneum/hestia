@@ -1,70 +1,28 @@
 import { client, type Unlisten } from '../core/transport';
-import type { ContentKind, ProjectVersion, ProviderId } from './catalog';
+import type {
+  ContentFile,
+  ContentKind,
+  ContentUpdate,
+  Folder,
+  Imported,
+  InstallPlannedEvent,
+  InstallProgressEvent,
+  InstallReport,
+  InstallRequest,
+} from '../generated/desktop';
 
-export interface Folder {
-  kind: ContentKind;
-  world?: string;
-}
-
-export interface ContentSource {
-  provider: ProviderId;
-  projectId: string;
-  versionId: string;
-  title: string;
-  version: string;
-  iconUrl: string | null;
-  url: string;
-}
-
-export interface ContentFile {
-  fileName: string;
-  name: string;
-  enabled: boolean;
-  size: number;
-  source: ContentSource | null;
-}
-
-export interface InstallRequest {
-  provider: ProviderId;
-  projectId: string;
-  versionId?: string;
-}
-
-export interface InstallReport {
-  installed: string[];
-  missing: string[];
-}
-
-export interface Planned {
-  projectId: string;
-  title: string;
-  iconUrl: string | null;
-  version: string;
-}
-
-export interface Imported {
-  name: string;
-  kind: ContentKind;
-  source: ContentSource | null;
-}
-
-export interface ContentUpdate {
-  fileName: string;
-  version: ProjectVersion;
-}
-
-export interface InstallProgressEvent {
-  instanceId: string;
-  projectId: string;
-  done: number;
-  total: number;
-}
-
-export interface InstallPlannedEvent {
-  instanceId: string;
-  projectId: string;
-  items: Planned[];
-}
+export type {
+  ContentFile,
+  ContentSource,
+  ContentUpdate,
+  Folder,
+  Imported,
+  InstallPlannedEvent,
+  InstallProgressEvent,
+  InstallReport,
+  InstallRequest,
+  Planned,
+} from '../generated/desktop';
 
 const INSTALL_PROGRESS_EVENT = 'content:install-progress';
 const INSTALL_PLANNED_EVENT = 'content:install-planned';

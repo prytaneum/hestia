@@ -2,7 +2,6 @@ import { CubeIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
-import type { LoaderKind } from '@/api/instance';
 import { dialogApi } from '@/api/native/dialog';
 import { Collection } from '@/components/collection/collection';
 import { FilterMenu } from '@/components/collection/filter-menu';
@@ -52,10 +51,10 @@ export function InstancesPage({
 }: {
   view: View;
   sort: InstanceSort;
-  loader: LoaderKind | undefined;
+  loader: string | undefined;
   onViewChange: (view: View) => void;
   onSortChange: (sort: InstanceSort) => void;
-  onLoaderChange: (loader: LoaderKind | undefined) => void;
+  onLoaderChange: (loader: string | undefined) => void;
 }) {
   const instances = useInstances();
   const statuses = useInstanceStatuses();

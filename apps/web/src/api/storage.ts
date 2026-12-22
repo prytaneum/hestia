@@ -1,31 +1,18 @@
-import type { AppError } from './core/error';
 import { client, type Unlisten } from './core/transport';
+import type {
+  MoveStatus,
+  RelocateMode,
+  StorageInfo,
+} from './generated/desktop';
 
-export type StorageSource = 'env' | 'pointer' | 'default';
-export type RelocateMode = 'switch' | 'move';
-
-export interface Relocation {
-  from: string;
-  to: string;
-}
-
-export interface Scheduled {
-  to: string;
-  mode: RelocateMode;
-}
-
-export interface StorageInfo {
-  home: string;
-  source: StorageSource;
-  defaultHome: string;
-  relocation: Relocation | null;
-  scheduled: Scheduled | null;
-}
-
-export type MoveStatus =
-  | { state: 'running'; done: number; total: number }
-  | { state: 'failed'; error: AppError }
-  | { state: 'moved'; error: AppError };
+export type {
+  MoveStatus,
+  RelocateMode,
+  Relocation,
+  Scheduled,
+  StorageInfo,
+  StorageSource,
+} from './generated/desktop';
 
 const MOVE_PROGRESS_EVENT = 'storage:move-progress';
 

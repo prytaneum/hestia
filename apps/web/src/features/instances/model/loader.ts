@@ -19,7 +19,7 @@ export function loaderSymbol(id: LoaderKind): string {
 
 export function findLoader(
   loaders: LoaderInfo[] | undefined,
-  id: LoaderKind,
+  id: string,
 ): LoaderInfo | undefined {
   return loaders?.find((loader) => loader.id === id);
 }

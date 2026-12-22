@@ -1,30 +1,17 @@
 import { client } from '../core/transport';
+import type {
+  InstanceSync,
+  SharedOption,
+  SyncKind,
+  SyncStatus,
+} from '../generated/desktop';
 
-export const SYNC_KINDS = [
-  'options',
-  'servers',
-  'commands',
-  'hotbars',
-  'resource_packs',
-] as const;
-
-export type SyncKind = (typeof SYNC_KINDS)[number];
-
-export interface SyncStatus {
-  kind: SyncKind;
-  enabled: boolean;
-}
-
-export interface InstanceSync {
-  kind: SyncKind;
-  included: boolean;
-}
-
-export interface SharedOption {
-  key: string;
-  value: string;
-  synced: boolean;
-}
+export type {
+  InstanceSync,
+  SharedOption,
+  SyncKind,
+  SyncStatus,
+} from '../generated/desktop';
 
 export const syncApi = {
   status: () => client.call<SyncStatus[]>('instance', 'sync_status'),

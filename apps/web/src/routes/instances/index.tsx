@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import type { LoaderKind } from '@/api/instance';
 import { VIEWS, type View } from '@/components/collection/view';
 import {
   DEFAULT_SORT,
@@ -13,7 +12,7 @@ import { enumParam } from '@/lib/search-param';
 interface InstancesSearch {
   view?: View;
   sort?: InstanceSort;
-  loader?: LoaderKind;
+  loader?: string;
 }
 
 const viewParam = enumParam(VIEWS, 'grid');

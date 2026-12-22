@@ -1,46 +1,29 @@
-import type { AppError } from './core/error';
+import { members } from './core/members';
 import { client, type Unlisten } from './core/transport';
+import type {
+  InstallEvent,
+  JavaUpdate,
+  Release,
+  Runtime,
+  Vendor,
+} from './generated/desktop';
 
-export const VENDORS = ['mojang', 'adoptium', 'zulu'] as const;
+export type {
+  Arch,
+  InstallEvent,
+  InstallStatus,
+  JavaUpdate,
+  Release,
+  Runtime,
+  RuntimeSource,
+  Vendor,
+} from './generated/desktop';
 
-export type Vendor = (typeof VENDORS)[number];
-export type Arch = 'x64' | 'x86' | 'arm64';
-
-export type RuntimeSource =
-  | { kind: 'managed'; vendor: Vendor }
-  | { kind: 'custom' }
-  | { kind: 'detected' };
-
-export interface Runtime {
-  id: string;
-  source: RuntimeSource;
-  major: number;
-  version: string;
-  vendor: string;
-  arch: Arch;
-  executable: string;
-}
-
-export interface Release {
-  id: string;
-  vendor: Vendor;
-  major: number;
-  version: string;
-  revision: string;
-}
-
-export interface JavaUpdate {
-  runtime: string;
-  installed: string;
-  available: Release;
-}
-
-export type InstallStatus =
-  | { state: 'running'; done: number; total: number }
-  | { state: 'completed'; runtime: Runtime }
-  | { state: 'failed'; error: AppError };
-
-export type InstallEvent = { id: string } & InstallStatus;
+export const VENDORS = members<Vendor>({
+  mojang: true,
+  adoptium: true,
+  zulu: true,
+});
 
 const INSTALL_PROGRESS_EVENT = 'java:install-progress';
 

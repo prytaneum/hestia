@@ -1,25 +1,12 @@
-import type { AppError } from './core/error';
 import { client, type Unlisten } from './core/transport';
+import type { LocalDaemonStatus, Remote, Routes } from './generated/daemon';
 
-export interface DaemonVersion {
-  version: string;
-}
-
-export type LocalDaemonStatus =
-  | { state: 'not_installed' }
-  | { state: 'stopped' }
-  | { state: 'running'; version: DaemonVersion };
-
-export type RemoteLink =
-  | { state: 'connecting' }
-  | { state: 'connected'; version: DaemonVersion }
-  | { state: 'unreachable'; error: AppError };
-
-export type Remote = {
-  name: string;
-  local: boolean;
-  endpoint: string;
-} & RemoteLink;
+export type {
+  LocalDaemonStatus,
+  Remote,
+  RemoteLink,
+  Sourced,
+} from './generated/daemon';
 
 export interface NewRemote {
   name: string;
@@ -27,7 +14,24 @@ export interface NewRemote {
   token: string;
 }
 
+type Body<R extends keyof Routes> = Routes[R]['body'] extends null
+  ? []
+  : [body: Routes[R]['body']];
+
 const REMOTE_EVENT = 'daemon:remote';
+
+export const request = <R extends keyof Routes>(
+  remote: string,
+  route: R,
+  params: Routes[R]['params'],
+  ...[body]: Body<R>
+) =>
+  client.call<Routes[R]['response']>('daemon', 'request', {
+    remote,
+    route,
+    params,
+    body: body ?? null,
+  });
 
 export const daemonApi = {
   status: () => client.call<LocalDaemonStatus>('daemon', 'daemon_status'),

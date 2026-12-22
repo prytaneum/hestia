@@ -1,75 +1,54 @@
-import type {
-  ContentFile,
-  ContentKind,
-  Imported,
-  InstallReport,
-  InstallRequest,
-  KeyStatus,
-  Planned,
-  ProviderId,
-} from '../content';
 import { client, type Unlisten } from '../core/transport';
+import { request, type Sourced } from '../daemon';
+import type {
+  ContentKind,
+  ContentRequest,
+  ImportedContent,
+  InstallPlannedEvent,
+  InstallProgressEvent,
+} from '../generated/daemon';
 import type { ServerRef } from './server';
 
-export interface ServerContentUpdate {
-  fileName: string;
-  provider: ProviderId;
-  projectId: string;
-  versionId: string;
-  version: string;
-}
+export type ServerInstallProgressEvent = Sourced<InstallProgressEvent>;
 
-export interface ServerInstallProgressEvent extends ServerRef {
-  projectId: string;
-  done: number;
-  total: number;
-}
-
-export interface ServerInstallPlannedEvent extends ServerRef {
-  projectId: string;
-  items: Planned[];
-}
+export type ServerInstallPlannedEvent = Sourced<InstallPlannedEvent>;
 
 const INSTALL_PROGRESS_EVENT = 'server:install-progress';
 const INSTALL_PLANNED_EVENT = 'server:install-planned';
 
-const target = ({ remote, id }: ServerRef) => ({ remote, server: id });
-
 export const serverContentApi = {
-  list: (server: ServerRef, kind: ContentKind) =>
-    client.call<ContentFile[]>('server', 'server_content', {
-      ...target(server),
-      kind,
-    }),
-  updates: (server: ServerRef, kind: ContentKind) =>
-    client.call<ServerContentUpdate[]>('server', 'server_content_updates', {
-      ...target(server),
+  list: ({ remote, id }: ServerRef, kind: ContentKind) =>
+    request(remote, 'GET /v1/servers/{server}/content', { server: id, kind }),
+  updates: ({ remote, id }: ServerRef, kind: ContentKind) =>
+    request(remote, 'GET /v1/servers/{server}/content/updates', {
+      server: id,
       kind,
     }),
   curseforgeKey: (remote: string) =>
-    client.call<KeyStatus>('server', 'server_curseforge_key', { remote }),
-  install: (
-    server: ServerRef,
-    request: InstallRequest & { kind?: ContentKind },
-  ) =>
-    client.call<InstallReport>('server', 'install_server_content', {
-      ...target(server),
-      request,
-    }),
-  importFile: (server: ServerRef, path: string) =>
-    client.call<Imported>('server', 'import_server_content', {
-      ...target(server),
+    request(remote, 'GET /v1/content/curseforge-key', {}),
+  install: ({ remote, id }: ServerRef, content: ContentRequest) =>
+    request(
+      remote,
+      'POST /v1/servers/{server}/content',
+      { server: id },
+      content,
+    ),
+  importFile: ({ remote, id }: ServerRef, path: string) =>
+    client.call<ImportedContent>('server', 'import_server_content', {
+      remote,
+      server: id,
       path,
     }),
-  toggle: (server: ServerRef, file: string, enabled: boolean) =>
-    client.call<{ fileName: string }>('server', 'toggle_server_content', {
-      ...target(server),
-      file,
-      enabled,
-    }),
-  remove: (server: ServerRef, file: string) =>
-    client.call<void>('server', 'remove_server_content', {
-      ...target(server),
+  toggle: ({ remote, id }: ServerRef, file: string, enabled: boolean) =>
+    request(
+      remote,
+      'PATCH /v1/servers/{server}/content/{file}',
+      { server: id, file },
+      { enabled },
+    ),
+  remove: ({ remote, id }: ServerRef, file: string) =>
+    request(remote, 'DELETE /v1/servers/{server}/content/{file}', {
+      server: id,
       file,
     }),
   onInstallProgress: (

@@ -34,7 +34,7 @@ export interface ContentStore {
     fileName: string,
     enabled: boolean,
   ) => Promise<unknown>;
-  remove: (folder: Folder, fileName: string) => Promise<void>;
+  remove: (folder: Folder, fileName: string) => Promise<unknown>;
   openFolder?: (folder: Folder) => Promise<void>;
 }
 

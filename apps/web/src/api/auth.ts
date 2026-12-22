@@ -1,10 +1,7 @@
 import { client } from './core/transport';
+import type { Account } from './generated/desktop';
 
-export interface Account {
-  id: string;
-  name: string;
-  active: boolean;
-}
+export type { Account } from './generated/desktop';
 
 export const authApi = {
   login: () => client.call<Account>('auth', 'login'),

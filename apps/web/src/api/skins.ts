@@ -1,34 +1,19 @@
+import { members } from './core/members';
 import { client } from './core/transport';
+import type { SkinVariant, TextureFile, Wardrobe } from './generated/desktop';
 
-export const SKIN_VARIANTS = ['classic', 'slim'] as const;
+export type {
+  Cape,
+  Skin,
+  SkinVariant,
+  TextureFile,
+  Wardrobe,
+} from './generated/desktop';
 
-export type SkinVariant = (typeof SKIN_VARIANTS)[number];
-
-export interface Skin {
-  key: string;
-  name: string;
-  variant: SkinVariant;
-  texture: string;
-  source: string;
-  equipped: boolean;
-}
-
-export interface Cape {
-  id: string;
-  name: string;
-  texture: string;
-  equipped: boolean;
-}
-
-export interface Wardrobe {
-  skins: Skin[];
-  capes: Cape[];
-}
-
-export interface TextureFile {
-  name: string;
-  texture: string;
-}
+export const SKIN_VARIANTS = members<SkinVariant>({
+  classic: true,
+  slim: true,
+});
 
 export interface SkinDetails {
   name: string;

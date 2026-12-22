@@ -1,10 +1,7 @@
 import { client } from '../core/transport';
+import type { World } from '../generated/desktop';
 
-export interface World {
-  name: string;
-  lastPlayed: string | null;
-  icon: string | null;
-}
+export type { World } from '../generated/desktop';
 
 export const worldsApi = {
   list: (instanceId: string) =>

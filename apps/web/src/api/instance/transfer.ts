@@ -1,57 +1,23 @@
-import type { InstallRequest } from '../content';
 import { client, type Unlisten } from '../core/transport';
-import type { IconChoice, Instance, LoaderKind, Resolution } from './instance';
+import type {
+  ExportedEvent,
+  ExportFormat,
+  ExportRequest,
+  ExportTree,
+  ImportCandidate,
+  ImportSource,
+  Instance,
+} from '../generated/desktop';
 
-export interface ImportSource {
-  id: string;
-  name: string;
-  root: string | null;
-}
-
-export interface ImportCandidate {
-  folder: string;
-  name: string;
-  gameVersion: string;
-  loader: LoaderKind | null;
-  loaderName: string;
-  loaderVersion: string | null;
-  icon: IconChoice | null;
-  memoryMax: number | null;
-  jvmArgs: string[] | null;
-  resolution: Resolution | null;
-  pack: InstallRequest | null;
-}
-
-export interface ExportFormat {
-  id: string;
-  name: string;
-  extension: string;
-  versioned: boolean;
-}
-
-export interface ExportEntry {
-  path: string;
-  size: number;
-}
-
-export interface ExportTree {
-  entries: ExportEntry[];
-  unchecked: string[];
-}
-
-export interface ExportRequest {
-  format: string;
-  dest: string;
-  include: string[];
-  name: string;
-  version: string;
-}
-
-export interface ExportedEvent {
-  id: string;
-  path: string;
-  linksFailed: boolean;
-}
+export type {
+  ExportEntry,
+  ExportedEvent,
+  ExportFormat,
+  ExportRequest,
+  ExportTree,
+  ImportCandidate,
+  ImportSource,
+} from '../generated/desktop';
 
 const EXPORTED_EVENT = 'instance:exported';
 

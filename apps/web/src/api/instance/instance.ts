@@ -1,75 +1,31 @@
 import { client } from '../core/transport';
+import type {
+  GameVersion,
+  IconChoice,
+  Instance,
+  InstanceIcon,
+  InstanceUpdate,
+  LoaderInfo,
+  LoaderKind,
+  LoaderVersion,
+  NewInstance,
+} from '../generated/desktop';
 
-export type LoaderKind = string;
+export type {
+  GameVersion,
+  IconChoice,
+  Instance,
+  InstanceIcon,
+  InstanceUpdate,
+  LoaderInfo,
+  LoaderKind,
+  LoaderVersion,
+  NewInstance,
+  Resolution,
+  VersionKind,
+} from '../generated/desktop';
 
-export interface LoaderInfo {
-  id: LoaderKind;
-  name: string;
-  hasVersions: boolean;
-}
-
-export type VersionKind =
-  | 'release'
-  | 'snapshot'
-  | 'old_beta'
-  | 'old_alpha'
-  | 'other';
-
-export interface GameVersion {
-  id: string;
-  kind: VersionKind;
-  released: string;
-}
-
-export interface LoaderVersion {
-  id: string;
-  stable: boolean;
-}
-
-export interface Resolution {
-  width: number;
-  height: number;
-}
-
-export interface GeneratedIcon {
-  kind: 'generated';
-  background: string;
-  symbol: string;
-}
-
-export type InstanceIcon = GeneratedIcon | { kind: 'image'; key: string };
-
-export type IconChoice = GeneratedIcon | { kind: 'image'; png: string };
-
-export interface Instance {
-  id: string;
-  name: string;
-  gameVersion: string;
-  loader: LoaderKind;
-  loaderVersion: string | null;
-  javaRuntime: string | null;
-  memoryMax: number | null;
-  jvmArgs: string[] | null;
-  resolution: Resolution | null;
-  createdAt: string;
-  lastPlayedAt: string | null;
-  icon: InstanceIcon | null;
-}
-
-export interface NewInstance {
-  name: string;
-  gameVersion: string;
-  loader: LoaderKind;
-  loaderVersion: string | null;
-  icon: IconChoice | null;
-}
-
-export interface InstanceUpdate extends Omit<NewInstance, 'icon'> {
-  javaRuntime: string | null;
-  memoryMax: number | null;
-  jvmArgs: string[] | null;
-  resolution: Resolution | null;
-}
+export type GeneratedIcon = Extract<InstanceIcon, { kind: 'generated' }>;
 
 export const instanceApi = {
   gameVersions: (loader: LoaderKind) =>

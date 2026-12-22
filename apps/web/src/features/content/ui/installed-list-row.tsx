@@ -155,7 +155,7 @@ export function ContentRow({
                   >
                     <ArrowSquareOutIcon />
                     {m['app.content.open_on']({
-                      provider: providerLabel[source.provider](),
+                      provider: providerLabel(source.provider),
                     })}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>

@@ -152,7 +152,7 @@ function ProjectView({
                   <ExternalLink
                     href={project.url}
                     icon={GlobeIcon}
-                    label={providerLabel[project.provider]()}
+                    label={providerLabel(project.provider)}
                   />
                   {details.data &&
                     LINKS.map(([key, icon, label]) => {
@@ -194,7 +194,7 @@ function ProjectView({
                   )}
                   <Fact
                     label={m['app.content.details.platform']()}
-                    value={providerLabel[project.provider]()}
+                    value={providerLabel(project.provider)}
                   />
                 </dl>
               </Section>

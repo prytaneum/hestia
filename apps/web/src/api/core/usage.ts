@@ -1,5 +1,1 @@
-export interface Usage {
-  time: number;
-  cpu: number;
-  memory: number;
-}
+export type { Usage } from '../generated/desktop';

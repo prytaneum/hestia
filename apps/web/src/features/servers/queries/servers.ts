@@ -15,6 +15,7 @@ import {
   serverApi,
 } from '@/api/server';
 import { useRemote, useRemotes } from '@/features/daemon';
+import { logError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
@@ -71,8 +72,17 @@ export function useCreateServer() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: ({ remote, server }: { remote: string; server: NewServer }) =>
-      serverApi.create(remote, server),
+    mutationFn: async ({
+      remote,
+      server,
+    }: {
+      remote: string;
+      server: NewServer;
+    }) => {
+      const created = await serverApi.create(remote, server);
+      await serverApi.install(created).catch(logError);
+      return created;
+    },
     onSuccess: (server) => {
       storeServer(queryClient, server);
       queryClient.invalidateQueries(serversQuery(server.remote));
