@@ -8,7 +8,7 @@ use crate::ui::Table;
 #[derive(Debug, Args)]
 #[command(after_help = "Example:\n  hestia server versions fabric --game-version 1.21.8")]
 pub struct Versions {
-    #[arg(help = "Server software, such as fabric or neoforge")]
+    #[arg(help = "Server software, one of those `hestia server software` lists")]
     software: String,
     #[arg(long, value_name = "VERSION", help = "Minecraft version")]
     game_version: String,

@@ -7,6 +7,7 @@ mod feed;
 mod logs;
 mod ls;
 mod props;
+mod software;
 mod start;
 mod stop;
 mod versions;
@@ -76,6 +77,8 @@ pub enum ServerCommand {
         #[command(flatten)]
         confirm: Confirm,
     },
+    #[command(about = "List the server software a daemon can run")]
+    Software,
     #[command(about = "List the versions of a server software")]
     Versions(Versions),
     #[command(subcommand, about = "Manage a server's server.properties")]
@@ -113,6 +116,7 @@ impl ServerCommand {
                 app.output.note(format_args!("Removed server {label}"));
                 Ok(())
             }
+            Self::Software => software::run(app).await,
             Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
             Self::Content(command) => command.run(app).await,

@@ -21,7 +21,7 @@ pub struct Create {
     #[arg(
         long,
         default_value = "vanilla",
-        help = "Server software to run: vanilla, fabric, quilt, forge, neoforge, paper, folia or purpur"
+        help = "Server software to run, one of those `hestia server software` lists"
     )]
     software: String,
     #[arg(
