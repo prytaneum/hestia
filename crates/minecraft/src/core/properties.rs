@@ -32,6 +32,13 @@ impl Properties {
         self.lines.iter().filter_map(|line| entry(line))
     }
 
+    pub(crate) fn get(&self, key: &str) -> Option<String> {
+        self.entries()
+            .filter(|(name, _)| name == key)
+            .last()
+            .map(|(_, value)| value)
+    }
+
     pub(crate) fn set(&mut self, key: &str, value: &str) {
         let line = format!("{}={}", escape(key, true), escape(value, false));
         let mut found = false;

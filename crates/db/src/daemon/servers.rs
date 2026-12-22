@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
+use sqlx::types::Json;
 use uuid::Uuid;
 
 use crate::DbError;
@@ -11,6 +12,8 @@ pub struct ServerRecord {
     pub name: String,
     pub software: String,
     pub game_version: String,
+    pub memory_max: u32,
+    pub jvm_args: Json<Vec<String>>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -19,8 +22,15 @@ impl Entity for ServerRecord {
 
     const TABLE: &'static str = "servers";
     const PRIMARY_KEY: &'static str = "id";
-    const COLUMNS: &'static [&'static str] =
-        &["id", "name", "software", "game_version", "created_at"];
+    const COLUMNS: &'static [&'static str] = &[
+        "id",
+        "name",
+        "software",
+        "game_version",
+        "memory_max",
+        "jvm_args",
+        "created_at",
+    ];
     const ORDER_BY: &'static str = "name COLLATE NOCASE";
 
     fn bind<'q>(&self, query: SqliteQuery<'q>) -> SqliteQuery<'q> {
@@ -29,6 +39,8 @@ impl Entity for ServerRecord {
             .bind(&self.name)
             .bind(&self.software)
             .bind(&self.game_version)
+            .bind(self.memory_max)
+            .bind(&self.jvm_args)
             .bind(self.created_at)
     }
 }
@@ -52,11 +64,28 @@ impl<'a> Servers<'a> {
 
     pub async fn by_name(&self, name: &str) -> Result<Option<ServerRecord>, DbError> {
         Ok(sqlx::query_as(
-            "SELECT id, name, software, game_version, created_at FROM servers \
+            "SELECT id, name, software, game_version, memory_max, jvm_args, created_at FROM servers \
              WHERE name = ? COLLATE NOCASE",
         )
         .bind(name)
         .fetch_optional(self.pool)
         .await?)
+    }
+
+    pub async fn should_run(&self) -> Result<Vec<Uuid>, DbError> {
+        Ok(
+            sqlx::query_scalar("SELECT id FROM servers WHERE should_run = 1")
+                .fetch_all(self.pool)
+                .await?,
+        )
+    }
+
+    pub async fn set_should_run(&self, id: &Uuid, should_run: bool) -> Result<(), DbError> {
+        sqlx::query("UPDATE servers SET should_run = ? WHERE id = ?")
+            .bind(should_run)
+            .bind(id)
+            .execute(self.pool)
+            .await?;
+        Ok(())
     }
 }

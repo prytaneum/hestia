@@ -1,17 +1,26 @@
+mod console;
 mod create;
 mod edit;
+mod exec;
+mod feed;
+mod logs;
 mod ls;
 mod props;
+mod start;
+mod stop;
 
-use api::servers::{GetServer, RemoveServer, Server};
+use api::servers::{GetServer, RemoveServer, Server, ServerStatus};
 use clap::Subcommand;
 use client::ClientError;
 
 use self::create::Create;
 use self::edit::Edit;
+use self::exec::Exec;
+use self::logs::Logs;
 use self::props::PropsCommand;
+use self::stop::Stop;
 use crate::app::App;
-use crate::ui::{Confirm, date};
+use crate::ui::{Confirm, date, memory};
 
 #[derive(Debug, Subcommand)]
 pub enum ServerCommand {
@@ -24,8 +33,29 @@ pub enum ServerCommand {
         #[arg(help = "Server name or id")]
         server: String,
     },
-    #[command(about = "Rename a server or change its Minecraft version")]
+    #[command(about = "Change a server's name, Minecraft version, memory or Java flags")]
     Edit(Edit),
+    #[command(about = "Start a server and wait until players can join")]
+    Start {
+        #[arg(help = "Server name or id")]
+        server: String,
+    },
+    #[command(about = "Save and stop a server")]
+    Stop(Stop),
+    #[command(about = "Stop a server if it is running, then start it")]
+    Restart {
+        #[arg(help = "Server name or id")]
+        server: String,
+    },
+    #[command(about = "Open an interactive console on a server")]
+    Console {
+        #[arg(help = "Server name or id")]
+        server: String,
+    },
+    #[command(about = "Run a console command on a server")]
+    Exec(Exec),
+    #[command(about = "Show a server's output")]
+    Logs(Logs),
     #[command(visible_alias = "remove", about = "Remove a server and all its files")]
     Rm {
         #[arg(help = "Server name or id")]
@@ -47,6 +77,12 @@ impl ServerCommand {
                 app.output.show(&server, describe)
             }
             Self::Edit(args) => edit::run(app, args).await,
+            Self::Start { server } => start::run(app, server).await,
+            Self::Stop(args) => stop::run(app, args).await,
+            Self::Restart { server } => start::restart(app, server).await,
+            Self::Console { server } => console::run(app, server).await,
+            Self::Exec(args) => exec::run(app, args).await,
+            Self::Logs(args) => logs::run(app, args).await,
             Self::Rm { server, confirm } => {
                 let client = app.client()?;
                 let server = client.send(&GetServer { server }, &()).await?;
@@ -66,11 +102,37 @@ impl ServerCommand {
 
 pub fn describe(server: &Server) -> String {
     format!(
-        "Name:     {}\nId:       {}\nSoftware: {}\nVersion:  {}\nCreated:  {}",
+        "Name:     {}\nId:       {}\nStatus:   {}\nSoftware: {}\nVersion:  {}\nMemory:   {}\nJVM args: {}\nCreated:  {}",
         server.name,
         server.id,
+        state(&server.status),
         server.software,
         server.game_version,
+        memory(server.memory_max),
+        if server.jvm_args.is_empty() {
+            "none".to_owned()
+        } else {
+            server.jvm_args.join(" ")
+        },
         date(server.created_at)
     )
+}
+
+pub fn state(status: &ServerStatus) -> &'static str {
+    match status {
+        ServerStatus::Stopped => "stopped",
+        ServerStatus::Preparing => "preparing",
+        ServerStatus::Starting => "starting",
+        ServerStatus::Running => "running",
+        ServerStatus::Stopping => "stopping",
+        ServerStatus::Failed { .. } => "failed",
+    }
+}
+
+pub fn split_args(raw: &str) -> Vec<String> {
+    raw.split_whitespace().map(str::to_owned).collect()
+}
+
+pub fn is_over(status: &ServerStatus) -> bool {
+    matches!(status, ServerStatus::Stopped | ServerStatus::Failed { .. })
 }

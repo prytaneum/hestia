@@ -6,11 +6,10 @@ use tracing_subscriber::EnvFilter;
 
 const LOG_ENV: &str = "HESTIA_LOG";
 const DEFAULT_FILTER: &str = "info";
-const FILE_PREFIX: &str = "hestiad";
 const FILE_SUFFIX: &str = "log";
 const MAX_FILES: usize = 7;
 
-pub fn init(log_dir: Option<&Path>) {
+pub fn init(log_dir: Option<&Path>, name: &str) {
     let filter =
         EnvFilter::try_from_env(LOG_ENV).unwrap_or_else(|_| EnvFilter::new(DEFAULT_FILTER));
     let builder = tracing_subscriber::fmt().with_env_filter(filter);
@@ -19,7 +18,7 @@ pub fn init(log_dir: Option<&Path>) {
         std::fs::create_dir_all(dir).ok()?;
         RollingFileAppender::builder()
             .rotation(Rotation::DAILY)
-            .filename_prefix(FILE_PREFIX)
+            .filename_prefix(name)
             .filename_suffix(FILE_SUFFIX)
             .max_log_files(MAX_FILES)
             .build(dir)

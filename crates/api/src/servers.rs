@@ -1,11 +1,13 @@
 use std::collections::BTreeMap;
+use std::num::NonZeroU32;
 
 use chrono::{DateTime, Utc};
+use common::error::ErrorPayload;
 use common::pagination::{Page, Paginated};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::protocol::{Data, Method, Route, paged, segment};
+use crate::protocol::{Data, Method, Route, Socket, paged, segment, with_query};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,7 +16,21 @@ pub struct Server {
     pub name: String,
     pub software: String,
     pub game_version: String,
+    pub memory_max: u32,
+    pub jvm_args: Vec<String>,
     pub created_at: DateTime<Utc>,
+    pub status: ServerStatus,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum ServerStatus {
+    Stopped,
+    Preparing,
+    Starting,
+    Running,
+    Stopping,
+    Failed { error: ErrorPayload },
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -41,6 +57,12 @@ pub struct NewServer {
     pub name: String,
     pub software: String,
     pub game_version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_max: Option<NonZeroU32>,
+    #[serde(default)]
+    pub jvm_args: Vec<String>,
+    #[serde(default)]
+    pub eula: bool,
 }
 
 impl Route for CreateServer {
@@ -78,6 +100,10 @@ pub struct ServerUpdate {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_max: Option<NonZeroU32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jvm_args: Option<Vec<String>>,
 }
 
 impl Route for UpdateServer {
@@ -142,5 +168,183 @@ impl Route for UpdateProperties {
 
     fn path(&self) -> String {
         format!("/v1/servers/{}/properties", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StartServer {
+    pub server: String,
+}
+
+impl Route for StartServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/start";
+    type Body = ();
+    type Response = Data<Server>;
+
+    fn path(&self) -> String {
+        format!("/v1/servers/{}/start", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StopServer {
+    pub server: String,
+}
+
+impl Route for StopServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/stop";
+    type Body = ();
+    type Response = Data<Server>;
+
+    fn path(&self) -> String {
+        format!("/v1/servers/{}/stop", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RestartServer {
+    pub server: String,
+}
+
+impl Route for RestartServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/restart";
+    type Body = ();
+    type Response = Data<Server>;
+
+    fn path(&self) -> String {
+        format!("/v1/servers/{}/restart", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct KillServer {
+    pub server: String,
+}
+
+impl Route for KillServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/kill";
+    type Body = ();
+    type Response = Data<Server>;
+
+    fn path(&self) -> String {
+        format!("/v1/servers/{}/kill", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SendCommand {
+    pub server: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Command {
+    pub command: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct CommandSent {
+    pub next: u64,
+}
+
+impl Route for SendCommand {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/commands";
+    type Body = Command;
+    type Response = Data<CommandSent>;
+
+    fn path(&self) -> String {
+        format!("/v1/servers/{}/commands", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct GetLogs {
+    #[serde(skip_serializing)]
+    pub server: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LogSource {
+    Server,
+    Command,
+    Hestia,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogLine {
+    pub position: u64,
+    pub source: LogSource,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Logs {
+    pub status: ServerStatus,
+    pub lines: Vec<LogLine>,
+    pub next: u64,
+}
+
+impl Route for GetLogs {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/logs";
+    type Body = ();
+    type Response = Data<Logs>;
+
+    fn path(&self) -> String {
+        with_query(&format!("/v1/servers/{}/logs", segment(&self.server)), self)
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct OpenConsole {
+    #[serde(skip_serializing)]
+    pub server: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum ConsoleRequest {
+    Command { command: String },
+    Complete { id: u64, text: String },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum ConsoleEvent {
+    Logs(Logs),
+    Sent(CommandSent),
+    Rejected {
+        error: ErrorPayload,
+    },
+    Suggestions {
+        id: u64,
+        start: u32,
+        values: Vec<String>,
+    },
+}
+
+impl Socket for OpenConsole {
+    const PATH: &'static str = "/v1/servers/{server}/console";
+    type Request = ConsoleRequest;
+    type Event = ConsoleEvent;
+
+    fn path(&self) -> String {
+        with_query(
+            &format!("/v1/servers/{}/console", segment(&self.server)),
+            self,
+        )
     }
 }

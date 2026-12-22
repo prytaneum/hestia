@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::{Library, Rule, Side};
+use super::{Coordinate, Library, Rule, Side};
 use crate::java::Requirement;
 
 const LEGACY_JAVA_COMPONENT: &str = "jre-legacy";
@@ -70,6 +70,14 @@ impl VersionInfo {
             component: Some(LEGACY_JAVA_COMPONENT.to_owned()),
             major: LEGACY_JAVA_MAJOR,
         })
+    }
+
+    pub(crate) fn library_version(&self, group: &str, artifact: &str) -> Option<&str> {
+        self.libraries
+            .iter()
+            .filter_map(|library| Coordinate::parse(&library.name))
+            .find(|coordinate| coordinate.group == group && coordinate.artifact == artifact)
+            .map(|coordinate| coordinate.version)
     }
 
     pub(crate) fn log_config(&self) -> Option<&LoggingConfig> {

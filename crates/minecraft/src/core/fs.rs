@@ -145,6 +145,11 @@ pub(crate) async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     blocking(move || common::fs::write_atomic(&path, &bytes)).await
 }
 
+pub(crate) async fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let (path, bytes) = (path.to_path_buf(), bytes.to_vec());
+    blocking(move || common::fs::write_private(&path, &bytes)).await
+}
+
 pub(crate) async fn canonical(path: &Path) -> io::Result<PathBuf> {
     let path = path.to_path_buf();
     blocking(move || common::fs::canonical(&path)).await

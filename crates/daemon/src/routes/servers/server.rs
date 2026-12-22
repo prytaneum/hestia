@@ -1,6 +1,8 @@
+use std::num::NonZeroU32;
+
 use api::servers::{
-    CreateServer, GetServer, ListServers, NewServer, RemoveServer, Server, ServerUpdate,
-    UpdateServer,
+    CreateServer, GetServer, ListServers, NewServer, RemoveServer, Server, ServerStatus,
+    ServerUpdate, UpdateServer,
 };
 use common::pagination::Paginated;
 use minecraft::server as domain;
@@ -34,6 +36,9 @@ async fn create(ctx: Ctx, _: CreateServer, new: NewServer) -> Result<Server, Api
             name: new.name,
             software: new.software,
             game_version: new.game_version,
+            memory_max: new.memory_max.map(NonZeroU32::get),
+            jvm_args: new.jvm_args,
+            eula: new.eula,
         })
         .await?;
     Ok(wire(server))
@@ -56,6 +61,8 @@ async fn update(
             domain::ServerUpdate {
                 name: update.name,
                 game_version: update.game_version,
+                memory_max: update.memory_max.map(NonZeroU32::get),
+                jvm_args: update.jvm_args,
             },
         )
         .await?;
@@ -66,12 +73,26 @@ async fn remove(ctx: Ctx, RemoveServer { server }: RemoveServer, (): ()) -> Resu
     Ok(ctx.state.servers().remove(&server).await?)
 }
 
-fn wire(server: domain::Server) -> Server {
+pub fn wire(server: domain::Server) -> Server {
     Server {
         id: server.id,
         name: server.name,
         software: server.software,
         game_version: server.game_version,
+        memory_max: server.memory_max,
+        jvm_args: server.jvm_args,
         created_at: server.created_at,
+        status: status(server.status),
+    }
+}
+
+pub fn status(status: domain::ServerStatus) -> ServerStatus {
+    match status {
+        domain::ServerStatus::Stopped => ServerStatus::Stopped,
+        domain::ServerStatus::Preparing => ServerStatus::Preparing,
+        domain::ServerStatus::Starting => ServerStatus::Starting,
+        domain::ServerStatus::Running => ServerStatus::Running,
+        domain::ServerStatus::Stopping => ServerStatus::Stopping,
+        domain::ServerStatus::Failed { error } => ServerStatus::Failed { error },
     }
 }

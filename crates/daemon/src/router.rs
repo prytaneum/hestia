@@ -1,15 +1,17 @@
 use std::future::Future;
 
-use api::protocol::{Envelope, Method, Route};
+use api::protocol::{Envelope, Method, Route, Socket};
 use axum::Router;
 use axum::body::Bytes;
 use axum::extract::rejection::RawPathParamsRejection;
+use axum::extract::ws::WebSocketUpgrade;
+use axum::extract::ws::rejection::WebSocketUpgradeRejection;
 use axum::extract::{ConnectInfo, RawPathParams, RawQuery, State};
 use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{MethodFilter, MethodRouter, on};
+use axum::routing::{MethodFilter, MethodRouter, get, on};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -30,6 +32,8 @@ pub fn router(state: AppState) -> Router {
     clients::register(&mut routes);
     servers::server::register(&mut routes);
     servers::properties::register(&mut routes);
+    servers::lifecycle::register(&mut routes);
+    servers::console::register(&mut routes);
     routes.into_router(state)
 }
 
@@ -54,12 +58,25 @@ impl Routes {
         F: Fn(Ctx, R, R::Body) -> Fut + Clone + Send + Sync + 'static,
         Fut: Future<Output = Result<<R::Response as Envelope>::Payload, ApiError>> + Send + 'static,
     {
+        self.mount(access, R::PATH, method_router::<R, F, Fut>(handler))
+    }
+
+    pub fn socket<S, F, Fut>(&mut self, access: Access, handler: F) -> &mut Self
+    where
+        S: Socket + DeserializeOwned + Send + 'static,
+        F: Fn(Ctx, S, WebSocketUpgrade) -> Fut + Clone + Send + Sync + 'static,
+        Fut: Future<Output = Result<Response, ApiError>> + Send + 'static,
+    {
+        self.mount(access, S::PATH, socket_router::<S, F, Fut>(handler))
+    }
+
+    fn mount(&mut self, access: Access, path: &str, route: MethodRouter<AppState>) -> &mut Self {
         let router = match access {
             Access::Public => &mut self.public,
             Access::Paired => &mut self.paired,
             Access::Local => &mut self.local,
         };
-        *router = std::mem::take(router).route(R::PATH, method_router::<R, F, Fut>(handler));
+        *router = std::mem::take(router).route(path, route);
         self
     }
 
@@ -103,6 +120,28 @@ where
                 let body = body_value::<R::Body>(&body)?;
                 let payload = handler(Ctx { state, peer }, route, body).await?;
                 encode(&R::Response::from_payload(payload))
+            }
+        },
+    )
+}
+
+fn socket_router<S, F, Fut>(handler: F) -> MethodRouter<AppState>
+where
+    S: Socket + DeserializeOwned + Send + 'static,
+    F: Fn(Ctx, S, WebSocketUpgrade) -> Fut + Clone + Send + Sync + 'static,
+    Fut: Future<Output = Result<Response, ApiError>> + Send + 'static,
+{
+    get(
+        move |State(state): State<AppState>,
+              ConnectInfo(peer): ConnectInfo<Peer>,
+              params: Result<RawPathParams, RawPathParamsRejection>,
+              RawQuery(query): RawQuery,
+              upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>| {
+            let handler = handler.clone();
+            async move {
+                let socket = route::<S>(params, query.as_deref())?;
+                let upgrade = upgrade.map_err(|error| invalid(error.body_text()))?;
+                handler(Ctx { state, peer }, socket, upgrade).await
             }
         },
     )

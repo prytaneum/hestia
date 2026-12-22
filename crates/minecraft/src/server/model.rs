@@ -1,6 +1,21 @@
 use chrono::{DateTime, Utc};
-use db::daemon::ServerRecord;
+use common::download::Downloader;
+use common::error::ErrorPayload;
 use uuid::Uuid;
+
+use crate::game::GamePaths;
+use crate::java::ManagedJava;
+use crate::loader::Loaders;
+
+use super::shim::Shims;
+
+pub struct ServerToolkit {
+    pub loaders: Loaders,
+    pub java: ManagedJava,
+    pub downloader: Downloader,
+    pub paths: GamePaths,
+    pub shims: Shims,
+}
 
 #[derive(Debug, Clone)]
 pub struct Server {
@@ -8,7 +23,66 @@ pub struct Server {
     pub name: String,
     pub software: String,
     pub game_version: String,
+    pub memory_max: u32,
+    pub jvm_args: Vec<String>,
     pub created_at: DateTime<Utc>,
+    pub status: ServerStatus,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum ServerStatus {
+    #[default]
+    Stopped,
+    Preparing,
+    Starting,
+    Running,
+    Stopping,
+    Failed {
+        error: ErrorPayload,
+    },
+}
+
+impl ServerStatus {
+    pub fn is_active(&self) -> bool {
+        matches!(
+            self,
+            Self::Preparing | Self::Starting | Self::Running | Self::Stopping
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogSource {
+    Server,
+    Command,
+    Hestia,
+}
+
+#[derive(Debug, Clone)]
+pub struct LogLine {
+    pub position: u64,
+    pub source: LogSource,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LogQuery {
+    pub after: Option<u64>,
+    pub tail: Option<u32>,
+    pub wait: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Logs {
+    pub status: ServerStatus,
+    pub lines: Vec<LogLine>,
+    pub next: u64,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Suggestions {
+    pub start: u32,
+    pub values: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -16,28 +90,21 @@ pub struct NewServer {
     pub name: String,
     pub software: String,
     pub game_version: String,
+    pub memory_max: Option<u32>,
+    pub jvm_args: Vec<String>,
+    pub eula: bool,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct ServerUpdate {
     pub name: Option<String>,
     pub game_version: Option<String>,
+    pub memory_max: Option<u32>,
+    pub jvm_args: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone)]
 pub struct Property {
     pub key: String,
     pub value: String,
-}
-
-impl From<ServerRecord> for Server {
-    fn from(record: ServerRecord) -> Self {
-        Self {
-            id: record.id,
-            name: record.name,
-            software: record.software,
-            game_version: record.game_version,
-            created_at: record.created_at,
-        }
-    }
 }

@@ -10,3 +10,4 @@ pub use daemon::DaemonDatabase;
 pub use database::Database;
 pub use error::DbError;
 pub use repository::{Entity, Repository};
+pub use sqlx::types::Json;

@@ -1,0 +1,321 @@
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use common::error::ErrorPayload;
+use common::text::label;
+use uuid::Uuid;
+
+use super::launch::READY;
+use super::session::{Requests, Session};
+use super::shim::{Event, Link, Previous};
+use super::{LogQuery, Logs, Server, ServerError, ServerManager, ServerStatus, Suggestions};
+
+const ENDED_UNSEEN: &str = "The server ended while Hestia wasn't connected to it";
+const STILL_RUNNING: &str = "Waiting for the previous run to save and stop";
+const COMPLETION_TIMEOUT: Duration = Duration::from_secs(3);
+const STABLE_RUN: Duration = Duration::from_secs(60);
+const RESTART_DELAY: Duration = Duration::from_secs(10);
+const RECOVERY_POLL: Duration = Duration::from_secs(1);
+const MAX_COMMAND_CHARS: usize = 32_000;
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(90);
+
+impl ServerManager {
+    #[tracing::instrument(skip(self))]
+    pub async fn start(self: &Arc<Self>, server: &str) -> Result<Server, ServerError> {
+        let record = self.find(server).await?;
+        self.accept_starts()?;
+        self.db.servers().set_should_run(&record.id, true).await?;
+        let (session, requests) = self.begin(record.id)?;
+        self.spawn(record.id, session, requests, None);
+        Ok(self.describe(record))
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn restart(self: &Arc<Self>, server: &str) -> Result<Server, ServerError> {
+        let record = self.find(server).await?;
+        self.accept_starts()?;
+        self.db.servers().set_should_run(&record.id, true).await?;
+        if !self.session(record.id).restart() {
+            let (session, requests) = self.begin(record.id)?;
+            self.spawn(record.id, session, requests, None);
+        }
+        Ok(self.describe(record))
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn restore(self: &Arc<Self>) -> Result<(), ServerError> {
+        let shims = &self.toolkit.shims;
+        let wanted = self.db.servers().should_run().await?;
+        let recorded = shims.recorded().await;
+        let unwanted = recorded
+            .map_err(ServerError::io(&shims.records))?
+            .into_iter()
+            .filter(|id| !wanted.contains(id));
+        for id in unwanted.chain(wanted.iter().copied()) {
+            let wanted = wanted.contains(&id);
+            let link = match shims.previous(id).await {
+                Previous::Running(link) => {
+                    tracing::info!(%id, "reattached to a running server");
+                    Some(link)
+                }
+                Previous::Ended { clean } if clean || !wanted => {
+                    tracing::info!(%id, clean, "server ended while the daemon was down");
+                    shims.forget(id).await;
+                    self.settle(id).await;
+                    continue;
+                }
+                Previous::Unreachable(error) if !wanted => {
+                    tracing::warn!(%id, %error, "cannot reach the shim of a stopping server");
+                    continue;
+                }
+                _ => None,
+            };
+            let (session, requests) = self.begin(id)?;
+            self.spawn(id, session, requests, link);
+        }
+        Ok(())
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn stop(&self, server: &str) -> Result<Server, ServerError> {
+        let record = self.find(server).await?;
+        self.session(record.id).stop()?;
+        self.settle(record.id).await;
+        Ok(self.describe(record))
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn kill(&self, server: &str) -> Result<Server, ServerError> {
+        let record = self.find(server).await?;
+        self.session(record.id).kill()?;
+        self.settle(record.id).await;
+        Ok(self.describe(record))
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn command(&self, server: &str, command: &str) -> Result<u64, ServerError> {
+        let record = self.find(server).await?;
+        let command = label(command, MAX_COMMAND_CHARS).ok_or(ServerError::InvalidCommand)?;
+        self.session(record.id).command(command)
+    }
+
+    pub async fn complete(&self, server: &str, text: String) -> Result<Suggestions, ServerError> {
+        let record = self.find(server).await?;
+        if text.chars().count() > MAX_COMMAND_CHARS || text.contains(char::is_control) {
+            return Err(ServerError::InvalidCommand);
+        }
+        let suggestions = self.session(record.id).complete(text)?;
+        Ok(tokio::time::timeout(COMPLETION_TIMEOUT, suggestions)
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_default())
+    }
+
+    pub async fn logs(&self, server: &str, query: LogQuery) -> Result<Logs, ServerError> {
+        let record = self.find(server).await?;
+        Ok(self.session(record.id).logs(query).await)
+    }
+
+    pub fn detach(&self) {
+        self.close();
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn shutdown(&self) {
+        let sessions = self.close();
+        for session in &sessions {
+            session.suspend();
+        }
+        let settled = async {
+            for session in &sessions {
+                session.settled().await;
+            }
+        };
+        if tokio::time::timeout(SHUTDOWN_GRACE, settled).await.is_ok() {
+            return;
+        }
+        tracing::warn!(grace = ?SHUTDOWN_GRACE, "servers did not stop in time, killing them");
+        for session in &sessions {
+            let _ = session.kill();
+        }
+        for session in &sessions {
+            session.settled().await;
+        }
+    }
+
+    async fn settle(&self, id: Uuid) {
+        if let Err(error) = self.db.servers().set_should_run(&id, false).await {
+            tracing::error!(%id, %error, "failed to record that the server should stay stopped");
+        }
+    }
+
+    fn spawn(
+        self: &Arc<Self>,
+        id: Uuid,
+        session: Arc<Session>,
+        requests: Requests,
+        link: Option<Link>,
+    ) {
+        let manager = self.clone();
+        tokio::spawn(async move { manager.run(id, &session, requests, link).await });
+    }
+
+    #[tracing::instrument(skip_all, fields(%id))]
+    async fn run(
+        &self,
+        id: Uuid,
+        session: &Session,
+        mut requests: Requests,
+        mut link: Option<Link>,
+    ) {
+        let outcome = loop {
+            let started = Instant::now();
+            let outcome = self.attempt(id, session, &mut requests, link.take()).await;
+            while requests.try_recv().is_ok() {}
+            let Err(error) = &outcome else {
+                if session.restarting() {
+                    continue;
+                }
+                break outcome;
+            };
+            if !error.is_crash()
+                || started.elapsed() < STABLE_RUN
+                || !session.recover(format!(
+                    "{error}, restarting in {} seconds",
+                    RESTART_DELAY.as_secs()
+                ))
+            {
+                break outcome;
+            }
+            tracing::warn!(%error, "server crashed, restarting it");
+            tokio::select! {
+                () = tokio::time::sleep(RESTART_DELAY) => {}
+                () = cancelled(&mut requests) => {
+                    if session.restarting() {
+                        continue;
+                    }
+                    break Ok(());
+                }
+            }
+        };
+        if !session.suspended() {
+            self.settle(id).await;
+        }
+        match outcome {
+            Ok(()) => {
+                tracing::info!("server stopped");
+                session.finish(ServerStatus::Stopped, "Server stopped".to_owned());
+            }
+            Err(error) => {
+                tracing::warn!(%error, "server failed");
+                session.finish(
+                    ServerStatus::Failed {
+                        error: ErrorPayload::of(&error),
+                    },
+                    error.to_string(),
+                );
+            }
+        }
+    }
+
+    async fn attempt(
+        &self,
+        id: Uuid,
+        session: &Session,
+        requests: &mut Requests,
+        link: Option<Link>,
+    ) -> Result<(), ServerError> {
+        let previous = match link {
+            Some(link) => Some(link),
+            None => self.previous(id, session).await?,
+        };
+        let link = match previous {
+            Some(link) => {
+                session.replay();
+                link
+            }
+            None => tokio::select! {
+                spec = self.prepare(id, session) => {
+                    let shims = &self.toolkit.shims;
+                    shims
+                        .launch(id, spec?, READY.map(str::to_owned).to_vec())
+                        .await
+                        .map_err(ServerError::io(&shims.program))?
+                }
+                () = cancelled(requests) => return Ok(()),
+            },
+        };
+        session.launched();
+        self.follow(id, link, session, requests).await
+    }
+
+    async fn previous(&self, id: Uuid, session: &Session) -> Result<Option<Link>, ServerError> {
+        let shims = &self.toolkit.shims;
+        let deadline = Instant::now() + SHUTDOWN_GRACE;
+        let mut waiting = false;
+        loop {
+            match shims.previous(id).await {
+                Previous::None => return Ok(None),
+                Previous::Running(link) => return Ok(Some(link)),
+                Previous::Ended { .. } => {
+                    session.note(ENDED_UNSEEN);
+                    shims.forget(id).await;
+                    return Ok(None);
+                }
+                Previous::Unreachable(error)
+                    if Instant::now() >= deadline || session.status() == ServerStatus::Stopping =>
+                {
+                    return Err(ServerError::ShimLost(error));
+                }
+                Previous::Unreachable(error) => {
+                    tracing::warn!(%id, %error, "the previous run is alive but out of reach");
+                    if !waiting {
+                        waiting = true;
+                        session.note(STILL_RUNNING);
+                    }
+                    tokio::time::sleep(RECOVERY_POLL).await;
+                }
+            }
+        }
+    }
+
+    async fn follow(
+        &self,
+        id: Uuid,
+        mut link: Link,
+        session: &Session,
+        requests: &mut Requests,
+    ) -> Result<(), ServerError> {
+        let code = loop {
+            tokio::select! {
+                event = link.next() => match event.map_err(ServerError::ShimLost)? {
+                    Event::Attached => {}
+                    Event::Ready => session.ready(),
+                    Event::Output { at, text } => session.output(at, text),
+                    Event::Input { at, text } => session.replayed(at, text),
+                    Event::Suggestions { id, start, values } => {
+                        session.suggest(id, Suggestions { start, values });
+                    }
+                    Event::Exited(code) => break code,
+                },
+                Some(request) = requests.recv() => {
+                    link.send(&request).await.map_err(ServerError::ShimLost)?;
+                }
+            }
+        };
+        self.toolkit.shims.forget(id).await;
+        tracing::info!(?code, "server process exited");
+        match session.status() {
+            ServerStatus::Stopping => Ok(()),
+            ServerStatus::Running if code == Some(0) => Ok(()),
+            _ => Err(ServerError::Crashed(code)),
+        }
+    }
+}
+
+async fn cancelled(requests: &mut Requests) {
+    if requests.recv().await.is_none() {
+        std::future::pending::<()>().await;
+    }
+}

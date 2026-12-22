@@ -14,18 +14,23 @@ pub struct Confirm {
 
 impl Confirm {
     pub fn ask(&self, question: impl Display) {
-        if self.yes {
-            return;
+        if !self.yes {
+            confirm(question, "--yes");
         }
-        if !io::stdin().is_terminal() {
-            usage_error("this needs confirmation, pass --yes to run it without a terminal");
-        }
-        let _ = write!(io::stderr(), "{question} [y/N] ");
-        let mut answer = String::new();
-        let _ = io::stdin().read_line(&mut answer);
-        if !matches!(answer.trim(), "y" | "Y" | "yes") {
-            diagnostic("Cancelled");
-            exit(1);
-        }
+    }
+}
+
+pub fn confirm(question: impl Display, flag: &str) {
+    if !io::stdin().is_terminal() {
+        usage_error(format_args!(
+            "this needs confirmation, pass {flag} to run it without a terminal"
+        ));
+    }
+    let _ = write!(io::stderr(), "{question} [y/N] ");
+    let mut answer = String::new();
+    let _ = io::stdin().read_line(&mut answer);
+    if !matches!(answer.trim(), "y" | "Y" | "yes") {
+        diagnostic("Cancelled");
+        exit(1);
     }
 }

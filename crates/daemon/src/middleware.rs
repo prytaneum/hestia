@@ -30,16 +30,25 @@ pub async fn paired(
     request: Request,
     next: Next,
 ) -> Result<Response, ApiError> {
-    if let Peer::Remote { addr, client } = peer {
-        let paired = client.is_some_and(|fingerprint| {
+    if let Peer::Remote { addr, .. } = &peer
+        && !is_paired(&state, &peer)
+    {
+        tracing::debug!(%addr,
+            path = request.uri().path(),
+            "rejected unpaired client"
+        );
+        return Err(RequestError::Unauthenticated.into());
+    }
+    Ok(next.run(request).await)
+}
+
+pub fn is_paired(state: &AppState, peer: &Peer) -> bool {
+    match peer {
+        Peer::Local => true,
+        Peer::Remote { client, .. } => client.is_some_and(|fingerprint| {
             state
                 .remote()
                 .is_ok_and(|remote| remote.clients().contains(&fingerprint))
-        });
-        if !paired {
-            tracing::debug!(%addr, path = request.uri().path(), "rejected unpaired client");
-            return Err(RequestError::Unauthenticated.into());
-        }
+        }),
     }
-    Ok(next.run(request).await)
 }

@@ -2,11 +2,13 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use api::protocol::Endpoint;
-use clap::Parser;
+use clap::{Parser, Subcommand};
 use serde::Deserialize;
 use storage::Layout;
 
 use crate::DaemonError;
+
+pub const SHIM: &str = "shim";
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -41,4 +43,12 @@ pub struct Args {
     pub hosts: Vec<Endpoint>,
     #[arg(long, help = "Let the daemon's group connect to its unix sockets")]
     pub group_socket: bool,
+    #[command(subcommand)]
+    pub command: Option<Command>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    #[command(name = SHIM, hide = true)]
+    Shim,
 }

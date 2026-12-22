@@ -47,9 +47,16 @@ impl Route for GetVersion {
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Shutdown {}
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShutdownOptions {
+    #[serde(default)]
+    pub keep_servers: bool,
+}
+
 impl Route for Shutdown {
     const METHOD: Method = Method::Post;
     const PATH: &'static str = "/v1/shutdown";
-    type Body = ();
+    type Body = ShutdownOptions;
     type Response = ();
 }

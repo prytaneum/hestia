@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{AppError, CommonErrorCode, ErrorCode};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ErrorPayload {
     pub code: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

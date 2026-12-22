@@ -33,13 +33,20 @@ impl Output {
         } else {
             text(value).to_string()
         };
-        match writeln!(anstream::stdout(), "{content}") {
-            Err(source) if source.kind() != ErrorKind::BrokenPipe => Err(ClientError::Io {
-                target: "stdout".to_owned(),
-                source,
-            }),
-            _ => Ok(()),
-        }
+        print(&content)
+    }
+
+    pub fn line<T: Serialize, D: Display>(
+        &self,
+        value: &T,
+        text: impl FnOnce(&T) -> D,
+    ) -> Result<(), ClientError> {
+        let content = if self.json {
+            serde_json::to_string(value)?
+        } else {
+            text(value).to_string()
+        };
+        print(&content)
     }
 
     pub fn note(&self, message: impl Display) {
@@ -61,6 +68,16 @@ impl Output {
             }
         }
         ExitCode::FAILURE
+    }
+}
+
+fn print(content: &str) -> Result<(), ClientError> {
+    match writeln!(anstream::stdout(), "{content}") {
+        Err(source) if source.kind() != ErrorKind::BrokenPipe => Err(ClientError::Io {
+            target: "stdout".to_owned(),
+            source,
+        }),
+        _ => Ok(()),
     }
 }
 

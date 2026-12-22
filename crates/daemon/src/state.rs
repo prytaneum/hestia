@@ -1,37 +1,44 @@
 use std::sync::Arc;
 
 use minecraft::server::ServerManager;
-use tokio::sync::Notify;
+use tokio::sync::mpsc;
 
 use crate::error::RequestError;
 use crate::remote::RemoteAccess;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exit {
+    Stop,
+    Detach,
+    Reload,
+}
 
 #[derive(Clone)]
 pub struct AppState {
     remote: Option<Arc<RemoteAccess>>,
     servers: Arc<ServerManager>,
-    shutdown: Arc<Notify>,
+    exit: mpsc::UnboundedSender<Exit>,
 }
 
 impl AppState {
-    pub fn new(remote: Option<RemoteAccess>, servers: ServerManager) -> Self {
+    pub fn new(
+        remote: Option<RemoteAccess>,
+        servers: ServerManager,
+        exit: mpsc::UnboundedSender<Exit>,
+    ) -> Self {
         Self {
             remote: remote.map(Arc::new),
             servers: Arc::new(servers),
-            shutdown: Arc::new(Notify::new()),
+            exit,
         }
     }
 
-    pub fn servers(&self) -> &ServerManager {
+    pub fn servers(&self) -> &Arc<ServerManager> {
         &self.servers
     }
 
-    pub fn request_shutdown(&self) {
-        self.shutdown.notify_one();
-    }
-
-    pub async fn shutdown_requested(&self) {
-        self.shutdown.notified().await;
+    pub fn request_exit(&self, exit: Exit) {
+        let _ = self.exit.send(exit);
     }
 
     pub fn remote(&self) -> Result<&RemoteAccess, RequestError> {

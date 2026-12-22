@@ -28,6 +28,8 @@ pub enum DaemonError {
     Storage(#[from] StorageError),
     #[error(transparent)]
     Db(#[from] DbError),
+    #[error("http client: {0}")]
+    Http(#[from] reqwest::Error),
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
     #[error("certificate: {0}")]

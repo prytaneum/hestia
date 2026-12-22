@@ -8,6 +8,15 @@
       "invalid_game_version": "Versões do jogo devem ter de 1 a 64 caracteres imprimíveis",
       "unknown_server": "Nenhum servidor tem o nome ou id {server}",
       "invalid_property": "Chaves de propriedade devem ter de 1 a 256 caracteres imprimíveis",
+      "eula_not_accepted": "É preciso aceitar o EULA do Minecraft para criar um servidor",
+      "no_server": "A Mojang não oferece servidor para o Minecraft {version}",
+      "running": "O servidor está em execução",
+      "not_running": "O servidor não está em execução",
+      "port_in_use": "A porta {port} já está em uso",
+      "crashed": "O servidor encerrou inesperadamente (código {code})",
+      "shim_lost": "O Hestia perdeu o controle do servidor, que salva e para sozinho",
+      "invalid_command": "Comandos devem ter uma única linha de 1 a 32000 caracteres",
+      "shutting_down": "O daemon está sendo encerrado",
       "internal": "A operação no servidor falhou"
     }
   }

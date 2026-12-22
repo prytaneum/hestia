@@ -1,7 +1,7 @@
 use std::process::Child;
 use std::time::{Duration, Instant};
 
-use api::system::{GetVersion, Shutdown, Version};
+use api::system::{GetVersion, Shutdown, ShutdownOptions, Version};
 
 use super::launch::{self, Launch};
 use super::{LocalStatus, autostart, binary};
@@ -9,7 +9,7 @@ use crate::{Client, ClientError, ContextStore};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const START_TIMEOUT: Duration = Duration::from_secs(10);
-const STOP_TIMEOUT: Duration = Duration::from_secs(30);
+const STOP_TIMEOUT: Duration = Duration::from_secs(120);
 const POLL: Duration = Duration::from_millis(200);
 
 #[derive(Debug, Clone)]
@@ -81,10 +81,23 @@ impl LocalDaemon {
     }
 
     pub async fn stop(&self) -> Result<bool, ClientError> {
+        self.exit(ShutdownOptions::default()).await
+    }
+
+    pub async fn detach(&self) -> Result<bool, ClientError> {
+        self.exit(ShutdownOptions { keep_servers: true }).await
+    }
+
+    pub async fn restart(&self) -> Result<LocalStatus, ClientError> {
+        self.detach().await?;
+        self.start().await
+    }
+
+    async fn exit(&self, options: ShutdownOptions) -> Result<bool, ClientError> {
         if self.version().await?.is_none() {
             return Ok(false);
         }
-        match self.client()?.send(&Shutdown {}, &()).await {
+        match self.client()?.send(&Shutdown {}, &options).await {
             Ok(()) | Err(ClientError::Request(_) | ClientError::Protocol(_)) => {}
             Err(error) => return Err(error),
         }
