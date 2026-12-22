@@ -52,6 +52,10 @@ impl ContextStore {
         ))
     }
 
+    pub fn daemon_config_file(&self) -> Result<PathBuf, ClientError> {
+        Ok(Layout::new(storage::current(&self.roots)?.home).daemon_config_file())
+    }
+
     fn local_endpoint(&self) -> Result<Endpoint, ClientError> {
         let home = Layout::new(storage::current(&self.roots)?.home);
         let local = Endpoint::local(&home.daemon(), &self.roots.daemon());

@@ -24,6 +24,10 @@ impl LocalDaemon {
         }
     }
 
+    pub fn is_installed() -> bool {
+        binary::locate().is_some()
+    }
+
     pub async fn status(&self) -> Result<LocalStatus, ClientError> {
         if let Some(version) = self.version().await? {
             return Ok(LocalStatus::Running { version });
