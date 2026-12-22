@@ -39,7 +39,7 @@ tasks.jar {
 tasks.shadowJar {
     archiveFileName = "hestia-java.jar"
     manifest {
-        attributes["Premain-Class"] = "hestia.agent.QuickPlayAgent"
+        attributes["Premain-Class"] = "hestia.agent.HestiaAgent"
     }
     addMultiReleaseAttribute = false
     relocate("org.objectweb.asm", "hestia.shadow.asm")

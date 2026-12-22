@@ -2,13 +2,13 @@ package hestia.agent;
 
 import java.lang.instrument.Instrumentation;
 
-public final class QuickPlayAgent {
+final class QuickPlay {
     private static final String HOST = "hestia.quickPlay.host";
     private static final String PORT = "hestia.quickPlay.port";
 
-    private QuickPlayAgent() {}
+    private QuickPlay() {}
 
-    public static void premain(String arguments, Instrumentation instrumentation) {
+    static void install(Instrumentation instrumentation) {
         String host = System.getProperty(HOST);
         String port = System.getProperty(PORT);
         if (host == null || port == null) {
