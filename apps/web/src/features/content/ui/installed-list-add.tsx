@@ -20,21 +20,24 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { m } from '@/paraglide/messages.js';
 
+import type { ContentStore } from '../model/host';
 import { kindFilters, kindLabel } from '../model/kinds';
 import { useOpenContentFolder } from '../queries/files';
 
 export function AddContentButton({
-  instanceId,
+  store,
   folders,
+  disabled,
   onBrowse,
   onAddFiles,
 }: {
-  instanceId: string;
+  store: ContentStore;
   folders: Folder[];
+  disabled?: boolean;
   onBrowse: () => void;
   onAddFiles: (paths: string[]) => void;
 }) {
-  const openFolder = useOpenContentFolder(instanceId);
+  const openFolder = useOpenContentFolder(store);
   const multiple = folders.length > 1;
   const pickFiles = async () => {
     const paths = await dialogApi.pickFiles(
@@ -46,7 +49,7 @@ export function AddContentButton({
 
   return (
     <ButtonGroup>
-      <Button size="sm" onClick={onBrowse}>
+      <Button size="sm" disabled={disabled} onClick={onBrowse}>
         <PlusIcon data-icon="inline-start" weight="bold" />
         {m['app.content.add_content']()}
       </Button>
@@ -55,6 +58,7 @@ export function AddContentButton({
           render={
             <Button
               size="icon-sm"
+              disabled={disabled}
               aria-label={m['app.content.add_options']()}
               title={m['app.content.add_options']()}
             />
@@ -69,25 +73,29 @@ export function AddContentButton({
               {m['app.content.add_files']()}
             </DropdownMenuItem>
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            {multiple && (
-              <DropdownMenuLabel>
-                {m['app.content.open_folder']()}
-              </DropdownMenuLabel>
-            )}
-            {folders.map((folder) => (
-              <DropdownMenuItem
-                key={folder.kind}
-                onClick={() => openFolder.mutate(folder)}
-              >
-                <FolderOpenIcon />
-                {multiple
-                  ? kindLabel[folder.kind]()
-                  : m['app.content.open_folder']()}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
+          {store.openFolder && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                {multiple && (
+                  <DropdownMenuLabel>
+                    {m['app.content.open_folder']()}
+                  </DropdownMenuLabel>
+                )}
+                {folders.map((folder) => (
+                  <DropdownMenuItem
+                    key={folder.kind}
+                    onClick={() => openFolder.mutate(folder)}
+                  >
+                    <FolderOpenIcon />
+                    {multiple
+                      ? kindLabel[folder.kind]()
+                      : m['app.content.open_folder']()}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 
+import type { ContentStore } from '../model/host';
 import { useInstallContent } from '../queries/files';
 import {
   type SessionInstall,
@@ -16,14 +17,14 @@ import {
 } from '../queries/installs';
 
 export function BrowseSession({
-  instanceId,
+  store,
   since,
 }: {
-  instanceId: string;
+  store: ContentStore;
   since: number;
 }) {
-  const session = useInstallSession(instanceId, since);
-  const install = useInstallContent(instanceId);
+  const session = useInstallSession(store.id, since);
+  const install = useInstallContent(store);
   if (session.length === 0) return null;
   const count = (status: SessionStatus) =>
     String(session.filter((item) => item.status === status).length);

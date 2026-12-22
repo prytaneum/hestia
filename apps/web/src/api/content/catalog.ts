@@ -1,9 +1,9 @@
 import type { Page, Paginated } from '../core/pagination';
 import { client } from '../core/transport';
-import type { LoaderKind } from '../instance';
 
 export const CONTENT_KINDS = [
   'mod',
+  'plugin',
   'resource_pack',
   'shader_pack',
   'data_pack',
@@ -37,7 +37,7 @@ export type Environment = (typeof ENVIRONMENTS)[number];
 
 export interface ContentTarget {
   gameVersion?: string;
-  loader?: LoaderKind;
+  loaders?: string[];
 }
 
 export interface ProviderInfo {

@@ -33,6 +33,7 @@ import { useFileDrop } from '@/hooks/use-file-drop';
 import { formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
+import { instanceHost } from '../model/host';
 import { kindFilters } from '../model/kinds';
 import { useImportFiles, useOpenContentFolder } from '../queries/files';
 import { useBackupWorld, useRemoveWorld, useWorlds } from '../queries/worlds';
@@ -55,12 +56,13 @@ export function WorldsTab({
   support: QuickPlaySupport | undefined;
   play: (target: QuickPlay) => void;
 }) {
+  const host = instanceHost(instance);
   const worlds = useWorlds(instance.id);
-  const add = useImportFiles(instance.id);
+  const add = useImportFiles(host.store);
   const { ref: dropRef, drag } = useFileDrop<HTMLDivElement>({
     onDrop: (paths) => add.mutate(paths),
   });
-  const openFolder = useOpenContentFolder(instance.id);
+  const openFolder = useOpenContentFolder(host.store);
   const [browsing, setBrowsing] = useState(false);
   const [datapacks, setDatapacks] = useState<string | null>(null);
 
@@ -161,7 +163,7 @@ export function WorldsTab({
         section={browsing ? WORLDS.kind : null}
         onSectionChange={() => undefined}
         onClose={() => setBrowsing(false)}
-        instance={instance}
+        host={host}
       />
     </div>
   );

@@ -8,7 +8,8 @@
         "shader_pack": "Shaders",
         "data_pack": "Data packs",
         "world": "Worlds",
-        "modpack": "Modpacks"
+        "modpack": "Modpacks",
+        "plugin": "Plugins"
       },
       "provider": {
         "modrinth": "Modrinth",
@@ -33,7 +34,7 @@
       "update_all": "Update all ({count})",
       "remove": "Remove",
       "remove_title": "Remove {name}?",
-      "remove_description": "The file is deleted from this instance.",
+      "remove_description": "The file is deleted from {target}.",
       "local": "Local file",
       "browse_title": "Browse content",
       "search": "Search projects",
@@ -127,7 +128,8 @@
         "shader_pack": "Shader",
         "data_pack": "Data pack",
         "world": "World",
-        "modpack": "Modpack"
+        "modpack": "Modpack",
+        "plugin": "Plugin"
       },
       "browse_modpacks": "Browse modpacks",
       "selected_count": "{count} selected",
@@ -142,7 +144,7 @@
       },
       "add_options": "More ways to add",
       "remove_selected_title": "Remove {count} items?",
-      "remove_selected_description": "The selected files are deleted from this instance.",
+      "remove_selected_description": "The selected files are deleted from {target}.",
       "notice": {
         "updated": "Updated {count} items",
         "updating": "Updating {count} items",

@@ -7,7 +7,6 @@ import {
 import { cn } from 'cn';
 import { useState } from 'react';
 
-import type { ProjectVersion } from '@/api/content';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorText } from '@/components/error-text';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +32,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { m } from '@/paraglide/messages.js';
 
+import type { AvailableUpdate, ContentHost } from '../model/host';
 import { kindSingular, providerLabel } from '../model/kinds';
 import {
   type InstalledFile,
@@ -43,30 +43,33 @@ import {
 import { ContentMedia } from './content-media';
 
 export function ContentRow({
-  instanceId,
+  host,
   file,
   selected,
   onSelect,
   showKind,
   update,
+  locked,
 }: {
-  instanceId: string;
+  host: ContentHost;
   file: InstalledFile;
   selected: boolean;
   onSelect: (checked: boolean) => void;
   showKind: boolean;
-  update: ProjectVersion | undefined;
+  update: AvailableUpdate | undefined;
+  locked: boolean;
 }) {
   const { folder, source } = file;
-  const toggle = useToggleContent(instanceId, folder);
-  const remove = useRemoveContent(instanceId, folder);
-  const install = useInstallContent(instanceId);
+  const toggle = useToggleContent(host.store, folder);
+  const remove = useRemoveContent(host.store, folder);
+  const install = useInstallContent(host.store);
   const [confirming, setConfirming] = useState(false);
 
   return (
     <Item size="sm" className={cn(selected && 'bg-muted/50')}>
       <Checkbox
         checked={selected}
+        disabled={locked}
         aria-label={m['app.content.select']({ name: file.name })}
         onCheckedChange={onSelect}
       />
@@ -94,15 +97,15 @@ export function ContentRow({
           <Button
             variant="secondary"
             size="xs"
-            disabled={install.isPending}
-            title={m['app.content.update_to']({ version: update.number })}
+            disabled={locked || install.isPending}
+            title={m['app.content.update_to']({ version: update.version })}
             onClick={() =>
               install.mutate({
                 folder,
                 request: {
                   provider: update.provider,
                   projectId: update.projectId,
-                  versionId: update.id,
+                  versionId: update.versionId,
                 },
                 title: file.name,
                 update: true,
@@ -120,6 +123,7 @@ export function ContentRow({
         <Switch
           size="sm"
           checked={file.enabled}
+          disabled={locked}
           aria-label={m['app.content.toggle']({ name: file.name })}
           onCheckedChange={(enabled) => toggle.mutate({ file, enabled })}
         />
@@ -161,6 +165,7 @@ export function ContentRow({
             <DropdownMenuGroup>
               <DropdownMenuItem
                 variant="destructive"
+                disabled={locked}
                 onClick={() => setConfirming(true)}
               >
                 <TrashIcon />
@@ -179,7 +184,9 @@ export function ContentRow({
         open={confirming}
         onOpenChange={setConfirming}
         title={m['app.content.remove_title']({ name: file.name })}
-        description={m['app.content.remove_description']()}
+        description={m['app.content.remove_description']({
+          target: host.name,
+        })}
         confirmLabel={m['app.content.remove']()}
         pending={remove.isPending}
         error={remove.error}

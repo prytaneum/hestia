@@ -6,15 +6,13 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import {
-  type ContentFile,
-  contentApi,
-  type Folder,
-  type Imported,
-  type InstallReport,
-  type InstallRequest,
-  type Planned,
-  type ProjectVersion,
+import type {
+  ContentFile,
+  Folder,
+  Imported,
+  InstallReport,
+  InstallRequest,
+  Planned,
 } from '@/api/content';
 import { errorMessage } from '@/lib/errors';
 import { setEntry } from '@/lib/keyed-query';
@@ -22,12 +20,17 @@ import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
 import { fileNameOf } from '../model/file-name';
+import {
+  type AvailableUpdate,
+  type ContentStore,
+  instanceStore,
+} from '../model/host';
 import { fileKey, fileKinds, providerLabel } from '../model/kinds';
 import {
   filesQuery,
+  hostKey,
   importKey,
   installKey,
-  instanceKey,
   kindsQuery,
   plansQuery,
   type Transfer,
@@ -72,9 +75,9 @@ export function useContentKinds(instanceId: string) {
   return useQuery(kindsQuery(instanceId));
 }
 
-export function useInstalled(instanceId: string, folders: Folder[]) {
+export function useInstalled(store: ContentStore, folders: Folder[]) {
   return useQueries({
-    queries: folders.map((folder) => filesQuery(instanceId, folder)),
+    queries: folders.map((folder) => filesQuery(store, folder)),
     combine: (results) => ({
       isPending: results.some((result) => result.isPending),
       error: results.find((result) => result.error)?.error ?? null,
@@ -93,20 +96,20 @@ export function useInstalled(instanceId: string, folders: Folder[]) {
 }
 
 export function useInstalledUpdates(
-  instanceId: string,
+  store: ContentStore,
   folders: Folder[],
   enabled: boolean,
 ) {
   return useQueries({
     queries: folders.map((folder) => ({
-      ...updatesQuery(instanceId, folder),
+      ...updatesQuery(store, folder),
       enabled,
     })),
     combine: (results) => {
-      const updates = new Map<string, ProjectVersion>();
+      const updates = new Map<string, AvailableUpdate>();
       results.forEach((result, index) => {
         for (const update of result.data ?? []) {
-          updates.set(fileKey(folders[index], update.fileName), update.version);
+          updates.set(fileKey(folders[index], update.fileName), update);
         }
       });
       return updates;
@@ -115,46 +118,46 @@ export function useInstalledUpdates(
 }
 
 export function useContentFiles(
-  instanceId: string,
+  store: ContentStore,
   folder: Folder,
   enabled = true,
 ) {
-  return useQuery({ ...filesQuery(instanceId, folder), enabled });
+  return useQuery({ ...filesQuery(store, folder), enabled });
 }
 
 export function useContentUpdates(
-  instanceId: string,
+  store: ContentStore,
   folder: Folder,
   enabled: boolean,
 ) {
-  return useQuery({ ...updatesQuery(instanceId, folder), enabled });
+  return useQuery({ ...updatesQuery(store, folder), enabled });
 }
 
 function refreshFolder(
   queryClient: QueryClient,
-  instanceId: string,
+  store: ContentStore,
   folder: Folder,
 ) {
-  queryClient.invalidateQueries(filesQuery(instanceId, folder));
-  queryClient.invalidateQueries(updatesQuery(instanceId, folder));
+  queryClient.invalidateQueries(filesQuery(store, folder));
+  queryClient.invalidateQueries(updatesQuery(store, folder));
   if (folder.kind === 'world') {
-    queryClient.invalidateQueries(worldsQuery(instanceId));
+    queryClient.invalidateQueries(worldsQuery(store.id));
   }
 }
 
-function useRefresh(instanceId: string, folder: Folder) {
+function useRefresh(store: ContentStore, folder: Folder) {
   const queryClient = useQueryClient();
-  return () => refreshFolder(queryClient, instanceId, folder);
+  return () => refreshFolder(queryClient, store, folder);
 }
 
-export function useToggleContent(instanceId: string, folder: Folder) {
+export function useToggleContent(store: ContentStore, folder: Folder) {
   const queryClient = useQueryClient();
-  const refresh = useRefresh(instanceId, folder);
-  const { queryKey } = filesQuery(instanceId, folder);
+  const refresh = useRefresh(store, folder);
+  const { queryKey } = filesQuery(store, folder);
   return useMutation({
     meta: { inlineError: true },
     mutationFn: ({ file, enabled }: { file: ContentFile; enabled: boolean }) =>
-      contentApi.toggle(instanceId, folder, file.fileName, enabled),
+      store.toggle(folder, file.fileName, enabled),
     onMutate: ({ file, enabled }) =>
       queryClient.setQueryData(queryKey, (prev) =>
         prev?.map((item) =>
@@ -165,32 +168,29 @@ export function useToggleContent(instanceId: string, folder: Folder) {
   });
 }
 
-export function useRemoveContent(instanceId: string, folder: Folder) {
+export function useRemoveContent(store: ContentStore, folder: Folder) {
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: (file: ContentFile) =>
-      contentApi.remove(instanceId, folder, file.fileName),
+    mutationFn: (file: ContentFile) => store.remove(folder, file.fileName),
     onSuccess: (_, file) =>
       notify({
         level: 'success',
         title: m['app.content.notice.removed']({ name: file.name }),
       }),
-    onSettled: useRefresh(instanceId, folder),
+    onSettled: useRefresh(store, folder),
   });
 }
 
-export function useImportFiles(instanceId: string, world?: string) {
+export function useImportFiles(store: ContentStore, world?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationKey: importKey(instanceId),
+    mutationKey: importKey(store.id),
     mutationFn: async (paths: string[]): Promise<ImportResult> => {
       const result: ImportResult = { imported: [], failed: [] };
       for (const path of paths) {
         try {
-          result.imported.push(
-            await contentApi.importFile(instanceId, path, world),
-          );
+          result.imported.push(await store.importFile(path, world));
         } catch (error) {
           result.failed.push({ path, error });
         }
@@ -199,7 +199,7 @@ export function useImportFiles(instanceId: string, world?: string) {
     },
     onSuccess: notifyImported,
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) }),
+      queryClient.invalidateQueries({ queryKey: hostKey(store.id) }),
   });
 }
 
@@ -261,15 +261,15 @@ function useClearTransfer() {
   };
 }
 
-export function useInstallContent(instanceId: string) {
+export function useInstallContent(store: ContentStore) {
   const queryClient = useQueryClient();
   const clearTransfer = useClearTransfer();
   return useMutation({
-    meta: { inlineError: true },
-    mutationKey: installKey(instanceId),
+    meta: { inlineError: true, page: store.page },
+    mutationKey: installKey(store.id),
     gcTime: INSTALL_GC_MS,
     mutationFn: ({ folder, request }: ContentInstall) =>
-      contentApi.install(instanceId, folder, request),
+      store.install(folder, request),
     onSuccess: (report, { title }) => notifyInstalled(report, title),
     onError: (error, { title }) =>
       notify({
@@ -278,8 +278,8 @@ export function useInstallContent(instanceId: string) {
         body: errorMessage(error),
       }),
     onSettled: (_report, _error, { folder, request }) => {
-      clearTransfer(transferId(instanceId, request.projectId));
-      refreshFolder(queryClient, instanceId, folder);
+      clearTransfer(transferId(store.id, request.projectId));
+      refreshFolder(queryClient, store, folder);
     },
   });
 }
@@ -298,24 +298,24 @@ function notifyInstalled({ installed, missing }: InstallReport, title: string) {
   });
 }
 
-export function useUpdateInstalled(instanceId: string) {
+export function useUpdateInstalled(store: ContentStore) {
   const queryClient = useQueryClient();
   const clearTransfer = useClearTransfer();
   return useMutation({
-    meta: { inlineError: true },
-    mutationKey: updateAllKey(instanceId),
+    meta: { inlineError: true, page: store.page },
+    mutationKey: updateAllKey(store.id),
     mutationFn: async (updates: PendingUpdate[]) => {
       for (const [index, { folder, request }] of updates.entries()) {
         setEntry<Transfer>(
           queryClient,
           transfersQuery.queryKey,
-          transferId(instanceId, UPDATE_ALL),
+          transferId(store.id, UPDATE_ALL),
           { done: index, total: updates.length },
         );
         try {
-          await contentApi.install(instanceId, folder, request);
+          await store.install(folder, request);
         } finally {
-          clearTransfer(transferId(instanceId, request.projectId));
+          clearTransfer(transferId(store.id, request.projectId));
         }
       }
     },
@@ -327,8 +327,8 @@ export function useUpdateInstalled(instanceId: string) {
         }),
       }),
     onSettled: () => {
-      clearTransfer(transferId(instanceId, UPDATE_ALL));
-      queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) });
+      clearTransfer(transferId(store.id, UPDATE_ALL));
+      queryClient.invalidateQueries({ queryKey: hostKey(store.id) });
     },
   });
 }
@@ -341,7 +341,7 @@ const BULK_NOTICE: Record<BulkAction, (params: { count: string }) => string> = {
   remove: m['app.content.notice.removed_many'],
 };
 
-export function useBulkContent(instanceId: string) {
+export function useBulkContent(store: ContentStore) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
@@ -354,14 +354,9 @@ export function useBulkContent(instanceId: string) {
     }) => {
       for (const file of files) {
         if (action === 'remove') {
-          await contentApi.remove(instanceId, file.folder, file.fileName);
+          await store.remove(file.folder, file.fileName);
         } else if (file.enabled !== (action === 'enable')) {
-          await contentApi.toggle(
-            instanceId,
-            file.folder,
-            file.fileName,
-            action === 'enable',
-          );
+          await store.toggle(file.folder, file.fileName, action === 'enable');
         }
       }
     },
@@ -371,20 +366,20 @@ export function useBulkContent(instanceId: string) {
         title: BULK_NOTICE[action]({ count: String(files.length) }),
       }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: instanceKey(instanceId) }),
+      queryClient.invalidateQueries({ queryKey: hostKey(store.id) }),
   });
 }
 
-export function useOpenContentFolder(instanceId: string) {
+export function useOpenContentFolder(store: ContentStore) {
   return useMutation({
-    mutationFn: (folder: Folder) => contentApi.openFolder(instanceId, folder),
+    mutationFn: async (folder: Folder) => store.openFolder?.(folder),
   });
 }
 
 export function useContentCount(instanceId: string) {
   const supported = useContentKinds(instanceId).data;
   const installed = useInstalled(
-    instanceId,
+    instanceStore(instanceId),
     supported ? fileKinds(supported).map((kind) => ({ kind })) : [],
   );
   return supported ? installed.data?.length : undefined;

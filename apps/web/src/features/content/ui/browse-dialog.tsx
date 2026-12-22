@@ -2,13 +2,13 @@ import { SquaresFourIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 
 import type { ContentKind, InstallRequest, Project } from '@/api/content';
-import type { Instance } from '@/api/instance';
 import {
   SidebarDialog,
   type SidebarDialogItem,
 } from '@/components/sidebar-dialog';
 import { m } from '@/paraglide/messages.js';
 
+import type { ContentHost } from '../model/host';
 import { kindIcon, kindLabel } from '../model/kinds';
 import { BrowseView } from './browse-view';
 
@@ -21,7 +21,7 @@ export function BrowseDialog({
   section,
   onSectionChange,
   onClose,
-  instance,
+  host,
   world,
   onInstallPack,
   installingPack,
@@ -30,7 +30,7 @@ export function BrowseDialog({
   section: BrowseSection | null;
   onSectionChange: (section: BrowseSection) => void;
   onClose: () => void;
-  instance: Instance | null;
+  host: ContentHost | null;
   world?: string;
   onInstallPack?: (project: Project) => void;
   installingPack?: InstallRequest;
@@ -60,7 +60,7 @@ export function BrowseDialog({
       onClose={onClose}
       title={m['app.content.browse_title']()}
       description={m['app.content.browse_description']()}
-      root={world ?? instance?.name ?? m['app.content.browse_title']()}
+      root={world ?? host?.name ?? m['app.content.browse_title']()}
       items={items}
       active={section ?? items[0].id}
       onSelect={onSectionChange}
@@ -70,7 +70,7 @@ export function BrowseDialog({
         <BrowseView
           key={item.id}
           kinds={item.id === BROWSE_ALL ? kinds : [item.id]}
-          instance={instance}
+          host={host}
           world={world}
           since={since}
           onInstallPack={onInstallPack}

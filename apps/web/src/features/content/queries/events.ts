@@ -1,31 +1,21 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { contentApi } from '@/api/content';
 import { sessionApi } from '@/api/instance';
 import { useSubscription } from '@/hooks/use-subscription';
-import { setEntry } from '@/lib/keyed-query';
 
-import {
-  instanceKey,
-  plansQuery,
-  type Transfer,
-  transferId,
-  transfersQuery,
-} from './options';
+import { useContentCache } from './host';
 
 export function useContentEvents() {
-  const queryClient = useQueryClient();
+  const cache = useContentCache();
 
   useSubscription(
     useCallback(
       () =>
         sessionApi.onStatus(({ id, state }) => {
-          if (state === 'idle' || state === 'exited') {
-            queryClient.invalidateQueries({ queryKey: instanceKey(id) });
-          }
+          if (state === 'idle' || state === 'exited') cache.refresh(id);
         }),
-      [queryClient],
+      [cache],
     ),
   );
 
@@ -33,14 +23,9 @@ export function useContentEvents() {
     useCallback(
       () =>
         contentApi.onInstallProgress(({ instanceId, projectId, done, total }) =>
-          setEntry<Transfer>(
-            queryClient,
-            transfersQuery.queryKey,
-            transferId(instanceId, projectId),
-            { done, total },
-          ),
+          cache.progress(instanceId, projectId, { done, total }),
         ),
-      [queryClient],
+      [cache],
     ),
   );
 
@@ -48,14 +33,9 @@ export function useContentEvents() {
     useCallback(
       () =>
         contentApi.onInstallPlanned(({ instanceId, projectId, items }) =>
-          setEntry(
-            queryClient,
-            plansQuery.queryKey,
-            transferId(instanceId, projectId),
-            items,
-          ),
+          cache.planned(instanceId, projectId, items),
         ),
-      [queryClient],
+      [cache],
     ),
   );
 }

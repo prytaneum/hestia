@@ -4,6 +4,7 @@ import {
   type Icon,
   PackageIcon,
   PaletteIcon,
+  PlugsIcon,
   PuzzlePieceIcon,
   SunIcon,
 } from '@phosphor-icons/react';
@@ -18,6 +19,7 @@ export type FileKind = (typeof FILE_KINDS)[number];
 
 export const kindLabel: Record<ContentKind, () => string> = {
   mod: m['app.content.kind.mod'],
+  plugin: m['app.content.kind.plugin'],
   resource_pack: m['app.content.kind.resource_pack'],
   shader_pack: m['app.content.kind.shader_pack'],
   data_pack: m['app.content.kind.data_pack'],
@@ -27,6 +29,7 @@ export const kindLabel: Record<ContentKind, () => string> = {
 
 export const kindSingular: Record<ContentKind, () => string> = {
   mod: m['app.content.kind_one.mod'],
+  plugin: m['app.content.kind_one.plugin'],
   resource_pack: m['app.content.kind_one.resource_pack'],
   shader_pack: m['app.content.kind_one.shader_pack'],
   data_pack: m['app.content.kind_one.data_pack'],
@@ -36,6 +39,7 @@ export const kindSingular: Record<ContentKind, () => string> = {
 
 export const kindIcon: Record<ContentKind, Icon> = {
   mod: PuzzlePieceIcon,
+  plugin: PlugsIcon,
   resource_pack: PaletteIcon,
   shader_pack: SunIcon,
   data_pack: DatabaseIcon,
@@ -48,10 +52,12 @@ export const providerLabel: Record<ProviderId, () => string> = {
   curseforge: m['app.content.provider.curseforge'],
 };
 
+const JAR: FileFilter[] = [{ name: 'Java archive', extensions: ['jar'] }];
 const ZIP: FileFilter[] = [{ name: 'Zip', extensions: ['zip'] }];
 
 export const kindFilters: Record<ContentKind, FileFilter[]> = {
-  mod: [{ name: 'Java archive', extensions: ['jar'] }],
+  mod: JAR,
+  plugin: JAR,
   resource_pack: ZIP,
   shader_pack: ZIP,
   data_pack: ZIP,

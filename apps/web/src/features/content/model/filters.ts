@@ -1,5 +1,4 @@
-import type { Category, ContentTarget, Environment, Sort } from '@/api/content';
-import type { Instance } from '@/api/instance';
+import type { Category, Environment, Sort } from '@/api/content';
 import { m } from '@/paraglide/messages.js';
 
 const GAME_SUMMARY_LIMIT = 2;
@@ -66,11 +65,6 @@ export function activeFilters(filters: BrowseFilters): number {
     (filters.environment ? 1 : 0) +
     (filters.hideInstalled ? 1 : 0)
   );
-}
-
-export function instanceTarget(instance: Instance | null): ContentTarget {
-  if (!instance) return {};
-  return { gameVersion: instance.gameVersion, loader: instance.loader };
 }
 
 export function gameSummary(versions: string[]): string {

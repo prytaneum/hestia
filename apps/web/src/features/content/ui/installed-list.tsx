@@ -1,18 +1,19 @@
 import {
   ArrowCircleUpIcon,
+  LockSimpleIcon,
   MagnifyingGlassIcon,
   PowerIcon,
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import type { Folder } from '@/api/content';
-import type { Instance } from '@/api/instance';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DropOverlay } from '@/components/drop-overlay';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorText } from '@/components/error-text';
 import { QueryState } from '@/components/query-state';
 import { SearchInput } from '@/components/search-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -25,6 +26,7 @@ import { useFileDrop } from '@/hooks/use-file-drop';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
+import type { ContentHost } from '../model/host';
 import { fileKey, kindIcon, kindLabel } from '../model/kinds';
 import {
   type BulkAction,
@@ -51,21 +53,24 @@ const TRIGGER =
 type Row = { pending: PendingInstall } | { file: InstalledFile };
 
 export function ContentList({
-  instance,
+  host,
   folders,
+  locked,
 }: {
-  instance: Instance;
+  host: ContentHost;
   folders: Folder[];
+  locked?: string;
 }) {
-  const installed = useInstalled(instance.id, folders);
+  const { store } = host;
+  const installed = useInstalled(store, folders);
   const list = installed.data ?? [];
   const updates = useInstalledUpdates(
-    instance.id,
+    store,
     folders,
     list.some((file) => file.source !== null),
   );
-  const updateAll = useUpdateInstalled(instance.id);
-  const bulk = useBulkContent(instance.id);
+  const updateAll = useUpdateInstalled(store);
+  const bulk = useBulkContent(store);
   const [search, setSearch] = useState('');
   const [type, setType] = useState<string>(ALL);
   const [onlyUpdates, setOnlyUpdates] = useState(false);
@@ -76,11 +81,12 @@ export function ContentList({
   const kinds = folders.map((folder) => folder.kind);
   const world = folders[0]?.world;
   const multiple = folders.length > 1;
-  const importFiles = useImportFiles(instance.id, world);
+  const importFiles = useImportFiles(store, world);
   const { ref: dropRef, drag } = useFileDrop<HTMLDivElement>({
     onDrop: (paths) => importFiles.mutate(paths),
+    disabled: locked !== undefined,
   });
-  const pending = usePendingInstalls(instance.id).filter(({ folder }) =>
+  const pending = usePendingInstalls(store.id).filter(({ folder }) =>
     folders.some(
       (own) =>
         own.kind === folder.kind &&
@@ -113,15 +119,15 @@ export function ContentList({
   const chosen = shown.filter((file) => selected.has(keyOf(file)));
   const pendingFor = (files: InstalledFile[]): PendingUpdate[] =>
     files.flatMap((file) => {
-      const version = updateOf(file);
-      return version
+      const update = updateOf(file);
+      return update
         ? [
             {
               folder: file.folder,
               request: {
-                provider: version.provider,
-                projectId: version.projectId,
-                versionId: version.id,
+                provider: update.provider,
+                projectId: update.projectId,
+                versionId: update.versionId,
               },
             },
           ]
@@ -151,8 +157,9 @@ export function ContentList({
 
   const addContent = (
     <AddContentButton
-      instanceId={instance.id}
+      store={store}
       folders={folders}
+      disabled={locked !== undefined}
       onBrowse={browse}
       onAddFiles={(paths) => importFiles.mutate(paths)}
     />
@@ -162,7 +169,7 @@ export function ContentList({
     <div ref={dropRef} className="relative flex min-h-0 flex-1 flex-col gap-3">
       <DropOverlay
         active={drag !== null}
-        title={m['app.content.drop.title']({ target: world ?? instance.name })}
+        title={m['app.content.drop.title']({ target: world ?? host.name })}
         description={m['app.content.drop.description']({
           count: String(drag?.count ?? 0),
         })}
@@ -203,7 +210,7 @@ export function ContentList({
             <Button
               variant="secondary"
               size="sm"
-              disabled={busy}
+              disabled={busy || locked !== undefined}
               onClick={() => updateAll.mutate(allUpdates)}
             >
               {updateAll.isPending ? (
@@ -223,12 +230,13 @@ export function ContentList({
         <div className="flex min-h-8 flex-wrap items-center gap-2">
           <Checkbox
             checked={allChosen}
+            disabled={locked !== undefined}
             indeterminate={chosen.length > 0 && !allChosen}
             aria-label={m['app.content.select_all']()}
             onCheckedChange={toggleAll}
             className="mx-3"
           />
-          {chosen.length > 0 ? (
+          {chosen.length > 0 && locked === undefined ? (
             <SelectionBar
               count={chosen.length}
               busy={busy}
@@ -271,6 +279,12 @@ export function ContentList({
           )}
         </div>
       )}
+      {locked && (
+        <Alert>
+          <LockSimpleIcon />
+          <AlertDescription>{locked}</AlertDescription>
+        </Alert>
+      )}
       <ErrorText error={updateAll.error ?? bulk.error} />
       <QueryState
         query={installed}
@@ -309,12 +323,15 @@ export function ContentList({
                   />
                 ) : (
                   <ContentRow
-                    instanceId={instance.id}
+                    host={host}
                     file={row.file}
-                    selected={selected.has(keyOf(row.file))}
+                    selected={
+                      locked === undefined && selected.has(keyOf(row.file))
+                    }
                     onSelect={(checked) => toggleOne(row.file, checked)}
                     showKind={multiple && type === ALL}
                     update={updateOf(row.file)}
+                    locked={locked !== undefined}
                   />
                 )
               }
@@ -328,7 +345,9 @@ export function ContentList({
         title={m['app.content.remove_selected_title']({
           count: String(chosen.length),
         })}
-        description={m['app.content.remove_selected_description']()}
+        description={m['app.content.remove_selected_description']({
+          target: host.name,
+        })}
         confirmLabel={m['app.content.remove']()}
         pending={bulk.isPending}
         error={bulk.error}
@@ -349,7 +368,7 @@ export function ContentList({
         section={browsing}
         onSectionChange={setBrowsing}
         onClose={() => setBrowsing(null)}
-        instance={instance}
+        host={host}
         world={folders[0]?.world}
       />
     </div>

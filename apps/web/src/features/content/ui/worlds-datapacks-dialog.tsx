@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { m } from '@/paraglide/messages.js';
 
+import { instanceHost } from '../model/host';
 import { ContentList } from './installed-list';
 
 export function DatapacksDialog({
@@ -32,7 +33,7 @@ export function DatapacksDialog({
         </DialogHeader>
         {world !== null && (
           <ContentList
-            instance={instance}
+            host={instanceHost(instance)}
             folders={[{ kind: 'data_pack', world }]}
           />
         )}

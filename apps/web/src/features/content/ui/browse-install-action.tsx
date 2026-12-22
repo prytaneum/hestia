@@ -26,6 +26,7 @@ import { formatDate } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { gameSummary } from '../model/filters';
+import type { ContentStore } from '../model/host';
 import { useVersions } from '../queries/browse';
 import { useInstallContent } from '../queries/files';
 
@@ -40,20 +41,20 @@ export type InstallState = 'idle' | 'installing' | 'installed';
 export function InstallAction({
   project,
   folder,
-  instanceId,
+  store,
   target,
   state,
   installedVersion,
 }: {
   project: Project;
   folder: Folder;
-  instanceId: string;
+  store: ContentStore;
   target: ContentTarget;
   state: InstallState;
   installedVersion: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const install = useInstallContent(instanceId);
+  const install = useInstallContent(store);
   const installing = state === 'installing';
   const run = (versionId?: string) =>
     install.mutate({

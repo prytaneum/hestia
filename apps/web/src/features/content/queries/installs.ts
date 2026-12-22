@@ -34,11 +34,11 @@ export interface SessionInstall {
 export const projectKey = (provider: ProviderId, projectId: string) =>
   `${provider}:${projectId}`;
 
-export function usePendingInstalls(instanceId: string): PendingInstall[] {
+export function usePendingInstalls(hostId: string): PendingInstall[] {
   const plans = useQuery(plansQuery).data ?? {};
   const transfers = useQuery(transfersQuery).data ?? {};
   const installs = useMutationState({
-    filters: { mutationKey: installKey(instanceId), status: 'pending' },
+    filters: { mutationKey: installKey(hostId), status: 'pending' },
     select: (mutation) => mutation.state.variables as ContentInstall,
   });
 
@@ -46,7 +46,7 @@ export function usePendingInstalls(instanceId: string): PendingInstall[] {
     .filter((install) => !install.update)
     .flatMap(({ folder, request, title, iconUrl }) => {
       const { provider, projectId } = request;
-      const id = transferId(instanceId, projectId);
+      const id = transferId(hostId, projectId);
       const primary: PendingInstall = {
         key: projectKey(provider, projectId),
         provider,
@@ -78,12 +78,12 @@ export function usePendingInstalls(instanceId: string): PendingInstall[] {
 }
 
 export function useInstallSession(
-  instanceId: string,
+  hostId: string,
   since: number,
 ): SessionInstall[] {
   const installs = useMutationState({
     filters: {
-      mutationKey: installKey(instanceId),
+      mutationKey: installKey(hostId),
       predicate: (mutation) => mutation.state.submittedAt >= since,
     },
     select: (mutation) => ({

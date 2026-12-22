@@ -14,6 +14,7 @@ import {
 import { allItems, nextPage } from '@/api/core/pagination';
 import type { ById } from '@/lib/by-id';
 
+import type { ContentStore } from '../model/host';
 import { folderKey } from '../model/kinds';
 
 const contentKey = ['content'] as const;
@@ -22,8 +23,8 @@ const REMOTE_STALE_MS = 5 * 60_000;
 const UPDATES_STALE_MS = 10 * 60_000;
 const CATALOG_STALE_MS = 60 * 60_000;
 
-export const instanceKey = (instanceId: string) =>
-  [...contentKey, 'instance', instanceId] as const;
+export const hostKey = (hostId: string) =>
+  [...contentKey, 'host', hostId] as const;
 
 export interface Transfer {
   done: number;
@@ -32,21 +33,21 @@ export interface Transfer {
 
 export const installRootKey = [...contentKey, 'install'] as const;
 
-export const installKey = (instanceId: string) =>
-  [...installRootKey, instanceId] as const;
+export const installKey = (hostId: string) =>
+  [...installRootKey, hostId] as const;
 
-export const importKey = (instanceId: string) =>
-  [...contentKey, 'import', instanceId] as const;
+export const importKey = (hostId: string) =>
+  [...contentKey, 'import', hostId] as const;
 
 export const updateAllRootKey = [...contentKey, 'update-all'] as const;
 
-export const updateAllKey = (instanceId: string) =>
-  [...updateAllRootKey, instanceId] as const;
+export const updateAllKey = (hostId: string) =>
+  [...updateAllRootKey, hostId] as const;
 
 export const UPDATE_ALL = 'update-all';
 
-export const transferId = (instanceId: string, projectId: string) =>
-  `${instanceId}:${projectId}`;
+export const transferId = (hostId: string, projectId: string) =>
+  `${hostId}:${projectId}`;
 
 export const transfersQuery = queryOptions({
   queryKey: [...contentKey, 'transfers'],
@@ -116,26 +117,26 @@ export const versionsQuery = (
 
 export const kindsQuery = (instanceId: string) =>
   queryOptions({
-    queryKey: [...instanceKey(instanceId), 'kinds'],
+    queryKey: [...hostKey(instanceId), 'kinds'],
     queryFn: () => contentApi.kinds(instanceId),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-export const filesQuery = (instanceId: string, folder: Folder) =>
+export const filesQuery = (store: ContentStore, folder: Folder) =>
   queryOptions({
-    queryKey: [...instanceKey(instanceId), 'files', ...folderKey(folder)],
-    queryFn: () => contentApi.list(instanceId, folder),
+    queryKey: [...hostKey(store.id), 'files', ...folderKey(folder)],
+    queryFn: () => store.list(folder),
   });
 
-export const updatesQuery = (instanceId: string, folder: Folder) =>
+export const updatesQuery = (store: ContentStore, folder: Folder) =>
   queryOptions({
-    queryKey: [...instanceKey(instanceId), 'updates', ...folderKey(folder)],
-    queryFn: () => contentApi.updates(instanceId, folder),
+    queryKey: [...hostKey(store.id), 'updates', ...folderKey(folder)],
+    queryFn: () => store.updates(folder),
     staleTime: UPDATES_STALE_MS,
   });
 
 export const worldsQuery = (instanceId: string) =>
   queryOptions({
-    queryKey: [...instanceKey(instanceId), 'worlds'],
+    queryKey: [...hostKey(instanceId), 'worlds'],
     queryFn: () => worldsApi.list(instanceId),
   });

@@ -16,7 +16,6 @@ import {
   type ProviderId,
   SORTS,
 } from '@/api/content';
-import type { Instance } from '@/api/instance';
 import { EmptyState } from '@/components/empty-state';
 import { OptionSelect } from '@/components/option-select';
 import { QueryState } from '@/components/query-state';
@@ -37,7 +36,8 @@ import { formatCount } from '@/lib/format';
 import { isOneOf } from '@/lib/is-one-of';
 import { m } from '@/paraglide/messages.js';
 
-import { DEFAULT_FILTERS, instanceTarget, sortLabel } from '../model/filters';
+import { DEFAULT_FILTERS, sortLabel } from '../model/filters';
+import { type ContentHost, instanceStore } from '../model/host';
 import { kindSingular, providerLabel } from '../model/kinds';
 import { useSearch } from '../queries/browse';
 import { useInstalled } from '../queries/files';
@@ -51,18 +51,19 @@ import { ContentMedia } from './content-media';
 
 const SEARCH_DELAY_MS = 300;
 const ROW_ESTIMATE = 76;
+const NO_STORE = instanceStore('');
 const SKELETON_KEYS = ['a', 'b', 'c', 'd', 'e'];
 
 export function BrowseView({
   kinds,
-  instance,
+  host,
   world,
   since,
   onInstallPack,
   installingPack,
 }: {
   kinds: readonly ContentKind[];
-  instance: Instance | null;
+  host: ContentHost | null;
   world?: string;
   since: number;
   onInstallPack?: (project: Project) => void;
@@ -77,18 +78,27 @@ export function BrowseView({
   const info =
     offering.find((provider) => provider.id === selectedProvider) ??
     offering[0];
+  const unavailable =
+    info &&
+    (info.available
+      ? host?.unavailable?.[info.id]
+      : m['app.content.provider_unavailable']());
+  const usable = info !== undefined && unavailable === undefined;
   const [text, setText] = useState('');
   const query = useDebounced(text, SEARCH_DELAY_MS);
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState(() => ({
+    ...DEFAULT_FILTERS,
+    environment: host?.environment ?? null,
+  }));
   const [selected, setSelected] = useState<Project | null>(null);
 
   const folderOf = (kind: ContentKind): Folder => ({ kind, world });
   const tracked = kinds.filter(
     (kind) => kind !== 'world' && kind !== 'modpack',
   );
-  const tracksFiles = instance !== null && tracked.length > 0;
+  const tracksFiles = host !== null && tracked.length > 0;
   const files = useInstalled(
-    instance?.id ?? '',
+    host?.store ?? NO_STORE,
     tracksFiles ? tracked.map(folderOf) : [],
   );
   const installed = useMemo(() => {
@@ -100,7 +110,7 @@ export function BrowseView({
     }
     return map;
   }, [files.data]);
-  const pending = usePendingInstalls(instance?.id ?? '');
+  const pending = usePendingInstalls(host?.store.id ?? '');
   const installing = new Set(pending.map((item) => item.key));
   const stateOf = (key: string): InstallState =>
     installing.has(key)
@@ -109,7 +119,7 @@ export function BrowseView({
         ? 'installed'
         : 'idle';
 
-  const target = packs ? {} : instanceTarget(instance);
+  const target = packs || !host ? {} : host.target;
   const search = useSearch(
     {
       provider: info?.id ?? selectedProvider,
@@ -120,7 +130,7 @@ export function BrowseView({
       categories: single ? filters.categories : [],
       environment: info?.environment ? filters.environment : null,
     },
-    info?.available ?? false,
+    usable,
   );
   const projects = search.data?.filter(
     (project) =>
@@ -144,13 +154,13 @@ export function BrowseView({
         </Button>
       );
     }
-    if (!instance) return null;
+    if (!host) return null;
     const key = projectKey(project.provider, project.id);
     return (
       <InstallAction
         project={project}
         folder={folderOf(project.kind)}
-        instanceId={instance.id}
+        store={host.store}
         target={target}
         state={stateOf(key)}
         installedVersion={installed.get(key)?.source?.versionId}
@@ -188,7 +198,7 @@ export function BrowseView({
           onChange={(sort) => setFilters((current) => ({ ...current, sort }))}
           className="w-44"
         />
-        {info?.available && (
+        {usable && (
           <BrowseFilters
             kind={single}
             provider={info}
@@ -198,11 +208,8 @@ export function BrowseView({
           />
         )}
       </div>
-      {info && !info.available ? (
-        <EmptyState
-          icon={<KeyIcon />}
-          description={m['app.content.provider_unavailable']()}
-        />
+      {unavailable ? (
+        <EmptyState icon={<KeyIcon />} description={unavailable} />
       ) : (
         <QueryState
           query={{
@@ -257,7 +264,7 @@ export function BrowseView({
           )}
         </QueryState>
       )}
-      {instance && <BrowseSession instanceId={instance.id} since={since} />}
+      {host && <BrowseSession store={host.store} since={since} />}
       <ProjectDialog
         project={selected}
         action={selected && actionFor(selected)}
