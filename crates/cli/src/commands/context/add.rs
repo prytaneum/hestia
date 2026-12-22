@@ -1,7 +1,7 @@
 use api::pairing::JoinToken;
 use api::protocol::Endpoint;
 use clap::Args;
-use client::{Client, ClientError, Context, DEFAULT_CONTEXT, LocalDaemon};
+use client::{Client, ClientError, Context, DEFAULT_CONTEXT, LocalDaemon, hostname};
 
 use crate::app::App;
 
@@ -60,18 +60,4 @@ pub async fn run(app: &App, args: Add) -> Result<(), ClientError> {
         ));
     }
     Ok(())
-}
-
-fn hostname() -> String {
-    let found = if cfg!(windows) {
-        std::env::var("COMPUTERNAME").ok()
-    } else {
-        std::fs::read_to_string("/proc/sys/kernel/hostname")
-            .ok()
-            .or_else(|| std::env::var("HOSTNAME").ok())
-    };
-    found
-        .map(|name| name.trim().to_owned())
-        .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| "hestia".to_owned())
 }
