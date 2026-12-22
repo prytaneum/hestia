@@ -5,6 +5,7 @@
       "not_found": "{name} wasn't found",
       "invalid_name": "{name} isn't a valid name",
       "unsupported_file": "{name} isn't content that can be added here",
+      "folder_pack": "{name} is a folder, which Minecraft loads under any name. Remove it instead",
       "world_required": "Choose a world for data packs",
       "unsupported": "{provider} doesn't offer {kind}",
       "loader_unsupported": "This instance's loader doesn't support {kind}",

@@ -73,6 +73,15 @@ impl Content {
         file_name: &str,
         enabled: bool,
     ) -> Result<String, ContentError> {
+        if !enabled && location.kind == ContentKind::DataPack {
+            let path = entry(&location.dir, file_name)?;
+            if tokio::fs::metadata(&path)
+                .await
+                .is_ok_and(|metadata| metadata.is_dir())
+            {
+                return Err(ContentError::FolderPack(file_name.to_owned()));
+            }
+        }
         toggle(&location.dir, file_name, enabled).await
     }
 

@@ -12,6 +12,7 @@ pub enum ContentErrorCode {
     NotFound,
     InvalidName,
     UnsupportedFile,
+    FolderPack,
     WorldRequired,
     Unsupported,
     LoaderUnsupported,
@@ -39,6 +40,8 @@ pub enum ContentError {
     InvalidName(String),
     #[error("{0} is not content that can be added here")]
     UnsupportedFile(String),
+    #[error("{0} is a folder, which Minecraft loads under any name: remove it instead")]
+    FolderPack(String),
     #[error("data packs need a world")]
     WorldRequired,
     #[error("{provider} does not offer {kind}")]
@@ -103,6 +106,7 @@ impl AppError for ContentError {
             Self::NotFound(_) => ContentErrorCode::NotFound,
             Self::InvalidName(_) => ContentErrorCode::InvalidName,
             Self::UnsupportedFile(_) => ContentErrorCode::UnsupportedFile,
+            Self::FolderPack(_) => ContentErrorCode::FolderPack,
             Self::WorldRequired => ContentErrorCode::WorldRequired,
             Self::Unsupported { .. } => ContentErrorCode::Unsupported,
             Self::LoaderUnsupported { .. } => ContentErrorCode::LoaderUnsupported,
@@ -126,6 +130,7 @@ impl AppError for ContentError {
             Self::NotFound(_) => ErrorKind::NotFound,
             Self::InvalidName(_)
             | Self::UnsupportedFile(_)
+            | Self::FolderPack(_)
             | Self::WorldRequired
             | Self::Unsupported { .. }
             | Self::LoaderUnsupported { .. }
@@ -150,6 +155,7 @@ impl AppError for ContentError {
             Self::NotFound(name)
             | Self::InvalidName(name)
             | Self::UnsupportedFile(name)
+            | Self::FolderPack(name)
             | Self::InvalidArchive(name)
             | Self::NotAPack(name) => Params::from([("name", name.clone())]),
             Self::Unsupported { provider, kind } => Params::from([
