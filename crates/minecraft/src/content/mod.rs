@@ -17,7 +17,7 @@ pub(crate) use files::base_name;
 pub use identity::Source;
 pub use import::{Imported, Inspection};
 pub use install::{InstallReport, InstallRequest, Planned, Update};
-pub use kind::{ContentKind, Folder};
+pub use kind::{ContentKind, Folder, Location};
 pub use manager::{Content, ContentPaths};
 pub use modpack::{Applied, Blocked, PackArchive, PackManifest};
 pub(crate) use provider::newest;

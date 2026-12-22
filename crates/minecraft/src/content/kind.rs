@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::ContentError;
+use super::files::base_name;
 use super::worlds::{existing_world, saves};
 use crate::core::fs;
 
@@ -29,6 +30,22 @@ pub enum ContentKind {
     Modpack,
 }
 
+impl ContentKind {
+    pub(crate) fn accepts(self, name: &str, is_dir: bool) -> bool {
+        let extension = Path::new(base_name(name))
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .map(str::to_ascii_lowercase);
+        match self {
+            Self::Mod => !is_dir && extension.as_deref() == Some("jar"),
+            Self::ResourcePack | Self::ShaderPack | Self::DataPack => {
+                is_dir || extension.as_deref() == Some("zip")
+            }
+            Self::World | Self::Modpack => false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Folder {
@@ -37,9 +54,15 @@ pub struct Folder {
     pub world: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct Location {
+    pub kind: ContentKind,
+    pub dir: PathBuf,
+}
+
 impl Folder {
-    pub(crate) async fn resolve(&self, root: &Path) -> Result<PathBuf, ContentError> {
-        Ok(match self.kind {
+    pub async fn resolve(&self, root: &Path) -> Result<Location, ContentError> {
+        let dir = match self.kind {
             ContentKind::Mod => root.join("mods"),
             ContentKind::ResourcePack => root.join("resourcepacks"),
             ContentKind::ShaderPack => root.join("shaderpacks"),
@@ -53,6 +76,10 @@ impl Folder {
                     "modpacks are not stored in a folder".into(),
                 ));
             }
+        };
+        Ok(Location {
+            kind: self.kind,
+            dir,
         })
     }
 }

@@ -10,7 +10,7 @@ use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, Versio
 use crate::content::files::Hashes;
 use crate::content::provider::{
     Category, Environment, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort,
-    Target, Version, compatible, filters_loader, http,
+    Target, Version, filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
 
@@ -27,7 +27,7 @@ struct HashLookup<'a> {
     hashes: Vec<&'a str>,
     algorithm: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    loaders: Option<Vec<&'static str>>,
+    loaders: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     game_versions: Option<Vec<String>>,
 }
@@ -116,16 +116,21 @@ impl Modrinth {
         Ok(facets)
     }
 
-    fn loader_facet(query: &SearchQuery) -> Vec<&'static str> {
+    fn loader_facet(query: &SearchQuery) -> Vec<&str> {
         if let [kind] = query.kinds.as_slice() {
             return filters_loader(*kind, &query.target)
-                .map(|loader| compatible(loader).to_vec())
-                .unwrap_or_default();
+                .unwrap_or_default()
+                .iter()
+                .map(String::as_str)
+                .collect();
         }
-        let Some(loader) = query.target.loader else {
-            return Vec::new();
-        };
-        let mut names = compatible(loader).to_vec();
+        let mut names: Vec<&str> = query
+            .target
+            .loaders
+            .iter()
+            .flatten()
+            .map(String::as_str)
+            .collect();
         if names.is_empty() {
             return names;
         }
@@ -151,11 +156,11 @@ impl Modrinth {
         }
     }
 
-    fn loaders(kind: ContentKind, target: &Target) -> Option<Vec<&'static str>> {
+    fn loaders(kind: ContentKind, target: &Target) -> Option<Vec<String>> {
         match kind {
-            ContentKind::DataPack => Some(vec!["datapack"]),
-            ContentKind::ResourcePack => Some(vec!["minecraft"]),
-            _ => filters_loader(kind, target).map(|loader| compatible(loader).to_vec()),
+            ContentKind::DataPack => Some(vec!["datapack".to_owned()]),
+            ContentKind::ResourcePack => Some(vec!["minecraft".to_owned()]),
+            _ => filters_loader(kind, target).map(<[String]>::to_vec),
         }
     }
 }

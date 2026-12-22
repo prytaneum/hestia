@@ -5,7 +5,6 @@ use common::download::DownloadError;
 use common::error::{AppError, ErrorCode, ErrorPayload, Params};
 
 use super::{ContentKind, ProviderId};
-use crate::loader::LoaderKind;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]
@@ -47,11 +46,8 @@ pub enum ContentError {
         provider: ProviderId,
         kind: ContentKind,
     },
-    #[error("{loader} instances do not support {kind}")]
-    LoaderUnsupported {
-        loader: LoaderKind,
-        kind: ContentKind,
-    },
+    #[error("{loader} does not support {kind} content")]
+    LoaderUnsupported { loader: String, kind: ContentKind },
     #[error("{project} has no version compatible with this game")]
     NoCompatibleVersion { project: String },
     #[error("{project} can only be downloaded from {url}")]
@@ -137,7 +133,7 @@ impl AppError for ContentError {
                 ("kind", kind.to_string()),
             ]),
             Self::LoaderUnsupported { loader, kind } => {
-                Params::from([("loader", loader.to_string()), ("kind", kind.to_string())])
+                Params::from([("loader", loader.clone()), ("kind", kind.to_string())])
             }
             Self::NoCompatibleVersion { project } => Params::from([("project", project.clone())]),
             Self::DistributionBlocked { project, url } => {

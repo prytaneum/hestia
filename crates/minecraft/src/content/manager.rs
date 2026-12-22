@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use common::download::Downloader;
 use common::http::Client;
@@ -10,7 +10,7 @@ use super::provider::{
     Category, KeyStatus, Project, ProjectDetails, ProviderId, ProviderInfo, Providers, SearchQuery,
     Target, Version,
 };
-use super::{ContentError, ContentKind, Folder};
+use super::{ContentError, ContentKind, Location};
 
 const INDEX: &str = "index";
 
@@ -101,12 +101,11 @@ impl Content {
         Ok(versions)
     }
 
-    pub async fn path(&self, root: &Path, folder: &Folder) -> Result<PathBuf, ContentError> {
-        let dir = folder.resolve(root).await?;
-        tokio::fs::create_dir_all(&dir)
+    pub async fn path(&self, location: Location) -> Result<PathBuf, ContentError> {
+        tokio::fs::create_dir_all(&location.dir)
             .await
-            .map_err(ContentError::io(&dir))?;
-        Ok(dir)
+            .map_err(ContentError::io(&location.dir))?;
+        Ok(location.dir)
     }
 
     pub async fn curseforge_key(&self) -> Result<KeyStatus, ContentError> {

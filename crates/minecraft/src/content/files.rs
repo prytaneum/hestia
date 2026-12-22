@@ -8,7 +8,7 @@ use sha1::{Digest, Sha1};
 
 use super::kind::entry;
 use super::provider::Fingerprint;
-use super::{Content, ContentError, ContentKind, Folder, Source};
+use super::{Content, ContentError, ContentKind, Location, Source};
 
 pub(crate) const DISABLED: &str = ".disabled";
 const CHUNK: usize = 64 * 1024;
@@ -38,12 +38,8 @@ pub(crate) struct Hashes {
 }
 
 impl Content {
-    pub async fn list(
-        &self,
-        root: &Path,
-        folder: &Folder,
-    ) -> Result<Vec<ContentFile>, ContentError> {
-        let local = scan(&folder.resolve(root).await?, folder.kind).await?;
+    pub async fn list(&self, location: &Location) -> Result<Vec<ContentFile>, ContentError> {
+        let local = scan(&location.dir, location.kind).await?;
         let sources = self.identify(&local).await;
         let mut listed: Vec<ContentFile> = local
             .into_iter()
@@ -60,12 +56,8 @@ impl Content {
         Ok(listed)
     }
 
-    pub(crate) async fn recognized_all(
-        &self,
-        root: &Path,
-        folder: &Folder,
-    ) -> Result<bool, ContentError> {
-        for file in scan(&folder.resolve(root).await?, folder.kind).await? {
+    pub(crate) async fn recognized_all(&self, location: &Location) -> Result<bool, ContentError> {
+        for file in scan(&location.dir, location.kind).await? {
             if let Some(hashes) = &file.hashes
                 && !self.index.settled(&hashes.sha1).await
             {
@@ -77,21 +69,15 @@ impl Content {
 
     pub async fn toggle(
         &self,
-        root: &Path,
-        folder: &Folder,
+        location: &Location,
         file_name: &str,
         enabled: bool,
     ) -> Result<String, ContentError> {
-        toggle(&folder.resolve(root).await?, file_name, enabled).await
+        toggle(&location.dir, file_name, enabled).await
     }
 
-    pub async fn remove(
-        &self,
-        root: &Path,
-        folder: &Folder,
-        file_name: &str,
-    ) -> Result<(), ContentError> {
-        remove(&folder.resolve(root).await?, file_name).await
+    pub async fn remove(&self, location: &Location, file_name: &str) -> Result<(), ContentError> {
+        remove(&location.dir, file_name).await
     }
 }
 
@@ -126,7 +112,7 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
         let metadata = tokio::fs::metadata(&path)
             .await
             .map_err(ContentError::io(&path))?;
-        if !accepts(kind, &file_name, metadata.is_dir()) {
+        if !kind.accepts(&file_name, metadata.is_dir()) {
             continue;
         }
         let hashes = if metadata.is_dir() {
@@ -201,7 +187,7 @@ pub(crate) async fn copy_in(
         .and_then(|name| name.to_str())
         .ok_or_else(|| ContentError::InvalidName(source.display().to_string()))?
         .to_owned();
-    if !accepts(kind, &name, false) {
+    if !kind.accepts(&name, false) {
         return Err(ContentError::UnsupportedFile(name));
     }
     let target = entry(dir, &name)?;
@@ -223,20 +209,6 @@ pub(crate) fn display_name(file_name: &str) -> String {
 
 pub(crate) fn base_name(file_name: &str) -> &str {
     file_name.strip_suffix(DISABLED).unwrap_or(file_name)
-}
-
-fn accepts(kind: ContentKind, name: &str, is_dir: bool) -> bool {
-    let extension = Path::new(base_name(name))
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .map(str::to_ascii_lowercase);
-    match kind {
-        ContentKind::Mod => !is_dir && extension.as_deref() == Some("jar"),
-        ContentKind::ResourcePack | ContentKind::ShaderPack | ContentKind::DataPack => {
-            is_dir || extension.as_deref() == Some("zip")
-        }
-        ContentKind::World | ContentKind::Modpack => false,
-    }
 }
 
 fn hash(path: &Path) -> io::Result<Hashes> {

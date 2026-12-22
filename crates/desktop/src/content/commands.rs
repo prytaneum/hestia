@@ -18,7 +18,7 @@ use uuid::Uuid;
 use super::events::{
     INSTALL_PLANNED_EVENT, INSTALL_PROGRESS_EVENT, InstallPlannedEvent, InstallProgressEvent,
 };
-use super::scope::{ensure, scope, supported};
+use super::scope::{Scope, ensure, scope};
 use super::share::share;
 use crate::command::CommandResult;
 use crate::instance::Processes;
@@ -81,8 +81,8 @@ pub async fn content_kinds(
     loaders: State<'_, Loaders>,
     instance_id: Uuid,
 ) -> CommandResult<Vec<ContentKind>> {
-    let (_, target) = scope(&instances, instance_id).await?;
-    supported(&loaders, &target)
+    let Scope { loader, .. } = scope(&instances, instance_id).await?;
+    Ok(loaders.content(loader)?.to_vec())
 }
 
 #[tauri::command]
@@ -93,8 +93,8 @@ pub async fn list_content(
     instance_id: Uuid,
     folder: Folder,
 ) -> CommandResult<Vec<ContentFile>> {
-    let (root, _) = scope(&instances, instance_id).await?;
-    Ok(content.list(&root, &folder).await?)
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
+    Ok(content.list(&folder.resolve(&root).await?).await?)
 }
 
 #[tauri::command]
@@ -108,8 +108,12 @@ pub async fn install_content(
     folder: Folder,
     request: InstallRequest,
 ) -> CommandResult<InstallReport> {
-    let (root, target) = scope(&instances, instance_id).await?;
-    ensure(&loaders, &target, folder.kind)?;
+    let Scope {
+        root,
+        loader,
+        target,
+    } = scope(&instances, instance_id).await?;
+    ensure(&loaders, loader, folder.kind)?;
     let on_plan = |items: &[Planned]| {
         let _ = app.emit(
             INSTALL_PLANNED_EVENT,
@@ -137,7 +141,13 @@ pub async fn install_content(
         }
     };
     let report = content
-        .install(&root, &folder, &target, &request, on_plan, on_progress)
+        .install(
+            &folder.resolve(&root).await?,
+            &target,
+            &request,
+            on_plan,
+            on_progress,
+        )
         .await?;
     share(&app, instance_id, folder.kind);
     Ok(report)
@@ -154,11 +164,11 @@ pub async fn import_file(
     path: PathBuf,
     world: Option<String>,
 ) -> CommandResult<Imported> {
-    let (root, target) = scope(&instances, instance_id).await?;
+    let Scope { root, loader, .. } = scope(&instances, instance_id).await?;
     let inspection = content
         .inspect(&path, &loaders.mod_manifests(), world.as_deref())
         .await?;
-    ensure(&loaders, &target, inspection.kind)?;
+    ensure(&loaders, loader, inspection.kind)?;
     let imported = content
         .import(&root, &path, &inspection, world.as_deref())
         .await?;
@@ -177,8 +187,10 @@ pub async fn toggle(
     file_name: String,
     enabled: bool,
 ) -> CommandResult<String> {
-    let (root, _) = scope(&instances, instance_id).await?;
-    let name = content.toggle(&root, &folder, &file_name, enabled).await?;
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
+    let name = content
+        .toggle(&folder.resolve(&root).await?, &file_name, enabled)
+        .await?;
     share(&app, instance_id, folder.kind);
     Ok(name)
 }
@@ -193,8 +205,10 @@ pub async fn remove_file(
     folder: Folder,
     file_name: String,
 ) -> CommandResult<()> {
-    let (root, _) = scope(&instances, instance_id).await?;
-    content.remove(&root, &folder, &file_name).await?;
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
+    content
+        .remove(&folder.resolve(&root).await?, &file_name)
+        .await?;
     share(&app, instance_id, folder.kind);
     Ok(())
 }
@@ -207,8 +221,10 @@ pub async fn content_updates(
     instance_id: Uuid,
     folder: Folder,
 ) -> CommandResult<Vec<Update>> {
-    let (root, target) = scope(&instances, instance_id).await?;
-    Ok(content.updates(&root, &folder, &target).await?)
+    let Scope { root, target, .. } = scope(&instances, instance_id).await?;
+    Ok(content
+        .updates(&folder.resolve(&root).await?, &target)
+        .await?)
 }
 
 #[tauri::command]
@@ -218,7 +234,7 @@ pub async fn worlds(
     instances: State<'_, Instances>,
     instance_id: Uuid,
 ) -> CommandResult<Vec<World>> {
-    let (root, _) = scope(&instances, instance_id).await?;
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
     Ok(content.worlds(&root).await?)
 }
 
@@ -234,7 +250,7 @@ pub async fn remove_world(
     if processes.is_active(instance_id) {
         return Err(InstanceError::Running(instance_id).into());
     }
-    let (root, _) = scope(&instances, instance_id).await?;
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
     Ok(content.remove_world(&root, &world).await?)
 }
 
@@ -246,7 +262,7 @@ pub async fn backup_world(
     instance_id: Uuid,
     world: String,
 ) -> CommandResult<String> {
-    let (root, _) = scope(&instances, instance_id).await?;
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
     Ok(content.backup_world(&root, &world).await?)
 }
 
@@ -259,8 +275,8 @@ pub async fn open_content_folder(
     instance_id: Uuid,
     folder: Folder,
 ) -> CommandResult<()> {
-    let (root, _) = scope(&instances, instance_id).await?;
-    let dir = content.path(&root, &folder).await?;
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
+    let dir = content.path(folder.resolve(&root).await?).await?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(ErrorPayload::internal)

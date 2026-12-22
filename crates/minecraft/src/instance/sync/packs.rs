@@ -56,7 +56,9 @@ impl Instances {
         let mut packs = self.own_packs(id, content).await?;
         let mut local = values(&packs, &self.pack_selection(&root).await?);
         if let Some(agreed) = &participation.agreed
-            && !content.recognized_all(&root, &FOLDER).await?
+            && !content
+                .recognized_all(&FOLDER.resolve(&root).await?)
+                .await?
         {
             for (key, value) in agreed {
                 if let Some(value) = value
@@ -124,7 +126,7 @@ impl Instances {
             .filter_map(|path| path.strip_prefix(DIRECTORY).map(str::to_owned))
             .collect();
         Ok(content
-            .list(&self.paths.instance(id), &FOLDER)
+            .list(&FOLDER.resolve(&self.paths.instance(id)).await?)
             .await?
             .into_iter()
             .filter(|file| !bundled.contains(base_name(&file.file_name)))
@@ -145,10 +147,8 @@ impl Instances {
     ) -> Result<(), InstanceError> {
         let instance = self.get(id).await?;
         let root = self.paths.instance(id);
-        let target = Target {
-            game_version: Some(instance.game_version),
-            loader: Some(instance.loader),
-        };
+        let location = FOLDER.resolve(&root).await?;
+        let target = Target::instance(instance.game_version, instance.loader);
         let mut reachable = true;
         for key in missing {
             let unavailable = before.is_some_and(|before| matches!(before.get(&key), Some(None)));
@@ -161,7 +161,7 @@ impl Instances {
                 continue;
             }
             match content
-                .install(&root, &FOLDER, &target, &request, |_| {}, |_| {})
+                .install(&location, &target, &request, |_| {}, |_| {})
                 .await
             {
                 Ok(_) => tracing::info!(key, "synced resource pack installed"),
@@ -195,14 +195,15 @@ impl Instances {
             .iter()
             .map(|(key, value)| (key.as_str(), value == SELECTED))
             .collect();
+        let location = FOLDER.resolve(root).await?;
         let mut changes = Vec::new();
         for (key, file) in packs {
             let selected = wanted.get(key.as_str()).copied();
             match selected {
                 Some(true) if !file.enabled => {
-                    content.toggle(root, &FOLDER, &file.file_name, true).await?;
+                    content.toggle(&location, &file.file_name, true).await?;
                 }
-                None => content.remove(root, &FOLDER, &file.file_name).await?,
+                None => content.remove(&location, &file.file_name).await?,
                 Some(_) => {}
             }
             changes.push((base_name(&file.file_name), selected.unwrap_or_default()));

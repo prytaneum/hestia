@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::files::{self, LocalFile, scan};
 use super::kind::entry;
 use super::provider::{Project, Provider, ProviderId, Target, Version, newest};
-use super::{Content, ContentError, ContentKind, Folder, Source};
+use super::{Content, ContentError, ContentKind, Location, Source};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,29 +47,30 @@ struct Plan {
 }
 
 impl Content {
-    #[tracing::instrument(skip(self, root, target, on_plan, on_progress), fields(kind = %folder.kind))]
+    #[tracing::instrument(skip(self, target, on_plan, on_progress))]
     pub async fn install(
         &self,
-        root: &Path,
-        folder: &Folder,
+        location: &Location,
         target: &Target,
         request: &InstallRequest,
         on_plan: impl FnOnce(&[Planned]),
         on_progress: impl FnMut(Progress),
     ) -> Result<InstallReport, ContentError> {
+        let Location { kind, dir } = location;
+        let kind = *kind;
         let provider = self.providers.ready(&request.provider).await?;
-        if folder.kind == ContentKind::Modpack || !provider.kinds().contains(&folder.kind) {
+        if kind == ContentKind::Modpack || !provider.kinds().contains(&kind) {
             return Err(ContentError::Unsupported {
                 provider: request.provider.clone(),
-                kind: folder.kind,
+                kind,
             });
         }
-        let primary = self.pick(provider, request, folder.kind, target).await?;
-        if folder.kind == ContentKind::World {
+        let primary = self.pick(provider, request, kind, target).await?;
+        if kind == ContentKind::World {
             let project = self.project(&request.provider, &request.project_id).await?;
             blocked(&primary, Some(&project))?;
             let name = self
-                .install_world(root, &primary, &project.title, on_progress)
+                .install_world(dir, &primary, &project.title, on_progress)
                 .await?;
             return Ok(InstallReport {
                 installed: vec![name],
@@ -77,8 +78,7 @@ impl Content {
             });
         }
 
-        let dir = folder.resolve(root).await?;
-        let local = scan(&dir, folder.kind).await?;
+        let local = scan(dir, kind).await?;
         let sources = self.identify(&local).await;
         let existing: HashSet<String> = sources
             .values()
@@ -86,7 +86,7 @@ impl Content {
             .filter(|source| source.project_id != primary.project_id)
             .map(|source| source.project_id.clone())
             .collect();
-        let plan = resolve(provider, primary, folder.kind, target, &existing).await?;
+        let plan = resolve(provider, primary, kind, target, &existing).await?;
         let ids: Vec<String> = plan
             .versions
             .iter()
@@ -113,7 +113,7 @@ impl Content {
         let jobs = plan
             .versions
             .iter()
-            .map(|version| job(&dir, version))
+            .map(|version| job(dir, version))
             .collect::<Result<Vec<_>, _>>()?;
         self.downloader.run(jobs, on_progress).await?;
 
@@ -121,10 +121,10 @@ impl Content {
         for version in &plan.versions {
             let project = projects.get(&version.project_id);
             if let Some(project) = project {
-                self.remember(&dir, version, project).await;
+                self.remember(dir, version, project).await;
             }
             replace(
-                &dir,
+                dir,
                 &local,
                 &sources,
                 &version.provider,
@@ -168,12 +168,10 @@ impl Content {
 
     pub async fn updates(
         &self,
-        root: &Path,
-        folder: &Folder,
+        location: &Location,
         target: &Target,
     ) -> Result<Vec<Update>, ContentError> {
-        let dir = folder.resolve(root).await?;
-        let local = scan(&dir, folder.kind).await?;
+        let local = scan(&location.dir, location.kind).await?;
         let sources = self.identify(&local).await;
         let names: HashMap<&str, &str> = local
             .iter()
@@ -189,7 +187,7 @@ impl Content {
             if installed.is_empty() || !provider.available().await {
                 continue;
             }
-            for (sha1, version) in provider.updates(&installed, folder.kind, target).await? {
+            for (sha1, version) in provider.updates(&installed, location.kind, target).await? {
                 let (Some(source), Some(name)) = (sources.get(&sha1), names.get(sha1.as_str()))
                 else {
                     continue;

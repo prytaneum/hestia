@@ -14,10 +14,9 @@ use super::wire::{
 use crate::content::files::Hashes;
 use crate::content::provider::{
     Category, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort, Target, Version,
-    compatible, filters_loader, http,
+    filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
-use crate::loader::LoaderKind;
 
 const API: &str = "https://api.curseforge.com/v1";
 const MINECRAFT: u32 = 432;
@@ -280,13 +279,10 @@ impl Provider for CurseForge {
         if let Some(kind) = single {
             params.push(("classId", class(kind).to_string()));
             let codes: Vec<u8> = filters_loader(kind, &query.target)
-                .map(|loader| {
-                    compatible(loader)
-                        .iter()
-                        .filter_map(|name| loader_code(name))
-                        .collect()
-                })
-                .unwrap_or_default();
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|name| loader_code(name))
+                .collect();
             if !codes.is_empty() {
                 params.push((
                     "modLoaderTypes",
@@ -351,18 +347,15 @@ impl Provider for CurseForge {
             files.extend(found.data);
         }
         let mut seen = HashSet::new();
-        let loader = filters_loader(kind, target);
+        let accepted = filters_loader(kind, target);
         Ok(files
             .into_iter()
             .filter(|file| seen.insert(file.id))
             .map(FileWire::version)
             .filter(|version| {
-                loader.is_none_or(|loader| {
+                accepted.is_none_or(|accepted| {
                     version.loaders.is_empty()
-                        || version
-                            .loaders
-                            .iter()
-                            .any(|name| compatible(loader).contains(&name.as_str()))
+                        || version.loaders.iter().any(|name| accepted.contains(name))
                 })
             })
             .collect())
@@ -421,13 +414,13 @@ impl Provider for CurseForge {
             return Ok(Vec::new());
         }
         let games = target.game_versions();
-        let loader = filters_loader(kind, target);
+        let accepted = filters_loader(kind, target);
         let mut latest = Vec::new();
         for wire in self.mods(&ids).await? {
             let best = wire
                 .latest_files_indexes
                 .iter()
-                .filter(|index| matches(index, &games, loader))
+                .filter(|index| matches(index, &games, accepted))
                 .min_by_key(|index| {
                     (
                         channel(index.release_type),
@@ -489,19 +482,19 @@ fn fits(wire: &ModWire, kinds: &[ContentKind], target: &Target) -> bool {
         return true;
     }
     let games = target.game_versions();
-    let loader = filters_loader(kind, target);
+    let accepted = filters_loader(kind, target);
     wire.latest_files_indexes
         .iter()
-        .any(|index| matches(index, &games, loader))
+        .any(|index| matches(index, &games, accepted))
 }
 
-fn matches(index: &FileIndex, games: &[String], loader: Option<LoaderKind>) -> bool {
+fn matches(index: &FileIndex, games: &[String], accepted: Option<&[String]>) -> bool {
     (games.is_empty() || games.contains(&index.game_version))
-        && loader.is_none_or(|loader| {
+        && accepted.is_none_or(|accepted| {
             index
                 .mod_loader
                 .and_then(loader_name)
-                .is_none_or(|name| compatible(loader).contains(&name))
+                .is_none_or(|name| accepted.iter().any(|loader| loader == name))
         })
 }
 

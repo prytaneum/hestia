@@ -3,7 +3,8 @@ use std::path::Path;
 use super::files::{LocalFile, copy_in, display_name, hash_file, scan};
 use super::formats::classify;
 use super::install::replace;
-use super::{Content, ContentError, ContentKind, Folder, Source};
+use super::worlds::saves;
+use super::{Content, ContentError, ContentKind, Folder, Location, Source};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -30,24 +31,7 @@ impl Content {
         mod_manifests: &[&'static str],
         world: Option<&str>,
     ) -> Result<Inspection, ContentError> {
-        let file_name = file_name(path)?;
-        let metadata = tokio::fs::metadata(path)
-            .await
-            .map_err(ContentError::io(path))?;
-        if !metadata.is_file() {
-            return Err(ContentError::UnsupportedFile(file_name));
-        }
-        let hashes = hash_file(path).await?;
-        let local = LocalFile {
-            file_name: file_name.clone(),
-            enabled: true,
-            size: metadata.len(),
-            hashes: Some(hashes.clone()),
-        };
-        let source = self
-            .identify(std::slice::from_ref(&local))
-            .await
-            .remove(&hashes.sha1);
+        let (file_name, source) = self.recognize(path).await?;
         let kind = match &source {
             Some(source) => {
                 self.project(&source.provider, &source.project_id)
@@ -78,15 +62,12 @@ impl Content {
         world: Option<&str>,
     ) -> Result<Imported, ContentError> {
         let kind = inspection.kind;
-        let titled = |fallback: String| {
-            inspection
-                .source
-                .as_ref()
-                .map_or(fallback, |source| source.title.clone())
-        };
         if kind == ContentKind::World {
-            let stem = display_name(&inspection.file_name);
-            let name = self.unpack_world(root, path, &titled(stem)).await?;
+            let title = inspection.source.as_ref().map_or_else(
+                || display_name(&inspection.file_name),
+                |source| source.title.clone(),
+            );
+            let name = self.unpack_world(&saves(root), path, &title).await?;
             return Ok(Imported {
                 name,
                 kind,
@@ -97,13 +78,45 @@ impl Content {
             kind,
             world: world.map(str::to_owned),
         };
-        let dir = folder.resolve(root).await?;
-        let local = scan(&dir, kind).await?;
+        let location = folder.resolve(root).await?;
+        self.place(&location, path, inspection.source.clone()).await
+    }
+
+    async fn recognize(&self, path: &Path) -> Result<(String, Option<Source>), ContentError> {
+        let file_name = file_name(path)?;
+        let metadata = tokio::fs::metadata(path)
+            .await
+            .map_err(ContentError::io(path))?;
+        if !metadata.is_file() {
+            return Err(ContentError::UnsupportedFile(file_name));
+        }
+        let hashes = hash_file(path).await?;
+        let local = LocalFile {
+            file_name: file_name.clone(),
+            enabled: true,
+            size: metadata.len(),
+            hashes: Some(hashes.clone()),
+        };
+        let source = self
+            .identify(std::slice::from_ref(&local))
+            .await
+            .remove(&hashes.sha1);
+        Ok((file_name, source))
+    }
+
+    async fn place(
+        &self,
+        location: &Location,
+        path: &Path,
+        source: Option<Source>,
+    ) -> Result<Imported, ContentError> {
+        let Location { kind, dir } = location;
+        let local = scan(dir, *kind).await?;
         let sources = self.identify(&local).await;
-        let file_name = copy_in(&dir, kind, path).await?;
-        if let Some(source) = &inspection.source {
+        let file_name = copy_in(dir, *kind, path).await?;
+        if let Some(source) = &source {
             replace(
-                &dir,
+                dir,
                 &local,
                 &sources,
                 &source.provider,
@@ -112,11 +125,13 @@ impl Content {
             )
             .await?;
         }
-        tracing::info!(file = %file_name, recognized = inspection.source.is_some(), "content file imported");
+        tracing::info!(file = %file_name, recognized = source.is_some(), "content file imported");
         Ok(Imported {
-            name: titled(display_name(&file_name)),
-            kind,
-            source: inspection.source.clone(),
+            name: source
+                .as_ref()
+                .map_or_else(|| display_name(&file_name), |source| source.title.clone()),
+            kind: *kind,
+            source,
         })
     }
 }

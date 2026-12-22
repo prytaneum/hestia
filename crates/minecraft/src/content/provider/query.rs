@@ -1,5 +1,5 @@
 use common::pagination::Page;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use super::ProviderId;
 use crate::content::ContentKind;
@@ -11,10 +11,22 @@ const LEGACY_MAJOR: &str = "1";
 #[serde(rename_all = "camelCase")]
 pub struct Target {
     pub game_version: Option<String>,
-    pub loader: Option<LoaderKind>,
+    #[serde(default, rename = "loader", deserialize_with = "accepted_by")]
+    pub loaders: Option<Vec<String>>,
 }
 
 impl Target {
+    pub fn new(game_version: String, loaders: &[&str]) -> Self {
+        Self {
+            game_version: Some(game_version),
+            loaders: Some(owned(loaders)),
+        }
+    }
+
+    pub fn instance(game_version: String, loader: LoaderKind) -> Self {
+        Self::new(game_version, compatible(loader))
+    }
+
     pub(crate) fn game_versions(&self) -> Vec<String> {
         self.game_version
             .as_deref()
@@ -70,11 +82,22 @@ pub(crate) fn compatible(loader: LoaderKind) -> &'static [&'static str] {
     }
 }
 
-pub(crate) fn filters_loader(kind: ContentKind, target: &Target) -> Option<LoaderKind> {
+pub(crate) fn filters_loader(kind: ContentKind, target: &Target) -> Option<&[String]> {
     match kind {
-        ContentKind::Mod | ContentKind::Modpack => target.loader,
+        ContentKind::Mod | ContentKind::Modpack => target.loaders.as_deref(),
         _ => None,
     }
+}
+
+fn accepted_by<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Vec<String>>, D::Error> {
+    let loader = Option::<LoaderKind>::deserialize(deserializer)?;
+    Ok(loader.map(|loader| owned(compatible(loader))))
+}
+
+fn owned(loaders: &[&str]) -> Vec<String> {
+    loaders.iter().map(|&loader| loader.to_owned()).collect()
 }
 
 fn hotfix_line(game: &str) -> Option<Vec<String>> {

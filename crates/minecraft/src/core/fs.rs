@@ -11,6 +11,8 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 use zip::ZipArchive;
 
+pub(crate) const FORBIDDEN: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
+
 pub(crate) async fn commit(staged: &Path, target: &Path, trash: &Path) -> io::Result<()> {
     if let Some(parent) = target.parent() {
         tokio::fs::create_dir_all(parent).await?;

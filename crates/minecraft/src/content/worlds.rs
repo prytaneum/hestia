@@ -22,7 +22,6 @@ const ICON: &str = "icon.png";
 const MAX_ICON: u64 = 4 * 1024 * 1024;
 const BACKUPS: &str = "backups";
 const SESSION_LOCK: &str = "session.lock";
-const FORBIDDEN: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
 const FALLBACK: &str = "World";
 
 #[derive(Debug, Clone, Serialize)]
@@ -120,7 +119,7 @@ impl Content {
 
     pub(crate) async fn install_world(
         &self,
-        root: &Path,
+        saves: &Path,
         version: &Version,
         title: &str,
         on_progress: impl FnMut(Progress),
@@ -130,7 +129,7 @@ impl Content {
         let archive = job.dest.clone();
         let result = async {
             self.downloader.run(vec![job], on_progress).await?;
-            self.unpack_world(root, &archive, title).await
+            self.unpack_world(saves, &archive, title).await
         }
         .await;
         fs::discard(&staging).await;
@@ -139,19 +138,19 @@ impl Content {
 
     pub(crate) async fn unpack_world(
         &self,
-        root: &Path,
+        saves: &Path,
         archive: &Path,
         fallback: &str,
     ) -> Result<String, ContentError> {
         let staging = self.staging("world");
-        let result = self.place_world(root, archive, &staging, fallback).await;
+        let result = self.place_world(saves, archive, &staging, fallback).await;
         fs::discard(&staging).await;
         result
     }
 
     async fn place_world(
         &self,
-        root: &Path,
+        saves: &Path,
         archive: &Path,
         staging: &Path,
         fallback: &str,
@@ -162,11 +161,10 @@ impl Content {
             .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
             .map_err(|_| invalid(archive))?;
         let (dir, name) = find(staging, fallback).ok_or_else(|| invalid(archive))?;
-        let saves = saves(root);
-        tokio::fs::create_dir_all(&saves)
+        tokio::fs::create_dir_all(saves)
             .await
-            .map_err(ContentError::io(&saves))?;
-        let name = unique(&saves, &sanitize(&name), "");
+            .map_err(ContentError::io(saves))?;
+        let name = unique(saves, &sanitize(&name), "");
         let destination = saves.join(&name);
         fs::rename(&dir, &destination)
             .await
@@ -273,7 +271,7 @@ fn sanitize(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .map(|c| {
-            if c.is_control() || FORBIDDEN.contains(&c) {
+            if c.is_control() || fs::FORBIDDEN.contains(&c) {
                 '_'
             } else {
                 c
