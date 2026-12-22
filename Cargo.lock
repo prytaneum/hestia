@@ -1306,6 +1306,7 @@ dependencies = [
 name = "desktop"
 version = "1.0.0-beta.4"
 dependencies = [
+ "api",
  "client",
  "common",
  "db",

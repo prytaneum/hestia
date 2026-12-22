@@ -2,7 +2,7 @@ use client::LocalDaemon;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Wry};
 
-use super::commands;
+use super::{commands, events};
 
 pub fn plugin(daemon: LocalDaemon) -> TauriPlugin<Wry> {
     Builder::new("daemon")
@@ -14,6 +14,7 @@ pub fn plugin(daemon: LocalDaemon) -> TauriPlugin<Wry> {
         ])
         .setup(move |app, _| {
             app.manage(daemon);
+            tauri::async_runtime::spawn(events::forward(app.clone()));
             Ok(())
         })
         .build()

@@ -8,7 +8,7 @@ use common::pagination::{Page, Paginated};
 use common::text::label;
 use db::daemon::ServerRecord;
 use db::{DaemonDatabase, DbError, Json, Repository};
-use tokio::sync::Mutex as AsyncMutex;
+use tokio::sync::{Mutex as AsyncMutex, broadcast};
 use uuid::Uuid;
 
 use super::ports::{PortHolder, assign};
@@ -17,7 +17,8 @@ use super::provider::Providers;
 use super::session::Session;
 use super::shim::Shims;
 use super::{
-    NewServer, Ports, Property, Server, ServerError, ServerToolkit, ServerUpdate, SoftwareVersion,
+    NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerStatus, ServerToolkit,
+    ServerUpdate, SoftwareVersion,
 };
 use crate::core::fs;
 use crate::core::properties::Properties;
@@ -25,6 +26,7 @@ use crate::core::properties::Properties;
 const DEFAULT_MEMORY_MAX: u32 = 2048;
 const MAX_LABEL_CHARS: usize = 64;
 const MAX_KEY_CHARS: usize = 256;
+const EVENT_CAPACITY: usize = 256;
 
 pub struct ServerManager {
     pub(super) providers: Providers,
@@ -34,12 +36,22 @@ pub struct ServerManager {
     properties: Arc<PropertiesFiles>,
     editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
+    events: broadcast::Sender<ServerEvent>,
 }
 
 #[derive(Default)]
 struct Sessions {
     closing: bool,
     by_id: HashMap<Uuid, Arc<Session>>,
+}
+
+impl Sessions {
+    fn open(&mut self, id: Uuid, events: &broadcast::Sender<ServerEvent>) -> Arc<Session> {
+        self.by_id
+            .entry(id)
+            .or_insert_with(|| Arc::new(Session::new(id, events.clone())))
+            .clone()
+    }
 }
 
 impl ServerManager {
@@ -53,12 +65,25 @@ impl ServerManager {
             properties,
             editing: AsyncMutex::default(),
             sessions: Mutex::default(),
+            events: broadcast::Sender::new(EVENT_CAPACITY),
         }
     }
 
     pub async fn list(&self, page: Page) -> Result<Paginated<Server>, ServerError> {
         let records = self.db.servers().list(page).await?;
         Ok(records.map(|record| self.describe(record)))
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<ServerEvent> {
+        self.events.subscribe()
+    }
+
+    pub async fn statuses(&self) -> Result<Vec<(Uuid, ServerStatus)>, ServerError> {
+        let records = self.db.servers().all().await?;
+        Ok(records
+            .into_iter()
+            .map(|record| (record.id, self.session(record.id).status()))
+            .collect())
     }
 
     pub async fn get(&self, server: &str) -> Result<Server, ServerError> {
@@ -268,7 +293,7 @@ impl ServerManager {
     }
 
     pub(super) fn session(&self, id: Uuid) -> Arc<Session> {
-        self.sessions().by_id.entry(id).or_default().clone()
+        self.sessions().open(id, &self.events)
     }
 
     pub(super) fn claim<T>(
@@ -280,7 +305,7 @@ impl ServerManager {
         if sessions.closing {
             return Err(ServerError::ShuttingDown);
         }
-        let session = sessions.by_id.entry(id).or_default().clone();
+        let session = sessions.open(id, &self.events);
         let claimed = claim(&session)?;
         Ok((session, claimed))
     }

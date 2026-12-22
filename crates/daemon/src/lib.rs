@@ -6,6 +6,7 @@ mod middleware;
 mod remote;
 mod router;
 mod routes;
+mod socket;
 mod startup;
 mod state;
 mod toolkit;

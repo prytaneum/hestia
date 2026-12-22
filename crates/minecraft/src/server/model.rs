@@ -83,6 +83,11 @@ impl From<Stage> for ServerStatus {
     }
 }
 
+#[derive(Debug, Clone)]
+pub enum ServerEvent {
+    Status { id: Uuid, status: ServerStatus },
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogSource {
     Server,

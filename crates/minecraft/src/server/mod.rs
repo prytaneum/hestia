@@ -12,8 +12,8 @@ pub use error::{ServerError, ServerErrorCode};
 pub use manager::ServerManager;
 use model::Stage;
 pub use model::{
-    LogLine, LogQuery, LogSource, Logs, NewServer, Property, Server, ServerStatus, ServerToolkit,
-    ServerUpdate, Suggestions,
+    LogLine, LogQuery, LogSource, Logs, NewServer, Property, Server, ServerEvent, ServerStatus,
+    ServerToolkit, ServerUpdate, Suggestions,
 };
 pub use ports::{PortHolder, Ports};
 pub use provider::{JvmToolkit, SoftwareVersion};

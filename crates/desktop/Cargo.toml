@@ -19,6 +19,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+api = { workspace = true }
 client = { workspace = true }
 common = { workspace = true, features = ["http", "download"] }
 db = { workspace = true }

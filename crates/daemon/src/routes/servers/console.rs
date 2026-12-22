@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use api::servers::{
     Command, CommandSent, ConsoleEvent, ConsoleRequest, GetLogs, LogLine, LogSource, Logs,
     OpenConsole, SendCommand,
@@ -9,15 +7,14 @@ use axum::response::Response;
 use common::error::ErrorPayload;
 use minecraft::server as domain;
 use tokio::sync::mpsc;
-use tokio::time::{Instant, interval_at};
 
 use super::server::status;
 use crate::error::ApiError;
 use crate::middleware::{Access, is_paired};
 use crate::router::{Ctx, Routes};
+use crate::socket::{emit, heartbeat};
 
 const MAX_MESSAGE_BYTES: usize = 256 * 1024;
-const HEARTBEAT: Duration = Duration::from_secs(30);
 
 pub fn register(routes: &mut Routes) {
     routes
@@ -71,7 +68,7 @@ async fn console(
     mut socket: WebSocket,
 ) -> Result<(), axum::Error> {
     let servers = ctx.state.servers();
-    let mut heartbeat = interval_at(Instant::now() + HEARTBEAT, HEARTBEAT);
+    let mut heartbeat = heartbeat();
     let (replies, mut pending) = mpsc::unbounded_channel();
     let mut last = None;
     let paired = || is_paired(&ctx.state, &ctx.peer);
@@ -129,11 +126,6 @@ async fn console(
         }
     }
     Ok(())
-}
-
-async fn emit(socket: &mut WebSocket, event: &ConsoleEvent) -> Result<(), axum::Error> {
-    let text = serde_json::to_string(event).map_err(axum::Error::new)?;
-    socket.send(Message::Text(text.into())).await
 }
 
 fn rejected(error: &domain::ServerError) -> ConsoleEvent {

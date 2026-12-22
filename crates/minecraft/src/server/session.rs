@@ -3,10 +3,13 @@ use std::mem::discriminant;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{broadcast, mpsc, oneshot, watch};
+use uuid::Uuid;
 
 use super::shim::{Request, now};
-use super::{LogLine, LogQuery, LogSource, Logs, ServerError, ServerStatus, Stage, Suggestions};
+use super::{
+    LogLine, LogQuery, LogSource, Logs, ServerError, ServerEvent, ServerStatus, Stage, Suggestions,
+};
 
 const LOG_CAPACITY: usize = 5_000;
 const LOG_WAIT: Duration = Duration::from_secs(20);
@@ -14,6 +17,8 @@ const LOG_BATCH: Duration = Duration::from_millis(50);
 const STAGE_INTERVAL: Duration = Duration::from_millis(100);
 
 pub(super) struct Session {
+    id: Uuid,
+    events: broadcast::Sender<ServerEvent>,
     state: Mutex<State>,
     changed: watch::Sender<()>,
 }
@@ -87,16 +92,16 @@ impl State {
     }
 }
 
-impl Default for Session {
-    fn default() -> Self {
+impl Session {
+    pub(super) fn new(id: Uuid, events: broadcast::Sender<ServerEvent>) -> Self {
         Self {
+            id,
+            events,
             state: Mutex::default(),
             changed: watch::Sender::new(()),
         }
     }
-}
 
-impl Session {
     pub(super) fn status(&self) -> ServerStatus {
         self.lock().status.clone()
     }
@@ -342,7 +347,16 @@ impl Session {
     }
 
     fn update<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {
-        let result = change(&mut self.lock());
+        let mut state = self.lock();
+        let before = state.status.clone();
+        let result = change(&mut state);
+        if state.status != before {
+            let _ = self.events.send(ServerEvent::Status {
+                id: self.id,
+                status: state.status.clone(),
+            });
+        }
+        drop(state);
         self.changed.send_replace(());
         result
     }
