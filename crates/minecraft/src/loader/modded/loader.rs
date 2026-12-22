@@ -11,6 +11,7 @@ use crate::loader::{GameSupport, Loader, LoaderError, LoaderKind, LoaderVersion,
 const META_URL: &str = "https://launcher-meta.modrinth.com";
 const MANIFEST_FILE: &str = "manifest.json";
 const MANIFEST_TTL: Duration = Duration::from_secs(10 * 60);
+const PRERELEASE: char = '-';
 
 pub(in crate::loader) struct Modded {
     kind: LoaderKind,
@@ -102,14 +103,18 @@ impl Loader for Modded {
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<LoaderVersion>, LoaderError> {
-        Ok(self
-            .manifest(MANIFEST_TTL)
-            .await?
-            .loaders(game)
+        let manifest = self.manifest(MANIFEST_TTL).await?;
+        let entries = manifest.loaders(game);
+        let flagged = entries.iter().any(|entry| entry.stable);
+        Ok(entries
             .iter()
             .map(|entry| LoaderVersion {
                 id: entry.id.clone(),
-                stable: entry.stable,
+                stable: if flagged {
+                    entry.stable
+                } else {
+                    !entry.id.contains(PRERELEASE)
+                },
             })
             .collect())
     }
