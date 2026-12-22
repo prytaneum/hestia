@@ -9,7 +9,9 @@ const NAME_HEADER: &str = "NAME";
 pub async fn clients(client: &Client, command: ClientCommand) -> Result<(), ClientError> {
     match command {
         ClientCommand::Ls => {
-            let clients = client.send(&ListClients, &()).await?;
+            let page = client.send(&ListClients::default(), &()).await?;
+            let clients = page.data;
+            let shown = u64::try_from(clients.len()).unwrap_or(u64::MAX);
             let id_width = column(clients.iter().map(|paired| paired.id.len()), ID_HEADER);
             let name_width = column(
                 clients.iter().map(|paired| paired.name.chars().count()),
@@ -23,6 +25,9 @@ pub async fn clients(client: &Client, command: ClientCommand) -> Result<(), Clie
                     paired.name,
                     paired.paired_at.format("%Y-%m-%d %H:%M UTC")
                 );
+            }
+            if page.pagination.total_items > shown {
+                eprintln!("Showing {shown} of {} clients", page.pagination.total_items);
             }
             Ok(())
         }

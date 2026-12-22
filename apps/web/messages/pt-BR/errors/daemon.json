@@ -3,6 +3,8 @@
   "errors": {
     "daemon": {
       "invalid_request": "A requisição enviada ao daemon está malformada",
+      "unknown_route": "O daemon não reconhece esta requisição",
+      "method_not_allowed": "O daemon não aceita esta requisição",
       "remote_disabled": "O acesso remoto está desativado neste daemon",
       "invalid_token": "O token de pareamento é inválido ou expirou",
       "unauthenticated": "Este dispositivo não está pareado com o daemon",

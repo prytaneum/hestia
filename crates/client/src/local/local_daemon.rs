@@ -80,7 +80,7 @@ impl LocalDaemon {
         if self.version().await?.is_none() {
             return Ok(false);
         }
-        match self.client()?.send(&Shutdown, &()).await {
+        match self.client()?.send(&Shutdown {}, &()).await {
             Ok(()) | Err(ClientError::Request(_) | ClientError::Protocol(_)) => {}
             Err(error) => return Err(error),
         }
@@ -113,7 +113,7 @@ impl LocalDaemon {
 
     async fn version(&self) -> Result<Option<Version>, ClientError> {
         let client = self.client()?;
-        match tokio::time::timeout(PROBE_TIMEOUT, client.send(&GetVersion, &())).await {
+        match tokio::time::timeout(PROBE_TIMEOUT, client.send(&GetVersion {}, &())).await {
             Ok(Ok(version)) => Ok(Some(version)),
             Ok(Err(
                 ClientError::Unreachable { .. }

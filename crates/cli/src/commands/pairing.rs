@@ -4,7 +4,7 @@ use client::{Client, ClientError};
 const SECONDS_PER_MINUTE: u64 = 60;
 
 pub async fn pair(client: &Client) -> Result<(), ClientError> {
-    let pairing = client.send(&CreatePairing, &()).await?;
+    let pairing = client.send(&CreatePairing {}, &()).await?;
     println!("{}", pairing.token);
     eprintln!();
     eprintln!(

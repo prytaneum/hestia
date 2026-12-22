@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-use crate::protocol::{Method, Route};
+use crate::protocol::{Data, Method, Route};
 
 pub const API_VERSION: &str = "1";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Version {
     pub version: String,
     pub api_version: String,
@@ -24,7 +25,7 @@ impl Version {
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct Ping;
+pub struct Ping {}
 
 impl Route for Ping {
     const METHOD: Method = Method::Get;
@@ -34,17 +35,17 @@ impl Route for Ping {
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct GetVersion;
+pub struct GetVersion {}
 
 impl Route for GetVersion {
     const METHOD: Method = Method::Get;
     const PATH: &'static str = "/v1/version";
     type Body = ();
-    type Response = Version;
+    type Response = Data<Version>;
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct Shutdown;
+pub struct Shutdown {}
 
 impl Route for Shutdown {
     const METHOD: Method = Method::Post;

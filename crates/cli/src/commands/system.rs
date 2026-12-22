@@ -11,7 +11,7 @@ pub async fn version(target: &Target<'_>) -> Result<(), ClientError> {
         describe(&Version::current(env!("CARGO_PKG_VERSION")))
     );
     println!("Context: {} ({})", context.name, context.endpoint);
-    let daemon = client.send(&GetVersion, &()).await?;
+    let daemon = client.send(&GetVersion {}, &()).await?;
     println!("Daemon:  {}", describe(&daemon));
     if daemon.api_version != API_VERSION {
         eprintln!(

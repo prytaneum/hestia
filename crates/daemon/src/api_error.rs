@@ -1,3 +1,4 @@
+use api::protocol::ErrorEnvelope;
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -11,6 +12,10 @@ use crate::DaemonError;
 pub enum ApiError {
     #[error("invalid request: {0}")]
     InvalidRequest(String),
+    #[error("no route matches this path")]
+    UnknownRoute,
+    #[error("this route does not accept this method")]
+    MethodNotAllowed,
     #[error("remote access is disabled: no tcp host is configured")]
     RemoteDisabled,
     #[error("the join token is invalid or expired")]
@@ -35,6 +40,8 @@ impl AppError for ApiError {
     fn code(&self) -> ApiErrorCode {
         match self {
             Self::InvalidRequest(_) => ApiErrorCode::InvalidRequest,
+            Self::UnknownRoute => ApiErrorCode::UnknownRoute,
+            Self::MethodNotAllowed => ApiErrorCode::MethodNotAllowed,
             Self::RemoteDisabled => ApiErrorCode::RemoteDisabled,
             Self::InvalidToken => ApiErrorCode::InvalidToken,
             Self::Unauthenticated => ApiErrorCode::Unauthenticated,
@@ -47,10 +54,28 @@ impl AppError for ApiError {
     }
 }
 
+impl ApiError {
+    fn status(&self) -> StatusCode {
+        match self.code() {
+            ApiErrorCode::InvalidRequest
+            | ApiErrorCode::InvalidCsr
+            | ApiErrorCode::InvalidClientName => StatusCode::BAD_REQUEST,
+            ApiErrorCode::UnknownRoute | ApiErrorCode::UnknownClient => StatusCode::NOT_FOUND,
+            ApiErrorCode::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
+            ApiErrorCode::Unauthenticated => StatusCode::UNAUTHORIZED,
+            ApiErrorCode::InvalidToken | ApiErrorCode::LocalOnly => StatusCode::FORBIDDEN,
+            ApiErrorCode::RemoteDisabled => StatusCode::CONFLICT,
+            ApiErrorCode::Internal => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]
 pub enum ApiErrorCode {
     InvalidRequest,
+    UnknownRoute,
+    MethodNotAllowed,
     RemoteDisabled,
     InvalidToken,
     Unauthenticated,
@@ -67,19 +92,13 @@ impl ErrorCode for ApiErrorCode {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let status = match self.code() {
-            ApiErrorCode::InvalidRequest
-            | ApiErrorCode::InvalidCsr
-            | ApiErrorCode::InvalidClientName => StatusCode::BAD_REQUEST,
-            ApiErrorCode::UnknownClient => StatusCode::NOT_FOUND,
-            ApiErrorCode::Unauthenticated => StatusCode::UNAUTHORIZED,
-            ApiErrorCode::InvalidToken | ApiErrorCode::LocalOnly => StatusCode::FORBIDDEN,
-            ApiErrorCode::RemoteDisabled => StatusCode::CONFLICT,
-            ApiErrorCode::Internal => StatusCode::INTERNAL_SERVER_ERROR,
-        };
+        let status = self.status();
         if status.is_server_error() {
             tracing::error!(error = %self, "request failed");
         }
-        (status, Json(ErrorPayload::of(&self))).into_response()
+        let error = ErrorEnvelope {
+            error: ErrorPayload::of(&self),
+        };
+        (status, Json(error)).into_response()
     }
 }

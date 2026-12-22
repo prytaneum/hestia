@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use api::protocol::{Endpoint, Method, Route, TLS_SERVER_NAME};
+use api::protocol::{Endpoint, Envelope, ErrorEnvelope, Method, Route, TLS_SERVER_NAME};
 use common::error::ErrorPayload;
 use http_body_util::{BodyExt, Full};
 use hyper::body::Bytes;
@@ -46,7 +46,7 @@ impl Client {
         &self,
         route: &R,
         body: &R::Body,
-    ) -> Result<R::Response, ClientError> {
+    ) -> Result<<R::Response as Envelope>::Payload, ClientError> {
         let method = match R::METHOD {
             Method::Get => HttpMethod::GET,
             Method::Post => HttpMethod::POST,
@@ -71,18 +71,21 @@ impl Client {
         let status = response.status();
         let body = response.into_body().collect().await?.to_bytes();
         if status.is_success() {
-            return Ok(if body.is_empty() {
+            let response: R::Response = if body.is_empty() {
                 serde_json::from_value(Value::Null)?
             } else {
                 serde_json::from_slice(&body)?
-            });
+            };
+            return Ok(response.into_payload());
         }
-        let payload =
-            serde_json::from_slice::<ErrorPayload>(&body).unwrap_or_else(|_| ErrorPayload {
+        let payload = serde_json::from_slice::<ErrorEnvelope>(&body).map_or_else(
+            |_| ErrorPayload {
                 code: String::new(),
                 params: Default::default(),
                 detail: format!("{status}: {}", String::from_utf8_lossy(&body).trim()),
-            });
+            },
+            |envelope| envelope.error,
+        );
         Err(ClientError::Daemon {
             status: status.as_u16(),
             payload,

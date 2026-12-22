@@ -20,7 +20,7 @@ impl Client {
         let client = Self::with_tls(endpoint, Some(transport::client_config(token.ca, None)?));
         let response = client
             .send(
-                &Join,
+                &Join {},
                 &JoinRequest {
                     secret: token.secret.clone(),
                     name: name.to_owned(),

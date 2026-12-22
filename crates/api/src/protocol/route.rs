@@ -1,8 +1,11 @@
 use std::fmt::Display;
 
+use common::pagination::Page;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+
+use super::Envelope;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -15,7 +18,7 @@ pub trait Route {
     const METHOD: Method;
     const PATH: &'static str;
     type Body: Serialize + DeserializeOwned;
-    type Response: Serialize + DeserializeOwned;
+    type Response: Envelope;
 
     fn path(&self) -> String {
         Self::PATH.to_owned()
@@ -24,4 +27,9 @@ pub trait Route {
 
 pub fn segment(value: &str) -> impl Display + '_ {
     utf8_percent_encode(value, NON_ALPHANUMERIC)
+}
+
+pub fn paged(path: &str, page: Page) -> String {
+    let query = serde_urlencoded::to_string(page).expect("a page is always encodable");
+    format!("{path}?{query}")
 }

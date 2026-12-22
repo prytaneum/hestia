@@ -3,6 +3,8 @@
   "errors": {
     "daemon": {
       "invalid_request": "The request sent to the daemon was malformed",
+      "unknown_route": "The daemon doesn't know this request",
+      "method_not_allowed": "The daemon doesn't accept this request",
       "remote_disabled": "Remote access is turned off on this daemon",
       "invalid_token": "The join token is invalid or has expired",
       "unauthenticated": "This device isn't paired with the daemon",
