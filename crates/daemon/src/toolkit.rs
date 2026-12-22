@@ -1,11 +1,13 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use common::download::Downloader;
 use minecraft::game::GamePaths;
 use minecraft::java::{JavaPaths, ManagedJava};
 use minecraft::loader::Loaders;
-use minecraft::server::ServerToolkit;
+use minecraft::process::Direct;
 use minecraft::server::shim::Shims;
+use minecraft::server::{JvmToolkit, ServerToolkit};
 use storage::Layout;
 
 use crate::DaemonError;
@@ -38,10 +40,14 @@ pub fn toolkit(home: &Layout, staging: PathBuf) -> Result<ServerToolkit, DaemonE
         },
     );
     Ok(ServerToolkit {
-        loaders: Loaders::new(http, paths.clone()),
-        java,
-        downloader,
-        paths,
+        jvm: JvmToolkit {
+            loaders: Loaders::new(http.clone(), paths.clone()),
+            http,
+            downloader,
+            java,
+            paths,
+            runner: Arc::new(Direct),
+        },
         shims: Shims {
             program: std::env::current_exe().map_err(DaemonError::io("hestiad"))?,
             argument: SHIM,

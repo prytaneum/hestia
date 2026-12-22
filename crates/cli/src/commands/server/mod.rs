@@ -8,6 +8,9 @@ mod ls;
 mod props;
 mod start;
 mod stop;
+mod versions;
+
+use std::num::NonZeroU16;
 
 use api::servers::{GetServer, RemoveServer, Server, ServerStatus};
 use clap::Subcommand;
@@ -19,8 +22,11 @@ use self::exec::Exec;
 use self::logs::Logs;
 use self::props::PropsCommand;
 use self::stop::Stop;
+use self::versions::Versions;
 use crate::app::App;
 use crate::ui::{Confirm, date, memory};
+
+const GAME_PORT: &str = "game";
 
 #[derive(Debug, Subcommand)]
 pub enum ServerCommand {
@@ -33,7 +39,7 @@ pub enum ServerCommand {
         #[arg(help = "Server name or id")]
         server: String,
     },
-    #[command(about = "Change a server's name, Minecraft version, memory or Java flags")]
+    #[command(about = "Change a server's name, versions, ports, memory or Java flags")]
     Edit(Edit),
     #[command(about = "Start a server and wait until players can join")]
     Start {
@@ -63,6 +69,8 @@ pub enum ServerCommand {
         #[command(flatten)]
         confirm: Confirm,
     },
+    #[command(about = "List the versions of a server software")]
+    Versions(Versions),
     #[command(subcommand, about = "Manage a server's server.properties")]
     Props(PropsCommand),
 }
@@ -95,6 +103,7 @@ impl ServerCommand {
                 app.output.note(format_args!("Removed server {label}"));
                 Ok(())
             }
+            Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
         }
     }
@@ -102,12 +111,18 @@ impl ServerCommand {
 
 pub fn describe(server: &Server) -> String {
     format!(
-        "Name:     {}\nId:       {}\nStatus:   {}\nSoftware: {}\nVersion:  {}\nMemory:   {}\nJVM args: {}\nCreated:  {}",
+        "Name:     {}\nId:       {}\nStatus:   {}\nSoftware: {}\nVersion:  {}\nPorts:    {}\nMemory:   {}\nJVM args: {}\nCreated:  {}",
         server.name,
         server.id,
         state(&server.status),
-        server.software,
+        software(server),
         server.game_version,
+        server
+            .ports
+            .iter()
+            .map(|(name, port)| format!("{name} {port}"))
+            .collect::<Vec<_>>()
+            .join(", "),
         memory(server.memory_max),
         if server.jvm_args.is_empty() {
             "none".to_owned()
@@ -116,6 +131,13 @@ pub fn describe(server: &Server) -> String {
         },
         date(server.created_at)
     )
+}
+
+pub fn software(server: &Server) -> String {
+    match &server.software_version {
+        Some(version) => format!("{} {version}", server.software),
+        None => server.software.clone(),
+    }
 }
 
 pub fn state(status: &ServerStatus) -> &'static str {
@@ -127,6 +149,20 @@ pub fn state(status: &ServerStatus) -> &'static str {
         ServerStatus::Stopping => "stopping",
         ServerStatus::Failed { .. } => "failed",
     }
+}
+
+pub fn game_port(server: &Server) -> String {
+    server
+        .ports
+        .get(GAME_PORT)
+        .map_or_else(|| "-".to_owned(), u16::to_string)
+}
+
+pub fn parse_port(raw: &str) -> Result<(String, NonZeroU16), String> {
+    let (name, port) = raw.split_once('=').unwrap_or((GAME_PORT, raw));
+    port.parse()
+        .map(|port| (name.to_owned(), port))
+        .map_err(|_| "expected a port from 1 to 65535, such as 25570 or rcon=25580".to_owned())
 }
 
 pub fn split_args(raw: &str) -> Vec<String> {

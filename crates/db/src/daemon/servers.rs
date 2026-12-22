@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use sqlx::types::Json;
@@ -11,7 +13,9 @@ pub struct ServerRecord {
     pub id: Uuid,
     pub name: String,
     pub software: String,
+    pub software_version: Option<String>,
     pub game_version: String,
+    pub ports: Json<BTreeMap<String, u16>>,
     pub memory_max: u32,
     pub jvm_args: Json<Vec<String>>,
     pub created_at: DateTime<Utc>,
@@ -26,7 +30,9 @@ impl Entity for ServerRecord {
         "id",
         "name",
         "software",
+        "software_version",
         "game_version",
+        "ports",
         "memory_max",
         "jvm_args",
         "created_at",
@@ -38,7 +44,9 @@ impl Entity for ServerRecord {
             .bind(self.id)
             .bind(&self.name)
             .bind(&self.software)
+            .bind(&self.software_version)
             .bind(&self.game_version)
+            .bind(&self.ports)
             .bind(self.memory_max)
             .bind(&self.jvm_args)
             .bind(self.created_at)
@@ -64,12 +72,18 @@ impl<'a> Servers<'a> {
 
     pub async fn by_name(&self, name: &str) -> Result<Option<ServerRecord>, DbError> {
         Ok(sqlx::query_as(
-            "SELECT id, name, software, game_version, memory_max, jvm_args, created_at FROM servers \
-             WHERE name = ? COLLATE NOCASE",
+            "SELECT id, name, software, software_version, game_version, ports, memory_max, \
+             jvm_args, created_at FROM servers WHERE name = ? COLLATE NOCASE",
         )
         .bind(name)
         .fetch_optional(self.pool)
         .await?)
+    }
+
+    pub async fn ports(&self) -> Result<Vec<(Uuid, String, Json<BTreeMap<String, u16>>)>, DbError> {
+        Ok(sqlx::query_as("SELECT id, name, ports FROM servers")
+            .fetch_all(self.pool)
+            .await?)
     }
 
     pub async fn should_run(&self) -> Result<Vec<Uuid>, DbError> {

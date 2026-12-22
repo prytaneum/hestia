@@ -24,6 +24,8 @@ const SUGGESTIONS: &str = "\u{1}hestia:suggestions ";
 struct Host {
     listener: TcpListener,
     token: Uuid,
+    stop: String,
+    completes: bool,
     journal: Arc<Journal>,
     requests: mpsc::UnboundedSender<Request>,
     replies: broadcast::Sender<Event>,
@@ -39,6 +41,8 @@ pub async fn host(runner: &dyn Runner) -> io::Result<()> {
     let host = Host {
         listener: TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?,
         token: Uuid::new_v4(),
+        stop: order.stop.clone(),
+        completes: order.completes,
         journal: Arc::new(Journal::new(order.ready.clone())),
         requests: sender,
         replies: broadcast::Sender::new(PENDING_REPLIES),
@@ -47,6 +51,7 @@ pub async fn host(runner: &dyn Runner) -> io::Result<()> {
     let record = Record {
         port: host.listener.local_addr()?.port(),
         token: host.token,
+        stop: order.stop.clone(),
         process: None,
         exited_cleanly: None,
     };
@@ -108,12 +113,17 @@ impl Host {
                 Ok((client, _)) = self.listener.accept() => self.welcome(client),
                 Some((_, line)) = lines.recv() => self.output(line),
                 Some(request) = requests.recv() => match request {
-                    Request::Input { at, text } => {
-                        self.journal.input(at, text.clone());
-                        let _ = commands.send(text);
-                    }
-                    Request::Complete { id, text } => {
+                    Request::Input { at, text } => self.input(&commands, at, text),
+                    Request::Stop { at } => self.input(&commands, at, self.stop.clone()),
+                    Request::Complete { id, text } if self.completes => {
                         let _ = commands.send(format!("{COMPLETE} {id} {text}|"));
+                    }
+                    Request::Complete { id, .. } => {
+                        let _ = self.replies.send(Event::Suggestions {
+                            id,
+                            start: 0,
+                            values: Vec::new(),
+                        });
                     }
                     Request::Kill => {
                         let _ = child.kill().await;
@@ -130,6 +140,11 @@ impl Host {
         })
         .await;
         Ok(status)
+    }
+
+    fn input(&self, commands: &mpsc::UnboundedSender<String>, at: u64, text: String) {
+        self.journal.input(at, text.clone());
+        let _ = commands.send(text);
     }
 
     fn output(&self, line: String) {

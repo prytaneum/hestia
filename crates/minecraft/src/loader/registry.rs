@@ -6,7 +6,7 @@ use super::vanilla::{Catalog, GameVersion, Vanilla};
 use super::{GameSupport, Loader, LoaderError, LoaderInfo, LoaderKind, LoaderVersion};
 use crate::content::ContentKind;
 use crate::core::cache::Cache;
-use crate::game::{GamePaths, QuickPlaySupport};
+use crate::game::{GamePaths, Library, QuickPlaySupport};
 
 pub struct Loaders {
     pub(super) paths: GamePaths,
@@ -101,6 +101,20 @@ impl Loaders {
         game: &str,
     ) -> Result<Vec<LoaderVersion>, LoaderError> {
         self.get(kind)?.versions(game).await
+    }
+
+    pub(crate) async fn libraries(
+        &self,
+        kind: LoaderKind,
+        game: &str,
+        version: &str,
+    ) -> Result<Vec<Library>, LoaderError> {
+        Ok(self
+            .get(kind)?
+            .patch(game, version)
+            .await?
+            .map(|patch| patch.libraries)
+            .unwrap_or_default())
     }
 
     pub(super) async fn games(&self, kind: LoaderKind) -> Result<GameSupport, LoaderError> {

@@ -18,6 +18,6 @@ pub use quick_play::QuickPlaySupport;
 pub(crate) use rules::{Environment, Features, Rule, allows, arch_bits, os_name};
 pub use side::Side;
 pub(crate) use version::{
-    Argument, Arguments, AssetIndex, AssetIndexRef, Download, InstalledVersion, Processor,
-    ResolvedVersion, SidedData, VersionInfo,
+    Argument, Arguments, AssetIndex, AssetIndexRef, InstalledVersion, Processor, ResolvedVersion,
+    SidedData, VersionInfo,
 };

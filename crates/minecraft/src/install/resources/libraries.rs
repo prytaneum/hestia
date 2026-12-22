@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use common::download::Downloader;
+
 use super::{Jobs, NativeJar};
 use crate::game::{Environment, GameError, Library, allows, arch_bits, os_name};
 
@@ -36,6 +38,17 @@ pub(in crate::install) fn jobs(
         }
     }
     Ok(natives)
+}
+
+pub(crate) async fn fetch_libraries(
+    libraries: &[Library],
+    root: &Path,
+    environment: &Environment,
+    downloader: &Downloader,
+) -> Result<(), GameError> {
+    let mut planned = Jobs::default();
+    jobs(libraries, root, environment, &mut planned)?;
+    Ok(downloader.run(planned.into_vec(), |_| {}).await?)
 }
 
 pub(crate) fn applicable<'a>(

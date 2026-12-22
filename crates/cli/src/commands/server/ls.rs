@@ -1,7 +1,7 @@
 use api::servers::ListServers;
 use client::ClientError;
 
-use super::state;
+use super::{game_port, software, state};
 use crate::app::App;
 use crate::ui::{Table, date};
 
@@ -9,13 +9,16 @@ pub async fn run(app: &App) -> Result<(), ClientError> {
     let servers = app.list(ListServers).await?;
     app.output.show(&servers, |servers| {
         Table::new(
-            ["NAME", "STATUS", "SOFTWARE", "VERSION", "CREATED", "ID"],
+            [
+                "NAME", "STATUS", "SOFTWARE", "VERSION", "PORT", "CREATED", "ID",
+            ],
             servers.iter().map(|server| {
                 [
                     server.name.clone(),
                     state(&server.status).to_owned(),
-                    server.software.clone(),
+                    software(server),
                     server.game_version.clone(),
+                    game_port(server),
                     date(server.created_at),
                     server.id.to_string(),
                 ]

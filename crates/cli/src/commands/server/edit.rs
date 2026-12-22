@@ -1,10 +1,10 @@
-use std::num::NonZeroU32;
+use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{ServerUpdate, UpdateServer};
 use clap::Args;
 use client::ClientError;
 
-use super::{describe, is_over, split_args};
+use super::{describe, is_over, parse_port, split_args};
 use crate::app::App;
 use crate::ui::parse_memory;
 
@@ -27,8 +27,25 @@ pub struct Edit {
 struct Changes {
     #[arg(long, help = "New name")]
     name: Option<String>,
-    #[arg(long, value_name = "VERSION", help = "New Minecraft version")]
+    #[arg(
+        long,
+        value_name = "VERSION",
+        help = "New Minecraft version, with its recommended software version unless one is given"
+    )]
     game_version: Option<String>,
+    #[arg(
+        long,
+        value_name = "VERSION",
+        help = "New version of the server software"
+    )]
+    software_version: Option<String>,
+    #[arg(
+        long = "port",
+        value_name = "[NAME=]PORT",
+        value_parser = parse_port,
+        help = "New port players join on, or a named one such as rcon=25580"
+    )]
+    ports: Vec<(String, NonZeroU16)>,
     #[arg(
         long,
         value_name = "SIZE",
@@ -47,11 +64,15 @@ struct Changes {
 
 pub async fn run(app: &App, args: Edit) -> Result<(), ClientError> {
     let relaunch = args.changes.game_version.is_some()
+        || args.changes.software_version.is_some()
+        || !args.changes.ports.is_empty()
         || args.changes.memory.is_some()
         || args.changes.jvm_args.is_some();
     let update = ServerUpdate {
         name: args.changes.name,
         game_version: args.changes.game_version,
+        software_version: args.changes.software_version,
+        ports: args.changes.ports.into_iter().collect(),
         memory_max: args.changes.memory,
         jvm_args: args.changes.jvm_args.as_deref().map(split_args),
     };

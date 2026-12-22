@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::num::NonZeroU32;
+use std::num::{NonZeroU16, NonZeroU32};
 
 use chrono::{DateTime, Utc};
 use common::error::ErrorPayload;
@@ -15,7 +15,9 @@ pub struct Server {
     pub id: Uuid,
     pub name: String,
     pub software: String,
+    pub software_version: Option<String>,
     pub game_version: String,
+    pub ports: BTreeMap<String, u16>,
     pub memory_max: u32,
     pub jvm_args: Vec<String>,
     pub created_at: DateTime<Utc>,
@@ -56,7 +58,11 @@ pub struct CreateServer {}
 pub struct NewServer {
     pub name: String,
     pub software: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub software_version: Option<String>,
     pub game_version: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ports: BTreeMap<String, NonZeroU16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_max: Option<NonZeroU32>,
     #[serde(default)]
@@ -101,6 +107,10 @@ pub struct ServerUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub software_version: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ports: BTreeMap<String, NonZeroU16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_max: Option<NonZeroU32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jvm_args: Option<Vec<String>>,
@@ -130,6 +140,34 @@ impl Route for RemoveServer {
 
     fn path(&self) -> String {
         format!("/v1/servers/{}", segment(&self.server))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListSoftwareVersions {
+    #[serde(skip_serializing)]
+    pub software: String,
+    pub game_version: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SoftwareVersion {
+    pub id: String,
+    pub stable: bool,
+}
+
+impl Route for ListSoftwareVersions {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/server-software/{software}/versions";
+    type Body = ();
+    type Response = Data<Vec<SoftwareVersion>>;
+
+    fn path(&self) -> String {
+        with_query(
+            &format!("/v1/server-software/{}/versions", segment(&self.software)),
+            self,
+        )
     }
 }
 

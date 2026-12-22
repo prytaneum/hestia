@@ -40,7 +40,14 @@ impl App {
                 "server.unknown_server" => "list the servers with `hestia server ls`",
                 "server.not_running" => "start it with `hestia server start`",
                 "server.port_in_use" => {
-                    "stop what uses it, or change `server-port` with `hestia server props set`"
+                    "stop what uses it, or move the server with `hestia server edit --port`"
+                }
+                "server.managed_property" => "change the ports with `hestia server edit --port`",
+                "server.port_taken" => {
+                    "choose another port, or move the other one with `hestia server edit --port`"
+                }
+                "server.unknown_software_version" => {
+                    "list the versions with `hestia server versions`"
                 }
                 "server.crashed" => "read its output with `hestia server logs`",
                 "daemon.local_only" => "run this command on the computer that hosts the daemon",

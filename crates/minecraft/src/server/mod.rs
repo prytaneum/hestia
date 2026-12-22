@@ -1,8 +1,9 @@
-mod dialect;
 mod error;
-mod launch;
 mod manager;
 mod model;
+mod ports;
+mod properties;
+mod provider;
 mod run;
 mod session;
 pub mod shim;
@@ -13,3 +14,5 @@ pub use model::{
     LogLine, LogQuery, LogSource, Logs, NewServer, Property, Server, ServerStatus, ServerToolkit,
     ServerUpdate, Suggestions,
 };
+pub use ports::{PortHolder, Ports};
+pub use provider::{JvmToolkit, SoftwareVersion};

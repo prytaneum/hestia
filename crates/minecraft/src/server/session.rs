@@ -10,7 +10,6 @@ use super::{LogLine, LogQuery, LogSource, Logs, ServerError, ServerStatus, Sugge
 const LOG_CAPACITY: usize = 5_000;
 const LOG_WAIT: Duration = Duration::from_secs(20);
 const LOG_BATCH: Duration = Duration::from_millis(50);
-const STOP_COMMAND: &str = "stop";
 
 pub(super) struct Session {
     state: Mutex<State>,
@@ -24,6 +23,7 @@ struct State {
     next: u64,
     suspended: bool,
     restart: bool,
+    stop: Option<String>,
     run: Option<mpsc::UnboundedSender<Request>>,
     completions: HashMap<u64, oneshot::Sender<Suggestions>>,
     last_completion: u64,
@@ -47,7 +47,7 @@ impl State {
     }
 
     fn command(&mut self, at: u64, command: String) -> u64 {
-        if command.trim_start_matches('/') == STOP_COMMAND {
+        if self.stop.as_deref() == Some(command.trim_start_matches('/')) {
             self.status = ServerStatus::Stopping;
         }
         self.push(at, LogSource::Command, command)
@@ -89,8 +89,9 @@ impl Session {
         });
     }
 
-    pub(super) fn launched(&self) {
+    pub(super) fn launched(&self, stop: String) {
         self.update(|state| {
+            state.stop = Some(stop);
             if state.status == ServerStatus::Preparing {
                 state.status = ServerStatus::Starting;
             }
@@ -215,25 +216,28 @@ impl Session {
     }
 
     fn halt(&self) -> Result<(), ServerError> {
-        match self.status() {
-            ServerStatus::Preparing => self.end(Request::Input {
-                at: now(),
-                text: STOP_COMMAND.to_owned(),
-            }),
-            ServerStatus::Stopping => Ok(()),
-            _ => self.command(STOP_COMMAND.to_owned()).map(|_| ()),
-        }
+        self.update(|state| {
+            if state.status == ServerStatus::Stopping {
+                return Ok(());
+            }
+            let run = state.run.clone().ok_or(ServerError::NotRunning)?;
+            let at = match (&state.status, state.stop.clone()) {
+                (ServerStatus::Starting | ServerStatus::Running, Some(stop)) => {
+                    state.push(now(), LogSource::Command, stop)
+                }
+                _ => now(),
+            };
+            state.status = ServerStatus::Stopping;
+            let _ = run.send(Request::Stop { at });
+            Ok(())
+        })
     }
 
     pub(super) fn kill(&self) -> Result<(), ServerError> {
-        self.update(|state| state.restart = false);
-        self.end(Request::Kill)
-    }
-
-    fn end(&self, request: Request) -> Result<(), ServerError> {
         self.update(|state| {
+            state.restart = false;
             let run = state.run.as_ref().ok_or(ServerError::NotRunning)?;
-            let _ = run.send(request);
+            let _ = run.send(Request::Kill);
             state.status = ServerStatus::Stopping;
             Ok(())
         })

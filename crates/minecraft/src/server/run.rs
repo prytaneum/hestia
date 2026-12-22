@@ -5,7 +5,7 @@ use common::error::ErrorPayload;
 use common::text::label;
 use uuid::Uuid;
 
-use super::launch::READY;
+use super::provider::{Launch, Setup};
 use super::session::{Requests, Session};
 use super::shim::{Event, Link, Previous};
 use super::{LogQuery, Logs, Server, ServerError, ServerManager, ServerStatus, Suggestions};
@@ -44,7 +44,7 @@ impl ServerManager {
 
     #[tracing::instrument(skip_all)]
     pub async fn restore(self: &Arc<Self>) -> Result<(), ServerError> {
-        let shims = &self.toolkit.shims;
+        let shims = &self.shims;
         let wanted = self.db.servers().should_run().await?;
         let recorded = shims.recorded().await;
         let unwanted = recorded
@@ -236,22 +236,47 @@ impl ServerManager {
                 link
             }
             None => tokio::select! {
-                spec = self.prepare(id, session) => {
-                    let shims = &self.toolkit.shims;
+                launch = self.prepare(id, session) => {
+                    let shims = &self.shims;
                     shims
-                        .launch(id, spec?, READY.map(str::to_owned).to_vec())
+                        .launch(id, launch?)
                         .await
                         .map_err(ServerError::io(&shims.program))?
                 }
                 () = cancelled(requests) => return Ok(()),
             },
         };
-        session.launched();
+        session.launched(link.stop.clone());
         self.follow(id, link, session, requests).await
     }
 
+    async fn prepare(&self, id: Uuid, session: &Session) -> Result<Launch, ServerError> {
+        let record = self.record(id).await?;
+        let version = record.software_version.as_deref();
+        session.note(format!(
+            "Preparing {} for Minecraft {}",
+            version.map_or_else(
+                || record.software.clone(),
+                |version| format!("{} {version}", record.software)
+            ),
+            record.game_version
+        ));
+        self.providers
+            .get(&record.software)?
+            .prepare(&Setup {
+                dir: &self.dir(id),
+                game_version: &record.game_version,
+                software_version: version,
+                ports: &record.ports,
+                memory_max: record.memory_max,
+                jvm_args: &record.jvm_args,
+                note: &|text| session.note(text),
+            })
+            .await
+    }
+
     async fn previous(&self, id: Uuid, session: &Session) -> Result<Option<Link>, ServerError> {
-        let shims = &self.toolkit.shims;
+        let shims = &self.shims;
         let deadline = Instant::now() + SHUTDOWN_GRACE;
         let mut waiting = false;
         loop {
@@ -304,7 +329,7 @@ impl ServerManager {
                 }
             }
         };
-        self.toolkit.shims.forget(id).await;
+        self.shims.forget(id).await;
         tracing::info!(?code, "server process exited");
         match session.status() {
             ServerStatus::Stopping => Ok(()),

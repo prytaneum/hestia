@@ -15,5 +15,5 @@ pub use loader_trait::LoaderVersion;
 use loader_trait::{GameSupport, Loader};
 use patch::{VersionPatch, merge};
 pub use registry::Loaders;
-pub(crate) use resolver::short_version;
+pub(crate) use resolver::{recommended, short_version};
 pub use vanilla::{GameVersion, VersionKind};

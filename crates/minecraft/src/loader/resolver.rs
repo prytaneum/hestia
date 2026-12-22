@@ -131,7 +131,7 @@ impl Loaders {
     }
 }
 
-fn recommended(available: &[LoaderVersion]) -> Option<&LoaderVersion> {
+pub(crate) fn recommended(available: &[LoaderVersion]) -> Option<&LoaderVersion> {
     available
         .iter()
         .find(|candidate| candidate.stable)

@@ -1,19 +1,12 @@
 use chrono::{DateTime, Utc};
-use common::download::Downloader;
 use common::error::ErrorPayload;
 use uuid::Uuid;
 
-use crate::game::GamePaths;
-use crate::java::ManagedJava;
-use crate::loader::Loaders;
-
 use super::shim::Shims;
+use super::{JvmToolkit, Ports};
 
 pub struct ServerToolkit {
-    pub loaders: Loaders,
-    pub java: ManagedJava,
-    pub downloader: Downloader,
-    pub paths: GamePaths,
+    pub jvm: JvmToolkit,
     pub shims: Shims,
 }
 
@@ -22,7 +15,9 @@ pub struct Server {
     pub id: Uuid,
     pub name: String,
     pub software: String,
+    pub software_version: Option<String>,
     pub game_version: String,
+    pub ports: Ports,
     pub memory_max: u32,
     pub jvm_args: Vec<String>,
     pub created_at: DateTime<Utc>,
@@ -89,7 +84,9 @@ pub struct Suggestions {
 pub struct NewServer {
     pub name: String,
     pub software: String,
+    pub software_version: Option<String>,
     pub game_version: String,
+    pub ports: Ports,
     pub memory_max: Option<u32>,
     pub jvm_args: Vec<String>,
     pub eula: bool,
@@ -99,6 +96,8 @@ pub struct NewServer {
 pub struct ServerUpdate {
     pub name: Option<String>,
     pub game_version: Option<String>,
+    pub software_version: Option<String>,
+    pub ports: Ports,
     pub memory_max: Option<u32>,
     pub jvm_args: Option<Vec<String>>,
 }

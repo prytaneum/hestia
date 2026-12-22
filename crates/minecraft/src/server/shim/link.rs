@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use super::protocol::{Event, Order, Record, Report, Request, decode, send};
 use crate::core::fs;
-use crate::process::LaunchSpec;
+use crate::server::provider::Launch;
 
 const ATTACH_TIMEOUT: Duration = Duration::from_secs(5);
 const RECORD_EXTENSION: &str = "json";
@@ -27,15 +27,12 @@ pub struct Shims {
 }
 
 impl Shims {
-    pub(in crate::server) async fn launch(
-        &self,
-        id: Uuid,
-        spec: LaunchSpec,
-        ready: Vec<String>,
-    ) -> io::Result<Link> {
+    pub(in crate::server) async fn launch(&self, id: Uuid, launch: Launch) -> io::Result<Link> {
         let order = serde_json::to_vec(&Order {
-            spec,
-            ready,
+            spec: launch.spec,
+            ready: launch.ready,
+            stop: launch.stop,
+            completes: launch.completes,
             record: self.record(id),
         })?;
         let mut command = Command::new(&self.program);
@@ -129,6 +126,7 @@ pub(in crate::server) enum Previous {
 pub(in crate::server) struct Link {
     events: Lines<BufReader<OwnedReadHalf>>,
     requests: OwnedWriteHalf,
+    pub stop: String,
 }
 
 impl Link {
@@ -140,6 +138,7 @@ impl Link {
             let mut link = Self {
                 events: BufReader::new(reader).lines(),
                 requests,
+                stop: record.stop.clone(),
             };
             link.send(&Request::Attach(record.token)).await?;
             match link.next().await? {

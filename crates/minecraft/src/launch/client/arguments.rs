@@ -112,11 +112,11 @@ pub(super) fn legacy_game_arguments(arguments: &str, placeholders: &Placeholders
         .collect()
 }
 
-pub(super) fn classpath(
+pub(crate) fn classpath(
     libraries: &[Library],
     root: &Path,
     environment: &Environment,
-    client: PathBuf,
+    game_jar: PathBuf,
 ) -> Result<Vec<PathBuf>, GameError> {
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
@@ -139,7 +139,7 @@ pub(super) fn classpath(
             entries.push(path);
         }
     }
-    entries.push(client);
+    entries.push(game_jar);
     Ok(entries)
 }
 

@@ -11,24 +11,28 @@ use db::{DaemonDatabase, DbError, Json, Repository};
 use tokio::sync::Mutex as AsyncMutex;
 use uuid::Uuid;
 
+use super::ports::{PortHolder, assign};
+use super::properties::PropertiesFiles;
+use super::provider::Providers;
 use super::session::{Requests, Session};
-use super::{NewServer, Property, Server, ServerError, ServerToolkit, ServerUpdate};
+use super::shim::Shims;
+use super::{
+    NewServer, Ports, Property, Server, ServerError, ServerToolkit, ServerUpdate, SoftwareVersion,
+};
 use crate::core::fs;
 use crate::core::properties::Properties;
 
-const SOFTWARE: &[&str] = &["vanilla"];
 const DEFAULT_MEMORY_MAX: u32 = 2048;
 const MAX_LABEL_CHARS: usize = 64;
 const MAX_KEY_CHARS: usize = 256;
-const PROPERTIES_FILE: &str = "server.properties";
-const EULA_FILE: &str = "eula.txt";
-const EULA_ACCEPTED: &[u8] = b"eula=true\n";
 
 pub struct ServerManager {
-    pub(super) toolkit: ServerToolkit,
+    pub(super) providers: Providers,
+    pub(super) shims: Shims,
     pub(super) db: DaemonDatabase,
     root: PathBuf,
-    pub(super) properties: AsyncMutex<()>,
+    properties: Arc<PropertiesFiles>,
+    editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
 }
 
@@ -40,11 +44,14 @@ struct Sessions {
 
 impl ServerManager {
     pub fn new(db: DaemonDatabase, root: PathBuf, toolkit: ServerToolkit) -> Self {
+        let properties = Arc::new(PropertiesFiles::default());
         Self {
-            toolkit,
+            providers: Providers::new(toolkit.jvm, properties.clone()),
+            shims: toolkit.shims,
             db,
             root,
-            properties: AsyncMutex::new(()),
+            properties,
+            editing: AsyncMutex::default(),
             sessions: Mutex::default(),
         }
     }
@@ -62,33 +69,33 @@ impl ServerManager {
     #[tracing::instrument(skip_all, fields(name = %new.name, software = %new.software))]
     pub async fn create(&self, new: NewServer) -> Result<Server, ServerError> {
         let name = label(&new.name, MAX_LABEL_CHARS).ok_or(ServerError::InvalidName)?;
-        if !SOFTWARE.contains(&new.software.as_str()) {
-            return Err(ServerError::UnknownSoftware(new.software));
-        }
         let game_version =
             label(&new.game_version, MAX_LABEL_CHARS).ok_or(ServerError::InvalidGameVersion)?;
         if !new.eula {
             return Err(ServerError::EulaNotAccepted);
         }
-        self.release(&game_version).await?;
+        let software_version = self
+            .providers
+            .choose(&new.software, &game_version, new.software_version)
+            .await?;
 
-        let record = ServerRecord {
+        let _guard = self.editing.lock().await;
+        let mut record = ServerRecord {
             id: Uuid::new_v4(),
             name,
             software: new.software,
+            software_version,
             game_version,
+            ports: Json(Ports::new()),
             memory_max: new.memory_max.unwrap_or(DEFAULT_MEMORY_MAX),
             jvm_args: Json(new.jvm_args),
             created_at: Utc::now(),
         };
+        record.ports = Json(self.assign_ports(&record, new.ports).await?);
         let dir = self.dir(record.id);
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(ServerError::io(&dir))?;
-        let eula = dir.join(EULA_FILE);
-        fs::write_atomic(&eula, EULA_ACCEPTED)
-            .await
-            .map_err(ServerError::io(&eula))?;
         if let Err(error) = self.db.servers().insert(&record).await {
             fs::discard(&dir).await;
             return Err(name_conflict(error, record.name));
@@ -99,14 +106,44 @@ impl ServerManager {
 
     #[tracing::instrument(skip(self, update))]
     pub async fn update(&self, server: &str, update: ServerUpdate) -> Result<Server, ServerError> {
+        let name = update
+            .name
+            .map(|name| label(&name, MAX_LABEL_CHARS).ok_or(ServerError::InvalidName))
+            .transpose()?;
+        let game_version = update
+            .game_version
+            .map(|version| label(&version, MAX_LABEL_CHARS).ok_or(ServerError::InvalidGameVersion))
+            .transpose()?;
+        let moved = game_version.is_some() || update.software_version.is_some();
+
         let mut record = self.find(server).await?;
-        if let Some(name) = update.name {
-            record.name = label(&name, MAX_LABEL_CHARS).ok_or(ServerError::InvalidName)?;
+        let _guard = loop {
+            let game = game_version
+                .clone()
+                .unwrap_or_else(|| record.game_version.clone());
+            let software_version = if moved {
+                self.providers
+                    .choose(&record.software, &game, update.software_version.clone())
+                    .await?
+            } else {
+                None
+            };
+            let guard = self.editing.lock().await;
+            record = self.record(record.id).await?;
+            if !moved {
+                break guard;
+            }
+            if game_version.is_some() || record.game_version == game {
+                record.game_version = game;
+                record.software_version = software_version;
+                break guard;
+            }
+        };
+        if let Some(name) = name {
+            record.name = name;
         }
-        if let Some(game_version) = update.game_version {
-            record.game_version =
-                label(&game_version, MAX_LABEL_CHARS).ok_or(ServerError::InvalidGameVersion)?;
-            self.release(&record.game_version).await?;
+        if !update.ports.is_empty() {
+            record.ports = Json(self.assign_ports(&record, update.ports).await?);
         }
         if let Some(memory_max) = update.memory_max {
             record.memory_max = memory_max;
@@ -148,9 +185,17 @@ impl ServerManager {
         Ok(())
     }
 
+    pub async fn software_versions(
+        &self,
+        software: &str,
+        game_version: &str,
+    ) -> Result<Vec<SoftwareVersion>, ServerError> {
+        self.providers.get(software)?.versions(game_version).await
+    }
+
     pub async fn properties(&self, server: &str) -> Result<Vec<Property>, ServerError> {
         let record = self.find(server).await?;
-        Ok(entries(&self.read_properties(record.id).await?))
+        Ok(entries(&self.properties.read(&self.dir(record.id)).await?))
     }
 
     #[tracing::instrument(skip(self, changes))]
@@ -166,17 +211,58 @@ impl ServerManager {
         {
             return Err(ServerError::InvalidProperty);
         }
-        let _guard = self.properties.lock().await;
-        let mut properties = self.read_properties(record.id).await?;
-        for (key, value) in &changes {
-            match value {
-                Some(value) => properties.set(key, value),
-                None => properties.remove(key),
-            }
+        if let Some(key) = self
+            .providers
+            .get(&record.software)?
+            .ports()
+            .iter()
+            .flat_map(|spec| spec.keys)
+            .find(|key| changes.contains_key(**key))
+        {
+            return Err(ServerError::ManagedProperty(key));
         }
-        self.write_properties(record.id, &properties).await?;
+        let properties = self
+            .properties
+            .edit(&self.dir(record.id), |properties| {
+                for (key, value) in &changes {
+                    match value {
+                        Some(value) => properties.set(key, value),
+                        None => properties.remove(key),
+                    }
+                }
+                true
+            })
+            .await?;
         tracing::info!(id = %record.id, changed = changes.len(), "server properties updated");
         Ok(entries(&properties))
+    }
+
+    async fn assign_ports(
+        &self,
+        record: &ServerRecord,
+        requested: Ports,
+    ) -> Result<Ports, ServerError> {
+        let used = self
+            .db
+            .servers()
+            .ports()
+            .await?
+            .into_iter()
+            .filter(|(id, ..)| *id != record.id)
+            .flat_map(|(_, server, ports)| {
+                ports.0.into_iter().map(move |(name, port)| {
+                    let server = server.clone();
+                    (port, PortHolder { server, name })
+                })
+            })
+            .collect();
+        assign(
+            self.providers.get(&record.software)?.ports(),
+            &record.name,
+            record.ports.0.clone(),
+            requested,
+            used,
+        )
     }
 
     pub(super) fn dir(&self, id: Uuid) -> PathBuf {
@@ -220,11 +306,21 @@ impl ServerManager {
             id: record.id,
             name: record.name,
             software: record.software,
+            software_version: record.software_version,
             game_version: record.game_version,
+            ports: record.ports.0,
             memory_max: record.memory_max,
             jvm_args: record.jvm_args.0,
             created_at: record.created_at,
         }
+    }
+
+    pub(super) async fn record(&self, id: Uuid) -> Result<ServerRecord, ServerError> {
+        self.db
+            .servers()
+            .get(&id)
+            .await?
+            .ok_or_else(|| ServerError::UnknownServer(id.to_string()))
     }
 
     pub(super) async fn find(&self, server: &str) -> Result<ServerRecord, ServerError> {
@@ -238,26 +334,6 @@ impl ServerManager {
             .by_name(server.trim())
             .await?
             .ok_or_else(|| ServerError::UnknownServer(server.to_owned()))
-    }
-
-    pub(super) async fn read_properties(&self, id: Uuid) -> Result<Properties, ServerError> {
-        let path = self.dir(id).join(PROPERTIES_FILE);
-        match tokio::fs::read(&path).await {
-            Ok(bytes) => Ok(Properties::decode(&bytes)),
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Properties::decode(&[])),
-            Err(error) => Err(ServerError::io(&path)(error)),
-        }
-    }
-
-    pub(super) async fn write_properties(
-        &self,
-        id: Uuid,
-        properties: &Properties,
-    ) -> Result<(), ServerError> {
-        let path = self.dir(id).join(PROPERTIES_FILE);
-        fs::write_atomic(&path, &properties.encode())
-            .await
-            .map_err(ServerError::io(&path))
     }
 }
 

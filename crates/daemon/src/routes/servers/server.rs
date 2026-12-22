@@ -1,8 +1,9 @@
-use std::num::NonZeroU32;
+use std::collections::BTreeMap;
+use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{
-    CreateServer, GetServer, ListServers, NewServer, RemoveServer, Server, ServerStatus,
-    ServerUpdate, UpdateServer,
+    CreateServer, GetServer, ListServers, ListSoftwareVersions, NewServer, RemoveServer, Server,
+    ServerStatus, ServerUpdate, SoftwareVersion, UpdateServer,
 };
 use common::pagination::Paginated;
 use minecraft::server as domain;
@@ -17,7 +18,8 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, create)
         .add(Access::Paired, get)
         .add(Access::Paired, update)
-        .add(Access::Paired, remove);
+        .add(Access::Paired, remove)
+        .add(Access::Paired, versions);
 }
 
 async fn list(
@@ -35,7 +37,9 @@ async fn create(ctx: Ctx, _: CreateServer, new: NewServer) -> Result<Server, Api
         .create(domain::NewServer {
             name: new.name,
             software: new.software,
+            software_version: new.software_version,
             game_version: new.game_version,
+            ports: ports(new.ports),
             memory_max: new.memory_max.map(NonZeroU32::get),
             jvm_args: new.jvm_args,
             eula: new.eula,
@@ -61,6 +65,8 @@ async fn update(
             domain::ServerUpdate {
                 name: update.name,
                 game_version: update.game_version,
+                software_version: update.software_version,
+                ports: ports(update.ports),
                 memory_max: update.memory_max.map(NonZeroU32::get),
                 jvm_args: update.jvm_args,
             },
@@ -73,12 +79,40 @@ async fn remove(ctx: Ctx, RemoveServer { server }: RemoveServer, (): ()) -> Resu
     Ok(ctx.state.servers().remove(&server).await?)
 }
 
+async fn versions(
+    ctx: Ctx,
+    ListSoftwareVersions {
+        software,
+        game_version,
+    }: ListSoftwareVersions,
+    (): (),
+) -> Result<Vec<SoftwareVersion>, ApiError> {
+    let servers = ctx.state.servers();
+    let versions = servers.software_versions(&software, &game_version).await?;
+    Ok(versions
+        .into_iter()
+        .map(|version| SoftwareVersion {
+            id: version.id,
+            stable: version.stable,
+        })
+        .collect())
+}
+
+fn ports(ports: BTreeMap<String, NonZeroU16>) -> domain::Ports {
+    ports
+        .into_iter()
+        .map(|(name, port)| (name, port.get()))
+        .collect()
+}
+
 pub fn wire(server: domain::Server) -> Server {
     Server {
         id: server.id,
         name: server.name,
         software: server.software,
+        software_version: server.software_version,
         game_version: server.game_version,
+        ports: server.ports,
         memory_max: server.memory_max,
         jvm_args: server.jvm_args,
         created_at: server.created_at,

@@ -5,6 +5,9 @@ use common::download::DownloadError;
 use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 use db::DbError;
 
+use super::ports::PortHolder;
+use crate::core::cache::FetchError;
+use crate::game::GameError;
 use crate::java::JavaError;
 use crate::loader::LoaderError;
 
@@ -14,14 +17,19 @@ pub enum ServerErrorCode {
     InvalidName,
     NameTaken,
     UnknownSoftware,
+    UnknownSoftwareVersion,
     InvalidGameVersion,
     UnknownServer,
     InvalidProperty,
     EulaNotAccepted,
     NoServer,
+    InstallFailed,
     Running,
     NotRunning,
     PortInUse,
+    PortTaken,
+    UnknownPort,
+    ManagedProperty,
     Crashed,
     ShimLost,
     InvalidCommand,
@@ -39,8 +47,17 @@ pub enum ServerError {
     InvalidName,
     #[error("a server named {0:?} already exists")]
     NameTaken(String),
-    #[error("server software {0:?} is not available")]
-    UnknownSoftware(String),
+    #[error("server software {software:?} is not available, choose one of {}", available.join(", "))]
+    UnknownSoftware {
+        software: String,
+        available: Vec<&'static str>,
+    },
+    #[error("{software} has no version {version:?} for Minecraft {game}")]
+    UnknownSoftwareVersion {
+        software: String,
+        version: String,
+        game: String,
+    },
     #[error("game versions must be 1 to 64 printable characters")]
     InvalidGameVersion,
     #[error("no server is named or has id {0:?}")]
@@ -49,14 +66,28 @@ pub enum ServerError {
     InvalidProperty,
     #[error("the Minecraft EULA must be accepted to create a server")]
     EulaNotAccepted,
-    #[error("Mojang offers no server for Minecraft {0}")]
-    NoServer(String),
+    #[error("{software} has no server for Minecraft {game}")]
+    NoServer {
+        software: &'static str,
+        game: String,
+    },
+    #[error("the installer failed, see the server's log")]
+    InstallFailed,
     #[error("the server is running")]
     Running,
     #[error("the server is not running")]
     NotRunning,
     #[error("port {0} is already in use")]
     PortInUse(u16),
+    #[error("port {port} is already the {} port of {}", holder.name, holder.server)]
+    PortTaken { port: u16, holder: PortHolder },
+    #[error("servers of this software have no port named {name:?}, choose one of {}", available.join(", "))]
+    UnknownPort {
+        name: String,
+        available: Vec<&'static str>,
+    },
+    #[error("{0} follows the ports Hestia assigned to the server")]
+    ManagedProperty(&'static str),
     #[error("the server exited unexpectedly{}", exit_code(*.0))]
     Crashed(Option<i32>),
     #[error("lost the shim that runs the server; the server saves and stops on its own: {0}")]
@@ -65,6 +96,8 @@ pub enum ServerError {
     InvalidCommand,
     #[error("hestiad is shutting down")]
     ShuttingDown,
+    #[error(transparent)]
+    Game(#[from] GameError),
     #[error(transparent)]
     Loader(#[from] LoaderError),
     #[error(transparent)]
@@ -90,9 +123,22 @@ impl ServerError {
         matches!(self, Self::Crashed(_) | Self::ShimLost(_))
     }
 
+    pub(super) fn no_server(software: impl Into<&'static str>, game: &str) -> Self {
+        Self::NoServer {
+            software: software.into(),
+            game: game.to_owned(),
+        }
+    }
+
     pub(crate) fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
         let path = path.to_path_buf();
         move |source| Self::Io { path, source }
+    }
+}
+
+impl From<FetchError> for ServerError {
+    fn from(error: FetchError) -> Self {
+        Self::Game(error.into())
     }
 }
 
@@ -103,56 +149,97 @@ impl AppError for ServerError {
         match self {
             Self::InvalidName => ServerErrorCode::InvalidName,
             Self::NameTaken(_) => ServerErrorCode::NameTaken,
-            Self::UnknownSoftware(_) => ServerErrorCode::UnknownSoftware,
+            Self::UnknownSoftware { .. } => ServerErrorCode::UnknownSoftware,
+            Self::UnknownSoftwareVersion { .. } => ServerErrorCode::UnknownSoftwareVersion,
             Self::InvalidGameVersion => ServerErrorCode::InvalidGameVersion,
             Self::UnknownServer(_) => ServerErrorCode::UnknownServer,
             Self::InvalidProperty => ServerErrorCode::InvalidProperty,
             Self::EulaNotAccepted => ServerErrorCode::EulaNotAccepted,
-            Self::NoServer(_) => ServerErrorCode::NoServer,
+            Self::NoServer { .. } => ServerErrorCode::NoServer,
+            Self::InstallFailed => ServerErrorCode::InstallFailed,
             Self::Running => ServerErrorCode::Running,
             Self::NotRunning => ServerErrorCode::NotRunning,
             Self::PortInUse(_) => ServerErrorCode::PortInUse,
+            Self::PortTaken { .. } => ServerErrorCode::PortTaken,
+            Self::UnknownPort { .. } => ServerErrorCode::UnknownPort,
+            Self::ManagedProperty(_) => ServerErrorCode::ManagedProperty,
             Self::Crashed(_) => ServerErrorCode::Crashed,
             Self::ShimLost(_) => ServerErrorCode::ShimLost,
             Self::InvalidCommand => ServerErrorCode::InvalidCommand,
             Self::ShuttingDown => ServerErrorCode::ShuttingDown,
-            Self::Loader(_) | Self::Java(_) | Self::Download(_) | Self::Db(_) | Self::Io { .. } => {
-                ServerErrorCode::Internal
-            }
+            Self::Game(_)
+            | Self::Loader(_)
+            | Self::Java(_)
+            | Self::Download(_)
+            | Self::Db(_)
+            | Self::Io { .. } => ServerErrorCode::Internal,
         }
     }
 
     fn kind(&self) -> ErrorKind {
         match self {
             Self::InvalidName
-            | Self::UnknownSoftware(_)
+            | Self::UnknownSoftware { .. }
+            | Self::UnknownSoftwareVersion { .. }
             | Self::InvalidGameVersion
             | Self::InvalidProperty
+            | Self::UnknownPort { .. }
+            | Self::ManagedProperty(_)
             | Self::EulaNotAccepted
-            | Self::NoServer(_)
+            | Self::NoServer { .. }
             | Self::InvalidCommand => ErrorKind::Invalid,
             Self::UnknownServer(_) => ErrorKind::NotFound,
             Self::NameTaken(_)
             | Self::Running
             | Self::NotRunning
             | Self::PortInUse(_)
+            | Self::PortTaken { .. }
             | Self::ShuttingDown => ErrorKind::Conflict,
+            Self::Game(error) => error.kind(),
             Self::Loader(error) => error.kind(),
             Self::Java(error) => error.kind(),
             Self::Download(error) => error.kind(),
-            Self::Crashed(_) | Self::ShimLost(_) | Self::Db(_) | Self::Io { .. } => {
-                ErrorKind::Internal
-            }
+            Self::InstallFailed
+            | Self::Crashed(_)
+            | Self::ShimLost(_)
+            | Self::Db(_)
+            | Self::Io { .. } => ErrorKind::Internal,
         }
     }
 
     fn params(&self) -> Params {
         match self {
             Self::NameTaken(name) => Params::from([("name", name.clone())]),
-            Self::UnknownSoftware(software) => Params::from([("software", software.clone())]),
+            Self::UnknownSoftware {
+                software,
+                available,
+            } => Params::from([
+                ("software", software.clone()),
+                ("available", available.join(", ")),
+            ]),
+            Self::UnknownSoftwareVersion {
+                software,
+                version,
+                game,
+            } => Params::from([
+                ("software", software.clone()),
+                ("version", version.clone()),
+                ("game", game.clone()),
+            ]),
             Self::UnknownServer(server) => Params::from([("server", server.clone())]),
-            Self::NoServer(version) => Params::from([("version", version.clone())]),
+            Self::NoServer { software, game } => {
+                Params::from([("software", (*software).to_owned()), ("game", game.clone())])
+            }
+            Self::UnknownPort { name, available } => {
+                Params::from([("name", name.clone()), ("available", available.join(", "))])
+            }
+            Self::ManagedProperty(key) => Params::from([("key", (*key).to_owned())]),
             Self::PortInUse(port) => Params::from([("port", port.to_string())]),
+            Self::PortTaken { port, holder } => Params::from([
+                ("port", port.to_string()),
+                ("name", holder.name.clone()),
+                ("server", holder.server.clone()),
+            ]),
             Self::Crashed(code) => Params::from([(
                 "code",
                 code.map_or_else(|| "?".to_owned(), |code| code.to_string()),
@@ -163,6 +250,7 @@ impl AppError for ServerError {
 
     fn delegate(&self) -> Option<ErrorPayload> {
         match self {
+            Self::Game(error) => Some(ErrorPayload::of(error)),
             Self::Loader(error) => Some(ErrorPayload::of(error)),
             Self::Java(error) => Some(ErrorPayload::of(error)),
             Self::Download(error) => Some(ErrorPayload::of(error)),

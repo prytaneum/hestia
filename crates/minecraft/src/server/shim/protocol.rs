@@ -13,6 +13,8 @@ use crate::process::{LaunchSpec, RunningMarker};
 pub struct Order {
     pub spec: LaunchSpec,
     pub ready: Vec<String>,
+    pub stop: String,
+    pub completes: bool,
     pub record: PathBuf,
 }
 
@@ -20,6 +22,7 @@ pub struct Order {
 pub struct Record {
     pub port: u16,
     pub token: Uuid,
+    pub stop: String,
     #[serde(default)]
     pub process: Option<RunningMarker>,
     #[serde(default)]
@@ -34,6 +37,7 @@ pub enum Request {
     Attach(Uuid),
     Input { at: u64, text: String },
     Complete { id: u64, text: String },
+    Stop { at: u64 },
     Kill,
 }
 

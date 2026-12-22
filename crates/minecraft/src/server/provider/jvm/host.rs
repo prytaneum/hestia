@@ -1,0 +1,258 @@
+use std::net::{IpAddr, Ipv4Addr};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use common::download::{Checksum, Job};
+
+use super::{JvmToolkit, dialect};
+use crate::core::cache::Cache;
+use crate::core::fs;
+use crate::core::host::Host;
+use crate::core::properties::Properties;
+use crate::game::{ResolvedVersion, Side};
+use crate::java::{JavaError, Runtime, Vendor, bundle};
+use crate::loader::LoaderKind;
+use crate::process::LaunchSpec;
+use crate::server::ServerError;
+use crate::server::ports::{PortSpec, Ports, is_free};
+use crate::server::properties::PropertiesFiles;
+use crate::server::provider::{Launch, Setup, SoftwareVersion};
+
+const CACHE: &str = "servers";
+const EULA_FILE: &str = "eula.txt";
+const EULA_ACCEPTED: &[u8] = b"eula=true\n";
+const ENCODING: [&str; 3] = [
+    "-Dfile.encoding=UTF-8",
+    "-Dstdout.encoding=UTF-8",
+    "-Dstderr.encoding=UTF-8",
+];
+const AGENT_MODE: &str = "server";
+const READY: [&str; 2] = ["Done (", "! For help, type "];
+const STOP: &str = "stop";
+const NO_GUI: &str = "nogui";
+const ADDRESS_KEY: &str = "server-ip";
+const GAME_PORT: &str = "game";
+pub(super) const PORTS: &[PortSpec] = &[
+    PortSpec {
+        name: GAME_PORT,
+        keys: &["server-port", "query.port"],
+        default: 25565,
+    },
+    PortSpec {
+        name: "rcon",
+        keys: &["rcon.port"],
+        default: 25575,
+    },
+    PortSpec {
+        name: "management",
+        keys: &["management-server-port"],
+        default: 25585,
+    },
+];
+
+pub(super) struct JvmHost {
+    pub(super) toolkit: JvmToolkit,
+    pub(super) cache: Cache,
+    properties: Arc<PropertiesFiles>,
+}
+
+pub(super) struct Program {
+    pub entry: Vec<String>,
+    pub read_only: Vec<PathBuf>,
+}
+
+impl JvmHost {
+    pub(super) fn new(toolkit: JvmToolkit, properties: Arc<PropertiesFiles>) -> Self {
+        Self {
+            cache: Cache::new(toolkit.paths.cache.join(CACHE), toolkit.http.clone()),
+            toolkit,
+            properties,
+        }
+    }
+
+    pub(super) async fn game(&self, version: &str) -> Result<ResolvedVersion, ServerError> {
+        Ok(self
+            .toolkit
+            .loaders
+            .resolve(version, LoaderKind::Vanilla, None)
+            .await?)
+    }
+
+    pub(super) async fn loader_versions(
+        &self,
+        kind: LoaderKind,
+        game: &str,
+    ) -> Result<Vec<SoftwareVersion>, ServerError> {
+        self.game(game).await?;
+        let versions = self.toolkit.loaders.versions(kind, game).await?;
+        if versions.is_empty() {
+            return Err(ServerError::no_server(kind, game));
+        }
+        Ok(versions)
+    }
+
+    pub(super) async fn runtime(
+        &self,
+        game: &ResolvedVersion,
+        setup: &Setup<'_>,
+    ) -> Result<Runtime, ServerError> {
+        let requirement = game.info.java_requirement();
+        let host = Host::current().ok_or(JavaError::UnsupportedPlatform)?;
+        let mut installing = false;
+        Ok(self
+            .toolkit
+            .java
+            .ensure(&requirement, host.arch, Vendor::default(), |_| {
+                if !installing {
+                    installing = true;
+                    (setup.note)(format!("Installing Java {}", requirement.major));
+                }
+            })
+            .await?)
+    }
+
+    pub(super) async fn game_jar(&self, game: &ResolvedVersion) -> Result<PathBuf, ServerError> {
+        let download = game
+            .info
+            .download(Side::Server)
+            .ok_or_else(|| ServerError::no_server(LoaderKind::Vanilla, &game.game))?;
+        let jar = self.toolkit.paths.game_jar(&game.game, Side::Server);
+        self.toolkit
+            .downloader
+            .fetch(
+                Job::new(&download.url, &jar)
+                    .size(download.size)
+                    .checksum(Checksum::Sha1(download.sha1.clone())),
+            )
+            .await?;
+        Ok(jar)
+    }
+
+    pub(super) fn build_jar(&self, software: &str, game: &str, build: &str) -> PathBuf {
+        self.toolkit
+            .paths
+            .version_dir(&format!("{game}-{software}-{build}"))
+            .join(format!("{software}-{game}-{build}.jar"))
+    }
+
+    pub(super) async fn launch_jar(
+        &self,
+        setup: &Setup<'_>,
+        download: Job,
+    ) -> Result<Launch, ServerError> {
+        let jar = download.dest.clone();
+        self.toolkit.downloader.fetch(download).await?;
+        let game = self.game(setup.game_version).await?;
+        let runtime = self.runtime(&game, setup).await?;
+        let program = Program {
+            entry: vec!["-jar".to_owned(), text(&jar)],
+            read_only: jar.parent().map(Path::to_path_buf).into_iter().collect(),
+        };
+        self.launch(setup, &game, &runtime, program).await
+    }
+
+    pub(super) async fn launch(
+        &self,
+        setup: &Setup<'_>,
+        game: &ResolvedVersion,
+        runtime: &Runtime,
+        program: Program,
+    ) -> Result<Launch, ServerError> {
+        self.configure(setup, game).await?;
+        let bundle_dir = self.toolkit.paths.bundle_dir();
+        let agent = bundle::install(&bundle_dir)
+            .await
+            .map_err(ServerError::io(&bundle_dir))?;
+        let args = [
+            format!("-javaagent:{}={AGENT_MODE}", agent.display()),
+            format!("-Xmx{}M", setup.memory_max),
+        ]
+        .into_iter()
+        .chain(ENCODING.map(str::to_owned))
+        .chain(setup.jvm_args.iter().cloned())
+        .chain(program.entry)
+        .chain([NO_GUI.to_owned()])
+        .collect();
+        Ok(Launch {
+            spec: LaunchSpec {
+                program: runtime.executable.clone(),
+                args,
+                dir: setup.dir.to_path_buf(),
+                memory_max: setup.memory_max,
+                env: Vec::new(),
+                read_only: program
+                    .read_only
+                    .into_iter()
+                    .chain([bundle_dir])
+                    .chain(runtime.home())
+                    .collect(),
+                read_write: vec![setup.dir.to_path_buf()],
+                console: true,
+            },
+            ready: READY.map(str::to_owned).to_vec(),
+            stop: STOP.to_owned(),
+            completes: true,
+        })
+    }
+
+    async fn configure(
+        &self,
+        setup: &Setup<'_>,
+        game: &ResolvedVersion,
+    ) -> Result<(), ServerError> {
+        let eula = setup.dir.join(EULA_FILE);
+        if !tokio::fs::try_exists(&eula).await.unwrap_or(false) {
+            fs::write_atomic(&eula, EULA_ACCEPTED)
+                .await
+                .map_err(ServerError::io(&eula))?;
+        }
+        let released = game.info.release_time;
+        let properties = self
+            .properties
+            .edit(setup.dir, |properties| {
+                let assigned = assign_ports(properties, setup.ports);
+                let adapted = released.is_some_and(|released| dialect::adapt(properties, released));
+                assigned || adapted
+            })
+            .await?;
+        if let Some(released) = released {
+            for key in dialect::ignored(&properties, released) {
+                (setup.note)(format!(
+                    "{key}=false has no effect on this version, set the game rule instead"
+                ));
+            }
+        }
+        check_port(&properties, setup.ports)
+    }
+}
+
+pub(super) fn text(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
+}
+
+fn assign_ports(properties: &mut Properties, ports: &Ports) -> bool {
+    let mut changed = false;
+    for spec in PORTS {
+        let Some(port) = ports.get(spec.name).map(u16::to_string) else {
+            continue;
+        };
+        for key in spec.keys {
+            if properties.get(key).as_ref() != Some(&port) {
+                properties.set(key, &port);
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
+fn check_port(properties: &Properties, ports: &Ports) -> Result<(), ServerError> {
+    let address = properties
+        .get(ADDRESS_KEY)
+        .and_then(|address| address.trim().parse().ok())
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    match ports.get(GAME_PORT) {
+        Some(port) if !is_free(address, *port) => Err(ServerError::PortInUse(*port)),
+        _ => Ok(()),
+    }
+}
