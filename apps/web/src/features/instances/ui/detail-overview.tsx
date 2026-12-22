@@ -1,6 +1,6 @@
 import { WarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 
-import type { LaunchWarning } from '@/api/instance';
+import type { Instance, LaunchWarning } from '@/api/instance';
 import { SideCard } from '@/components/detail/side-card';
 import { Stat } from '@/components/detail/stat';
 import { UsagePanel } from '@/components/metrics/usage-panel';
@@ -53,7 +53,7 @@ export function OverviewTab({
           support={support}
           play={play}
         />
-        <InstanceUsage id={instance.id} running={running} />
+        <InstanceUsage instance={instance} running={running} />
       </div>
 
       <div className="space-y-4">
@@ -94,18 +94,18 @@ export function OverviewTab({
 }
 
 function InstanceUsage({
-  id,
+  instance,
   running,
 }: {
-  id: string;
+  instance: Instance;
   running: RunningStatus | undefined;
 }) {
-  const samples = useInstanceUsage(id).data;
+  const samples = useInstanceUsage(instance.id).data ?? [];
   return (
     <UsagePanel
-      samples={(running && samples) || []}
+      samples={samples}
       span={USAGE_WINDOW_MS}
-      memoryLimit={running && memoryLimit(running.memoryMax)}
+      memoryLimit={memoryLimit((running ?? instance).memoryMax)}
       live={running !== undefined}
     />
   );

@@ -1,22 +1,17 @@
+import { CpuIcon, MemoryIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import type { Usage } from '@/api/core/usage';
-import { StatusDot } from '@/components/status-dot';
-import {
-  formatBytes,
-  formatMinutes,
-  formatPercent,
-  formatTime,
-} from '@/lib/format';
+import { formatBytes, formatPercent, formatTime } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { MetricCard } from './metric-card';
-import { Sparkline } from './sparkline';
 
-const MEMORY_HEADROOM = 1.1;
+const GIB = 1024 ** 3;
 const MINUTE_MS = 60_000;
-
-const cpuLabel = (cpu: number) => formatPercent(cpu / 100);
+const CPU_MAX = 100;
+const CPU_CRITICAL = 90;
+const MEMORY_HEADROOM = 1.1;
 
 export function UsagePanel({
   samples,
@@ -30,69 +25,56 @@ export function UsagePanel({
   live: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const current =
-    samples.find((sample) => sample.time === hover) ?? samples.at(-1);
-  const cpu = samples.map(({ time, cpu }) => ({ time, value: cpu }));
-  const memory = samples.map(({ time, memory }) => ({ time, value: memory }));
-  const cpuPeak = Math.max(0, ...cpu.map(({ value }) => value));
-  const memoryPeak = Math.max(0, ...memory.map(({ value }) => value));
-  const note = hover === null ? undefined : formatTime(hover);
-  const measured = samples.length > 0;
+  const hovered = samples.find((sample) => sample.time === hover);
+  const ended = !live && samples.length > 0;
+  const peak = {
+    cpu: Math.max(0, ...samples.map(({ cpu }) => cpu)),
+    memory: Math.max(0, ...samples.map(({ memory }) => memory)),
+  };
+  const shown = hovered ?? (live ? samples.at(-1) : peak);
+  const cpu = shown?.cpu ?? 0;
+  const memory = shown?.memory ?? 0;
+  const peakLabel = ended && !hovered ? m['app.usage.peak']() : undefined;
+
+  const shared = {
+    span,
+    muted: !live,
+    note: hovered
+      ? formatTime(hovered.time)
+      : ended
+        ? m['app.usage.last_played']({ minutes: String(span / MINUTE_MS) })
+        : undefined,
+    hover: hovered?.time ?? null,
+    onHover: setHover,
+  };
 
   return (
-    <section className="flex flex-1 flex-col gap-2">
-      <header className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
-        <h2 className="font-semibold tracking-wide uppercase">
-          {m['app.usage.title']()}
-        </h2>
-        <span className="flex items-center gap-1.5">
-          <StatusDot tone={live ? 'on' : 'off'} className="size-1.5" />
-          {live
-            ? m['app.usage.live']({ duration: formatMinutes(span / MINUTE_MS) })
-            : m['app.usage.idle']()}
-        </span>
-      </header>
-      <div className="grid flex-1 gap-3 sm:grid-cols-2">
-        <MetricCard
-          label={m['app.usage.cpu']()}
-          detail={
-            measured
-              ? m['app.usage.peak']({ value: cpuLabel(cpuPeak) })
-              : undefined
-          }
-          value={current ? cpuLabel(current.cpu) : '—'}
-          note={note}
-        >
-          <Sparkline
-            points={cpu}
-            span={span}
-            max={100}
-            hover={hover}
-            onHover={setHover}
-          />
-        </MetricCard>
-        <MetricCard
-          label={m['app.usage.memory']()}
-          detail={
-            memoryLimit !== undefined
-              ? m['app.usage.allocated']({ size: formatBytes(memoryLimit) })
-              : measured
-                ? m['app.usage.peak']({ value: formatBytes(memoryPeak) })
-                : undefined
-          }
-          value={current ? formatBytes(current.memory) : '—'}
-          note={note}
-        >
-          <Sparkline
-            points={memory}
-            span={span}
-            max={Math.max(memoryLimit ?? 0, memoryPeak) * MEMORY_HEADROOM}
-            limit={memoryLimit}
-            hover={hover}
-            onHover={setHover}
-          />
-        </MetricCard>
-      </div>
-    </section>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <MetricCard
+        {...shared}
+        label={m['app.usage.cpu']()}
+        icon={CpuIcon}
+        value={formatPercent(cpu / 100)}
+        detail={peakLabel}
+        points={samples.map((sample) => ({
+          time: sample.time,
+          value: sample.cpu,
+        }))}
+        max={CPU_MAX}
+        critical={live && cpu >= CPU_CRITICAL}
+      />
+      <MetricCard
+        {...shared}
+        label={m['app.usage.memory']()}
+        icon={MemoryIcon}
+        value={formatBytes(memory, memory || GIB)}
+        detail={peakLabel}
+        points={samples.map((sample) => ({
+          time: sample.time,
+          value: sample.memory,
+        }))}
+        max={Math.max(memoryLimit ?? 0, peak.memory * MEMORY_HEADROOM)}
+      />
+    </div>
   );
 }

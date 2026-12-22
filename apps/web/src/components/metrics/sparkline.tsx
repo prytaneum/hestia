@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useId } from 'react';
 
 export interface MetricPoint {
@@ -5,110 +6,107 @@ export interface MetricPoint {
   value: number;
 }
 
+const BUCKET_MS = 6000;
+const CURVE = 0.4;
+
 export function Sparkline({
   points,
   span,
   max,
-  limit,
+  critical = false,
+  muted = false,
   hover,
-  onHover,
 }: {
   points: MetricPoint[];
   span: number;
   max: number;
-  limit?: number;
+  critical?: boolean;
+  muted?: boolean;
   hover: number | null;
-  onHover: (time: number | null) => void;
 }) {
   const fillId = `sparkline-${useId().replace(/\W/g, '')}`;
-  const end = points.at(-1)?.time ?? 0;
-  const start = end - span;
+  const start = (points.at(-1)?.time ?? 0) - span;
   const x = (time: number) => ((time - start) / span) * 100;
   const y = (value: number) =>
     max > 0 ? 100 - (Math.min(value, max) / max) * 100 : 100;
-  const line = points
-    .map(({ time, value }, i) => `${i ? 'L' : 'M'}${x(time)},${y(value)}`)
-    .join('');
-  const active = hover === null ? undefined : nearest(points, hover);
+  const trend = smooth(points).map(({ time, value }) => ({
+    x: x(time),
+    y: y(value),
+  }));
+  const first = points.length > 0 ? x(points[0].time) : 100;
+  const lead =
+    first > (BUCKET_MS / span) * 100
+      ? [
+          { x: 0, y: 100 },
+          { x: first, y: 100 },
+        ]
+      : [{ x: 0, y: trend[0].y }];
+  const line = curve([...lead, ...trend]);
 
   return (
-    <div
-      className="relative size-full"
-      onPointerMove={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const time = start + ((event.clientX - rect.left) / rect.width) * span;
-        onHover(nearest(points, time)?.time ?? null);
-      }}
-      onPointerLeave={() => onHover(null)}
+    <svg
+      className={cn(
+        'size-full overflow-visible',
+        muted
+          ? 'text-muted-foreground/60'
+          : critical
+            ? 'text-destructive'
+            : 'text-ember',
+      )}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden
     >
-      <svg
-        className="absolute inset-0 size-full overflow-visible"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        <defs>
-          <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="0"
-              stopColor="var(--color-ember)"
-              stopOpacity={0.28}
-            />
-            <stop offset="1" stopColor="var(--color-ember)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        {limit !== undefined && (
-          <line
-            x1={0}
-            x2={100}
-            y1={y(limit)}
-            y2={y(limit)}
-            className="stroke-muted-foreground/50"
-            strokeDasharray="3 3"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-        {points.length > 1 && (
-          <>
-            <path
-              d={`${line}L${x(end)},100L${x(points[0].time)},100Z`}
-              fill={`url(#${fillId})`}
-            />
-            <path
-              d={line}
-              fill="none"
-              className="stroke-ember"
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </>
-        )}
-        {active && (
-          <line
-            x1={x(active.time)}
-            x2={x(active.time)}
-            y1={0}
-            y2={100}
-            className="stroke-foreground/30"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-      </svg>
-      {active && (
-        <span
-          className="pointer-events-none absolute size-1.5 -translate-1/2 rounded-full bg-ember ring-2 ring-background"
-          style={{ left: `${x(active.time)}%`, top: `${y(active.value)}%` }}
+      <defs>
+        <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity={0.22} />
+          <stop offset="1" stopColor="currentColor" stopOpacity={0.02} />
+        </linearGradient>
+      </defs>
+      <path d={`${line}L100,100L0,100Z`} fill={`url(#${fillId})`} />
+      <path
+        d={line}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      {hover !== null && (
+        <line
+          x1={x(hover)}
+          x2={x(hover)}
+          y1={0}
+          y2={100}
+          className="stroke-foreground/40"
+          vectorEffect="non-scaling-stroke"
         />
       )}
-    </div>
+    </svg>
   );
 }
 
-function nearest(points: MetricPoint[], time: number): MetricPoint | undefined {
-  let best = points[0];
+function smooth(points: MetricPoint[]): MetricPoint[] {
+  const buckets = new Map<number, MetricPoint[]>();
   for (const point of points) {
-    if (Math.abs(point.time - time) < Math.abs(best.time - time)) best = point;
+    const key = Math.floor(point.time / BUCKET_MS);
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(point);
+    else buckets.set(key, [point]);
   }
-  return best;
+  return [...buckets.values()].map((bucket) => ({
+    time: bucket[bucket.length - 1].time,
+    value: bucket.reduce((sum, { value }) => sum + value, 0) / bucket.length,
+  }));
+}
+
+function curve(points: { x: number; y: number }[]): string {
+  return points
+    .map((point, i) => {
+      if (i === 0) return `M${point.x},${point.y}`;
+      const from = points[i - 1];
+      const bend = (point.x - from.x) * CURVE;
+      return `C${from.x + bend},${from.y} ${point.x - bend},${point.y} ${point.x},${point.y}`;
+    })
+    .join('');
 }

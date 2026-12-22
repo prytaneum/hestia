@@ -3,10 +3,12 @@ import { getLocale } from '@/paraglide/runtime.js';
 
 const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, reference = bytes): string {
   let value = bytes;
+  let scale = reference;
   let unit = 0;
-  while (value >= 1024 && unit < UNITS.length - 1) {
+  while (scale >= 1024 && unit < UNITS.length - 1) {
+    scale /= 1024;
     value /= 1024;
     unit += 1;
   }
@@ -61,14 +63,6 @@ export function formatPercent(ratio: number): string {
     style: 'percent',
     maximumFractionDigits: 0,
   }).format(ratio);
-}
-
-export function formatMinutes(minutes: number): string {
-  return new Intl.NumberFormat(getLocale(), {
-    style: 'unit',
-    unit: 'minute',
-    unitDisplay: 'long',
-  }).format(minutes);
 }
 
 export function formatTime(date: string | number | Date): string {
