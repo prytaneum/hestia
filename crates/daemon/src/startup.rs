@@ -67,13 +67,15 @@ pub async fn run(args: Args) -> Result<Exit, DaemonError> {
     let db = DaemonDatabase::open(&dir.join(DB_FILE)).await?;
     let staging = dir.join(STAGING_DIR);
     clear(&staging)?;
-    let servers = ServerManager::new(db, home.servers(), toolkit(&home, staging)?);
+    let toolkit = toolkit(&home, staging)?;
+    let content = toolkit.content.clone();
+    let servers = ServerManager::new(db, home.servers(), toolkit);
 
     let Listeners { incoming, sockets } =
         listener::bind(&config.hosts, acceptor.as_ref(), args.group_socket).await?;
     let (exit, requested) = mpsc::unbounded_channel();
     let (exiting, exited) = oneshot::channel();
-    let state = AppState::new(remote, servers, exit);
+    let state = AppState::new(remote, servers, content, exit);
     if let Err(error) = state.servers().restore().await {
         tracing::error!(%error, "cannot restore the running servers");
     }

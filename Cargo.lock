@@ -808,6 +808,7 @@ dependencies = [
  "clap",
  "client",
  "common",
+ "console",
  "indicatif",
  "rustyline",
  "serde",

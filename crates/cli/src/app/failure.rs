@@ -51,6 +51,7 @@ impl App {
                     "list the versions with `hestia server versions`"
                 }
                 "server.crashed" => "read its output with `hestia server logs`",
+                "content.missing_key" => "set one with `hestia content key set`",
                 "content.no_compatible_version" => {
                     "find what fits with `hestia server content search`"
                 }

@@ -20,6 +20,7 @@ common = { workspace = true }
 anstream = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
+console = "0.16"
 indicatif = "0.18"
 rustyline = { version = "19", default-features = false }
 serde = { workspace = true }

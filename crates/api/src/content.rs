@@ -243,6 +243,48 @@ impl Route for RemoveContent {
     }
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyStatus {
+    pub built_in: bool,
+    pub custom: bool,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct GetCurseForgeKey {}
+
+impl Route for GetCurseForgeKey {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/content/curseforge-key";
+    type Body = ();
+    type Response = Data<KeyStatus>;
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct SetCurseForgeKey {}
+
+#[derive(Serialize, Deserialize)]
+pub struct CurseForgeKey {
+    pub key: String,
+}
+
+impl Route for SetCurseForgeKey {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/content/curseforge-key";
+    type Body = CurseForgeKey;
+    type Response = Data<KeyStatus>;
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct RemoveCurseForgeKey {}
+
+impl Route for RemoveCurseForgeKey {
+    const METHOD: Method = Method::Delete;
+    const PATH: &'static str = "/v1/content/curseforge-key";
+    type Body = ();
+    type Response = Data<KeyStatus>;
+}
+
 fn default_provider() -> String {
     DEFAULT_PROVIDER.to_owned()
 }

@@ -1,4 +1,5 @@
 mod client;
+mod content;
 mod context;
 mod daemon;
 mod pair;
@@ -9,6 +10,7 @@ use ::client::ClientError;
 use clap::Subcommand;
 
 use self::client::ClientCommand;
+use self::content::ContentCommand;
 use self::context::ContextCommand;
 use self::daemon::DaemonCommand;
 use self::server::ServerCommand;
@@ -18,6 +20,8 @@ use crate::app::App;
 pub enum Command {
     #[command(subcommand, about = "Manage the Minecraft servers a daemon hosts")]
     Server(ServerCommand),
+    #[command(subcommand, about = "Manage where a daemon gets content from")]
+    Content(ContentCommand),
     #[command(subcommand, about = "Run the hestiad daemon on this computer")]
     Daemon(DaemonCommand),
     #[command(subcommand, about = "Manage the daemons this client connects to")]
@@ -34,6 +38,7 @@ impl Command {
     pub async fn run(self, app: &App) -> Result<(), ClientError> {
         match self {
             Self::Server(command) => command.run(app).await,
+            Self::Content(command) => command.run(app).await,
             Self::Daemon(command) => command.run(app).await,
             Self::Context(command) => command.run(app).await,
             Self::Client(command) => command.run(app).await,

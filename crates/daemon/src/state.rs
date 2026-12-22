@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use minecraft::content::Content;
 use minecraft::server::ServerManager;
 use tokio::sync::mpsc;
 
@@ -17,6 +18,7 @@ pub enum Exit {
 pub struct AppState {
     remote: Option<Arc<RemoteAccess>>,
     servers: Arc<ServerManager>,
+    content: Arc<Content>,
     exit: mpsc::UnboundedSender<Exit>,
 }
 
@@ -24,17 +26,23 @@ impl AppState {
     pub fn new(
         remote: Option<RemoteAccess>,
         servers: ServerManager,
+        content: Arc<Content>,
         exit: mpsc::UnboundedSender<Exit>,
     ) -> Self {
         Self {
             remote: remote.map(Arc::new),
             servers: Arc::new(servers),
+            content,
             exit,
         }
     }
 
     pub fn servers(&self) -> &Arc<ServerManager> {
         &self.servers
+    }
+
+    pub fn content(&self) -> &Content {
+        &self.content
     }
 
     pub fn request_exit(&self, exit: Exit) {
