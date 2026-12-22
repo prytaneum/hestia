@@ -7,6 +7,7 @@ use common::pagination::{Page, Paginated};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::content::ContentKind;
 use crate::protocol::{Data, Method, Route, Socket, paged, segment, with_query};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -146,6 +147,61 @@ impl Route for RemoveServer {
     }
 }
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct ListSoftware {}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Software {
+    pub id: String,
+    pub name: String,
+    pub content: Vec<ContentKind>,
+    pub loaders: Vec<String>,
+}
+
+impl Route for ListSoftware {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/server-software";
+    type Body = ();
+    type Response = Data<Vec<Software>>;
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ListSoftwareGameVersions {
+    pub software: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GameVersionKind {
+    Release,
+    Snapshot,
+    OldBeta,
+    OldAlpha,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameVersion {
+    pub id: String,
+    pub kind: GameVersionKind,
+    pub released: DateTime<Utc>,
+}
+
+impl Route for ListSoftwareGameVersions {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/server-software/{software}/game-versions";
+    type Body = ();
+    type Response = Data<Vec<GameVersion>>;
+
+    fn path(&self) -> String {
+        format!(
+            "/v1/server-software/{}/game-versions",
+            segment(&self.software)
+        )
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ListSoftwareVersions {
@@ -178,6 +234,7 @@ impl Route for ListSoftwareVersions {
 pub struct Property {
     pub key: String,
     pub value: String,
+    pub managed: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

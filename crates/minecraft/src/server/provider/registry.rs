@@ -16,6 +16,10 @@ impl Providers {
         }
     }
 
+    pub(in crate::server) fn all(&self) -> impl Iterator<Item = &dyn ServerProvider> {
+        self.registered.iter().map(AsRef::as_ref)
+    }
+
     pub(in crate::server) fn get(
         &self,
         software: &str,

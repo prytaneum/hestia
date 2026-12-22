@@ -2,12 +2,15 @@ use std::collections::BTreeMap;
 use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{
-    CreateServer, GetServer, ListServers, ListSoftwareVersions, NewServer, RemoveServer, Server,
-    ServerStatus, ServerUpdate, SoftwareVersion, UpdateServer,
+    CreateServer, GameVersion, GameVersionKind, GetServer, ListServers, ListSoftware,
+    ListSoftwareGameVersions, ListSoftwareVersions, NewServer, RemoveServer, Server, ServerStatus,
+    ServerUpdate, Software, SoftwareVersion, UpdateServer,
 };
 use common::pagination::Paginated;
+use minecraft::loader::VersionKind;
 use minecraft::server as domain;
 
+use super::content::wire_kind;
 use crate::error::ApiError;
 use crate::middleware::Access;
 use crate::router::{Ctx, Routes};
@@ -19,6 +22,8 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, get)
         .add(Access::Paired, update)
         .add(Access::Paired, remove)
+        .add(Access::Paired, software)
+        .add(Access::Paired, game_versions)
         .add(Access::Paired, versions);
 }
 
@@ -79,6 +84,39 @@ async fn remove(ctx: Ctx, RemoveServer { server }: RemoveServer, (): ()) -> Resu
     Ok(ctx.state.servers().remove(&server).await?)
 }
 
+async fn software(ctx: Ctx, _: ListSoftware, (): ()) -> Result<Vec<Software>, ApiError> {
+    let software = ctx.state.servers().software();
+    Ok(software
+        .into_iter()
+        .map(|software| Software {
+            id: software.id,
+            name: software.name,
+            content: software.content.iter().copied().map(wire_kind).collect(),
+            loaders: software.loaders.iter().map(|&id| id.to_owned()).collect(),
+        })
+        .collect())
+}
+
+async fn game_versions(
+    ctx: Ctx,
+    ListSoftwareGameVersions { software }: ListSoftwareGameVersions,
+    (): (),
+) -> Result<Vec<GameVersion>, ApiError> {
+    let versions = ctx
+        .state
+        .servers()
+        .software_game_versions(&software)
+        .await?;
+    Ok(versions
+        .into_iter()
+        .map(|version| GameVersion {
+            id: version.id,
+            kind: version_kind(version.kind),
+            released: version.released,
+        })
+        .collect())
+}
+
 async fn versions(
     ctx: Ctx,
     ListSoftwareVersions {
@@ -96,6 +134,16 @@ async fn versions(
             stable: version.stable,
         })
         .collect())
+}
+
+fn version_kind(kind: VersionKind) -> GameVersionKind {
+    match kind {
+        VersionKind::Release => GameVersionKind::Release,
+        VersionKind::Snapshot => GameVersionKind::Snapshot,
+        VersionKind::OldBeta => GameVersionKind::OldBeta,
+        VersionKind::OldAlpha => GameVersionKind::OldAlpha,
+        VersionKind::Other => GameVersionKind::Other,
+    }
 }
 
 fn ports(ports: BTreeMap<String, NonZeroU16>) -> domain::Ports {

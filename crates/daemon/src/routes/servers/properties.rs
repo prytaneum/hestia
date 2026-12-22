@@ -33,5 +33,6 @@ fn wire(property: domain::Property) -> Property {
     Property {
         key: property.key,
         value: property.value,
+        managed: property.managed,
     }
 }

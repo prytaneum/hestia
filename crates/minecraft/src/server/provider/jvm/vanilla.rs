@@ -6,7 +6,7 @@ use super::host::{PORTS, text};
 use super::{JvmHost, Program};
 use crate::content::ContentKind;
 use crate::game::Side;
-use crate::loader::LoaderKind;
+use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
 use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
@@ -27,6 +27,10 @@ impl ServerProvider for Vanilla {
         LoaderKind::Vanilla.into()
     }
 
+    fn name(&self) -> &str {
+        "Vanilla"
+    }
+
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
     }
@@ -36,6 +40,17 @@ impl ServerProvider for Vanilla {
             kinds: &[ContentKind::DataPack],
             loaders: &[],
         }
+    }
+
+    async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
+        self.host.game_versions(LoaderKind::Vanilla).await
+    }
+
+    async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
+        self.host.default_properties(game).await
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

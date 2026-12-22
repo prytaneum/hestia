@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::shim::Shims;
 use super::{JvmToolkit, Ports};
-use crate::content::{Content, Planned};
+use crate::content::{Content, ContentKind, Planned};
 use crate::process::RunningMarker;
 
 pub struct ServerToolkit {
@@ -170,8 +170,16 @@ pub struct ServerUpdate {
     pub jvm_args: Option<Vec<String>>,
 }
 
+pub struct Software {
+    pub id: String,
+    pub name: String,
+    pub content: &'static [ContentKind],
+    pub loaders: &'static [&'static str],
+}
+
 #[derive(Debug, Clone)]
 pub struct Property {
     pub key: String,
     pub value: String,
+    pub managed: bool,
 }

@@ -11,13 +11,14 @@ use crate::game::{Environment, Features, Library};
 use crate::install::fetch_libraries;
 use crate::java::JavaError;
 use crate::launch::client::classpath;
-use crate::loader::LoaderKind;
+use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
 use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
 
 pub(super) struct Knot {
     kind: LoaderKind,
+    name: &'static str,
     meta_url: &'static str,
     host: Arc<JvmHost>,
 }
@@ -30,9 +31,15 @@ struct Profile {
 }
 
 impl Knot {
-    pub(super) fn new(kind: LoaderKind, meta_url: &'static str, host: Arc<JvmHost>) -> Self {
+    pub(super) fn new(
+        kind: LoaderKind,
+        name: &'static str,
+        meta_url: &'static str,
+        host: Arc<JvmHost>,
+    ) -> Self {
         Self {
             kind,
+            name,
             meta_url,
             host,
         }
@@ -45,6 +52,10 @@ impl ServerProvider for Knot {
         self.kind.into()
     }
 
+    fn name(&self) -> &str {
+        self.name
+    }
+
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
     }
@@ -54,6 +65,17 @@ impl ServerProvider for Knot {
             kinds: MODS,
             loaders: compatible(self.kind),
         }
+    }
+
+    async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
+        self.host.game_versions(self.kind).await
+    }
+
+    async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
+        self.host.default_properties(game).await
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

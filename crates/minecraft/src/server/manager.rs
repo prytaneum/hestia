@@ -18,11 +18,12 @@ use super::session::Session;
 use super::shim::Shims;
 use super::{
     NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerProcess, ServerStatus,
-    ServerToolkit, ServerUpdate, SoftwareVersion,
+    ServerToolkit, ServerUpdate, Software, SoftwareVersion,
 };
 use crate::content::Content;
 use crate::core::fs;
 use crate::core::properties::Properties;
+use crate::loader::GameVersion;
 
 const DEFAULT_MEMORY_MAX: u32 = 2048;
 const MAX_LABEL_CHARS: usize = 64;
@@ -227,6 +228,28 @@ impl ServerManager {
         Ok(())
     }
 
+    pub fn software(&self) -> Vec<Software> {
+        self.providers
+            .all()
+            .map(|provider| {
+                let content = provider.content();
+                Software {
+                    id: provider.id().to_owned(),
+                    name: provider.name().to_owned(),
+                    content: content.kinds,
+                    loaders: content.loaders,
+                }
+            })
+            .collect()
+    }
+
+    pub async fn software_game_versions(
+        &self,
+        software: &str,
+    ) -> Result<Vec<GameVersion>, ServerError> {
+        self.providers.get(software)?.game_versions().await
+    }
+
     pub async fn software_versions(
         &self,
         software: &str,
@@ -237,7 +260,8 @@ impl ServerManager {
 
     pub async fn properties(&self, server: &str) -> Result<Vec<Property>, ServerError> {
         let record = self.find(server).await?;
-        Ok(entries(&self.properties.read(&self.dir(record.id)).await?))
+        let properties = self.properties.read(&self.dir(record.id)).await?;
+        self.entries(&record, &properties).await
     }
 
     #[tracing::instrument(skip(self, changes))]
@@ -276,7 +300,39 @@ impl ServerManager {
             })
             .await?;
         tracing::info!(id = %record.id, changed = changes.len(), "server properties updated");
-        Ok(entries(&properties))
+        self.entries(&record, &properties).await
+    }
+
+    async fn entries(
+        &self,
+        record: &ServerRecord,
+        properties: &Properties,
+    ) -> Result<Vec<Property>, ServerError> {
+        let provider = self.providers.get(&record.software)?;
+        let mut entries: Vec<(String, String)> = properties.entries().collect();
+        let defaults = provider
+            .default_properties(&record.game_version)
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(id = %record.id, %error, "default properties unavailable");
+                Vec::new()
+            });
+        for (key, value) in defaults {
+            if entries.iter().all(|(name, _)| name != key) {
+                entries.push((key.to_owned(), value.to_owned()));
+            }
+        }
+        Ok(entries
+            .into_iter()
+            .map(|(key, value)| Property {
+                managed: provider
+                    .ports()
+                    .iter()
+                    .any(|spec| spec.keys.contains(&key.as_str())),
+                key,
+                value,
+            })
+            .collect())
     }
 
     async fn assign_ports(
@@ -374,13 +430,6 @@ impl ServerManager {
             .await?
             .ok_or_else(|| ServerError::UnknownServer(server.to_owned()))
     }
-}
-
-fn entries(properties: &Properties) -> Vec<Property> {
-    properties
-        .entries()
-        .map(|(key, value)| Property { key, value })
-        .collect()
 }
 
 fn name_conflict(error: DbError, name: String) -> ServerError {

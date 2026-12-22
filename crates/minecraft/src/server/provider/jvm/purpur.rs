@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -8,6 +9,7 @@ use serde::Deserialize;
 use super::JvmHost;
 use super::host::{PLUGINS, PORTS};
 use crate::core::cache::FetchError;
+use crate::loader::GameVersion;
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
 use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
@@ -15,10 +17,15 @@ use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, Sof
 const ID: &str = "purpur";
 const API_URL: &str = "https://api.purpurmc.org/v2/purpur";
 const SUCCESS: &str = "SUCCESS";
-const BUILDS_TTL: Duration = Duration::from_secs(10 * 60);
+const LISTING_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Purpur {
     host: Arc<JvmHost>,
+}
+
+#[derive(Deserialize)]
+struct Listing {
+    versions: HashSet<String>,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +61,10 @@ impl ServerProvider for Purpur {
         ID
     }
 
+    fn name(&self) -> &str {
+        "Purpur"
+    }
+
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
     }
@@ -65,6 +76,22 @@ impl ServerProvider for Purpur {
         }
     }
 
+    async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
+        let listing: Listing = self
+            .host
+            .cache
+            .json(API_URL, &format!("{ID}/versions.json"), Some(LISTING_TTL))
+            .await?;
+        self.host.supported(&listing.versions).await
+    }
+
+    async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
+        self.host.default_properties(game).await
+    }
+
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {
         self.host.game(game).await?;
         let version: Result<Version, _> = self
@@ -73,7 +100,7 @@ impl ServerProvider for Purpur {
             .json(
                 &format!("{API_URL}/{game}?detailed=true"),
                 &format!("{ID}/{game}.json"),
-                Some(BUILDS_TTL),
+                Some(LISTING_TTL),
             )
             .await;
         let builds = match version {

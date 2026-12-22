@@ -9,7 +9,7 @@ use super::{JvmHost, Program};
 use crate::content::compatible;
 use crate::core::fs;
 use crate::game::{Coordinate, Library};
-use crate::loader::LoaderKind;
+use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ports::PortSpec;
 use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
 use crate::server::{ServerError, Stage};
@@ -21,6 +21,7 @@ const LIBRARIES_DIR: &str = "libraries";
 
 pub(super) struct Forge {
     kind: LoaderKind,
+    name: &'static str,
     group: &'static str,
     maven_url: &'static str,
     host: Arc<JvmHost>,
@@ -29,12 +30,14 @@ pub(super) struct Forge {
 impl Forge {
     pub(super) fn new(
         kind: LoaderKind,
+        name: &'static str,
         group: &'static str,
         maven_url: &'static str,
         host: Arc<JvmHost>,
     ) -> Self {
         Self {
             kind,
+            name,
             group,
             maven_url,
             host,
@@ -97,6 +100,10 @@ impl ServerProvider for Forge {
         self.kind.into()
     }
 
+    fn name(&self) -> &str {
+        self.name
+    }
+
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
     }
@@ -106,6 +113,17 @@ impl ServerProvider for Forge {
             kinds: MODS,
             loaders: compatible(self.kind),
         }
+    }
+
+    async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
+        self.host.game_versions(self.kind).await
+    }
+
+    async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
+        self.host.default_properties(game).await
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

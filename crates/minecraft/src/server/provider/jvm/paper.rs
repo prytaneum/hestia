@@ -9,6 +9,7 @@ use serde::Deserialize;
 use super::JvmHost;
 use super::host::{PLUGINS, PORTS};
 use crate::core::cache::FetchError;
+use crate::loader::GameVersion;
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
 use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
@@ -16,12 +17,18 @@ use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, Sof
 const API_URL: &str = "https://fill.papermc.io/v3/projects";
 const DOWNLOAD: &str = "server:default";
 const STABLE: &[&str] = &["STABLE", "RECOMMENDED"];
-const BUILDS_TTL: Duration = Duration::from_secs(10 * 60);
+const LISTING_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Paper {
     project: &'static str,
+    name: &'static str,
     loaders: &'static [&'static str],
     host: Arc<JvmHost>,
+}
+
+#[derive(Deserialize)]
+struct Listing {
+    versions: HashMap<String, Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -46,11 +53,13 @@ struct Checksums {
 impl Paper {
     pub(super) fn new(
         project: &'static str,
+        name: &'static str,
         loaders: &'static [&'static str],
         host: Arc<JvmHost>,
     ) -> Self {
         Self {
             project,
+            name,
             loaders,
             host,
         }
@@ -61,6 +70,10 @@ impl Paper {
 impl ServerProvider for Paper {
     fn id(&self) -> &'static str {
         self.project
+    }
+
+    fn name(&self) -> &str {
+        self.name
     }
 
     fn ports(&self) -> &'static [PortSpec] {
@@ -74,6 +87,28 @@ impl ServerProvider for Paper {
         }
     }
 
+    async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
+        let project = self.project;
+        let listing: Listing = self
+            .host
+            .cache
+            .json(
+                &format!("{API_URL}/{project}"),
+                &format!("{project}/versions.json"),
+                Some(LISTING_TTL),
+            )
+            .await?;
+        let supported = listing.versions.into_values().flatten().collect();
+        self.host.supported(&supported).await
+    }
+
+    async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
+        self.host.default_properties(game).await
+    }
+
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {
         self.host.game(game).await?;
         let project = self.project;
@@ -83,7 +118,7 @@ impl ServerProvider for Paper {
             .json(
                 &format!("{API_URL}/{project}/versions/{game}/builds"),
                 &format!("{project}/{game}.json"),
-                Some(BUILDS_TTL),
+                Some(LISTING_TTL),
             )
             .await;
         let builds = match builds {

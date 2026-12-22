@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -12,7 +13,7 @@ use crate::core::host::Host;
 use crate::core::properties::Properties;
 use crate::game::{ResolvedVersion, Side};
 use crate::java::{JavaError, Runtime, Vendor, bundle};
-use crate::loader::LoaderKind;
+use crate::loader::{GameVersion, LoaderKind};
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::PropertiesFiles;
@@ -79,6 +80,30 @@ impl JvmHost {
             .loaders
             .resolve(version, LoaderKind::Vanilla, None)
             .await?)
+    }
+
+    pub(super) async fn game_versions(
+        &self,
+        kind: LoaderKind,
+    ) -> Result<Vec<GameVersion>, ServerError> {
+        Ok(self.toolkit.loaders.game_versions(kind).await?)
+    }
+
+    pub(super) async fn supported(
+        &self,
+        games: &HashSet<String>,
+    ) -> Result<Vec<GameVersion>, ServerError> {
+        let mut versions = self.game_versions(LoaderKind::Vanilla).await?;
+        versions.retain(|version| games.contains(&version.id));
+        Ok(versions)
+    }
+
+    pub(super) async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
+        let released = self.toolkit.loaders.released(game).await?;
+        Ok(dialect::defaults(released))
     }
 
     pub(super) async fn loader_versions(

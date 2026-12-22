@@ -15,7 +15,7 @@ pub use manager::ServerManager;
 use model::Stage;
 pub use model::{
     LogLine, LogQuery, LogSource, Logs, NewServer, Property, Server, ServerEvent, ServerProcess,
-    ServerStatus, ServerToolkit, ServerUpdate, Suggestions,
+    ServerStatus, ServerToolkit, ServerUpdate, Software, Suggestions,
 };
 pub use ports::{PortHolder, Ports};
 pub use provider::{JvmToolkit, SoftwareVersion};

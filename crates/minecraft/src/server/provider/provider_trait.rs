@@ -5,6 +5,7 @@ use common::download::Progress;
 
 use super::SoftwareVersion;
 use crate::content::ContentKind;
+use crate::loader::GameVersion;
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports};
 use crate::server::{ServerError, Stage};
@@ -13,9 +14,18 @@ use crate::server::{ServerError, Stage};
 pub(in crate::server) trait ServerProvider: Send + Sync {
     fn id(&self) -> &'static str;
 
+    fn name(&self) -> &str;
+
     fn ports(&self) -> &'static [PortSpec];
 
     fn content(&self) -> ContentSupport;
+
+    async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError>;
+
+    async fn default_properties(
+        &self,
+        game: &str,
+    ) -> Result<Vec<(&'static str, &'static str)>, ServerError>;
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError>;
 
