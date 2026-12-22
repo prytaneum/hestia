@@ -2,10 +2,10 @@ use std::io;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
-use super::systemd;
-
 #[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+use common::process::CREATE_NO_WINDOW;
+
+use super::systemd;
 
 pub enum Launch {
     Service,

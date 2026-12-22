@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
+#[cfg(windows)]
+use common::process::CREATE_NO_WINDOW;
 use serde::Serialize;
 use tokio::process::Command;
 
@@ -18,9 +20,6 @@ const SCRUBBED_ENV: &[&str] = &[
     "_JAVA_OPTIONS",
     "CLASSPATH",
 ];
-
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[tracing::instrument(level = "debug", skip(jar_dir), fields(executable = %executable.display()))]
 pub(crate) async fn probe(executable: &Path, jar_dir: &Path) -> Result<ProbeReport, JavaError> {

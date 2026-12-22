@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::{ExitStatus, Stdio};
 
+#[cfg(windows)]
+use common::process::CREATE_NO_WINDOW;
 use tokio::io::AsyncRead;
 use tokio::process::{Child, Command};
 
@@ -40,9 +42,6 @@ pub trait GameChild: Send {
 
     fn wait(&mut self) -> BoxFuture<'_, io::Result<ExitStatus>>;
 }
-
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Direct;
