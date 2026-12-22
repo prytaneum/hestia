@@ -201,6 +201,7 @@ impl ServerManager {
         let outcome = loop {
             let started = Instant::now();
             let outcome = self.attempt(id, session, &mut requests, link.take()).await;
+            session.exited();
             while requests.try_recv().is_ok() {}
             let Err(error) = &outcome else {
                 if session.restarting() {
@@ -261,7 +262,7 @@ impl ServerManager {
                 () = cancelled(requests) => return Ok(()),
             },
         };
-        session.launched(link.stop.clone());
+        session.launched(link.stop.clone(), link.process.clone());
         self.follow(id, link, session, requests).await
     }
 

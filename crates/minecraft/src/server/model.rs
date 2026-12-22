@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::shim::Shims;
 use super::{JvmToolkit, Ports};
 use crate::content::{Content, Planned};
+use crate::process::RunningMarker;
 
 pub struct ServerToolkit {
     pub jvm: JvmToolkit,
@@ -27,6 +28,13 @@ pub struct Server {
     pub jvm_args: Vec<String>,
     pub created_at: DateTime<Utc>,
     pub status: ServerStatus,
+}
+
+#[derive(Debug, Clone)]
+pub struct ServerProcess {
+    pub id: Uuid,
+    pub name: String,
+    pub process: Option<RunningMarker>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

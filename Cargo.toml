@@ -26,6 +26,7 @@ dunce = "1"
 clap = { version = "4", features = ["derive", "env"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 flate2 = "1.1"
+fs4 = { version = "1", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1"] }
@@ -44,6 +45,7 @@ serde_urlencoded = "0.7"
 sha1 = "0.11"
 sha2 = "0.11"
 sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "migrate", "uuid", "chrono", "json"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 strum = { version = "0.28", features = ["derive"] }
 tar = "0.4"
 thiserror = "2"

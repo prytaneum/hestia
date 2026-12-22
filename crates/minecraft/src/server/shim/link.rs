@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use super::protocol::{Event, Order, Record, Report, Request, decode, send};
 use crate::core::fs;
+use crate::process::RunningMarker;
 use crate::server::provider::Launch;
 
 const ATTACH_TIMEOUT: Duration = Duration::from_secs(5);
@@ -127,6 +128,7 @@ pub(in crate::server) struct Link {
     events: Lines<BufReader<OwnedReadHalf>>,
     requests: OwnedWriteHalf,
     pub stop: String,
+    pub process: Option<RunningMarker>,
 }
 
 impl Link {
@@ -139,6 +141,7 @@ impl Link {
                 events: BufReader::new(reader).lines(),
                 requests,
                 stop: record.stop.clone(),
+                process: record.process.clone(),
             };
             link.send(&Request::Attach(record.token)).await?;
             match link.next().await? {

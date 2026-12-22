@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::protocol::{Data, Method, Route};
 
@@ -42,6 +43,32 @@ impl Route for GetVersion {
     const PATH: &'static str = "/v1/version";
     type Body = ();
     type Response = Data<Version>;
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct GetDiskUsage {}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskUsage {
+    pub servers: Vec<ServerDiskUsage>,
+    pub game_files: u64,
+    pub java: u64,
+    pub cache: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ServerDiskUsage {
+    pub id: Uuid,
+    pub name: String,
+    pub size: u64,
+}
+
+impl Route for GetDiskUsage {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/disk-usage";
+    type Body = ();
+    type Response = Data<DiskUsage>;
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

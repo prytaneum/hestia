@@ -3,6 +3,7 @@ mod fs;
 mod home;
 mod locate;
 pub mod relocate;
+pub mod usage;
 
 pub use error::{StorageError, StorageErrorCode};
 pub use home::{HomeLock, HomeMarker, LAYOUT_VERSION, Layout, Meta};

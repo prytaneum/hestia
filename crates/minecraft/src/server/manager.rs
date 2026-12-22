@@ -17,8 +17,8 @@ use super::provider::Providers;
 use super::session::Session;
 use super::shim::Shims;
 use super::{
-    NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerStatus, ServerToolkit,
-    ServerUpdate, SoftwareVersion,
+    NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerProcess, ServerStatus,
+    ServerToolkit, ServerUpdate, SoftwareVersion,
 };
 use crate::content::Content;
 use crate::core::fs;
@@ -90,6 +90,18 @@ impl ServerManager {
         Ok(records
             .into_iter()
             .map(|record| (record.id, self.session(record.id).status()))
+            .collect())
+    }
+
+    pub async fn processes(&self) -> Result<Vec<ServerProcess>, ServerError> {
+        let records = self.db.servers().all().await?;
+        Ok(records
+            .into_iter()
+            .map(|record| ServerProcess {
+                process: self.session(record.id).process(),
+                id: record.id,
+                name: record.name,
+            })
             .collect())
     }
 

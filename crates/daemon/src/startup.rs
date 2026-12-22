@@ -75,7 +75,7 @@ pub async fn run(args: Args) -> Result<Exit, DaemonError> {
         listener::bind(&config.hosts, acceptor.as_ref(), args.group_socket).await?;
     let (exit, requested) = mpsc::unbounded_channel();
     let (exiting, exited) = oneshot::channel();
-    let state = AppState::new(remote, servers, content, exit);
+    let state = AppState::new(home, remote, servers, content, exit);
     if let Err(error) = state.servers().restore().await {
         tracing::error!(%error, "cannot restore the running servers");
     }

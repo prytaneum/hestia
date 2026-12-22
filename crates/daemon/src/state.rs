@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use minecraft::content::Content;
 use minecraft::server::ServerManager;
+use storage::Layout;
 use tokio::sync::mpsc;
 
 use crate::error::RequestError;
@@ -16,6 +17,7 @@ pub enum Exit {
 
 #[derive(Clone)]
 pub struct AppState {
+    home: Layout,
     remote: Option<Arc<RemoteAccess>>,
     servers: Arc<ServerManager>,
     content: Arc<Content>,
@@ -24,17 +26,23 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(
+        home: Layout,
         remote: Option<RemoteAccess>,
         servers: ServerManager,
         content: Arc<Content>,
         exit: mpsc::UnboundedSender<Exit>,
     ) -> Self {
         Self {
+            home,
             remote: remote.map(Arc::new),
             servers: Arc::new(servers),
             content,
             exit,
         }
+    }
+
+    pub fn home(&self) -> &Layout {
+        &self.home
     }
 
     pub fn servers(&self) -> &Arc<ServerManager> {

@@ -10,6 +10,7 @@ use super::shim::{Request, now};
 use super::{
     LogLine, LogQuery, LogSource, Logs, ServerError, ServerEvent, ServerStatus, Stage, Suggestions,
 };
+use crate::process::RunningMarker;
 
 const LOG_CAPACITY: usize = 5_000;
 const LOG_WAIT: Duration = Duration::from_secs(20);
@@ -33,6 +34,7 @@ struct State {
     suspended: bool,
     restart: bool,
     stop: Option<String>,
+    process: Option<RunningMarker>,
     run: Option<mpsc::UnboundedSender<Request>>,
     completions: HashMap<u64, oneshot::Sender<Suggestions>>,
     last_completion: u64,
@@ -106,6 +108,10 @@ impl Session {
         self.lock().status.clone()
     }
 
+    pub(super) fn process(&self) -> Option<RunningMarker> {
+        self.lock().process.clone()
+    }
+
     pub(super) fn begin(self: &Arc<Self>) -> Result<Requests, ServerError> {
         self.update(State::begin)
     }
@@ -150,13 +156,18 @@ impl Session {
         });
     }
 
-    pub(super) fn launched(&self, stop: String) {
+    pub(super) fn launched(&self, stop: String, process: Option<RunningMarker>) {
         self.update(|state| {
+            state.process = process;
             state.stop = Some(stop);
             if state.status.is_preparing() {
                 state.status = ServerStatus::Starting;
             }
         });
+    }
+
+    pub(super) fn exited(&self) {
+        self.lock().process = None;
     }
 
     pub(super) fn recover(&self, note: String) -> bool {
