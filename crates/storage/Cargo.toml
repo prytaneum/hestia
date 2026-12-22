@@ -4,6 +4,7 @@ description = "Hestia home location, layout and relocation"
 edition.workspace = true
 version.workspace = true
 authors.workspace = true
+license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 

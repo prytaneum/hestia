@@ -4,6 +4,7 @@ description = "Connects to local and remote Hestia daemons"
 edition.workspace = true
 version.workspace = true
 authors.workspace = true
+license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 

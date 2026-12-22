@@ -7,6 +7,7 @@ edition = "2024"
 version = "1.0.0-beta.4"
 publish = false
 authors = ["toraaoo"]
+license = "GPL-3.0-only"
 rust-version = "1.89"
 
 [workspace.dependencies]
