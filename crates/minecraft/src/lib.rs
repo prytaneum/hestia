@@ -10,4 +10,5 @@ pub mod launch;
 pub mod loader;
 pub mod multiplayer;
 pub mod process;
+pub mod server;
 pub mod skins;

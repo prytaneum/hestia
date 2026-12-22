@@ -5,6 +5,7 @@ use axum::response::{IntoResponse, Response};
 use common::error::AppError;
 use common::error::ErrorCode;
 use common::error::ErrorPayload;
+use minecraft::server::{ServerError, ServerErrorCode};
 
 use crate::DaemonError;
 
@@ -31,6 +32,8 @@ pub enum ApiError {
     #[error("no paired client has id {0}")]
     UnknownClient(String),
     #[error(transparent)]
+    Server(#[from] ServerError),
+    #[error(transparent)]
     Internal(#[from] DaemonError),
 }
 
@@ -49,13 +52,29 @@ impl AppError for ApiError {
             Self::InvalidCsr(_) => ApiErrorCode::InvalidCsr,
             Self::InvalidClientName => ApiErrorCode::InvalidClientName,
             Self::UnknownClient(_) => ApiErrorCode::UnknownClient,
-            Self::Internal(_) => ApiErrorCode::Internal,
+            Self::Server(_) | Self::Internal(_) => ApiErrorCode::Internal,
+        }
+    }
+
+    fn delegate(&self) -> Option<ErrorPayload> {
+        match self {
+            Self::Server(error) => Some(ErrorPayload::of(error)),
+            _ => None,
         }
     }
 }
 
 impl ApiError {
     fn status(&self) -> StatusCode {
+        if let Self::Server(error) = self {
+            return match error.code() {
+                ServerErrorCode::InvalidName
+                | ServerErrorCode::UnknownSoftware
+                | ServerErrorCode::InvalidGameVersion => StatusCode::BAD_REQUEST,
+                ServerErrorCode::NameTaken => StatusCode::CONFLICT,
+                ServerErrorCode::Internal => StatusCode::INTERNAL_SERVER_ERROR,
+            };
+        }
         match self.code() {
             ApiErrorCode::InvalidRequest
             | ApiErrorCode::InvalidCsr

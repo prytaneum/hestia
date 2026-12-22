@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use api::protocol::Endpoint;
+use db::DaemonDatabase;
+use minecraft::server::ServerManager;
 use storage::{Layout, Platform, Roots, StorageError};
 
 use crate::config::Config;
@@ -12,6 +14,7 @@ use crate::state::AppState;
 use crate::{Args, DaemonError};
 
 const LOG_DIR: &str = "logs";
+const DB_FILE: &str = "daemon.db";
 
 fn roots() -> Result<Roots, DaemonError> {
     Ok(Roots::new(&Platform::current()?))
@@ -50,9 +53,12 @@ pub async fn run(args: Args) -> Result<(), DaemonError> {
         tracing::info!(fingerprint = %remote.fingerprint(), "remote access enabled");
     }
 
+    let db = DaemonDatabase::open(&dir.join(DB_FILE)).await?;
+    let servers = ServerManager::new(db, home.servers());
+
     let Listeners { incoming, sockets } =
         listener::bind(&config.hosts, acceptor.as_ref(), args.group_socket).await?;
-    let state = AppState::new(remote);
+    let state = AppState::new(remote, servers);
     let app = router(state.clone()).into_make_service_with_connect_info::<Peer>();
     axum::serve(incoming, app)
         .with_graceful_shutdown(shutdown(state))

@@ -32,8 +32,22 @@ pub enum Command {
         about = "Manage the remote clients paired with this daemon"
     )]
     Client(ClientCommand),
+    #[command(subcommand, about = "Manage the Minecraft servers this daemon hosts")]
+    Server(ServerCommand),
     #[command(subcommand, about = "Run the hestiad daemon on this computer")]
     Daemon(DaemonCommand),
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ServerCommand {
+    #[command(about = "Create a server")]
+    Create {
+        name: String,
+        #[arg(long, default_value = "vanilla")]
+        software: String,
+        #[arg(long, value_name = "VERSION")]
+        game_version: String,
+    },
 }
 
 #[derive(Debug, Subcommand)]

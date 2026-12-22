@@ -3,6 +3,7 @@ use std::io;
 use std::path::PathBuf;
 
 use api::protocol::Endpoint;
+use db::DbError;
 use storage::StorageError;
 
 #[derive(Debug, thiserror::Error)]
@@ -21,6 +22,8 @@ pub enum DaemonError {
     },
     #[error(transparent)]
     Storage(#[from] StorageError),
+    #[error(transparent)]
+    Db(#[from] DbError),
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
     #[error("certificate: {0}")]

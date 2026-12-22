@@ -34,6 +34,7 @@ async fn run(cli: Cli) -> Result<(), ClientError> {
         Command::Pair => commands::pair(&target.client()?).await,
         Command::Context(command) => commands::context(&store, command).await,
         Command::Client(command) => commands::clients(&target.client()?, command).await,
+        Command::Server(command) => commands::servers(&target.client()?, command).await,
         Command::Daemon(command) => commands::daemon(&store, command).await,
     }
 }

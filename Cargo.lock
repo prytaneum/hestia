@@ -125,10 +125,14 @@ name = "api"
 version = "1.0.0-beta.4"
 dependencies = [
  "chrono",
+ "common",
+ "dunce",
  "percent-encoding",
  "serde",
+ "serde_urlencoded",
  "sha2",
  "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]
@@ -1108,11 +1112,14 @@ dependencies = [
  "chrono",
  "clap",
  "common",
+ "db",
+ "minecraft",
  "rand",
  "rcgen",
  "rustls",
  "serde",
  "serde_json",
+ "serde_urlencoded",
  "storage",
  "strum",
  "thiserror 2.0.21",

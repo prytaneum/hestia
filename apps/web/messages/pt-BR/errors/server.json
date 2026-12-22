@@ -1,0 +1,12 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "server": {
+      "invalid_name": "Nomes de servidor devem ter de 1 a 64 caracteres imprimíveis",
+      "name_taken": "Já existe um servidor chamado {name}",
+      "unknown_software": "O software de servidor {software} não está disponível",
+      "invalid_game_version": "Versões do jogo devem ter de 1 a 64 caracteres imprimíveis",
+      "internal": "A operação no servidor falhou"
+    }
+  }
+}

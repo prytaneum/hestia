@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use minecraft::server::ServerManager;
 use tokio::sync::Notify;
 
 use crate::ApiError;
@@ -8,15 +9,21 @@ use crate::remote::RemoteAccess;
 #[derive(Clone)]
 pub struct AppState {
     remote: Option<Arc<RemoteAccess>>,
+    servers: Arc<ServerManager>,
     shutdown: Arc<Notify>,
 }
 
 impl AppState {
-    pub fn new(remote: Option<RemoteAccess>) -> Self {
+    pub fn new(remote: Option<RemoteAccess>, servers: ServerManager) -> Self {
         Self {
             remote: remote.map(Arc::new),
+            servers: Arc::new(servers),
             shutdown: Arc::new(Notify::new()),
         }
+    }
+
+    pub fn servers(&self) -> &ServerManager {
+        &self.servers
     }
 
     pub fn request_shutdown(&self) {

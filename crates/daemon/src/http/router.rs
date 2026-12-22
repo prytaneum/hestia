@@ -9,5 +9,6 @@ pub fn router(state: AppState) -> Router {
     handlers::system::register(&mut routes);
     handlers::pairing::register(&mut routes);
     handlers::clients::register(&mut routes);
+    handlers::servers::register(&mut routes);
     routes.into_router(state)
 }

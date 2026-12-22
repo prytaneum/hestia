@@ -1,6 +1,6 @@
 [package]
 name = "minecraft"
-description = "Minecraft account authentication and game services"
+description = "Minecraft game client and server services"
 edition.workspace = true
 version.workspace = true
 authors.workspace = true
