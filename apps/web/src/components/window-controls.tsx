@@ -70,7 +70,7 @@ function ControlButton({
       className={cn(
         'flex aspect-square h-full items-center justify-center text-muted-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
         danger
-          ? 'hover:bg-[#c42b1c] hover:text-white active:bg-[#c42b1c]/90'
+          ? 'hover:bg-window-close hover:text-window-close-foreground active:bg-window-close/90'
           : 'hover:bg-muted hover:text-foreground active:bg-muted/70',
       )}
     >
