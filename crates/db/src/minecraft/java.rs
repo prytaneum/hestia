@@ -2,7 +2,6 @@ use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-use crate::DbError;
 use crate::repository::{Entity, Repository, SqliteQuery};
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -53,22 +52,5 @@ impl Repository for JavaRuntimes<'_> {
 impl<'a> JavaRuntimes<'a> {
     pub(crate) fn new(pool: &'a SqlitePool) -> Self {
         Self { pool }
-    }
-
-    pub async fn all(&self) -> Result<Vec<JavaRuntime>, DbError> {
-        Ok(sqlx::query_as!(
-            JavaRuntime,
-            r#"SELECT
-                id AS "id: Uuid",
-                path,
-                major AS "major: u32",
-                version,
-                vendor,
-                arch,
-                added_at AS "added_at: DateTime<Utc>"
-               FROM java_runtimes ORDER BY major DESC, added_at"#
-        )
-        .fetch_all(self.pool)
-        .await?)
     }
 }

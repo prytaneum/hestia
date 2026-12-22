@@ -43,6 +43,20 @@ pub trait Repository: Sync {
         }
     }
 
+    fn all(&self) -> impl Future<Output = Result<Vec<Self::Entity>, DbError>> + Send {
+        async move {
+            let sql = format!(
+                "SELECT {} FROM {} ORDER BY {}",
+                columns::<Self::Entity>(),
+                Self::Entity::TABLE,
+                Self::Entity::ORDER_BY,
+            );
+            Ok(sqlx::query_as(AssertSqlSafe(sql))
+                .fetch_all(self.pool())
+                .await?)
+        }
+    }
+
     fn list(
         &self,
         page: Page,

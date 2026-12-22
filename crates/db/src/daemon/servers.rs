@@ -2,7 +2,6 @@ use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-use crate::DbError;
 use crate::repository::{Entity, Repository, SqliteQuery};
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -48,21 +47,5 @@ impl Repository for Servers<'_> {
 impl<'a> Servers<'a> {
     pub(crate) fn new(pool: &'a SqlitePool) -> Self {
         Self { pool }
-    }
-
-    pub async fn create(&self, record: &ServerRecord) -> Result<bool, DbError> {
-        let result = sqlx::query!(
-            "INSERT INTO servers (id, name, software, game_version, created_at)
-             VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT DO NOTHING",
-            record.id,
-            record.name,
-            record.software,
-            record.game_version,
-            record.created_at,
-        )
-        .execute(self.pool)
-        .await?;
-        Ok(result.rows_affected() > 0)
     }
 }

@@ -42,7 +42,8 @@ impl Entity for MinecraftInstance {
         "last_played_at",
         "icon",
     ];
-    const ORDER_BY: &'static str = "name COLLATE NOCASE";
+    const ORDER_BY: &'static str =
+        "last_played_at IS NULL, last_played_at DESC, name COLLATE NOCASE";
 
     fn bind<'q>(&self, query: SqliteQuery<'q>) -> SqliteQuery<'q> {
         query
@@ -77,30 +78,6 @@ impl Repository for Instances<'_> {
 impl<'a> Instances<'a> {
     pub(crate) fn new(pool: &'a SqlitePool) -> Self {
         Self { pool }
-    }
-
-    pub async fn all(&self) -> Result<Vec<MinecraftInstance>, DbError> {
-        Ok(sqlx::query_as!(
-            MinecraftInstance,
-            r#"SELECT
-                id AS "id: Uuid",
-                name,
-                game_version,
-                loader,
-                loader_version,
-                java_runtime,
-                memory_max AS "memory_max: u32",
-                jvm_args,
-                width AS "width: u32",
-                height AS "height: u32",
-                created_at AS "created_at: DateTime<Utc>",
-                last_played_at AS "last_played_at: DateTime<Utc>",
-                icon
-               FROM instances
-               ORDER BY last_played_at IS NULL, last_played_at DESC, name COLLATE NOCASE"#
-        )
-        .fetch_all(self.pool)
-        .await?)
     }
 
     pub async fn set_last_played(&self, id: Uuid, at: DateTime<Utc>) -> Result<bool, DbError> {

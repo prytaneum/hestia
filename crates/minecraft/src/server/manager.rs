@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 
 use chrono::Utc;
-use db::DaemonDatabase;
 use db::daemon::ServerRecord;
+use db::{DaemonDatabase, Repository};
 use uuid::Uuid;
 
-use super::label::label;
 use super::{NewServer, Server, ServerError};
+use super::label::label;
 
 const SOFTWARE: &[&str] = &["vanilla"];
 
@@ -26,7 +26,8 @@ impl ServerManager {
         if !SOFTWARE.contains(&new.software.as_str()) {
             return Err(ServerError::UnknownSoftware(new.software));
         }
-        let game_version = label(&new.game_version).ok_or(ServerError::InvalidGameVersion)?;
+        let game_version =
+            label(&new.game_version).ok_or(ServerError::InvalidGameVersion)?;
 
         let record = ServerRecord {
             id: Uuid::new_v4(),
@@ -39,19 +40,15 @@ impl ServerManager {
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(ServerError::io(&dir))?;
-        match self.db.servers().create(&record).await {
-            Ok(true) => {
-                tracing::info!(id = %record.id, "server created");
-                Ok(record.into())
-            }
-            Ok(false) => {
-                let _ = tokio::fs::remove_dir(&dir).await;
-                Err(ServerError::NameTaken(record.name))
-            }
-            Err(error) => {
-                let _ = tokio::fs::remove_dir(&dir).await;
-                Err(error.into())
-            }
+        if let Err(error) = self.db.servers().insert(&record).await {
+            let _ = tokio::fs::remove_dir(&dir).await;
+            return Err(if error.is_unique_violation() {
+                ServerError::NameTaken(record.name)
+            } else {
+                error.into()
+            });
         }
+        tracing::info!(id = %record.id, "server created");
+        Ok(record.into())
     }
 }
