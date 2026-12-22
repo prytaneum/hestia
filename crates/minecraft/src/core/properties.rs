@@ -78,6 +78,7 @@ fn entry(line: &str) -> Option<(String, String)> {
 
 fn unescape(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
+    let mut units = Vec::new();
     let mut chars = raw.chars();
     while let Some(c) = chars.next() {
         if c != '\\' {
@@ -91,8 +92,12 @@ fn unescape(raw: &str) -> String {
             Some('f') => out.push('\x0c'),
             Some('u') => {
                 let hex: String = chars.by_ref().take(4).collect();
-                if let Some(c) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
-                    out.push(c);
+                if let Ok(unit) = u16::from_str_radix(&hex, 16) {
+                    units.push(unit);
+                }
+                if !chars.as_str().starts_with("\\u") {
+                    out.push_str(&String::from_utf16_lossy(&units));
+                    units.clear();
                 }
             }
             Some(other) => out.push(other),
