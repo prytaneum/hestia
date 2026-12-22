@@ -3,6 +3,7 @@ use std::convert::Infallible;
 use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
+use ts_rs::TS;
 
 use common::http::Client;
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,7 @@ use super::curseforge::{CurseForge, KeyStore};
 use super::modrinth::Modrinth;
 use crate::content::{ContentError, ContentKind};
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(transparent)]
 pub struct ProviderId(Cow<'static, str>);
 
@@ -35,7 +36,7 @@ impl FromStr for ProviderId {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderInfo {
     pub id: ProviderId,

@@ -1,5 +1,6 @@
 use chrono::{DateTime, TimeZone, Utc};
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::{Argument, VersionInfo};
 
@@ -14,7 +15,7 @@ pub(crate) enum QuickPlayArguments {
     None,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct QuickPlaySupport {
     pub world: bool,
     pub server: bool,

@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use ts_rs::TS;
 
 use common::download::{Checksum, Job, Progress};
 use serde::{Deserialize, Serialize};
@@ -9,23 +10,24 @@ use super::kind::entry;
 use super::provider::{Project, Provider, ProviderId, Target, Version, newest};
 use super::{Content, ContentError, ContentKind, Location, Source};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallRequest {
     pub provider: ProviderId,
     pub project_id: String,
     #[serde(default)]
+    #[ts(optional)]
     pub version_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallReport {
     pub installed: Vec<String>,
     pub missing: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Planned {
     pub project_id: String,
@@ -34,8 +36,9 @@ pub struct Planned {
     pub version: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ContentUpdate")]
 pub struct Update {
     pub file_name: String,
     pub version: Version,

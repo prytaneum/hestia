@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::format::{Commands, Format, Hotbars, Options, Servers};
 
@@ -13,6 +14,7 @@ use super::format::{Commands, Format, Hotbars, Options, Servers};
     strum::Display,
     strum::EnumIter,
     strum::IntoStaticStr,
+    TS,
 )]
 #[serde(rename_all = "snake_case")]
 #[strum(serialize_all = "snake_case")]

@@ -1,6 +1,7 @@
 use chrono::Utc;
 use serde::Serialize;
 use strum::IntoEnumIterator;
+use ts_rs::TS;
 use uuid::Uuid;
 
 use super::SyncKind;
@@ -10,19 +11,19 @@ use super::store::Store;
 use crate::content::Content;
 use crate::instance::{InstanceError, Instances};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct SyncStatus {
     pub kind: SyncKind,
     pub enabled: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct InstanceSync {
     pub kind: SyncKind,
     pub included: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct SharedOption {
     pub key: String,
     pub value: String,

@@ -1,5 +1,6 @@
 use common::pagination::Page;
 use serde::{Deserialize, Deserializer};
+use ts_rs::TS;
 
 use super::ProviderId;
 use crate::content::ContentKind;
@@ -7,8 +8,9 @@ use crate::loader::LoaderKind;
 
 const LEGACY_MAJOR: &str = "1";
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ContentTarget", optional_fields)]
 pub struct Target {
     pub game_version: Option<String>,
     #[serde(default, deserialize_with = "accepted")]
@@ -35,7 +37,7 @@ impl Target {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Sort {
     #[default]
@@ -46,14 +48,14 @@ pub enum Sort {
     Updated,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Environment {
     Client,
     Server,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchQuery {
     pub provider: ProviderId,

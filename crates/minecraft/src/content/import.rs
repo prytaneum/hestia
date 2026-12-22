@@ -1,4 +1,5 @@
 use std::path::Path;
+use ts_rs::TS;
 
 use super::files::{LocalFile, copy_in, display_name, hash_file, scan};
 use super::formats::classify;
@@ -15,7 +16,7 @@ pub struct Inspection {
     pub source: Option<Source>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Imported {
     pub name: String,

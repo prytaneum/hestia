@@ -1,5 +1,6 @@
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 use super::java::{self, SelectedJava};
@@ -16,8 +17,9 @@ use crate::loader::Loaders;
 use crate::multiplayer::ServerAddress;
 use crate::process::{GameProcess, Runner, RunningMarker};
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(optional_fields)]
 pub struct LaunchOptions {
     #[serde(default)]
     pub account: Option<Uuid>,
@@ -37,7 +39,7 @@ pub enum Stage {
     Starting,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LaunchWarning {
     JavaMismatch { expected: u32, found: u32 },

@@ -1,4 +1,5 @@
 use std::path::Path;
+use ts_rs::TS;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -13,14 +14,14 @@ const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SOURCE_BYTES: u64 = 20 * 1024 * 1024;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum InstanceIcon {
     Generated { background: String, symbol: String },
     Image { key: Uuid },
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum IconChoice {
     Generated { background: String, symbol: String },

@@ -1,11 +1,12 @@
 use chrono::{DateTime, Duration, Utc};
 use db::minecraft::MinecraftAccount;
 use serde::Serialize;
+use ts_rs::TS;
 use uuid::Uuid;
 
 const REFRESH_MARGIN: Duration = Duration::minutes(5);
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct Account {
     pub id: Uuid,
     pub name: String,

@@ -1,6 +1,7 @@
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter};
 use std::path::{Path, PathBuf};
+use ts_rs::TS;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -24,7 +25,7 @@ const BACKUPS: &str = "backups";
 const SESSION_LOCK: &str = "session.lock";
 const FALLBACK: &str = "World";
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct World {
     pub name: String,

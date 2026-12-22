@@ -27,6 +27,7 @@ download = [
 dunce = { workspace = true }
 serde = { workspace = true }
 strum = { workspace = true }
+ts-rs = { workspace = true }
 
 md-5 = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }

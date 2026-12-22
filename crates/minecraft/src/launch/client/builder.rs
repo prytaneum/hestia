@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +13,7 @@ use crate::game::{Environment, Features, GameError, GamePaths, InstalledVersion,
 use crate::java::Runtime;
 use crate::process::LaunchSpec;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct Resolution {
     pub width: u32,
     pub height: u32,

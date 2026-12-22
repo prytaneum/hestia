@@ -1,17 +1,18 @@
 use std::path::PathBuf;
+use ts_rs::TS;
 
 use serde::Serialize;
 
 const UNCHECKED: [&str; 3] = ["saves", "screenshots", "backups"];
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportEntry {
     pub path: String,
     pub size: u64,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportTree {
     pub entries: Vec<ExportEntry>,

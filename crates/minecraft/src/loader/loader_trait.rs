@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use ts_rs::TS;
 
 use async_trait::async_trait;
 use serde::Serialize;
@@ -25,7 +26,7 @@ pub(super) trait Loader: Send + Sync {
     async fn patch(&self, game: &str, version: &str) -> Result<Option<VersionPatch>, LoaderError>;
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct LoaderVersion {
     pub id: String,
     pub stable: bool,

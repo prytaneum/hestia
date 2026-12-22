@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::fs::File;
 use std::io::{self, BufReader};
 use std::path::{Path, PathBuf};
+use ts_rs::TS;
 
 use common::download::{Checksum, Job, Progress};
 use serde::{Deserialize, Serialize};
@@ -16,7 +17,7 @@ use crate::core::fs;
 
 const RESOURCE_PACKS: &str = "resourcepacks";
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Blocked {
     pub name: String,

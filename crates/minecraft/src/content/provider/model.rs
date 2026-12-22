@@ -1,12 +1,13 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::ProviderId;
 use crate::content::ContentKind;
 
 const CHANNELS: [Channel; 3] = [Channel::Release, Channel::Beta, Channel::Alpha];
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
     pub provider: ProviderId,
@@ -21,14 +22,14 @@ pub struct Project {
     pub url: String,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum BodyFormat {
     Markdown,
     Html,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectDetails {
     pub body: String,
@@ -43,7 +44,7 @@ pub struct ProjectDetails {
     pub license: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
     pub id: String,
@@ -51,7 +52,7 @@ pub struct Category {
     pub group: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
     Release,
@@ -59,8 +60,9 @@ pub enum Channel {
     Alpha,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ProjectVersion")]
 pub struct Version {
     pub provider: ProviderId,
     pub project_id: String,
@@ -75,7 +77,7 @@ pub struct Version {
     pub dependencies: Vec<Dependency>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct VersionFile {
     pub name: String,

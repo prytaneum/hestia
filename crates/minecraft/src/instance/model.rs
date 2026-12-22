@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 use super::{IconChoice, InstanceIcon};
@@ -7,7 +8,7 @@ use crate::java::RuntimeId;
 use crate::launch::client::Resolution;
 use crate::loader::LoaderKind;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Instance {
     pub id: Uuid,
@@ -24,7 +25,7 @@ pub struct Instance {
     pub icon: Option<InstanceIcon>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct NewInstance {
     pub name: String,
@@ -34,7 +35,7 @@ pub struct NewInstance {
     pub icon: Option<IconChoice>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct InstanceUpdate {
     pub name: String,

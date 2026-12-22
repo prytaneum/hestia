@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use ts_rs::TS;
 
 use db::Repository;
 use db::minecraft::InstancePack;
@@ -18,7 +19,7 @@ pub enum PackOrigin {
     Local(PathBuf),
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Modpack {
     pub name: String,

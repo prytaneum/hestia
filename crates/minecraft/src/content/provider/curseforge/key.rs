@@ -1,5 +1,6 @@
 use std::io::ErrorKind;
 use std::path::PathBuf;
+use ts_rs::TS;
 
 use db::settings::Setting;
 use db::{Database, Repository};
@@ -17,7 +18,7 @@ pub enum KeyStore {
     File(PathBuf),
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct KeyStatus {
     pub built_in: bool,

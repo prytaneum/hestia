@@ -2,6 +2,7 @@ use std::fmt::Write;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
+use ts_rs::TS;
 
 use serde::Serialize;
 use sha1::{Digest, Sha1};
@@ -13,7 +14,7 @@ use super::{Content, ContentError, ContentKind, Location, Source};
 pub(crate) const DISABLED: &str = ".disabled";
 const CHUNK: usize = 64 * 1024;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentFile {
     pub file_name: String,

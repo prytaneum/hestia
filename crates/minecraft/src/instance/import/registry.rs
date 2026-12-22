@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use ts_rs::TS;
 
 use serde::Serialize;
 
@@ -8,7 +9,7 @@ use super::prism::Prism;
 use super::roots::{app_bundle, data_dir, flatpak};
 use crate::instance::InstanceError;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportSource {
     pub id: String,

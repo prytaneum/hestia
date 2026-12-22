@@ -1,13 +1,14 @@
 use std::num::NonZeroUsize;
 use std::thread;
 use std::time::Duration;
+use ts_rs::TS;
 
 use chrono::Utc;
 use serde::Serialize;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use tokio::sync::mpsc;
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, TS)]
 pub struct Usage {
     pub time: i64,
     pub cpu: f32,

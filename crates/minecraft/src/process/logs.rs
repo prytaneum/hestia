@@ -1,5 +1,6 @@
 use std::path::Path;
 use std::sync::Arc;
+use ts_rs::TS;
 
 use chrono::{DateTime, Local};
 use serde::Serialize;
@@ -9,14 +10,14 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use super::{GameChild, Secrets};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum LogStream {
     Stdout,
     Stderr,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, strum::Display, strum::EnumString)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, strum::Display, strum::EnumString, TS)]
 #[serde(rename_all = "snake_case")]
 #[strum(serialize_all = "UPPERCASE", ascii_case_insensitive)]
 pub enum LogLevel {
@@ -28,7 +29,7 @@ pub enum LogLevel {
     Fatal,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct LogLine {
     pub stream: LogStream,
     pub level: Option<LogLevel>,

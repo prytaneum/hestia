@@ -1,4 +1,5 @@
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::exporter::Exporter;
 use super::hestia::Hestia;
@@ -6,7 +7,7 @@ use super::mrpack::Mrpack;
 use super::prism::Prism;
 use crate::instance::InstanceError;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportFormat {
     pub id: String,

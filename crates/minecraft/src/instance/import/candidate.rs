@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use ts_rs::TS;
 
 use serde::Serialize;
 
@@ -7,8 +8,9 @@ use crate::instance::IconChoice;
 use crate::launch::client::Resolution;
 use crate::loader::LoaderKind;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ImportCandidate")]
 pub struct Candidate {
     pub folder: String,
     pub name: String,

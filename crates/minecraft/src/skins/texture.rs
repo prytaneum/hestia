@@ -1,4 +1,5 @@
 use std::path::Path;
+use ts_rs::TS;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -28,9 +29,10 @@ impl Serialize for Texture {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct TextureFile {
     pub name: String,
+    #[ts(type = "string")]
     pub texture: Texture,
 }
 

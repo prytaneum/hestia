@@ -33,6 +33,7 @@ tar = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "time"] }
 tracing = { workspace = true }
+ts-rs = { workspace = true }
 uuid = { workspace = true }
 zip = { workspace = true }
 

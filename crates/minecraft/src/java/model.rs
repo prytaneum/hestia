@@ -1,5 +1,6 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
+use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -21,6 +22,7 @@ use crate::core::host::Arch;
     strum::EnumString,
     strum::IntoStaticStr,
     strum::EnumIter,
+    TS,
 )]
 #[serde(rename_all = "snake_case")]
 #[strum(serialize_all = "snake_case")]
@@ -42,7 +44,7 @@ impl Vendor {
 const CUSTOM: &str = "custom";
 const DETECTED: &str = "detected";
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(transparent)]
 pub struct RuntimeId(String);
 
@@ -88,15 +90,16 @@ impl fmt::Display for RuntimeId {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", content = "vendor", rename_all = "snake_case")]
+#[ts(rename = "RuntimeSource")]
 pub enum Source {
     Managed(Vendor),
     Custom,
     Detected,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct Runtime {
     pub id: RuntimeId,
     pub source: Source,
@@ -131,7 +134,7 @@ impl Requirement {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Release {
     pub id: RuntimeId,
     pub vendor: Vendor,
@@ -140,7 +143,8 @@ pub struct Release {
     pub revision: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(rename = "JavaUpdate")]
 pub struct Update {
     pub runtime: RuntimeId,
     pub installed: String,

@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
 
@@ -20,6 +21,7 @@ pub(crate) const DATA_PACKS: &str = "datapacks";
     Deserialize,
     strum::Display,
     strum::IntoStaticStr,
+    TS,
 )]
 #[serde(rename_all = "snake_case")]
 #[strum(serialize_all = "snake_case")]
@@ -49,11 +51,12 @@ impl ContentKind {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Folder {
     pub kind: ContentKind,
     #[serde(default)]
+    #[ts(optional)]
     pub world: Option<String>,
 }
 
