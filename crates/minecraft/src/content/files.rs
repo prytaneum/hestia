@@ -109,9 +109,11 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
             continue;
         };
         let path = entry.path();
-        let metadata = tokio::fs::metadata(&path)
-            .await
-            .map_err(ContentError::io(&path))?;
+        let metadata = match tokio::fs::metadata(&path).await {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(ContentError::io(&path)(error)),
+        };
         if !kind.accepts(&file_name, metadata.is_dir()) {
             continue;
         }
