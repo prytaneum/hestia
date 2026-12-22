@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type Account, authApi } from '@/api/auth';
-import { firstPage, type Page } from '@/api/core/pagination';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
 import { accountsQuery, activeAccountQuery, authKey } from './options';
 
-export function useAccounts(page: Page = firstPage) {
-  return useQuery(accountsQuery(page));
+export function useAccounts() {
+  return useQuery(accountsQuery);
 }
 
 export function useActiveAccount() {

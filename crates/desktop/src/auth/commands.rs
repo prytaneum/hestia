@@ -1,4 +1,3 @@
-use common::pagination::{Page, Paginated};
 use minecraft::auth::{Account, Auth};
 use tauri::{AppHandle, State};
 use uuid::Uuid;
@@ -16,8 +15,8 @@ pub async fn login(app: AppHandle, auth: State<'_, Auth>) -> CommandResult<Accou
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip(auth), err(level = "warn", Debug))]
-pub async fn accounts(auth: State<'_, Auth>, page: Page) -> CommandResult<Paginated<Account>> {
-    Ok(auth.accounts(page).await?)
+pub async fn accounts(auth: State<'_, Auth>) -> CommandResult<Vec<Account>> {
+    Ok(auth.accounts().await?)
 }
 
 #[tauri::command]

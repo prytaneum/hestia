@@ -15,12 +15,8 @@ export interface Paginated<T> {
   pagination: PageInfo;
 }
 
-export const firstPage: Page = { page: 1, pageSize: 50 };
-
-export const items = <T>(page: Paginated<T>): T[] => page.data;
-
 export const allItems = <T>({ pages }: { pages: Paginated<T>[] }): T[] =>
-  pages.flatMap(items);
+  pages.flatMap((page) => page.data);
 
 export const nextPage = ({ pagination }: Paginated<unknown>) =>
   pagination.page < pagination.totalPages ? pagination.page + 1 : undefined;

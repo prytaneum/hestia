@@ -1,5 +1,4 @@
 use chrono::{DateTime, Duration, Utc};
-use common::pagination::{Page, Paginated};
 use db::minecraft::{MinecraftAccount, XboxDevice};
 use db::{Database, Repository};
 use tokio::sync::Mutex;
@@ -88,13 +87,9 @@ impl Auth {
         })
     }
 
-    pub async fn accounts(&self, page: Page) -> Result<Paginated<Account>, AuthError> {
-        Ok(self
-            .db
-            .minecraft_accounts()
-            .list(page)
-            .await?
-            .map(Account::from))
+    pub async fn accounts(&self) -> Result<Vec<Account>, AuthError> {
+        let accounts = self.db.minecraft_accounts().all().await?;
+        Ok(accounts.into_iter().map(Account::from).collect())
     }
 
     pub async fn active_account(&self) -> Result<Option<Account>, AuthError> {
