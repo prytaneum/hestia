@@ -14,6 +14,7 @@ import { memoryLimit, USAGE_WINDOW_MS } from '../model/usage';
 import { useInstanceFacts } from '../queries/facts';
 import { useInstanceUsage } from '../queries/usage';
 import type { InstanceTabProps } from '../registry';
+import { LogCard } from './detail-logs';
 import { ContinueCard } from './detail-overview-continue';
 import { PackCard } from './detail-pack-card';
 
@@ -33,6 +34,13 @@ export function OverviewTab({
   return (
     <div className="grid flex-1 gap-6 lg:grid-cols-[1fr_260px]">
       <div className="flex flex-col gap-4">
+        <ContinueCard
+          instanceId={instance.id}
+          busy={busy}
+          support={support}
+          play={play}
+        />
+        <InstanceUsage instance={instance} running={running} />
         {running?.offline && (
           <Alert>
             <WifiSlashIcon />
@@ -47,13 +55,7 @@ export function OverviewTab({
             <AlertDescription>{warningText(warning)}</AlertDescription>
           </Alert>
         ))}
-        <ContinueCard
-          instanceId={instance.id}
-          busy={busy}
-          support={support}
-          play={play}
-        />
-        <InstanceUsage instance={instance} running={running} />
+        <LogCard instance={instance} />
       </div>
 
       <div className="space-y-4">

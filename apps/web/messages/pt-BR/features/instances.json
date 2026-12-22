@@ -98,6 +98,7 @@
       },
       "logs": {
         "empty": "Nenhuma saída ainda. Jogue para ver o log aqui.",
+        "open": "Abrir logs",
         "filter": "Filtrar log",
         "latest": "Ir para o fim",
         "no_match": "Nenhuma linha encontrada"

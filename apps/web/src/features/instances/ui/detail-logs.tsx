@@ -1,7 +1,9 @@
 import { FileTextIcon } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
 import type { Instance, LogLevel, LogLine } from '@/api/instance';
+import { SideCard } from '@/components/detail/side-card';
 import { EmptyState } from '@/components/empty-state';
 import { type LogRow, LogView } from '@/components/log-view';
 import { SearchInput } from '@/components/search-input';
@@ -36,6 +38,44 @@ function toRow(line: LogLine): LogRow {
         ? 'text-destructive/90'
         : undefined,
   };
+}
+
+export function LogCard({ instance }: { instance: Instance }) {
+  const lines = useInstanceLogs(instance.id).data ?? [];
+  const rows = useMemo(() => lines.map(toRow), [lines]);
+
+  return (
+    <SideCard
+      title={m['app.instances.tabs.logs']()}
+      action={
+        <Link
+          to="/instances/$instanceId"
+          params={{ instanceId: instance.id }}
+          search={{ tab: 'logs' }}
+          className="hover:text-foreground"
+        >
+          {m['app.instances.logs.open']()}
+        </Link>
+      }
+      className="flex min-h-48 flex-1 flex-col"
+      contentClassName="relative flex-1 p-0"
+    >
+      <div className="absolute inset-0 flex flex-col">
+        {rows.length === 0 ? (
+          <p className="m-auto px-3 text-center text-xs text-muted-foreground">
+            {m['app.instances.logs.empty']()}
+          </p>
+        ) : (
+          <LogView
+            aria-label={instance.name}
+            rows={rows}
+            latestLabel={m['app.instances.logs.latest']()}
+            className="border-0 bg-transparent"
+          />
+        )}
+      </div>
+    </SideCard>
+  );
 }
 
 export function LogsTab({ instance }: { instance: Instance }) {
