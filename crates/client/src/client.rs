@@ -1,25 +1,36 @@
+use std::io;
 use std::sync::Arc;
 
-use api::protocol::{Endpoint, Envelope, ErrorEnvelope, Method, Route, Socket, TLS_SERVER_NAME};
+use api::protocol::{
+    Endpoint, Envelope, ErrorEnvelope, Method, Route, Socket, TLS_SERVER_NAME, Upload,
+};
 use common::error::ErrorPayload;
-use http_body_util::{BodyExt, Full};
-use hyper::body::Bytes;
+use futures_util::TryStreamExt;
+use http_body_util::combinators::UnsyncBoxBody;
+use http_body_util::{BodyExt, Full, StreamBody};
+use hyper::body::{Bytes, Frame};
 use hyper::header::CONTENT_TYPE;
 use hyper::{Method as HttpMethod, Request};
 use hyper_util::client::legacy::Client as Pool;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
 use rustls::ClientConfig;
 use serde_json::Value;
+use tokio::io::AsyncRead;
+use tokio_util::io::ReaderStream;
 
 use crate::transport::{self, ConnectError, Connector};
 use crate::{ClientError, Connection, Context};
 
 const JSON: &str = "application/json";
+const BINARY: &str = "application/octet-stream";
+const UPLOAD_CHUNK: usize = 64 * 1024;
+
+type Body = UnsyncBoxBody<Bytes, io::Error>;
 
 pub struct Client {
     endpoint: Endpoint,
     tls: Option<Arc<ClientConfig>>,
-    pool: Pool<Connector, Full<Bytes>>,
+    pool: Pool<Connector, Body>,
 }
 
 impl Client {
@@ -67,13 +78,41 @@ impl Client {
             Value::Null => Bytes::new(),
             value => serde_json::to_vec(&value)?.into(),
         };
-        let path = route.path();
+        let body = Full::new(body).map_err(|never| match never {});
+        self.request::<R::Response>(method, &route.path(), JSON, body.boxed_unsync())
+            .await
+    }
+
+    pub async fn upload<U: Upload>(
+        &self,
+        upload: &U,
+        file: impl AsyncRead + Send + 'static,
+        mut on_sent: impl FnMut(u64) + Send + 'static,
+    ) -> Result<<U::Response as Envelope>::Payload, ClientError> {
+        let mut sent = 0;
+        let chunks = ReaderStream::with_capacity(file, UPLOAD_CHUNK).map_ok(move |chunk| {
+            sent += chunk.len() as u64;
+            on_sent(sent);
+            Frame::data(chunk)
+        });
+        let body = StreamBody::new(chunks).boxed_unsync();
+        self.request::<U::Response>(HttpMethod::POST, &upload.path(), BINARY, body)
+            .await
+    }
+
+    async fn request<E: Envelope>(
+        &self,
+        method: HttpMethod,
+        path: &str,
+        content_type: &'static str,
+        body: Body,
+    ) -> Result<E::Payload, ClientError> {
         let request = Request::builder()
             .method(method)
             .uri(format!("http://{TLS_SERVER_NAME}{path}"))
-            .header(CONTENT_TYPE, JSON)
-            .body(Full::new(body))
-            .map_err(|error| ClientError::io(&path)(std::io::Error::other(error)))?;
+            .header(CONTENT_TYPE, content_type)
+            .body(body)
+            .map_err(|error| ClientError::io(path)(io::Error::other(error)))?;
 
         let response =
             self.pool.request(request).await.map_err(|error| {
@@ -82,7 +121,7 @@ impl Client {
         let status = response.status();
         let body = response.into_body().collect().await?.to_bytes();
         if status.is_success() {
-            let response: R::Response = if body.is_empty() {
+            let response: E = if body.is_empty() {
                 serde_json::from_value(Value::Null)?
             } else {
                 serde_json::from_slice(&body)?

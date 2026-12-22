@@ -5,6 +5,7 @@ use std::sync::Arc;
 use common::download::{Checksum, Job};
 
 use super::{JvmToolkit, dialect};
+use crate::content::ContentKind;
 use crate::core::cache::Cache;
 use crate::core::fs;
 use crate::core::host::Host;
@@ -32,6 +33,8 @@ const STOP: &str = "stop";
 const NO_GUI: &str = "nogui";
 const ADDRESS_KEY: &str = "server-ip";
 const GAME_PORT: &str = "game";
+pub(super) const PLUGINS: &[ContentKind] = &[ContentKind::Plugin, ContentKind::DataPack];
+pub(super) const MODS: &[ContentKind] = &[ContentKind::Mod, ContentKind::DataPack];
 pub(super) const PORTS: &[PortSpec] = &[
     PortSpec {
         name: GAME_PORT,

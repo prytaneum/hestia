@@ -12,6 +12,8 @@ use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 use zip::ZipArchive;
 
 pub(crate) const FORBIDDEN: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
+const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
+const NUMBERED_DEVICES: [&str; 2] = ["com", "lpt"];
 
 pub(crate) async fn commit(staged: &Path, target: &Path, trash: &Path) -> io::Result<()> {
     if let Some(parent) = target.parent() {
@@ -78,6 +80,23 @@ pub(crate) fn is_single(name: &str) -> bool {
         (components.next(), components.next()),
         (Some(Component::Normal(_)), None)
     )
+}
+
+pub(crate) fn is_portable(name: &str) -> bool {
+    is_single(name)
+        && !name.contains(|c: char| c.is_control() || FORBIDDEN.contains(&c))
+        && !name.ends_with(['.', ' '])
+        && !is_device(name)
+}
+
+fn is_device(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name).trim_end();
+    let stem = stem.to_ascii_lowercase();
+    DEVICES.contains(&stem.as_str())
+        || NUMBERED_DEVICES.iter().any(|device| {
+            stem.strip_prefix(device)
+                .is_some_and(|number| matches!(number.as_bytes(), [b'1'..=b'9']))
+        })
 }
 
 pub(crate) struct Locks<K> {

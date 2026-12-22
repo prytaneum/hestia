@@ -1,4 +1,6 @@
-use api::events::{Event, StatusEvent, WatchEvents};
+use api::events::{
+    Event, InstallPlannedEvent, InstallProgressEvent, PlannedContent, StatusEvent, WatchEvents,
+};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::response::Response;
 use minecraft::server::{ServerEvent, ServerManager};
@@ -66,6 +68,34 @@ fn wire(event: ServerEvent) -> Event {
         } => Event::Status(StatusEvent {
             id,
             status: status(current),
+        }),
+        ServerEvent::InstallPlanned {
+            id,
+            project_id,
+            items,
+        } => Event::InstallPlanned(InstallPlannedEvent {
+            id,
+            project_id,
+            items: items
+                .into_iter()
+                .map(|item| PlannedContent {
+                    project_id: item.project_id,
+                    title: item.title,
+                    icon_url: item.icon_url,
+                    version: item.version,
+                })
+                .collect(),
+        }),
+        ServerEvent::InstallProgress {
+            id,
+            project_id,
+            done,
+            total,
+        } => Event::InstallProgress(InstallProgressEvent {
+            id,
+            project_id,
+            done,
+            total,
         }),
     }
 }

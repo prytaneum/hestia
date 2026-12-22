@@ -6,7 +6,7 @@ use common::text::label;
 use uuid::Uuid;
 
 use super::provider::{Launch, Setup};
-use super::session::{Hold, Requests, Session};
+use super::session::{Requests, Session};
 use super::shim::{Event, Link, Previous};
 use super::{LogQuery, Logs, Server, ServerError, ServerManager, ServerStatus, Suggestions};
 
@@ -160,14 +160,6 @@ impl ServerManager {
         }
         for session in &sessions {
             session.settled().await;
-        }
-    }
-
-    async fn hold(&self, id: Uuid) -> Result<Hold, ServerError> {
-        let (_, hold) = self.claim(id, Session::hold)?;
-        match self.shims.previous(id).await {
-            Previous::Running(_) | Previous::Unreachable(_) => Err(ServerError::Running),
-            Previous::None | Previous::Ended { .. } => Ok(hold),
         }
     }
 

@@ -64,6 +64,7 @@ impl Modrinth {
     fn project_type(kind: ContentKind) -> Result<&'static str, ContentError> {
         Ok(match kind {
             ContentKind::Mod => "mod",
+            ContentKind::Plugin => "plugin",
             ContentKind::ResourcePack => "resourcepack",
             ContentKind::ShaderPack => "shader",
             ContentKind::DataPack => "datapack",
@@ -174,6 +175,7 @@ impl Provider for Modrinth {
     fn kinds(&self) -> &'static [ContentKind] {
         &[
             ContentKind::Mod,
+            ContentKind::Plugin,
             ContentKind::ResourcePack,
             ContentKind::ShaderPack,
             ContentKind::DataPack,
@@ -187,7 +189,7 @@ impl Provider for Modrinth {
 
     async fn categories(&self, kind: ContentKind) -> Result<Vec<Category>, ContentError> {
         let project_type = match kind {
-            ContentKind::DataPack => "mod",
+            ContentKind::DataPack | ContentKind::Plugin => "mod",
             _ => Self::project_type(kind)?,
         };
         let tags: Vec<CategoryWire> = self.get("/tag/category", &[]).await?;
@@ -272,8 +274,12 @@ impl Provider for Modrinth {
             .collect())
     }
 
-    async fn version(&self, _project: Option<&str>, id: &str) -> Result<Version, ContentError> {
-        let version: VersionWire = self.get(&format!("/version/{id}"), &[]).await?;
+    async fn version(&self, project: Option<&str>, id: &str) -> Result<Version, ContentError> {
+        let path = match project {
+            Some(project) => format!("/project/{project}/version/{id}"),
+            None => format!("/version/{id}"),
+        };
+        let version: VersionWire = self.get(&path, &[]).await?;
         version
             .version()
             .ok_or_else(|| ContentError::NotFound(id.to_owned()))

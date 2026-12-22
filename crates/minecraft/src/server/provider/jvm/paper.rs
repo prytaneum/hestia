@@ -7,11 +7,11 @@ use common::download::{Checksum, Job};
 use serde::Deserialize;
 
 use super::JvmHost;
-use super::host::PORTS;
+use super::host::{PLUGINS, PORTS};
 use crate::core::cache::FetchError;
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
 
 const API_URL: &str = "https://fill.papermc.io/v3/projects";
 const DOWNLOAD: &str = "server:default";
@@ -20,6 +20,7 @@ const BUILDS_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Paper {
     project: &'static str,
+    loaders: &'static [&'static str],
     host: Arc<JvmHost>,
 }
 
@@ -43,8 +44,16 @@ struct Checksums {
 }
 
 impl Paper {
-    pub(super) fn new(project: &'static str, host: Arc<JvmHost>) -> Self {
-        Self { project, host }
+    pub(super) fn new(
+        project: &'static str,
+        loaders: &'static [&'static str],
+        host: Arc<JvmHost>,
+    ) -> Self {
+        Self {
+            project,
+            loaders,
+            host,
+        }
     }
 }
 
@@ -56,6 +65,13 @@ impl ServerProvider for Paper {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn content(&self) -> ContentSupport {
+        ContentSupport {
+            kinds: PLUGINS,
+            loaders: self.loaders,
+        }
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

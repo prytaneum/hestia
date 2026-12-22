@@ -1,3 +1,4 @@
+mod content;
 mod error;
 mod manager;
 mod model;
@@ -8,6 +9,7 @@ mod run;
 mod session;
 pub mod shim;
 
+pub use content::ContentSearch;
 pub use error::{ServerError, ServerErrorCode};
 pub use manager::ServerManager;
 use model::Stage;

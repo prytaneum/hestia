@@ -82,6 +82,16 @@ impl Content {
         self.place(&location, path, inspection.source.clone()).await
     }
 
+    #[tracing::instrument(skip(self))]
+    pub async fn add_file(
+        &self,
+        location: &Location,
+        path: &Path,
+    ) -> Result<Imported, ContentError> {
+        let (_, source) = self.recognize(path).await?;
+        self.place(location, path, source).await
+    }
+
     async fn recognize(&self, path: &Path) -> Result<(String, Option<Source>), ContentError> {
         let file_name = file_name(path)?;
         let metadata = tokio::fs::metadata(path)

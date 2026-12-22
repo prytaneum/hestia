@@ -6,6 +6,7 @@ use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 use db::DbError;
 
 use super::ports::PortHolder;
+use crate::content::ContentError;
 use crate::core::cache::FetchError;
 use crate::game::GameError;
 use crate::java::JavaError;
@@ -31,6 +32,7 @@ pub enum ServerErrorCode {
     PortTaken,
     UnknownPort,
     ManagedProperty,
+    OutsideServer,
     Crashed,
     ShimLost,
     InvalidCommand,
@@ -91,6 +93,8 @@ pub enum ServerError {
     },
     #[error("{0} follows the ports Hestia assigned to the server")]
     ManagedProperty(&'static str),
+    #[error("{} is outside the server's directory", .0.display())]
+    OutsideServer(PathBuf),
     #[error("the server exited unexpectedly{}", exit_code(*.0))]
     Crashed(Option<i32>),
     #[error("lost the shim that runs the server; the server saves and stops on its own: {0}")]
@@ -107,6 +111,8 @@ pub enum ServerError {
     Java(#[from] JavaError),
     #[error(transparent)]
     Download(#[from] DownloadError),
+    #[error(transparent)]
+    Content(#[from] ContentError),
     #[error(transparent)]
     Db(#[from] DbError),
     #[error("{}: {source}", path.display())]
@@ -167,6 +173,7 @@ impl AppError for ServerError {
             Self::PortTaken { .. } => ServerErrorCode::PortTaken,
             Self::UnknownPort { .. } => ServerErrorCode::UnknownPort,
             Self::ManagedProperty(_) => ServerErrorCode::ManagedProperty,
+            Self::OutsideServer(_) => ServerErrorCode::OutsideServer,
             Self::Crashed(_) => ServerErrorCode::Crashed,
             Self::ShimLost(_) => ServerErrorCode::ShimLost,
             Self::InvalidCommand => ServerErrorCode::InvalidCommand,
@@ -175,6 +182,7 @@ impl AppError for ServerError {
             | Self::Loader(_)
             | Self::Java(_)
             | Self::Download(_)
+            | Self::Content(_)
             | Self::Db(_)
             | Self::Io { .. } => ServerErrorCode::Internal,
         }
@@ -189,6 +197,7 @@ impl AppError for ServerError {
             | Self::InvalidProperty
             | Self::UnknownPort { .. }
             | Self::ManagedProperty(_)
+            | Self::OutsideServer(_)
             | Self::EulaNotAccepted
             | Self::NoServer { .. }
             | Self::InvalidCommand => ErrorKind::Invalid,
@@ -204,6 +213,7 @@ impl AppError for ServerError {
             Self::Loader(error) => error.kind(),
             Self::Java(error) => error.kind(),
             Self::Download(error) => error.kind(),
+            Self::Content(error) => error.kind(),
             Self::InstallFailed
             | Self::Crashed(_)
             | Self::ShimLost(_)
@@ -239,6 +249,7 @@ impl AppError for ServerError {
                 Params::from([("name", name.clone()), ("available", available.join(", "))])
             }
             Self::ManagedProperty(key) => Params::from([("key", (*key).to_owned())]),
+            Self::OutsideServer(path) => Params::from([("path", path.display().to_string())]),
             Self::PortInUse(port) => Params::from([("port", port.to_string())]),
             Self::PortTaken { port, holder } => Params::from([
                 ("port", port.to_string()),
@@ -259,6 +270,7 @@ impl AppError for ServerError {
             Self::Loader(error) => Some(ErrorPayload::of(error)),
             Self::Java(error) => Some(ErrorPayload::of(error)),
             Self::Download(error) => Some(ErrorPayload::of(error)),
+            Self::Content(error) => Some(ErrorPayload::of(error)),
             _ => None,
         }
     }

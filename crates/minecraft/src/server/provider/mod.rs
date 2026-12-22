@@ -5,5 +5,5 @@ mod registry;
 pub use crate::loader::LoaderVersion as SoftwareVersion;
 pub use jvm::JvmToolkit;
 use provider_trait::ServerProvider;
-pub(super) use provider_trait::{Launch, Setup};
+pub(super) use provider_trait::{ContentSupport, Launch, Setup};
 pub(super) use registry::Providers;

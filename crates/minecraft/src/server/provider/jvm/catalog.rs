@@ -12,8 +12,12 @@ pub(in crate::server::provider) fn providers(
     let host = Arc::new(JvmHost::new(toolkit, properties));
     vec![
         Box::new(Vanilla::new(host.clone())),
-        Box::new(Paper::new("paper", host.clone())),
-        Box::new(Paper::new("folia", host.clone())),
+        Box::new(Paper::new(
+            "paper",
+            &["paper", "spigot", "bukkit"],
+            host.clone(),
+        )),
+        Box::new(Paper::new("folia", &["folia"], host.clone())),
         Box::new(Purpur::new(host.clone())),
         Box::new(Knot::new(
             LoaderKind::Fabric,

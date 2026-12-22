@@ -20,6 +20,7 @@ use super::{
     NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerStatus, ServerToolkit,
     ServerUpdate, SoftwareVersion,
 };
+use crate::content::Content;
 use crate::core::fs;
 use crate::core::properties::Properties;
 
@@ -32,8 +33,9 @@ pub struct ServerManager {
     pub(super) providers: Providers,
     pub(super) shims: Shims,
     pub(super) db: DaemonDatabase,
+    pub(super) content: Arc<Content>,
     root: PathBuf,
-    properties: Arc<PropertiesFiles>,
+    pub(super) properties: Arc<PropertiesFiles>,
     editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
     events: broadcast::Sender<ServerEvent>,
@@ -60,6 +62,7 @@ impl ServerManager {
         Self {
             providers: Providers::new(toolkit.jvm, properties.clone()),
             shims: toolkit.shims,
+            content: toolkit.content,
             db,
             root,
             properties,
@@ -76,6 +79,10 @@ impl ServerManager {
 
     pub fn subscribe(&self) -> broadcast::Receiver<ServerEvent> {
         self.events.subscribe()
+    }
+
+    pub(super) fn emit(&self, event: ServerEvent) {
+        let _ = self.events.send(event);
     }
 
     pub async fn statuses(&self) -> Result<Vec<(Uuid, ServerStatus)>, ServerError> {

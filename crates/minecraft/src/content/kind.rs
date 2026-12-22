@@ -7,6 +7,8 @@ use super::files::base_name;
 use super::worlds::{existing_world, saves};
 use crate::core::fs;
 
+pub(crate) const DATA_PACKS: &str = "datapacks";
+
 #[derive(
     Debug,
     Clone,
@@ -23,6 +25,7 @@ use crate::core::fs;
 #[strum(serialize_all = "snake_case")]
 pub enum ContentKind {
     Mod,
+    Plugin,
     ResourcePack,
     ShaderPack,
     DataPack,
@@ -37,7 +40,7 @@ impl ContentKind {
             .and_then(|extension| extension.to_str())
             .map(str::to_ascii_lowercase);
         match self {
-            Self::Mod => !is_dir && extension.as_deref() == Some("jar"),
+            Self::Mod | Self::Plugin => !is_dir && extension.as_deref() == Some("jar"),
             Self::ResourcePack | Self::ShaderPack | Self::DataPack => {
                 is_dir || extension.as_deref() == Some("zip")
             }
@@ -64,12 +67,13 @@ impl Folder {
     pub async fn resolve(&self, root: &Path) -> Result<Location, ContentError> {
         let dir = match self.kind {
             ContentKind::Mod => root.join("mods"),
+            ContentKind::Plugin => root.join("plugins"),
             ContentKind::ResourcePack => root.join("resourcepacks"),
             ContentKind::ShaderPack => root.join("shaderpacks"),
             ContentKind::World => saves(root),
             ContentKind::DataPack => {
                 let world = self.world.as_deref().ok_or(ContentError::WorldRequired)?;
-                existing_world(root, world).await?.join("datapacks")
+                existing_world(root, world).await?.join(DATA_PACKS)
             }
             ContentKind::Modpack => {
                 return Err(ContentError::Internal(

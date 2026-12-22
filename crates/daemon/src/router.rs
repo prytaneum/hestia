@@ -1,8 +1,9 @@
 use std::future::Future;
+use std::io;
 
-use api::protocol::{Envelope, Method, Route, Socket};
+use api::protocol::{Envelope, Method, Route, Socket, Upload};
 use axum::Router;
-use axum::body::Bytes;
+use axum::body::{Body, BodyDataStream, Bytes};
 use axum::extract::rejection::RawPathParamsRejection;
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::ws::rejection::WebSocketUpgradeRejection;
@@ -11,10 +12,13 @@ use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{MethodFilter, MethodRouter, get, on};
+use axum::routing::{MethodFilter, MethodRouter, get, on, post};
+use futures_util::TryStreamExt;
+use futures_util::stream::MapErr;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use tokio_util::io::StreamReader;
 
 use crate::DaemonError;
 use crate::error::{ApiError, RequestError};
@@ -25,6 +29,8 @@ use crate::state::AppState;
 
 const JSON: &str = "application/json";
 
+pub type UploadBody = StreamReader<MapErr<BodyDataStream, fn(axum::Error) -> io::Error>, Bytes>;
+
 pub fn router(state: AppState) -> Router {
     let mut routes = Routes::default();
     system::register(&mut routes);
@@ -34,6 +40,7 @@ pub fn router(state: AppState) -> Router {
     servers::properties::register(&mut routes);
     servers::lifecycle::register(&mut routes);
     servers::console::register(&mut routes);
+    servers::content::register(&mut routes);
     events::register(&mut routes);
     routes.into_router(state)
 }
@@ -69,6 +76,15 @@ impl Routes {
         Fut: Future<Output = Result<Response, ApiError>> + Send + 'static,
     {
         self.mount(access, S::PATH, socket_router::<S, F, Fut>(handler))
+    }
+
+    pub fn upload<U, F, Fut>(&mut self, access: Access, handler: F) -> &mut Self
+    where
+        U: Upload + DeserializeOwned + Send + 'static,
+        F: Fn(Ctx, U, UploadBody) -> Fut + Clone + Send + Sync + 'static,
+        Fut: Future<Output = Result<<U::Response as Envelope>::Payload, ApiError>> + Send + 'static,
+    {
+        self.mount(access, U::PATH, upload_router::<U, F, Fut>(handler))
     }
 
     fn mount(&mut self, access: Access, path: &str, route: MethodRouter<AppState>) -> &mut Self {
@@ -143,6 +159,31 @@ where
                 let socket = route::<S>(params, query.as_deref())?;
                 let upgrade = upgrade.map_err(|error| invalid(error.body_text()))?;
                 handler(Ctx { state, peer }, socket, upgrade).await
+            }
+        },
+    )
+}
+
+fn upload_router<U, F, Fut>(handler: F) -> MethodRouter<AppState>
+where
+    U: Upload + DeserializeOwned + Send + 'static,
+    F: Fn(Ctx, U, UploadBody) -> Fut + Clone + Send + Sync + 'static,
+    Fut: Future<Output = Result<<U::Response as Envelope>::Payload, ApiError>> + Send + 'static,
+{
+    post(
+        move |State(state): State<AppState>,
+              ConnectInfo(peer): ConnectInfo<Peer>,
+              params: Result<RawPathParams, RawPathParamsRejection>,
+              RawQuery(query): RawQuery,
+              body: Body| {
+            let handler = handler.clone();
+            async move {
+                let upload = route::<U>(params, query.as_deref())?;
+                let body = body
+                    .into_data_stream()
+                    .map_err(io::Error::other as fn(_) -> _);
+                let payload = handler(Ctx { state, peer }, upload, StreamReader::new(body)).await?;
+                encode(&U::Response::from_payload(payload))
             }
         },
     )

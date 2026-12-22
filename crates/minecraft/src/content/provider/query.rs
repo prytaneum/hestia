@@ -84,7 +84,7 @@ pub(crate) fn compatible(loader: LoaderKind) -> &'static [&'static str] {
 
 pub(crate) fn filters_loader(kind: ContentKind, target: &Target) -> Option<&[String]> {
     match kind {
-        ContentKind::Mod | ContentKind::Modpack => target.loaders.as_deref(),
+        ContentKind::Mod | ContentKind::Plugin | ContentKind::Modpack => target.loaders.as_deref(),
         _ => None,
     }
 }

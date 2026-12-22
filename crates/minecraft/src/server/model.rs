@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::{DateTime, Utc};
 use common::download::Progress;
 use common::error::ErrorPayload;
@@ -5,10 +7,12 @@ use uuid::Uuid;
 
 use super::shim::Shims;
 use super::{JvmToolkit, Ports};
+use crate::content::{Content, Planned};
 
 pub struct ServerToolkit {
     pub jvm: JvmToolkit,
     pub shims: Shims,
+    pub content: Arc<Content>,
 }
 
 #[derive(Debug, Clone)]
@@ -85,7 +89,21 @@ impl From<Stage> for ServerStatus {
 
 #[derive(Debug, Clone)]
 pub enum ServerEvent {
-    Status { id: Uuid, status: ServerStatus },
+    Status {
+        id: Uuid,
+        status: ServerStatus,
+    },
+    InstallPlanned {
+        id: Uuid,
+        project_id: String,
+        items: Vec<Planned>,
+    },
+    InstallProgress {
+        id: Uuid,
+        project_id: String,
+        done: u64,
+        total: u64,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

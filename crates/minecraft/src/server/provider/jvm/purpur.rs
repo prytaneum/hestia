@@ -6,11 +6,11 @@ use common::download::{Checksum, Job};
 use serde::Deserialize;
 
 use super::JvmHost;
-use super::host::PORTS;
+use super::host::{PLUGINS, PORTS};
 use crate::core::cache::FetchError;
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
 
 const ID: &str = "purpur";
 const API_URL: &str = "https://api.purpurmc.org/v2/purpur";
@@ -56,6 +56,13 @@ impl ServerProvider for Purpur {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn content(&self) -> ContentSupport {
+        ContentSupport {
+            kinds: PLUGINS,
+            loaders: &["purpur", "paper", "spigot", "bukkit"],
+        }
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

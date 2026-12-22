@@ -67,6 +67,19 @@ impl Content {
         Ok(true)
     }
 
+    pub(crate) async fn contains(
+        &self,
+        location: &Location,
+        file_name: &str,
+    ) -> Result<bool, ContentError> {
+        let path = entry(&location.dir, file_name)?;
+        match tokio::fs::metadata(&path).await {
+            Ok(metadata) => Ok(location.kind.accepts(file_name, metadata.is_dir())),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(ContentError::io(&path)(error)),
+        }
+    }
+
     pub async fn toggle(
         &self,
         location: &Location,

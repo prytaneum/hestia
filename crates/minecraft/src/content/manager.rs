@@ -1,8 +1,10 @@
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use common::download::Downloader;
 use common::http::Client;
 use common::pagination::Paginated;
+use tokio::io::{AsyncRead, AsyncWriteExt};
 
 use super::identity::Index;
 use super::provider::{
@@ -10,6 +12,7 @@ use super::provider::{
     SearchQuery, Target, Version,
 };
 use super::{ContentError, ContentKind, Location};
+use crate::core::fs;
 
 const INDEX: &str = "index";
 
@@ -17,6 +20,22 @@ const INDEX: &str = "index";
 pub struct ContentPaths {
     pub cache: PathBuf,
     pub staging: PathBuf,
+}
+
+pub struct Received {
+    path: PathBuf,
+}
+
+impl Received {
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub async fn discard(self) {
+        if let Some(staging) = self.path.parent() {
+            fs::discard(staging).await;
+        }
+    }
 }
 
 pub struct Content {
@@ -115,9 +134,38 @@ impl Content {
         self.providers.curseforge.set_key(key).await
     }
 
+    #[tracing::instrument(skip(self, file))]
+    pub async fn receive(
+        &self,
+        name: &str,
+        mut file: impl AsyncRead + Unpin,
+    ) -> Result<Received, ContentError> {
+        if !fs::is_portable(name) {
+            return Err(ContentError::InvalidName(name.to_owned()));
+        }
+        let received = Received {
+            path: self.staging("upload").join(name),
+        };
+        if let Err(error) = write(&received.path, &mut file).await {
+            let error = ContentError::io(&received.path)(error);
+            received.discard().await;
+            return Err(error);
+        }
+        Ok(received)
+    }
+
     pub(super) fn staging(&self, label: &str) -> PathBuf {
         self.paths
             .staging
             .join(format!("content-{label}-{}", uuid::Uuid::new_v4()))
     }
+}
+
+async fn write(path: &Path, source: &mut (impl AsyncRead + Unpin)) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let mut file = tokio::fs::File::create(path).await?;
+    tokio::io::copy(source, &mut file).await?;
+    file.flush().await
 }

@@ -4,11 +4,12 @@ use async_trait::async_trait;
 
 use super::host::{PORTS, text};
 use super::{JvmHost, Program};
+use crate::content::ContentKind;
 use crate::game::Side;
 use crate::loader::LoaderKind;
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
 
 pub(super) struct Vanilla {
     host: Arc<JvmHost>,
@@ -28,6 +29,13 @@ impl ServerProvider for Vanilla {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn content(&self) -> ContentSupport {
+        ContentSupport {
+            kinds: &[ContentKind::DataPack],
+            loaders: &[],
+        }
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

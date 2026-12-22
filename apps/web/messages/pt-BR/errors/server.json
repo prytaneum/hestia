@@ -19,6 +19,7 @@
       "port_taken": "A porta {port} já é a porta {name} de {server}",
       "unknown_port": "Servidores deste software não têm uma porta chamada {name}, escolha uma destas: {available}",
       "managed_property": "{key} segue as portas que o Hestia atribuiu ao servidor",
+      "outside_server": "{path} está fora do diretório do servidor",
       "crashed": "O servidor encerrou inesperadamente (código {code})",
       "shim_lost": "O Hestia perdeu o controle do servidor, que salva e para sozinho",
       "invalid_command": "Comandos devem ter uma única linha de 1 a 32000 caracteres",
