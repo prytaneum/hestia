@@ -15,7 +15,9 @@ use storage::{
 };
 use tauri::{AppHandle, Manager};
 
+pub use commands::StorageInfo;
 pub use plugin::plugin;
+pub use relocation::MoveStatus;
 use relocation::Relocation;
 use scheduled::Scheduled;
 

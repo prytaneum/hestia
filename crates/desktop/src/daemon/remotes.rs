@@ -1,22 +1,24 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use ts_rs::TS;
 
 use api::pairing::JoinToken;
-use api::protocol::{Endpoint, Envelope, Route};
+use api::protocol::Endpoint;
 use api::system::Version;
 use client::{Client, ClientError, Context, ContextStore, DEFAULT_CONTEXT, LocalDaemon, hostname};
 use common::error::ErrorPayload;
 use serde::Serialize;
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter};
-use tokio::sync::Notify;
+use tokio::sync::watch;
 
 use super::events;
+use super::session::Session;
 
 const REMOTE_EVENT: &str = "daemon:remote";
 const TCP_SCHEME: &str = "tcp://";
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Remote {
     pub name: String,
@@ -26,8 +28,9 @@ pub struct Remote {
     pub link: Link,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "state", rename_all = "snake_case")]
+#[ts(rename = "RemoteLink")]
 pub enum Link {
     Connecting,
     Connected { version: Version },
@@ -44,7 +47,8 @@ struct Peer {
     context: Context,
     client: Arc<Client>,
     link: Link,
-    wake: Arc<Notify>,
+    retry: watch::Sender<()>,
+    online: watch::Sender<()>,
     follower: JoinHandle<()>,
 }
 
@@ -85,13 +89,11 @@ impl Remotes {
             .ok_or_else(|| ClientError::UnknownContext(name.to_owned()))
     }
 
-    pub async fn send<R: Route>(
-        &self,
-        name: &str,
-        route: &R,
-        body: &R::Body,
-    ) -> Result<<R::Response as Envelope>::Payload, ClientError> {
-        self.client(name)?.send(route, body).await
+    pub fn session(&self, name: &str) -> Result<Session, ClientError> {
+        self.peers()
+            .get(name)
+            .map(|peer| Session::new(peer.client.clone(), peer.online.subscribe()))
+            .ok_or_else(|| ClientError::UnknownContext(name.to_owned()))
     }
 
     pub async fn connect(
@@ -131,9 +133,16 @@ impl Remotes {
         Ok(())
     }
 
-    pub fn retry(&self, name: &str) {
+    pub fn retry(&self, app: &AppHandle, name: &str) {
+        let unreachable = self
+            .peers()
+            .get(name)
+            .is_some_and(|peer| matches!(peer.link, Link::Unreachable { .. }));
+        if unreachable {
+            self.set_link(app, name, Link::Connecting);
+        }
         if let Some(peer) = self.peers().get(name) {
-            peer.wake.notify_one();
+            peer.retry.send_replace(());
         }
     }
 
@@ -144,6 +153,9 @@ impl Remotes {
                 return;
             };
             peer.link = link;
+            if matches!(peer.link, Link::Connected { .. }) {
+                peer.online.send_replace(());
+            }
             peer.remote(name)
         };
         match &remote.link {
@@ -194,20 +206,18 @@ impl Remotes {
             return Ok(());
         }
         let client = Arc::new(Client::new(&context)?);
-        let wake = Arc::new(Notify::new());
-        let follower = tauri::async_runtime::spawn(events::follow(
-            app.clone(),
-            name.to_owned(),
-            client.clone(),
-            wake.clone(),
-        ));
+        let retry = watch::Sender::new(());
+        let session = Session::new(client.clone(), retry.subscribe());
+        let follower =
+            tauri::async_runtime::spawn(events::follow(app.clone(), name.to_owned(), session));
         let replaced = peers.insert(
             name.to_owned(),
             Peer {
                 context,
                 client,
                 link: Link::Connecting,
-                wake,
+                retry,
+                online: watch::Sender::new(()),
                 follower,
             },
         );

@@ -1,6 +1,4 @@
 use std::convert::Infallible;
-use std::sync::Arc;
-use std::time::Duration;
 
 use api::stats::{Stats, WatchStats};
 use client::{Client, ClientError};
@@ -10,9 +8,7 @@ use tracing::Instrument;
 
 use super::streams::Streams;
 use crate::command::CommandResult;
-use crate::daemon::Remotes;
-
-const RECONNECT_DELAY: Duration = Duration::from_secs(5);
+use crate::daemon::{Remotes, Session};
 
 #[tauri::command]
 #[tracing::instrument(
@@ -26,9 +22,9 @@ pub async fn watch_stats(
     remote: String,
     on_stats: Channel<Stats>,
 ) -> CommandResult<u32> {
-    let client = remotes.client(&remote)?;
+    let session = remotes.session(&remote)?;
     let span = tracing::Span::current();
-    let task = tauri::async_runtime::spawn(follow(client, on_stats).instrument(span));
+    let task = tauri::async_runtime::spawn(follow(session, on_stats).instrument(span));
     Ok(streams.add(task, None))
 }
 
@@ -39,11 +35,13 @@ pub async fn close_stream(streams: State<'_, Streams>, id: u32) -> CommandResult
     Ok(())
 }
 
-async fn follow(client: Arc<Client>, on_stats: Channel<Stats>) {
+async fn follow(mut session: Session, on_stats: Channel<Stats>) {
     loop {
-        let Err(error) = attend(&client, &on_stats).await;
+        let Err(error) = attend(session.client(), &on_stats).await;
         tracing::debug!(%error, "daemon stats unavailable");
-        tokio::time::sleep(RECONNECT_DELAY).await;
+        if !session.recover(&error).await {
+            return;
+        }
     }
 }
 

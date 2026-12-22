@@ -8,3 +8,4 @@ use installs::Installs;
 
 pub use paths::paths;
 pub use plugin::plugin;
+pub use status::{InstallEvent, InstallStatus};

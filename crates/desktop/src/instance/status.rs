@@ -1,9 +1,10 @@
 use common::error::ErrorPayload;
 use minecraft::instance::{LaunchWarning, Stage};
 use serde::Serialize;
+use ts_rs::TS;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(
     tag = "state",
     rename_all = "snake_case",
@@ -81,7 +82,7 @@ impl From<Stage> for InstanceStatus {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct StatusEvent {
     pub id: Uuid,
     #[serde(flatten)]

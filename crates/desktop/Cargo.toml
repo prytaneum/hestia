@@ -40,7 +40,7 @@ tauri-plugin-notification = "2"
 tracing = { workspace = true }
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "tracing-log"] }
-
+ts-rs = { workspace = true }
 
 [lints]
 workspace = true

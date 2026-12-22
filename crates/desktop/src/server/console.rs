@@ -1,6 +1,5 @@
 use std::convert::Infallible;
-use std::sync::Arc;
-use std::time::Duration;
+use ts_rs::TS;
 
 use api::servers::{ConsoleEvent, ConsoleRequest, OpenConsole};
 use client::{Client, ClientError};
@@ -13,19 +12,18 @@ use tracing::Instrument;
 
 use super::streams::Streams;
 use crate::command::CommandResult;
-use crate::daemon::Remotes;
+use crate::daemon::{Remotes, Session};
 
 const HISTORY_LINES: u32 = 2000;
-const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, TS)]
 #[serde(untagged)]
 pub enum ConsoleUpdate {
     Link(ConsoleLink),
     Event(ConsoleEvent),
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ConsoleLink {
     Connected,
@@ -45,7 +43,7 @@ pub async fn open_console(
     server: String,
     on_update: Channel<ConsoleUpdate>,
 ) -> CommandResult<u32> {
-    let client = remotes.client(&remote)?;
+    let session = remotes.session(&remote)?;
     let (sender, requests) = unbounded_channel();
     let route = OpenConsole {
         server,
@@ -54,7 +52,7 @@ pub async fn open_console(
     };
     let span = tracing::Span::current();
     let task =
-        tauri::async_runtime::spawn(follow(client, route, requests, on_update).instrument(span));
+        tauri::async_runtime::spawn(follow(session, route, requests, on_update).instrument(span));
     Ok(streams.add(task, Some(sender)))
 }
 
@@ -70,25 +68,20 @@ pub async fn send_console(
 }
 
 async fn follow(
-    client: Arc<Client>,
+    mut session: Session,
     mut route: OpenConsole,
     mut requests: UnboundedReceiver<ConsoleRequest>,
     on_update: Channel<ConsoleUpdate>,
 ) {
     loop {
-        let Err(error) = attend(&client, &mut route, &mut requests, &on_update).await;
+        let Err(error) = attend(session.client(), &mut route, &mut requests, &on_update).await;
         tracing::debug!(%error, "console connection lost");
         let _ = on_update.send(ConsoleUpdate::Link(ConsoleLink::Disconnected {
             error: ErrorPayload::of(&error),
         }));
-        if matches!(
-            error,
-            ClientError::Daemon { .. } | ClientError::NotPaired(_)
-        ) {
+        if !session.recover(&error).await {
             return;
         }
-        tokio::time::sleep(RECONNECT_DELAY).await;
-        while requests.try_recv().is_ok() {}
     }
 }
 
@@ -98,6 +91,7 @@ async fn attend(
     requests: &mut UnboundedReceiver<ConsoleRequest>,
     on_update: &Channel<ConsoleUpdate>,
 ) -> Result<Infallible, ClientError> {
+    while requests.try_recv().is_ok() {}
     let mut connection = client.open(route).await?;
     let _ = on_update.send(ConsoleUpdate::Link(ConsoleLink::Connected));
     loop {

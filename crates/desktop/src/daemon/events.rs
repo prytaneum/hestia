@@ -1,6 +1,4 @@
 use std::convert::Infallible;
-use std::sync::Arc;
-use std::time::Duration;
 
 use api::events::{Event, WatchEvents};
 use api::system::GetVersion;
@@ -8,33 +6,31 @@ use client::{Client, ClientError};
 use common::error::ErrorPayload;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::sync::Notify;
+use ts_rs::TS;
 
 use super::remotes::{Link, Remotes};
+use super::session::Session;
 
 const STATUS_EVENT: &str = "server:status";
 const INSTALL_PLANNED_EVENT: &str = "server:install-planned";
 const INSTALL_PROGRESS_EVENT: &str = "server:install-progress";
-const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 
-#[derive(Clone, Serialize)]
-struct Sourced<'a, T> {
+#[derive(Clone, Serialize, TS)]
+pub struct Sourced<'a, T> {
     remote: &'a str,
     #[serde(flatten)]
     event: T,
 }
 
-pub async fn follow(app: AppHandle, remote: String, client: Arc<Client>, wake: Arc<Notify>) {
+pub async fn follow(app: AppHandle, remote: String, mut session: Session) {
     loop {
-        let Err(error) = attend(&app, &remote, &client).await;
+        let Err(error) = attend(&app, &remote, session.client()).await;
         tracing::trace!(%remote, %error, "daemon events unavailable");
         let error = ErrorPayload::of(&error);
         app.state::<Remotes>()
             .set_link(&app, &remote, Link::Unreachable { error });
-        let retried = tokio::time::timeout(RECONNECT_DELAY, wake.notified()).await;
-        if retried.is_ok() {
-            app.state::<Remotes>()
-                .set_link(&app, &remote, Link::Connecting);
+        if !session.wait().await {
+            return;
         }
     }
 }

@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
+use ts_rs::TS;
 
 use common::error::ErrorPayload;
 use serde::Serialize;
@@ -13,7 +14,7 @@ use super::daemon;
 pub const PROGRESS_EVENT: &str = "storage:move-progress";
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum MoveStatus {
     Running { done: u64, total: u64 },

@@ -1,8 +1,8 @@
 mod commands;
 mod console;
-mod content;
 mod plugin;
 mod stats;
 mod streams;
 
+pub use console::ConsoleUpdate;
 pub use plugin::plugin;

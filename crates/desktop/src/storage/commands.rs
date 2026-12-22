@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use ts_rs::TS;
 
 use common::error::ErrorPayload;
 use serde::Serialize;
@@ -13,7 +14,7 @@ use super::scheduled::Scheduled;
 use crate::command::CommandResult;
 use crate::instance::Processes;
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct StorageInfo {
     home: PathBuf,
@@ -23,7 +24,8 @@ pub struct StorageInfo {
     scheduled: Option<Scheduled>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(rename = "Relocation")]
 pub struct RelocationInfo {
     from: PathBuf,
     to: PathBuf,

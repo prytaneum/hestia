@@ -1,7 +1,9 @@
 use client::{DEFAULT_CONTEXT, LocalDaemon, LocalStatus};
+use serde_json::Value;
 use tauri::{AppHandle, State};
 
 use super::Remotes;
+use super::gateway::Gateway;
 use super::remotes::Remote;
 use crate::command::CommandResult;
 
@@ -14,11 +16,12 @@ pub async fn daemon_status(daemon: State<'_, LocalDaemon>) -> CommandResult<Loca
 #[tauri::command]
 #[tracing::instrument(skip_all, err(level = "warn", Debug))]
 pub async fn start_daemon(
+    app: AppHandle,
     daemon: State<'_, LocalDaemon>,
     remotes: State<'_, Remotes>,
 ) -> CommandResult<LocalStatus> {
     let status = daemon.start().await?;
-    remotes.retry(DEFAULT_CONTEXT);
+    remotes.retry(&app, DEFAULT_CONTEXT);
     Ok(status)
 }
 
@@ -59,8 +62,30 @@ pub async fn disconnect_remote(remotes: State<'_, Remotes>, name: String) -> Com
 }
 
 #[tauri::command]
-#[tracing::instrument(level = "debug", skip(remotes))]
-pub async fn retry_remote(remotes: State<'_, Remotes>, name: String) -> CommandResult<()> {
-    remotes.retry(&name);
+#[tracing::instrument(level = "debug", skip(app, remotes))]
+pub async fn retry_remote(
+    app: AppHandle,
+    remotes: State<'_, Remotes>,
+    name: String,
+) -> CommandResult<()> {
+    remotes.retry(&app, &name);
     Ok(())
+}
+
+#[tauri::command]
+#[tracing::instrument(
+    level = "debug",
+    skip(remotes, gateway, params, body),
+    err(level = "warn", Debug)
+)]
+pub async fn request(
+    remotes: State<'_, Remotes>,
+    gateway: State<'_, Gateway>,
+    remote: String,
+    route: String,
+    params: Value,
+    body: Value,
+) -> CommandResult<Value> {
+    let client = remotes.client(&remote)?;
+    gateway.send(client, &route, params, body).await
 }

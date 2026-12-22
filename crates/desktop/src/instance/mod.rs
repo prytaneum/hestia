@@ -12,7 +12,9 @@ mod status;
 mod sync;
 mod usage;
 
+pub use events::{ExportedEvent, LogEvent, PackLinkFailedEvent, UsageEvent};
 pub use paths::paths;
 pub use plugin::plugin;
 pub use processes::Processes;
 pub use screenshot_protocol::{SCHEME as SCREENSHOT_SCHEME, serve as serve_screenshot};
+pub use status::{InstanceStatus, StatusEvent};
