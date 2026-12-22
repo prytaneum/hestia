@@ -1,6 +1,7 @@
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use api::protocol::{Endpoint, TLS_SERVER_NAME};
 use rustls::ClientConfig;
@@ -10,6 +11,8 @@ use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 
 use crate::ClientError;
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub async fn connect(
     endpoint: &Endpoint,
@@ -26,12 +29,15 @@ pub async fn connect(
             let tls = tls.ok_or_else(|| ClientError::NotPaired(endpoint.to_string()))?;
             let server_name = ServerName::try_from(TLS_SERVER_NAME)
                 .map_err(|error| rustls::Error::General(error.to_string()))?;
-            let tcp = TcpStream::connect((host.as_str(), *port))
+            let secure = async {
+                let tcp = TcpStream::connect((host.as_str(), *port)).await?;
+                TlsConnector::from(tls.clone())
+                    .connect(server_name, tcp)
+                    .await
+            };
+            let stream = tokio::time::timeout(CONNECT_TIMEOUT, secure)
                 .await
-                .map_err(unreachable)?;
-            let stream = TlsConnector::from(tls.clone())
-                .connect(server_name, tcp)
-                .await
+                .unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))
                 .map_err(unreachable)?;
             Ok(Box::new(stream))
         }

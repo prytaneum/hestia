@@ -2,6 +2,7 @@ use std::fmt::Display;
 use std::io;
 use std::path::PathBuf;
 
+use api::protocol::ParseError;
 use common::error::ErrorCode;
 use common::error::{AppError, ErrorPayload};
 use storage::StorageError;
@@ -24,6 +25,10 @@ pub enum ClientError {
     ContextExists(String),
     #[error("invalid context name {0:?}: use up to 64 letters, digits, '-' or '_'")]
     InvalidContextName(String),
+    #[error(transparent)]
+    InvalidEndpoint(ParseError),
+    #[error(transparent)]
+    InvalidToken(ParseError),
     #[error("the default context cannot be changed")]
     DefaultContext,
     #[error("hestiad is not installed")]
@@ -90,6 +95,8 @@ impl AppError for ClientError {
             Self::UnknownContext(_) => ClientErrorCode::UnknownContext,
             Self::ContextExists(_) => ClientErrorCode::ContextExists,
             Self::InvalidContextName(_) => ClientErrorCode::InvalidContextName,
+            Self::InvalidEndpoint(_) => ClientErrorCode::InvalidEndpoint,
+            Self::InvalidToken(_) => ClientErrorCode::InvalidToken,
             Self::DefaultContext => ClientErrorCode::DefaultContext,
             Self::DaemonNotInstalled => ClientErrorCode::DaemonNotInstalled,
             Self::DaemonExited(_) => ClientErrorCode::DaemonExited,
@@ -129,6 +136,8 @@ pub enum ClientErrorCode {
     UnknownContext,
     ContextExists,
     InvalidContextName,
+    InvalidEndpoint,
+    InvalidToken,
     DefaultContext,
     DaemonNotInstalled,
     DaemonExited,

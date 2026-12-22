@@ -99,10 +99,16 @@ impl ContextStore {
     }
 
     pub fn list(&self) -> Result<Vec<Context>, ClientError> {
+        self.names()?.iter().map(|name| self.get(name)).collect()
+    }
+
+    pub fn names(&self) -> Result<Vec<String>, ClientError> {
         let dir = self.root().join(CONTEXTS_DIR);
         let entries = match std::fs::read_dir(&dir) {
             Ok(entries) => entries,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(vec![self.local()?]),
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Ok(vec![DEFAULT_CONTEXT.to_owned()]);
+            }
             Err(error) => return Err(ClientError::io(dir.display())(error)),
         };
         let mut names = Vec::new();
@@ -118,9 +124,8 @@ impl ContextStore {
             }
         }
         names.sort();
-        std::iter::once(self.local())
-            .chain(names.iter().map(|name| self.get(name)))
-            .collect()
+        names.insert(0, DEFAULT_CONTEXT.to_owned());
+        Ok(names)
     }
 
     pub fn add(&self, context: &Context) -> Result<(), ClientError> {

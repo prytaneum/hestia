@@ -1,12 +1,11 @@
 use std::process::Child;
 use std::time::{Duration, Instant};
 
-use api::events::WatchEvents;
 use api::system::{GetVersion, Shutdown, ShutdownOptions, Version};
 
 use super::launch::{self, Launch};
 use super::{LocalStatus, autostart, binary};
-use crate::{Client, ClientError, Connection, ContextStore};
+use crate::{Client, ClientError, Context, ContextStore};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const START_TIMEOUT: Duration = Duration::from_secs(10);
@@ -113,10 +112,6 @@ impl LocalDaemon {
         Ok(true)
     }
 
-    pub async fn events(&self) -> Result<Connection<WatchEvents>, ClientError> {
-        self.client()?.open(&WatchEvents {}).await
-    }
-
     pub fn autostart(&self) -> Result<bool, ClientError> {
         match binary::locate() {
             Some(binary) => autostart::enabled(&binary),
@@ -129,8 +124,12 @@ impl LocalDaemon {
         autostart::set(&binary, on)
     }
 
+    pub fn context(&self) -> Result<Context, ClientError> {
+        self.store.local()
+    }
+
     fn client(&self) -> Result<Client, ClientError> {
-        Client::new(&self.store.local()?)
+        Client::new(&self.context()?)
     }
 
     async fn version(&self) -> Result<Option<Version>, ClientError> {
