@@ -15,6 +15,8 @@ RequestExecutionLevel user
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "Sections.nsh"
+!include "FileFunc.nsh"
 !include "WinMessages.nsh"
 !include "WordFunc.nsh"
 !include "StrFunc.nsh"
@@ -35,26 +37,29 @@ InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
 !define MUI_ICON "${__FILEDIR__}\..\..\crates\desktop\icons\icon.ico"
 !define MUI_UNICON "${__FILEDIR__}\..\..\crates\desktop\icons\icon.ico"
 
+!insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-Section "Install"
+InstType "Command line and daemon"
+InstType "Command line only"
+
+Section "Command line (required)" SecCli
+  SectionIn 1 2 RO
   SetOutPath "$INSTDIR"
   ${If} ${FileExists} "$INSTDIR\hestia.exe"
     nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop'
     Pop $0
   ${EndIf}
   File "${BINDIR}\hestia.exe"
-  File "${BINDIR}\hestiad.exe"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
-  WriteRegStr HKCU "${APPPATHKEY}" "" "$INSTDIR\hestiad.exe"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\hestiad.exe"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\hestia.exe"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "${PUBLISHER}"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
@@ -64,6 +69,42 @@ Section "Install"
 
   Call AddToPath
 SectionEnd
+
+Section "Daemon" SecDaemon
+  SectionIn 1
+  File "${BINDIR}\hestiad.exe"
+  WriteRegStr HKCU "${APPPATHKEY}" "" "$INSTDIR\hestiad.exe"
+SectionEnd
+
+Section "-Remove unselected daemon"
+  ${IfNot} ${SectionIsSelected} ${SecDaemon}
+    Delete "$INSTDIR\hestiad.exe"
+    DeleteRegValue HKCU "${RUNKEY}" "${RUNVALUE}"
+    DeleteRegKey HKCU "${APPPATHKEY}"
+  ${EndIf}
+SectionEnd
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCli} "The hestia command. Manages the daemon on this computer and on other computers."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDaemon} "The hestiad daemon. Hosts Minecraft servers on this computer."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+Function .onInit
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/CLIONLY" $1
+  ${IfNot} ${Errors}
+    !insertmacro UnselectSection ${SecDaemon}
+    Return
+  ${EndIf}
+  ${If} ${Silent}
+    Return
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\hestia.exe"
+  ${AndIfNot} ${FileExists} "$INSTDIR\hestiad.exe"
+    !insertmacro UnselectSection ${SecDaemon}
+  ${EndIf}
+FunctionEnd
 
 Section "Uninstall"
   nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop'

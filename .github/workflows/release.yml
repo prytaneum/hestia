@@ -154,13 +154,20 @@ jobs:
           HESTIA_CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
 
-      - name: Package Hestia Server
+      - name: Package Hestia CLI and Hestia Server
         if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          rpm_version="version = \"${version//-/\~}\""
           cargo deb -p cli --no-build
-          cargo generate-rpm -p crates/cli -s "version = \"${version//-/\~}\""
+          cargo deb -p cli --no-build --variant server
+          cargo generate-rpm -p crates/cli -s "$rpm_version"
+          cargo generate-rpm -p crates/cli --variant server -s "$rpm_version"
+          dir="hestia-cli-$version-linux-x86_64"
+          mkdir -p "$dir"
+          cp target/release/hestia "$dir/"
+          tar czf "$dir.tar.gz" "$dir"
           dir="hestia-server-$version-linux-x86_64"
           mkdir -p "$dir"
           cp target/release/hestia target/release/hestiad \
@@ -180,6 +187,7 @@ jobs:
             target/debian/*.deb
             target/generate-rpm/*.rpm
             target/release/hestia-server_*_x64-setup.exe
+            hestia-cli-*-linux-x86_64.tar.gz
             hestia-server-*-linux-x86_64.tar.gz
 
   publish:

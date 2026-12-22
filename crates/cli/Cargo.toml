@@ -24,13 +24,22 @@ serde_json = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt"] }
 
 [package.metadata.deb]
-name = "hestia-server"
+name = "hestia-cli"
 maintainer = "toraaoo"
-extended-description = "Hestia Server: the hestia command line client and the hestiad daemon that hosts Minecraft servers. Run it per user with `hestia daemon start`, or system-wide with `systemctl enable --now hestiad`."
+extended-description = "The hestia command line client. Manages Hestia daemons on other computers; install hestia-server instead to also host Minecraft servers on this one."
 section = "games"
+conflicts = "hestia-server"
+replaces = "hestia-server"
+assets = [["target/release/hestia", "usr/bin/", "755"]]
+
+[package.metadata.deb.variants.server]
+name = "hestia-server"
+extended-description = "Hestia Server: the hestia command line client and the hestiad daemon that hosts Minecraft servers. Run it per user with `hestia daemon start`, or system-wide with `systemctl enable --now hestiad`."
 maintainer-scripts = "../../packaging/linux/debian"
-assets = [
-    ["target/release/hestia", "usr/bin/", "755"],
+conflicts = "hestia-cli"
+replaces = "hestia-cli"
+provides = "hestia-cli"
+merge-assets.append = [
     ["target/release/hestiad", "usr/bin/", "755"],
     ["../../packaging/linux/hestiad.service", "usr/lib/systemd/system/hestiad.service", "644"],
     ["../../packaging/linux/hestiad.user.service", "usr/lib/systemd/user/hestiad.service", "644"],
@@ -38,6 +47,12 @@ assets = [
 ]
 
 [package.metadata.generate-rpm]
+name = "hestia-cli"
+summary = "Hestia command line client"
+assets = [{ source = "target/release/hestia", dest = "/usr/bin/hestia", mode = "755" }]
+conflicts = { hestia-server = "*" }
+
+[package.metadata.generate-rpm.variants.server]
 name = "hestia-server"
 summary = "Hestia Server: command line client and daemon"
 assets = [
@@ -47,6 +62,7 @@ assets = [
     { source = "../../packaging/linux/hestiad.user.service", dest = "/usr/lib/systemd/user/hestiad.service", mode = "644" },
     { source = "../../packaging/linux/hestia.sysusers", dest = "/usr/lib/sysusers.d/hestia.conf", mode = "644" },
 ]
+conflicts = { hestia-cli = "*" }
 post_install_script = "systemd-sysusers hestia.conf >/dev/null 2>&1 || :; systemctl daemon-reload >/dev/null 2>&1 || :; systemctl try-restart hestiad.service >/dev/null 2>&1 || :"
 pre_uninstall_script = "if [ $1 -eq 0 ]; then systemctl disable --now hestiad.service >/dev/null 2>&1 || :; fi"
 post_uninstall_script = "systemctl daemon-reload >/dev/null 2>&1 || :"

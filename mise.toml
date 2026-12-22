@@ -66,7 +66,8 @@ run = [
   "cargo build --release -p cli -p daemon",
   "cargo-tauri build --bundles deb,rpm,appimage",
   "cargo deb -p cli --no-build",
-  "version=$(cargo pkgid -p cli | sed 's/.*[#@]//'); cargo generate-rpm -p crates/cli -s \"version = \\\"${version//-/\\~}\\\"\"",
+  "cargo deb -p cli --no-build --variant server",
+  "version=$(cargo pkgid -p cli | sed 's/.*[#@]//'); cargo generate-rpm -p crates/cli -s \"version = \\\"${version//-/\\~}\\\"\"; cargo generate-rpm -p crates/cli --variant server -s \"version = \\\"${version//-/\\~}\\\"\"",
 ]
 run_windows = [
   "cargo build --release -p cli -p daemon",
