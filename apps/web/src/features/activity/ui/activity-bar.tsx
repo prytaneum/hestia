@@ -1,4 +1,3 @@
-import { cn } from 'cn';
 import { memo, useCallback, useEffect, useState } from 'react';
 
 import {
@@ -19,9 +18,6 @@ import {
   activitySources,
 } from '../registry';
 import { ActivityRow } from './activity-bar-row';
-
-const BAR =
-  'flex h-7 shrink-0 items-center gap-2 border-t border-border px-4 text-xs text-muted-foreground';
 
 type Report = (id: string, items: ActivityItem[]) => void;
 
@@ -46,17 +42,14 @@ export function ActivityBar() {
       {sources.map((source) => (
         <Collector key={source.id} source={source} report={report} />
       ))}
-      {first ? (
+      {first && (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
             render={
               <button
                 type="button"
                 aria-label={m['app.activity.title']()}
-                className={cn(
-                  BAR,
-                  'transition-colors outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset',
-                )}
+                className="flex h-7 shrink-0 items-center gap-2 overflow-hidden border-t border-border px-4 text-xs text-muted-foreground transition-[height,background-color] duration-150 outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none starting:h-0"
               />
             }
           >
@@ -90,8 +83,6 @@ export function ActivityBar() {
             </ul>
           </PopoverContent>
         </Popover>
-      ) : (
-        <div className={BAR}>{m['app.activity.idle']()}</div>
       )}
     </>
   );

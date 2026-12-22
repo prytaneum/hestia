@@ -4,8 +4,7 @@
     "activity": {
       "title": "Atividade",
       "working": "Trabalhando…",
-      "more": "+{count} outros",
-      "idle": "Nada em andamento"
+      "more": "+{count} outros"
     }
   }
 }
