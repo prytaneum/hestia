@@ -75,6 +75,10 @@ run_windows = [
   "cargo-tauri build --bundles nsis",
 ]
 
+[tasks.bindings]
+description = "Generate the TypeScript types and daemon routes from Rust"
+run = "cargo run -q -p desktop --example bindings"
+
 [tasks.check]
 description = "Format check, clippy and frontend checks"
 run = [

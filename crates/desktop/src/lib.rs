@@ -1,5 +1,6 @@
 mod artwork;
 mod auth;
+pub mod bindings;
 mod command;
 mod content;
 mod daemon;

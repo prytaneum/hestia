@@ -15,6 +15,7 @@
       "!**/dist",
       "!**/src/paraglide",
       "!**/src/routeTree.gen.ts",
+      "!**/src/api/generated",
       "!**/src/styles.css"
     ]
   },

@@ -81,6 +81,12 @@ jobs:
       - name: clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+      - name: TypeScript bindings are current
+        if: runner.os == 'Linux'
+        run: |
+          cargo run --locked -p desktop --example bindings
+          test -z "$(git status --porcelain apps/web/src/api/generated)"
+
   web:
     needs: duplicate
     if: needs.duplicate.outputs.skip != 'true'
