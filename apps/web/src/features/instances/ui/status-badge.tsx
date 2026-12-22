@@ -55,7 +55,10 @@ export function StatusBadge({
   return (
     <Badge
       variant={status?.state === 'failed' ? 'destructive' : 'secondary'}
-      className={cn('gap-1.5', overlay && 'bg-background/80 backdrop-blur-xs')}
+      className={cn(
+        'gap-1.5',
+        overlay && 'bg-background/80 backdrop-blur-xs dark:bg-background/80',
+      )}
     >
       {content}
     </Badge>

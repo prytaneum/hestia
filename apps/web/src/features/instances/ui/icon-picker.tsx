@@ -3,12 +3,12 @@ import { cn } from 'cn';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import type { IconChoice, InstanceIcon } from '@/api/instance';
+import type { TileSubject } from '@/components/tile-preview';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 
 import { randomIcon } from '../model/icon';
 import { IconEditor } from './icon-editor';
-import type { TileSubject } from './tile-preview';
 
 export function IconPicker({
   icon,

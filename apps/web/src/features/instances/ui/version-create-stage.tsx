@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 
 import type { IconChoice } from '@/api/instance';
 import { Thumbnail } from '@/components/thumbnail';
+import { TilePreview, type TileSubject } from '@/components/tile-preview';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 
@@ -10,7 +11,6 @@ import { randomIcon } from '../model/icon';
 import { IconEditor } from './icon-editor';
 import { IconEditTrigger } from './icon-picker';
 import { GeneratedThumbnail } from './instance-icon';
-import { TilePreview, type TileSubject } from './tile-preview';
 
 export function CreateStage({
   icon,

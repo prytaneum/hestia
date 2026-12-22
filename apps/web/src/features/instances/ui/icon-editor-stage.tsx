@@ -5,13 +5,17 @@ import {
 } from '@phosphor-icons/react';
 
 import type { GeneratedIcon } from '@/api/instance';
+import {
+  TilePreview,
+  type TileSubject,
+  TileText,
+} from '@/components/tile-preview';
 import { Button } from '@/components/ui/button';
 import { m } from '@/paraglide/messages.js';
 
 import { backgroundStyle, symbolUrl } from '../model/icon';
 import type { IconCrop } from '../model/icon-crop';
 import { CropImage } from './icon-editor-cropper';
-import { TilePreview, type TileSubject, TileText } from './tile-preview';
 
 export function IconStage({
   mode,

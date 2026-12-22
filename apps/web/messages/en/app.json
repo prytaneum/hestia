@@ -58,6 +58,10 @@
       "memory": "Memory",
       "peak": "peak",
       "last_played": "Last {minutes} min played"
+    },
+    "unsaved": {
+      "title": "Discard unsaved changes?",
+      "description": "Your changes in this section haven't been saved."
     }
   }
 }

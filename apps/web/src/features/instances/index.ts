@@ -1,7 +1,10 @@
+export { backgroundStyle, symbolUrl } from './model/icon';
+export { recommendedLoaderVersion } from './model/loader';
 export { sameTarget, targetIcon, targetKey } from './model/quick-play';
 export { sortParam, tabParam } from './model/routes';
 export { DEFAULT_SORT, type InstanceSort } from './model/sort';
 export { isBusy, isPreparing, stageLabel } from './model/status';
+export { resolveVersion } from './model/version';
 export { useInstanceActivity } from './queries/activity';
 export { useLoaderName } from './queries/catalog';
 export { useInstanceEvents } from './queries/events';
@@ -30,3 +33,5 @@ export { GeneralSettings } from './ui/settings-general';
 export { JavaSettings } from './ui/settings-java';
 export { SyncSettings } from './ui/settings-sync';
 export { SyncSection } from './ui/sync-section';
+export { VersionCombobox, type VersionOption } from './ui/version-combobox';
+export { GameVersionField } from './ui/version-fields';

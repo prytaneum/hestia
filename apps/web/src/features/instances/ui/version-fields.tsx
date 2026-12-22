@@ -31,11 +31,12 @@ export function VersionFields({
   onGame,
   onLoaderVersion,
 }: VersionFieldsProps) {
+  const versions = useGameVersions(loader);
   const hasVersions = useLoader(loader)?.hasVersions ?? false;
 
   return (
     <div className="grid grid-cols-2 items-start gap-3">
-      <GameVersionField loader={loader} value={game} onChange={onGame} />
+      <GameVersionField versions={versions} value={game} onChange={onGame} />
       {hasVersions && (
         <LoaderVersionField
           loader={loader}
@@ -48,17 +49,16 @@ export function VersionFields({
   );
 }
 
-function GameVersionField({
-  loader,
+export function GameVersionField({
+  versions,
   value,
   onChange,
 }: {
-  loader: LoaderKind;
+  versions: { data: GameVersion[] | undefined; error: unknown };
   value: string;
   onChange: (version: string) => void;
 }) {
   const id = useId();
-  const versions = useGameVersions(loader);
   const [toggled, setToggled] = useState<boolean | null>(null);
   const current = versions.data?.find((version) => version.id === value);
   const showAll =

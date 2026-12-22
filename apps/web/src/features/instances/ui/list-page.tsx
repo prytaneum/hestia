@@ -154,7 +154,7 @@ export function InstancesPage({
         section={browsingPacks ? 'modpack' : null}
         onSectionChange={() => undefined}
         onClose={() => setBrowsingPacks(false)}
-        instance={null}
+        host={null}
         installingPack={
           installPack.isPending ? installPack.variables : undefined
         }

@@ -13,16 +13,20 @@ const CPU_MAX = 100;
 const CPU_CRITICAL = 90;
 const MEMORY_HEADROOM = 1.1;
 
+const lastPlayed = (minutes: string) => m['app.usage.last_played']({ minutes });
+
 export function UsagePanel({
   samples,
   span,
   memoryLimit,
   live,
+  endedNote,
 }: {
   samples: Usage[];
   span: number;
   memoryLimit?: number;
   live: boolean;
+  endedNote?: (minutes: string) => string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const hovered = samples.find((sample) => sample.time === hover);
@@ -42,7 +46,7 @@ export function UsagePanel({
     note: hovered
       ? formatTime(hovered.time)
       : ended
-        ? m['app.usage.last_played']({ minutes: String(span / MINUTE_MS) })
+        ? (endedNote ?? lastPlayed)(String(span / MINUTE_MS))
         : undefined,
     hover: hovered?.time ?? null,
     onHover: setHover,

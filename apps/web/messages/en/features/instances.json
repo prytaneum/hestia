@@ -71,7 +71,6 @@
         "offline_hint": "Couldn't reach Microsoft, so the game started with your saved sign-in. Online servers may reject it.",
         "java_mismatch": "This version expects Java {expected}, but Java {found} is selected.",
         "exited_code": "The game closed with code {code}. Check the logs for details.",
-        "launching": "{stage} {percent}%",
         "sync_skipped": "Couldn't sync: {kind}. This instance started with its own copy.",
         "copying": "Copying files",
         "exporting": "Exporting"
@@ -104,8 +103,6 @@
         "no_match": "No lines match"
       },
       "settings": {
-        "unsaved_title": "Discard unsaved changes?",
-        "unsaved_description": "Your changes in this section haven't been saved.",
         "general": "General",
         "java": "Java",
         "danger": "Danger zone",

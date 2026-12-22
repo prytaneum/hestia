@@ -1,4 +1,4 @@
-import type { Icon } from '@phosphor-icons/react';
+import type { Icon, IconWeight } from '@phosphor-icons/react';
 import { cn } from 'cn';
 import type { CSSProperties } from 'react';
 
@@ -10,12 +10,14 @@ const sizes = {
 
 export function Thumbnail({
   icon: Glyph,
+  weight,
   src,
   size = 'lg',
   className,
   style,
 }: {
   icon: Icon;
+  weight?: IconWeight;
   src?: string | null;
   size?: keyof typeof sizes;
   className?: string;
@@ -34,7 +36,7 @@ export function Thumbnail({
       {src ? (
         <img src={src} alt="" className="size-full object-cover" />
       ) : (
-        <Glyph className={glyph} />
+        <Glyph weight={weight} className={glyph} />
       )}
     </span>
   );

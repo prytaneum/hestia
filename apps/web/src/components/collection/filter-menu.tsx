@@ -18,17 +18,18 @@ const ALL = '';
 
 export function FilterMenu<V extends string>({
   title,
+  label = m['app.filter.label'](),
   options,
   value,
   onChange,
 }: {
   title: string;
+  label?: string;
   options: Option<V>[];
   value: V | undefined;
   onChange: (value: V | undefined) => void;
 }) {
   if (options.length < 2) return null;
-  const label = m['app.filter.label']();
   const filtered = value !== undefined;
 
   return (

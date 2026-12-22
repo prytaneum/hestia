@@ -1,8 +1,6 @@
 import { GearSixIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
 
-import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SidebarDialog } from '@/components/sidebar-dialog';
+import { SettingsDialog } from '@/components/settings-dialog';
 import { Button } from '@/components/ui/button';
 import { useRegistry } from '@/lib/registry';
 import { m } from '@/paraglide/messages.js';
@@ -44,52 +42,28 @@ function InstanceSettings({
   const instance = useInstance(id).data;
   const busy = isBusy(useInstanceStatus(id));
   const sections = useRegistry(instanceSettingsSections);
-  const [dirty, setDirty] = useState(false);
-  const [pending, setPending] = useState<(() => void) | null>(null);
 
   if (!instance) return null;
 
-  const guard = (action: () => void) => {
-    if (dirty) setPending(() => action);
-    else action();
-  };
-
   return (
-    <>
-      <SidebarDialog
-        open={open}
-        onClose={() => guard(onClose)}
-        title={m['app.instances.settings.title']({ name: instance.name })}
-        description={m['app.instances.settings.description']()}
-        root={instance.name}
-        items={sections}
-        active={section}
-        onSelect={(next) => {
-          if (next !== section) guard(() => onSelect(next));
-        }}
-      >
-        {(item) => (
-          <item.content
-            instance={instance}
-            busy={busy}
-            onDirtyChange={setDirty}
-          />
-        )}
-      </SidebarDialog>
-      <ConfirmDialog
-        open={pending !== null}
-        onOpenChange={(next) => {
-          if (!next) setPending(null);
-        }}
-        title={m['app.instances.settings.unsaved_title']()}
-        description={m['app.instances.settings.unsaved_description']()}
-        confirmLabel={m['app.action.discard']()}
-        onConfirm={() => {
-          pending?.();
-          setPending(null);
-        }}
-      />
-    </>
+    <SettingsDialog
+      open={open}
+      onClose={onClose}
+      title={m['app.instances.settings.title']({ name: instance.name })}
+      description={m['app.instances.settings.description']()}
+      root={instance.name}
+      items={sections}
+      active={section}
+      onSelect={onSelect}
+    >
+      {(item, onDirtyChange) => (
+        <item.content
+          instance={instance}
+          busy={busy}
+          onDirtyChange={onDirtyChange}
+        />
+      )}
+    </SettingsDialog>
   );
 }
 

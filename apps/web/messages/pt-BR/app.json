@@ -58,6 +58,10 @@
       "memory": "Memória",
       "peak": "pico",
       "last_played": "Últimos {minutes} min jogados"
+    },
+    "unsaved": {
+      "title": "Descartar alterações não salvas?",
+      "description": "Suas alterações nesta seção não foram salvas."
     }
   }
 }

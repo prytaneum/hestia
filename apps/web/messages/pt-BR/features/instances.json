@@ -71,7 +71,6 @@
         "offline_hint": "Não foi possível acessar a Microsoft, então o jogo iniciou com seu login salvo. Servidores online podem recusá-lo.",
         "java_mismatch": "Esta versão espera Java {expected}, mas o Java {found} está selecionado.",
         "exited_code": "O jogo fechou com o código {code}. Veja os logs para detalhes.",
-        "launching": "{stage} {percent}%",
         "sync_skipped": "Não foi possível sincronizar: {kind}. Esta instância iniciou com a própria cópia.",
         "copying": "Copiando arquivos",
         "exporting": "Exportando"
@@ -104,8 +103,6 @@
         "no_match": "Nenhuma linha encontrada"
       },
       "settings": {
-        "unsaved_title": "Descartar alterações não salvas?",
-        "unsaved_description": "Suas alterações nesta seção não foram salvas.",
         "general": "Geral",
         "java": "Java",
         "danger": "Zona de perigo",

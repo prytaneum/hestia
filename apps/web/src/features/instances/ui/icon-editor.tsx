@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { GeneratedIcon, IconChoice, InstanceIcon } from '@/api/instance';
 import { DropOverlay } from '@/components/drop-overlay';
+import type { TileSubject } from '@/components/tile-preview';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,7 +15,6 @@ import { useOpenIconImage, useRenderIcon } from '../queries/icons';
 import { IconDesignPanel } from './icon-editor-design';
 import { IconImagePanel } from './icon-editor-image';
 import { IconStage } from './icon-editor-stage';
-import type { TileSubject } from './tile-preview';
 
 type Mode = 'design' | 'image';
 
