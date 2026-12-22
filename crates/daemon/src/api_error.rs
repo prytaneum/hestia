@@ -70,7 +70,9 @@ impl ApiError {
             return match error.code() {
                 ServerErrorCode::InvalidName
                 | ServerErrorCode::UnknownSoftware
-                | ServerErrorCode::InvalidGameVersion => StatusCode::BAD_REQUEST,
+                | ServerErrorCode::InvalidGameVersion
+                | ServerErrorCode::InvalidProperty => StatusCode::BAD_REQUEST,
+                ServerErrorCode::UnknownServer => StatusCode::NOT_FOUND,
                 ServerErrorCode::NameTaken => StatusCode::CONFLICT,
                 ServerErrorCode::Internal => StatusCode::INTERNAL_SERVER_ERROR,
             };

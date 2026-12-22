@@ -18,6 +18,18 @@ pub struct NewServer {
     pub game_version: String,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct ServerUpdate {
+    pub name: Option<String>,
+    pub game_version: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Property {
+    pub key: String,
+    pub value: String,
+}
+
 impl From<ServerRecord> for Server {
     fn from(record: ServerRecord) -> Self {
         Self {

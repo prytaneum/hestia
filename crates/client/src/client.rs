@@ -50,6 +50,7 @@ impl Client {
         let method = match R::METHOD {
             Method::Get => HttpMethod::GET,
             Method::Post => HttpMethod::POST,
+            Method::Patch => HttpMethod::PATCH,
             Method::Delete => HttpMethod::DELETE,
         };
         let body = match serde_json::to_value(body)? {

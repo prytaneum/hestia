@@ -1,7 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use common::error::{AppError, ErrorCode, Params};
+use common::error::{AppError, ErrorCode, ErrorKind, Params};
 use db::DbError;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
@@ -11,6 +11,8 @@ pub enum ServerErrorCode {
     NameTaken,
     UnknownSoftware,
     InvalidGameVersion,
+    UnknownServer,
+    InvalidProperty,
     Internal,
 }
 
@@ -28,6 +30,10 @@ pub enum ServerError {
     UnknownSoftware(String),
     #[error("game versions must be 1 to 64 printable characters")]
     InvalidGameVersion,
+    #[error("no server is named or has id {0:?}")]
+    UnknownServer(String),
+    #[error("property keys must be 1 to 256 printable characters")]
+    InvalidProperty,
     #[error(transparent)]
     Db(#[from] DbError),
     #[error("{}: {source}", path.display())]
@@ -54,7 +60,21 @@ impl AppError for ServerError {
             Self::NameTaken(_) => ServerErrorCode::NameTaken,
             Self::UnknownSoftware(_) => ServerErrorCode::UnknownSoftware,
             Self::InvalidGameVersion => ServerErrorCode::InvalidGameVersion,
+            Self::UnknownServer(_) => ServerErrorCode::UnknownServer,
+            Self::InvalidProperty => ServerErrorCode::InvalidProperty,
             Self::Db(_) | Self::Io { .. } => ServerErrorCode::Internal,
+        }
+    }
+
+    fn kind(&self) -> ErrorKind {
+        match self {
+            Self::InvalidName
+            | Self::UnknownSoftware(_)
+            | Self::InvalidGameVersion
+            | Self::InvalidProperty => ErrorKind::Invalid,
+            Self::UnknownServer(_) => ErrorKind::NotFound,
+            Self::NameTaken(_) => ErrorKind::Conflict,
+            Self::Db(_) | Self::Io { .. } => ErrorKind::Internal,
         }
     }
 
@@ -62,6 +82,7 @@ impl AppError for ServerError {
         match self {
             Self::NameTaken(name) => Params::from([("name", name.clone())]),
             Self::UnknownSoftware(software) => Params::from([("software", software.clone())]),
+            Self::UnknownServer(server) => Params::from([("server", server.clone())]),
             _ => Params::new(),
         }
     }

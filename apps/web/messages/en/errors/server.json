@@ -6,6 +6,8 @@
       "name_taken": "A server named {name} already exists",
       "unknown_software": "Server software {software} isn't available",
       "invalid_game_version": "Game versions must be 1 to 64 printable characters",
+      "unknown_server": "No server is named or has id {server}",
+      "invalid_property": "Property keys must be 1 to 256 printable characters",
       "internal": "The server operation failed"
     }
   }

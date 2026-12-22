@@ -11,6 +11,7 @@ use super::Envelope;
 pub enum Method {
     Get,
     Post,
+    Patch,
     Delete,
 }
 

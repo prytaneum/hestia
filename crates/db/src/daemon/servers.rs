@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
+use crate::DbError;
 use crate::repository::{Entity, Repository, SqliteQuery};
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -47,5 +48,15 @@ impl Repository for Servers<'_> {
 impl<'a> Servers<'a> {
     pub(crate) fn new(pool: &'a SqlitePool) -> Self {
         Self { pool }
+    }
+
+    pub async fn by_name(&self, name: &str) -> Result<Option<ServerRecord>, DbError> {
+        Ok(sqlx::query_as(
+            "SELECT id, name, software, game_version, created_at FROM servers \
+             WHERE name = ? COLLATE NOCASE",
+        )
+        .bind(name)
+        .fetch_optional(self.pool)
+        .await?)
     }
 }
