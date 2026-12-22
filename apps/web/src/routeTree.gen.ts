@@ -11,10 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ScreenshotsRouteImport } from './routes/screenshots'
-import { Route as ServersRouteImport } from './routes/servers'
 import { Route as SkinsRouteImport } from './routes/skins'
 import { Route as InstancesIndexRouteImport } from './routes/instances/index'
 import { Route as InstancesInstanceIdRouteImport } from './routes/instances/$instanceId'
+import { Route as ServersIndexRouteImport } from './routes/servers/index'
+import { Route as ServersRemoteServerIdRouteImport } from './routes/servers/$remote.$serverId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,11 +25,6 @@ const IndexRoute = IndexRouteImport.update({
 const ScreenshotsRoute = ScreenshotsRouteImport.update({
   id: '/screenshots',
   path: '/screenshots',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServersRoute = ServersRouteImport.update({
-  id: '/servers',
-  path: '/servers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SkinsRoute = SkinsRouteImport.update({
@@ -46,66 +42,83 @@ const InstancesInstanceIdRoute = InstancesInstanceIdRouteImport.update({
   path: '/instances/$instanceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServersIndexRoute = ServersIndexRouteImport.update({
+  id: '/servers/',
+  path: '/servers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServersRemoteServerIdRoute = ServersRemoteServerIdRouteImport.update({
+  id: '/servers/$remote/$serverId',
+  path: '/servers/$remote/$serverId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/screenshots': typeof ScreenshotsRoute
-  '/servers': typeof ServersRoute
   '/skins': typeof SkinsRoute
   '/instances/$instanceId': typeof InstancesInstanceIdRoute
   '/instances/': typeof InstancesIndexRoute
+  '/servers/': typeof ServersIndexRoute
+  '/servers/$remote/$serverId': typeof ServersRemoteServerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/screenshots': typeof ScreenshotsRoute
-  '/servers': typeof ServersRoute
   '/skins': typeof SkinsRoute
   '/instances/$instanceId': typeof InstancesInstanceIdRoute
   '/instances': typeof InstancesIndexRoute
+  '/servers': typeof ServersIndexRoute
+  '/servers/$remote/$serverId': typeof ServersRemoteServerIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/screenshots': typeof ScreenshotsRoute
-  '/servers': typeof ServersRoute
   '/skins': typeof SkinsRoute
   '/instances/$instanceId': typeof InstancesInstanceIdRoute
   '/instances/': typeof InstancesIndexRoute
+  '/servers/': typeof ServersIndexRoute
+  '/servers/$remote/$serverId': typeof ServersRemoteServerIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/screenshots'
-    | '/servers'
     | '/skins'
     | '/instances/$instanceId'
     | '/instances/'
+    | '/servers/'
+    | '/servers/$remote/$serverId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/screenshots'
-    | '/servers'
     | '/skins'
     | '/instances/$instanceId'
     | '/instances'
+    | '/servers'
+    | '/servers/$remote/$serverId'
   id:
     | '__root__'
     | '/'
     | '/screenshots'
-    | '/servers'
     | '/skins'
     | '/instances/$instanceId'
     | '/instances/'
+    | '/servers/'
+    | '/servers/$remote/$serverId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ScreenshotsRoute: typeof ScreenshotsRoute
-  ServersRoute: typeof ServersRoute
   SkinsRoute: typeof SkinsRoute
   InstancesInstanceIdRoute: typeof InstancesInstanceIdRoute
   InstancesIndexRoute: typeof InstancesIndexRoute
+  ServersIndexRoute: typeof ServersIndexRoute
+  ServersRemoteServerIdRoute: typeof ServersRemoteServerIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -122,13 +135,6 @@ declare module '@tanstack/react-router' {
       path: '/screenshots'
       fullPath: '/screenshots'
       preLoaderRoute: typeof ScreenshotsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/servers': {
-      id: '/servers'
-      path: '/servers'
-      fullPath: '/servers'
-      preLoaderRoute: typeof ServersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/skins': {
@@ -152,16 +158,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstancesInstanceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/servers/': {
+      id: '/servers/'
+      path: '/servers'
+      fullPath: '/servers/'
+      preLoaderRoute: typeof ServersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/servers/$remote/$serverId': {
+      id: '/servers/$remote/$serverId'
+      path: '/servers/$remote/$serverId'
+      fullPath: '/servers/$remote/$serverId'
+      preLoaderRoute: typeof ServersRemoteServerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ScreenshotsRoute: ScreenshotsRoute,
-  ServersRoute: ServersRoute,
   SkinsRoute: SkinsRoute,
   InstancesInstanceIdRoute: InstancesInstanceIdRoute,
   InstancesIndexRoute: InstancesIndexRoute,
+  ServersIndexRoute: ServersIndexRoute,
+  ServersRemoteServerIdRoute: ServersRemoteServerIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -2,8 +2,219 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app": {
     "servers": {
+      "new": "Novo servidor",
+      "new_more": "Mais formas de adicionar um servidor",
+      "connect_remote": "Conectar um remoto",
+      "search": "Buscar servidores",
+      "none_match": "Nenhum servidor encontrado",
+      "none_on_remote": "Nenhum servidor aqui ainda",
+      "not_found": "Este servidor não existe mais.",
       "empty_title": "Nenhum servidor ainda",
-      "empty_description": "Os servidores que você criar aparecerão aqui."
+      "empty_description": "Crie um aqui ou conecte um remoto que já roda o Hestia Server.",
+      "empty_remote_description": "Conecte um remoto que roda o Hestia Server para criar um.",
+      "sort": {
+        "created": "Criado recentemente",
+        "name": "Nome"
+      },
+      "filter": {
+        "software": "Software",
+        "label": "Filtrar por software"
+      },
+      "machine": {
+        "cpu": "CPU {value}",
+        "memory": "Memória {value}",
+        "disk": "Disco {value}"
+      },
+      "software": {
+        "vanilla": "O servidor exatamente como a Mojang o distribui. Aceita pacotes de dados.",
+        "paper": "Rápido, e roda plugins do Bukkit, Spigot e Paper.",
+        "folia": "Paper dividido entre núcleos da CPU, para muitos jogadores espalhados. Precisa de plugins feitos para ele.",
+        "purpur": "Paper com muito mais opções de jogabilidade.",
+        "fabric": "Um loader leve para mods modernos.",
+        "quilt": "Um loader compatível com Fabric, com ferramentas extras.",
+        "forge": "O loader clássico por trás da maioria dos mods antigos.",
+        "neoforge": "Um fork comunitário do Forge para versões recentes."
+      },
+      "create": {
+        "step": {
+          "software": "Software",
+          "setup": "Ajustes",
+          "create": "Criar"
+        },
+        "name_label": "Nome",
+        "software": "Software do servidor",
+        "software_version": "Versão do {software}",
+        "recommended": "Recomendada",
+        "runs_on": "Roda em",
+        "software_missing": "Este remoto não tem {software}. Escolha outro remoto ou software.",
+        "memory": "Memória",
+        "memory_hint": "O máximo de memória que o servidor pode usar",
+        "memory_free": "{size} de memória livre",
+        "port": "Porta",
+        "port_auto": "Próxima livre",
+        "address_auto": "{host}, próxima porta livre",
+        "eula_accept": "Eu aceito o",
+        "eula_link": "EULA do Minecraft",
+        "download_note": "O Hestia baixa o servidor e o Java agora. Você inicia quando quiser.",
+        "submit": "Criar servidor"
+      },
+      "action": {
+        "start": "Iniciar",
+        "stop": "Parar",
+        "restart": "Reiniciar",
+        "kill": "Forçar parada",
+        "cancel": "Cancelar instalação",
+        "power": "Mais opções de energia",
+        "open_folder": "Abrir pasta",
+        "copy_address": "Copiar endereço",
+        "settings": "Configurações",
+        "delete": "Excluir",
+        "change_port": "Trocar porta",
+        "disconnect": "Desconectar"
+      },
+      "kill": {
+        "title": "Forçar parada de {name}?",
+        "description": "O servidor fecha na hora, sem salvar. Tudo desde o último salvamento será perdido."
+      },
+      "remove": {
+        "title": "Excluir {name}?",
+        "description": "Isso apaga a pasta do servidor, incluindo mundos, conteúdo e configurações."
+      },
+      "status": {
+        "resolving": "Preparando",
+        "java": "Baixando Java",
+        "downloading": "Baixando",
+        "processing": "Instalando",
+        "starting": "Iniciando",
+        "running": "Em execução",
+        "stopping": "Parando…",
+        "failed": "Falhou",
+        "failed_title": "Algo deu errado"
+      },
+      "notice": {
+        "failed": "{name} encontrou um problema",
+        "ready": "{name} está pronto para iniciar",
+        "removed": "{name} excluído"
+      },
+      "tabs": {
+        "overview": "Visão geral",
+        "console": "Console",
+        "content": "Conteúdo"
+      },
+      "overview": {
+        "details": "Detalhes",
+        "address": "Endereço",
+        "software": "Software",
+        "version": "Versão",
+        "runs_on": "Roda em",
+        "memory": "Memória",
+        "disk": "Disco",
+        "created": "Criado",
+        "ended": "Últimos {minutes} min da última execução"
+      },
+      "console": {
+        "open": "Abrir console",
+        "filter": "Filtrar console",
+        "empty": "Nada aqui ainda. Inicie o servidor para ver o console.",
+        "no_match": "Nenhuma linha encontrada",
+        "latest": "Ir para o fim",
+        "placeholder": "Digite um comando",
+        "stopped": "Inicie o servidor para enviar comandos",
+        "connecting": "Conectando ao console…",
+        "suggestions": "Sugestões",
+        "tab_hint": "Tab completa"
+      },
+      "content": {
+        "locked": "Pare o servidor para adicionar, remover ou desativar conteúdo.",
+        "unsupported": "Este software não aceita conteúdo.",
+        "curseforge_key": "{remote} não tem uma chave de API do CurseForge. Defina uma lá com: hestia content key set"
+      },
+      "port": {
+        "game": "Porta do jogo",
+        "game_hint": "Os jogadores entram por esta porta",
+        "rcon": "Porta RCON",
+        "rcon_hint": "Para ferramentas que enviam comandos de fora",
+        "management": "Porta de gerenciamento",
+        "management_hint": "Para o protocolo de gerenciamento do próprio Minecraft",
+        "invalid": "Use uma porta de 1 a 65535"
+      },
+      "change_version": {
+        "title": "Trocar versão",
+        "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los. Um servidor em execução muda na próxima vez que iniciar.",
+        "submit": "Trocar versão"
+      },
+      "settings": {
+        "title": "Configurações de {name}",
+        "description": "Altere como este servidor roda.",
+        "general": "Geral",
+        "java": "Java",
+        "network": "Rede",
+        "properties": "Propriedades",
+        "danger": "Zona de perigo",
+        "name": "Nome do servidor",
+        "name_required": "Dê um nome ao servidor",
+        "version": "Versão",
+        "delete": "Excluir servidor",
+        "delete_hint": "Apaga os mundos, o conteúdo e as configurações.",
+        "stop_to_delete": "Pare o servidor antes de excluí-lo.",
+        "applies_on_start": "As alterações valem na próxima vez que o servidor iniciar.",
+        "restart_to_apply": "Reinicie o servidor para aplicar as alterações.",
+        "memory": "Memória máxima",
+        "memory_hint": "O máximo de memória que o servidor pode usar, em MB.",
+        "memory_invalid": "Digite um número inteiro de megabytes",
+        "jvm_args": "Argumentos da JVM",
+        "jvm_args_hint": "Opções extras, separadas por espaços.",
+        "search_properties": "Buscar propriedades",
+        "no_properties": "Nenhuma propriedade encontrada"
+      },
+      "property": {
+        "group": {
+          "players": "Jogadores",
+          "game": "Jogo",
+          "world": "Mundo",
+          "listing": "Lista de servidores",
+          "remote": "Acesso remoto",
+          "other": "Outras"
+        },
+        "max_players": "Máximo de jogadores",
+        "white_list": "Lista de permissões",
+        "online_mode": "Verificar contas do Minecraft",
+        "player_idle_timeout": "Expulsar inativos após (minutos)",
+        "difficulty": {
+          "label": "Dificuldade",
+          "peaceful": "Pacífico",
+          "easy": "Fácil",
+          "normal": "Normal",
+          "hard": "Difícil"
+        },
+        "gamemode": {
+          "label": "Modo de jogo",
+          "survival": "Sobrevivência",
+          "creative": "Criativo",
+          "adventure": "Aventura",
+          "spectator": "Espectador"
+        },
+        "force_gamemode": "Redefinir modo de jogo ao entrar",
+        "hardcore": "Hardcore",
+        "pvp": "PvP",
+        "allow_flight": "Permitir voo",
+        "enable_command_block": "Blocos de comando",
+        "spawn_protection": "Raio de proteção do spawn",
+        "level_name": "Pasta do mundo",
+        "level_seed": "Semente",
+        "generate_structures": "Gerar estruturas",
+        "allow_nether": "Nether",
+        "view_distance": "Distância de visão",
+        "simulation_distance": "Distância de simulação",
+        "motd": "Mensagem",
+        "enable_status": "Aparecer como online",
+        "hide_online_players": "Ocultar nomes dos jogadores",
+        "resource_pack": "URL do pacote de recursos",
+        "require_resource_pack": "Exigir o pacote de recursos",
+        "enable_query": "Protocolo Query",
+        "enable_rcon": "RCON",
+        "rcon_password": "Senha do RCON"
+      }
     }
   }
 }

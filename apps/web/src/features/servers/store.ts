@@ -1,0 +1,42 @@
+import { createStore, useSelector } from '@tanstack/react-store';
+
+import type { Server, ServerRef } from '@/api/server';
+
+interface RemoveState {
+  isOpen: boolean;
+  target: Server | null;
+}
+
+export const removeStore = createStore(
+  { isOpen: false, target: null } as RemoveState,
+  ({ setState }) => ({
+    open: (target: Server) => setState(() => ({ isOpen: true, target })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useRemoveDialog() {
+  const state = useSelector(removeStore, (current) => current);
+  return { ...state, ...removeStore.actions };
+}
+
+interface SettingsState {
+  isOpen: boolean;
+  target: ServerRef | null;
+  section: string;
+}
+
+export const settingsStore = createStore(
+  { isOpen: false, target: null, section: 'general' } as SettingsState,
+  ({ setState }) => ({
+    open: ({ remote, id }: ServerRef, section = 'general') =>
+      setState(() => ({ isOpen: true, target: { remote, id }, section })),
+    select: (section: string) => setState((state) => ({ ...state, section })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useSettingsDialog() {
+  const state = useSelector(settingsStore, (current) => current);
+  return { ...state, ...settingsStore.actions };
+}

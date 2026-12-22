@@ -2,8 +2,219 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app": {
     "servers": {
+      "new": "New server",
+      "new_more": "More ways to add a server",
+      "connect_remote": "Connect a remote",
+      "search": "Search servers",
+      "none_match": "No servers match",
+      "none_on_remote": "No servers here yet",
+      "not_found": "This server doesn't exist anymore.",
       "empty_title": "No servers yet",
-      "empty_description": "Servers you create will show up here."
+      "empty_description": "Create one here, or connect a remote that already runs Hestia Server.",
+      "empty_remote_description": "Connect a remote that runs Hestia Server to create one.",
+      "sort": {
+        "created": "Recently created",
+        "name": "Name"
+      },
+      "filter": {
+        "software": "Software",
+        "label": "Filter by software"
+      },
+      "machine": {
+        "cpu": "CPU {value}",
+        "memory": "Memory {value}",
+        "disk": "Disk {value}"
+      },
+      "software": {
+        "vanilla": "The server exactly as Mojang ships it. Supports data packs.",
+        "paper": "Fast, and runs Bukkit, Spigot and Paper plugins.",
+        "folia": "Paper split across CPU cores, for many spread out players. Needs plugins made for it.",
+        "purpur": "Paper with many more gameplay settings.",
+        "fabric": "A lightweight loader for modern mods.",
+        "quilt": "A Fabric-compatible loader with extra tooling.",
+        "forge": "The classic loader behind most older mods.",
+        "neoforge": "A community fork of Forge for recent versions."
+      },
+      "create": {
+        "step": {
+          "software": "Software",
+          "setup": "Setup",
+          "create": "Create"
+        },
+        "name_label": "Name",
+        "software": "Server software",
+        "software_version": "{software} version",
+        "recommended": "Recommended",
+        "runs_on": "Runs on",
+        "software_missing": "This remote doesn't have {software}. Pick another remote or software.",
+        "memory": "Memory",
+        "memory_hint": "The most memory the server may use",
+        "memory_free": "{size} of memory free",
+        "port": "Port",
+        "port_auto": "Next free",
+        "address_auto": "{host}, next free port",
+        "eula_accept": "I accept the",
+        "eula_link": "Minecraft EULA",
+        "download_note": "Hestia downloads the server and Java now. You start it when you're ready.",
+        "submit": "Create server"
+      },
+      "action": {
+        "start": "Start",
+        "stop": "Stop",
+        "restart": "Restart",
+        "kill": "Force stop",
+        "cancel": "Cancel install",
+        "power": "More power options",
+        "open_folder": "Open folder",
+        "copy_address": "Copy address",
+        "settings": "Settings",
+        "delete": "Delete",
+        "change_port": "Change port",
+        "disconnect": "Disconnect"
+      },
+      "kill": {
+        "title": "Force stop {name}?",
+        "description": "The server closes at once without saving. Anything since the last save is lost."
+      },
+      "remove": {
+        "title": "Delete {name}?",
+        "description": "This deletes the server's folder, including its worlds, content and settings."
+      },
+      "status": {
+        "resolving": "Preparing",
+        "java": "Downloading Java",
+        "downloading": "Downloading",
+        "processing": "Installing",
+        "starting": "Starting",
+        "running": "Running",
+        "stopping": "Stopping…",
+        "failed": "Failed",
+        "failed_title": "Something went wrong"
+      },
+      "notice": {
+        "failed": "{name} ran into a problem",
+        "ready": "{name} is ready to start",
+        "removed": "{name} deleted"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "console": "Console",
+        "content": "Content"
+      },
+      "overview": {
+        "details": "Details",
+        "address": "Address",
+        "software": "Software",
+        "version": "Version",
+        "runs_on": "Runs on",
+        "memory": "Memory",
+        "disk": "Disk",
+        "created": "Created",
+        "ended": "Last {minutes} min of the last run"
+      },
+      "console": {
+        "open": "Open console",
+        "filter": "Filter console",
+        "empty": "Nothing here yet. Start the server to see its console.",
+        "no_match": "No lines match",
+        "latest": "Jump to latest",
+        "placeholder": "Type a command",
+        "stopped": "Start the server to send commands",
+        "connecting": "Connecting to the console…",
+        "suggestions": "Suggestions",
+        "tab_hint": "Tab completes"
+      },
+      "content": {
+        "locked": "Stop the server to add, remove or turn off content.",
+        "unsupported": "This software doesn't take content.",
+        "curseforge_key": "{remote} has no CurseForge API key. Set one there with: hestia content key set"
+      },
+      "port": {
+        "game": "Game port",
+        "game_hint": "Players join on this port",
+        "rcon": "RCON port",
+        "rcon_hint": "For tools that send commands from outside",
+        "management": "Management port",
+        "management_hint": "For Minecraft's own management protocol",
+        "invalid": "Use a port from 1 to 65535"
+      },
+      "change_version": {
+        "title": "Change version",
+        "description": "Your worlds stay, but an older version may not open them. A running server changes the next time it starts.",
+        "submit": "Change version"
+      },
+      "settings": {
+        "title": "{name} settings",
+        "description": "Change how this server runs.",
+        "general": "General",
+        "java": "Java",
+        "network": "Network",
+        "properties": "Properties",
+        "danger": "Danger zone",
+        "name": "Server name",
+        "name_required": "Give the server a name",
+        "version": "Version",
+        "delete": "Delete server",
+        "delete_hint": "Deletes its worlds, content and settings.",
+        "stop_to_delete": "Stop the server before you delete it.",
+        "applies_on_start": "Changes apply the next time the server starts.",
+        "restart_to_apply": "Restart the server to apply changes.",
+        "memory": "Maximum memory",
+        "memory_hint": "The most memory the server may use, in MB.",
+        "memory_invalid": "Enter a whole number of megabytes",
+        "jvm_args": "JVM arguments",
+        "jvm_args_hint": "Extra flags, separated by spaces.",
+        "search_properties": "Search properties",
+        "no_properties": "No properties match"
+      },
+      "property": {
+        "group": {
+          "players": "Players",
+          "game": "Game",
+          "world": "World",
+          "listing": "Server list",
+          "remote": "Remote access",
+          "other": "Other"
+        },
+        "max_players": "Max players",
+        "white_list": "Whitelist",
+        "online_mode": "Check Minecraft accounts",
+        "player_idle_timeout": "Kick idle players after (minutes)",
+        "difficulty": {
+          "label": "Difficulty",
+          "peaceful": "Peaceful",
+          "easy": "Easy",
+          "normal": "Normal",
+          "hard": "Hard"
+        },
+        "gamemode": {
+          "label": "Game mode",
+          "survival": "Survival",
+          "creative": "Creative",
+          "adventure": "Adventure",
+          "spectator": "Spectator"
+        },
+        "force_gamemode": "Reset game mode on join",
+        "hardcore": "Hardcore",
+        "pvp": "PvP",
+        "allow_flight": "Allow flight",
+        "enable_command_block": "Command blocks",
+        "spawn_protection": "Spawn protection radius",
+        "level_name": "World folder",
+        "level_seed": "Seed",
+        "generate_structures": "Generate structures",
+        "allow_nether": "Nether",
+        "view_distance": "View distance",
+        "simulation_distance": "Simulation distance",
+        "motd": "Message",
+        "enable_status": "Show as online",
+        "hide_online_players": "Hide player names",
+        "resource_pack": "Resource pack URL",
+        "require_resource_pack": "Require the resource pack",
+        "enable_query": "Query protocol",
+        "enable_rcon": "RCON",
+        "rcon_password": "RCON password"
+      }
     }
   }
 }

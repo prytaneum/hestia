@@ -1,0 +1,78 @@
+import { SideCard } from '@/components/detail/side-card';
+import { Stat } from '@/components/detail/stat';
+import { UsagePanel } from '@/components/metrics/usage-panel';
+import { remoteLabel } from '@/features/daemon';
+import { formatBytes, formatDate } from '@/lib/format';
+import { m } from '@/paraglide/messages.js';
+
+import { serverAddress } from '../model/address';
+import { memoryBytes } from '../model/memory';
+import { USAGE_WINDOW_MS } from '../model/usage';
+import { useServerDisk } from '../queries/servers';
+import { useSoftwareName } from '../queries/software';
+import { useUsageHistory } from '../queries/stats';
+import type { ServerTabProps } from '../registry';
+import { ConsoleCard } from './detail-console';
+
+export function ServerOverviewTab({ server, remote }: ServerTabProps) {
+  const software = useSoftwareName(server);
+  const samples = useUsageHistory(server);
+  const disk = useServerDisk(server);
+
+  return (
+    <div className="grid flex-1 gap-6 lg:grid-cols-[1fr_260px]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <UsagePanel
+          samples={samples}
+          span={USAGE_WINDOW_MS}
+          memoryLimit={memoryBytes(server.memoryMax)}
+          live={
+            remote.state === 'connected' && server.status.state === 'running'
+          }
+          endedNote={(minutes) => m['app.servers.overview.ended']({ minutes })}
+        />
+        <ConsoleCard server={server} remote={remote} />
+      </div>
+
+      <SideCard
+        title={m['app.servers.overview.details']()}
+        className="self-start"
+      >
+        <div className="divide-y divide-border">
+          <Stat
+            label={m['app.servers.overview.address']()}
+            value={
+              <span className="break-all select-text">
+                {serverAddress(server, remote)}
+              </span>
+            }
+          />
+          <Stat
+            label={m['app.servers.overview.software']()}
+            value={[software, server.softwareVersion].filter(Boolean).join(' ')}
+          />
+          <Stat
+            label={m['app.servers.overview.version']()}
+            value={server.gameVersion}
+          />
+          <Stat
+            label={m['app.servers.overview.runs_on']()}
+            value={remoteLabel(remote)}
+          />
+          <Stat
+            label={m['app.servers.overview.memory']()}
+            value={formatBytes(memoryBytes(server.memoryMax))}
+          />
+          <Stat
+            label={m['app.servers.overview.disk']()}
+            value={disk === undefined ? '—' : formatBytes(disk)}
+          />
+          <Stat
+            label={m['app.servers.overview.created']()}
+            value={formatDate(server.createdAt)}
+          />
+        </div>
+      </SideCard>
+    </div>
+  );
+}

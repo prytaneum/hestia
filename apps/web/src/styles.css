@@ -27,6 +27,7 @@
     --color-ember-foreground: var(--ember-foreground);
     --color-amber: var(--amber);
     --color-warning: var(--warning);
+    --color-icon-foreground: var(--icon-foreground);
     --color-window-close: var(--window-close);
     --color-window-close-foreground: var(--window-close-foreground);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -108,6 +109,7 @@
     --sidebar-accent-foreground: oklch(0.3 0.012 60);
     --sidebar-border: oklch(0.86 0.008 75);
     --sidebar-ring: oklch(0.65 0.01 60);
+    --icon-foreground: #fff;
     --icon-rose: linear-gradient(#d62e63, #f95c62);
     --icon-orange: linear-gradient(#ff8d29, #ffb452);
     --icon-yellow: linear-gradient(#ffc629, #ffee53);

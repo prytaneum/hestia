@@ -1,0 +1,86 @@
+import { queryOptions } from '@tanstack/react-query';
+
+import type { Usage } from '@/api/core/usage';
+import {
+  type ServerRef,
+  type Stats,
+  serverApi,
+  serverContentApi,
+} from '@/api/server';
+
+import { EMPTY_CONSOLE } from '../model/console';
+import { serverKey } from '../model/server-key';
+
+const rootKey = ['servers'] as const;
+const VERSIONS_STALE_MS = 10 * 60_000;
+
+export const serversQuery = (remote: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'list', remote],
+    queryFn: () => serverApi.list(remote),
+  });
+
+export const softwareQuery = (remote: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'software', remote],
+    queryFn: () => serverApi.software(remote),
+    staleTime: VERSIONS_STALE_MS,
+  });
+
+export const softwareVersionsQuery = (
+  remote: string,
+  software: string,
+  game: string,
+) =>
+  queryOptions({
+    queryKey: [...rootKey, 'software-versions', remote, software, game],
+    queryFn: () => serverApi.softwareVersions(remote, software, game),
+    staleTime: VERSIONS_STALE_MS,
+  });
+
+export const softwareGameVersionsQuery = (remote: string, software: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'software-game-versions', remote, software],
+    queryFn: () => serverApi.softwareGameVersions(remote, software),
+    staleTime: VERSIONS_STALE_MS,
+  });
+
+export const curseforgeKeyQuery = (remote: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'curseforge-key', remote],
+    queryFn: () => serverContentApi.curseforgeKey(remote),
+  });
+
+export const propertiesQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'properties', serverKey(server)],
+    queryFn: () => serverApi.properties(server),
+    staleTime: 0,
+  });
+
+export const diskQuery = (remote: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'disk', remote],
+    queryFn: () => serverApi.diskUsage(remote),
+  });
+
+export const consoleQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'console', serverKey(server)],
+    queryFn: () => EMPTY_CONSOLE,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const statsQuery = (remote: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'stats', remote],
+    queryFn: (): Stats | null => null,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const usageQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'usage', serverKey(server)],
+    queryFn: (): Usage[] => [],
+    staleTime: Number.POSITIVE_INFINITY,
+  });
