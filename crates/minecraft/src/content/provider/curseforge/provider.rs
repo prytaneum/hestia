@@ -3,11 +3,10 @@ use std::collections::{HashMap, HashSet};
 use async_trait::async_trait;
 use common::http::Client;
 use common::pagination::Paginated;
-use db::Database;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::key::{self, KeyStatus};
+use super::key::{KeyStatus, KeyStore};
 use super::wire::{
     CategoryWire, Data, FileIndex, FileWire, Fingerprints, ModWire, SearchResponse, channel,
 };
@@ -37,7 +36,7 @@ const CLASSES: [(ContentKind, u32); 6] = [
 
 pub(crate) struct CurseForge {
     http: Client,
-    db: Database,
+    keys: KeyStore,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -71,12 +70,12 @@ struct FingerprintLookup<'a> {
 }
 
 impl CurseForge {
-    pub(crate) fn new(http: Client, db: Database) -> Self {
-        Self { http, db }
+    pub(crate) fn new(http: Client, keys: KeyStore) -> Self {
+        Self { http, keys }
     }
 
     pub(crate) async fn key_status(&self) -> Result<KeyStatus, ContentError> {
-        key::status(&self.db).await
+        self.keys.status().await
     }
 
     pub(crate) async fn set_key(&self, value: Option<&str>) -> Result<(), ContentError> {
@@ -91,7 +90,7 @@ impl CurseForge {
             .await
             .map_err(rejected_key)?;
         }
-        key::store(&self.db, value).await
+        self.keys.store(value).await
     }
 
     pub(crate) async fn pack_files(
@@ -122,9 +121,7 @@ impl CurseForge {
     }
 
     async fn key(&self) -> Result<String, ContentError> {
-        key::resolve(&self.db)
-            .await?
-            .ok_or(ContentError::MissingKey)
+        self.keys.resolve().await?.ok_or(ContentError::MissingKey)
     }
 
     async fn get<T: DeserializeOwned>(
@@ -196,7 +193,7 @@ impl Provider for CurseForge {
     }
 
     async fn available(&self) -> bool {
-        matches!(key::resolve(&self.db).await, Ok(Some(_)))
+        matches!(self.keys.resolve().await, Ok(Some(_)))
     }
 
     async fn categories(&self, kind: ContentKind) -> Result<Vec<Category>, ContentError> {

@@ -3,12 +3,11 @@ use std::path::PathBuf;
 use common::download::Downloader;
 use common::http::Client;
 use common::pagination::Paginated;
-use db::Database;
 
 use super::identity::Index;
 use super::provider::{
-    Category, KeyStatus, Project, ProjectDetails, ProviderId, ProviderInfo, Providers, SearchQuery,
-    Target, Version,
+    Category, KeyStatus, KeyStore, Project, ProjectDetails, ProviderId, ProviderInfo, Providers,
+    SearchQuery, Target, Version,
 };
 use super::{ContentError, ContentKind, Location};
 
@@ -28,10 +27,10 @@ pub struct Content {
 }
 
 impl Content {
-    pub fn new(db: Database, http: Client, downloader: Downloader, paths: ContentPaths) -> Self {
+    pub fn new(keys: KeyStore, http: Client, downloader: Downloader, paths: ContentPaths) -> Self {
         tracing::info!(cache = %paths.cache.display(), "content manager ready");
         Self {
-            providers: Providers::new(http, db),
+            providers: Providers::new(http, keys),
             index: Index::new(paths.cache.join(INDEX)),
             downloader,
             paths,

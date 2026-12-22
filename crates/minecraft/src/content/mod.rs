@@ -22,8 +22,8 @@ pub use manager::{Content, ContentPaths};
 pub use modpack::{Applied, Blocked, PackArchive, PackManifest};
 pub(crate) use provider::newest;
 pub use provider::{
-    BodyFormat, Category, Channel, Environment, KeyStatus, Project, ProjectDetails, ProviderId,
-    ProviderInfo, SearchQuery, Sort, Target, Version, VersionFile,
+    BodyFormat, Category, Channel, Environment, KeyStatus, KeyStore, Project, ProjectDetails,
+    ProviderId, ProviderInfo, SearchQuery, Sort, Target, Version, VersionFile,
 };
 pub use worlds::World;
 pub(crate) use worlds::existing_world;

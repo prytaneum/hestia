@@ -5,11 +5,10 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use common::http::Client;
-use db::Database;
 use serde::{Deserialize, Serialize};
 
 use super::Provider;
-use super::curseforge::CurseForge;
+use super::curseforge::{CurseForge, KeyStore};
 use super::modrinth::Modrinth;
 use crate::content::{ContentError, ContentKind};
 
@@ -51,8 +50,8 @@ pub(crate) struct Providers {
 }
 
 impl Providers {
-    pub(crate) fn new(http: Client, db: Database) -> Self {
-        let curseforge = Arc::new(CurseForge::new(http.clone(), db));
+    pub(crate) fn new(http: Client, keys: KeyStore) -> Self {
+        let curseforge = Arc::new(CurseForge::new(http.clone(), keys));
         Self {
             registered: vec![Arc::new(Modrinth::new(http)), curseforge.clone()],
             curseforge,
