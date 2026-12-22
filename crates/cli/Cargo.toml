@@ -24,7 +24,7 @@ indicatif = "0.18"
 rustyline = { version = "19", default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
-tokio = { workspace = true, features = ["macros", "rt"] }
+tokio = { workspace = true, features = ["fs", "macros", "rt"] }
 
 [package.metadata.deb]
 name = "hestia-cli"

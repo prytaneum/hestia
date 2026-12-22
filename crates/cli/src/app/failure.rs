@@ -38,6 +38,7 @@ impl App {
             ClientError::Daemon { payload, .. } => match payload.code.as_str() {
                 "daemon.unknown_client" => "list the clients with `hestia client ls`",
                 "server.unknown_server" => "list the servers with `hestia server ls`",
+                "server.running" => "stop it with `hestia server stop`",
                 "server.not_running" => "start it with `hestia server start`",
                 "server.port_in_use" => {
                     "stop what uses it, or move the server with `hestia server edit --port`"
@@ -50,6 +51,9 @@ impl App {
                     "list the versions with `hestia server versions`"
                 }
                 "server.crashed" => "read its output with `hestia server logs`",
+                "content.no_compatible_version" => {
+                    "find what fits with `hestia server content search`"
+                }
                 "daemon.local_only" => "run this command on the computer that hosts the daemon",
                 "daemon.remote_disabled" => return self.enable_remote(),
                 _ => return None,

@@ -1,4 +1,5 @@
 mod console;
+mod content;
 mod create;
 mod edit;
 mod exec;
@@ -16,6 +17,7 @@ use api::servers::{GetServer, RemoveServer, Server, ServerStatus};
 use clap::Subcommand;
 use client::ClientError;
 
+use self::content::ContentCommand;
 use self::create::Create;
 use self::edit::Edit;
 use self::exec::Exec;
@@ -78,6 +80,8 @@ pub enum ServerCommand {
     Versions(Versions),
     #[command(subcommand, about = "Manage a server's server.properties")]
     Props(PropsCommand),
+    #[command(subcommand, about = "Manage a server's plugins, mods and data packs")]
+    Content(ContentCommand),
 }
 
 impl ServerCommand {
@@ -111,6 +115,7 @@ impl ServerCommand {
             }
             Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
+            Self::Content(command) => command.run(app).await,
         }
     }
 }
