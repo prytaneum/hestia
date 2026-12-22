@@ -18,8 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Toggle } from '@/components/ui/toggle';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VirtualList } from '@/components/virtual-list';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { matchesQuery } from '@/lib/matches-query';
@@ -45,6 +45,8 @@ import { SelectionBar } from './installed-list-selection';
 
 const ALL = 'all';
 const ROW_ESTIMATE = 56;
+const TRIGGER =
+  'h-auto flex-none px-0 py-2 after:bg-ember group-data-horizontal/tabs:after:bottom-0';
 
 type Row = { pending: PendingInstall } | { file: InstalledFile };
 
@@ -167,30 +169,28 @@ export function ContentList({
       />
       <div className="flex flex-wrap items-center gap-2">
         {multiple && (
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            spacing={0}
-            value={[type]}
-            onValueChange={([next]) => {
-              if (!next) return;
-              setType(next);
+          <Tabs
+            value={type}
+            onValueChange={(next) => {
+              setType(next as string);
               clear();
             }}
           >
-            <ToggleGroupItem value={ALL}>
-              {m['app.content.all']()}
-              <Badge variant="ghost">{list.length}</Badge>
-            </ToggleGroupItem>
-            {kinds.map((kind) => (
-              <ToggleGroupItem key={kind} value={kind}>
-                {kindLabel[kind]()}
-                <Badge variant="ghost">
-                  {list.filter((file) => file.folder.kind === kind).length}
-                </Badge>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+            <TabsList variant="line" className="h-auto gap-6 p-0">
+              <TabsTrigger value={ALL} className={TRIGGER}>
+                {m['app.content.all']()}
+                <Badge variant="ghost">{list.length}</Badge>
+              </TabsTrigger>
+              {kinds.map((kind) => (
+                <TabsTrigger key={kind} value={kind} className={TRIGGER}>
+                  {kindLabel[kind]()}
+                  <Badge variant="ghost">
+                    {list.filter((file) => file.folder.kind === kind).length}
+                  </Badge>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         )}
         <div className="ml-auto flex items-center gap-2">
           {importFiles.isPending && (
