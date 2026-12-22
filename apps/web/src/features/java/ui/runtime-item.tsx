@@ -1,23 +1,12 @@
-import {
-  ArrowCircleUpIcon,
-  CopyIcon,
-  DotsThreeVerticalIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { ArrowCircleUpIcon, CopyIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import type { InstallStatus, JavaUpdate, Runtime } from '@/api/java';
+import { ActionMenu } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorText } from '@/components/error-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Item, ItemActions, ItemFooter } from '@/components/ui/item';
 import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
@@ -119,39 +108,28 @@ function RuntimeMenu({
   onRemove: () => void;
 }) {
   const { copy } = useCopy();
-  const label = m['app.action.more']();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={label}
-            title={label}
-          />
-        }
-      >
-        <DotsThreeVerticalIcon weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem onClick={() => copy(runtime.executable)}>
-          <CopyIcon />
-          {m['app.action.copy_path']()}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          disabled={busy}
-          onClick={onRemove}
-        >
-          <TrashIcon />
-          {runtime.source.kind === 'managed'
-            ? m['app.settings.java.uninstall']()
-            : m['app.settings.java.remove']()}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ActionMenu
+      actions={[
+        {
+          id: 'copy-path',
+          label: m['app.action.copy_path'](),
+          icon: CopyIcon,
+          onSelect: () => copy(runtime.executable),
+        },
+        {
+          id: 'remove',
+          label:
+            runtime.source.kind === 'managed'
+              ? m['app.settings.java.uninstall']()
+              : m['app.settings.java.remove'](),
+          icon: TrashIcon,
+          onSelect: onRemove,
+          disabled: busy,
+          destructive: true,
+        },
+      ]}
+    />
   );
 }
