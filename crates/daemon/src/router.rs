@@ -7,20 +7,31 @@ use axum::extract::rejection::RawPathParamsRejection;
 use axum::extract::{ConnectInfo, RawPathParams, RawQuery, State};
 use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
-use axum::middleware;
+use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodFilter, MethodRouter, on};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::Access;
-use super::guard;
+use crate::DaemonError;
+use crate::error::{ApiError, RequestError};
 use crate::listener::Peer;
+use crate::middleware::{Access, local, paired};
+use crate::routes::{clients, pairing, servers, system};
 use crate::state::AppState;
-use crate::{ApiError, DaemonError};
 
 const JSON: &str = "application/json";
+
+pub fn router(state: AppState) -> Router {
+    let mut routes = Routes::default();
+    system::register(&mut routes);
+    pairing::register(&mut routes);
+    clients::register(&mut routes);
+    servers::server::register(&mut routes);
+    servers::properties::register(&mut routes);
+    routes.into_router(state)
+}
 
 #[derive(Clone)]
 pub struct Ctx {
@@ -55,13 +66,13 @@ impl Routes {
     pub fn into_router(self, state: AppState) -> Router {
         let paired = self
             .paired
-            .route_layer(middleware::from_fn_with_state(state.clone(), guard::paired));
-        let local = self.local.route_layer(middleware::from_fn(guard::local));
+            .route_layer(from_fn_with_state(state.clone(), paired));
+        let local = self.local.route_layer(from_fn(local));
         self.public
             .merge(paired)
             .merge(local)
-            .fallback(|| async { ApiError::UnknownRoute })
-            .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+            .fallback(|| async { ApiError::from(RequestError::UnknownRoute) })
+            .method_not_allowed_fallback(|| async { ApiError::method_not_allowed() })
             .with_state(state)
     }
 }
@@ -107,7 +118,7 @@ fn route<R: DeserializeOwned>(
             .map(|(key, value)| (key.to_owned(), value.to_owned()))
             .collect(),
         Err(RawPathParamsRejection::MissingPathParams(_)) => Vec::new(),
-        Err(rejection) => return Err(ApiError::InvalidRequest(rejection.body_text())),
+        Err(rejection) => return Err(RequestError::InvalidRequest(rejection.body_text()).into()),
     };
     let mut encoded = serde_urlencoded::to_string(params).map_err(invalid)?;
     if let Some(query) = query.filter(|query| !query.is_empty()) {
@@ -138,5 +149,5 @@ fn encode(response: &impl Serialize) -> Result<Response, ApiError> {
 }
 
 fn invalid(error: impl std::fmt::Display) -> ApiError {
-    ApiError::InvalidRequest(error.to_string())
+    RequestError::InvalidRequest(error.to_string()).into()
 }

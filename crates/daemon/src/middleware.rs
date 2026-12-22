@@ -2,7 +2,7 @@ use axum::extract::{ConnectInfo, Request, State};
 use axum::middleware::Next;
 use axum::response::Response;
 
-use crate::ApiError;
+use crate::error::{ApiError, RequestError};
 use crate::listener::Peer;
 use crate::state::AppState;
 
@@ -20,7 +20,7 @@ pub async fn local(
 ) -> Result<Response, ApiError> {
     match peer {
         Peer::Local => Ok(next.run(request).await),
-        Peer::Remote { .. } => Err(ApiError::LocalOnly),
+        Peer::Remote { .. } => Err(RequestError::LocalOnly.into()),
     }
 }
 
@@ -38,7 +38,7 @@ pub async fn paired(
         });
         if !paired {
             tracing::debug!(%addr, path = request.uri().path(), "rejected unpaired client");
-            return Err(ApiError::Unauthenticated);
+            return Err(RequestError::Unauthenticated.into());
         }
     }
     Ok(next.run(request).await)

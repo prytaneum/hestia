@@ -3,7 +3,7 @@ use std::sync::Arc;
 use minecraft::server::ServerManager;
 use tokio::sync::Notify;
 
-use crate::ApiError;
+use crate::error::RequestError;
 use crate::remote::RemoteAccess;
 
 #[derive(Clone)]
@@ -34,7 +34,7 @@ impl AppState {
         self.shutdown.notified().await;
     }
 
-    pub fn remote(&self) -> Result<&RemoteAccess, ApiError> {
-        self.remote.as_deref().ok_or(ApiError::RemoteDisabled)
+    pub fn remote(&self) -> Result<&RemoteAccess, RequestError> {
+        self.remote.as_deref().ok_or(RequestError::RemoteDisabled)
     }
 }

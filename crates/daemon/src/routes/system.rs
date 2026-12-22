@@ -1,7 +1,8 @@
 use api::system::{GetVersion, Ping, Shutdown, Version};
 
-use crate::ApiError;
-use crate::http::{Access, Ctx, Routes};
+use crate::error::ApiError;
+use crate::middleware::Access;
+use crate::router::{Ctx, Routes};
 
 pub fn register(routes: &mut Routes) {
     routes

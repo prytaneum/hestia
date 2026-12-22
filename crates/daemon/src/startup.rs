@@ -6,10 +6,10 @@ use minecraft::server::ServerManager;
 use storage::{Layout, Platform, Roots, StorageError};
 
 use crate::config::Config;
-use crate::http::router;
 use crate::listener::Peer;
 use crate::listener::{self, Listeners};
 use crate::remote::RemoteAccess;
+use crate::router::router;
 use crate::state::AppState;
 use crate::{Args, DaemonError};
 

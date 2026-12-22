@@ -1,16 +1,15 @@
-mod api_error;
 mod config;
-mod daemon;
-mod daemon_error;
-mod handlers;
-mod http;
+mod error;
 mod listener;
 mod logging;
+mod middleware;
 mod remote;
+mod router;
+mod routes;
+mod startup;
 mod state;
 
-pub use api_error::{ApiError, ApiErrorCode};
 pub use config::Args;
-pub use daemon::{home, log_dir, run};
-pub use daemon_error::DaemonError;
+pub use error::DaemonError;
 pub use logging::init as init_logging;
+pub use startup::{home, log_dir, run};

@@ -1,8 +1,9 @@
 use api::clients::{ListClients, PairedClient, RevokeClient};
 use common::pagination::Paginated;
 
-use crate::ApiError;
-use crate::http::{Access, Ctx, Routes};
+use crate::error::{ApiError, RequestError};
+use crate::middleware::Access;
+use crate::router::{Ctx, Routes};
 
 pub fn register(routes: &mut Routes) {
     routes.add(Access::Local, list).add(Access::Local, revoke);
@@ -22,7 +23,7 @@ async fn revoke(ctx: Ctx, RevokeClient { id }: RevokeClient, (): ()) -> Result<(
         .remote()?
         .clients()
         .remove(&id)?
-        .ok_or(ApiError::UnknownClient(id))?;
+        .ok_or(RequestError::UnknownClient(id))?;
     tracing::info!(id = %client.id, name = %client.name, "revoked a client");
     Ok(())
 }
