@@ -1,7 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use common::error::{AppError, ErrorCode, ErrorPayload, Params};
+use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 
 use super::LoaderKind;
 use crate::core::cache::FetchError;
@@ -84,6 +84,13 @@ impl AppError for LoaderError {
             Self::Service { .. } => LoaderErrorCode::Service,
             Self::InvalidResponse(_) | Self::UnsafePath(_) => LoaderErrorCode::InvalidResponse,
             Self::Game(_) | Self::Io { .. } | Self::Internal(_) => LoaderErrorCode::Internal,
+        }
+    }
+
+    fn kind(&self) -> ErrorKind {
+        match self {
+            Self::Game(error) => error.kind(),
+            _ => ErrorKind::Internal,
         }
     }
 

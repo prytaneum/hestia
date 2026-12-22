@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use common::download::DownloadError;
-use common::error::{AppError, ErrorCode, ErrorPayload, Params};
+use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 
 use crate::core::cache::FetchError;
 
@@ -75,6 +75,13 @@ impl AppError for GameError {
             Self::InvalidResponse(_) | Self::UnsafePath(_) => GameErrorCode::InvalidResponse,
             Self::Processor { .. } => GameErrorCode::Processor,
             Self::Download(_) | Self::Io { .. } | Self::Internal(_) => GameErrorCode::Internal,
+        }
+    }
+
+    fn kind(&self) -> ErrorKind {
+        match self {
+            Self::VersionNotFound(_) => ErrorKind::NotFound,
+            _ => ErrorKind::Internal,
         }
     }
 
