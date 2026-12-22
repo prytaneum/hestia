@@ -11,7 +11,7 @@ const LEGACY_MAJOR: &str = "1";
 #[serde(rename_all = "camelCase")]
 pub struct Target {
     pub game_version: Option<String>,
-    #[serde(default, rename = "loader", deserialize_with = "accepted_by")]
+    #[serde(default, deserialize_with = "accepted")]
     pub loaders: Option<Vec<String>>,
 }
 
@@ -89,11 +89,22 @@ pub(crate) fn filters_loader(kind: ContentKind, target: &Target) -> Option<&[Str
     }
 }
 
-fn accepted_by<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<Vec<String>>, D::Error> {
-    let loader = Option::<LoaderKind>::deserialize(deserializer)?;
-    Ok(loader.map(|loader| owned(compatible(loader))))
+fn accepted<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<String>>, D::Error> {
+    let loaders = Option::<Vec<String>>::deserialize(deserializer)?;
+    Ok(loaders.map(|loaders| {
+        let mut accepted = Vec::new();
+        for loader in loaders {
+            let names = loader
+                .parse::<LoaderKind>()
+                .map_or_else(|_| vec![loader], |kind| owned(compatible(kind)));
+            for name in names {
+                if !accepted.contains(&name) {
+                    accepted.push(name);
+                }
+            }
+        }
+        accepted
+    }))
 }
 
 fn owned(loaders: &[&str]) -> Vec<String> {
