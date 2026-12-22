@@ -4,6 +4,8 @@ use sqlx::Connection;
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 
+const MIGRATION_SETS: &[&str] = &["home", "daemon"];
+
 fn main() {
     println!("cargo:rerun-if-changed=migrations");
 
@@ -21,10 +23,13 @@ fn main() {
                 .filename(&schema)
                 .create_if_missing(true);
             let mut connection = SqliteConnection::connect_with(&options).await?;
-            Migrator::new(manifest_dir.join("migrations").as_path())
-                .await?
-                .run(&mut connection)
-                .await?;
+            for set in MIGRATION_SETS {
+                Migrator::new(manifest_dir.join("migrations").join(set).as_path())
+                    .await?
+                    .set_ignore_missing(true)
+                    .run(&mut connection)
+                    .await?;
+            }
             connection.close().await?;
             Ok::<_, Box<dyn std::error::Error>>(())
         })

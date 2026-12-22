@@ -1,3 +1,5 @@
+mod connect;
+pub mod daemon;
 pub mod minecraft;
 pub mod repository;
 pub mod settings;
@@ -6,11 +8,11 @@ use std::path::Path;
 
 use sqlx::SqlitePool;
 use sqlx::migrate::Migrator;
-use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 
+pub use daemon::DaemonDatabase;
 pub use repository::{Entity, Repository};
 
-static MIGRATOR: Migrator = sqlx::migrate!();
+static MIGRATOR: Migrator = sqlx::migrate!("migrations/home");
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
@@ -28,15 +30,9 @@ pub struct Database {
 impl Database {
     #[tracing::instrument(skip_all, fields(path = %path.display()))]
     pub async fn open(path: &Path) -> Result<Self, DbError> {
-        let options = SqliteConnectOptions::new()
-            .filename(path)
-            .create_if_missing(true)
-            .journal_mode(SqliteJournalMode::Wal)
-            .foreign_keys(true);
-        let pool = SqlitePoolOptions::new().connect_with(options).await?;
-        MIGRATOR.run(&pool).await?;
-        tracing::info!("database ready");
-        Ok(Self { pool })
+        Ok(Self {
+            pool: connect::connect(path, &MIGRATOR).await?,
+        })
     }
 
     pub fn minecraft_accounts(&self) -> minecraft::Accounts<'_> {
