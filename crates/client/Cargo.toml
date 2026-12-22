@@ -10,7 +10,6 @@ rust-version.workspace = true
 [dependencies]
 api = { workspace = true }
 common = { workspace = true }
-dunce = { workspace = true }
 storage = { workspace = true }
 
 http-body-util = { workspace = true }

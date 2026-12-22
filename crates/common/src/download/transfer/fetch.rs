@@ -48,8 +48,10 @@ async fn download(
             .map_err(DownloadError::io(part))?;
     }
 
-    tokio::fs::rename(part, &job.dest)
+    let (from, to) = (part.to_path_buf(), job.dest.clone());
+    tokio::task::spawn_blocking(move || crate::fs::rename(&from, &to))
         .await
+        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
         .map_err(DownloadError::io(&job.dest))
 }
 

@@ -46,7 +46,7 @@ fn resolve_existing(path: &Path) -> PathBuf {
     let mut existing = path;
     let mut rest = Vec::new();
     loop {
-        if let Ok(real) = existing.canonicalize() {
+        if let Ok(real) = common::fs::canonical(existing) {
             return rest.iter().rev().fold(real, |acc, part| acc.join(part));
         }
         match (existing.parent(), existing.file_name()) {

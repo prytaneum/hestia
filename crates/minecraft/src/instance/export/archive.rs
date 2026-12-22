@@ -41,7 +41,7 @@ pub(crate) fn part(dest: &Path) -> PathBuf {
 pub(crate) fn write(archive: &Archive, dest: &Path, counter: &Counter) -> io::Result<()> {
     let part = part(dest);
     match zip(archive, &part, counter) {
-        Ok(()) => std::fs::rename(&part, dest),
+        Ok(()) => common::fs::rename(&part, dest),
         Err(error) => {
             let _ = std::fs::remove_file(&part);
             Err(error)

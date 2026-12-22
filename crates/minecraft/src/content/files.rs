@@ -172,7 +172,7 @@ pub(crate) async fn toggle(
         return Ok(next_name);
     }
     let next = entry(dir, &next_name)?;
-    tokio::fs::rename(&current, &next)
+    crate::core::fs::rename(&current, &next)
         .await
         .map_err(|error| missing(file_name, &current, error))?;
     Ok(next_name)

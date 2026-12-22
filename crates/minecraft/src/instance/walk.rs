@@ -18,7 +18,7 @@ pub(crate) fn walk(root: &Path) -> io::Result<Walked> {
     let mut pending = vec![PathBuf::new()];
     while let Some(relative) = pending.pop() {
         let dir = root.join(&relative);
-        if !visited.insert(dir.canonicalize()?) {
+        if !visited.insert(common::fs::canonical(&dir)?) {
             continue;
         }
         let top = relative.as_os_str().is_empty();

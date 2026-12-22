@@ -86,9 +86,7 @@ async fn hoist(unpacked: &Path, dir: &Path) -> Result<(), JavaError> {
         [root] if root.file_type().await.is_ok_and(|kind| kind.is_dir()) => root.path(),
         _ => unpacked.to_path_buf(),
     };
-    tokio::fs::rename(&source, dir)
-        .await
-        .map_err(JavaError::io(dir))
+    fs::rename(&source, dir).await.map_err(JavaError::io(dir))
 }
 
 fn sibling(dir: &Path, suffix: &str) -> PathBuf {

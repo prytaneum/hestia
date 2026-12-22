@@ -41,7 +41,7 @@ fn relocate_with(
         match strategy {
             Strategy::Rename => {
                 let bytes = stats(&src)?.bytes;
-                fs::rename(&src, &dst).map_err(StorageError::io(&src))?;
+                common::fs::rename(&src, &dst).map_err(StorageError::io(&src))?;
                 progress.done += bytes;
                 on_progress(progress);
             }

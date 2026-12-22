@@ -14,7 +14,6 @@ db = { workspace = true }
 async-trait = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
-dunce = { workspace = true }
 flate2 = { workspace = true }
 hickory-resolver = "0.26"
 image = { workspace = true }

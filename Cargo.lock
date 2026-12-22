@@ -126,7 +126,6 @@ version = "1.0.0-beta.4"
 dependencies = [
  "chrono",
  "common",
- "dunce",
  "percent-encoding",
  "serde",
  "serde_urlencoded",
@@ -803,7 +802,6 @@ version = "1.0.0-beta.4"
 dependencies = [
  "api",
  "common",
- "dunce",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -865,6 +863,7 @@ dependencies = [
 name = "common"
 version = "1.0.0-beta.4"
 dependencies = [
+ "dunce",
  "reqwest",
  "serde",
  "sha1",
@@ -3120,7 +3119,6 @@ dependencies = [
  "chrono",
  "common",
  "db",
- "dunce",
  "flate2",
  "hickory-resolver",
  "image",

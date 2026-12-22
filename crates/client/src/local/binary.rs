@@ -23,7 +23,7 @@ pub fn locate() -> Option<PathBuf> {
         .chain(registered(&file))
         .chain(on_path)
         .find(|candidate| candidate.is_file())
-        .map(|found| dunce::canonicalize(&found).unwrap_or(found))
+        .map(|found| common::fs::canonical(&found).unwrap_or(found))
 }
 
 #[cfg(windows)]

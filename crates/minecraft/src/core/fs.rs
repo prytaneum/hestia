@@ -4,17 +4,12 @@ use std::hash::Hash;
 use std::io::{self, Read, Seek};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tokio::io::AsyncReadExt;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
-use uuid::Uuid;
 use zip::ZipArchive;
-
-const RENAME_ATTEMPTS: u32 = 5;
-const RENAME_BACKOFF: Duration = Duration::from_millis(200);
 
 pub(crate) async fn commit(staged: &Path, target: &Path, trash: &Path) -> io::Result<()> {
     if let Some(parent) = target.parent() {
@@ -53,20 +48,9 @@ pub(crate) async fn discard(path: &Path) {
     }
 }
 
-async fn rename(from: &Path, to: &Path) -> io::Result<()> {
-    let mut attempt = 1;
-    loop {
-        match tokio::fs::rename(from, to).await {
-            Err(error)
-                if attempt < RENAME_ATTEMPTS && error.kind() == io::ErrorKind::PermissionDenied =>
-            {
-                tracing::warn!(attempt, from = %from.display(), %error, "rename blocked, retrying");
-                tokio::time::sleep(RENAME_BACKOFF * attempt).await;
-                attempt += 1;
-            }
-            result => return result,
-        }
-    }
+pub(crate) async fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    let (from, to) = (from.to_path_buf(), to.to_path_buf());
+    blocking(move || common::fs::rename(&from, &to)).await
 }
 
 pub(crate) fn contained(relative: &Path) -> Option<PathBuf> {
@@ -157,23 +141,17 @@ pub(crate) async fn write_json<T: Serialize>(path: &Path, value: &T) -> io::Resu
 }
 
 pub(crate) async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        tokio::fs::create_dir_all(parent).await?;
-    }
-    let mut staged = path.as_os_str().to_owned();
-    staged.push(format!(".{}.tmp", Uuid::new_v4()));
-    let staged = PathBuf::from(staged);
-    tokio::fs::write(&staged, bytes).await?;
-    let result = rename(&staged, path).await;
-    if result.is_err() {
-        let _ = tokio::fs::remove_file(&staged).await;
-    }
-    result
+    let (path, bytes) = (path.to_path_buf(), bytes.to_vec());
+    blocking(move || common::fs::write_atomic(&path, &bytes)).await
 }
 
 pub(crate) async fn canonical(path: &Path) -> io::Result<PathBuf> {
-    let owned = path.to_path_buf();
-    tokio::task::spawn_blocking(move || dunce::canonicalize(owned))
+    let path = path.to_path_buf();
+    blocking(move || common::fs::canonical(&path)).await
+}
+
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    tokio::task::spawn_blocking(work)
         .await
         .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
 }

@@ -96,7 +96,7 @@ impl Content {
             let name = unique(&target, &base, ".zip");
             let part = target.join(format!("{name}.part"));
             let result = write(&source, &world, &part)
-                .and_then(|()| std::fs::rename(&part, target.join(&name)));
+                .and_then(|()| common::fs::rename(&part, &target.join(&name)));
             if result.is_err() {
                 let _ = std::fs::remove_file(&part);
             }
@@ -168,7 +168,7 @@ impl Content {
             .map_err(ContentError::io(&saves))?;
         let name = unique(&saves, &sanitize(&name), "");
         let destination = saves.join(&name);
-        tokio::fs::rename(&dir, &destination)
+        fs::rename(&dir, &destination)
             .await
             .map_err(ContentError::io(&destination))?;
         tracing::info!(world = %name, "world installed");

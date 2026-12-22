@@ -59,7 +59,7 @@ fn runtime_dir() -> Option<PathBuf> {
 
 fn dir_id(daemon_dir: &Path) -> String {
     let path =
-        dunce::canonicalize(daemon_dir).unwrap_or_else(|_| daemon_dir.components().collect());
+        common::fs::canonical(daemon_dir).unwrap_or_else(|_| daemon_dir.components().collect());
     let path = path.to_string_lossy();
     let key = if cfg!(windows) {
         path.to_lowercase()
