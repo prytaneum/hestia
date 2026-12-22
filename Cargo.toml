@@ -31,6 +31,7 @@ http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+md-5 = "0.11"
 p256 = { version = "0.14", features = ["ecdsa", "pem"] }
 rand = "0.10"
 percent-encoding = "2"

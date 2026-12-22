@@ -884,6 +884,7 @@ name = "common"
 version = "1.0.0-beta.4"
 dependencies = [
  "dunce",
+ "md-5",
  "reqwest",
  "serde",
  "sha1 0.11.0",
