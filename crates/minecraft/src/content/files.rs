@@ -194,9 +194,15 @@ pub(crate) async fn copy_in(
     tokio::fs::create_dir_all(dir)
         .await
         .map_err(ContentError::io(dir))?;
-    tokio::fs::copy(source, &target)
-        .await
-        .map_err(ContentError::io(source))?;
+    let part = dir.join(format!("{name}.{}.part", uuid::Uuid::new_v4()));
+    let copied = match tokio::fs::copy(source, &part).await {
+        Ok(_) => crate::core::fs::rename(&part, &target).await,
+        Err(error) => Err(error),
+    };
+    if let Err(error) = copied {
+        let _ = tokio::fs::remove_file(&part).await;
+        return Err(ContentError::io(&target)(error));
+    }
     Ok(name)
 }
 
