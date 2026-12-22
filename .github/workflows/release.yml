@@ -135,6 +135,8 @@ jobs:
         run: cargo fetch --locked
 
       - name: Build CLI and daemon
+        env:
+          HESTIA_CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: cargo build --release --locked -p cli -p daemon
 
       - name: Build Hestia Server installer
