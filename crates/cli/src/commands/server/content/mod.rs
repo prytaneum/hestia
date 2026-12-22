@@ -129,6 +129,7 @@ async fn toggle(
 async fn find(client: &Client, server: &str, content: &str) -> Result<ContentFile, ClientError> {
     let route = ListContent {
         server: server.to_owned(),
+        kind: None,
     };
     let files = client.send(&route, &()).await?;
     pick(files, server, content)

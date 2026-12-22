@@ -36,10 +36,11 @@ impl ServerManager {
     pub async fn content(
         &self,
         server: &str,
+        kind: Option<ContentKind>,
     ) -> Result<Vec<(ContentKind, ContentFile)>, ServerError> {
         let record = self.find(server).await?;
         let mut files = Vec::new();
-        for &kind in self.support(&record)?.kinds {
+        for kind in self.kinds(&record, kind)? {
             let location = self.location(&record, kind).await?;
             let found = self.content.list(&location).await?;
             files.extend(found.into_iter().map(|file| (kind, file)));
@@ -50,11 +51,12 @@ impl ServerManager {
     pub async fn content_updates(
         &self,
         server: &str,
+        kind: Option<ContentKind>,
     ) -> Result<Vec<(ContentKind, Update)>, ServerError> {
         let record = self.find(server).await?;
         let target = self.target(&record)?;
         let mut updates = Vec::new();
-        for &kind in self.support(&record)?.kinds {
+        for kind in self.kinds(&record, kind)? {
             let location = self.location(&record, kind).await?;
             let found = self.content.updates(&location, &target).await?;
             updates.extend(found.into_iter().map(|update| (kind, update)));
@@ -257,6 +259,17 @@ impl ServerManager {
             Ok(location)
         } else {
             Err(ServerError::OutsideServer(location.dir))
+        }
+    }
+
+    fn kinds(
+        &self,
+        record: &ServerRecord,
+        requested: Option<ContentKind>,
+    ) -> Result<Vec<ContentKind>, ServerError> {
+        match requested {
+            Some(_) => Ok(vec![self.kind(record, requested)?]),
+            None => Ok(self.support(record)?.kinds.to_vec()),
         }
     }
 

@@ -25,14 +25,28 @@ pub async fn run(app: &App, args: Update) -> Result<(), ClientError> {
     let server = client.send(&route, &()).await?;
     let id = server.id.to_string();
     let files = client
-        .send(&ListContent { server: id.clone() }, &())
+        .send(
+            &ListContent {
+                server: id.clone(),
+                kind: None,
+            },
+            &(),
+        )
         .await?;
     let wanted = args
         .content
         .iter()
         .map(|content| pick(files.clone(), &server.name, content).map(|file| file.file_name))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut updates = client.send(&ListContentUpdates { server: id }, &()).await?;
+    let mut updates = client
+        .send(
+            &ListContentUpdates {
+                server: id,
+                kind: None,
+            },
+            &(),
+        )
+        .await?;
     updates.retain(|update| wanted.is_empty() || wanted.contains(&update.file_name));
     for update in &updates {
         let request = ContentRequest {

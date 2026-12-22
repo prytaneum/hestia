@@ -6,7 +6,7 @@ use crate::app::App;
 use crate::ui::Table;
 
 pub async fn run(app: &App, server: String) -> Result<(), ClientError> {
-    let route = ListContent { server };
+    let route = ListContent { server, kind: None };
     let files = app.client()?.send(&route, &()).await?;
     app.output.show(&files, |files| {
         Table::new(

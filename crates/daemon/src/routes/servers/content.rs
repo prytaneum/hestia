@@ -25,10 +25,14 @@ pub fn register(routes: &mut Routes) {
 
 async fn list(
     ctx: Ctx,
-    ListContent { server }: ListContent,
+    ListContent { server, kind }: ListContent,
     (): (),
 ) -> Result<Vec<ContentFile>, ApiError> {
-    let files = ctx.state.servers().content(&server).await?;
+    let files = ctx
+        .state
+        .servers()
+        .content(&server, kind.map(domain_kind))
+        .await?;
     Ok(files
         .into_iter()
         .map(|(kind, file)| ContentFile {
@@ -62,10 +66,14 @@ async fn search(ctx: Ctx, query: SearchContent, (): ()) -> Result<Paginated<Proj
 
 async fn updates(
     ctx: Ctx,
-    ListContentUpdates { server }: ListContentUpdates,
+    ListContentUpdates { server, kind }: ListContentUpdates,
     (): (),
 ) -> Result<Vec<ContentUpdate>, ApiError> {
-    let updates = ctx.state.servers().content_updates(&server).await?;
+    let updates = ctx
+        .state
+        .servers()
+        .content_updates(&server, kind.map(domain_kind))
+        .await?;
     Ok(updates
         .into_iter()
         .map(
@@ -167,7 +175,7 @@ fn source(source: domain::Source) -> ContentSource {
     }
 }
 
-fn wire_kind(kind: domain::ContentKind) -> ContentKind {
+pub fn wire_kind(kind: domain::ContentKind) -> ContentKind {
     match kind {
         domain::ContentKind::Mod => ContentKind::Mod,
         domain::ContentKind::Plugin => ContentKind::Plugin,

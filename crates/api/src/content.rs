@@ -66,9 +66,12 @@ pub struct ContentUpdate {
     pub version: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ListContent {
+    #[serde(skip_serializing)]
     pub server: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ContentKind>,
 }
 
 impl Route for ListContent {
@@ -78,7 +81,10 @@ impl Route for ListContent {
     type Response = Data<Vec<ContentFile>>;
 
     fn path(&self) -> String {
-        format!("/v1/servers/{}/content", segment(&self.server))
+        with_query(
+            &format!("/v1/servers/{}/content", segment(&self.server)),
+            self,
+        )
     }
 }
 
@@ -113,9 +119,12 @@ impl Route for SearchContent {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ListContentUpdates {
+    #[serde(skip_serializing)]
     pub server: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ContentKind>,
 }
 
 impl Route for ListContentUpdates {
@@ -125,7 +134,10 @@ impl Route for ListContentUpdates {
     type Response = Data<Vec<ContentUpdate>>;
 
     fn path(&self) -> String {
-        format!("/v1/servers/{}/content/updates", segment(&self.server))
+        with_query(
+            &format!("/v1/servers/{}/content/updates", segment(&self.server)),
+            self,
+        )
     }
 }
 
