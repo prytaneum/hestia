@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::JoinToken;
 use crate::protocol::{Data, Method, Route};
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct CreatePairing {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,7 +21,7 @@ impl Route for CreatePairing {
     type Response = Data<PairingToken>;
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Join {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

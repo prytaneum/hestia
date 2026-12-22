@@ -5,12 +5,13 @@ use chrono::{DateTime, Utc};
 use common::error::ErrorPayload;
 use common::pagination::{Page, Paginated};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::content::ContentKind;
-use crate::protocol::{Data, Method, Route, Socket, paged, segment, with_query};
+use crate::protocol::{Data, Method, Route, Socket};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Server {
     pub id: Uuid,
@@ -25,7 +26,7 @@ pub struct Server {
     pub status: ServerStatus,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum ServerStatus {
     Stopped,
@@ -39,7 +40,7 @@ pub enum ServerStatus {
     Failed { error: ErrorPayload },
 }
 
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, TS)]
 #[serde(transparent)]
 pub struct ListServers(pub Page);
 
@@ -48,16 +49,12 @@ impl Route for ListServers {
     const PATH: &'static str = "/v1/servers";
     type Body = ();
     type Response = Paginated<Server>;
-
-    fn path(&self) -> String {
-        paged(Self::PATH, self.0)
-    }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
 pub struct CreateServer {}
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct NewServer {
     pub name: String,
@@ -82,7 +79,7 @@ impl Route for CreateServer {
     type Response = Data<Server>;
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct GetServer {
     pub server: String,
 }
@@ -92,18 +89,14 @@ impl Route for GetServer {
     const PATH: &'static str = "/v1/servers/{server}";
     type Body = ();
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct UpdateServer {
     pub server: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -125,13 +118,9 @@ impl Route for UpdateServer {
     const PATH: &'static str = "/v1/servers/{server}";
     type Body = ServerUpdate;
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct RemoveServer {
     pub server: String,
 }
@@ -141,16 +130,12 @@ impl Route for RemoveServer {
     const PATH: &'static str = "/v1/servers/{server}";
     type Body = ();
     type Response = ();
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
 pub struct ListSoftware {}
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct Software {
     pub id: String,
     pub name: String,
@@ -165,12 +150,12 @@ impl Route for ListSoftware {
     type Response = Data<Vec<Software>>;
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct ListSoftwareGameVersions {
     pub software: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum GameVersionKind {
     Release,
@@ -181,7 +166,7 @@ pub enum GameVersionKind {
     Other,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct GameVersion {
     pub id: String,
     pub kind: GameVersionKind,
@@ -193,24 +178,16 @@ impl Route for ListSoftwareGameVersions {
     const PATH: &'static str = "/v1/server-software/{software}/game-versions";
     type Body = ();
     type Response = Data<Vec<GameVersion>>;
-
-    fn path(&self) -> String {
-        format!(
-            "/v1/server-software/{}/game-versions",
-            segment(&self.software)
-        )
-    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ListSoftwareVersions {
-    #[serde(skip_serializing)]
     pub software: String,
     pub game_version: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct SoftwareVersion {
     pub id: String,
     pub stable: bool,
@@ -221,23 +198,16 @@ impl Route for ListSoftwareVersions {
     const PATH: &'static str = "/v1/server-software/{software}/versions";
     type Body = ();
     type Response = Data<Vec<SoftwareVersion>>;
-
-    fn path(&self) -> String {
-        with_query(
-            &format!("/v1/server-software/{}/versions", segment(&self.software)),
-            self,
-        )
-    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct Property {
     pub key: String,
     pub value: String,
     pub managed: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct GetProperties {
     pub server: String,
 }
@@ -247,13 +217,9 @@ impl Route for GetProperties {
     const PATH: &'static str = "/v1/servers/{server}/properties";
     type Body = ();
     type Response = Data<Vec<Property>>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/properties", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct UpdateProperties {
     pub server: String,
 }
@@ -263,13 +229,9 @@ impl Route for UpdateProperties {
     const PATH: &'static str = "/v1/servers/{server}/properties";
     type Body = BTreeMap<String, Option<String>>;
     type Response = Data<Vec<Property>>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/properties", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct InstallServer {
     pub server: String,
 }
@@ -279,13 +241,9 @@ impl Route for InstallServer {
     const PATH: &'static str = "/v1/servers/{server}/install";
     type Body = ();
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/install", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct StartServer {
     pub server: String,
 }
@@ -295,13 +253,9 @@ impl Route for StartServer {
     const PATH: &'static str = "/v1/servers/{server}/start";
     type Body = ();
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/start", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct StopServer {
     pub server: String,
 }
@@ -311,13 +265,9 @@ impl Route for StopServer {
     const PATH: &'static str = "/v1/servers/{server}/stop";
     type Body = ();
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/stop", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct RestartServer {
     pub server: String,
 }
@@ -327,13 +277,9 @@ impl Route for RestartServer {
     const PATH: &'static str = "/v1/servers/{server}/restart";
     type Body = ();
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/restart", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct KillServer {
     pub server: String,
 }
@@ -343,23 +289,19 @@ impl Route for KillServer {
     const PATH: &'static str = "/v1/servers/{server}/kill";
     type Body = ();
     type Response = Data<Server>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/kill", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct SendCommand {
     pub server: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct Command {
     pub command: String,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
 pub struct CommandSent {
     pub next: u64,
 }
@@ -369,15 +311,10 @@ impl Route for SendCommand {
     const PATH: &'static str = "/v1/servers/{server}/commands";
     type Body = Command;
     type Response = Data<CommandSent>;
-
-    fn path(&self) -> String {
-        format!("/v1/servers/{}/commands", segment(&self.server))
-    }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 pub struct GetLogs {
-    #[serde(skip_serializing)]
     pub server: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<u64>,
@@ -385,7 +322,7 @@ pub struct GetLogs {
     pub tail: Option<u32>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum LogSource {
     Server,
@@ -393,14 +330,14 @@ pub enum LogSource {
     Hestia,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct LogLine {
     pub position: u64,
     pub source: LogSource,
     pub text: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct Logs {
     pub status: ServerStatus,
     pub lines: Vec<LogLine>,
@@ -412,15 +349,10 @@ impl Route for GetLogs {
     const PATH: &'static str = "/v1/servers/{server}/logs";
     type Body = ();
     type Response = Data<Logs>;
-
-    fn path(&self) -> String {
-        with_query(&format!("/v1/servers/{}/logs", segment(&self.server)), self)
-    }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 pub struct OpenConsole {
-    #[serde(skip_serializing)]
     pub server: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<u64>,
@@ -428,14 +360,14 @@ pub struct OpenConsole {
     pub tail: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ConsoleRequest {
     Command { command: String },
     Complete { id: u64, text: String },
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ConsoleEvent {
     Logs(Logs),
@@ -454,11 +386,4 @@ impl Socket for OpenConsole {
     const PATH: &'static str = "/v1/servers/{server}/console";
     type Request = ConsoleRequest;
     type Event = ConsoleEvent;
-
-    fn path(&self) -> String {
-        with_query(
-            &format!("/v1/servers/{}/console", segment(&self.server)),
-            self,
-        )
-    }
 }

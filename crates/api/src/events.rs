@@ -1,13 +1,14 @@
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::protocol::Socket;
 use crate::servers::ServerStatus;
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
 pub struct WatchEvents {}
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Event {
     Status(StatusEvent),
@@ -15,14 +16,14 @@ pub enum Event {
     InstallProgress(InstallProgressEvent),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct StatusEvent {
     pub id: Uuid,
     #[serde(flatten)]
     pub status: ServerStatus,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallPlannedEvent {
     pub id: Uuid,
@@ -30,7 +31,7 @@ pub struct InstallPlannedEvent {
     pub items: Vec<PlannedContent>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct PlannedContent {
     pub project_id: String,
@@ -39,7 +40,7 @@ pub struct PlannedContent {
     pub version: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallProgressEvent {
     pub id: Uuid,
@@ -52,8 +53,4 @@ impl Socket for WatchEvents {
     const PATH: &'static str = "/v1/events";
     type Request = ();
     type Event = Event;
-
-    fn path(&self) -> String {
-        Self::PATH.to_owned()
-    }
 }

@@ -1,11 +1,12 @@
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::protocol::{Data, Method, Route};
 
 pub const API_VERSION: &str = "1";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Version {
     pub version: String,
@@ -25,7 +26,7 @@ impl Version {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Ping {}
 
 impl Route for Ping {
@@ -35,7 +36,7 @@ impl Route for Ping {
     type Response = ();
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct GetVersion {}
 
 impl Route for GetVersion {
@@ -45,10 +46,10 @@ impl Route for GetVersion {
     type Response = Data<Version>;
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
 pub struct GetDiskUsage {}
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DiskUsage {
     pub servers: Vec<ServerDiskUsage>,
@@ -57,7 +58,7 @@ pub struct DiskUsage {
     pub cache: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct ServerDiskUsage {
     pub id: Uuid,
     pub name: String,
@@ -71,7 +72,7 @@ impl Route for GetDiskUsage {
     type Response = Data<DiskUsage>;
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Shutdown {}
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]

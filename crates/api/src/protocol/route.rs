@@ -1,11 +1,9 @@
-use std::fmt::Display;
+use std::fmt;
 
-use common::pagination::Page;
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::Envelope;
+use super::{Envelope, expand};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -15,26 +13,24 @@ pub enum Method {
     Delete,
 }
 
-pub trait Route {
+impl fmt::Display for Method {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Get => "GET",
+            Self::Post => "POST",
+            Self::Patch => "PATCH",
+            Self::Delete => "DELETE",
+        })
+    }
+}
+
+pub trait Route: Serialize + DeserializeOwned {
     const METHOD: Method;
     const PATH: &'static str;
     type Body: Serialize + DeserializeOwned;
     type Response: Envelope;
 
     fn path(&self) -> String {
-        Self::PATH.to_owned()
+        expand(Self::PATH, self)
     }
-}
-
-pub fn segment(value: &str) -> impl Display + '_ {
-    utf8_percent_encode(value, NON_ALPHANUMERIC)
-}
-
-pub fn paged(path: &str, page: Page) -> String {
-    with_query(path, &page)
-}
-
-pub fn with_query(path: &str, query: &impl Serialize) -> String {
-    let query = serde_urlencoded::to_string(query).expect("a query is always encodable");
-    format!("{path}?{query}")
 }
