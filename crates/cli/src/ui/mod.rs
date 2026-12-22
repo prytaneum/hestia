@@ -1,3 +1,4 @@
+mod bytes;
 mod confirm;
 mod log;
 mod memory;
@@ -6,6 +7,7 @@ mod progress;
 mod prompt;
 mod table;
 
+pub use bytes::{bytes, share};
 pub use confirm::{Confirm, confirm};
 pub use log::log_line;
 pub use memory::{memory, parse_memory};

@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 use clap::builder::styling::{AnsiColor, Style};
 use client::ClientError;
 use common::error::ErrorPayload;
+use console::Term;
 use serde::Serialize;
 
 use super::Progress;
@@ -51,6 +52,23 @@ impl Output {
         print(&content)
     }
 
+    pub fn live<T: Serialize, D: Display>(
+        &self,
+        value: &T,
+        redraw: bool,
+        text: impl FnOnce(&T) -> D,
+    ) -> Result<bool, ClientError> {
+        let content = if self.json {
+            serde_json::to_string(value)?
+        } else {
+            text(value).to_string()
+        };
+        if redraw && !self.json {
+            Term::stdout().clear_screen().map_err(stdout_failed)?;
+        }
+        write(&content)
+    }
+
     pub fn note(&self, message: impl Display) {
         if !self.json {
             diagnostic(message);
@@ -78,12 +96,21 @@ impl Output {
 }
 
 fn print(content: &str) -> Result<(), ClientError> {
+    write(content).map(|_| ())
+}
+
+fn write(content: &str) -> Result<bool, ClientError> {
     match writeln!(anstream::stdout(), "{content}") {
-        Err(source) if source.kind() != ErrorKind::BrokenPipe => Err(ClientError::Io {
-            target: "stdout".to_owned(),
-            source,
-        }),
-        _ => Ok(()),
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == ErrorKind::BrokenPipe => Ok(false),
+        Err(error) => Err(stdout_failed(error)),
+    }
+}
+
+fn stdout_failed(source: io::Error) -> ClientError {
+    ClientError::Io {
+        target: "stdout".to_owned(),
+        source,
     }
 }
 
