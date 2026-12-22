@@ -159,7 +159,7 @@ impl Instances {
         })?;
         tracing::debug!(?spec, "launch spec prepared");
 
-        let java_path = spec.java.clone();
+        let java_path = spec.program.clone();
         let secrets = account.credentials.secrets();
         let child = runner
             .spawn(spec, &secrets)

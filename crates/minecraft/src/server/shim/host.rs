@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::journal::Journal;
 use super::protocol::{Event, Order, Record, Report, Request, decode, send};
 use crate::core::fs;
-use crate::process::{GameChild, LogStream, Runner, RunningMarker, Secrets, read_lines};
+use crate::process::{GameChild, Runner, RunningMarker, Secrets, capture};
 
 const ATTACH_TIMEOUT: Duration = Duration::from_secs(5);
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
@@ -101,17 +101,7 @@ impl Host {
         if let Some(stdin) = child.take_stdin() {
             tokio::spawn(write_commands(stdin, pending));
         }
-        let (sender, mut lines) = mpsc::unbounded_channel();
-        let secrets = Arc::new(Secrets::default());
-        for (stream, reader) in [
-            (LogStream::Stdout, child.take_stdout()),
-            (LogStream::Stderr, child.take_stderr()),
-        ] {
-            if let Some(reader) = reader {
-                tokio::spawn(read_lines(reader, stream, secrets.clone(), sender.clone()));
-            }
-        }
-        drop(sender);
+        let mut lines = capture(child, &Arc::new(Secrets::default()));
 
         let status = loop {
             tokio::select! {

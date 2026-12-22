@@ -5,9 +5,9 @@ use chrono::{DateTime, Local};
 use serde::Serialize;
 use tokio::fs::File;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader, BufWriter};
-use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
-use super::Secrets;
+use super::{GameChild, Secrets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -37,7 +37,23 @@ pub struct LogLine {
     pub message: String,
 }
 
-pub(crate) async fn read_lines(
+pub(crate) fn capture(
+    child: &mut dyn GameChild,
+    secrets: &Arc<Secrets>,
+) -> UnboundedReceiver<(LogStream, String)> {
+    let (sender, lines) = unbounded_channel();
+    for (stream, reader) in [
+        (LogStream::Stdout, child.take_stdout()),
+        (LogStream::Stderr, child.take_stderr()),
+    ] {
+        if let Some(reader) = reader {
+            tokio::spawn(read_lines(reader, stream, secrets.clone(), sender.clone()));
+        }
+    }
+    lines
+}
+
+async fn read_lines(
     reader: Box<dyn AsyncRead + Send + Unpin>,
     stream: LogStream,
     secrets: Arc<Secrets>,

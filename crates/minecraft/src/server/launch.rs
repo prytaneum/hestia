@@ -14,7 +14,7 @@ use crate::core::properties::Properties;
 use crate::game::{Download, ResolvedVersion, Side, VersionInfo};
 use crate::java::{JavaError, Vendor, bundle};
 use crate::loader::LoaderKind;
-use crate::process::{Entry, LaunchSpec};
+use crate::process::LaunchSpec;
 
 const LOG4J_GROUP: &str = "org.apache.logging.log4j";
 const LOG4J_CORE: &str = "log4j-core";
@@ -102,13 +102,13 @@ impl ServerManager {
         let agent = bundle::install(&bundle_dir)
             .await
             .map_err(ServerError::io(&bundle_dir))?;
-        let mut jvm_args = vec![
+        let mut args = vec![
             format!("-javaagent:{}={AGENT_MODE}", agent.display()),
             format!("-Xmx{}M", record.memory_max),
         ];
-        jvm_args.extend(ENCODING.map(str::to_owned));
-        jvm_args.extend(self.log4j_patch(&resolved.info).await?);
-        jvm_args.extend(record.jvm_args.iter().cloned());
+        args.extend(ENCODING.map(str::to_owned));
+        args.extend(self.log4j_patch(&resolved.info).await?);
+        args.extend(record.jvm_args.iter().cloned());
 
         let properties = self
             .adapt_properties(id, resolved.info.release_time, session)
@@ -117,14 +117,16 @@ impl ServerManager {
 
         let dir = self.dir(id);
         let java_home = runtime.home();
+        args.extend([
+            "-jar".to_owned(),
+            jar.to_string_lossy().into_owned(),
+            NO_GUI.to_owned(),
+        ]);
         Ok(LaunchSpec {
-            java: runtime.executable,
-            java_home: java_home.clone(),
-            entry: Entry::Jar(jar),
-            game_dir: dir.clone(),
+            program: runtime.executable,
+            args,
+            dir: dir.clone(),
             memory_max: record.memory_max,
-            jvm_args,
-            game_args: vec![NO_GUI.to_owned()],
             env: Vec::new(),
             read_only: [
                 paths.version_dir(&resolved.game),

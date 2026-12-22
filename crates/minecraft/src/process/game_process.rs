@@ -3,10 +3,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use tokio::sync::mpsc;
-
 use super::{GameChild, RunningMarker, Secrets};
-use super::{Log4jParser, LogFile, LogLine, LogStream, read_lines};
+use super::{Log4jParser, LogFile, LogLine, LogStream, capture};
 
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -46,21 +44,7 @@ impl GameProcess {
         stop: impl Future<Output = ()>,
         mut on_line: impl FnMut(LogLine),
     ) -> std::io::Result<Option<i32>> {
-        let (sender, mut lines) = mpsc::unbounded_channel();
-        for (stream, reader) in [
-            (LogStream::Stdout, self.child.take_stdout()),
-            (LogStream::Stderr, self.child.take_stderr()),
-        ] {
-            if let Some(reader) = reader {
-                tokio::spawn(read_lines(
-                    reader,
-                    stream,
-                    self.secrets.clone(),
-                    sender.clone(),
-                ));
-            }
-        }
-        drop(sender);
+        let mut lines = capture(self.child.as_mut(), &self.secrets);
 
         let mut log = LogFile::create(&self.game_dir).await;
         let mut stdout = Log4jParser::new(LogStream::Stdout);

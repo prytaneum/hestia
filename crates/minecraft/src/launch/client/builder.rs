@@ -10,7 +10,7 @@ use crate::auth::CLIENT_ID;
 use crate::core::host::Os;
 use crate::game::{Environment, Features, GameError, GamePaths, InstalledVersion, ResolvedVersion};
 use crate::java::Runtime;
-use crate::process::{Entry, LaunchSpec};
+use crate::process::LaunchSpec;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resolution {
@@ -88,7 +88,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
     );
 
     let memory_max = settings.memory_max;
-    let mut jvm_args = jvm_arguments(
+    let mut args = jvm_arguments(
         info,
         &environment,
         &placeholders,
@@ -98,18 +98,16 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
             user: &settings.jvm_args,
         },
     );
-    let game_args = game_arguments(input, &environment, &placeholders);
 
-    let java_home = runtime.home();
     let mut read_only = vec![
         paths.libraries.clone(),
         paths.assets.clone(),
         paths.versions.clone(),
         natives_dir,
     ];
-    read_only.extend(java_home.clone());
+    read_only.extend(runtime.home());
     if let Some(QuickPlayTarget::InjectedServer { host, port, agent }) = quick_play {
-        jvm_args.extend([
+        args.extend([
             format!("-javaagent:{}", display(agent)),
             format!("-D{QUICK_PLAY_HOST}={host}"),
             format!("-D{QUICK_PLAY_PORT}={port}"),
@@ -117,14 +115,14 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         read_only.extend(agent.parent().map(Path::to_path_buf));
     }
 
+    args.push(info.main_class.clone());
+    args.extend(game_arguments(input, &environment, &placeholders));
+
     Ok(LaunchSpec {
-        java: runtime.executable.clone(),
-        java_home,
-        entry: Entry::Class(info.main_class.clone()),
-        game_dir: game_dir.to_path_buf(),
+        program: runtime.executable.clone(),
+        args,
+        dir: game_dir.to_path_buf(),
         memory_max,
-        jvm_args,
-        game_args,
         env: Vec::new(),
         read_only,
         read_write: vec![game_dir.to_path_buf()],

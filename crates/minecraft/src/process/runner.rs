@@ -13,20 +13,11 @@ use tokio::process::{Child, Command};
 use super::Secrets;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum Entry {
-    Class(String),
-    Jar(PathBuf),
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LaunchSpec {
-    pub java: PathBuf,
-    pub java_home: Option<PathBuf>,
-    pub entry: Entry,
-    pub game_dir: PathBuf,
+    pub program: PathBuf,
+    pub args: Vec<String>,
+    pub dir: PathBuf,
     pub memory_max: u32,
-    pub jvm_args: Vec<String>,
-    pub game_args: Vec<String>,
     pub env: Vec<(String, String)>,
     pub read_only: Vec<PathBuf>,
     pub read_write: Vec<PathBuf>,
@@ -48,6 +39,8 @@ pub trait GameChild: Send {
 
     fn take_stderr(&mut self) -> Option<Box<dyn AsyncRead + Send + Unpin>>;
 
+    fn start_kill(&mut self) -> io::Result<()>;
+
     fn kill(&mut self) -> BoxFuture<'_, io::Result<()>>;
 
     fn wait(&mut self) -> BoxFuture<'_, io::Result<ExitStatus>>;
@@ -58,23 +51,10 @@ pub struct Direct;
 
 impl Runner for Direct {
     fn spawn(&self, spec: LaunchSpec, secrets: &Secrets) -> io::Result<Box<dyn GameChild>> {
-        let mut command = Command::new(&spec.java);
-        command.args(
-            spec.jvm_args
-                .iter()
-                .map(|argument| secrets.render(argument)),
-        );
-        match &spec.entry {
-            Entry::Class(class) => command.arg(class),
-            Entry::Jar(jar) => command.arg("-jar").arg(jar),
-        };
+        let mut command = Command::new(&spec.program);
         command
-            .args(
-                spec.game_args
-                    .iter()
-                    .map(|argument| secrets.render(argument)),
-            )
-            .current_dir(&spec.game_dir)
+            .args(spec.args.iter().map(|argument| secrets.render(argument)))
+            .current_dir(&spec.dir)
             .envs(spec.env.iter().map(|(key, value)| (key, value)))
             .stdin(if spec.console {
                 Stdio::piped()
@@ -91,7 +71,7 @@ impl Runner for Direct {
         }
 
         let child = command.spawn()?;
-        tracing::info!(pid = ?child.id(), entry = ?spec.entry, "java process spawned");
+        tracing::info!(pid = ?child.id(), program = %spec.program.display(), "process spawned");
         Ok(Box::new(DirectChild { child }))
     }
 }
@@ -124,6 +104,10 @@ impl GameChild for DirectChild {
             .stderr
             .take()
             .map(|stderr| Box::new(stderr) as Box<dyn AsyncRead + Send + Unpin>)
+    }
+
+    fn start_kill(&mut self) -> io::Result<()> {
+        self.child.start_kill()
     }
 
     fn kill(&mut self) -> BoxFuture<'_, io::Result<()>> {

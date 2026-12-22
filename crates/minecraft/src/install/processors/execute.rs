@@ -2,15 +2,13 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use tokio::sync::mpsc;
-
 use super::plan::{self, Step};
 use super::variables::{Value, Variables};
 use crate::core::fs;
 use crate::game::{GameError, GamePaths, Processor, ResolvedVersion, Side};
 use crate::install::{InstallProgress, InstallTarget};
 use crate::java::bundle;
-use crate::process::{Entry, LaunchSpec, LogStream, Secrets, read_lines};
+use crate::process::{LaunchSpec, LogStream, Secrets, capture};
 
 const MEMORY_MAX: u32 = 2048;
 const OUTPUT_TAIL: usize = 20;
@@ -118,25 +116,23 @@ async fn execute(
         .map_err(GameError::io(&bundle_dir))?;
 
     let java = &target.runtime.executable;
-    let java_home = target.runtime.home();
     let spec = LaunchSpec {
-        java: java.clone(),
-        java_home: java_home.clone(),
-        entry: Entry::Class(MAIN_CLASS.to_owned()),
-        game_dir: dir.to_path_buf(),
-        memory_max: MEMORY_MAX,
-        jvm_args: vec![
+        program: java.clone(),
+        args: vec![
             format!("-Xmx{MEMORY_MAX}M"),
             "-Dstdout.encoding=UTF-8".to_owned(),
             "-Dstderr.encoding=UTF-8".to_owned(),
             "-cp".to_owned(),
             jar.to_string_lossy().into_owned(),
+            MAIN_CLASS.to_owned(),
+            PLAN.to_owned(),
         ],
-        game_args: vec![PLAN.to_owned()],
+        dir: dir.to_path_buf(),
+        memory_max: MEMORY_MAX,
         env: Vec::new(),
         read_only: [paths.versions.clone(), bundle_dir]
             .into_iter()
-            .chain(java_home)
+            .chain(target.runtime.home())
             .collect(),
         read_write: vec![paths.libraries.clone(), dir.to_path_buf()],
         console: false,
@@ -147,17 +143,7 @@ async fn execute(
         .runner
         .spawn(spec, &Secrets::default())
         .map_err(GameError::io(java))?;
-    let (sender, mut lines) = mpsc::unbounded_channel();
-    let secrets = Arc::new(Secrets::default());
-    for (stream, reader) in [
-        (LogStream::Stdout, child.take_stdout()),
-        (LogStream::Stderr, child.take_stderr()),
-    ] {
-        if let Some(reader) = reader {
-            tokio::spawn(read_lines(reader, stream, secrets.clone(), sender.clone()));
-        }
-    }
-    drop(sender);
+    let mut lines = capture(child.as_mut(), &Arc::new(Secrets::default()));
 
     let mut done = 0;
     let mut tail = VecDeque::with_capacity(OUTPUT_TAIL);
