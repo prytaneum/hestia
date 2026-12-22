@@ -65,7 +65,7 @@ assets = [
     { source = "../../packaging/linux/hestia.sysusers", dest = "/usr/lib/sysusers.d/hestia.conf", mode = "644" },
 ]
 conflicts = { hestia-cli = "*" }
-post_install_script = "systemd-sysusers hestia.conf >/dev/null 2>&1 || :; systemctl daemon-reload >/dev/null 2>&1 || :; systemctl try-restart hestiad.service >/dev/null 2>&1 || :"
+post_install_script = "systemd-sysusers hestia.conf >/dev/null 2>&1 || :; systemctl daemon-reload >/dev/null 2>&1 || :; systemctl try-reload-or-restart hestiad.service >/dev/null 2>&1 || :"
 pre_uninstall_script = "if [ $1 -eq 0 ]; then systemctl disable --now hestiad.service >/dev/null 2>&1 || :; fi"
 post_uninstall_script = "systemctl daemon-reload >/dev/null 2>&1 || :"
 

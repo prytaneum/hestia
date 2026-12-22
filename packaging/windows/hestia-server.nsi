@@ -29,6 +29,8 @@ ${StrLoc}
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define RUNVALUE "hestiad"
 
+Var RestartDaemon
+
 Name "${PRODUCT}"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\${PRODUCT}"
@@ -50,10 +52,7 @@ InstType "Command line only"
 Section "Command line (required)" SecCli
   SectionIn 1 2 RO
   SetOutPath "$INSTDIR"
-  ${If} ${FileExists} "$INSTDIR\hestia.exe"
-    nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop'
-    Pop $0
-  ${EndIf}
+  Call StopDaemon
   File "${BINDIR}\hestia.exe"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -72,13 +71,24 @@ SectionEnd
 
 Section "Daemon" SecDaemon
   SectionIn 1
+  Delete "$INSTDIR\hestiad-*.old"
+  ${If} ${FileExists} "$INSTDIR\hestiad.exe"
+    System::Call "kernel32::GetTickCount()i.r0"
+    Rename "$INSTDIR\hestiad.exe" "$INSTDIR\hestiad-$0.old"
+  ${EndIf}
   File "${BINDIR}\hestiad.exe"
+  Delete "$INSTDIR\hestiad-*.old"
   WriteRegStr HKCU "${APPPATHKEY}" "" "$INSTDIR\hestiad.exe"
+  ${If} $RestartDaemon == 1
+    nsExec::Exec '"$INSTDIR\hestia.exe" daemon start'
+    Pop $0
+  ${EndIf}
 SectionEnd
 
 Section "-Remove unselected daemon"
   ${IfNot} ${SectionIsSelected} ${SecDaemon}
     Delete "$INSTDIR\hestiad.exe"
+    Delete "$INSTDIR\hestiad-*.old"
     DeleteRegValue HKCU "${RUNKEY}" "${RUNVALUE}"
     DeleteRegKey HKCU "${APPPATHKEY}"
   ${EndIf}
@@ -114,10 +124,32 @@ Section "Uninstall"
   Call un.RemoveFromPath
   Delete "$INSTDIR\hestia.exe"
   Delete "$INSTDIR\hestiad.exe"
+  Delete "$INSTDIR\hestiad-*.old"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
 SectionEnd
+
+Function StopDaemon
+  StrCpy $RestartDaemon 0
+  ${IfNot} ${FileExists} "$INSTDIR\hestia.exe"
+    Return
+  ${EndIf}
+  ${If} ${SectionIsSelected} ${SecDaemon}
+    nsExec::Exec '"$INSTDIR\hestia.exe" daemon status'
+    Pop $0
+    ${If} $0 == 0
+      StrCpy $RestartDaemon 1
+    ${EndIf}
+    nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop --keep-servers'
+    Pop $0
+    ${If} $0 == 0
+      Return
+    ${EndIf}
+  ${EndIf}
+  nsExec::Exec '"$INSTDIR\hestia.exe" daemon stop'
+  Pop $0
+FunctionEnd
 
 Function AddToPath
   ClearErrors
