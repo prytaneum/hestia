@@ -23,6 +23,7 @@
         "keep_open": "Keep Hestia open. It restarts when the move finishes.",
         "failed": "The move failed",
         "failed_hint": "Your data was left in its original location.",
+        "daemon_failed": "Your data was moved, but the daemon didn't restart",
         "restart": "Restart",
         "from": "From",
         "to": "To"

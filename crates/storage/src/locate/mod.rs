@@ -11,6 +11,6 @@ pub use build_kind::BuildKind;
 pub use pending::Pending;
 pub use platform::Platform;
 pub(crate) use resolved::require_absolute;
-pub use resolved::{HOME_ENV, Resolved, resolve};
+pub use resolved::{HOME_ENV, Resolved, current, resolve};
 pub use roots::Roots;
 pub use source::Source;

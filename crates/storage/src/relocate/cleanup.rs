@@ -5,7 +5,10 @@ use crate::fs::remove;
 use crate::{Layout, StorageError};
 
 pub fn cleanup(from: &Layout) -> Result<(), StorageError> {
-    for entry in from.owned().chain([from.lock_file()]) {
+    for entry in from
+        .owned()
+        .chain([from.lock_file(), from.daemon_lock_file()])
+    {
         remove(&entry)?;
     }
     match fs::remove_dir(from.root()) {

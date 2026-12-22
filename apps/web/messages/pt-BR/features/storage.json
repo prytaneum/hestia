@@ -23,6 +23,7 @@
         "keep_open": "Mantenha o Hestia aberto. Ele reinicia quando a transferência terminar.",
         "failed": "Falha ao mover",
         "failed_hint": "Seus dados foram mantidos no local original.",
+        "daemon_failed": "Seus dados foram movidos, mas o daemon não reiniciou",
         "restart": "Reiniciar",
         "from": "De",
         "to": "Para"

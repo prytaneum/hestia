@@ -20,9 +20,13 @@ pub(super) fn copy_tree(
             Err(error) => Err(StorageError::io(dst)(error)),
         };
     }
-    if !metadata.is_dir() {
+    if metadata.is_file() {
         let bytes = fs::copy(src, dst).map_err(StorageError::io(dst))?;
         advance(bytes);
+        return Ok(());
+    }
+    if !metadata.is_dir() {
+        tracing::debug!(path = %src.display(), "skipping a special file");
         return Ok(());
     }
 

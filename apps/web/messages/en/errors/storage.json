@@ -11,6 +11,7 @@
       "locked": "Another Hestia window is using {path}",
       "env_override": "The location is set by HESTIA_HOME",
       "no_user_dir": "No per-user folder is set for this account",
+      "daemon_restart": "The new location was saved, but the daemon didn't restart",
       "busy": "A game is running. Close it first",
       "unsupported_layout": "{path} was created by a newer version of Hestia",
       "verification": "Copied files in {path} don't match the originals",

@@ -8,6 +8,8 @@ use storage::relocate::{self, Progress};
 use storage::{Bootstrap, HomeLock, Layout, Roots};
 use tauri::{AppHandle, Emitter};
 
+use super::daemon;
+
 pub const PROGRESS_EVENT: &str = "storage:move-progress";
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 
@@ -16,6 +18,7 @@ const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 pub enum MoveStatus {
     Running { done: u64, total: u64 },
     Failed { error: ErrorPayload },
+    Moved { error: ErrorPayload },
 }
 
 pub struct Relocation {
@@ -74,6 +77,24 @@ fn run(
     let from = Layout::new(relocation.from());
     let to = Layout::new(relocation.to());
 
+    let was_running = match tauri::async_runtime::block_on(daemon::pause(roots)) {
+        Ok(was_running) => was_running,
+        Err(error) => {
+            tracing::error!(%error, "cannot stop the daemon, home move cancelled");
+            abort(app, relocation, roots, &mut bootstrap, error.into());
+            return;
+        }
+    };
+    let daemon_lock = match daemon::hold(roots) {
+        Ok(lock) => lock,
+        Err(error) => {
+            tracing::error!(%error, "the daemon is still running, home move cancelled");
+            abort(app, relocation, roots, &mut bootstrap, error.into());
+            let _ = tauri::async_runtime::block_on(daemon::resume(roots, was_running));
+            return;
+        }
+    };
+
     tracing::info!(from = %from.root().display(), to = %to.root().display(), "moving home");
     let started = Instant::now();
     let mut last_emit: Option<Instant> = None;
@@ -92,27 +113,44 @@ fn run(
     match result {
         Ok(()) => {
             tracing::info!(elapsed = ?started.elapsed(), "home moved");
+            drop(daemon_lock);
+            let resumed = tauri::async_runtime::block_on(daemon::resume(roots, was_running));
             drop(lock);
             if let Err(error) = relocate::cleanup(&from) {
                 tracing::warn!(path = %from.root().display(), %error, "failed to clean up old home");
             }
-            app.restart();
+            match resumed {
+                Ok(()) => app.restart(),
+                Err(error) => relocation.set(
+                    app,
+                    MoveStatus::Moved {
+                        error: error.into(),
+                    },
+                ),
+            }
         }
         Err(error) => {
             tracing::error!(%error, "home move failed, rolling back");
             if let Err(rollback) = relocate::rollback(&from, &to) {
                 tracing::error!(path = %to.root().display(), error = %rollback, "rollback failed");
             }
-            bootstrap.pending = None;
-            if let Err(write) = bootstrap.write(&roots.bootstrap()) {
-                tracing::error!(error = %write, "failed to clear pending move");
-            }
-            relocation.set(
-                app,
-                MoveStatus::Failed {
-                    error: error.into(),
-                },
-            );
+            abort(app, relocation, roots, &mut bootstrap, error.into());
+            drop(daemon_lock);
+            let _ = tauri::async_runtime::block_on(daemon::resume(roots, was_running));
         }
     }
+}
+
+fn abort(
+    app: &AppHandle,
+    relocation: &Relocation,
+    roots: &Roots,
+    bootstrap: &mut Bootstrap,
+    error: ErrorPayload,
+) {
+    bootstrap.pending = None;
+    if let Err(write) = bootstrap.write(&roots.bootstrap()) {
+        tracing::error!(error = %write, "failed to clear pending move");
+    }
+    relocation.set(app, MoveStatus::Failed { error });
 }

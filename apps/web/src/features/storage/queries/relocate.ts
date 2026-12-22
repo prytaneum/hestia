@@ -22,6 +22,6 @@ export function useRelocate() {
       target.kind === 'reset'
         ? storageApi.reset(mode)
         : storageApi.relocate(target.path, mode),
-    onSuccess: () => queryClient.invalidateQueries(infoQuery),
+    onSettled: () => queryClient.invalidateQueries(infoQuery),
   });
 }

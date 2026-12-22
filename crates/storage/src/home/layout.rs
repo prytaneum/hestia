@@ -8,8 +8,10 @@ use crate::StorageError;
 const MARKER: &str = "home.json";
 const DB: &str = "hestia.db";
 const LOCK: &str = ".lock";
+const DAEMON_LOCK: &str = ".daemon.lock";
 const INSTANCES: &str = "instances";
 const SERVERS: &str = "servers";
+const DAEMON: &str = "daemon";
 const SKINS: &str = "skins";
 const JAVA: &str = "java";
 const META: &str = "meta";
@@ -25,6 +27,7 @@ const OWNED: &[&str] = &[
     "hestia.db-journal",
     INSTANCES,
     SERVERS,
+    DAEMON,
     SKINS,
     JAVA,
     META,
@@ -63,6 +66,10 @@ impl Layout {
         self.root.join(LOCK)
     }
 
+    pub fn daemon_lock_file(&self) -> PathBuf {
+        self.root.join(DAEMON_LOCK)
+    }
+
     pub fn instances(&self) -> PathBuf {
         self.root.join(INSTANCES)
     }
@@ -77,6 +84,10 @@ impl Layout {
 
     pub fn server(&self, id: &str) -> PathBuf {
         self.servers().join(id)
+    }
+
+    pub fn daemon(&self) -> PathBuf {
+        self.root.join(DAEMON)
     }
 
     pub fn skins(&self) -> PathBuf {
@@ -109,18 +120,7 @@ impl Layout {
 
     pub fn open(&self) -> Result<HomeLock, StorageError> {
         let lock = HomeLock::acquire(self)?;
-
-        match HomeMarker::read(&self.marker())? {
-            Some(marker) if marker.layout > LAYOUT_VERSION => {
-                return Err(StorageError::UnsupportedLayout {
-                    path: self.root.clone(),
-                    found: marker.layout,
-                    supported: LAYOUT_VERSION,
-                });
-            }
-            Some(_) => {}
-            None => HomeMarker::current().write(&self.marker())?,
-        }
+        self.check_marker()?;
 
         let tmp = self.tmp();
         match fs::remove_dir_all(&tmp) {
@@ -130,5 +130,25 @@ impl Layout {
         }
 
         Ok(lock)
+    }
+
+    pub fn open_daemon(&self) -> Result<HomeLock, StorageError> {
+        let lock = HomeLock::acquire_daemon(self)?;
+        self.check_marker()?;
+        Ok(lock)
+    }
+
+    fn check_marker(&self) -> Result<(), StorageError> {
+        match HomeMarker::read(&self.marker())? {
+            Some(marker) if marker.layout > LAYOUT_VERSION => {
+                Err(StorageError::UnsupportedLayout {
+                    path: self.root.clone(),
+                    found: marker.layout,
+                    supported: LAYOUT_VERSION,
+                })
+            }
+            Some(_) => Ok(()),
+            None => HomeMarker::current().write(&self.marker()),
+        }
     }
 }

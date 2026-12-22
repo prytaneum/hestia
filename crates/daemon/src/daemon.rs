@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use api::protocol::Endpoint;
-use storage::{Platform, Roots};
+use storage::{Layout, Platform, Roots, StorageError};
 
 use crate::config::Config;
 use crate::http::router;
@@ -13,18 +13,27 @@ use crate::{Args, DaemonError};
 
 const LOG_DIR: &str = "logs";
 
-pub fn dir() -> Result<PathBuf, DaemonError> {
-    Ok(Roots::new(&Platform::current()?).daemon())
+fn roots() -> Result<Roots, DaemonError> {
+    Ok(Roots::new(&Platform::current()?))
+}
+
+pub fn home() -> Result<Layout, DaemonError> {
+    Ok(Layout::new(storage::current(&roots()?)?.home))
 }
 
 pub fn log_dir() -> Result<PathBuf, DaemonError> {
-    Ok(dir()?.join(LOG_DIR))
+    Ok(home()?.daemon().join(LOG_DIR))
 }
 
 pub async fn run(args: Args) -> Result<(), DaemonError> {
-    let dir = dir()?;
+    let home = home()?;
+    let _lock = home.open_daemon().map_err(|error| match error {
+        StorageError::Locked(dir) => DaemonError::HomeInUse(dir.display().to_string()),
+        error => error.into(),
+    })?;
+    let dir = home.daemon();
     ensure_private_dir(&dir)?;
-    let mut config = Config::load(&dir)?;
+    let mut config = Config::load(&dir, &roots()?.daemon())?;
     if !args.hosts.is_empty() {
         config.hosts = args.hosts;
     }

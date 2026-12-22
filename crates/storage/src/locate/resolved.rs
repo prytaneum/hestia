@@ -26,6 +26,11 @@ pub fn resolve(
     Ok(Resolved { home, source })
 }
 
+pub fn current(roots: &Roots) -> Result<Resolved, StorageError> {
+    let bootstrap = Bootstrap::read(&roots.bootstrap())?;
+    resolve(std::env::var_os(HOME_ENV).as_deref(), &bootstrap, roots)
+}
+
 pub(crate) fn require_absolute(path: &Path) -> Result<(), StorageError> {
     if path.is_absolute() {
         Ok(())

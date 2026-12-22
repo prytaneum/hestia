@@ -1,4 +1,5 @@
 mod commands;
+mod daemon;
 mod plugin;
 mod relocation;
 mod scheduled;
@@ -6,6 +7,7 @@ mod scheduled;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use common::error::ErrorPayload;
 use storage::relocate::{self, RelocateMode};
 use storage::{
     Bootstrap, BuildKind, HOME_ENV, HomeLock, Layout, Pending, Platform, Roots, Source,
@@ -88,12 +90,27 @@ impl Storage {
             .clone()
     }
 
-    fn relocate(&self, target: &Path, mode: RelocateMode) -> Result<(), StorageError> {
+    async fn relocate(&self, target: &Path, mode: RelocateMode) -> Result<(), ErrorPayload> {
         if self.source == Source::Env {
-            return Err(StorageError::EnvOverride);
+            return Err(StorageError::EnvOverride.into());
         }
         relocate::validate_target(&self.home, target, mode)?;
+        let next = match mode {
+            RelocateMode::Switch => target,
+            RelocateMode::Move => self.home.as_path(),
+        };
+        let paused = if storage::current(&self.roots)?.home == next {
+            false
+        } else {
+            daemon::pause(&self.roots).await?
+        };
+        let scheduled = self.schedule(target, mode);
+        let resumed = daemon::resume(&self.roots, paused).await;
+        scheduled?;
+        resumed.map_err(|error| StorageError::DaemonRestart(error.to_string()).into())
+    }
 
+    fn schedule(&self, target: &Path, mode: RelocateMode) -> Result<(), StorageError> {
         let mut bootstrap = Bootstrap::read(&self.roots.bootstrap())?;
         match mode {
             RelocateMode::Switch => {
@@ -101,6 +118,7 @@ impl Storage {
                 bootstrap.pending = None;
             }
             RelocateMode::Move => {
+                bootstrap.home = self.roots.pointer(&self.home);
                 bootstrap.pending = Some(Pending::Move {
                     from: self.home.clone(),
                     to: target.to_owned(),

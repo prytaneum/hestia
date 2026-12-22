@@ -16,7 +16,7 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn load(dir: &Path) -> Result<Self, DaemonError> {
+    pub fn load(dir: &Path, fallback_dir: &Path) -> Result<Self, DaemonError> {
         let path = dir.join(CONFIG_FILE);
         let mut config: Self = match std::fs::read(&path) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(|source| DaemonError::File {
@@ -27,7 +27,7 @@ impl Config {
             Err(error) => return Err(DaemonError::io(path.display())(error)),
         };
         if config.hosts.is_empty() {
-            config.hosts.push(Endpoint::local(dir));
+            config.hosts.push(Endpoint::local(dir, fallback_dir));
         }
         Ok(config)
     }

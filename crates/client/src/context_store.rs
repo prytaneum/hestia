@@ -5,7 +5,7 @@ use api::protocol::Endpoint;
 use common::fs::write_private;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use storage::{Platform, Roots};
+use storage::{Layout, Platform, Roots};
 
 use super::{Context, DEFAULT_CONTEXT};
 use crate::ClientError;
@@ -16,8 +16,8 @@ const EXTENSION: &str = "json";
 
 #[derive(Debug, Clone)]
 pub struct ContextStore {
-    root: PathBuf,
-    local: Endpoint,
+    roots: Roots,
+    system: Option<Endpoint>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -29,8 +29,8 @@ struct Current {
 impl ContextStore {
     pub fn new(roots: &Roots) -> Self {
         Self {
-            root: roots.anchor().to_owned(),
-            local: Endpoint::local(&roots.daemon()),
+            roots: roots.clone(),
+            system: Endpoint::system(),
         }
     }
 
@@ -38,19 +38,31 @@ impl ContextStore {
         Ok(Self::new(&Roots::new(&Platform::current()?)))
     }
 
-    pub fn local(&self) -> Context {
-        Context::adhoc(DEFAULT_CONTEXT.to_owned(), self.local_endpoint())
-    }
-
-    fn local_endpoint(&self) -> Endpoint {
-        match Endpoint::system() {
-            Some(system) if !socket_exists(&self.local) && socket_exists(&system) => system,
-            _ => self.local.clone(),
+    pub(crate) fn without_system(&self) -> Self {
+        Self {
+            roots: self.roots.clone(),
+            system: None,
         }
     }
 
+    pub fn local(&self) -> Result<Context, ClientError> {
+        Ok(Context::adhoc(
+            DEFAULT_CONTEXT.to_owned(),
+            self.local_endpoint()?,
+        ))
+    }
+
+    fn local_endpoint(&self) -> Result<Endpoint, ClientError> {
+        let home = Layout::new(storage::current(&self.roots)?.home);
+        let local = Endpoint::local(&home.daemon(), &self.roots.daemon());
+        Ok(match &self.system {
+            Some(system) if !socket_exists(&local) && socket_exists(system) => system.clone(),
+            _ => local,
+        })
+    }
+
     pub fn current(&self) -> Result<String, ClientError> {
-        let current: Current = read_json(&self.root.join(CURRENT_FILE))?.unwrap_or_default();
+        let current: Current = read_json(&self.root().join(CURRENT_FILE))?.unwrap_or_default();
         Ok(current
             .context
             .unwrap_or_else(|| DEFAULT_CONTEXT.to_owned()))
@@ -60,12 +72,12 @@ impl ContextStore {
         let current = Current {
             context: (name != DEFAULT_CONTEXT).then(|| name.to_owned()),
         };
-        write_json(&self.root.join(CURRENT_FILE), &current)
+        write_json(&self.root().join(CURRENT_FILE), &current)
     }
 
     pub fn get(&self, name: &str) -> Result<Context, ClientError> {
         if name == DEFAULT_CONTEXT {
-            return Ok(self.local());
+            return self.local();
         }
         validate(name)?;
         let mut context: Context = read_json(&self.path(name))?
@@ -83,10 +95,10 @@ impl ContextStore {
     }
 
     pub fn list(&self) -> Result<Vec<Context>, ClientError> {
-        let dir = self.root.join(CONTEXTS_DIR);
+        let dir = self.root().join(CONTEXTS_DIR);
         let entries = match std::fs::read_dir(&dir) {
             Ok(entries) => entries,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(vec![self.local()]),
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(vec![self.local()?]),
             Err(error) => return Err(ClientError::io(dir.display())(error)),
         };
         let mut names = Vec::new();
@@ -102,7 +114,7 @@ impl ContextStore {
             }
         }
         names.sort();
-        std::iter::once(Ok(self.local()))
+        std::iter::once(self.local())
             .chain(names.iter().map(|name| self.get(name)))
             .collect()
     }
@@ -127,8 +139,12 @@ impl ContextStore {
         Ok(())
     }
 
+    fn root(&self) -> &Path {
+        self.roots.anchor()
+    }
+
     fn path(&self, name: &str) -> PathBuf {
-        self.root
+        self.root()
             .join(CONTEXTS_DIR)
             .join(name)
             .with_extension(EXTENSION)

@@ -9,6 +9,8 @@ use storage::StorageError;
 pub enum DaemonError {
     #[error("another daemon is already listening on {0}")]
     AlreadyRunning(String),
+    #[error("another daemon is already using {0}")]
+    HomeInUse(String),
     #[error("{0} cannot be listened on by this platform's daemon")]
     UnsupportedHost(Endpoint),
     #[error("invalid file {path}: {source}")]

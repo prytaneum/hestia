@@ -24,7 +24,8 @@ export interface StorageInfo {
 
 export type MoveStatus =
   | { state: 'running'; done: number; total: number }
-  | { state: 'failed'; error: AppError };
+  | { state: 'failed'; error: AppError }
+  | { state: 'moved'; error: AppError };
 
 const MOVE_PROGRESS_EVENT = 'storage:move-progress';
 

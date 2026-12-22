@@ -11,11 +11,12 @@ use super::ParseError;
 pub const TLS_SERVER_NAME: &str = "hestiad";
 
 const DEFAULT_TCP_PORT: u16 = 7420;
-const UNIX_SOCKET: &str = "hestiad.sock";
 const SYSTEM_SOCKET: &str = "/run/hestia/hestiad.sock";
+const RUNTIME_ENV: &str = "XDG_RUNTIME_DIR";
+const RUNTIME_DIR: &str = "hestia";
 const PIPE_PREFIX: &str = r"\\.\pipe\hestiad-";
 const PIPE_FALLBACK_USER: &str = "default";
-const PIPE_DIR_ID_BYTES: usize = 4;
+const DIR_ID_BYTES: usize = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Endpoint {
@@ -25,16 +26,16 @@ pub enum Endpoint {
 }
 
 impl Endpoint {
-    pub fn local(daemon_dir: &Path) -> Self {
+    pub fn local(daemon_dir: &Path, fallback_dir: &Path) -> Self {
+        let id = dir_id(daemon_dir);
         if cfg!(windows) {
-            Self::Pipe(format!(
-                "{PIPE_PREFIX}{}-{}",
-                pipe_user(),
-                pipe_dir_id(daemon_dir)
-            ))
-        } else {
-            Self::Unix(daemon_dir.join(UNIX_SOCKET))
+            return Self::Pipe(format!("{PIPE_PREFIX}{}-{id}", pipe_user()));
         }
+        let dir = runtime_dir().map_or_else(
+            || fallback_dir.to_owned(),
+            |runtime| runtime.join(RUNTIME_DIR),
+        );
+        Self::Unix(dir.join(format!("hestiad-{id}.sock")))
     }
 
     pub fn system() -> Option<Self> {
@@ -50,9 +51,22 @@ fn pipe_user() -> String {
         .replace('\\', "-")
 }
 
-fn pipe_dir_id(daemon_dir: &Path) -> String {
-    let key = daemon_dir.to_string_lossy().to_lowercase();
-    Sha256::digest(key.as_bytes())[..PIPE_DIR_ID_BYTES]
+fn runtime_dir() -> Option<PathBuf> {
+    std::env::var_os(RUNTIME_ENV)
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+}
+
+fn dir_id(daemon_dir: &Path) -> String {
+    let path =
+        dunce::canonicalize(daemon_dir).unwrap_or_else(|_| daemon_dir.components().collect());
+    let path = path.to_string_lossy();
+    let key = if cfg!(windows) {
+        path.to_lowercase()
+    } else {
+        path.into_owned()
+    };
+    Sha256::digest(key.as_bytes())[..DIR_ID_BYTES]
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()

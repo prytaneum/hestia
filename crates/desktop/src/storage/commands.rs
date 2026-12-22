@@ -66,7 +66,7 @@ pub async fn relocate(
     mode: RelocateMode,
 ) -> CommandResult<()> {
     ensure_idle(&app)?;
-    Ok(storage.relocate(&path, mode)?)
+    storage.relocate(&path, mode).await
 }
 
 #[tauri::command]
@@ -78,7 +78,7 @@ pub async fn reset(
 ) -> CommandResult<()> {
     ensure_idle(&app)?;
     let target = storage.roots.default_home().to_owned();
-    Ok(storage.relocate(&target, mode)?)
+    storage.relocate(&target, mode).await
 }
 
 #[tauri::command]

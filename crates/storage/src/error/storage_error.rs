@@ -35,6 +35,8 @@ pub enum StorageError {
         found: u32,
         supported: u32,
     },
+    #[error("the new home was saved, but the daemon did not restart: {0}")]
+    DaemonRestart(String),
     #[error("no per-user config or data directory is set")]
     NoUserDir,
     #[error("copied data in {0} does not match the source")]
@@ -74,7 +76,7 @@ impl StorageError {
             | Self::UnsupportedLayout { path, .. }
             | Self::Parse { path, .. }
             | Self::Io { path, .. } => Some(path),
-            Self::EnvOverride | Self::Busy | Self::NoUserDir => None,
+            Self::EnvOverride | Self::Busy | Self::NoUserDir | Self::DaemonRestart(_) => None,
         }
     }
 }
@@ -96,6 +98,7 @@ impl AppError for StorageError {
             Self::UnsupportedLayout { .. } => StorageErrorCode::UnsupportedLayout,
             Self::Verification(_) => StorageErrorCode::Verification,
             Self::NoUserDir => StorageErrorCode::NoUserDir,
+            Self::DaemonRestart(_) => StorageErrorCode::DaemonRestart,
             Self::Parse { .. } | Self::Io { .. } => StorageErrorCode::Internal,
         }
     }

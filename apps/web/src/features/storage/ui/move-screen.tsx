@@ -23,7 +23,7 @@ export function MoveScreen({ relocation }: { relocation: Relocation }) {
       </header>
       <main className="grid flex-1 place-items-center p-6">
         <div className="flex w-full max-w-md flex-col gap-6 text-xs">
-          {status?.state === 'failed' ? (
+          {status && status.state !== 'running' ? (
             <Failed status={status} />
           ) : (
             <Running status={status ?? null} />
@@ -70,20 +70,25 @@ function Running({ status }: { status: MoveStatus | null }) {
 function Failed({
   status,
 }: {
-  status: Extract<MoveStatus, { state: 'failed' }>;
+  status: Exclude<MoveStatus, { state: 'running' }>;
 }) {
   const restart = useRestart();
+  const moved = status.state === 'moved';
 
   return (
     <div className="flex flex-col gap-3">
       <h1 className="flex items-center gap-2 text-sm font-medium text-destructive">
         <WarningCircleIcon className="size-4" />
-        {m['app.storage.move.failed']()}
+        {moved
+          ? m['app.storage.move.daemon_failed']()
+          : m['app.storage.move.failed']()}
       </h1>
       <p>{errorMessage(status.error)}</p>
-      <p className="text-muted-foreground">
-        {m['app.storage.move.failed_hint']()}
-      </p>
+      {!moved && (
+        <p className="text-muted-foreground">
+          {m['app.storage.move.failed_hint']()}
+        </p>
+      )}
       <Button
         className="self-start"
         disabled={restart.isPending}

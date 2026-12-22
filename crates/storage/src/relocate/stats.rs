@@ -27,11 +27,14 @@ pub(super) fn stats(path: &Path) -> Result<Stats, StorageError> {
     if metadata.is_symlink() {
         return Ok(Stats { files: 1, bytes: 0 });
     }
-    if !metadata.is_dir() {
+    if metadata.is_file() {
         return Ok(Stats {
             files: 1,
             bytes: metadata.len(),
         });
+    }
+    if !metadata.is_dir() {
+        return Ok(Stats::default());
     }
 
     let mut total = Stats::default();

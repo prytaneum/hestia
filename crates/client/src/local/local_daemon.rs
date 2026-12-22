@@ -20,7 +20,7 @@ pub struct LocalDaemon {
 impl LocalDaemon {
     pub fn new(store: &ContextStore) -> Self {
         Self {
-            store: store.clone(),
+            store: store.without_system(),
         }
     }
 
@@ -108,7 +108,7 @@ impl LocalDaemon {
     }
 
     fn client(&self) -> Result<Client, ClientError> {
-        Client::new(&self.store.local())
+        Client::new(&self.store.local()?)
     }
 
     async fn version(&self) -> Result<Option<Version>, ClientError> {

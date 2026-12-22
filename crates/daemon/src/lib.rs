@@ -11,6 +11,6 @@ mod state;
 
 pub use api_error::{ApiError, ApiErrorCode};
 pub use config::Args;
-pub use daemon::{dir, log_dir, run};
+pub use daemon::{home, log_dir, run};
 pub use daemon_error::DaemonError;
 pub use logging::init as init_logging;

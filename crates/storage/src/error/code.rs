@@ -15,6 +15,7 @@ pub enum StorageErrorCode {
     UnsupportedLayout,
     Verification,
     NoUserDir,
+    DaemonRestart,
     Internal,
 }
 
