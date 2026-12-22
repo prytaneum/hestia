@@ -1,11 +1,20 @@
-use api::servers::{CreateServer, NewServer, Server};
+use api::servers::{CreateServer, ListServers, NewServer, Server};
+use common::pagination::Paginated;
 use minecraft::server as domain;
 
 use crate::ApiError;
 use crate::http::{Access, Ctx, Routes};
 
 pub fn register(routes: &mut Routes) {
-    routes.add(Access::Paired, create);
+    routes.add(Access::Paired, list).add(Access::Paired, create);
+}
+
+async fn list(
+    ctx: Ctx,
+    ListServers(page): ListServers,
+    (): (),
+) -> Result<Paginated<Server>, ApiError> {
+    Ok(ctx.state.servers().list(page).await?.map(wire))
 }
 
 async fn create(ctx: Ctx, _: CreateServer, new: NewServer) -> Result<Server, ApiError> {

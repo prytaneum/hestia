@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use chrono::Utc;
+use common::pagination::{Page, Paginated};
 use db::daemon::ServerRecord;
 use db::{DaemonDatabase, Repository};
 use uuid::Uuid;
@@ -19,6 +20,10 @@ pub struct ServerManager {
 impl ServerManager {
     pub fn new(db: DaemonDatabase, root: PathBuf) -> Self {
         Self { db, root }
+    }
+
+    pub async fn list(&self, page: Page) -> Result<Paginated<Server>, ServerError> {
+        Ok(self.db.servers().list(page).await?.map(Server::from))
     }
 
     #[tracing::instrument(skip_all, fields(name = %new.name, software = %new.software))]
