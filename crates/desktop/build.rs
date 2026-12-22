@@ -112,6 +112,40 @@ const DAEMON: &[&str] = &[
     "start_daemon",
     "daemon_autostart",
     "set_daemon_autostart",
+    "remotes",
+    "connect_remote",
+    "disconnect_remote",
+    "retry_remote",
+];
+
+const SERVER: &[&str] = &[
+    "software",
+    "software_game_versions",
+    "software_versions",
+    "servers",
+    "create_server",
+    "update_server_settings",
+    "delete_server",
+    "install_server",
+    "start_server",
+    "stop_server",
+    "restart_server",
+    "kill_server",
+    "server_properties",
+    "set_server_properties",
+    "disk_usage",
+    "open_server_folder",
+    "server_content",
+    "server_content_updates",
+    "server_curseforge_key",
+    "install_server_content",
+    "import_server_content",
+    "toggle_server_content",
+    "remove_server_content",
+    "open_console",
+    "send_console",
+    "watch_stats",
+    "close_stream",
 ];
 
 const MULTIPLAYER: &[&str] = &[
@@ -148,6 +182,7 @@ fn main() {
             .plugin("content", inlined(CONTENT))
             .plugin("multiplayer", inlined(MULTIPLAYER))
             .plugin("daemon", inlined(DAEMON))
+            .plugin("server", inlined(SERVER))
             .plugin("skins", inlined(SKINS)),
     )
     .expect("failed to run tauri-build");

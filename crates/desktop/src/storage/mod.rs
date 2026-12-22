@@ -83,6 +83,10 @@ impl Storage {
         &self.roots
     }
 
+    pub fn home(&self) -> &Path {
+        &self.home
+    }
+
     fn scheduled(&self) -> Option<Scheduled> {
         self.scheduled
             .lock()

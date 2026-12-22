@@ -9,6 +9,7 @@ mod java;
 mod logging;
 mod multiplayer;
 mod ring;
+mod server;
 mod skins;
 mod storage;
 
@@ -72,9 +73,8 @@ pub fn run() {
             )))?;
             handle.plugin(multiplayer::plugin())?;
             let roots = handle.state::<storage::Storage>().roots().clone();
-            handle.plugin(daemon::plugin(client::LocalDaemon::new(
-                &client::ContextStore::new(&roots),
-            )))?;
+            handle.plugin(daemon::plugin(client::ContextStore::new(&roots)))?;
+            handle.plugin(server::plugin())?;
             handle.plugin(artwork::plugin(LauncherArt::new(
                 http.clone(),
                 artwork::cache(&layout),
