@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use common::download::DownloadError;
-use common::error::{AppError, ErrorCode, ErrorPayload, Params};
+use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 
 use super::{ContentKind, ProviderId};
 
@@ -118,6 +118,30 @@ impl AppError for ContentError {
             Self::Download(_) | Self::Db(_) | Self::Io { .. } | Self::Internal(_) => {
                 ContentErrorCode::Internal
             }
+        }
+    }
+
+    fn kind(&self) -> ErrorKind {
+        match self {
+            Self::NotFound(_) => ErrorKind::NotFound,
+            Self::InvalidName(_)
+            | Self::UnsupportedFile(_)
+            | Self::WorldRequired
+            | Self::Unsupported { .. }
+            | Self::LoaderUnsupported { .. }
+            | Self::InvalidKey
+            | Self::InvalidArchive(_)
+            | Self::NotAPack(_) => ErrorKind::Invalid,
+            Self::NoCompatibleVersion { .. }
+            | Self::DistributionBlocked { .. }
+            | Self::MissingKey => ErrorKind::Conflict,
+            Self::Network(_)
+            | Self::Service { .. }
+            | Self::InvalidResponse { .. }
+            | Self::Download(_)
+            | Self::Db(_)
+            | Self::Io { .. }
+            | Self::Internal(_) => ErrorKind::Internal,
         }
     }
 

@@ -156,13 +156,21 @@ impl Content {
         kind: ContentKind,
         target: &Target,
     ) -> Result<Version, ContentError> {
-        match &request.version_id {
-            Some(id) => provider.version(Some(&request.project_id), id).await,
-            None => newest(provider.versions(&request.project_id, kind, target).await?).ok_or_else(
-                || ContentError::NoCompatibleVersion {
-                    project: request.project_id.clone(),
-                },
-            ),
+        let project = &request.project_id;
+        let picked = match &request.version_id {
+            Some(id) => provider.version(Some(project), id).await.map(Some),
+            None => provider.versions(project, kind, target).await.map(newest),
+        };
+        match picked {
+            Err(ContentError::Service { status: 404, .. }) => {
+                Err(ContentError::NotFound(match &request.version_id {
+                    Some(version) => format!("{project} {version}"),
+                    None => project.clone(),
+                }))
+            }
+            picked => picked?.ok_or_else(|| ContentError::NoCompatibleVersion {
+                project: project.clone(),
+            }),
         }
     }
 
