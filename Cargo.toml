@@ -17,6 +17,7 @@ db = { path = "crates/db" }
 minecraft = { path = "crates/minecraft" }
 storage = { path = "crates/storage" }
 
+anstream = "1"
 async-trait = "0.1"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "tracing"] }
 base64 = "0.23"

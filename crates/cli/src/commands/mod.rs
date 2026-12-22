@@ -1,13 +1,48 @@
-mod clients;
+mod client;
 mod context;
 mod daemon;
-mod pairing;
-mod servers;
-mod system;
+mod pair;
+mod server;
+mod version;
 
-pub use clients::clients;
-pub use context::context;
-pub use daemon::daemon;
-pub use pairing::pair;
-pub use servers::servers;
-pub use system::version;
+use ::client::ClientError;
+use clap::Subcommand;
+
+use self::client::ClientCommand;
+use self::context::ContextCommand;
+use self::daemon::DaemonCommand;
+use self::server::ServerCommand;
+use crate::app::App;
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    #[command(subcommand, about = "Manage the Minecraft servers a daemon hosts")]
+    Server(ServerCommand),
+    #[command(subcommand, about = "Run the hestiad daemon on this computer")]
+    Daemon(DaemonCommand),
+    #[command(subcommand, about = "Manage the daemons this client connects to")]
+    Context(ContextCommand),
+    #[command(subcommand, about = "Manage the remote clients paired with a daemon")]
+    Client(ClientCommand),
+    #[command(about = "Create a one-time join token for a remote client")]
+    Pair,
+    #[command(about = "Show client and daemon versions")]
+    Version,
+}
+
+impl Command {
+    pub async fn run(self, app: &App) -> Result<(), ClientError> {
+        match self {
+            Self::Server(command) => command.run(app).await,
+            Self::Daemon(command) => command.run(app).await,
+            Self::Context(command) => command.run(app).await,
+            Self::Client(command) => command.run(app).await,
+            Self::Pair => pair::run(app).await,
+            Self::Version => version::run(app).await,
+        }
+    }
+
+    pub fn uses_target(&self) -> bool {
+        !matches!(self, Self::Daemon(_) | Self::Context(_))
+    }
+}

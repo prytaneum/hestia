@@ -1,0 +1,78 @@
+use std::fmt::Display;
+use std::io::{ErrorKind, Write};
+use std::process::{ExitCode, exit};
+
+use api::protocol::ErrorEnvelope;
+use chrono::{DateTime, Utc};
+use clap::builder::styling::{AnsiColor, Style};
+use client::ClientError;
+use common::error::ErrorPayload;
+use serde::Serialize;
+
+const ERROR: Style = AnsiColor::Red.on_default().bold();
+const HINT: Style = AnsiColor::Cyan.on_default().bold();
+const USAGE_EXIT_CODE: i32 = 2;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Output {
+    json: bool,
+}
+
+impl Output {
+    pub fn new(json: bool) -> Self {
+        Self { json }
+    }
+
+    pub fn show<T: Serialize, D: Display>(
+        &self,
+        value: &T,
+        text: impl FnOnce(&T) -> D,
+    ) -> Result<(), ClientError> {
+        let content = if self.json {
+            serde_json::to_string_pretty(value)?
+        } else {
+            text(value).to_string()
+        };
+        match writeln!(anstream::stdout(), "{content}") {
+            Err(source) if source.kind() != ErrorKind::BrokenPipe => Err(ClientError::Io {
+                target: "stdout".to_owned(),
+                source,
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn note(&self, message: impl Display) {
+        if !self.json {
+            diagnostic(message);
+        }
+    }
+
+    pub fn fail(&self, error: &ClientError, message: &str, hint: Option<&str>) -> ExitCode {
+        if self.json {
+            let envelope = ErrorEnvelope {
+                error: ErrorPayload::of(error),
+            };
+            diagnostic(serde_json::to_string_pretty(&envelope).unwrap_or_default());
+        } else {
+            diagnostic(format_args!("{ERROR}error:{ERROR:#} {message}"));
+            if let Some(hint) = hint {
+                diagnostic(format_args!("{HINT}hint:{HINT:#} {hint}"));
+            }
+        }
+        ExitCode::FAILURE
+    }
+}
+
+pub fn usage_error(message: impl Display) -> ! {
+    diagnostic(format_args!("{ERROR}error:{ERROR:#} {message}"));
+    exit(USAGE_EXIT_CODE)
+}
+
+pub fn diagnostic(message: impl Display) {
+    let _ = writeln!(anstream::stderr(), "{message}");
+}
+
+pub fn date(at: DateTime<Utc>) -> String {
+    at.format("%Y-%m-%d %H:%M UTC").to_string()
+}
