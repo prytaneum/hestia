@@ -144,20 +144,21 @@ impl Instances {
         let account = account::credentials(auth, options.account).await?;
         on_stage(Stage::Starting);
         let defaults = settings::defaults(&self.db).await?;
+        let settings = launch_settings(&instance, defaults);
+        let memory_max = settings.memory_max;
         let spec = client::prepare(&Prepare {
             paths: installer.paths(),
             game_dir: &game_dir,
             resolved: &resolved,
             installed: &installed,
             runtime: &selected.runtime,
-            settings: &launch_settings(&instance, defaults),
+            settings: &settings,
             credentials: &account.credentials,
             quick_play: quick_play.as_ref(),
             os: host.os,
         })?;
         tracing::debug!(?spec, "launch spec prepared");
 
-        let memory_max = spec.memory_max;
         let java_path = spec.java.clone();
         let secrets = account.credentials.secrets();
         let child = runner

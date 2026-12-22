@@ -10,7 +10,7 @@ use crate::core::fs;
 use crate::game::{GameError, GamePaths, Processor, ResolvedVersion, Side};
 use crate::install::{InstallProgress, InstallTarget};
 use crate::java::bundle;
-use crate::process::{LaunchSpec, LogStream, Secrets, read_lines};
+use crate::process::{Entry, LaunchSpec, LogStream, Secrets, read_lines};
 
 const MEMORY_MAX: u32 = 2048;
 const OUTPUT_TAIL: usize = 20;
@@ -122,7 +122,7 @@ async fn execute(
     let spec = LaunchSpec {
         java: java.clone(),
         java_home: java_home.clone(),
-        main_class: MAIN_CLASS.to_owned(),
+        entry: Entry::Class(MAIN_CLASS.to_owned()),
         game_dir: dir.to_path_buf(),
         memory_max: MEMORY_MAX,
         jvm_args: vec![
@@ -139,6 +139,7 @@ async fn execute(
             .chain(java_home)
             .collect(),
         read_write: vec![paths.libraries.clone(), dir.to_path_buf()],
+        console: false,
     };
     tracing::debug!(?spec, "running install processors");
 

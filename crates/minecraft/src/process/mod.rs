@@ -12,6 +12,6 @@ use logs::LogFile;
 pub(crate) use logs::read_lines;
 pub use logs::{LogLevel, LogLine, LogStream};
 pub use marker::RunningMarker;
-pub use runner::{BoxFuture, Direct, GameChild, LaunchSpec, Runner};
+pub use runner::{BoxFuture, Direct, Entry, GameChild, LaunchSpec, Runner};
 pub use secrets::Secrets;
 pub use usage::{Usage, monitor_usage};

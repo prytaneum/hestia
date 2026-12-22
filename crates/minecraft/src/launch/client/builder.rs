@@ -10,7 +10,7 @@ use crate::auth::CLIENT_ID;
 use crate::core::host::Os;
 use crate::game::{Environment, Features, GameError, GamePaths, InstalledVersion, ResolvedVersion};
 use crate::java::Runtime;
-use crate::process::LaunchSpec;
+use crate::process::{Entry, LaunchSpec};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resolution {
@@ -120,7 +120,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
     Ok(LaunchSpec {
         java: runtime.executable.clone(),
         java_home,
-        main_class: info.main_class.clone(),
+        entry: Entry::Class(info.main_class.clone()),
         game_dir: game_dir.to_path_buf(),
         memory_max,
         jvm_args,
@@ -128,6 +128,7 @@ pub(crate) fn prepare(input: &Prepare<'_>) -> Result<LaunchSpec, GameError> {
         env: Vec::new(),
         read_only,
         read_write: vec![game_dir.to_path_buf()],
+        console: false,
     })
 }
 
