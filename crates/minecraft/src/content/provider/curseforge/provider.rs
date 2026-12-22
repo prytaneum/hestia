@@ -245,15 +245,10 @@ impl Provider for CurseForge {
     }
 
     async fn search(&self, query: &SearchQuery) -> Result<Paginated<Project>, ContentError> {
-        let limit = query.page.limit().min(MAX_PAGE);
-        let offset = query.page.offset;
-        if offset + limit > MAX_INDEX {
-            return Ok(Paginated {
-                items: Vec::new(),
-                total: u64::from(MAX_INDEX),
-                limit,
-                offset,
-            });
+        let page = query.page.capped(MAX_PAGE);
+        let offset = page.offset();
+        if offset + u64::from(page.size()) > u64::from(MAX_INDEX) {
+            return Ok(Paginated::new(Vec::new(), page, u64::from(MAX_INDEX)));
         }
         let single = match query.kinds.as_slice() {
             [kind] => Some(*kind),
@@ -264,7 +259,7 @@ impl Provider for CurseForge {
             ("sortField", sort_field(query.sort).to_string()),
             ("sortOrder", "desc".to_owned()),
             ("index", offset.to_string()),
-            ("pageSize", limit.to_string()),
+            ("pageSize", page.size().to_string()),
         ];
         let text = query.text.trim();
         if !text.is_empty() {
@@ -312,17 +307,16 @@ impl Provider for CurseForge {
             ));
         }
         let response: SearchResponse = self.get("/mods/search", &params).await?;
-        Ok(Paginated {
-            items: response
+        Ok(Paginated::new(
+            response
                 .data
                 .into_iter()
                 .filter(|wire| fits(wire, &query.kinds, &query.target))
                 .map(ModWire::project)
                 .collect(),
-            total: response.pagination.total_count.min(u64::from(MAX_INDEX)),
-            limit: response.pagination.page_size,
-            offset: response.pagination.index,
-        })
+            page,
+            response.pagination.total_count.min(u64::from(MAX_INDEX)),
+        ))
     }
 
     async fn projects(&self, ids: &[String]) -> Result<Vec<Project>, ContentError> {

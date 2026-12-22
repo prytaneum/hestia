@@ -31,8 +31,6 @@ fn kind_of(project_type: &str) -> ContentKind {
 #[derive(Debug, Deserialize)]
 pub(super) struct SearchResponse {
     pub hits: Vec<Hit>,
-    pub offset: u32,
-    pub limit: u32,
     pub total_hits: u64,
 }
 

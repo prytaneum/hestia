@@ -1,26 +1,45 @@
 use serde::{Deserialize, Serialize};
 
-const DEFAULT_LIMIT: u32 = 50;
-const MAX_LIMIT: u32 = 100;
+const FIRST_PAGE: u32 = 1;
+const DEFAULT_SIZE: u32 = 50;
+const MAX_SIZE: u32 = 100;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Page {
-    pub limit: u32,
-    pub offset: u32,
+    pub page: u32,
+    pub page_size: u32,
 }
 
 impl Default for Page {
     fn default() -> Self {
         Self {
-            limit: DEFAULT_LIMIT,
-            offset: 0,
+            page: FIRST_PAGE,
+            page_size: DEFAULT_SIZE,
         }
     }
 }
 
 impl Page {
-    pub fn limit(self) -> u32 {
-        self.limit.clamp(1, MAX_LIMIT)
+    pub fn number(self) -> u32 {
+        self.page.max(FIRST_PAGE)
+    }
+
+    pub fn size(self) -> u32 {
+        match self.page_size {
+            0 => DEFAULT_SIZE,
+            size => size.min(MAX_SIZE),
+        }
+    }
+
+    pub fn capped(self, max_size: u32) -> Self {
+        Self {
+            page: self.number(),
+            page_size: self.size().min(max_size),
+        }
+    }
+
+    pub fn offset(self) -> u64 {
+        u64::from(self.number() - FIRST_PAGE) * u64::from(self.size())
     }
 }

@@ -122,13 +122,11 @@ export function BrowseView({
     },
     info?.available ?? false,
   );
-  const projects = search.data?.pages
-    .flatMap((page) => page.items)
-    .filter(
-      (project) =>
-        !filters.hideInstalled ||
-        !installed.has(projectKey(project.provider, project.id)),
-    );
+  const projects = search.data?.filter(
+    (project) =>
+      !filters.hideInstalled ||
+      !installed.has(projectKey(project.provider, project.id)),
+  );
 
   const actionFor = (project: Project): ReactNode => {
     if (packs) {

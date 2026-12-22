@@ -11,6 +11,7 @@ import {
   type SearchQuery,
   worldsApi,
 } from '@/api/content';
+import { allItems, nextPage } from '@/api/core/pagination';
 import type { ById } from '@/lib/by-id';
 
 import { folderKey } from '../model/kinds';
@@ -79,13 +80,11 @@ export const searchQuery = (query: Omit<SearchQuery, 'page'>) =>
     queryFn: ({ pageParam }) =>
       catalogApi.search({
         ...query,
-        page: { offset: pageParam, limit: PAGE_SIZE },
+        page: { page: pageParam, pageSize: PAGE_SIZE },
       }),
-    initialPageParam: 0,
-    getNextPageParam: (last) => {
-      const next = last.offset + last.limit;
-      return last.limit > 0 && next < last.total ? next : undefined;
-    },
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
+    select: allItems,
     staleTime: REMOTE_STALE_MS,
   });
 

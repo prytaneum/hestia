@@ -74,7 +74,7 @@ function SignInButton() {
 }
 
 function AccountMenu({ active }: { active: Account }) {
-  const accounts = useAccounts().data?.items ?? [];
+  const { data: accounts = [] } = useAccounts();
   const login = useLogin();
   const setActive = useSetActiveAccount();
   const remove = useRemoveAccount();

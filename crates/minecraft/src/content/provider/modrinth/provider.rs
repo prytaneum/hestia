@@ -209,21 +209,20 @@ impl Provider for Modrinth {
                     ("query", query.text.trim().to_owned()),
                     ("facets", serde_json::to_string(&facets).unwrap_or_default()),
                     ("index", Self::index(query.sort).to_owned()),
-                    ("offset", query.page.offset.to_string()),
-                    ("limit", query.page.limit().to_string()),
+                    ("offset", query.page.offset().to_string()),
+                    ("limit", query.page.size().to_string()),
                 ],
             )
             .await?;
-        Ok(Paginated {
-            items: response
+        Ok(Paginated::new(
+            response
                 .hits
                 .into_iter()
                 .map(|hit| hit.project(single(&query.kinds)))
                 .collect(),
-            total: response.total_hits,
-            limit: response.limit,
-            offset: response.offset,
-        })
+            query.page,
+            response.total_hits,
+        ))
     }
 
     async fn projects(&self, ids: &[String]) -> Result<Vec<Project>, ContentError> {

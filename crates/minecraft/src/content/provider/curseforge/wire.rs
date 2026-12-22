@@ -26,8 +26,6 @@ pub(super) struct SearchResponse {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Pagination {
-    pub index: u32,
-    pub page_size: u32,
     pub total_count: u64,
 }
 

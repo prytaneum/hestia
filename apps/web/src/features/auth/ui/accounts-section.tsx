@@ -29,7 +29,7 @@ import { loginError, useLoginState } from '../store';
 import { AccountAvatar } from './account-avatar';
 
 export function AccountsSection() {
-  const accounts = useAccounts().data?.items ?? [];
+  const { data: accounts = [] } = useAccounts();
   const activeId = useActiveAccount().data?.id;
   const login = useLogin();
   const state = useLoginState();

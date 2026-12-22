@@ -48,7 +48,6 @@ pub trait Repository: Sync {
         page: Page,
     ) -> impl Future<Output = Result<Paginated<Self::Entity>, DbError>> + Send {
         async move {
-            let limit = page.limit();
             let sql = format!(
                 "SELECT {} FROM {} ORDER BY {} LIMIT ? OFFSET ?",
                 columns::<Self::Entity>(),
@@ -56,17 +55,11 @@ pub trait Repository: Sync {
                 Self::Entity::ORDER_BY,
             );
             let items = sqlx::query_as(AssertSqlSafe(sql))
-                .bind(i64::from(limit))
-                .bind(i64::from(page.offset))
+                .bind(i64::from(page.size()))
+                .bind(i64::try_from(page.offset()).unwrap_or(i64::MAX))
                 .fetch_all(self.pool())
                 .await?;
-
-            Ok(Paginated {
-                items,
-                total: self.count().await?,
-                limit,
-                offset: page.offset,
-            })
+            Ok(Paginated::new(items, page, self.count().await?))
         }
     }
 
