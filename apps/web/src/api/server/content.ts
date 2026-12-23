@@ -9,6 +9,8 @@ import type {
 } from '../generated/daemon';
 import type { ServerRef } from './server';
 
+export type { CheckedContent } from '../generated/daemon';
+
 export type ServerInstallProgressEvent = Sourced<InstallProgressEvent>;
 
 export type ServerInstallPlannedEvent = Sourced<InstallPlannedEvent>;
@@ -23,6 +25,11 @@ export const serverContentApi = {
     request(remote, 'GET /v1/servers/{server}/content/updates', {
       server: id,
       kind,
+    }),
+  check: ({ remote, id }: ServerRef, gameVersion: string) =>
+    request(remote, 'GET /v1/servers/{server}/content/compatibility', {
+      server: id,
+      gameVersion,
     }),
   curseforgeKey: (remote: string) =>
     request(remote, 'GET /v1/content/curseforge-key', {}),

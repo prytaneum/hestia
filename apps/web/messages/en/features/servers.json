@@ -162,7 +162,31 @@
       "change_version": {
         "title": "Change version",
         "description": "Your worlds stay, but an older version may not open them. A running server changes the next time it starts.",
-        "submit": "Change version"
+        "submit": "Change version",
+        "backup": "Back up the server first",
+        "checking": "Checking your content…",
+        "check_failed": "Couldn't check if your content supports {version}.",
+        "supported": "Your content supports {version}.",
+        "issues": [
+          {
+            "declarations": [
+              "input count",
+              "input version",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item may not work on {version}",
+              "countPlural=other": "{count} items may not work on {version}"
+            }
+          }
+        ],
+        "outdated": "Update to {version}",
+        "unsupported": "No {version} version",
+        "unknown": "Couldn't check",
+        "update_hint": "After the change, install the updates from the Content tab."
       },
       "settings": {
         "title": "{name} settings",

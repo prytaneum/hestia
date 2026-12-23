@@ -8,7 +8,7 @@ import { useRemote } from '@/features/daemon';
 
 import { lacksKey, missingKey, serverStore } from '../model/content-host';
 import type { PackChoice } from '../model/pack';
-import { curseforgeKeyQuery } from './options';
+import { compatibilityQuery, curseforgeKeyQuery } from './options';
 import { useServerSoftware } from './software';
 
 const NO_FOLDERS: Folder[] = [];
@@ -21,6 +21,13 @@ export function useCurseForgeKey(remote: Remote) {
   return useQuery({
     ...curseforgeKeyQuery(remote.name),
     enabled: remote.state === 'connected',
+  });
+}
+
+export function useContentCheck(server: Server, gameVersion: string) {
+  return useQuery({
+    ...compatibilityQuery(server, gameVersion),
+    enabled: gameVersion !== server.gameVersion,
   });
 }
 

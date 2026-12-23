@@ -12,6 +12,7 @@ import {
   type ServerRef,
   type ServerUpdate,
   serverApi,
+  serverBackupApi,
   serverPackApi,
 } from '@/api/server';
 import { useRemote, useRemotes } from '@/features/daemon';
@@ -22,6 +23,8 @@ import { m } from '@/paraglide/messages.js';
 import type { CreateRequest } from '../model/create-form';
 import { isGone } from '../model/errors';
 import { sameServer } from '../model/server-key';
+import { isBusy } from '../model/status';
+import { useLifecycle } from './lifecycle';
 import { diskQuery, orphanedBackupsQuery, serversQuery } from './options';
 
 export interface RemoteServers {
@@ -115,6 +118,26 @@ export function useUpdateServer(server: ServerRef) {
     meta: { inlineError: true },
     mutationFn: (update: ServerUpdate) => serverApi.update(server, update),
     onSuccess: (saved) => storeServer(queryClient, saved),
+  });
+}
+
+export function useChangeVersion(server: ServerRef) {
+  const queryClient = useQueryClient();
+  const install = useLifecycle('install');
+  return useMutation({
+    mutationFn: async ({
+      backup,
+      ...update
+    }: Pick<ServerUpdate, 'gameVersion' | 'softwareVersion'> & {
+      backup: boolean;
+    }) => {
+      if (backup) await serverBackupApi.create(server);
+      return serverApi.update(server, update);
+    },
+    onSuccess: (saved) => {
+      storeServer(queryClient, saved);
+      if (!isBusy(saved.status)) install.mutate(saved);
+    },
   });
 }
 

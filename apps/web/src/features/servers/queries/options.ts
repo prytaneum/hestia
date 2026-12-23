@@ -57,6 +57,13 @@ export const curseforgeKeyQuery = (remote: string) =>
     queryFn: () => serverContentApi.curseforgeKey(remote),
   });
 
+export const compatibilityQuery = (server: ServerRef, gameVersion: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'compatibility', serverKey(server), gameVersion],
+    queryFn: () => serverContentApi.check(server, gameVersion),
+    staleTime: 0,
+  });
+
 export const propertiesQuery = (server: ServerRef) =>
   queryOptions({
     queryKey: [...rootKey, 'properties', serverKey(server)],

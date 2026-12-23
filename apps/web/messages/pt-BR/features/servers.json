@@ -162,7 +162,31 @@
       "change_version": {
         "title": "Trocar versão",
         "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los. Um servidor em execução muda na próxima vez que iniciar.",
-        "submit": "Trocar versão"
+        "submit": "Trocar versão",
+        "backup": "Fazer backup do servidor antes",
+        "checking": "Verificando seu conteúdo…",
+        "check_failed": "Não foi possível verificar se seu conteúdo é compatível com {version}.",
+        "supported": "Seu conteúdo é compatível com {version}.",
+        "issues": [
+          {
+            "declarations": [
+              "input count",
+              "input version",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item pode não funcionar na {version}",
+              "countPlural=other": "{count} itens podem não funcionar na {version}"
+            }
+          }
+        ],
+        "outdated": "Atualizar para {version}",
+        "unsupported": "Sem versão para {version}",
+        "unknown": "Não foi possível verificar",
+        "update_hint": "Depois da troca, instale as atualizações na aba Conteúdo."
       },
       "settings": {
         "title": "Configurações de {name}",
