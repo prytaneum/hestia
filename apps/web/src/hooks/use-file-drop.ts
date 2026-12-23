@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type DropPoint, fileDropApi } from '@/api/native/file-drop';
+import { dropZoneAt, placeDragLabel } from '@/lib/drop-zone';
 
 import { useSubscription } from './use-subscription';
 
 export interface FileDrag {
   count: number;
+  zone: string | null;
 }
 
 export function useFileDrop<T extends HTMLElement>({
   onDrop,
   disabled = false,
 }: {
-  onDrop: (paths: string[]) => void;
+  onDrop: (paths: string[], zone: string | null) => void;
   disabled?: boolean;
 }) {
   const ref = useRef<T>(null);
@@ -41,15 +43,23 @@ export function useFileDrop<T extends HTMLElement>({
         const accepted = accepts(event.point);
         paths = [];
         setDrag(null);
-        if (accepted) latest.current.onDrop(event.paths);
+        if (accepted) {
+          latest.current.onDrop(event.paths, dropZoneAt(event.point));
+        }
         return;
       }
       if (event.type === 'enter') paths = event.paths;
+      if (!accepts(event.point)) {
+        setDrag(null);
+        return;
+      }
       const count = paths.length;
-      setDrag(
-        accepts(event.point)
-          ? (current) => (current?.count === count ? current : { count })
-          : null,
+      const zone = dropZoneAt(event.point);
+      placeDragLabel(ref.current, event.point);
+      setDrag((current) =>
+        current?.count === count && current.zone === zone
+          ? current
+          : { count, zone },
       );
     });
   }, []);

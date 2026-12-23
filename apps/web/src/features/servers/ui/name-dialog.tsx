@@ -20,6 +20,7 @@ interface NameFormProps {
   submitLabel: string;
   initial: string;
   unchanged?: 'allow' | 'refuse';
+  selected?: number;
   pending: boolean;
   error: unknown;
   onSubmit: (name: string) => void;
@@ -57,6 +58,7 @@ function NameForm({
   submitLabel,
   initial,
   unchanged = 'refuse',
+  selected,
   pending,
   error,
   onSubmit,
@@ -82,6 +84,11 @@ function NameForm({
           autoFocus
           value={value}
           disabled={pending}
+          onFocus={(event) => {
+            if (selected !== undefined) {
+              event.target.setSelectionRange(0, selected);
+            }
+          }}
           onChange={(event) => setValue(event.target.value)}
         />
       </Field>

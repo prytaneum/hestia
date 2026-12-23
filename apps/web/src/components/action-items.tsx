@@ -8,6 +8,7 @@ export interface Action {
   onSelect: () => void;
   disabled?: boolean;
   destructive?: boolean;
+  shortcut?: string;
 }
 
 interface MenuItemProps {
@@ -27,7 +28,15 @@ export function ActionItems({
   separator: ComponentType;
 }) {
   return actions.map(
-    ({ id, label, icon: ActionIcon, onSelect, disabled, destructive }) => (
+    ({
+      id,
+      label,
+      icon: ActionIcon,
+      onSelect,
+      disabled,
+      destructive,
+      shortcut,
+    }) => (
       <Fragment key={id}>
         {destructive && <Separator />}
         <MenuItem
@@ -37,6 +46,11 @@ export function ActionItems({
         >
           <ActionIcon />
           {label}
+          {shortcut && (
+            <kbd className="ml-auto pl-4 font-sans text-muted-foreground">
+              {shortcut}
+            </kbd>
+          )}
         </MenuItem>
       </Fragment>
     ),

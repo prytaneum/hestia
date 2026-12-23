@@ -1,5 +1,3 @@
-import type { FileEntry } from '@/api/server';
-
 const EDIT_LIMIT = 1024 * 1024;
 const GZIP = '.gz';
 
@@ -9,12 +7,54 @@ export interface TextFile {
   readOnly: boolean;
 }
 
+export interface FileMove {
+  from: string;
+  to: string;
+}
+
 export function joinPath(folder: string, name: string): string {
   return folder ? `${folder}/${name}` : name;
 }
 
-export function canOpen({ directory, size }: FileEntry): boolean {
-  return !directory && size <= EDIT_LIMIT;
+export function canEdit(size: number): boolean {
+  return size <= EDIT_LIMIT;
+}
+
+export function parentPath(path: string): string {
+  return path.slice(0, Math.max(path.lastIndexOf('/'), 0));
+}
+
+export function isWithin(path: string, folder: string): boolean {
+  return folder === '' || path === folder || path.startsWith(`${folder}/`);
+}
+
+export function rebase(path: string, { from, to }: FileMove): string {
+  return isWithin(path, from) ? to + path.slice(from.length) : path;
+}
+
+export function outermost<T extends { path: string }>(files: T[]): T[] {
+  return files.filter(
+    ({ path }) =>
+      !files.some((other) => other.path !== path && isWithin(path, other.path)),
+  );
+}
+
+export function canMoveInto(paths: string[], folder: string): boolean {
+  return (
+    paths.some((path) => parentPath(path) !== folder) &&
+    paths.every((path) => folder === '' || !isWithin(folder, path))
+  );
+}
+
+export function localFileName(path: string): string {
+  return path.slice(
+    Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1,
+  );
+}
+
+export function stemLength(name: string): number {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? dot : name.length;
 }
 
 export async function decodeFile(

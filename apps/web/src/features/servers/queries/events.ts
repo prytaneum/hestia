@@ -108,9 +108,7 @@ export function useServerEvents() {
             queryClient.invalidateQueries(packQuery(server));
             queryClient.invalidateQueries(packUpdateQuery(server));
             queryClient.invalidateQueries(worldsQuery(server));
-            queryClient.invalidateQueries({
-              queryKey: [...filesKey(server), 'list'],
-            });
+            queryClient.invalidateQueries({ queryKey: filesKey(server) });
             content.refresh(serverKey(server));
           }
         }),

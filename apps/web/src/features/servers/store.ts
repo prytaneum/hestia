@@ -1,14 +1,22 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type {
-  FileEntry,
-  Server,
-  ServerRef,
-  ServerWorld,
-  Task,
-} from '@/api/server';
+import type { Server, ServerRef, ServerWorld, Task } from '@/api/server';
 
 import type { BackupTarget } from './model/backups';
+import type { FileNode, FileSort, FileSortKey } from './model/file-tree';
+import {
+  closeFile,
+  type Draft,
+  type Drafts,
+  EMPTY_WORKSPACE,
+  forgetFile,
+  mapDrafts,
+  moveFile,
+  NO_DRAFTS,
+  type Workspace,
+} from './model/file-workspace';
+import { type FileMove, isWithin, rebase } from './model/files';
+import { serverKey } from './model/server-key';
 
 interface RemoveState {
   isOpen: boolean;
@@ -67,19 +75,21 @@ export function useRemoveWorldDialog() {
   return { ...state, ...removeWorldStore.actions };
 }
 
-type FileDialog = 'edit' | 'rename' | 'remove';
+type FileDialog = 'new-file' | 'new-folder' | 'rename' | 'remove';
 
 interface FileState {
   dialog: FileDialog | null;
   folder: string;
-  file: FileEntry | null;
+  targets: FileNode[];
 }
 
 export const fileStore = createStore(
-  { dialog: null, folder: '', file: null } as FileState,
+  { dialog: null, folder: '', targets: [] } as FileState,
   ({ setState }) => ({
-    open: (dialog: FileDialog, folder: string, file: FileEntry) =>
-      setState(() => ({ dialog, folder, file })),
+    create: (dialog: 'new-file' | 'new-folder', folder: string) =>
+      setState(() => ({ dialog, folder, targets: [] })),
+    open: (dialog: 'rename' | 'remove', targets: FileNode[]) =>
+      setState((state) => ({ ...state, dialog, targets })),
     close: () => setState((state) => ({ ...state, dialog: null })),
   }),
 );
@@ -87,6 +97,119 @@ export const fileStore = createStore(
 export function useFileDialog() {
   const state = useSelector(fileStore, (current) => current);
   return { ...state, ...fileStore.actions };
+}
+
+interface FileClipboard {
+  server: string;
+  paths: string[];
+}
+
+interface WorkspaceState {
+  workspaces: Readonly<Record<string, Workspace>>;
+  drafts: Readonly<Record<string, Drafts>>;
+  clipboard: FileClipboard | null;
+  sort: FileSort;
+  sidebar: { width: number; hidden: boolean };
+}
+
+export const workspaceStore = createStore(
+  {
+    workspaces: {},
+    drafts: {},
+    clipboard: null,
+    sort: { key: 'name', descending: false },
+    sidebar: { width: 240, hidden: false },
+  } as WorkspaceState,
+  ({ setState }) => {
+    const change = (
+      server: ServerRef,
+      update: (workspace: Workspace) => Workspace,
+    ) =>
+      setState((state) => {
+        const key = serverKey(server);
+        const workspace = state.workspaces[key] ?? EMPTY_WORKSPACE;
+        return {
+          ...state,
+          workspaces: { ...state.workspaces, [key]: update(workspace) },
+        };
+      });
+    const renameDrafts = (
+      server: ServerRef,
+      rename: (path: string) => string | null,
+    ) =>
+      setState((state) => {
+        const key = serverKey(server);
+        const drafts = mapDrafts(state.drafts[key] ?? NO_DRAFTS, rename);
+        return { ...state, drafts: { ...state.drafts, [key]: drafts } };
+      });
+
+    return {
+      change,
+      close: (server: ServerRef, path: string) => {
+        change(server, (workspace) => closeFile(workspace, path));
+        renameDrafts(server, (draft) => (draft === path ? null : draft));
+      },
+      forget: (server: ServerRef, path: string) => {
+        change(server, (workspace) => forgetFile(workspace, path));
+        renameDrafts(server, (draft) => (isWithin(draft, path) ? null : draft));
+      },
+      move: (server: ServerRef, move: FileMove) => {
+        renameDrafts(server, (draft) => rebase(draft, move));
+        change(server, (workspace) => moveFile(workspace, move));
+      },
+      setDraft: (server: ServerRef, path: string, draft: Draft | null) => {
+        if (!draft) {
+          renameDrafts(server, (other) => (other === path ? null : other));
+          return;
+        }
+        setState((state) => {
+          const key = serverKey(server);
+          const drafts = { ...state.drafts[key], [path]: draft };
+          return { ...state, drafts: { ...state.drafts, [key]: drafts } };
+        });
+      },
+      cut: (server: ServerRef, paths: string[]) =>
+        setState((state) => ({
+          ...state,
+          clipboard: { server: serverKey(server), paths },
+        })),
+      clearClipboard: () =>
+        setState((state) => ({ ...state, clipboard: null })),
+      sortBy: (key: FileSortKey) =>
+        setState((state) => ({
+          ...state,
+          sort: {
+            key,
+            descending: state.sort.key === key && !state.sort.descending,
+          },
+        })),
+      setSidebar: (sidebar: Partial<WorkspaceState['sidebar']>) =>
+        setState((state) => ({
+          ...state,
+          sidebar: { ...state.sidebar, ...sidebar },
+        })),
+    };
+  },
+);
+
+export function useWorkspace(server: ServerRef) {
+  const key = serverKey(server);
+  return useSelector(
+    workspaceStore,
+    ({ workspaces }) => workspaces[key] ?? EMPTY_WORKSPACE,
+  );
+}
+
+export function useDrafts(server: ServerRef) {
+  const key = serverKey(server);
+  return useSelector(workspaceStore, ({ drafts }) => drafts[key] ?? NO_DRAFTS);
+}
+
+export function useCutPaths(server: ServerRef) {
+  const key = serverKey(server);
+  return useSelector(workspaceStore, ({ clipboard }) =>
+    clipboard?.server === key ? clipboard.paths : null,
+  );
 }
 
 type BackupDialog = 'restore' | 'create' | 'remove';

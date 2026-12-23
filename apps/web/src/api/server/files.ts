@@ -4,6 +4,11 @@ import type { ServerRef } from './server';
 
 export type { FileEntry } from '../generated/daemon';
 
+export interface RemoteFile {
+  path: string;
+  directory: boolean;
+}
+
 export const serverFilesApi = {
   list: ({ remote, id }: ServerRef, path: string) =>
     request(remote, 'GET /v1/servers/{server}/files', { server: id, path }),
@@ -31,6 +36,17 @@ export const serverFilesApi = {
       server: id,
       path,
       target,
+    }),
+  downloadAll: (
+    { remote, id }: ServerRef,
+    files: RemoteFile[],
+    folder: string,
+  ) =>
+    client.call<void>('server', 'download_server_files', {
+      remote,
+      server: id,
+      files,
+      folder,
     }),
   read: ({ remote, id }: ServerRef, path: string) =>
     client.call<ArrayBuffer>('server', 'read_server_file', {

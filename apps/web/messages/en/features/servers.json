@@ -251,23 +251,194 @@
       },
       "files": {
         "root": "Server folder",
+        "search": "Search open folders",
+        "search_close": "Close search",
+        "search_empty": "No file in the open folders matches",
+        "add": "Add",
+        "add_to": "Add to {folder}",
+        "upload": "Upload files",
+        "upload_title": "Upload to {folder}",
+        "new_file": "New file",
         "new_folder": "New folder",
-        "upload": "Upload",
-        "upload_title": "Upload files",
-        "drop_title": "Drop to upload to {target}",
-        "drop_description": "Files with the same name are replaced",
+        "drop": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} file into {folder}",
+              "countPlural=other": "{count} files into {folder}"
+            }
+          }
+        ],
+        "move": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Move {count} item to {folder}",
+              "countPlural=other": "Move {count} items to {folder}"
+            }
+          }
+        ],
+        "uploading": "Uploading {done} of {total}",
+        "stop_upload": "Stop after this file",
+        "replace_title": [
+          {
+            "declarations": [
+              "input count",
+              "input name",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Replace {name}?",
+              "countPlural=other": "Replace {count} files?"
+            }
+          }
+        ],
+        "replace_description": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "input names",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{folder} already has a file with this name. Uploading replaces it.",
+              "countPlural=other": "{folder} already has files with these names. Uploading replaces them: {names}"
+            }
+          }
+        ],
+        "replace": "Replace",
+        "open": "Open",
         "download": "Download",
         "download_title": "Save as",
+        "download_folder": "Download to",
         "downloaded": "{name} downloaded",
+        "downloaded_count": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item downloaded",
+              "countPlural=other": "{count} items downloaded"
+            }
+          }
+        ],
+        "cut": "Cut",
+        "paste": "Paste",
+        "paste_into": "Paste into {folder}",
+        "cut_count": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item cut",
+              "countPlural=other": "{count} items cut"
+            }
+          }
+        ],
+        "moved": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Moved {count} item to {folder}",
+              "countPlural=other": "Moved {count} items to {folder}"
+            }
+          }
+        ],
         "rename": "Rename",
+        "refresh": "Refresh",
         "create": "Create",
+        "create_in": "In {folder}",
         "name": "Name",
+        "size": "Size",
+        "modified": "Modified",
+        "items": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item",
+              "countPlural=other": "{count} items"
+            }
+          }
+        ],
+        "selected": "{count} selected",
+        "clear_selection": "Clear selection",
         "empty": "This folder is empty",
+        "empty_hint": "Drop files here or use Add.",
+        "empty_folder": "Empty",
         "remove_title": "Delete {name}?",
+        "remove_many_title": "Delete {count} items?",
         "remove_description": "The file is deleted from the server.",
         "remove_folder_description": "The folder and everything in it are deleted from the server.",
+        "remove_many_description": "They are deleted from the server, with everything inside any folders.",
+        "show_tree": "Show files",
+        "hide_tree": "Hide files",
+        "resize": "Resize the file list",
+        "close": "Close {name}",
+        "unsaved": "Unsaved changes",
+        "discard_title": "Close {name} without saving?",
+        "discard_description": "Your changes to this file are lost.",
         "unreadable": "This file can't be shown as text.",
-        "read_only": "Compressed files can only be read here."
+        "too_large": "This file is too large to open here.",
+        "read_only": "Compressed files can only be read here.",
+        "find": {
+          "find": "Find",
+          "replace": "Replace",
+          "next": "Next",
+          "previous": "Previous",
+          "all": "Select all",
+          "match_case": "Match case",
+          "regexp": "Regex",
+          "by_word": "Whole word",
+          "replace_one": "Replace",
+          "replace_all": "Replace all",
+          "close": "Close",
+          "go_to_line": "Go to line",
+          "go": "Go"
+        }
       },
       "backups": {
         "last": "Last backup",

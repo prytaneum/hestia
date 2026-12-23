@@ -1,90 +1,249 @@
-import { FileXIcon } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import {
+  DownloadSimpleIcon,
+  FileXIcon,
+  SidebarSimpleIcon,
+  XIcon,
+} from '@phosphor-icons/react';
+import { cn } from 'cn';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Server } from '@/api/server';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
-import { ErrorText } from '@/components/error-text';
 import { QueryState } from '@/components/query-state';
-import { SaveButton, SaveStatus } from '@/components/save/save-button';
-import { useSaveState } from '@/components/save/use-save-state';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { m } from '@/paraglide/messages.js';
 
-import { encodeText, joinPath, type TextFile } from '../model/files';
-import { useOpenFile, useWriteFile } from '../queries/files';
-import { useFileDialog } from '../store';
+import type { OpenFile } from '../model/file-workspace';
+import { canEdit, fileName, parentPath } from '../model/files';
+import { useOpenFile } from '../queries/files';
+import { useDrafts, workspaceStore } from '../store';
+import { FileCode } from './files-code';
+import { FileGlyph } from './files-icon';
 
-export function FileEditorDialog({ server }: { server: Server }) {
-  const { dialog, folder, file, close } = useFileDialog();
-  const [dirty, setDirty] = useState(false);
-  const [discarding, setDiscarding] = useState(false);
-  const path = joinPath(folder, file?.name ?? '');
+const { change, close, setSidebar } = workspaceStore.actions;
 
-  const leave = () => {
-    setDirty(false);
-    setDiscarding(false);
-    close();
+export function FilesEditor({
+  server,
+  open,
+  active,
+  autoFocus,
+  treeHidden,
+  onShow,
+  onDownload,
+}: {
+  server: Server;
+  open: OpenFile[];
+  active: string | null;
+  autoFocus: boolean;
+  treeHidden: boolean;
+  onShow: (path: string) => void;
+  onDownload: (path: string) => void;
+}) {
+  const drafts = useDrafts(server);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const [closing, setClosing] = useState({ open: false, path: '' });
+  const treeLabel = treeHidden
+    ? m['app.servers.files.show_tree']()
+    : m['app.servers.files.hide_tree']();
+
+  const requestClose = (path: string) => {
+    if (drafts[path]) setClosing({ open: true, path });
+    else close(server, path);
   };
 
   return (
-    <Dialog
-      open={dialog === 'edit'}
-      onOpenChange={(next) => {
-        if (next) return;
-        if (dirty) setDiscarding(true);
-        else leave();
-      }}
-    >
-      <DialogContent className="flex h-[80vh] flex-col sm:max-w-4xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="truncate">{path}</DialogTitle>
-        </DialogHeader>
-        <FileContents
-          key={path}
-          server={server}
-          path={path}
-          onDirtyChange={setDirty}
-        />
-        <ConfirmDialog
-          open={discarding}
-          onOpenChange={setDiscarding}
-          title={m['app.unsaved.title']()}
-          description={m['app.unsaved.description']()}
-          confirmLabel={m['app.action.discard']()}
-          onConfirm={leave}
-        />
-      </DialogContent>
-    </Dialog>
+    <section className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-9 shrink-0 items-center border-b border-border pr-4">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={cn(
+            'mr-1 text-muted-foreground',
+            treeHidden ? 'ml-2.5' : 'ml-1',
+          )}
+          aria-label={treeLabel}
+          title={treeLabel}
+          onClick={() => setSidebar({ hidden: !treeHidden })}
+        >
+          <SidebarSimpleIcon />
+        </Button>
+        <div className="flex h-full min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {open.map(({ path }) => (
+            <FileTab
+              key={path}
+              path={path}
+              active={path === active}
+              dirty={drafts[path] !== undefined}
+              ambiguous={open.some(
+                (other) =>
+                  other.path !== path &&
+                  fileName(other.path) === fileName(path),
+              )}
+              onShow={() => {
+                change(server, (workspace) => ({
+                  ...workspace,
+                  active: path,
+                }));
+                onShow(path);
+              }}
+              onClose={() => requestClose(path)}
+            />
+          ))}
+        </div>
+        <div ref={setSlot} className="ml-2 flex shrink-0 items-center" />
+      </div>
+      {open.map((file) => (
+        <div
+          key={file.path}
+          className={cn(
+            'min-h-0 flex-1 flex-col',
+            file.path === active ? 'flex' : 'hidden',
+          )}
+        >
+          <FilePane
+            server={server}
+            file={file}
+            active={file.path === active}
+            autoFocus={autoFocus}
+            slot={slot}
+            onDownload={() => onDownload(file.path)}
+          />
+        </div>
+      ))}
+      <ConfirmDialog
+        open={closing.open}
+        onOpenChange={(next) =>
+          setClosing((current) => ({ ...current, open: next }))
+        }
+        title={m['app.servers.files.discard_title']({
+          name: fileName(closing.path),
+        })}
+        description={m['app.servers.files.discard_description']()}
+        confirmLabel={m['app.action.discard']()}
+        onConfirm={() => {
+          setClosing((current) => ({ ...current, open: false }));
+          close(server, closing.path);
+        }}
+      />
+    </section>
   );
 }
 
-interface FileProps {
-  server: Server;
+function FileTab({
+  path,
+  active,
+  dirty,
+  ambiguous,
+  onShow,
+  onClose,
+}: {
   path: string;
-  onDirtyChange: (dirty: boolean) => void;
-}
+  active: boolean;
+  dirty: boolean;
+  ambiguous: boolean;
+  onShow: () => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const name = fileName(path);
+  const closeLabel = m['app.servers.files.close']({ name });
 
-function FileContents(props: FileProps) {
-  const query = useOpenFile(props.server, props.path);
+  useEffect(() => {
+    if (active) ref.current?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
 
   return (
-    <QueryState query={query} pending={<Skeleton className="flex-1" />}>
-      {(file) =>
-        file ? (
-          <TextEditor {...props} file={file} />
+    <div
+      ref={ref}
+      className={cn(
+        'group/tab relative flex shrink-0 items-center pr-1.5 text-muted-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5',
+        active ? 'text-foreground after:bg-ember' : 'hover:text-foreground',
+      )}
+    >
+      <button
+        type="button"
+        aria-current={active || undefined}
+        title={path}
+        className="flex h-full items-center gap-1.5 pr-1.5 pl-3 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        onClick={onShow}
+        onAuxClick={(event) => {
+          if (event.button === 1) onClose();
+        }}
+      >
+        <FileGlyph name={name} />
+        {name}
+        {ambiguous && (
+          <span className="text-muted-foreground">
+            {fileName(parentPath(path)) || m['app.servers.files.root']()}
+          </span>
+        )}
+        {dirty && (
+          <span
+            role="img"
+            aria-label={m['app.servers.files.unsaved']()}
+            title={m['app.servers.files.unsaved']()}
+            className="size-1.5 rounded-full bg-ember"
+          />
+        )}
+      </button>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className={cn(
+          !active &&
+            'opacity-0 focus-visible:opacity-100 group-hover/tab:opacity-100',
+        )}
+        aria-label={closeLabel}
+        title={closeLabel}
+        onClick={onClose}
+      >
+        <XIcon />
+      </Button>
+    </div>
+  );
+}
+
+function FilePane({
+  server,
+  file: { path, size },
+  active,
+  autoFocus,
+  slot,
+  onDownload,
+}: {
+  server: Server;
+  file: OpenFile;
+  active: boolean;
+  autoFocus: boolean;
+  slot: HTMLElement | null;
+  onDownload: () => void;
+}) {
+  const drafts = useDrafts(server);
+  const [draft] = useState(() => drafts[path]);
+  const editable = canEdit(size);
+  const query = useOpenFile(server, path, editable && !draft);
+  const code = { server, path, active, autoFocus, slot };
+
+  if (draft) return <FileCode {...code} source={draft} />;
+  if (!editable) {
+    return (
+      <Unreadable
+        description={m['app.servers.files.too_large']()}
+        onDownload={onDownload}
+      />
+    );
+  }
+  return (
+    <QueryState query={query} pending={<PanePending />}>
+      {(text) =>
+        text ? (
+          <FileCode {...code} source={text} />
         ) : (
-          <EmptyState
-            className="flex-1"
-            icon={<FileXIcon />}
+          <Unreadable
             description={m['app.servers.files.unreadable']()}
+            onDownload={onDownload}
           />
         )
       }
@@ -92,66 +251,34 @@ function FileContents(props: FileProps) {
   );
 }
 
-function TextEditor({
-  server,
-  path,
-  file,
-  onDirtyChange,
-}: FileProps & { file: TextFile }) {
-  const write = useWriteFile(server);
-  const save = useSaveState();
-  const [text, setText] = useState(file.text);
-  const [saved, setSaved] = useState(file.text);
-  const dirty = text !== saved;
-
-  const submit = () => {
-    if (!dirty || write.isPending) return;
-    void save.run(async () => {
-      await write.mutateAsync({ path, text: encodeText(text, file.crlf) });
-      setSaved(text);
-    });
-  };
-
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
-
+function PanePending() {
   return (
-    <>
-      <Textarea
-        aria-label={path}
-        autoFocus
-        spellCheck={false}
-        wrap="off"
-        readOnly={file.readOnly}
-        value={text}
-        className="field-sizing-fixed min-h-0 flex-1 resize-none font-mono"
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if ((event.ctrlKey || event.metaKey) && event.key === 's') {
-            event.preventDefault();
-            submit();
-          }
-        }}
-      />
-      <div className="flex min-h-8 items-center gap-2">
-        {file.readOnly ? (
-          <p className="text-xs text-muted-foreground">
-            {m['app.servers.files.read_only']()}
-          </p>
-        ) : (
-          <>
-            <div className="min-w-0 flex-1">
-              <ErrorText error={write.error} />
-            </div>
-            <SaveStatus state={save.state} />
-            <SaveButton
-              type="button"
-              state={save.state}
-              disabled={!dirty && save.state === 'idle'}
-              onClick={submit}
-            />
-          </>
-        )}
-      </div>
-    </>
+    <div className="flex animate-in flex-col gap-2 p-4 fade-in fill-mode-backwards delay-200">
+      <Skeleton className="h-3.5 w-64" />
+      <Skeleton className="h-3.5 w-48" />
+      <Skeleton className="h-3.5 w-56" />
+    </div>
+  );
+}
+
+function Unreadable({
+  description,
+  onDownload,
+}: {
+  description: string;
+  onDownload: () => void;
+}) {
+  return (
+    <EmptyState
+      className="flex-1"
+      icon={<FileXIcon />}
+      description={description}
+      action={
+        <Button variant="outline" size="sm" onClick={onDownload}>
+          <DownloadSimpleIcon data-icon="inline-start" />
+          {m['app.servers.files.download']()}
+        </Button>
+      }
+    />
   );
 }

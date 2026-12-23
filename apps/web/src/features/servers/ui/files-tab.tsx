@@ -1,286 +1,543 @@
 import {
+  ArrowsClockwiseIcon,
+  ClipboardTextIcon,
   DownloadSimpleIcon,
-  FileIcon,
-  FolderIcon,
   FolderOpenIcon,
-  FolderPlusIcon,
-  PencilSimpleIcon,
+  MagnifyingGlassIcon,
+  ScissorsIcon,
   TextboxIcon,
   TrashIcon,
-  UploadSimpleIcon,
 } from '@phosphor-icons/react';
-import { Fragment, useState } from 'react';
+import { useSelector } from '@tanstack/react-store';
+import { cn } from 'cn';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { dialogApi } from '@/api/native/dialog';
-import type { FileEntry, Server } from '@/api/server';
-import type { Action } from '@/components/action-items';
-import { ActionMenu } from '@/components/action-menu';
-import { DropOverlay } from '@/components/drop-overlay';
+import type { Server } from '@/api/server';
+import { type Action, ActionItems } from '@/components/action-items';
 import { EmptyState } from '@/components/empty-state';
-import { QueryState } from '@/components/query-state';
+import { ErrorText } from '@/components/error-text';
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
-import { Button } from '@/components/ui/button';
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@/components/ui/item';
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import { VirtualList } from '@/components/virtual-list';
 import { useFileDrop } from '@/hooks/use-file-drop';
-import { formatBytes, formatRelative } from '@/lib/format';
+import { useItemDrag } from '@/hooks/use-item-drag';
 import { m } from '@/paraglide/messages.js';
 
-import { canOpen, fileName, joinPath } from '../model/files';
 import {
+  NO_SELECTION,
+  type Selection,
+  selectOnly,
+} from '../model/file-selection';
+import { type FileNode, treeNodes, treeRows } from '../model/file-tree';
+import { expandTo, openFile, toggleFolder } from '../model/file-workspace';
+import {
+  canMoveInto,
+  fileName,
+  joinPath,
+  outermost,
+  parentPath,
+} from '../model/files';
+import {
+  type UploadPlan,
   useDownloadFile,
-  useServerFiles,
+  useDownloadFiles,
+  useFileTree,
+  useMoveFiles,
+  useRefreshFiles,
+  useUploadClashes,
   useUploadFiles,
 } from '../queries/files';
 import type { ServerTabProps } from '../registry';
-import { fileStore } from '../store';
+import { fileStore, useCutPaths, useWorkspace, workspaceStore } from '../store';
 import {
+  folderLabel,
+  NewFileDialog,
   NewFolderDialog,
-  RemoveFileDialog,
+  RemoveFilesDialog,
   RenameFileDialog,
+  ReplaceFilesDialog,
+  type Replacement,
 } from './files-dialogs';
-import { FileEditorDialog } from './files-editor';
+import { FilesEditor } from './files-editor';
+import { FilesResizer } from './files-resizer';
+import { FilesStatus } from './files-status';
+import { addActions, FilesToolbar } from './files-toolbar';
+import { FilesTree } from './files-tree';
 import { RemoteOffline } from './remote-offline';
 
-const ROW_ESTIMATE = 52;
+const SPRING_OPEN_MS = 700;
 const ARCHIVE = [{ name: 'Zip', extensions: ['zip'] }];
 
-export function ServerFilesTab({ server, remote }: ServerTabProps) {
-  const online = remote.state === 'connected';
-  const [folder, setFolder] = useState('');
-  const [creating, setCreating] = useState(false);
-  const files = useServerFiles(server, folder, online);
-  const upload = useUploadFiles(server, folder);
-  const { ref, drag } = useFileDrop<HTMLDivElement>({
-    onDrop: (paths) => upload.mutate(paths),
-    disabled: !online || upload.isPending,
-  });
+const { change, cut, clearClipboard, setSidebar, sortBy } =
+  workspaceStore.actions;
 
+export function ServerFilesTab({ server, remote }: ServerTabProps) {
+  if (remote.state !== 'connected') return <RemoteOffline remote={remote} />;
+  return <FileExplorer server={server} />;
+}
+
+function FileExplorer({ server }: { server: Server }) {
+  const { expanded, open, active, upload } = useWorkspace(server);
+  const sort = useSelector(workspaceStore, (state) => state.sort);
+  const sidebar = useSelector(workspaceStore, (state) => state.sidebar);
+  const cutPaths = useCutPaths(server);
+  const [selection, setSelection] = useState<Selection>(() =>
+    active ? selectOnly(active) : NO_SELECTION,
+  );
+  const [search, setSearch] = useState<string | null>(null);
+  const [autoFocus, setAutoFocus] = useState(false);
+  const [replacing, setReplacing] = useState<{
+    open: boolean;
+    replacement: Replacement | null;
+  }>({ open: false, replacement: null });
+  const treeRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const { root, folders } = useFileTree(server, expanded);
+  const refresh = useRefreshFiles(server);
+  const clashes = useUploadClashes(server);
+  const uploadFiles = useUploadFiles(server);
+  const download = useDownloadFile(server);
+  const downloadAll = useDownloadFiles(server);
+  const move = useMoveFiles(server);
+
+  const rows = treeRows(folders, expanded, sort, search ?? '');
+  const nodes = treeNodes(rows);
+  const chosen = nodes.filter(({ path }) => selection.paths.has(path));
+  const compact = open.length > 0;
+  const busy = upload !== null || clashes.isPending;
+  const focused = nodes.find(({ path }) => path === selection.active);
+  const folder =
+    focused && selection.paths.has(focused.path)
+      ? focused.directory
+        ? focused.path
+        : parentPath(focused.path)
+      : '';
+  const canPaste = cutPaths !== null && canMoveInto(cutPaths, folder);
+
+  const focusTree = () => treeRef.current?.focus();
+  const reveal = (path: string) => {
+    change(server, (workspace) => expandTo(workspace, parentPath(path)));
+    setSelection(selectOnly(path));
+  };
+  const show = (file: { path: string; size: number }) => {
+    setAutoFocus(true);
+    change(server, (workspace) =>
+      openFile(workspace, { path: file.path, size: file.size }),
+    );
+  };
+  const toggle = ({ path }: { path: string }) =>
+    change(server, (workspace) => toggleFolder(workspace, path));
+
+  const sendFiles = (plan: UploadPlan) => {
+    change(server, (workspace) => expandTo(workspace, plan.folder));
+    uploadFiles.mutate(plan, {
+      onSuccess: (paths) => setSelection(selectOnly(...paths)),
+    });
+  };
+  const planUpload = (plan: UploadPlan) =>
+    clashes.mutate(plan, {
+      onSuccess: (names) => {
+        if (names.length === 0) sendFiles(plan);
+        else setReplacing({ open: true, replacement: { ...plan, names } });
+      },
+    });
   const pickFiles = async () => {
     const paths = await dialogApi.pickFiles(
-      m['app.servers.files.upload_title'](),
+      m['app.servers.files.upload_title']({ folder: folderLabel(folder) }),
       [],
     );
-    if (paths.length > 0) upload.mutate(paths);
+    if (paths.length > 0) planUpload({ folder, paths });
   };
 
-  if (!online) return <RemoteOffline remote={remote} />;
-
-  return (
-    <div ref={ref} className="relative flex min-h-0 flex-1 flex-col gap-3">
-      <DropOverlay
-        active={drag !== null}
-        title={m['app.servers.files.drop_title']({
-          target: folder || server.name,
-        })}
-        description={m['app.servers.files.drop_description']()}
-      />
-      <div className="flex items-center gap-2">
-        <FolderTrail folder={folder} onOpen={setFolder} />
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto"
-          onClick={() => setCreating(true)}
-        >
-          <FolderPlusIcon data-icon="inline-start" />
-          {m['app.servers.files.new_folder']()}
-        </Button>
-        <Button size="sm" disabled={upload.isPending} onClick={pickFiles}>
-          {upload.isPending ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <UploadSimpleIcon data-icon="inline-start" />
-          )}
-          {m['app.servers.files.upload']()}
-        </Button>
-      </div>
-      <QueryState
-        query={files}
-        pending={<Skeleton className="h-40" />}
-        empty={
-          <EmptyState
-            className="flex-1"
-            icon={<FolderOpenIcon />}
-            description={m['app.servers.files.empty']()}
-          />
-        }
-      >
-        {(list) => (
-          <VirtualList
-            key={folder}
-            items={list}
-            getKey={(file) => file.name}
-            estimateSize={ROW_ESTIMATE}
-            renderItem={(file) => (
-              <FileRow
-                server={server}
-                folder={folder}
-                file={file}
-                onOpenFolder={setFolder}
-              />
-            )}
-          />
-        )}
-      </QueryState>
-      <NewFolderDialog
-        server={server}
-        folder={folder}
-        open={creating}
-        onOpenChange={setCreating}
-      />
-      <RenameFileDialog server={server} />
-      <RemoveFileDialog server={server} />
-      <FileEditorDialog server={server} />
-    </div>
-  );
-}
-
-function FolderTrail({
-  folder,
-  onOpen,
-}: {
-  folder: string;
-  onOpen: (folder: string) => void;
-}) {
-  const names = folder ? folder.split('/') : [];
-  const trail = ['', ...names.map((_, i) => names.slice(0, i + 1).join('/'))];
-
-  return (
-    <Breadcrumb className="min-w-0">
-      <BreadcrumbList>
-        {trail.map((path) => {
-          const label = path ? fileName(path) : m['app.servers.files.root']();
-          return (
-            <Fragment key={path}>
-              {path && <BreadcrumbSeparator />}
-              <BreadcrumbItem>
-                {path === folder ? (
-                  <BreadcrumbPage>{label}</BreadcrumbPage>
-                ) : (
-                  <BreadcrumbLink
-                    render={
-                      <button type="button" onClick={() => onOpen(path)} />
-                    }
-                  >
-                    {label}
-                  </BreadcrumbLink>
-                )}
-              </BreadcrumbItem>
-            </Fragment>
-          );
-        })}
-      </BreadcrumbList>
-    </Breadcrumb>
-  );
-}
-
-function FileRow({
-  server,
-  folder,
-  file,
-  onOpenFolder,
-}: {
-  server: Server;
-  folder: string;
-  file: FileEntry;
-  onOpenFolder: (folder: string) => void;
-}) {
-  const download = useDownloadFile(server);
-  const path = joinPath(folder, file.name);
-  const FileGlyph = file.directory ? FolderIcon : FileIcon;
-  const { open } = fileStore.actions;
-  const openRow = file.directory
-    ? () => onOpenFolder(path)
-    : canOpen(file)
-      ? () => open('edit', folder, file)
-      : undefined;
-
-  const save = async () => {
+  const saveFile = async ({
+    path,
+    directory,
+  }: {
+    path: string;
+    directory: boolean;
+  }) => {
     const target = await dialogApi.saveFile(
       m['app.servers.files.download_title'](),
-      file.directory ? `${file.name}.zip` : file.name,
-      file.directory ? ARCHIVE : [],
+      directory ? `${fileName(path)}.zip` : fileName(path),
+      directory ? ARCHIVE : [],
     );
     if (target) download.mutate({ path, target });
   };
+  const saveChosen = async () => {
+    const files = outermost(chosen);
+    if (files.length === 1) return saveFile(files[0]);
+    const target = await dialogApi.pickFolder(
+      m['app.servers.files.download_folder'](),
+    );
+    if (target) downloadAll.mutate({ files, folder: target });
+  };
 
-  const edit: Action[] = canOpen(file)
+  const moveInto = (paths: string[], target: string) => {
+    const moves = paths
+      .filter((path) => parentPath(path) !== target)
+      .map((path) => ({ from: path, to: joinPath(target, fileName(path)) }));
+    change(server, (workspace) => expandTo(workspace, target));
+    move.mutate(moves, {
+      onSuccess: () => setSelection(selectOnly(...moves.map(({ to }) => to))),
+    });
+  };
+  const cutChosen = () =>
+    cut(
+      server,
+      outermost(chosen).map(({ path }) => path),
+    );
+  const paste = () => {
+    if (!cutPaths || !canPaste) return;
+    moveInto(cutPaths, folder);
+    clearClipboard();
+  };
+
+  const { ref, drag: incoming } = useFileDrop<HTMLDivElement>({
+    onDrop: (paths, zone) => planUpload({ folder: zone ?? '', paths }),
+    disabled: busy,
+  });
+  const { drag: moving, start } = useItemDrag<FileNode>({
+    labelRef: ref,
+    accepts: (items, zone) =>
+      canMoveInto(
+        items.map(({ path }) => path),
+        zone,
+      ),
+    onDrop: (items, zone) =>
+      moveInto(
+        items.map(({ path }) => path),
+        zone,
+      ),
+  });
+  const dropZone = incoming ? (incoming.zone ?? '') : (moving?.zone ?? null);
+
+  useEffect(() => {
+    if (!dropZone) return;
+    const timer = setTimeout(
+      () => change(server, (workspace) => expandTo(workspace, dropZone)),
+      SPRING_OPEN_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [dropZone, server]);
+
+  useEffect(() => {
+    const openSearch = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.key.toLowerCase() !== 'f') return;
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) {
+        return;
+      }
+      const target = event.target as Element;
+      if (target.closest('[role=dialog], [role=alertdialog]')) return;
+      event.preventDefault();
+      setSidebar({ hidden: false });
+      setSearch((current) => current ?? '');
+      searchRef.current?.select();
+    };
+    window.addEventListener('keydown', openSearch);
+    return () => window.removeEventListener('keydown', openSearch);
+  }, []);
+
+  const adding = addActions({
+    uploading: busy,
+    onUpload: pickFiles,
+    onNewFile: () => fileStore.actions.create('new-file', folder),
+    onNewFolder: () => fileStore.actions.create('new-folder', folder),
+  });
+  const pasting: Action[] = cutPaths
     ? [
         {
-          id: 'edit',
-          label: m['app.action.edit'](),
-          icon: PencilSimpleIcon,
-          onSelect: () => open('edit', folder, file),
+          id: 'paste',
+          label: m['app.servers.files.paste'](),
+          icon: ClipboardTextIcon,
+          onSelect: paste,
+          disabled: !canPaste,
+          shortcut: 'Ctrl+V',
         },
       ]
     : [];
-
-  return (
-    <div className="flex items-center gap-2 pr-3">
-      <Item
-        size="sm"
-        className="min-w-0 flex-1 text-left"
-        render={
-          openRow ? <button type="button" onClick={openRow} /> : undefined
-        }
-      >
-        <ItemMedia variant="icon">
-          <FileGlyph weight={file.directory ? 'fill' : 'regular'} />
-        </ItemMedia>
-        <ItemContent className="min-w-0">
-          <ItemTitle>{file.name}</ItemTitle>
-          <ItemDescription className="line-clamp-1">
-            {[
-              !file.directory && formatBytes(file.size),
-              file.modified && formatRelative(file.modified),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </ItemDescription>
-        </ItemContent>
-      </Item>
-      {download.isPending && <Spinner className="text-muted-foreground" />}
-      <ActionMenu
-        actions={[
-          ...edit,
-          {
-            id: 'download',
-            label: m['app.servers.files.download'](),
-            icon: DownloadSimpleIcon,
-            onSelect: save,
-            disabled: download.isPending,
-          },
+  const single = chosen.length === 1 ? chosen[0] : null;
+  const changing: Action[] = [
+    {
+      id: 'download',
+      label: m['app.servers.files.download'](),
+      icon: DownloadSimpleIcon,
+      onSelect: saveChosen,
+      disabled: download.isPending || downloadAll.isPending,
+    },
+    {
+      id: 'cut',
+      label: m['app.servers.files.cut'](),
+      icon: ScissorsIcon,
+      onSelect: cutChosen,
+      shortcut: 'Ctrl+X',
+    },
+    ...(single
+      ? [
           {
             id: 'rename',
             label: m['app.servers.files.rename'](),
             icon: TextboxIcon,
-            onSelect: () => open('rename', folder, file),
+            onSelect: () => fileStore.actions.open('rename', [single]),
+            shortcut: 'F2',
           },
+        ]
+      : []),
+    {
+      id: 'delete',
+      label: m['app.servers.action.delete'](),
+      icon: TrashIcon,
+      onSelect: () => fileStore.actions.open('remove', outermost(chosen)),
+      destructive: true,
+      shortcut: 'Del',
+    },
+  ];
+  const refreshing: Action = {
+    id: 'refresh',
+    label: m['app.servers.files.refresh'](),
+    icon: ArrowsClockwiseIcon,
+    onSelect: refresh,
+    shortcut: 'F5',
+  };
+  const opening: Action[] =
+    single && !single.directory
+      ? [
           {
-            id: 'delete',
-            label: m['app.servers.action.delete'](),
-            icon: TrashIcon,
-            onSelect: () => open('remove', folder, file),
-            destructive: true,
+            id: 'open',
+            label: m['app.servers.files.open'](),
+            icon: FolderOpenIcon,
+            onSelect: () => show(single),
           },
-        ]}
+        ]
+      : [];
+  const menu =
+    chosen.length === 0
+      ? [adding, [...pasting, refreshing]]
+      : single?.directory
+        ? [[...adding, ...pasting], changing]
+        : [[...opening, ...changing]];
+
+  const command = (event: KeyboardEvent) => {
+    const ctrl = event.ctrlKey || event.metaKey;
+    const key = ctrl ? `Ctrl+${event.key.toUpperCase()}` : event.key;
+    if (key === 'Escape') {
+      if (cutPaths) clearClipboard();
+      else setSelection(NO_SELECTION);
+      return;
+    }
+    const shortcut = key === 'Delete' ? 'Del' : key;
+    const action = [
+      ...(chosen.length > 0 ? changing : []),
+      ...pasting,
+      refreshing,
+    ].find((item) => item.shortcut === shortcut);
+    if (!action) return;
+    event.preventDefault();
+    if (!action.disabled) action.onSelect();
+  };
+
+  return (
+    <div
+      ref={ref}
+      data-drop-zone=""
+      className={cn(
+        'relative flex min-h-0 flex-1 flex-col',
+        compact ? '-m-4' : '-mx-2 -mt-2',
+      )}
+    >
+      <div className="flex min-h-0 flex-1">
+        <aside
+          className={cn(
+            'min-h-0 min-w-0 flex-col',
+            compact && sidebar.hidden ? 'hidden' : 'flex',
+            compact ? 'shrink-0' : 'flex-1',
+          )}
+          style={compact ? { width: sidebar.width } : undefined}
+        >
+          <FilesToolbar
+            compact={compact}
+            folder={folderLabel(folder)}
+            actions={adding}
+            search={search}
+            onSearch={setSearch}
+            onSearchDone={focusTree}
+            searchRef={searchRef}
+          />
+          <ContextMenu>
+            <ContextMenuTrigger className="flex min-h-0 flex-1 flex-col">
+              {root.isPending ? (
+                <TreePending compact={compact} />
+              ) : root.data === undefined ? (
+                <ErrorText error={root.error} />
+              ) : rows.length === 0 ? (
+                <EmptyState
+                  className="flex-1"
+                  icon={search ? <MagnifyingGlassIcon /> : <FolderOpenIcon />}
+                  title={
+                    search
+                      ? m['app.servers.files.search_empty']()
+                      : m['app.servers.files.empty']()
+                  }
+                  description={
+                    search ? undefined : m['app.servers.files.empty_hint']()
+                  }
+                />
+              ) : (
+                <FilesTree
+                  treeRef={treeRef}
+                  label={m['app.servers.files.root']()}
+                  rows={rows}
+                  compact={compact}
+                  selection={selection}
+                  onSelect={setSelection}
+                  onOpen={show}
+                  onToggle={toggle}
+                  onDragStart={(event, node) =>
+                    start(
+                      event,
+                      selection.paths.has(node.path)
+                        ? outermost(chosen)
+                        : [node],
+                    )
+                  }
+                  onCommand={command}
+                  loading={(path) => !folders.get(path)?.files}
+                  cut={cutPaths}
+                  dropZone={dropZone}
+                  search={search ?? ''}
+                  sort={sort}
+                  onSort={sortBy}
+                />
+              )}
+            </ContextMenuTrigger>
+            <ContextMenuContent className="w-52">
+              {menu.map((actions, index) => (
+                <div key={actions[0].id}>
+                  {index > 0 && <ContextMenuSeparator />}
+                  <ActionItems
+                    actions={actions}
+                    item={ContextMenuItem}
+                    separator={ContextMenuSeparator}
+                  />
+                </div>
+              ))}
+            </ContextMenuContent>
+          </ContextMenu>
+        </aside>
+        {compact && (
+          <>
+            {!sidebar.hidden && (
+              <FilesResizer
+                width={sidebar.width}
+                onResize={(width) => setSidebar({ width })}
+              />
+            )}
+            <FilesEditor
+              server={server}
+              open={open}
+              active={active}
+              autoFocus={autoFocus}
+              treeHidden={sidebar.hidden}
+              onShow={(path) => {
+                setAutoFocus(true);
+                reveal(path);
+              }}
+              onDownload={(path) => saveFile({ path, directory: false })}
+            />
+          </>
+        )}
+      </div>
+      <FilesStatus
+        compact={compact}
+        total={nodes.length}
+        chosen={chosen}
+        actions={changing}
+        upload={upload}
+        onStopUpload={() =>
+          change(server, (workspace) => ({
+            ...workspace,
+            upload: workspace.upload && { ...workspace.upload, stopping: true },
+          }))
+        }
+        cut={cutPaths}
+        pasteFolder={folderLabel(folder)}
+        canPaste={canPaste}
+        onPaste={paste}
+        onClearCut={clearClipboard}
+        onClearSelection={() => setSelection(NO_SELECTION)}
       />
+      {incoming && (
+        <DragLabel
+          text={m['app.servers.files.drop']({
+            count: incoming.count,
+            folder: folderLabel(incoming.zone ?? ''),
+          })}
+        />
+      )}
+      {moving && (
+        <DragLabel
+          text={
+            moving.zone === null
+              ? moving.items.length === 1
+                ? moving.items[0].name
+                : m['app.servers.files.items']({ count: moving.items.length })
+              : m['app.servers.files.move']({
+                  count: moving.items.length,
+                  folder: folderLabel(moving.zone),
+                })
+          }
+        />
+      )}
+      <NewFileDialog
+        server={server}
+        onCreated={(path) => {
+          reveal(path);
+          show({ path, size: 0 });
+        }}
+      />
+      <NewFolderDialog server={server} onCreated={reveal} />
+      <RenameFileDialog server={server} onRenamed={reveal} />
+      <RemoveFilesDialog
+        server={server}
+        onRemoved={() => setSelection(NO_SELECTION)}
+      />
+      <ReplaceFilesDialog
+        {...replacing}
+        onClose={() => setReplacing((state) => ({ ...state, open: false }))}
+        onConfirm={sendFiles}
+      />
+    </div>
+  );
+}
+
+function DragLabel({ text }: { text: string }) {
+  return (
+    <div
+      role="status"
+      className="pointer-events-none fixed top-[calc(var(--drag-y)+14px)] left-[calc(var(--drag-x)+14px)] z-50 flex max-w-72 items-center gap-2 bg-foreground px-2.5 py-1.5 font-medium text-background shadow-lg"
+    >
+      <span className="truncate">{text}</span>
+    </div>
+  );
+}
+
+function TreePending({ compact }: { compact: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex animate-in flex-col gap-3 py-2 fade-in fill-mode-backwards delay-200',
+        compact ? 'px-4' : 'px-2',
+      )}
+    >
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-4 w-56" />
+      <Skeleton className="h-4 w-48" />
     </div>
   );
 }

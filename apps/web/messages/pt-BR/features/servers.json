@@ -251,23 +251,194 @@
       },
       "files": {
         "root": "Pasta do servidor",
+        "search": "Buscar nas pastas abertas",
+        "search_close": "Fechar busca",
+        "search_empty": "Nenhum arquivo nas pastas abertas corresponde",
+        "add": "Adicionar",
+        "add_to": "Adicionar a {folder}",
+        "upload": "Enviar arquivos",
+        "upload_title": "Enviar para {folder}",
+        "new_file": "Novo arquivo",
         "new_folder": "Nova pasta",
-        "upload": "Enviar",
-        "upload_title": "Enviar arquivos",
-        "drop_title": "Solte para enviar a {target}",
-        "drop_description": "Arquivos com o mesmo nome são substituídos",
+        "drop": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} arquivo para {folder}",
+              "countPlural=other": "{count} arquivos para {folder}"
+            }
+          }
+        ],
+        "move": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Mover {count} item para {folder}",
+              "countPlural=other": "Mover {count} itens para {folder}"
+            }
+          }
+        ],
+        "uploading": "Enviando {done} de {total}",
+        "stop_upload": "Parar após este arquivo",
+        "replace_title": [
+          {
+            "declarations": [
+              "input count",
+              "input name",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Substituir {name}?",
+              "countPlural=other": "Substituir {count} arquivos?"
+            }
+          }
+        ],
+        "replace_description": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "input names",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{folder} já tem um arquivo com este nome. O envio o substitui.",
+              "countPlural=other": "{folder} já tem arquivos com estes nomes. O envio os substitui: {names}"
+            }
+          }
+        ],
+        "replace": "Substituir",
+        "open": "Abrir",
         "download": "Baixar",
         "download_title": "Salvar como",
+        "download_folder": "Baixar para",
         "downloaded": "{name} baixado",
+        "downloaded_count": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item baixado",
+              "countPlural=other": "{count} itens baixados"
+            }
+          }
+        ],
+        "cut": "Recortar",
+        "paste": "Colar",
+        "paste_into": "Colar em {folder}",
+        "cut_count": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item recortado",
+              "countPlural=other": "{count} itens recortados"
+            }
+          }
+        ],
+        "moved": [
+          {
+            "declarations": [
+              "input count",
+              "input folder",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item movido para {folder}",
+              "countPlural=other": "{count} itens movidos para {folder}"
+            }
+          }
+        ],
         "rename": "Renomear",
+        "refresh": "Atualizar",
         "create": "Criar",
+        "create_in": "Em {folder}",
         "name": "Nome",
+        "size": "Tamanho",
+        "modified": "Modificado",
+        "items": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} item",
+              "countPlural=other": "{count} itens"
+            }
+          }
+        ],
+        "selected": "{count} selecionados",
+        "clear_selection": "Limpar seleção",
         "empty": "Esta pasta está vazia",
+        "empty_hint": "Solte arquivos aqui ou use Adicionar.",
+        "empty_folder": "Vazia",
         "remove_title": "Excluir {name}?",
+        "remove_many_title": "Excluir {count} itens?",
         "remove_description": "O arquivo é excluído do servidor.",
         "remove_folder_description": "A pasta e tudo dentro dela são excluídos do servidor.",
+        "remove_many_description": "Eles são excluídos do servidor, com tudo que houver dentro das pastas.",
+        "show_tree": "Mostrar arquivos",
+        "hide_tree": "Ocultar arquivos",
+        "resize": "Redimensionar a lista de arquivos",
+        "close": "Fechar {name}",
+        "unsaved": "Alterações não salvas",
+        "discard_title": "Fechar {name} sem salvar?",
+        "discard_description": "Suas alterações neste arquivo serão perdidas.",
         "unreadable": "Este arquivo não pode ser mostrado como texto.",
-        "read_only": "Arquivos compactados só podem ser lidos aqui."
+        "too_large": "Este arquivo é grande demais para abrir aqui.",
+        "read_only": "Arquivos compactados só podem ser lidos aqui.",
+        "find": {
+          "find": "Localizar",
+          "replace": "Substituir por",
+          "next": "Próximo",
+          "previous": "Anterior",
+          "all": "Selecionar todos",
+          "match_case": "Diferenciar maiúsculas",
+          "regexp": "Regex",
+          "by_word": "Palavra inteira",
+          "replace_one": "Substituir",
+          "replace_all": "Substituir todos",
+          "close": "Fechar",
+          "go_to_line": "Ir para a linha",
+          "go": "Ir"
+        }
       },
       "backups": {
         "last": "Último backup",
