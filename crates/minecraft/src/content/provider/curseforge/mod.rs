@@ -5,4 +5,4 @@ mod wire;
 
 pub(crate) use fingerprint::Fingerprint;
 pub use key::{KeyStatus, KeyStore};
-pub(crate) use provider::{CurseForge, PackFileRef};
+pub(crate) use provider::{CurseForge, PackFile, PackFileRef};

@@ -8,10 +8,13 @@ use zip::ZipArchive;
 
 use crate::content::ContentError;
 use crate::content::provider::PackFileRef;
+use crate::core::fs;
+use crate::game::Side;
 use crate::loader::LoaderKind;
 
 const MODRINTH_INDEX: &str = "modrinth.index.json";
 const CURSEFORGE_MANIFEST: &str = "manifest.json";
+const UNSUPPORTED: &str = "unsupported";
 
 #[derive(Debug, Clone)]
 pub struct PackManifest {
@@ -20,6 +23,7 @@ pub struct PackManifest {
     pub game_version: String,
     pub loader: LoaderKind,
     pub loader_version: Option<String>,
+    pub(crate) side: Side,
     pub(crate) files: Vec<PackEntry>,
     pub(crate) overrides: Vec<String>,
 }
@@ -62,6 +66,18 @@ struct ModrinthHashes {
 #[derive(Deserialize)]
 struct ModrinthEnv {
     client: String,
+    #[serde(default)]
+    server: String,
+}
+
+impl ModrinthEnv {
+    fn runs_on(&self, side: Side) -> bool {
+        let support = match side {
+            Side::Client => &self.client,
+            Side::Server => &self.server,
+        };
+        support != UNSUPPORTED
+    }
 }
 
 #[derive(Deserialize)]
@@ -98,9 +114,9 @@ struct CurseForgeFile {
     file_id: u64,
 }
 
-pub(super) async fn read(archive: &Path) -> Result<PackManifest, ContentError> {
+pub(super) async fn read(archive: &Path, side: Side) -> Result<PackManifest, ContentError> {
     let path = archive.to_path_buf();
-    tokio::task::spawn_blocking(move || {
+    fs::blocking(move || {
         let not_a_pack = || {
             ContentError::NotAPack(
                 path.file_name()
@@ -110,15 +126,14 @@ pub(super) async fn read(archive: &Path) -> Result<PackManifest, ContentError> {
         let file = File::open(&path).map_err(ContentError::io(&path))?;
         let mut zip = ZipArchive::new(BufReader::new(file)).map_err(|_| not_a_pack())?;
         if let Some(index) = parse::<ModrinthIndex>(&mut zip, MODRINTH_INDEX) {
-            return modrinth(index?).ok_or_else(not_a_pack);
+            return modrinth(index?, side).ok_or_else(not_a_pack);
         }
         if let Some(manifest) = parse::<CurseForgeManifest>(&mut zip, CURSEFORGE_MANIFEST) {
-            return curseforge(manifest?).ok_or_else(not_a_pack);
+            return curseforge(manifest?, side).ok_or_else(not_a_pack);
         }
         Err(not_a_pack())
     })
     .await
-    .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
 }
 
 fn parse<T: for<'de> Deserialize<'de>>(
@@ -132,7 +147,7 @@ fn parse<T: for<'de> Deserialize<'de>>(
     )
 }
 
-fn modrinth(index: ModrinthIndex) -> Option<PackManifest> {
+fn modrinth(index: ModrinthIndex, side: Side) -> Option<PackManifest> {
     let game_version = index.dependencies.get("minecraft")?.clone();
     let (loader, loader_version) = [
         ("fabric-loader", LoaderKind::Fabric),
@@ -146,11 +161,7 @@ fn modrinth(index: ModrinthIndex) -> Option<PackManifest> {
     let files = index
         .files
         .into_iter()
-        .filter(|file| {
-            file.env
-                .as_ref()
-                .is_none_or(|env| env.client != "unsupported")
-        })
+        .filter(|file| file.env.as_ref().is_none_or(|env| env.runs_on(side)))
         .filter_map(|file| {
             Some(PackEntry::Direct {
                 url: file.downloads.into_iter().next()?,
@@ -166,12 +177,13 @@ fn modrinth(index: ModrinthIndex) -> Option<PackManifest> {
         game_version,
         loader,
         loader_version,
+        side,
         files,
-        overrides: vec!["overrides".to_owned(), "client-overrides".to_owned()],
+        overrides: vec!["overrides".to_owned(), format!("{side}-overrides")],
     })
 }
 
-fn curseforge(manifest: CurseForgeManifest) -> Option<PackManifest> {
+fn curseforge(manifest: CurseForgeManifest, side: Side) -> Option<PackManifest> {
     let loader = manifest
         .minecraft
         .mod_loaders
@@ -188,6 +200,7 @@ fn curseforge(manifest: CurseForgeManifest) -> Option<PackManifest> {
         game_version: manifest.minecraft.version,
         loader,
         loader_version,
+        side,
         files: manifest
             .files
             .into_iter()

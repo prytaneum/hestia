@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use async_trait::async_trait;
 use common::http::Client;
@@ -6,7 +6,7 @@ use common::pagination::Paginated;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, VersionWire};
+use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, SideWire, VersionWire};
 use crate::content::files::Hashes;
 use crate::content::provider::{
     Category, Environment, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort,
@@ -16,9 +16,10 @@ use crate::content::{ContentError, ContentKind, Source};
 
 const API: &str = "https://api.modrinth.com/v2";
 const ALGORITHM: &str = "sha1";
+const UNSUPPORTED: &str = "unsupported";
 const SHADER_LOADERS: [&str; 4] = ["iris", "optifine", "canvas", "vanilla"];
 
-pub(in crate::content::provider) struct Modrinth {
+pub(crate) struct Modrinth {
     http: Client,
 }
 
@@ -35,6 +36,57 @@ struct HashLookup<'a> {
 impl Modrinth {
     pub(in crate::content::provider) fn new(http: Client) -> Self {
         Self { http }
+    }
+
+    pub(crate) async fn client_only(
+        &self,
+        hashes: Vec<&str>,
+    ) -> Result<HashSet<String>, ContentError> {
+        let projects: Vec<(String, String)> = self
+            .by_hash(hashes)
+            .await?
+            .into_iter()
+            .map(|(sha1, version)| (sha1, version.project_id))
+            .collect();
+        let ids: HashSet<&str> = projects.iter().map(|(_, id)| id.as_str()).collect();
+        if ids.is_empty() {
+            return Ok(HashSet::new());
+        }
+        let sides: Vec<SideWire> = self
+            .get(
+                "/projects",
+                &[("ids", serde_json::to_string(&ids).unwrap_or_default())],
+            )
+            .await?;
+        let client_only: HashSet<String> = sides
+            .into_iter()
+            .filter(|project| project.server_side == UNSUPPORTED)
+            .map(|project| project.id)
+            .collect();
+        Ok(projects
+            .into_iter()
+            .filter(|(_, id)| client_only.contains(id))
+            .map(|(sha1, _)| sha1)
+            .collect())
+    }
+
+    async fn by_hash(
+        &self,
+        hashes: Vec<&str>,
+    ) -> Result<HashMap<String, VersionWire>, ContentError> {
+        if hashes.is_empty() {
+            return Ok(HashMap::new());
+        }
+        self.post(
+            "/version_files",
+            &HashLookup {
+                hashes,
+                algorithm: ALGORITHM,
+                loaders: None,
+                game_versions: None,
+            },
+        )
+        .await
     }
 
     async fn get<T: DeserializeOwned>(
@@ -286,19 +338,8 @@ impl Provider for Modrinth {
     }
 
     async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError> {
-        if files.is_empty() {
-            return Ok(Vec::new());
-        }
-        let found: HashMap<String, VersionWire> = self
-            .post(
-                "/version_files",
-                &HashLookup {
-                    hashes: files.iter().map(|file| file.sha1.as_str()).collect(),
-                    algorithm: ALGORITHM,
-                    loaders: None,
-                    game_versions: None,
-                },
-            )
+        let found = self
+            .by_hash(files.iter().map(|file| file.sha1.as_str()).collect())
             .await?;
         Ok(found
             .into_iter()

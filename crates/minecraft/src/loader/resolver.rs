@@ -34,15 +34,9 @@ impl Loaders {
         let Some(wanted) = wanted.filter(|_| loader != LoaderKind::Vanilla) else {
             return Ok(None);
         };
-        let suffix = format!("-{wanted}");
-        let infix = format!("-{wanted}-");
+        let available = self.versions(loader, game).await?;
         Ok(Some(
-            self.versions(loader, game)
-                .await?
-                .into_iter()
-                .map(|version| version.id)
-                .find(|id| *id == wanted || id.ends_with(&suffix) || id.contains(&infix))
-                .unwrap_or(wanted),
+            matching(&available, &wanted).map_or(wanted, |version| version.id.clone()),
         ))
     }
 
@@ -129,6 +123,22 @@ impl Loaders {
                 .ok_or_else(unsupported),
         }
     }
+}
+
+pub(crate) fn matching<'a>(
+    available: &'a [LoaderVersion],
+    wanted: &str,
+) -> Option<&'a LoaderVersion> {
+    let suffix = format!("-{wanted}");
+    let infix = format!("-{wanted}-");
+    available
+        .iter()
+        .find(|version| version.id == wanted)
+        .or_else(|| {
+            available
+                .iter()
+                .find(|version| version.id.ends_with(&suffix) || version.id.contains(&infix))
+        })
 }
 
 pub(crate) fn recommended(available: &[LoaderVersion]) -> Option<&LoaderVersion> {

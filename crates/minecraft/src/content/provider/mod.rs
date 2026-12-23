@@ -6,7 +6,7 @@ mod provider_trait;
 mod query;
 mod registry;
 
-pub(crate) use curseforge::{Fingerprint, PackFileRef};
+pub(crate) use curseforge::{Fingerprint, PackFile, PackFileRef};
 pub use curseforge::{KeyStatus, KeyStore};
 pub(crate) use model::newest;
 pub use model::{

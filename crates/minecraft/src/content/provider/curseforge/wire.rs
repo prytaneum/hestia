@@ -8,6 +8,8 @@ use crate::content::provider::{
 };
 
 const LOADERS: [&str; 4] = ["forge", "fabric", "quilt", "neoforge"];
+const CLIENT: &str = "Client";
+const SERVER: &str = "Server";
 const REQUIRED: u8 = 3;
 const SHA1: u8 = 1;
 
@@ -193,6 +195,11 @@ impl ModWire {
 }
 
 impl FileWire {
+    pub(super) fn client_only(&self) -> bool {
+        let tagged = |side: &str| self.game_versions.iter().any(|tag| tag == side);
+        tagged(CLIENT) && !tagged(SERVER)
+    }
+
     pub(super) fn version(self) -> Version {
         let (loaders, game_versions): (Vec<String>, Vec<String>) = self
             .game_versions

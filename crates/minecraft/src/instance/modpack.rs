@@ -8,9 +8,10 @@ use uuid::Uuid;
 
 use super::{Instance, InstanceError, InstanceUpdate, Instances, NewInstance, Stage};
 use crate::content::{
-    Blocked, Content, ContentError, ContentKind, InstallRequest, PackArchive, PackManifest,
-    Project, ProviderId, Target, Version,
+    Blocked, Content, ContentError, InstallRequest, PackArchive, PackManifest, Project, ProviderId,
+    Version,
 };
+use crate::game::Side;
 use crate::loader::{LoaderKind, Loaders};
 
 #[derive(Debug, Clone)]
@@ -63,7 +64,7 @@ impl Instances {
                 }
             }
             PackOrigin::Local(path) => {
-                let manifest = content.read_pack(path).await?;
+                let manifest = content.read_pack(path, Side::Client).await?;
                 NewInstance {
                     name: manifest.name,
                     game_version: manifest.game_version,
@@ -121,7 +122,7 @@ impl Instances {
                 .await?;
         }
         let result = async {
-            let manifest = content.read_pack(archive.path()).await?;
+            let manifest = content.read_pack(archive.path(), Side::Client).await?;
             self.retarget(loaders, &current, &manifest).await?;
             self.sync(id, None).await;
             self.sync_packs(id, content, None).await;
@@ -184,7 +185,7 @@ impl Instances {
             })
             .await?;
         let result = async {
-            let manifest = content.read_pack(archive.path()).await?;
+            let manifest = content.read_pack(archive.path(), Side::Client).await?;
             let files = content
                 .pack_files(&self.paths.instance(id), archive.path(), &manifest)
                 .await?;
@@ -249,15 +250,7 @@ impl Instances {
         else {
             return Ok(None);
         };
-        let versions = content
-            .versions(
-                &provider,
-                &project,
-                ContentKind::Modpack,
-                &Target::default(),
-            )
-            .await?;
-        Ok(crate::content::newest(versions).filter(|version| version.id != current))
+        Ok(content.pack_update(&provider, &project, &current).await?)
     }
 
     async fn retarget(

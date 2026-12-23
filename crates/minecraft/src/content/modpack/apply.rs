@@ -11,11 +11,16 @@ use zip::ZipArchive;
 use super::manifest::{PackEntry, PackManifest, read};
 use crate::content::files::DISABLED;
 use crate::content::install::{blocked, job};
-use crate::content::provider::{Project, Target, Version};
-use crate::content::{Content, ContentError, ContentKind, InstallRequest};
+use crate::content::provider::{PackFile, Project, Target, Version};
+use crate::content::{
+    Content, ContentError, ContentKind, InstallRequest, ProviderId, Received, newest,
+};
 use crate::core::fs;
+use crate::game::Side;
 
 const RESOURCE_PACKS: &str = "resourcepacks";
+const SHADER_PACKS: &str = "shaderpacks";
+const MODS: &str = "mods";
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -28,11 +33,22 @@ pub struct Blocked {
 pub struct Applied {
     pub files: Vec<String>,
     pub blocked: Vec<Blocked>,
+    pub skipped: Vec<String>,
 }
 
 pub struct PackArchive {
     path: PathBuf,
     staging: Option<PathBuf>,
+}
+
+impl From<Received> for PackArchive {
+    fn from(received: Received) -> Self {
+        let path = received.path().to_path_buf();
+        Self {
+            staging: path.parent().map(Path::to_path_buf),
+            path,
+        }
+    }
 }
 
 impl PackArchive {
@@ -55,8 +71,24 @@ impl PackArchive {
 }
 
 impl Content {
-    pub async fn read_pack(&self, archive: &Path) -> Result<PackManifest, ContentError> {
-        read(archive).await
+    pub async fn read_pack(
+        &self,
+        archive: &Path,
+        side: Side,
+    ) -> Result<PackManifest, ContentError> {
+        read(archive, side).await
+    }
+
+    pub async fn pack_update(
+        &self,
+        provider: &ProviderId,
+        project: &str,
+        current: &str,
+    ) -> Result<Option<Version>, ContentError> {
+        let versions = self
+            .versions(provider, project, ContentKind::Modpack, &Target::default())
+            .await?;
+        Ok(newest(versions).filter(|version| version.id != current))
     }
 
     pub async fn pack_version(
@@ -101,7 +133,20 @@ impl Content {
         on_progress: impl FnMut(Progress),
     ) -> Result<Applied, ContentError> {
         let (jobs, mut applied, known) = self.plan_pack(root, manifest).await?;
-        applied.files.extend(bundled(archive, manifest).await?);
+        let overridden = overridden(archive, manifest).await?;
+        applied.files.extend(tracked(&overridden, manifest.side));
+        if manifest.side == Side::Server {
+            let paths = applied.files.iter().chain(previous).map(PathBuf::from);
+            for path in paths.chain(overridden) {
+                let target = root.join(&path);
+                if !fs::is_inside(root, &target)
+                    .await
+                    .map_err(ContentError::io(&target))?
+                {
+                    return Err(ContentError::InvalidName(slashed(&path)));
+                }
+            }
+        }
         remove_stale(root, previous, &applied.files).await;
         self.downloader.run(jobs, on_progress).await?;
         for (dir, version, project) in &known {
@@ -113,9 +158,8 @@ impl Content {
             root.to_path_buf(),
             manifest.overrides.clone(),
         );
-        tokio::task::spawn_blocking(move || overrides(&source, &target, &prefixes))
+        fs::blocking(move || overrides(&source, &target, &prefixes))
             .await
-            .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
             .map_err(ContentError::io(archive))?;
         tracing::info!(
             files = applied.files.len(),
@@ -132,7 +176,8 @@ impl Content {
         manifest: &PackManifest,
     ) -> Result<Vec<String>, ContentError> {
         let (_, mut applied, _) = self.plan_pack(root, manifest).await?;
-        applied.files.extend(bundled(archive, manifest).await?);
+        let overridden = overridden(archive, manifest).await?;
+        applied.files.extend(tracked(&overridden, manifest.side));
         Ok(applied.files)
     }
 
@@ -173,13 +218,17 @@ impl Content {
             return Ok((jobs, applied, known));
         }
 
-        for file in self.providers.curseforge.pack_files(&refs).await? {
+        let mut files = self.providers.curseforge.pack_files(&refs).await?;
+        if manifest.side == Side::Server {
+            applied.skipped = self.drop_client_files(&mut files).await;
+        }
+        for file in files {
             let folder = match file.kind {
                 Some(ContentKind::ResourcePack) => RESOURCE_PACKS,
-                Some(ContentKind::ShaderPack) => "shaderpacks",
-                Some(ContentKind::Mod) | None => "mods",
+                Some(ContentKind::ShaderPack) => SHADER_PACKS,
+                Some(ContentKind::Mod) | None => MODS,
                 Some(kind) => {
-                    tracing::warn!(%kind, file = %file.version.file.name, "skipping pack file without a client folder");
+                    tracing::warn!(%kind, file = %file.version.file.name, "skipping pack file without a folder");
                     continue;
                 }
             };
@@ -210,16 +259,61 @@ impl Content {
         }
         Ok((jobs, applied, known))
     }
+
+    async fn drop_client_files(&self, files: &mut Vec<PackFile>) -> Vec<String> {
+        files.retain(|file| {
+            !matches!(
+                file.kind,
+                Some(ContentKind::ResourcePack | ContentKind::ShaderPack)
+            )
+        });
+        let hashes = files
+            .iter()
+            .filter_map(|file| file.version.file.sha1.as_deref())
+            .collect();
+        let client_only = self
+            .providers
+            .modrinth
+            .client_only(hashes)
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, "cannot tell which mods only run on clients");
+                HashSet::new()
+            });
+        files
+            .extract_if(.., |file| {
+                file.client_only
+                    || file
+                        .version
+                        .file
+                        .sha1
+                        .as_ref()
+                        .is_some_and(|sha1| client_only.contains(sha1))
+            })
+            .map(|file| {
+                file.project
+                    .map_or(file.version.file.name, |project| project.title)
+            })
+            .collect()
+    }
 }
 
 type Known = (PathBuf, Version, Project);
 
-async fn bundled(archive: &Path, manifest: &PackManifest) -> Result<Vec<String>, ContentError> {
+async fn overridden(archive: &Path, manifest: &PackManifest) -> Result<Vec<PathBuf>, ContentError> {
     let (source, prefixes) = (archive.to_path_buf(), manifest.overrides.clone());
-    tokio::task::spawn_blocking(move || bundled_packs(&source, &prefixes))
+    fs::blocking(move || override_paths(&source, &prefixes))
         .await
-        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
         .map_err(ContentError::io(archive))
+}
+
+fn tracked(overridden: &[PathBuf], side: Side) -> impl Iterator<Item = String> {
+    overridden
+        .iter()
+        .filter(move |path| {
+            path.starts_with(RESOURCE_PACKS) || (side == Side::Server && path.starts_with(MODS))
+        })
+        .map(|path| slashed(path))
 }
 
 async fn remove_stale(root: &Path, previous: &[String], current: &[String]) {
@@ -242,7 +336,7 @@ async fn remove_stale(root: &Path, previous: &[String], current: &[String]) {
     }
 }
 
-fn bundled_packs(archive: &Path, prefixes: &[String]) -> io::Result<Vec<String>> {
+fn override_paths(archive: &Path, prefixes: &[String]) -> io::Result<Vec<PathBuf>> {
     let zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
     Ok(zip
         .file_names()
@@ -254,8 +348,6 @@ fn bundled_packs(archive: &Path, prefixes: &[String]) -> io::Result<Vec<String>>
                 .find_map(|prefix| Path::new(name.as_ref()).strip_prefix(prefix).ok())
                 .and_then(fs::contained)
         })
-        .filter(|path| path.starts_with(RESOURCE_PACKS))
-        .map(|path| slashed(&path))
         .collect())
 }
 

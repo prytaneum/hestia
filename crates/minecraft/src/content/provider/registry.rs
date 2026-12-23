@@ -48,14 +48,17 @@ pub struct ProviderInfo {
 pub(crate) struct Providers {
     registered: Vec<Arc<dyn Provider>>,
     pub(crate) curseforge: Arc<CurseForge>,
+    pub(crate) modrinth: Arc<Modrinth>,
 }
 
 impl Providers {
     pub(crate) fn new(http: Client, keys: KeyStore) -> Self {
         let curseforge = Arc::new(CurseForge::new(http.clone(), keys));
+        let modrinth = Arc::new(Modrinth::new(http));
         Self {
-            registered: vec![Arc::new(Modrinth::new(http)), curseforge.clone()],
+            registered: vec![modrinth.clone(), curseforge.clone()],
             curseforge,
+            modrinth,
         }
     }
 

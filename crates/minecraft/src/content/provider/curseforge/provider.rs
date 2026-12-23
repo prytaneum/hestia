@@ -49,6 +49,7 @@ pub(crate) struct PackFileRef {
 pub(crate) struct PackFile {
     pub kind: Option<ContentKind>,
     pub project: Option<Project>,
+    pub client_only: bool,
     pub version: Version,
 }
 
@@ -114,6 +115,7 @@ impl CurseForge {
                 PackFile {
                     kind: wire.as_ref().and_then(|wire| kind_of(wire.class_id?)),
                     project: wire.map(ModWire::project),
+                    client_only: file.client_only(),
                     version: file.version(),
                 }
             })

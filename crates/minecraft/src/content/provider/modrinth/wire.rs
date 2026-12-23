@@ -75,6 +75,12 @@ pub(super) struct ProjectWire {
     project_type: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub(super) struct SideWire {
+    pub id: String,
+    pub server_side: String,
+}
+
 impl ProjectWire {
     pub(super) fn project(self) -> Project {
         let slug = self.slug.unwrap_or_else(|| self.id.clone());
@@ -96,7 +102,7 @@ impl ProjectWire {
 #[derive(Debug, Deserialize)]
 pub(super) struct VersionWire {
     id: String,
-    project_id: String,
+    pub project_id: String,
     version_number: String,
     version_type: String,
     date_published: DateTime<Utc>,

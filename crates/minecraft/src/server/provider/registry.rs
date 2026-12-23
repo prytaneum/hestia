@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use super::{JvmToolkit, ServerProvider, jvm};
-use crate::loader::recommended;
+use crate::loader::{matching, recommended};
 use crate::server::ServerError;
 use crate::server::properties::PropertiesFiles;
 
@@ -45,16 +45,16 @@ impl Providers {
         requested: Option<String>,
     ) -> Result<Option<String>, ServerError> {
         let available = self.get(software)?.versions(game).await?;
-        match requested {
-            Some(version) if available.iter().all(|candidate| candidate.id != version) => {
-                Err(ServerError::UnknownSoftwareVersion {
-                    software: software.to_owned(),
-                    version,
-                    game: game.to_owned(),
-                })
-            }
-            Some(version) => Ok(Some(version)),
-            None => Ok(recommended(&available).map(|candidate| candidate.id.clone())),
+        let Some(version) = requested else {
+            return Ok(recommended(&available).map(|candidate| candidate.id.clone()));
+        };
+        match matching(&available, &version) {
+            Some(candidate) => Ok(Some(candidate.id.clone())),
+            None => Err(ServerError::UnknownSoftwareVersion {
+                software: software.to_owned(),
+                version,
+                game: game.to_owned(),
+            }),
         }
     }
 }
