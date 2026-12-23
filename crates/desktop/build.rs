@@ -127,6 +127,8 @@ const SERVER: &[&str] = &[
     "import_server_content",
     "inspect_server_pack",
     "import_server_pack",
+    "inspect_server",
+    "import_server",
     "upload_server_file",
     "download_server_file",
     "download_server_files",

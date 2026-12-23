@@ -12,6 +12,8 @@ pub fn plugin() -> TauriPlugin<Wry> {
             commands::import_server_content,
             commands::inspect_server_pack,
             commands::import_server_pack,
+            commands::inspect_server,
+            commands::import_server,
             commands::upload_server_file,
             commands::download_server_file,
             commands::download_server_files,

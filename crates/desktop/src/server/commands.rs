@@ -6,9 +6,9 @@ use api::content::{ImportedContent, UploadContent};
 use api::files::{ReadFile, WriteFile};
 use api::packs::UploadPack;
 use api::protocol::{Envelope, Upload};
-use api::servers::Server;
+use api::servers::{FoundServer, ImportServer, Server};
 use api::worlds::DownloadWorld;
-use client::ClientError;
+use client::{ClientError, Package};
 use common::error::ErrorPayload;
 use minecraft::content::Content;
 use minecraft::game::Side;
@@ -87,6 +87,47 @@ pub async fn import_server_pack(
     path: PathBuf,
 ) -> CommandResult<Server> {
     upload(&remotes, &remote, &path, |name| UploadPack { server, name }).await
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InspectedServer {
+    pub path: PathBuf,
+    pub root: String,
+    pub name: String,
+    pub size: u64,
+    pub found: FoundServer,
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn inspect_server(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    path: PathBuf,
+) -> CommandResult<InspectedServer> {
+    let (files, found) = remotes.client(&remote)?.inspect(&path).await?;
+    Ok(InspectedServer {
+        path: files.path,
+        root: files.root,
+        name: files.name,
+        size: files.size,
+        found,
+    })
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes, server), err(level = "warn", Debug))]
+pub async fn import_server(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    path: PathBuf,
+    server: ImportServer,
+) -> CommandResult<Server> {
+    let client = remotes.client(&remote)?;
+    let Package { reader, size } = Package::open(&path).await?;
+    let route = ImportServer { size, ..server };
+    Ok(client.upload(&route, reader, |_| {}).await?)
 }
 
 #[tauri::command]
