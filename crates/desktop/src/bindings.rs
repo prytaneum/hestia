@@ -17,6 +17,7 @@ use minecraft::instance::{
 use minecraft::java::{Runtime, Update as JavaUpdate};
 use minecraft::loader::{GameVersion, LoaderInfo, LoaderVersion};
 use minecraft::multiplayer::{NewServer, SavedServer};
+use minecraft::profiles::{PlayerLook, PlayerProfile};
 use minecraft::skins::{TextureFile, Wardrobe};
 use ts_rs::TypeVisitor;
 
@@ -101,5 +102,7 @@ pub fn desktop(types: &mut impl TypeVisitor) {
     types.visit::<NewServer>();
     types.visit::<JoinedEvent>();
     types.visit::<Wardrobe>();
+    types.visit::<PlayerProfile>();
+    types.visit::<PlayerLook>();
     types.visit::<TextureFile>();
 }

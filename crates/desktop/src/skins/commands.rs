@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use minecraft::auth::Auth;
+use minecraft::profiles::{PlayerLook, PlayerProfile, Profiles};
 use minecraft::skins::{Skins, TextureFile, Variant, Wardrobe};
 use tauri::State;
 use uuid::Uuid;
@@ -80,4 +81,22 @@ pub async fn set_cape(
 ) -> CommandResult<Wardrobe> {
     let token = auth.access_token(account).await?;
     Ok(skins.set_cape(&token, cape.as_deref()).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(profiles), err(level = "warn", Debug))]
+pub async fn find_player(
+    profiles: State<'_, Profiles>,
+    name: String,
+) -> CommandResult<Option<PlayerProfile>> {
+    Ok(profiles.find(&name).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(profiles), err(level = "warn", Debug))]
+pub async fn player_look(
+    profiles: State<'_, Profiles>,
+    uuid: Uuid,
+) -> CommandResult<Option<PlayerLook>> {
+    Ok(profiles.look(uuid).await?)
 }

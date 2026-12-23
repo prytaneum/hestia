@@ -22,6 +22,7 @@ use minecraft::install::Installer;
 use minecraft::instance::Instances;
 use minecraft::java::Java;
 use minecraft::loader::Loaders;
+use minecraft::profiles::Profiles;
 use minecraft::skins::Skins;
 use tauri::Manager;
 
@@ -86,11 +87,10 @@ pub fn run() {
                 downloader,
                 content::paths(&layout),
             )))?;
-            handle.plugin(skins::plugin(Skins::new(
-                database.clone(),
-                http.clone(),
-                layout.skins(),
-            )))?;
+            handle.plugin(skins::plugin(
+                Skins::new(database.clone(), http.clone(), layout.skins()),
+                Profiles::new(http.clone()),
+            ))?;
             handle.plugin(auth::plugin(Auth::new(database, http)))?;
             tracing::info!("startup complete");
             Ok(())

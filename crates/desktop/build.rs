@@ -158,6 +158,8 @@ const SKINS: &[&str] = &[
     "equip_skin",
     "remove_skin",
     "set_cape",
+    "find_player",
+    "player_look",
 ];
 
 fn inlined(commands: &'static [&'static str]) -> InlinedPlugin {
