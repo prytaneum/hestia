@@ -1,7 +1,8 @@
 use api::content::{
-    ContentFile, ContentKind, ContentRequest, ContentSource, ContentToggle, ContentUpdate,
-    ImportedContent, InstallContent, InstallReport, ListContent, ListContentUpdates, Project,
-    RemoveContent, SearchContent, ToggleContent, ToggledContent, UploadContent,
+    CheckContent, CheckedContent, Compatibility, ContentFile, ContentKind, ContentRequest,
+    ContentSource, ContentToggle, ContentUpdate, ImportedContent, InstallContent, InstallReport,
+    ListContent, ListContentUpdates, Project, RemoveContent, SearchContent, ToggleContent,
+    ToggledContent, UploadContent,
 };
 use common::pagination::{Page, Paginated};
 use minecraft::content as domain;
@@ -17,6 +18,7 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, list)
         .add(Access::Paired, search)
         .add(Access::Paired, updates)
+        .add(Access::Paired, check)
         .add(Access::Paired, install)
         .add(Access::Paired, toggle)
         .add(Access::Paired, remove)
@@ -86,6 +88,30 @@ async fn updates(
                 version: version.number,
             },
         )
+        .collect())
+}
+
+async fn check(
+    ctx: Ctx,
+    CheckContent {
+        server,
+        game_version,
+    }: CheckContent,
+    (): (),
+) -> Result<Vec<CheckedContent>, ApiError> {
+    let checked = ctx
+        .state
+        .servers()
+        .content_compatibility(&server, game_version)
+        .await?;
+    Ok(checked
+        .into_iter()
+        .map(|(kind, file, found)| CheckedContent {
+            kind: wire_kind(kind),
+            file_name: file.file_name,
+            name: file.name,
+            compatibility: compatibility(found),
+        })
         .collect())
 }
 
@@ -172,6 +198,15 @@ fn source(source: domain::Source) -> ContentSource {
         version: source.version,
         icon_url: source.icon_url,
         url: source.url,
+    }
+}
+
+fn compatibility(compatibility: domain::Compatibility) -> Compatibility {
+    match compatibility {
+        domain::Compatibility::Supported => Compatibility::Supported,
+        domain::Compatibility::Outdated { version } => Compatibility::Outdated { version },
+        domain::Compatibility::Unsupported => Compatibility::Unsupported,
+        domain::Compatibility::Unknown => Compatibility::Unknown,
     }
 }
 

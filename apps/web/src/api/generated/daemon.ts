@@ -15,6 +15,7 @@ export interface Routes {
   'GET /v1/server-software/{software}/versions': { params: { software: string, gameVersion: string, }; body: null; response: Array<SoftwareVersion> };
   'GET /v1/servers/{server}/content': { params: { server: string, kind?: ContentKind | null, }; body: null; response: Array<ContentFile> };
   'GET /v1/servers/{server}/content/updates': { params: { server: string, kind?: ContentKind | null, }; body: null; response: Array<ContentUpdate> };
+  'GET /v1/servers/{server}/content/compatibility': { params: { server: string, gameVersion: string, }; body: null; response: Array<CheckedContent> };
   'POST /v1/servers/{server}/content': { params: { server: string, }; body: ContentRequest; response: InstallReport };
   'PATCH /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: ContentToggle; response: ToggledContent };
   'DELETE /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: null; response: null };
@@ -59,6 +60,8 @@ export type Backups = { backups: Array<Backup>, available: number | null, };
 export type BlockedFile = { name: string, url: string, };
 
 export type Capacity = { used: number, total: number, };
+
+export type CheckedContent = { kind: ContentKind, fileName: string, name: string, } & ({ "state": "supported" } | { "state": "outdated", version: string, } | { "state": "unsupported" } | { "state": "unknown" });
 
 export type CommandSent = { next: number, };
 

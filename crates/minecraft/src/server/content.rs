@@ -15,9 +15,9 @@ use super::session::{Hold, Session};
 use super::shim::Previous;
 use super::{ServerError, ServerEvent, ServerManager};
 use crate::content::{
-    ContentError, ContentFile, ContentKind, DATA_PACKS, Environment, Folder, Imported,
-    InstallReport, InstallRequest, Location, Planned, Project, ProviderId, SearchQuery, Sort,
-    Target, Update,
+    Compatibility, ContentError, ContentFile, ContentKind, DATA_PACKS, Environment, Folder,
+    Imported, InstallReport, InstallRequest, Location, Planned, Project, ProviderId, SearchQuery,
+    Sort, Target, Update,
 };
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
@@ -60,6 +60,26 @@ impl ServerManager {
             updates.extend(found.into_iter().map(|update| (kind, update)));
         }
         Ok(updates)
+    }
+
+    pub async fn content_compatibility(
+        &self,
+        server: &str,
+        game_version: String,
+    ) -> Result<Vec<(ContentKind, ContentFile, Compatibility)>, ServerError> {
+        let record = self.find(server).await?;
+        let target = Target::new(game_version, self.support(&record)?.loaders);
+        let mut checked = Vec::new();
+        for kind in self.kinds(&record, None)? {
+            let location = self.location(&record, kind).await?;
+            let found = self.content.compatibility(&location, &target).await?;
+            checked.extend(
+                found
+                    .into_iter()
+                    .map(|(file, compatibility)| (kind, file, compatibility)),
+            );
+        }
+        Ok(checked)
     }
 
     pub async fn search_content(

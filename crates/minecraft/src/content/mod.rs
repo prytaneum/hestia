@@ -1,3 +1,4 @@
+mod compatibility;
 mod error;
 mod files;
 mod formats;
@@ -11,6 +12,7 @@ mod modpack;
 mod provider;
 mod worlds;
 
+pub use compatibility::Compatibility;
 pub use error::{ContentError, ContentErrorCode};
 pub use files::ContentFile;
 pub(crate) use files::base_name;

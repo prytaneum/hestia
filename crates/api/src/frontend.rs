@@ -5,7 +5,8 @@ use crate::backups::{
     CreateBackup, CreateFromBackup, ListBackups, ListOrphanedBackups, RemoveBackup, RestoreBackup,
 };
 use crate::content::{
-    GetCurseForgeKey, InstallContent, ListContent, ListContentUpdates, RemoveContent, ToggleContent,
+    CheckContent, GetCurseForgeKey, InstallContent, ListContent, ListContentUpdates, RemoveContent,
+    ToggleContent,
 };
 use crate::files::{CreateFolder, ListFiles, MoveFile, RemoveFile};
 use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPack};
@@ -44,6 +45,7 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<ListSoftwareVersions>();
     visitor.visit::<ListContent>();
     visitor.visit::<ListContentUpdates>();
+    visitor.visit::<CheckContent>();
     visitor.visit::<InstallContent>();
     visitor.visit::<ToggleContent>();
     visitor.visit::<RemoveContent>();

@@ -119,6 +119,39 @@ impl Route for ListContentUpdates {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum Compatibility {
+    Supported,
+    Outdated { version: String },
+    Unsupported,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckedContent {
+    pub kind: ContentKind,
+    pub file_name: String,
+    pub name: String,
+    #[serde(flatten)]
+    pub compatibility: Compatibility,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckContent {
+    pub server: String,
+    pub game_version: String,
+}
+
+impl Route for CheckContent {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/content/compatibility";
+    type Body = ();
+    type Response = Data<Vec<CheckedContent>>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct InstallContent {
     pub server: String,
 }

@@ -106,7 +106,7 @@ impl Content {
 }
 
 impl ContentFile {
-    fn new(file: LocalFile, source: Option<Source>) -> Self {
+    pub(super) fn new(file: LocalFile, source: Option<Source>) -> Self {
         let name = source.as_ref().map_or_else(
             || display_name(&file.file_name),
             |source| source.title.clone(),
