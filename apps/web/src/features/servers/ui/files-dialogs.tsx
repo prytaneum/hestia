@@ -1,5 +1,6 @@
 import type { Server } from '@/api/server';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { NameDialog } from '@/components/name-dialog';
 import { m } from '@/paraglide/messages.js';
 
 import { fileName, joinPath, parentPath, stemLength } from '../model/files';
@@ -11,7 +12,6 @@ import {
   useRenameFile,
 } from '../queries/files';
 import { useFileDialog } from '../store';
-import { NameDialog } from './name-dialog';
 
 export function folderLabel(folder: string): string {
   return fileName(folder) || m['app.servers.files.root']();

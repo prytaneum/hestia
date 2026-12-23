@@ -38,7 +38,14 @@
       "next": "Next",
       "edit": "Edit",
       "remove": "Remove",
+      "duplicate": "Duplicate",
       "undo": "Undo"
+    },
+    "name": {
+      "label": "Name",
+      "copy": "{name} copy",
+      "copy_numbered": "{name} copy {count}",
+      "taken": "{name} already exists"
     },
     "status": {
       "copied": "Copied",

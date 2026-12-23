@@ -45,7 +45,7 @@ const COLUMNS =
   'grid grid-cols-[minmax(0,1fr)_6rem_9rem] items-center gap-3 px-2';
 
 const columns: { key: FileSortKey; label: () => string }[] = [
-  { key: 'name', label: m['app.servers.files.name'] },
+  { key: 'name', label: m['app.name.label'] },
   { key: 'size', label: m['app.servers.files.size'] },
   { key: 'modified', label: m['app.servers.files.modified'] },
 ];

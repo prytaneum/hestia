@@ -412,7 +412,6 @@
         "refresh": "Atualizar",
         "create": "Criar",
         "create_in": "Em {folder}",
-        "name": "Nome",
         "size": "Tamanho",
         "modified": "Modificado",
         "items": [

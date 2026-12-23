@@ -412,7 +412,6 @@
         "refresh": "Refresh",
         "create": "Create",
         "create_in": "In {folder}",
-        "name": "Name",
         "size": "Size",
         "modified": "Modified",
         "items": [

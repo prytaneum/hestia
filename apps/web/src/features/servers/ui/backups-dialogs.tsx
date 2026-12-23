@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { Server } from '@/api/server';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { NameDialog } from '@/components/name-dialog';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +27,6 @@ import {
 } from '../queries/backups';
 import { backupStore, useBackupDialog } from '../store';
 import { BackupRow } from './backups-row';
-import { NameDialog } from './name-dialog';
 
 export function RestoreBackupDialog({ server }: { server: Server }) {
   const { dialog, target, close } = useBackupDialog();

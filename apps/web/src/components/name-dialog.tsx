@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import { ErrorText } from '@/components/error-text';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
@@ -21,6 +21,8 @@ interface NameFormProps {
   initial: string;
   unchanged?: 'allow' | 'refuse';
   selected?: number;
+  children?: ReactNode;
+  validate?: (name: string) => string | undefined;
   pending: boolean;
   error: unknown;
   onSubmit: (name: string) => void;
@@ -59,6 +61,8 @@ function NameForm({
   initial,
   unchanged = 'refuse',
   selected,
+  children,
+  validate,
   pending,
   error,
   onSubmit,
@@ -66,8 +70,12 @@ function NameForm({
   const id = useId();
   const [value, setValue] = useState(initial);
   const name = value.trim();
+  const problem = pending ? undefined : validate?.(name);
   const ready =
-    name !== '' && (unchanged === 'allow' || name !== initial) && !pending;
+    name !== '' &&
+    (unchanged === 'allow' || name !== initial) &&
+    !problem &&
+    !pending;
 
   return (
     <form
@@ -77,13 +85,14 @@ function NameForm({
         if (ready) onSubmit(name);
       }}
     >
-      <Field>
-        <FieldLabel htmlFor={id}>{m['app.servers.files.name']()}</FieldLabel>
+      <Field data-invalid={problem !== undefined}>
+        <FieldLabel htmlFor={id}>{m['app.name.label']()}</FieldLabel>
         <Input
           id={id}
           autoFocus
           value={value}
           disabled={pending}
+          aria-invalid={problem !== undefined}
           onFocus={(event) => {
             if (selected !== undefined) {
               event.target.setSelectionRange(0, selected);
@@ -91,7 +100,9 @@ function NameForm({
           }}
           onChange={(event) => setValue(event.target.value)}
         />
+        {problem && <FieldError>{problem}</FieldError>}
       </Field>
+      {children}
       <ErrorText error={error} />
       <DialogFooter>
         <DialogClose
