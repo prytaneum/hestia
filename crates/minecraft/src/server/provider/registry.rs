@@ -26,14 +26,14 @@ impl Providers {
     ) -> Result<&dyn ServerProvider, ServerError> {
         self.registered
             .iter()
-            .find(|provider| provider.id() == software)
+            .find(|provider| provider.profile().id == software)
             .map(AsRef::as_ref)
             .ok_or_else(|| ServerError::UnknownSoftware {
                 software: software.to_owned(),
                 available: self
                     .registered
                     .iter()
-                    .map(|provider| provider.id())
+                    .map(|provider| provider.profile().id)
                     .collect(),
             })
     }

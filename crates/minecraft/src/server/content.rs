@@ -9,7 +9,7 @@ use tokio::io::AsyncRead;
 use uuid::Uuid;
 
 use super::files::{ensure_inside, relative};
-use super::provider::ContentSupport;
+use super::provider::SoftwareProfile;
 use super::run::detached;
 use super::session::{Hold, Session};
 use super::shim::Previous;
@@ -68,7 +68,7 @@ impl ServerManager {
         game_version: String,
     ) -> Result<Vec<(ContentKind, ContentFile, Compatibility)>, ServerError> {
         let record = self.find(server).await?;
-        let target = Target::new(game_version, self.support(&record)?.loaders);
+        let target = Target::new(game_version, self.profile(&record)?.loaders);
         let mut checked = Vec::new();
         for kind in self.kinds(&record, None)? {
             let location = self.location(&record, kind).await?;
@@ -216,7 +216,7 @@ impl ServerManager {
     }
 
     async fn place(&self, record: &ServerRecord, path: &Path) -> Result<Imported, ServerError> {
-        let kinds = self.support(record)?.kinds;
+        let kinds = self.profile(record)?.kinds;
         let kind = self
             .content
             .server_kind(path, kinds, &self.mod_manifests)
@@ -231,7 +231,7 @@ impl ServerManager {
         record: &ServerRecord,
         file_name: &str,
     ) -> Result<Location, ServerError> {
-        for &kind in self.support(record)?.kinds {
+        for &kind in self.profile(record)?.kinds {
             let location = self.location(record, kind).await?;
             if self.content.contains(&location, file_name).await? {
                 return Ok(location);
@@ -270,7 +270,7 @@ impl ServerManager {
     ) -> Result<Vec<ContentKind>, ServerError> {
         match requested {
             Some(_) => Ok(vec![self.kind(record, requested)?]),
-            None => Ok(self.support(record)?.kinds.to_vec()),
+            None => Ok(self.profile(record)?.kinds.to_vec()),
         }
     }
 
@@ -279,7 +279,7 @@ impl ServerManager {
         record: &ServerRecord,
         requested: Option<ContentKind>,
     ) -> Result<ContentKind, ServerError> {
-        let kinds = self.support(record)?.kinds;
+        let kinds = self.profile(record)?.kinds;
         match requested {
             Some(kind) if !kinds.contains(&kind) => Err(ContentError::LoaderUnsupported {
                 loader: record.software.clone(),
@@ -292,11 +292,11 @@ impl ServerManager {
     }
 
     fn target(&self, record: &ServerRecord) -> Result<Target, ServerError> {
-        let loaders = self.support(record)?.loaders;
+        let loaders = self.profile(record)?.loaders;
         Ok(Target::new(record.game_version.clone(), loaders))
     }
 
-    fn support(&self, record: &ServerRecord) -> Result<ContentSupport, ServerError> {
-        Ok(self.providers.get(&record.software)?.content())
+    fn profile(&self, record: &ServerRecord) -> Result<&SoftwareProfile, ServerError> {
+        Ok(self.providers.get(&record.software)?.profile())
     }
 }

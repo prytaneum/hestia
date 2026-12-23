@@ -12,15 +12,7 @@ use crate::server::{ServerError, Stage};
 
 #[async_trait]
 pub(in crate::server) trait ServerProvider: Send + Sync {
-    fn id(&self) -> &'static str;
-
-    fn name(&self) -> &str;
-
-    fn ports(&self) -> &'static [PortSpec];
-
-    fn content(&self) -> ContentSupport;
-
-    fn commands(&self) -> &'static Commands;
+    fn profile(&self) -> &SoftwareProfile;
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError>;
 
@@ -34,10 +26,13 @@ pub(in crate::server) trait ServerProvider: Send + Sync {
     async fn prepare(&self, setup: &Setup<'_>) -> Result<Launch, ServerError>;
 }
 
-#[derive(Debug, Clone, Copy)]
-pub(in crate::server) struct ContentSupport {
+pub(in crate::server) struct SoftwareProfile {
+    pub id: &'static str,
+    pub name: &'static str,
     pub kinds: &'static [ContentKind],
     pub loaders: &'static [&'static str],
+    pub ports: &'static [PortSpec],
+    pub commands: Commands,
 }
 
 pub(in crate::server) struct Commands {

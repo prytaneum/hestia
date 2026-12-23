@@ -7,14 +7,11 @@ use common::download::{Checksum, Job};
 use serde::Deserialize;
 
 use super::JvmHost;
-use super::host::{COMMANDS, PLUGINS, PORTS};
+use super::host::{PLUGINS, profile};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::ServerError;
-use crate::server::ports::PortSpec;
-use crate::server::provider::{
-    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
-};
+use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
 
 const ID: &str = "purpur";
 const API_URL: &str = "https://api.purpurmc.org/v2/purpur";
@@ -22,6 +19,7 @@ const SUCCESS: &str = "SUCCESS";
 const LISTING_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Purpur {
+    profile: SoftwareProfile,
     host: Arc<JvmHost>,
 }
 
@@ -53,33 +51,18 @@ struct Build {
 
 impl Purpur {
     pub(super) fn new(host: Arc<JvmHost>) -> Self {
-        Self { host }
+        let loaders = &["purpur", "paper", "spigot", "bukkit"];
+        Self {
+            profile: profile(ID, "Purpur", PLUGINS, loaders),
+            host,
+        }
     }
 }
 
 #[async_trait]
 impl ServerProvider for Purpur {
-    fn id(&self) -> &'static str {
-        ID
-    }
-
-    fn name(&self) -> &str {
-        "Purpur"
-    }
-
-    fn ports(&self) -> &'static [PortSpec] {
-        PORTS
-    }
-
-    fn commands(&self) -> &'static Commands {
-        &COMMANDS
-    }
-
-    fn content(&self) -> ContentSupport {
-        ContentSupport {
-            kinds: PLUGINS,
-            loaders: &["purpur", "paper", "spigot", "bukkit"],
-        }
+    fn profile(&self) -> &SoftwareProfile {
+        &self.profile
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

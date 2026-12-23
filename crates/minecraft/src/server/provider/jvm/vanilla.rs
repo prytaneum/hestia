@@ -2,50 +2,33 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use super::host::{COMMANDS, PORTS, text};
+use super::host::{profile, text};
 use super::{JvmHost, Program};
 use crate::content::ContentKind;
 use crate::game::Side;
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ServerError;
-use crate::server::ports::PortSpec;
-use crate::server::provider::{
-    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
-};
+use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
 
 pub(super) struct Vanilla {
+    profile: SoftwareProfile,
     host: Arc<JvmHost>,
 }
 
 impl Vanilla {
     pub(super) fn new(host: Arc<JvmHost>) -> Self {
-        Self { host }
+        let kinds = &[ContentKind::DataPack];
+        Self {
+            profile: profile(LoaderKind::Vanilla.into(), "Vanilla", kinds, &[]),
+            host,
+        }
     }
 }
 
 #[async_trait]
 impl ServerProvider for Vanilla {
-    fn id(&self) -> &'static str {
-        LoaderKind::Vanilla.into()
-    }
-
-    fn name(&self) -> &str {
-        "Vanilla"
-    }
-
-    fn ports(&self) -> &'static [PortSpec] {
-        PORTS
-    }
-
-    fn commands(&self) -> &'static Commands {
-        &COMMANDS
-    }
-
-    fn content(&self) -> ContentSupport {
-        ContentSupport {
-            kinds: &[ContentKind::DataPack],
-            loaders: &[],
-        }
+    fn profile(&self) -> &SoftwareProfile {
+        &self.profile
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

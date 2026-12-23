@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use serde::Deserialize;
 
-use super::host::{COMMANDS, MODS, PORTS, text};
+use super::host::{MODS, profile, text};
 use super::{JvmHost, Program};
 use crate::content::compatible;
 use crate::core::host::Host;
@@ -13,14 +13,11 @@ use crate::java::JavaError;
 use crate::launch::client::classpath;
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ServerError;
-use crate::server::ports::PortSpec;
-use crate::server::provider::{
-    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
-};
+use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
 
 pub(super) struct Knot {
     kind: LoaderKind,
-    name: &'static str,
+    profile: SoftwareProfile,
     meta_url: &'static str,
     host: Arc<JvmHost>,
 }
@@ -41,7 +38,7 @@ impl Knot {
     ) -> Self {
         Self {
             kind,
-            name,
+            profile: profile(kind.into(), name, MODS, compatible(kind)),
             meta_url,
             host,
         }
@@ -50,27 +47,8 @@ impl Knot {
 
 #[async_trait]
 impl ServerProvider for Knot {
-    fn id(&self) -> &'static str {
-        self.kind.into()
-    }
-
-    fn name(&self) -> &str {
-        self.name
-    }
-
-    fn ports(&self) -> &'static [PortSpec] {
-        PORTS
-    }
-
-    fn commands(&self) -> &'static Commands {
-        &COMMANDS
-    }
-
-    fn content(&self) -> ContentSupport {
-        ContentSupport {
-            kinds: MODS,
-            loaders: compatible(self.kind),
-        }
+    fn profile(&self) -> &SoftwareProfile {
+        &self.profile
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
@@ -90,7 +68,7 @@ impl ServerProvider for Knot {
 
     async fn prepare(&self, setup: &Setup<'_>) -> Result<Launch, ServerError> {
         let host = &self.host;
-        let version = setup.required_version(self.id())?;
+        let version = setup.required_version(self.profile.id)?;
         let game = host.game(setup.game_version).await?;
         let profile: Profile = host
             .cache

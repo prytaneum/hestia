@@ -169,7 +169,7 @@ impl ServerManager {
                 let session = manager.session(backup.server_id);
                 session.calm().await;
                 if let Ok(provider) = manager.providers.get(&backup.server.software) {
-                    let _ = session.command(provider.commands().resume_saving.to_owned());
+                    let _ = session.command(provider.profile().commands.resume_saving.to_owned());
                 }
             });
         }
@@ -251,8 +251,8 @@ impl ServerManager {
         session: &Session,
         copying: Option<Arc<Copying>>,
     ) -> Result<(), ServerError> {
-        let provider = self.providers.get(&backup.server.software)?;
-        let commands = provider.commands();
+        let profile = self.providers.get(&backup.server.software)?.profile();
+        let commands = &profile.commands;
         let dir = self.dir(backup.server_id);
         let path = self.backup_file(backup);
         let part = path.with_extension(PART);
@@ -273,9 +273,7 @@ impl ServerManager {
                 session.note("The server did not confirm the save, backing it up anyway");
             }
         }
-        let archived = self
-            .pack_dir(&dir, &part, provider.content().kinds, copying)
-            .await;
+        let archived = self.pack_dir(&dir, &part, profile.kinds, copying).await;
         if live {
             let _ = session.command(commands.resume_saving.to_owned());
         }

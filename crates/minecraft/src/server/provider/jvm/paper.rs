@@ -7,14 +7,11 @@ use common::download::{Checksum, Job};
 use serde::Deserialize;
 
 use super::JvmHost;
-use super::host::{COMMANDS, PLUGINS, PORTS};
+use super::host::{PLUGINS, profile};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::ServerError;
-use crate::server::ports::PortSpec;
-use crate::server::provider::{
-    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
-};
+use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
 
 const API_URL: &str = "https://fill.papermc.io/v3/projects";
 const DOWNLOAD: &str = "server:default";
@@ -22,9 +19,7 @@ const STABLE: &[&str] = &["STABLE", "RECOMMENDED"];
 const LISTING_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Paper {
-    project: &'static str,
-    name: &'static str,
-    loaders: &'static [&'static str],
+    profile: SoftwareProfile,
     host: Arc<JvmHost>,
 }
 
@@ -54,15 +49,13 @@ struct Checksums {
 
 impl Paper {
     pub(super) fn new(
-        project: &'static str,
+        id: &'static str,
         name: &'static str,
         loaders: &'static [&'static str],
         host: Arc<JvmHost>,
     ) -> Self {
         Self {
-            project,
-            name,
-            loaders,
+            profile: profile(id, name, PLUGINS, loaders),
             host,
         }
     }
@@ -70,31 +63,12 @@ impl Paper {
 
 #[async_trait]
 impl ServerProvider for Paper {
-    fn id(&self) -> &'static str {
-        self.project
-    }
-
-    fn name(&self) -> &str {
-        self.name
-    }
-
-    fn ports(&self) -> &'static [PortSpec] {
-        PORTS
-    }
-
-    fn commands(&self) -> &'static Commands {
-        &COMMANDS
-    }
-
-    fn content(&self) -> ContentSupport {
-        ContentSupport {
-            kinds: PLUGINS,
-            loaders: self.loaders,
-        }
+    fn profile(&self) -> &SoftwareProfile {
+        &self.profile
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
-        let project = self.project;
+        let project = self.profile.id;
         let listing: Listing = self
             .host
             .cache
@@ -117,7 +91,7 @@ impl ServerProvider for Paper {
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {
         self.host.game(game).await?;
-        let project = self.project;
+        let project = self.profile.id;
         let builds: Result<Vec<Build>, _> = self
             .host
             .cache
@@ -144,8 +118,8 @@ impl ServerProvider for Paper {
     }
 
     async fn prepare(&self, setup: &Setup<'_>) -> Result<Launch, ServerError> {
-        let (project, game) = (self.project, setup.game_version);
-        let id = setup.required_version(self.id())?;
+        let (project, game) = (self.profile.id, setup.game_version);
+        let id = setup.required_version(project)?;
         let mut build: Build = self
             .host
             .cache

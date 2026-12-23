@@ -4,16 +4,13 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use common::download::{Checksum, Job};
 
-use super::host::{COMMANDS, MODS, PORTS, text};
+use super::host::{MODS, profile, text};
 use super::{JvmHost, Program};
 use crate::content::compatible;
 use crate::core::fs;
 use crate::game::{Coordinate, Library};
 use crate::loader::{GameVersion, LoaderKind};
-use crate::server::ports::PortSpec;
-use crate::server::provider::{
-    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
-};
+use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
 use crate::server::{ServerError, Stage};
 
 const ARTIFACTS: [&str; 2] = ["forge", "neoforge"];
@@ -23,7 +20,7 @@ const LIBRARIES_DIR: &str = "libraries";
 
 pub(super) struct Forge {
     kind: LoaderKind,
-    name: &'static str,
+    profile: SoftwareProfile,
     group: &'static str,
     maven_url: &'static str,
     host: Arc<JvmHost>,
@@ -39,7 +36,7 @@ impl Forge {
     ) -> Self {
         Self {
             kind,
-            name,
+            profile: profile(kind.into(), name, MODS, compatible(kind)),
             group,
             maven_url,
             host,
@@ -98,27 +95,8 @@ impl Forge {
 
 #[async_trait]
 impl ServerProvider for Forge {
-    fn id(&self) -> &'static str {
-        self.kind.into()
-    }
-
-    fn name(&self) -> &str {
-        self.name
-    }
-
-    fn ports(&self) -> &'static [PortSpec] {
-        PORTS
-    }
-
-    fn commands(&self) -> &'static Commands {
-        &COMMANDS
-    }
-
-    fn content(&self) -> ContentSupport {
-        ContentSupport {
-            kinds: MODS,
-            loaders: compatible(self.kind),
-        }
+    fn profile(&self) -> &SoftwareProfile {
+        &self.profile
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {
@@ -142,7 +120,7 @@ impl ServerProvider for Forge {
 
     async fn prepare(&self, setup: &Setup<'_>) -> Result<Launch, ServerError> {
         let host = &self.host;
-        let version = setup.required_version(self.id())?;
+        let version = setup.required_version(self.profile.id)?;
         let game = host.game(setup.game_version).await?;
         let libraries = self.libraries(&game.game, version).await?;
         let coordinate = self.coordinate(&libraries, &game.game)?;

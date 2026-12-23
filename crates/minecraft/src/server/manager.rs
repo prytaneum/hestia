@@ -253,12 +253,12 @@ impl ServerManager {
         self.providers
             .all()
             .map(|provider| {
-                let content = provider.content();
+                let profile = provider.profile();
                 Software {
-                    id: provider.id().to_owned(),
-                    name: provider.name().to_owned(),
-                    content: content.kinds,
-                    loaders: content.loaders,
+                    id: profile.id.to_owned(),
+                    name: profile.name.to_owned(),
+                    content: profile.kinds,
+                    loaders: profile.loaders,
                 }
             })
             .collect()
@@ -301,7 +301,8 @@ impl ServerManager {
         if let Some(key) = self
             .providers
             .get(&record.software)?
-            .ports()
+            .profile()
+            .ports
             .iter()
             .flat_map(|spec| spec.keys)
             .find(|key| changes.contains_key(**key))
@@ -347,7 +348,8 @@ impl ServerManager {
             .into_iter()
             .map(|(key, value)| Property {
                 managed: provider
-                    .ports()
+                    .profile()
+                    .ports
                     .iter()
                     .any(|spec| spec.keys.contains(&key.as_str())),
                 key,
@@ -376,7 +378,7 @@ impl ServerManager {
             })
             .collect();
         assign(
-            self.providers.get(&record.software)?.ports(),
+            self.providers.get(&record.software)?.profile().ports,
             &record.name,
             record.ports.0.clone(),
             requested,

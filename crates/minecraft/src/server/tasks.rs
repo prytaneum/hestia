@@ -283,7 +283,7 @@ impl ServerManager {
         if let Ok(record) = self.record(task.server_id).await
             && let Ok(provider) = self.providers.get(&record.software)
         {
-            let announce = provider.commands().announce;
+            let announce = provider.profile().commands.announce;
             let _ = session.command(format!(
                 "{announce} The server {verb} in {}",
                 duration(left)
