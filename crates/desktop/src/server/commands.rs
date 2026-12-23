@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use api::backups::DownloadBackup;
@@ -11,7 +12,7 @@ use client::ClientError;
 use common::error::ErrorPayload;
 use minecraft::content::Content;
 use minecraft::game::Side;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use storage::Layout;
 use tauri::ipc::Response;
 use tauri::{AppHandle, State};
@@ -118,6 +119,52 @@ pub async fn download_server_file(
     let client = remotes.client(&remote)?;
     let route = ReadFile { server, path };
     Ok(client.save(&route, &target, |_, _| {}).await?)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RemoteFile {
+    path: String,
+    directory: bool,
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn download_server_files(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    files: Vec<RemoteFile>,
+    folder: PathBuf,
+) -> CommandResult<()> {
+    let client = remotes.client(&remote)?;
+    for RemoteFile { path, directory } in files {
+        let target = vacant(&folder, &path, directory);
+        let route = ReadFile {
+            server: server.clone(),
+            path,
+        };
+        client.save(&route, &target, |_, _| {}).await?;
+    }
+    Ok(())
+}
+
+fn vacant(folder: &Path, path: &str, directory: bool) -> PathBuf {
+    let path = Path::new(path);
+    let (stem, extension) = if directory {
+        (path.file_name(), Some(OsStr::new("zip")))
+    } else {
+        (path.file_stem(), path.extension())
+    };
+    let stem = stem.unwrap_or_default().to_string_lossy();
+    let extension =
+        extension.map_or_default(|extension| format!(".{}", extension.to_string_lossy()));
+    let mut target = folder.join(format!("{stem}{extension}"));
+    let mut copy = 2;
+    while target.exists() {
+        target = folder.join(format!("{stem} ({copy}){extension}"));
+        copy += 1;
+    }
+    target
 }
 
 #[tauri::command]
