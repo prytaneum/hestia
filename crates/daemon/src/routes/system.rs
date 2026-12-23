@@ -1,4 +1,6 @@
 use std::io;
+use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use api::system::{
     DiskUsage, GetDiskUsage, GetVersion, Ping, ServerDiskUsage, Shutdown, ShutdownOptions, Version,
@@ -7,11 +9,18 @@ use storage::usage::size;
 
 use crate::DaemonError;
 use crate::error::ApiError;
+use crate::listener::Peer;
 use crate::middleware::Access;
 use crate::router::{Ctx, Routes};
 use crate::state::Exit;
 
+static EXECUTABLE: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
+    let path = std::env::current_exe().ok()?;
+    Some(common::fs::canonical(&path).unwrap_or(path))
+});
+
 pub fn register(routes: &mut Routes) {
+    LazyLock::force(&EXECUTABLE);
     routes
         .add(Access::Public, ping)
         .add(Access::Paired, version)
@@ -23,8 +32,12 @@ async fn ping(_: Ctx, _: Ping, (): ()) -> Result<(), ApiError> {
     Ok(())
 }
 
-async fn version(_: Ctx, _: GetVersion, (): ()) -> Result<Version, ApiError> {
-    Ok(Version::current(env!("CARGO_PKG_VERSION")))
+async fn version(ctx: Ctx, _: GetVersion, (): ()) -> Result<Version, ApiError> {
+    let mut version = Version::current(env!("CARGO_PKG_VERSION"));
+    if matches!(ctx.peer, Peer::Local) {
+        version.executable.clone_from(&EXECUTABLE);
+    }
+    Ok(version)
 }
 
 async fn disk_usage(ctx: Ctx, _: GetDiskUsage, (): ()) -> Result<DiskUsage, ApiError> {

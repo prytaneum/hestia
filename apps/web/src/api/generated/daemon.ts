@@ -180,6 +180,6 @@ export type TaskUpdate = { action?: Action | null, schedule?: Schedule | null, e
 
 export type ToggledContent = { fileName: string, };
 
-export type Version = { version: string, apiVersion: string, os: string, arch: string, };
+export type Version = { version: string, apiVersion: string, os: string, arch: string, executable?: string | null, };
 
 export type World = { name: string, active: boolean, lastPlayed: string | null, };
