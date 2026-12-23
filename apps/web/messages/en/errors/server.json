@@ -32,7 +32,9 @@
       "not_enough_space": "Not enough disk space",
       "unknown_task": "This task doesn't exist anymore",
       "invalid_schedule": "This schedule isn't valid",
-      "internal": "The server operation failed"
+      "internal": "The server operation failed",
+      "copy_interrupted": "The files weren't copied: it was cancelled, or the server or the daemon stopped",
+      "no_server_files": "The uploaded files have no server in them"
     }
   }
 }

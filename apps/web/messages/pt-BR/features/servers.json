@@ -39,7 +39,9 @@
         "step": {
           "software": "Software",
           "setup": "Ajustes",
-          "create": "Criar"
+          "create": "Criar",
+          "files": "Arquivos",
+          "import": "Importar"
         },
         "name_label": "Nome",
         "software": "Software do servidor",
@@ -59,6 +61,48 @@
         "submit": "Criar servidor",
         "modpack": "Modpack",
         "modpack_note": "O Hestia baixa o modpack, o servidor e o Java agora. Mods que só rodam no computador dos jogadores ficam de fora."
+      },
+      "import": {
+        "open": "Importar servidor",
+        "title": "Importar servidor",
+        "empty_title": "Escolha os arquivos do servidor",
+        "empty_description": "O Hestia copia os arquivos e deixa o original como está. Se o servidor estiver rodando, pare-o antes.",
+        "choose_folder": "Escolher pasta",
+        "choose_zip": "Escolher .zip",
+        "none_title": "Nenhum servidor em {name}",
+        "none_description": "Não há {missing} ali. Escolha a pasta de onde o servidor inicia, ou um .zip dela.",
+        "unreadable_title": "Não foi possível ler estes arquivos",
+        "change": "Trocar",
+        "no_files": "Nenhum arquivo escolhido",
+        "size": "Tamanho",
+        "unrecognized": "Não reconhecido",
+        "replaced": "O Hestia não oferece {name}. O {software} roda os mesmos plugins e mundos.",
+        "unknown_software": "O Hestia não identificou o software deste servidor.",
+        "unknown_version": "O Hestia não identificou a versão deste servidor.",
+        "version_missing": "O Hestia não oferece {software} para o Minecraft {version}. Escolha outra versão.",
+        "port_taken": "A {port} está em uso por {server}.",
+        "files_from": "{size} de {name}",
+        "note": "O Hestia copia os arquivos e depois baixa o servidor e o Java. Você inicia quando quiser."
+      },
+      "duplicate": {
+        "title": "Duplicar {name}",
+        "description": "Copia os mundos e as configurações para um novo servidor em outra porta. Os backups ficam com {name}.",
+        "description_content": "Copia os mundos, os {content} e as configurações para um novo servidor em outra porta. Os backups ficam com {name}.",
+        "tasks": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Copiar também a tarefa agendada dele",
+              "countPlural=other": "Copiar também as {count} tarefas agendadas dele"
+            }
+          }
+        ]
       },
       "action": {
         "start": "Iniciar",
@@ -102,6 +146,7 @@
         "java": "Baixando Java",
         "downloading": "Baixando",
         "processing": "Instalando",
+        "copying": "Copiando arquivos",
         "starting": "Iniciando",
         "running": "Em execução",
         "stopping": "Parando…",

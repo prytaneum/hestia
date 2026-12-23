@@ -26,20 +26,24 @@ export interface CreatePlan {
   available: boolean;
 }
 
-export function useCreatePlan(
-  values: CreateFormValues,
-  pack: PackChoice | null,
-): CreatePlan {
-  const fromProject = pack?.source.kind === 'project';
+export function useTargetRemote(chosen: string) {
   const remotes = (useRemotes().data ?? []).filter(
     ({ state }) => state === 'connected',
   );
-  const remote = (
-    remotes.find(({ name }) => name === values.remote) ?? remotes[0]
-  )?.name;
+  const remote = remotes.find(({ name }) => name === chosen) ?? remotes[0];
+  return { remotes, remote: remote?.name };
+}
+
+export function useCreatePlan(
+  values: Omit<CreateFormValues, 'port'>,
+  pack: PackChoice | null,
+  preselect = true,
+): CreatePlan {
+  const fromProject = pack?.source.kind === 'project';
+  const { remotes, remote } = useTargetRemote(values.remote);
   const list = useSoftwareList(remote ?? '').data;
   const software =
-    values.software || fromProject
+    values.software || fromProject || !preselect
       ? list?.find(({ id }) => id === values.software)
       : list?.[0];
   const games = useSoftwareGameVersions(remote ?? '', software?.id ?? '');
@@ -55,7 +59,10 @@ export function useCreatePlan(
     remotes,
     remote: remote ?? '',
     software,
-    missing: list && !software && !fromProject ? values.software : undefined,
+    missing:
+      list && !software && !fromProject
+        ? values.software || undefined
+        : undefined,
     gameVersion,
     softwareVersion:
       values.softwareVersion ??

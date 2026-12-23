@@ -27,6 +27,7 @@ import { useServer } from '../queries/servers';
 import { useStatsStream } from '../queries/stats';
 import { type ServerTabEntry, serverTabs } from '../registry';
 import { DetailMeta } from './detail-meta';
+import { DuplicateServerDialog } from './duplicate-dialog';
 import { LaunchControl, PowerMenu } from './launch-control';
 import { RemoveServerDialog, ServerActionsMenu } from './server-actions';
 import { ServerNotice } from './server-notice';
@@ -165,6 +166,9 @@ function ServerDetail({
 
       <ServerSettingsDialog />
       <ChangeSoftwareDialog />
+      <DuplicateServerDialog
+        onDuplicated={() => navigate({ to: '/servers' })}
+      />
       <RemoveServerDialog onRemoved={() => navigate({ to: '/servers' })} />
     </div>
   );

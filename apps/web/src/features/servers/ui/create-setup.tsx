@@ -23,12 +23,14 @@ import { useMachineStats } from '../queries/stats';
 export function SetupStep({
   plan,
   port,
+  portNote,
   onRemote,
   onMemory,
   onPort,
 }: {
   plan: CreatePlan;
   port: string;
+  portNote?: string;
   onRemote: (remote: string) => void;
   onMemory: (megabytes: number) => void;
   onPort: (port: string) => void;
@@ -107,6 +109,7 @@ export function SetupStep({
             aria-invalid={invalidPort}
             onChange={(event) => onPort(event.target.value)}
           />
+          {portNote && <FieldDescription>{portNote}</FieldDescription>}
           {invalidPort && (
             <FieldError>{m['app.servers.port.invalid']()}</FieldError>
           )}

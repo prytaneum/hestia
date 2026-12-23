@@ -1,6 +1,7 @@
 export interface Routes {
   'GET /v1/servers': { params: Page; body: null; response: Paginated<Server> };
   'POST /v1/servers': { params: Record<symbol, never>; body: NewServer; response: Server };
+  'POST /v1/servers/{server}/duplicate': { params: { server: string, }; body: ServerCopy; response: Server };
   'PATCH /v1/servers/{server}': { params: { server: string, }; body: ServerUpdate; response: Server };
   'DELETE /v1/servers/{server}': { params: { server: string, backups: boolean, }; body: null; response: null };
   'POST /v1/servers/{server}/install': { params: { server: string, }; body: null; response: Server };
@@ -96,11 +97,21 @@ export type FileEntry = { name: string, directory: boolean, size: number, modifi
 
 export type FileTarget = { to: string, };
 
+export type FoundContent = { kind: ContentKind, count: number, };
+
+export type FoundPort = { port: number, takenBy: string | null, };
+
+export type FoundServer = { software: string | null, replaces: string | null, softwareVersion: string | null, gameVersion: string | null, port: FoundPort | null, worlds: Array<string>, content: Array<FoundContent>, };
+
 export type GameVersion = { id: string, kind: GameVersionKind, released: string, };
 
 export type GameVersionKind = "release" | "snapshot" | "old_beta" | "old_alpha" | "other";
 
+export type ImportServer = { name: string, software: string, softwareVersion?: string | null, gameVersion: string, port?: number | null, memoryMax?: number | null, eula: boolean, root: string, size: number, };
+
 export type ImportedContent = { kind: ContentKind, name: string, source: ContentSource | null, };
+
+export type InspectedServer = { path: string, root: string, name: string, size: number, found: FoundServer, };
 
 export type InstallPlannedEvent = { id: string, projectId: string, items: Array<PlannedContent>, };
 
@@ -158,17 +169,19 @@ export type Server = { id: string, name: string, software: string, softwareVersi
 
 export type ServerChangedEvent = { id: string, };
 
+export type ServerCopy = { name: string, tasks: boolean, };
+
 export type ServerDiskUsage = { id: string, name: string, size: number, };
 
 export type ServerStats = { id: string, name: string, usage: ServerUsage | null, };
 
-export type ServerStatus = { "state": "stopped" } | { "state": "resolving" } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, };
+export type ServerStatus = { "state": "stopped" } | { "state": "resolving" } | { "state": "copying", done: number, total: number, } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, };
 
 export type ServerUpdate = { name?: string | null, software?: string | null, gameVersion?: string | null, softwareVersion?: string | null, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs?: Array<string> | null, };
 
 export type ServerUsage = { cpu: number, memory: number, memoryMax: number | null, blockRead: number, blockWritten: number, };
 
-export type Software = { id: string, name: string, content: Array<ContentKind>, loaders: Array<string>, };
+export type Software = { id: string, name: string, content: Array<ContentKind>, loaders: Array<string>, rootFile: string, evidence: Array<string>, };
 
 export type SoftwareVersion = { id: string, stable: boolean, };
 
@@ -176,7 +189,7 @@ export type Sourced<T> = { remote: string, } & T;
 
 export type Stats = { time: string, machine: MachineStats, servers: Array<ServerStats>, };
 
-export type StatusEvent = { id: string, } & ({ "state": "stopped" } | { "state": "resolving" } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, });
+export type StatusEvent = { id: string, } & ({ "state": "stopped" } | { "state": "resolving" } | { "state": "copying", done: number, total: number, } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, });
 
 export type Task = { id: string, action: Action, schedule: Schedule, enabled: boolean, running: boolean, next: string | null, last: TaskRun | null, };
 

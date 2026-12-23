@@ -2,8 +2,11 @@ import type { Paginated } from '../core/pagination';
 import { client, type Unlisten } from '../core/transport';
 import { request, type Sourced } from '../daemon';
 import type {
+  ImportServer,
+  InspectedServer,
   NewPackServer,
   NewServer,
+  ServerCopy,
   ServerUpdate,
   StatusEvent,
   Server as WireServer,
@@ -11,9 +14,13 @@ import type {
 
 export type {
   DiskUsage,
+  FoundServer,
+  ImportServer,
+  InspectedServer,
   NewPackServer,
   NewServer,
   Property,
+  ServerCopy,
   ServerDiskUsage,
   ServerStatus,
   ServerUpdate,
@@ -78,6 +85,19 @@ export const serverApi = {
     request(remote, 'POST /v1/servers', {}, server).then(at(remote)),
   createFromPack: (remote: string, server: NewPackServer) =>
     request(remote, 'POST /v1/packs/server', {}, server).then(at(remote)),
+  inspect: (remote: string, path: string) =>
+    client.call<InspectedServer>('server', 'inspect_server', { remote, path }),
+  import: (remote: string, path: string, server: ImportServer) =>
+    client
+      .call<WireServer>('server', 'import_server', { remote, path, server })
+      .then(at(remote)),
+  duplicate: ({ remote, id }: ServerRef, copy: ServerCopy) =>
+    request(
+      remote,
+      'POST /v1/servers/{server}/duplicate',
+      { server: id },
+      copy,
+    ).then(at(remote)),
   update: ({ remote, id }: ServerRef, update: ServerUpdate) =>
     request(remote, 'PATCH /v1/servers/{server}', { server: id }, update).then(
       at(remote),

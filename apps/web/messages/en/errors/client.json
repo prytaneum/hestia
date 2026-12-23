@@ -21,7 +21,8 @@
       "internal": "Daemon connection error",
       "invalid_endpoint": "That address isn't valid, use a host like 192.168.1.10",
       "invalid_token": "That join code isn't valid, copy it again from hestia pair",
-      "folder_upload": "{name} is a folder. Only files can be uploaded"
+      "folder_upload": "{name} is a folder. Only files can be uploaded",
+      "no_server": "No server was found in {name}: it has no {missing}"
     }
   }
 }

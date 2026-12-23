@@ -145,7 +145,10 @@ export function PowerMenu({
     : [
         {
           id: 'cancel',
-          label: m['app.servers.action.cancel'](),
+          label:
+            status.state === 'copying'
+              ? m['app.action.cancel']()
+              : m['app.servers.action.cancel'](),
           icon: XIcon,
           onSelect: () => stop.mutate(server),
         },

@@ -3,6 +3,7 @@ import {
   DotsThreeIcon,
   FolderOpenIcon,
   GearSixIcon,
+  StackPlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
 import { type ReactElement, useId, useState } from 'react';
@@ -32,10 +33,15 @@ import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
 
 import { serverAddress } from '../model/address';
-import { isBusy } from '../model/status';
+import { isBusy, isPreparing } from '../model/status';
 import { useBackupCount } from '../queries/backups';
 import { useOpenServerFolder, useRemoveServer } from '../queries/servers';
-import { removeStore, settingsStore, useRemoveDialog } from '../store';
+import {
+  duplicateStore,
+  removeStore,
+  settingsStore,
+  useRemoveDialog,
+} from '../store';
 
 export function useServerActions(server: Server, remote: Remote) {
   const openFolder = useOpenServerFolder();
@@ -59,6 +65,16 @@ export function useServerActions(server: Server, remote: Remote) {
         label: m['app.servers.action.copy_address'](),
         icon: CopyIcon,
         onSelect: () => void copy(serverAddress(server, remote)),
+      },
+      {
+        id: 'duplicate',
+        label: m['app.action.duplicate'](),
+        icon: StackPlusIcon,
+        onSelect: () => duplicateStore.actions.open(server),
+        disabled:
+          isPreparing(server.status) ||
+          server.status.state === 'stopping' ||
+          remote.state !== 'connected',
       },
     ] satisfies Action[],
     settings: {

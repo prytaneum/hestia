@@ -18,13 +18,13 @@ import {
 import { type FileMove, isWithin, rebase } from './model/files';
 import { serverKey } from './model/server-key';
 
-interface RemoveState {
+interface ServerDialogState {
   isOpen: boolean;
   target: Server | null;
 }
 
 export const removeStore = createStore(
-  { isOpen: false, target: null } as RemoveState,
+  { isOpen: false, target: null } as ServerDialogState,
   ({ setState }) => ({
     open: (target: Server) => setState(() => ({ isOpen: true, target })),
     close: () => setState((state) => ({ ...state, isOpen: false })),
@@ -34,6 +34,19 @@ export const removeStore = createStore(
 export function useRemoveDialog() {
   const state = useSelector(removeStore, (current) => current);
   return { ...state, ...removeStore.actions };
+}
+
+export const duplicateStore = createStore(
+  { isOpen: false, target: null } as ServerDialogState,
+  ({ setState }) => ({
+    open: (target: Server) => setState(() => ({ isOpen: true, target })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useDuplicateDialog() {
+  const state = useSelector(duplicateStore, (current) => current);
+  return { ...state, ...duplicateStore.actions };
 }
 
 interface SettingsState {

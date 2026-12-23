@@ -39,7 +39,9 @@
         "step": {
           "software": "Software",
           "setup": "Setup",
-          "create": "Create"
+          "create": "Create",
+          "files": "Files",
+          "import": "Import"
         },
         "name_label": "Name",
         "software": "Server software",
@@ -59,6 +61,48 @@
         "submit": "Create server",
         "modpack": "Modpack",
         "modpack_note": "Hestia downloads the modpack, the server and Java now. Mods that only run on players' computers are left out."
+      },
+      "import": {
+        "open": "Import server",
+        "title": "Import server",
+        "empty_title": "Choose the server's files",
+        "empty_description": "Hestia copies them and leaves the original as it is. If the server is running, stop it first.",
+        "choose_folder": "Choose folder",
+        "choose_zip": "Choose .zip",
+        "none_title": "No server in {name}",
+        "none_description": "It has no {missing}. Choose the folder the server starts from, or a .zip of it.",
+        "unreadable_title": "Couldn't read these files",
+        "change": "Change",
+        "no_files": "No files chosen",
+        "size": "Size",
+        "unrecognized": "Not recognized",
+        "replaced": "Hestia doesn't offer {name}. {software} runs the same plugins and worlds.",
+        "unknown_software": "Hestia couldn't tell which software this server uses.",
+        "unknown_version": "Hestia couldn't tell which version this server runs.",
+        "version_missing": "Hestia doesn't offer {software} for Minecraft {version}. Choose another version.",
+        "port_taken": "{port} is taken by {server}.",
+        "files_from": "{size} from {name}",
+        "note": "Hestia copies the files, then downloads the server and Java. You start it when you're ready."
+      },
+      "duplicate": {
+        "title": "Duplicate {name}",
+        "description": "Copies its worlds and settings to a new server on its own port. Backups stay with {name}.",
+        "description_content": "Copies its worlds, {content} and settings to a new server on its own port. Backups stay with {name}.",
+        "tasks": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Also copy its scheduled task",
+              "countPlural=other": "Also copy its {count} scheduled tasks"
+            }
+          }
+        ]
       },
       "action": {
         "start": "Start",
@@ -102,6 +146,7 @@
         "java": "Downloading Java",
         "downloading": "Downloading",
         "processing": "Installing",
+        "copying": "Copying files",
         "starting": "Starting",
         "running": "Running",
         "stopping": "Stopping…",

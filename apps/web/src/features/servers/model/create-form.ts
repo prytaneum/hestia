@@ -19,7 +19,7 @@ export const CREATE_STEPS = ['software', 'setup', 'create'] as const;
 
 export const PACK_STEPS = ['setup', 'create'] as const;
 
-export type CreateStep = (typeof CREATE_STEPS)[number];
+export type CreateStep = 'files' | 'software' | 'setup' | 'create' | 'import';
 
 export const EULA_URL = 'https://aka.ms/MinecraftEULA';
 

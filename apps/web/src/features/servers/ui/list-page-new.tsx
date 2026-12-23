@@ -2,6 +2,7 @@ import {
   ArchiveIcon,
   CaretDownIcon,
   CompassIcon,
+  FolderPlusIcon,
   PackageIcon,
   PlugsConnectedIcon,
   PlusIcon,
@@ -25,6 +26,7 @@ export function NewServerMenu({
   onCreate,
   onBrowsePacks,
   onImportPack,
+  onImport,
   onRestore,
   onConnect,
 }: {
@@ -33,6 +35,7 @@ export function NewServerMenu({
   onCreate: () => void;
   onBrowsePacks: () => void;
   onImportPack: () => void;
+  onImport: () => void;
   onRestore: () => void;
   onConnect: () => void;
 }) {
@@ -75,6 +78,13 @@ export function NewServerMenu({
                 icon: PackageIcon,
                 onSelect: onImportPack,
                 disabled: disabled || choosing,
+              },
+              {
+                id: 'import',
+                label: m['app.servers.import.open'](),
+                icon: FolderPlusIcon,
+                onSelect: onImport,
+                disabled,
               },
               {
                 id: 'restore',

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 
+import type { InspectedServer } from '@/api/server';
 import { Stat } from '@/components/detail/stat';
 import { Checkbox } from '@/components/ui/checkbox';
 import { remoteHost, remoteLabel } from '@/features/daemon';
@@ -14,12 +15,14 @@ import type { CreatePlan } from '../queries/create-plan';
 export function ReviewStep({
   plan,
   pack,
+  files,
   port,
   eula,
   onEula,
 }: {
   plan: CreatePlan;
-  pack: PackChoice | null;
+  pack?: PackChoice | null;
+  files?: InspectedServer;
   port: string;
   eula: boolean;
   onEula: (accepted: boolean) => void;
@@ -31,6 +34,15 @@ export function ReviewStep({
   return (
     <>
       <div className="divide-y divide-border border border-border px-3 py-1">
+        {files && (
+          <Stat
+            label={m['app.servers.create.step.files']()}
+            value={m['app.servers.import.files_from']({
+              size: formatBytes(files.size),
+              name: files.name,
+            })}
+          />
+        )}
         {pack && (
           <Stat
             label={m['app.servers.create.modpack']()}
@@ -91,9 +103,11 @@ export function ReviewStep({
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
-        {pack
-          ? m['app.servers.create.modpack_note']()
-          : m['app.servers.create.download_note']()}
+        {files
+          ? m['app.servers.import.note']()
+          : pack
+            ? m['app.servers.create.modpack_note']()
+            : m['app.servers.create.download_note']()}
       </p>
     </>
   );

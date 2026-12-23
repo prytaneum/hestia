@@ -6,9 +6,11 @@ import { m } from '@/paraglide/messages.js';
 import type { CreateStep } from '../model/create-form';
 
 const stepLabel: Record<CreateStep, () => string> = {
+  files: m['app.servers.create.step.files'],
   software: m['app.servers.create.step.software'],
   setup: m['app.servers.create.step.setup'],
   create: m['app.servers.create.step.create'],
+  import: m['app.servers.create.step.import'],
 };
 
 export function StepTrail({

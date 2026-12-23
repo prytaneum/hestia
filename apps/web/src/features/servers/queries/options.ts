@@ -34,6 +34,14 @@ export const softwareQuery = (remote: string) =>
     staleTime: VERSIONS_STALE_MS,
   });
 
+export const inspectQuery = (remote: string, path: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'inspect', remote, path],
+    queryFn: () => serverApi.inspect(remote, path),
+    staleTime: 0,
+    gcTime: 0,
+  });
+
 export const softwareVersionsQuery = (
   remote: string,
   software: string,

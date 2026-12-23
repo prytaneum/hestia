@@ -3,6 +3,7 @@ import { errorMessage } from '@/lib/errors';
 import type { Notice } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
+import { isCopyInterrupted } from './errors';
 import { isPreparing } from './status';
 
 export function outcomeNotice(
@@ -11,6 +12,7 @@ export function outcomeNotice(
 ): Notice | null {
   if (next.state === prev.state) return null;
   if (next.state === 'failed') {
+    if (isCopyInterrupted(next.error)) return null;
     return {
       level: 'error',
       title: m['app.servers.notice.failed']({ name }),

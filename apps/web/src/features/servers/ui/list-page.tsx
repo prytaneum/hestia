@@ -38,6 +38,8 @@ import { useSoftwareNames } from '../queries/software';
 import { useStatsStream } from '../queries/stats';
 import { DeletedServersDialog } from './backups-dialogs';
 import { CreateDialog } from './create-dialog';
+import { DuplicateServerDialog } from './duplicate-dialog';
+import { ImportDialog } from './import-dialog';
 import { NewServerMenu } from './list-page-new';
 import { RemoteHeading } from './list-remote';
 import { ServerRow, ServerTile } from './list-tile';
@@ -82,6 +84,7 @@ function ServerList({
   const [browsingPacks, setBrowsingPacks] = useState(false);
   const choose = useChoosePack();
   const [connecting, setConnecting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const remotes = groups.map(({ remote }) => remote);
   const names = useSoftwareNames(remotes);
@@ -141,6 +144,7 @@ function ServerList({
       onCreate={() => create(null)}
       onBrowsePacks={() => setBrowsingPacks(true)}
       onImportPack={pickPack}
+      onImport={() => setImporting(true)}
       onRestore={() => setRestoring(true)}
       onConnect={() => setConnecting(true)}
     />
@@ -241,10 +245,12 @@ function ServerList({
         onInstallPack={choosePack}
       />
       <CreateDialog pack={pack} open={creating} onOpenChange={setCreating} />
+      <ImportDialog open={importing} onOpenChange={setImporting} />
       <DeletedServersDialog open={restoring} onOpenChange={setRestoring} />
       <ConnectDialog open={connecting} onOpenChange={setConnecting} />
       <ServerSettingsDialog />
       <ChangeSoftwareDialog />
+      <DuplicateServerDialog />
       <RemoveServerDialog />
     </div>
   );

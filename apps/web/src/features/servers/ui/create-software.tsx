@@ -14,11 +14,13 @@ import { VersionFields } from './version-fields';
 
 export function SoftwareStep({
   plan,
+  note,
   onSoftware,
   onGame,
   onSoftwareVersion,
 }: {
   plan: CreatePlan;
+  note?: string;
   onSoftware: (software: string) => void;
   onGame: (version: string) => void;
   onSoftwareVersion: (version: string) => void;
@@ -32,6 +34,7 @@ export function SoftwareStep({
     <>
       <section className="flex shrink-0 flex-col gap-2.5">
         <h3 className="text-xs font-medium">{label}</h3>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
         <QueryState query={list} pending={<Skeleton className="h-58" />}>
           {(entries) => (
             <RadioGroup
@@ -46,7 +49,9 @@ export function SoftwareStep({
             </RadioGroup>
           )}
         </QueryState>
-        {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+        {summary && !note && (
+          <p className="text-xs text-muted-foreground">{summary}</p>
+        )}
       </section>
       {software && (
         <VersionFields

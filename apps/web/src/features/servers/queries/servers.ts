@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   type QueryClient,
   useMutation,
   useQueries,
@@ -8,7 +9,9 @@ import {
 
 import type { Remote } from '@/api/daemon';
 import {
+  type ImportServer,
   type Server,
+  type ServerCopy,
   type ServerRef,
   type ServerUpdate,
   serverApi,
@@ -25,7 +28,12 @@ import { isGone } from '../model/errors';
 import { sameServer } from '../model/server-key';
 import { isBusy } from '../model/status';
 import { useLifecycle } from './lifecycle';
-import { diskQuery, orphanedBackupsQuery, serversQuery } from './options';
+import {
+  diskQuery,
+  inspectQuery,
+  orphanedBackupsQuery,
+  serversQuery,
+} from './options';
 
 export interface RemoteServers {
   remote: Remote;
@@ -59,6 +67,24 @@ export function useServer({ remote, id }: ServerRef) {
     ...serversQuery(remote),
     enabled: link?.state === 'connected',
     select: (servers) => servers.find((server) => server.id === id) ?? null,
+  });
+}
+
+export function useServersOn(remote: string): readonly Server[] {
+  const link = useRemote(remote);
+  return (
+    useQuery({
+      ...serversQuery(remote),
+      enabled: link?.state === 'connected',
+    }).data ?? []
+  );
+}
+
+export function useInspectServer(remote: string, path: string | null) {
+  return useQuery({
+    ...inspectQuery(remote, path ?? ''),
+    enabled: remote !== '' && path !== null,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -109,6 +135,35 @@ export function useCreateServer() {
       storeServer(queryClient, server);
       queryClient.invalidateQueries(serversQuery(server.remote));
     },
+  });
+}
+
+export function useImportServer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { inlineError: true },
+    mutationFn: ({
+      remote,
+      path,
+      server,
+    }: {
+      remote: string;
+      path: string;
+      server: ImportServer;
+    }) => serverApi.import(remote, path, server),
+    onSettled: (_data, _error, { remote }) =>
+      queryClient.invalidateQueries(serversQuery(remote)),
+  });
+}
+
+export function useDuplicateServer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { inlineError: true },
+    mutationFn: ({ source, copy }: { source: ServerRef; copy: ServerCopy }) =>
+      serverApi.duplicate(source, copy),
+    onSettled: (_data, _error, { source }) =>
+      queryClient.invalidateQueries(serversQuery(source.remote)),
   });
 }
 
