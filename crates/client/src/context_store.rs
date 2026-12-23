@@ -60,7 +60,11 @@ impl ContextStore {
     }
 
     pub fn daemon_config_file(&self) -> Result<PathBuf, ClientError> {
-        Ok(Layout::new(storage::current(&self.roots)?.home).daemon_config_file())
+        Ok(self.home()?.daemon_config_file())
+    }
+
+    pub(crate) fn home(&self) -> Result<Layout, ClientError> {
+        Ok(Layout::new(storage::current(&self.roots)?.home))
     }
 
     pub(crate) fn daemon_binary(&self) -> Result<Option<PathBuf>, ClientError> {
@@ -77,7 +81,7 @@ impl ContextStore {
     }
 
     fn local_endpoint(&self) -> Result<Endpoint, ClientError> {
-        let home = Layout::new(storage::current(&self.roots)?.home);
+        let home = self.home()?;
         let local = Endpoint::local(&home.daemon(), &self.roots.daemon());
         Ok(match &self.system {
             Some(system) if !socket_exists(&local) && socket_exists(system) => system.clone(),

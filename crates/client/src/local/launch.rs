@@ -5,6 +5,8 @@ use std::process::{Child, Command, Stdio};
 #[cfg(windows)]
 use common::process::CREATE_NO_WINDOW;
 
+use storage::HOME_ENV;
+
 use super::systemd;
 
 pub enum Launch {
@@ -12,16 +14,17 @@ pub enum Launch {
     Process(Child),
 }
 
-pub fn launch(binary: &Path) -> io::Result<Launch> {
+pub fn launch(binary: &Path, home: &Path) -> io::Result<Launch> {
     if systemd::manages(binary) && systemd::user_unit("start") {
         return Ok(Launch::Service);
     }
-    spawn(binary).map(Launch::Process)
+    spawn(binary, home).map(Launch::Process)
 }
 
-fn spawn(binary: &Path) -> io::Result<Child> {
+fn spawn(binary: &Path, home: &Path) -> io::Result<Child> {
     let mut command = Command::new(binary);
     command
+        .env(HOME_ENV, home)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

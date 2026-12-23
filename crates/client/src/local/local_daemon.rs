@@ -60,7 +60,10 @@ impl LocalDaemon {
             return Ok(LocalStatus::Running { version });
         }
         let binary = self.executable()?;
-        let mut child = match launch::launch(&binary).map_err(ClientError::io(binary.display()))? {
+        let home = self.store.home()?;
+        let mut child = match launch::launch(&binary, home.root())
+            .map_err(ClientError::io(binary.display()))?
+        {
             Launch::Service => {
                 tracing::info!("hestiad user service started");
                 None
