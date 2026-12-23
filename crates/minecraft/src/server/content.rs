@@ -1,5 +1,4 @@
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -9,7 +8,9 @@ use db::daemon::ServerRecord;
 use tokio::io::AsyncRead;
 use uuid::Uuid;
 
+use super::files::{ensure_inside, relative};
 use super::provider::ContentSupport;
+use super::run::detached;
 use super::session::{Hold, Session};
 use super::shim::Previous;
 use super::{ServerError, ServerEvent, ServerManager};
@@ -18,10 +19,7 @@ use crate::content::{
     InstallReport, InstallRequest, Location, Planned, Project, ProviderId, SearchQuery, Sort,
     Target, Update,
 };
-use crate::core::fs;
 
-const LEVEL_KEY: &str = "level-name";
-const DEFAULT_LEVEL: &str = "world";
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone)]
@@ -95,7 +93,7 @@ impl ServerManager {
         let target = self.target(&record)?;
         let hold = self.hold(record.id).await?;
         let manager = self.clone();
-        finish(async move {
+        detached(async move {
             let _hold = hold;
             let location = manager.location(&record, kind).await?;
             manager.fetch(record.id, &location, &target, request).await
@@ -111,18 +109,11 @@ impl ServerManager {
         file: impl AsyncRead + Unpin,
     ) -> Result<Imported, ServerError> {
         let record = self.find(server).await?;
-        let support = self.support(&record)?;
-        let kind = support
-            .kinds
-            .iter()
-            .copied()
-            .find(|kind| kind.accepts(name, false))
-            .ok_or_else(|| ContentError::UnsupportedFile(name.to_owned()))?;
         drop(self.hold(record.id).await?);
         let received = self.content.receive(name, file).await?;
         let manager = self.clone();
-        finish(async move {
-            let imported = manager.place(&record, kind, received.path()).await;
+        detached(async move {
+            let imported = manager.place(&record, received.path()).await;
             received.discard().await;
             imported
         })
@@ -204,12 +195,12 @@ impl ServerManager {
             .await?)
     }
 
-    async fn place(
-        &self,
-        record: &ServerRecord,
-        kind: ContentKind,
-        path: &Path,
-    ) -> Result<Imported, ServerError> {
+    async fn place(&self, record: &ServerRecord, path: &Path) -> Result<Imported, ServerError> {
+        let kinds = self.support(record)?.kinds;
+        let kind = self
+            .content
+            .server_kind(path, kinds, &self.mod_manifests)
+            .await?;
         let _hold = self.hold(record.id).await?;
         let location = self.location(record, kind).await?;
         Ok(self.content.add_file(&location, path).await?)
@@ -235,31 +226,21 @@ impl ServerManager {
         kind: ContentKind,
     ) -> Result<Location, ServerError> {
         let root = self.dir(record.id);
-        let location = if kind == ContentKind::DataPack {
-            let level = self
-                .properties
-                .read(&root)
-                .await?
-                .get(LEVEL_KEY)
-                .filter(|level| !level.is_empty())
-                .unwrap_or_else(|| DEFAULT_LEVEL.to_owned());
-            let world = fs::contained(Path::new(&level))
-                .ok_or_else(|| ServerError::OutsideServer(PathBuf::from(level)))?;
-            Location {
+        let location = match kind {
+            ContentKind::DataPack => Location {
                 kind,
-                dir: root.join(world).join(DATA_PACKS),
-            }
-        } else {
-            Folder { kind, world: None }.resolve(&root).await?
+                dir: root
+                    .join(relative(&self.level(&root).await?)?)
+                    .join(DATA_PACKS),
+            },
+            ContentKind::World => Location {
+                kind,
+                dir: root.clone(),
+            },
+            _ => Folder { kind, world: None }.resolve(&root).await?,
         };
-        if is_inside(&root, &location.dir)
-            .await
-            .map_err(ServerError::io(&location.dir))?
-        {
-            Ok(location)
-        } else {
-            Err(ServerError::OutsideServer(location.dir))
-        }
+        ensure_inside(&root, &location.dir).await?;
+        Ok(location)
     }
 
     fn kinds(
@@ -298,25 +279,4 @@ impl ServerManager {
     fn support(&self, record: &ServerRecord) -> Result<ContentSupport, ServerError> {
         Ok(self.providers.get(&record.software)?.content())
     }
-}
-
-async fn finish<T: Send + 'static>(
-    work: impl Future<Output = Result<T, ServerError>> + Send + 'static,
-) -> Result<T, ServerError> {
-    tokio::spawn(work)
-        .await
-        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
-}
-
-async fn is_inside(root: &Path, dir: &Path) -> std::io::Result<bool> {
-    let root = fs::canonical(root).await?;
-    for path in dir.ancestors() {
-        match fs::canonical(path).await {
-            Ok(found) => return Ok(found.starts_with(&root)),
-            Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
-            Err(_) if tokio::fs::symlink_metadata(path).await.is_ok() => return Ok(false),
-            Err(_) => {}
-        }
-    }
-    Ok(false)
 }

@@ -374,6 +374,14 @@ fn conclude(session: &Session, outcome: Result<&str, ServerError>) {
     }
 }
 
+pub(super) async fn detached<T: Send + 'static>(
+    work: impl Future<Output = Result<T, ServerError>> + Send + 'static,
+) -> Result<T, ServerError> {
+    tokio::spawn(work)
+        .await
+        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+}
+
 async fn cancelled(requests: &mut Requests) {
     if requests.recv().await.is_none() {
         std::future::pending::<()>().await;

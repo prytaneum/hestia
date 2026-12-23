@@ -8,6 +8,7 @@ use zip::ZipArchive;
 
 use super::worlds::LEVEL;
 use super::{ContentError, ContentKind};
+use crate::core::fs;
 
 const PACK_META: &str = "pack.mcmeta";
 const PACK_META_LIMIT: u64 = 1 << 20;
@@ -15,6 +16,7 @@ const ASSETS: &str = "assets/";
 const DATA: &str = "data/";
 const SHADERS: &str = "shaders/";
 const WORLD_DEPTH: usize = 3;
+const PLUGIN_MANIFESTS: [&str; 2] = ["plugin.yml", "paper-plugin.yml"];
 
 #[derive(Deserialize)]
 struct PackMeta {
@@ -40,16 +42,11 @@ pub(crate) async fn classify(
 ) -> Result<Option<ContentKind>, ContentError> {
     let owned = path.to_path_buf();
     let mod_manifests = mod_manifests.to_vec();
-    tokio::task::spawn_blocking(move || {
-        let file = File::open(&owned).map_err(ContentError::io(&owned))?;
-        let Ok(mut archive) = ZipArchive::new(BufReader::new(file)) else {
+    fs::blocking(move || {
+        let Some(mut archive) = open(&owned)? else {
             return Ok(None);
         };
-        let entries: Vec<String> = archive
-            .file_names()
-            .filter_map(Result::ok)
-            .map(Cow::into_owned)
-            .collect();
+        let entries = names(&archive);
         let has = |name: &str| entries.iter().any(|entry| entry == name);
         let under = |prefix: &str| entries.iter().any(|entry| entry.starts_with(prefix));
         Ok(if mod_manifests.iter().any(|name| has(name)) {
@@ -65,7 +62,45 @@ pub(crate) async fn classify(
         })
     })
     .await
-    .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+}
+
+pub(crate) async fn classify_jar(
+    path: &Path,
+    expected: ContentKind,
+    mod_manifests: &[&'static str],
+) -> Result<Option<ContentKind>, ContentError> {
+    let owned = path.to_path_buf();
+    let mod_manifests = mod_manifests.to_vec();
+    fs::blocking(move || {
+        let Some(archive) = open(&owned)? else {
+            return Ok(None);
+        };
+        let entries = names(&archive);
+        let any = |manifests: &[&str]| {
+            entries
+                .iter()
+                .any(|entry| manifests.contains(&entry.as_str()))
+        };
+        Ok(Some(match (any(&mod_manifests), any(&PLUGIN_MANIFESTS)) {
+            (true, false) => ContentKind::Mod,
+            (false, true) => ContentKind::Plugin,
+            _ => expected,
+        }))
+    })
+    .await
+}
+
+fn open(path: &Path) -> Result<Option<ZipArchive<BufReader<File>>>, ContentError> {
+    let file = File::open(path).map_err(ContentError::io(path))?;
+    Ok(ZipArchive::new(BufReader::new(file)).ok())
+}
+
+fn names<R: Read + std::io::Seek>(archive: &ZipArchive<R>) -> Vec<String> {
+    archive
+        .file_names()
+        .filter_map(Result::ok)
+        .map(Cow::into_owned)
+        .collect()
 }
 
 fn pack_roots<R: Read + std::io::Seek>(archive: &mut ZipArchive<R>) -> Vec<String> {

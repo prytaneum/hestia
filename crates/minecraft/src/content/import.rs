@@ -2,9 +2,9 @@ use std::path::Path;
 use ts_rs::TS;
 
 use super::files::{LocalFile, copy_in, display_name, hash_file, scan};
-use super::formats::classify;
+use super::formats::{classify, classify_jar};
 use super::install::replace;
-use super::worlds::saves;
+use super::worlds::{DIMENSIONS, saves};
 use super::{Content, ContentError, ContentKind, Folder, Location, Source};
 use serde::Serialize;
 
@@ -54,6 +54,29 @@ impl Content {
         })
     }
 
+    pub(crate) async fn server_kind(
+        &self,
+        path: &Path,
+        accepted: &[ContentKind],
+        mod_manifests: &[&'static str],
+    ) -> Result<ContentKind, ContentError> {
+        let name = file_name(path)?;
+        let expected = accepted
+            .iter()
+            .copied()
+            .find(|kind| kind.accepts(&name, false));
+        let found = match expected {
+            Some(kind @ (ContentKind::Mod | ContentKind::Plugin)) => {
+                classify_jar(path, kind, mod_manifests).await?
+            }
+            Some(_) => classify(path, &[], true).await?,
+            None => None,
+        };
+        found
+            .filter(|kind| *kind == ContentKind::World || accepted.contains(kind))
+            .ok_or(ContentError::UnsupportedFile(name))
+    }
+
     #[tracing::instrument(skip(self, root, inspection), fields(kind = %inspection.kind))]
     pub async fn import(
         &self,
@@ -89,6 +112,16 @@ impl Content {
         location: &Location,
         path: &Path,
     ) -> Result<Imported, ContentError> {
+        if location.kind == ContentKind::World {
+            let title = display_name(&file_name(path)?);
+            return Ok(Imported {
+                name: self
+                    .unpack_world(&location.dir, path, &title, &DIMENSIONS)
+                    .await?,
+                kind: location.kind,
+                source: None,
+            });
+        }
         let (_, source) = self.recognize(path).await?;
         self.place(location, path, source).await
     }

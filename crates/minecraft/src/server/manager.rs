@@ -35,7 +35,8 @@ pub struct ServerManager {
     pub(super) shims: Shims,
     pub(super) db: DaemonDatabase,
     pub(super) content: Arc<Content>,
-    root: PathBuf,
+    pub(super) mod_manifests: Vec<&'static str>,
+    pub(super) root: PathBuf,
     pub(super) properties: Arc<PropertiesFiles>,
     editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
@@ -61,6 +62,7 @@ impl ServerManager {
     pub fn new(db: DaemonDatabase, root: PathBuf, toolkit: ServerToolkit) -> Self {
         let properties = Arc::new(PropertiesFiles::default());
         Self {
+            mod_manifests: toolkit.jvm.loaders.mod_manifests(),
             providers: Providers::new(toolkit.jvm, properties.clone()),
             shims: toolkit.shims,
             content: toolkit.content,
