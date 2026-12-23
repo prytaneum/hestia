@@ -7,6 +7,7 @@ import { useRemote } from '@/features/daemon';
 import {
   softwareGameVersionsQuery,
   softwareQuery,
+  softwareUpdateQuery,
   softwareVersionsQuery,
 } from './options';
 
@@ -30,6 +31,14 @@ export function useSoftwareName(
   server: Pick<Server, 'remote' | 'software'>,
 ): string {
   return useServerSoftware(server)?.name ?? server.software;
+}
+
+export function useSoftwareUpdate(server: Server) {
+  const link = useRemote(server.remote);
+  return useQuery({
+    ...softwareUpdateQuery(server),
+    enabled: link?.state === 'connected',
+  }).data;
 }
 
 export function useSoftwareVersions(

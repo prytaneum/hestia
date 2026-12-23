@@ -11,3 +11,9 @@ export function contentIssues(content: CheckedContent[]): CheckedContent[] {
     content.filter(({ state }) => state === severity),
   );
 }
+
+export function losesModdedBlocks(content: CheckedContent[]): boolean {
+  return content.some(
+    ({ kind, state }) => kind === 'mod' && state === 'unsupported',
+  );
+}

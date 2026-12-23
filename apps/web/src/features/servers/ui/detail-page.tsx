@@ -31,6 +31,7 @@ import { LaunchControl, PowerMenu } from './launch-control';
 import { RemoveServerDialog, ServerActionsMenu } from './server-actions';
 import { ServerNotice } from './server-notice';
 import { ServerSettingsDialog, SettingsButton } from './settings-dialog';
+import { ChangeSoftwareDialog } from './software-change-dialog';
 import { SoftwareIcon } from './software-icon';
 import { StatusBadge } from './status-badge';
 
@@ -163,6 +164,7 @@ function ServerDetail({
       </Tabs>
 
       <ServerSettingsDialog />
+      <ChangeSoftwareDialog />
       <RemoveServerDialog onRemoved={() => navigate({ to: '/servers' })} />
     </div>
   );

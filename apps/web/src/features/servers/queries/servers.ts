@@ -121,14 +121,14 @@ export function useUpdateServer(server: ServerRef) {
   });
 }
 
-export function useChangeVersion(server: ServerRef) {
+export function useChangeSoftware(server: ServerRef) {
   const queryClient = useQueryClient();
   const install = useLifecycle('install');
   return useMutation({
     mutationFn: async ({
       backup,
       ...update
-    }: Pick<ServerUpdate, 'gameVersion' | 'softwareVersion'> & {
+    }: Pick<ServerUpdate, 'software' | 'gameVersion' | 'softwareVersion'> & {
       backup: boolean;
     }) => {
       if (backup) await serverBackupApi.create(server);

@@ -26,9 +26,10 @@ export const serverContentApi = {
       server: id,
       kind,
     }),
-  check: ({ remote, id }: ServerRef, gameVersion: string) =>
+  check: ({ remote, id }: ServerRef, software: string, gameVersion: string) =>
     request(remote, 'GET /v1/servers/{server}/content/compatibility', {
       server: id,
+      software,
       gameVersion,
     }),
   curseforgeKey: (remote: string) =>

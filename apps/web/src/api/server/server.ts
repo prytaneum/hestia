@@ -71,6 +71,8 @@ export const serverApi = {
       software,
       gameVersion,
     }),
+  softwareUpdate: ({ remote, id }: ServerRef) =>
+    request(remote, 'GET /v1/servers/{server}/software/update', { server: id }),
   list,
   create: (remote: string, server: NewServer) =>
     request(remote, 'POST /v1/servers', {}, server).then(at(remote)),

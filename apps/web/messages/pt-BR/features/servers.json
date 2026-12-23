@@ -159,11 +159,12 @@
         "management_hint": "Para o protocolo de gerenciamento do próprio Minecraft",
         "invalid": "Use uma porta de 1 a 65535"
       },
-      "change_version": {
-        "title": "Trocar versão",
-        "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los. Um servidor em execução muda na próxima vez que iniciar.",
-        "submit": "Trocar versão",
+      "change_software": {
+        "title": "Trocar software",
+        "description": "Seus mundos ficam, mas uma versão mais antiga pode não abri-los. Em um servidor em execução, a nova versão vale na próxima vez que ele iniciar.",
+        "submit": "Trocar",
         "backup": "Fazer backup do servidor antes",
+        "stop_first": "Pare o servidor para trocar o software.",
         "checking": "Verificando seu conteúdo…",
         "check_failed": "Não foi possível verificar se seu conteúdo é compatível com {version}.",
         "supported": "Seu conteúdo é compatível com {version}.",
@@ -178,11 +179,12 @@
               "countPlural"
             ],
             "match": {
-              "countPlural=one": "{count} item pode não funcionar na {version}",
-              "countPlural=other": "{count} itens podem não funcionar na {version}"
+              "countPlural=one": "{count} item pode não funcionar em {version}",
+              "countPlural=other": "{count} itens podem não funcionar em {version}"
             }
           }
         ],
+        "lost_blocks": "Blocos e itens de mods que não podem rodar somem dos seus mundos.",
         "outdated": "Atualizar para {version}",
         "unsupported": "Sem versão para {version}",
         "unknown": "Não foi possível verificar",
@@ -198,7 +200,7 @@
         "danger": "Zona de perigo",
         "name": "Nome do servidor",
         "name_required": "Dê um nome ao servidor",
-        "version": "Versão",
+        "software": "Software",
         "delete": "Excluir servidor",
         "delete_hint": "Apaga os mundos, o conteúdo e as configurações.",
         "stop_to_delete": "Pare o servidor antes de excluí-lo.",

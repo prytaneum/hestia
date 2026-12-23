@@ -3,6 +3,7 @@ import { queryOptions, skipToken } from '@tanstack/react-query';
 import type { Usage } from '@/api/core/usage';
 import {
   type Schedule,
+  type Server,
   type ServerRef,
   type Stats,
   serverApi,
@@ -57,10 +58,34 @@ export const curseforgeKeyQuery = (remote: string) =>
     queryFn: () => serverContentApi.curseforgeKey(remote),
   });
 
-export const compatibilityQuery = (server: ServerRef, gameVersion: string) =>
+export const softwareUpdateQuery = (server: Server) =>
   queryOptions({
-    queryKey: [...rootKey, 'compatibility', serverKey(server), gameVersion],
-    queryFn: () => serverContentApi.check(server, gameVersion),
+    queryKey: [
+      ...rootKey,
+      'software-update',
+      serverKey(server),
+      server.software,
+      server.gameVersion,
+      server.softwareVersion,
+    ],
+    queryFn: () => serverApi.softwareUpdate(server),
+    staleTime: VERSIONS_STALE_MS,
+  });
+
+export const compatibilityQuery = (
+  server: ServerRef,
+  software: string,
+  gameVersion: string,
+) =>
+  queryOptions({
+    queryKey: [
+      ...rootKey,
+      'compatibility',
+      serverKey(server),
+      software,
+      gameVersion,
+    ],
+    queryFn: () => serverContentApi.check(server, software, gameVersion),
     staleTime: 0,
   });
 

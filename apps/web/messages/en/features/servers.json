@@ -159,11 +159,12 @@
         "management_hint": "For Minecraft's own management protocol",
         "invalid": "Use a port from 1 to 65535"
       },
-      "change_version": {
-        "title": "Change version",
-        "description": "Your worlds stay, but an older version may not open them. A running server changes the next time it starts.",
-        "submit": "Change version",
+      "change_software": {
+        "title": "Change software",
+        "description": "Your worlds stay, but an older version may not open them. A new version on a running server applies the next time it starts.",
+        "submit": "Change",
         "backup": "Back up the server first",
+        "stop_first": "Stop the server to change its software.",
         "checking": "Checking your content…",
         "check_failed": "Couldn't check if your content supports {version}.",
         "supported": "Your content supports {version}.",
@@ -183,6 +184,7 @@
             }
           }
         ],
+        "lost_blocks": "Blocks and items from mods that can't run disappear from your worlds.",
         "outdated": "Update to {version}",
         "unsupported": "No {version} version",
         "unknown": "Couldn't check",
@@ -198,7 +200,7 @@
         "danger": "Danger zone",
         "name": "Server name",
         "name_required": "Give the server a name",
-        "version": "Version",
+        "software": "Software",
         "delete": "Delete server",
         "delete_hint": "Deletes its worlds, content and settings.",
         "stop_to_delete": "Stop the server before you delete it.",

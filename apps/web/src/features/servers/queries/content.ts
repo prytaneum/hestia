@@ -24,10 +24,14 @@ export function useCurseForgeKey(remote: Remote) {
   });
 }
 
-export function useContentCheck(server: Server, gameVersion: string) {
+export function useContentCheck(
+  server: Server,
+  software: string,
+  gameVersion: string,
+) {
   return useQuery({
-    ...compatibilityQuery(server, gameVersion),
-    enabled: gameVersion !== server.gameVersion,
+    ...compatibilityQuery(server, software, gameVersion),
+    enabled: software !== server.software || gameVersion !== server.gameVersion,
   });
 }
 

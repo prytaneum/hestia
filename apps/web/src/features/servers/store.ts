@@ -57,6 +57,30 @@ export function useSettingsDialog() {
   return { ...state, ...settingsStore.actions };
 }
 
+interface ChangeState {
+  isOpen: boolean;
+  target: ServerRef | null;
+  softwareVersion: string | null;
+}
+
+export const changeStore = createStore(
+  { isOpen: false, target: null, softwareVersion: null } as ChangeState,
+  ({ setState }) => ({
+    open: ({ remote, id }: ServerRef, softwareVersion: string | null = null) =>
+      setState(() => ({
+        isOpen: true,
+        target: { remote, id },
+        softwareVersion,
+      })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useChangeDialog() {
+  const state = useSelector(changeStore, (current) => current);
+  return { ...state, ...changeStore.actions };
+}
+
 interface RemoveWorldState {
   isOpen: boolean;
   target: ServerWorld | null;

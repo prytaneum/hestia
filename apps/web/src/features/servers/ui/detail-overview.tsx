@@ -1,6 +1,8 @@
+import type { Server } from '@/api/server';
 import { SideCard } from '@/components/detail/side-card';
 import { Stat } from '@/components/detail/stat';
 import { UsagePanel } from '@/components/metrics/usage-panel';
+import { Button } from '@/components/ui/button';
 import { remoteLabel } from '@/features/daemon';
 import { formatBytes, formatDate } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
@@ -9,9 +11,10 @@ import { serverAddress } from '../model/address';
 import { memoryBytes } from '../model/memory';
 import { USAGE_WINDOW_MS } from '../model/usage';
 import { useServerDisk } from '../queries/servers';
-import { useSoftwareName } from '../queries/software';
+import { useSoftwareName, useSoftwareUpdate } from '../queries/software';
 import { useUsageHistory } from '../queries/stats';
 import type { ServerTabProps } from '../registry';
+import { changeStore } from '../store';
 import { ConsoleCard } from './detail-console';
 import { ServerPackCard } from './detail-pack-card';
 
@@ -49,9 +52,12 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
             />
             <Stat
               label={m['app.servers.overview.software']()}
-              value={[software, server.softwareVersion]
-                .filter(Boolean)
-                .join(' ')}
+              value={
+                <span className="flex flex-col items-end gap-0.5">
+                  {[software, server.softwareVersion].filter(Boolean).join(' ')}
+                  <SoftwareUpdate server={server} />
+                </span>
+              }
             />
             <Stat
               label={m['app.servers.overview.version']()}
@@ -77,5 +83,20 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
         </SideCard>
       </div>
     </div>
+  );
+}
+
+function SoftwareUpdate({ server }: { server: Server }) {
+  const update = useSoftwareUpdate(server);
+  if (!update) return null;
+  return (
+    <Button
+      variant="link"
+      size="xs"
+      className="h-auto p-0 font-sans text-ember"
+      onClick={() => changeStore.actions.open(server, update.id)}
+    >
+      {m['app.servers.change_software.outdated']({ version: update.id })}
+    </Button>
   );
 }
