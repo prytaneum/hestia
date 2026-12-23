@@ -80,7 +80,22 @@
       },
       "remove": {
         "title": "Excluir {name}?",
-        "description": "Isso apaga a pasta do servidor, incluindo mundos, conteúdo e configurações."
+        "description": "Isso apaga a pasta do servidor, incluindo mundos, conteúdo e configurações.",
+        "backups": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Excluir também o backup dele",
+              "countPlural=other": "Excluir também os {count} backups dele"
+            }
+          }
+        ]
       },
       "status": {
         "resolving": "Preparando",
@@ -103,7 +118,9 @@
         "console": "Console",
         "content": "Conteúdo",
         "worlds": "Mundos",
-        "files": "Arquivos"
+        "files": "Arquivos",
+        "backups": "Backups",
+        "schedule": "Agenda"
       },
       "overview": {
         "details": "Detalhes",
@@ -251,7 +268,135 @@
         "remove_folder_description": "A pasta e tudo dentro dela são excluídos do servidor.",
         "unreadable": "Este arquivo não pode ser mostrado como texto.",
         "read_only": "Arquivos compactados só podem ser lidos aqui."
-      }
+      },
+      "backups": {
+        "last": "Último backup",
+        "next": "Próximo backup",
+        "space": "Espaço usado",
+        "never": "Nunca",
+        "off": "Desativado",
+        "not_scheduled": "Não agendado",
+        "count": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} backup",
+              "countPlural=other": "{count} backups"
+            }
+          }
+        ],
+        "free": "{size} livres",
+        "keeps": "Mantém os últimos {count} backups automáticos",
+        "automatic": "Os backups automáticos estão ativados",
+        "none_scheduled": "Os backups automáticos estão desativados",
+        "schedule": "Agendar",
+        "create": "Fazer backup agora",
+        "running": "Fazendo backup…",
+        "failed": "Falhou: {reason}",
+        "manual": "Manual",
+        "before_restore": "Antes de restaurar",
+        "skipped": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} arquivo não incluído",
+              "countPlural=other": "{count} arquivos não incluídos"
+            }
+          }
+        ],
+        "skipped_hint": "Não foi possível lê-los, geralmente porque outro programa os estava usando.",
+        "worlds": "Mundos",
+        "content": "Mods e plugins",
+        "other": "Configurações e outros arquivos",
+        "restore": "Restaurar",
+        "download": "Baixar",
+        "download_title": "Salvar o backup como",
+        "downloaded": "Backup baixado",
+        "new_server": "Criar novo servidor",
+        "restore_title": "Restaurar este backup?",
+        "restore_running": "O servidor reinicia e volta para {time}. Tudo o que mudou depois disso é desfeito, mas um backup é feito antes.",
+        "restore_stopped": "O servidor volta para {time}. Tudo o que mudou depois disso é desfeito, mas um backup é feito antes.",
+        "restored": "{name} restaurado",
+        "created": "{name} criado a partir de um backup",
+        "remove_title": "Excluir este backup?",
+        "remove_description": "O backup de {time} será excluído. Isso não pode ser desfeito.",
+        "empty_title": "Nenhum backup ainda",
+        "empty_description": "Faça backup dos mundos, mods e configurações deste servidor agora ou em horários definidos.",
+        "deleted_title": "Restaurar um servidor excluído",
+        "deleted_description": "Backups mantidos quando o servidor deles foi excluído.",
+        "deleted_empty": "Nenhum servidor excluído deixou backups",
+        "create_submit": "Criar"
+      },
+      "schedule": {
+        "next": "Próxima:",
+        "next_run": "{task}, {time}",
+        "zone": "Horários em {zone}",
+        "add": "Adicionar tarefa",
+        "action": {
+          "backup": "Backup",
+          "restart": "Reiniciar",
+          "stop": "Parar",
+          "start": "Iniciar",
+          "command": "Comando"
+        },
+        "at": "{days} às {time}",
+        "every_day": "Todos os dias",
+        "every": "A cada {interval}",
+        "in_zone": "{schedule} ({zone})",
+        "zone_hint": "Horários em {zone}",
+        "keeps": "mantém os últimos {count}",
+        "warns": "avisa os jogadores {time} antes",
+        "off": "Desativada",
+        "running": "Em execução",
+        "ran": "Executada {time}",
+        "failed": "Falhou {time}: {reason}",
+        "run": "Executar agora",
+        "enabled": "Ativada",
+        "new_title": "Nova tarefa",
+        "edit_title": "Editar tarefa",
+        "action_label": "Ação",
+        "command_label": "Comando",
+        "command_placeholder": "say Olá",
+        "repeat": "Repetir",
+        "repeat_daily": "Todos os dias",
+        "repeat_weekly": "Certos dias",
+        "repeat_interval": "Intervalo",
+        "repeat_cron": "Cron",
+        "time": "Horário",
+        "interval": "A cada",
+        "unit": {
+          "minutes": "minutos",
+          "hours": "horas",
+          "days": "dias"
+        },
+        "expression": "Expressão",
+        "upcoming": "Próximas: {times}",
+        "pick_day": "Escolha pelo menos um dia",
+        "incomplete": "Defina quando ela é executada",
+        "warn": "Avisar os jogadores",
+        "warn_none": "Não avisar",
+        "warn_before": "{time} antes",
+        "keep": "Backups a manter",
+        "keep_hint": "Backups mais antigos feitos por esta tarefa são excluídos.",
+        "submit": "Adicionar",
+        "remove_title": "Excluir esta tarefa?",
+        "remove_description": "Ela não será mais executada. Os backups que ela fez são mantidos.",
+        "empty_title": "Nada agendado",
+        "empty_description": "Faça backup, reinicie ou execute comandos neste servidor em horários definidos."
+      },
+      "new_from_backup": "Restaurar um servidor excluído"
     }
   }
 }

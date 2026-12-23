@@ -10,6 +10,7 @@ import {
 
 import { symbolUrl } from '@/features/instances';
 import {
+  ServerBackupsTab,
   ServerConsoleTab,
   ServerContentTab,
   ServerFilesTab,
@@ -18,6 +19,7 @@ import {
   ServerNetworkSettings,
   ServerOverviewTab,
   ServerPropertiesSettings,
+  ServerScheduleTab,
   ServerWorldsTab,
   serverSettingsSections,
   serverTabs,
@@ -61,6 +63,20 @@ export function registerServer() {
       order: 50,
       label: m['app.servers.tabs.files'],
       content: ServerFilesTab,
+      fill: true,
+    },
+    {
+      id: 'backups',
+      order: 60,
+      label: m['app.servers.tabs.backups'],
+      content: ServerBackupsTab,
+      fill: true,
+    },
+    {
+      id: 'schedule',
+      order: 70,
+      label: m['app.servers.tabs.schedule'],
+      content: ServerScheduleTab,
       fill: true,
     },
   );

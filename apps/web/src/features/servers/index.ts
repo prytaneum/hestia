@@ -13,6 +13,7 @@ export {
   serverTabs,
   softwareVisuals,
 } from './registry';
+export { ServerBackupsTab } from './ui/backups-tab';
 export { ServerConsoleTab } from './ui/detail-console';
 export { ServerContentTab } from './ui/detail-content';
 export { ServerCrumb } from './ui/detail-crumb';
@@ -20,6 +21,7 @@ export { ServerOverviewTab } from './ui/detail-overview';
 export { ServerDetailPage } from './ui/detail-page';
 export { ServerFilesTab } from './ui/files-tab';
 export { ServersPage } from './ui/list-page';
+export { ServerScheduleTab } from './ui/schedule-tab';
 export { ServerGeneralSettings } from './ui/settings-general';
 export { ServerJavaSettings } from './ui/settings-java';
 export { ServerNetworkSettings } from './ui/settings-network';

@@ -5,13 +5,14 @@ import {
   GearSixIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
-import type { ReactElement } from 'react';
+import { type ReactElement, useId, useState } from 'react';
 
 import type { Remote } from '@/api/daemon';
 import type { Server } from '@/api/server';
 import { type Action, ActionItems } from '@/components/action-items';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -26,11 +27,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Label } from '@/components/ui/label';
 import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
 
 import { serverAddress } from '../model/address';
 import { isBusy } from '../model/status';
+import { useBackupCount } from '../queries/backups';
 import { useOpenServerFolder, useRemoveServer } from '../queries/servers';
 import { removeStore, settingsStore, useRemoveDialog } from '../store';
 
@@ -138,6 +141,7 @@ export function ServerContextMenu({
 export function RemoveServerDialog({ onRemoved }: { onRemoved?: () => void }) {
   const { isOpen, target, close } = useRemoveDialog();
   const remove = useRemoveServer();
+  const [backups, setBackups] = useState(false);
 
   return (
     <ConfirmDialog
@@ -145,6 +149,7 @@ export function RemoveServerDialog({ onRemoved }: { onRemoved?: () => void }) {
       onOpenChange={(next) => {
         if (next) return;
         close();
+        setBackups(false);
         remove.reset();
       }}
       pending={remove.isPending}
@@ -154,14 +159,50 @@ export function RemoveServerDialog({ onRemoved }: { onRemoved?: () => void }) {
       confirmLabel={m['app.servers.action.delete']()}
       onConfirm={() => {
         if (!target) return;
-        remove.mutate(target, {
-          onSuccess: () => {
-            close();
-            settingsStore.actions.close();
-            onRemoved?.();
+        remove.mutate(
+          { server: target, backups },
+          {
+            onSuccess: () => {
+              close();
+              setBackups(false);
+              settingsStore.actions.close();
+              onRemoved?.();
+            },
           },
-        });
+        );
       }}
-    />
+    >
+      {isOpen && target && (
+        <RemoveBackups
+          server={target}
+          checked={backups}
+          onChange={setBackups}
+        />
+      )}
+    </ConfirmDialog>
+  );
+}
+
+function RemoveBackups({
+  server,
+  checked,
+  onChange,
+}: {
+  server: Server;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  const count = useBackupCount(server);
+  if (count === 0) return null;
+  return (
+    <Label htmlFor={id} className="font-normal">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onCheckedChange={(next) => onChange(next === true)}
+      />
+      {m['app.servers.remove.backups']({ count })}
+    </Label>
   );
 }

@@ -27,6 +27,11 @@
       "file_not_found": "{path} não existe",
       "file_exists": "{path} já existe",
       "invalid_file_name": "{name} não é um nome de arquivo válido",
+      "unknown_backup": "Este backup não existe mais",
+      "backup_interrupted": "O servidor ou o daemon parou antes de o backup terminar",
+      "not_enough_space": "Espaço em disco insuficiente",
+      "unknown_task": "Esta tarefa não existe mais",
+      "invalid_schedule": "Este agendamento não é válido",
       "internal": "A operação no servidor falhou"
     }
   }

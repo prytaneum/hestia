@@ -80,7 +80,22 @@
       },
       "remove": {
         "title": "Delete {name}?",
-        "description": "This deletes the server's folder, including its worlds, content and settings."
+        "description": "This deletes the server's folder, including its worlds, content and settings.",
+        "backups": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Also delete its backup",
+              "countPlural=other": "Also delete its {count} backups"
+            }
+          }
+        ]
       },
       "status": {
         "resolving": "Preparing",
@@ -103,7 +118,9 @@
         "console": "Console",
         "content": "Content",
         "worlds": "Worlds",
-        "files": "Files"
+        "files": "Files",
+        "backups": "Backups",
+        "schedule": "Schedule"
       },
       "overview": {
         "details": "Details",
@@ -251,7 +268,135 @@
         "remove_folder_description": "The folder and everything in it are deleted from the server.",
         "unreadable": "This file can't be shown as text.",
         "read_only": "Compressed files can only be read here."
-      }
+      },
+      "backups": {
+        "last": "Last backup",
+        "next": "Next backup",
+        "space": "Space used",
+        "never": "Never",
+        "off": "Off",
+        "not_scheduled": "Not scheduled",
+        "count": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} backup",
+              "countPlural=other": "{count} backups"
+            }
+          }
+        ],
+        "free": "{size} free",
+        "keeps": "Keeps the last {count} automatic backups",
+        "automatic": "Automatic backups are on",
+        "none_scheduled": "Automatic backups are off",
+        "schedule": "Schedule",
+        "create": "Back up now",
+        "running": "Backing up…",
+        "failed": "Failed: {reason}",
+        "manual": "Manual",
+        "before_restore": "Before restore",
+        "skipped": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{count} file not included",
+              "countPlural=other": "{count} files not included"
+            }
+          }
+        ],
+        "skipped_hint": "These couldn't be read, usually because something else was using them.",
+        "worlds": "Worlds",
+        "content": "Mods and plugins",
+        "other": "Settings and other files",
+        "restore": "Restore",
+        "download": "Download",
+        "download_title": "Save the backup as",
+        "downloaded": "Backup downloaded",
+        "new_server": "Create new server",
+        "restore_title": "Restore this backup?",
+        "restore_running": "The server restarts and goes back to {time}. Everything since then is undone, but a backup of it is made first.",
+        "restore_stopped": "The server goes back to {time}. Everything since then is undone, but a backup of it is made first.",
+        "restored": "{name} restored",
+        "created": "{name} created from a backup",
+        "remove_title": "Delete this backup?",
+        "remove_description": "The backup from {time} is deleted. This can't be undone.",
+        "empty_title": "No backups yet",
+        "empty_description": "Back up this server's worlds, mods and settings now, or on a schedule.",
+        "deleted_title": "Restore a deleted server",
+        "deleted_description": "Backups that were kept when their server was deleted.",
+        "deleted_empty": "No deleted server left backups",
+        "create_submit": "Create"
+      },
+      "schedule": {
+        "next": "Next:",
+        "next_run": "{task}, {time}",
+        "zone": "Times in {zone}",
+        "add": "Add task",
+        "action": {
+          "backup": "Backup",
+          "restart": "Restart",
+          "stop": "Stop",
+          "start": "Start",
+          "command": "Command"
+        },
+        "at": "{days} at {time}",
+        "every_day": "Every day",
+        "every": "Every {interval}",
+        "in_zone": "{schedule} ({zone})",
+        "zone_hint": "Times are in {zone}",
+        "keeps": "keeps the last {count}",
+        "warns": "warns players {time} before",
+        "off": "Off",
+        "running": "Running now",
+        "ran": "Ran {time}",
+        "failed": "Failed {time}: {reason}",
+        "run": "Run now",
+        "enabled": "Enabled",
+        "new_title": "New task",
+        "edit_title": "Edit task",
+        "action_label": "Action",
+        "command_label": "Command",
+        "command_placeholder": "say Hello",
+        "repeat": "Repeat",
+        "repeat_daily": "Every day",
+        "repeat_weekly": "Certain days",
+        "repeat_interval": "Interval",
+        "repeat_cron": "Cron",
+        "time": "Time",
+        "interval": "Every",
+        "unit": {
+          "minutes": "minutes",
+          "hours": "hours",
+          "days": "days"
+        },
+        "expression": "Expression",
+        "upcoming": "Next: {times}",
+        "pick_day": "Pick at least one day",
+        "incomplete": "Say when it runs",
+        "warn": "Warn players",
+        "warn_none": "Don't warn",
+        "warn_before": "{time} before",
+        "keep": "Backups to keep",
+        "keep_hint": "Older backups made by this task are deleted.",
+        "submit": "Add",
+        "remove_title": "Delete this task?",
+        "remove_description": "It won't run again. Backups it made are kept.",
+        "empty_title": "Nothing scheduled",
+        "empty_description": "Back up, restart or run commands on this server at set times."
+      },
+      "new_from_backup": "Restore a deleted server"
     }
   }
 }

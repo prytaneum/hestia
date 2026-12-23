@@ -36,6 +36,7 @@ import { useChoosePack } from '../queries/pack';
 import { type RemoteServers, useRemoteServers } from '../queries/servers';
 import { useSoftwareNames } from '../queries/software';
 import { useStatsStream } from '../queries/stats';
+import { DeletedServersDialog } from './backups-dialogs';
 import { CreateDialog } from './create-dialog';
 import { NewServerMenu } from './list-page-new';
 import { RemoteHeading } from './list-remote';
@@ -80,6 +81,7 @@ function ServerList({
   const [browsingPacks, setBrowsingPacks] = useState(false);
   const choose = useChoosePack();
   const [connecting, setConnecting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const remotes = groups.map(({ remote }) => remote);
   const names = useSoftwareNames(remotes);
   useStatsStream(remotes);
@@ -138,6 +140,7 @@ function ServerList({
       onCreate={() => create(null)}
       onBrowsePacks={() => setBrowsingPacks(true)}
       onImportPack={pickPack}
+      onRestore={() => setRestoring(true)}
       onConnect={() => setConnecting(true)}
     />
   );
@@ -237,6 +240,7 @@ function ServerList({
         onInstallPack={choosePack}
       />
       <CreateDialog pack={pack} open={creating} onOpenChange={setCreating} />
+      <DeletedServersDialog open={restoring} onOpenChange={setRestoring} />
       <ConnectDialog open={connecting} onOpenChange={setConnecting} />
       <ServerSettingsDialog />
       <RemoveServerDialog />

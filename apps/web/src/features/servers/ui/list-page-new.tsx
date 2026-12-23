@@ -1,4 +1,5 @@
 import {
+  ArchiveIcon,
   CaretDownIcon,
   CompassIcon,
   PackageIcon,
@@ -24,6 +25,7 @@ export function NewServerMenu({
   onCreate,
   onBrowsePacks,
   onImportPack,
+  onRestore,
   onConnect,
 }: {
   disabled: boolean;
@@ -31,6 +33,7 @@ export function NewServerMenu({
   onCreate: () => void;
   onBrowsePacks: () => void;
   onImportPack: () => void;
+  onRestore: () => void;
   onConnect: () => void;
 }) {
   const more = m['app.servers.new_more']();
@@ -72,6 +75,13 @@ export function NewServerMenu({
                 icon: PackageIcon,
                 onSelect: onImportPack,
                 disabled: disabled || choosing,
+              },
+              {
+                id: 'restore',
+                label: m['app.servers.new_from_backup'](),
+                icon: ArchiveIcon,
+                onSelect: onRestore,
+                disabled,
               },
               {
                 id: 'connect',

@@ -5,7 +5,10 @@ import type {
   Server,
   ServerRef,
   ServerWorld,
+  Task,
 } from '@/api/server';
+
+import type { BackupTarget } from './model/backups';
 
 interface RemoveState {
   isOpen: boolean;
@@ -84,4 +87,46 @@ export const fileStore = createStore(
 export function useFileDialog() {
   const state = useSelector(fileStore, (current) => current);
   return { ...state, ...fileStore.actions };
+}
+
+type BackupDialog = 'restore' | 'create' | 'remove';
+
+interface BackupState {
+  dialog: BackupDialog | null;
+  target: BackupTarget | null;
+}
+
+export const backupStore = createStore(
+  { dialog: null, target: null } as BackupState,
+  ({ setState }) => ({
+    open: (dialog: BackupDialog, target: BackupTarget) =>
+      setState(() => ({ dialog, target })),
+    close: () => setState((state) => ({ ...state, dialog: null })),
+  }),
+);
+
+export function useBackupDialog() {
+  const state = useSelector(backupStore, (current) => current);
+  return { ...state, ...backupStore.actions };
+}
+
+type TaskDialog = 'edit' | 'remove';
+
+interface TaskState {
+  dialog: TaskDialog | null;
+  task: Task | null;
+}
+
+export const taskStore = createStore(
+  { dialog: null, task: null } as TaskState,
+  ({ setState }) => ({
+    open: (dialog: TaskDialog, task: Task | null) =>
+      setState(() => ({ dialog, task })),
+    close: () => setState((state) => ({ ...state, dialog: null })),
+  }),
+);
+
+export function useTaskDialog() {
+  const state = useSelector(taskStore, (current) => current);
+  return { ...state, ...taskStore.actions };
 }

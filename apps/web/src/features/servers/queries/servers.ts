@@ -22,7 +22,7 @@ import { m } from '@/paraglide/messages.js';
 import type { CreateRequest } from '../model/create-form';
 import { isGone } from '../model/errors';
 import { sameServer } from '../model/server-key';
-import { diskQuery, serversQuery } from './options';
+import { diskQuery, orphanedBackupsQuery, serversQuery } from './options';
 
 export interface RemoteServers {
   remote: Remote;
@@ -118,9 +118,9 @@ export function useUpdateServer(server: ServerRef) {
   });
 }
 
-async function removeOrGone(server: ServerRef) {
+async function removeOrGone(server: ServerRef, backups: boolean) {
   try {
-    await serverApi.remove(server);
+    await serverApi.remove(server, backups);
   } catch (error) {
     if (!isGone(error)) throw error;
   }
@@ -130,8 +130,9 @@ export function useRemoveServer() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: (server: Server) => removeOrGone(server),
-    onSuccess: (_, server) => {
+    mutationFn: ({ server, backups }: { server: Server; backups: boolean }) =>
+      removeOrGone(server, backups),
+    onSuccess: (_, { server }) => {
       queryClient.setQueryData(serversQuery(server.remote).queryKey, (prev) =>
         prev?.filter((item) => !sameServer(item, server)),
       );
@@ -140,8 +141,9 @@ export function useRemoveServer() {
         title: m['app.servers.notice.removed']({ name: server.name }),
       });
     },
-    onSettled: (_data, _error, server) => {
+    onSettled: (_data, _error, { server }) => {
       queryClient.invalidateQueries(serversQuery(server.remote));
+      queryClient.invalidateQueries(orphanedBackupsQuery(server.remote));
       queryClient.invalidateQueries(diskQuery(server.remote));
     },
   });

@@ -27,6 +27,11 @@
       "file_not_found": "{path} doesn't exist",
       "file_exists": "{path} already exists",
       "invalid_file_name": "{name} isn't a valid file name",
+      "unknown_backup": "This backup doesn't exist anymore",
+      "backup_interrupted": "The server or the daemon stopped before the backup was finished",
+      "not_enough_space": "Not enough disk space",
+      "unknown_task": "This task doesn't exist anymore",
+      "invalid_schedule": "This schedule isn't valid",
       "internal": "The server operation failed"
     }
   }

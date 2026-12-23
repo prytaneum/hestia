@@ -1,13 +1,16 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 
 import type { Usage } from '@/api/core/usage';
 import {
+  type Schedule,
   type ServerRef,
   type Stats,
   serverApi,
+  serverBackupApi,
   serverContentApi,
   serverFilesApi,
   serverPackApi,
+  serverTaskApi,
   serverWorldApi,
 } from '@/api/server';
 
@@ -78,6 +81,40 @@ export const worldsQuery = (server: ServerRef) =>
   queryOptions({
     queryKey: [...rootKey, 'worlds', serverKey(server)],
     queryFn: () => serverWorldApi.list(server),
+  });
+
+export const backupsQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'backups', serverKey(server)],
+    queryFn: () => serverBackupApi.list(server),
+  });
+
+export const orphanedBackupsQuery = (remote: string) =>
+  queryOptions({
+    queryKey: [...rootKey, 'orphaned-backups', remote],
+    queryFn: () => serverBackupApi.orphaned(remote),
+  });
+
+export const restoreKey = (server: ServerRef) =>
+  [...rootKey, 'restore', serverKey(server)] as const;
+
+export const tasksQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'tasks', serverKey(server)],
+    queryFn: () => serverTaskApi.list(server),
+  });
+
+export const schedulePreviewQuery = (
+  remote: string,
+  schedule: Schedule | null,
+) =>
+  queryOptions({
+    queryKey: [...rootKey, 'schedule-preview', remote, schedule],
+    queryFn: schedule
+      ? () => serverTaskApi.preview(remote, schedule)
+      : skipToken,
+    staleTime: 0,
+    retry: false,
   });
 
 export const filesKey = (server: ServerRef) =>

@@ -80,8 +80,8 @@ export const serverApi = {
     request(remote, 'PATCH /v1/servers/{server}', { server: id }, update).then(
       at(remote),
     ),
-  remove: ({ remote, id }: ServerRef) =>
-    request(remote, 'DELETE /v1/servers/{server}', { server: id }),
+  remove: ({ remote, id }: ServerRef, backups: boolean) =>
+    request(remote, 'DELETE /v1/servers/{server}', { server: id, backups }),
   install: act('install'),
   start: act('start'),
   stop: act('stop'),

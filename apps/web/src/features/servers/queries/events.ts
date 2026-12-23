@@ -7,7 +7,9 @@ import {
   type Server,
   type ServerStatus,
   serverApi,
+  serverBackupApi,
   serverContentApi,
+  serverTaskApi,
 } from '@/api/server';
 import { useContentCache } from '@/features/content';
 import { useSubscription } from '@/hooks/use-subscription';
@@ -17,13 +19,16 @@ import { notify } from '@/lib/notify';
 import { outcomeNotice } from '../model/outcome';
 import { sameServer, serverKey } from '../model/server-key';
 import {
+  backupsQuery,
   diskQuery,
   filesKey,
+  orphanedBackupsQuery,
   packQuery,
   packUpdateQuery,
   propertiesQuery,
   serversQuery,
   softwareQuery,
+  tasksQuery,
   usageQuery,
   worldsQuery,
 } from './options';
@@ -60,6 +65,12 @@ export function useServerEvents() {
           if (state !== 'connected') return;
           queryClient.invalidateQueries(serversQuery(name));
           queryClient.invalidateQueries(softwareQuery(name));
+          queryClient.invalidateQueries(orphanedBackupsQuery(name));
+          const servers = queryClient.getQueryData(serversQuery(name).queryKey);
+          for (const server of servers ?? []) {
+            queryClient.invalidateQueries(backupsQuery(server));
+            queryClient.invalidateQueries(tasksQuery(server));
+          }
         }),
       [queryClient],
     ),
@@ -104,6 +115,27 @@ export function useServerEvents() {
           }
         }),
       [queryClient, router, content],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        serverBackupApi.onChanged((server) => {
+          queryClient.invalidateQueries(backupsQuery(server));
+          queryClient.invalidateQueries(orphanedBackupsQuery(server.remote));
+        }),
+      [queryClient],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        serverTaskApi.onChanged((server) =>
+          queryClient.invalidateQueries(tasksQuery(server)),
+        ),
+      [queryClient],
     ),
   );
 
