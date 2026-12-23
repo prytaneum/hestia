@@ -68,18 +68,8 @@ impl BackupCommand {
         match self {
             Self::Ls { server } => list(app, &client, server).await,
             Self::Create { server } => {
-                let progress = app.output.progress();
-                progress.stage("Backing up");
-                let backup = client.send(&CreateBackup { server }, &()).await?;
-                drop(progress);
-                app.output.show(&backup, |backup| backup.id)?;
-                if !backup.skipped.is_empty() {
-                    app.output.note(format_args!(
-                        "These could not be read and are not in the backup:\n  {}",
-                        backup.skipped.join("\n  ")
-                    ));
-                }
-                Ok(())
+                let backup = create(app, &client, server).await?;
+                app.output.show(&backup, |backup| backup.id)
             }
             Self::Show { backup } => {
                 let backup = client.send(&GetBackup { backup }, &()).await?;
@@ -143,6 +133,24 @@ impl BackupCommand {
             }
         }
     }
+}
+
+pub(super) async fn create(
+    app: &App,
+    client: &Client,
+    server: String,
+) -> Result<Backup, ClientError> {
+    let progress = app.output.progress();
+    progress.stage("Backing up");
+    let backup = client.send(&CreateBackup { server }, &()).await?;
+    drop(progress);
+    if !backup.skipped.is_empty() {
+        app.output.note(format_args!(
+            "These could not be read and are not in the backup:\n  {}",
+            backup.skipped.join("\n  ")
+        ));
+    }
+    Ok(backup)
 }
 
 async fn find(client: &Client, backup: &str) -> Result<Backup, ClientError> {
