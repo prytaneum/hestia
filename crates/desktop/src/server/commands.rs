@@ -1,10 +1,21 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use api::backups::DownloadBackup;
 use api::content::{ImportedContent, UploadContent};
+use api::files::{ReadFile, WriteFile};
+use api::packs::UploadPack;
+use api::protocol::{Envelope, Upload};
+use api::servers::Server;
+use api::worlds::DownloadWorld;
 use common::error::ErrorPayload;
+use minecraft::content::Content;
+use minecraft::game::Side;
+use serde::Serialize;
 use storage::Layout;
+use tauri::ipc::Response;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
+use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::command::CommandResult;
@@ -34,14 +45,153 @@ pub async fn import_server_content(
     server: String,
     path: PathBuf,
 ) -> CommandResult<ImportedContent> {
+    upload(&remotes, &remote, &path, |name| UploadContent {
+        server,
+        name,
+    })
+    .await
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PackInfo {
+    pub name: String,
+    pub version: String,
+    pub game_version: String,
+    pub loader: &'static str,
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(content), err(level = "warn", Debug))]
+pub async fn inspect_server_pack(
+    content: State<'_, Content>,
+    path: PathBuf,
+) -> CommandResult<PackInfo> {
+    let manifest = content.read_pack(&path, Side::Server).await?;
+    Ok(PackInfo {
+        name: manifest.name,
+        version: manifest.version,
+        game_version: manifest.game_version,
+        loader: manifest.loader.into(),
+    })
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn import_server_pack(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    path: PathBuf,
+) -> CommandResult<Server> {
+    upload(&remotes, &remote, &path, |name| UploadPack { server, name }).await
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn upload_server_file(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    folder: String,
+    path: PathBuf,
+) -> CommandResult<()> {
+    upload(&remotes, &remote, &path, |name| WriteFile {
+        server,
+        path: format!("{folder}/{name}")
+            .trim_start_matches('/')
+            .to_owned(),
+    })
+    .await
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn download_server_file(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    path: String,
+    target: PathBuf,
+) -> CommandResult<()> {
+    let client = remotes.client(&remote)?;
+    let route = ReadFile { server, path };
+    Ok(client.save(&route, &target, |_, _| {}).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn download_server_world(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    world: String,
+    target: PathBuf,
+) -> CommandResult<()> {
+    let client = remotes.client(&remote)?;
+    let route = DownloadWorld { server, world };
+    Ok(client.save(&route, &target, |_, _| {}).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn download_server_backup(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    backup: String,
+    target: PathBuf,
+) -> CommandResult<()> {
+    let client = remotes.client(&remote)?;
+    let route = DownloadBackup { backup };
+    Ok(client.save(&route, &target, |_, _| {}).await?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes), err(level = "warn", Debug))]
+pub async fn read_server_file(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    path: String,
+) -> CommandResult<Response> {
+    let mut bytes = Vec::new();
+    remotes
+        .client(&remote)?
+        .download(&ReadFile { server, path }, &mut bytes, |_, _| {})
+        .await?;
+    Ok(Response::new(bytes))
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes, text), err(level = "warn", Debug))]
+pub async fn write_server_file(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    path: String,
+    text: String,
+) -> CommandResult<()> {
+    let file = std::io::Cursor::new(text.into_bytes());
+    Ok(remotes
+        .client(&remote)?
+        .upload(&WriteFile { server, path }, file, |_| {})
+        .await?)
+}
+
+async fn upload<U: Upload>(
+    remotes: &Remotes,
+    remote: &str,
+    path: &Path,
+    route: impl FnOnce(String) -> U,
+) -> CommandResult<<U::Response as Envelope>::Payload> {
     let name = path
         .file_name()
         .map_or_default(|name| name.to_string_lossy().into_owned());
-    let file = tokio::fs::File::open(&path)
+    let file = tokio::fs::File::open(path)
         .await
         .map_err(ErrorPayload::internal)?;
     Ok(remotes
-        .client(&remote)?
-        .upload(&UploadContent { server, name }, file, |_| {})
+        .client(remote)?
+        .upload(&route(name), file, |_| {})
         .await?)
 }

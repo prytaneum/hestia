@@ -1,5 +1,5 @@
 use api::content::ImportedContent;
-use api::events::{InstallPlannedEvent, InstallProgressEvent, StatusEvent};
+use api::events::{InstallPlannedEvent, InstallProgressEvent, ServerChangedEvent, StatusEvent};
 use api::servers::ConsoleRequest;
 use api::stats::Stats;
 use client::LocalStatus;
@@ -26,7 +26,7 @@ use crate::instance::{
     StatusEvent as InstanceStatusEvent, UsageEvent,
 };
 use crate::multiplayer::JoinedEvent;
-use crate::server::ConsoleUpdate;
+use crate::server::{ConsoleUpdate, PackInfo};
 use crate::storage::{MoveStatus, StorageInfo};
 use crate::{content, java};
 
@@ -37,7 +37,9 @@ pub fn daemon(types: &mut impl TypeVisitor) {
     types.visit::<Sourced<StatusEvent>>();
     types.visit::<InstallPlannedEvent>();
     types.visit::<InstallProgressEvent>();
+    types.visit::<ServerChangedEvent>();
     types.visit::<ImportedContent>();
+    types.visit::<PackInfo>();
     types.visit::<ConsoleUpdate>();
     types.visit::<ConsoleRequest>();
     types.visit::<Stats>();

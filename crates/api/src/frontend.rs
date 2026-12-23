@@ -1,9 +1,14 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::backups::{
+    CreateBackup, CreateFromBackup, ListBackups, ListOrphanedBackups, RemoveBackup, RestoreBackup,
+};
 use crate::content::{
     GetCurseForgeKey, InstallContent, ListContent, ListContentUpdates, RemoveContent, ToggleContent,
 };
+use crate::files::{CreateFolder, ListFiles, MoveFile, RemoveFile};
+use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPack};
 use crate::protocol::{Envelope, Route};
 use crate::servers::{
     CreateServer, GetProperties, InstallServer, KillServer, ListServers, ListSoftware,
@@ -11,6 +16,8 @@ use crate::servers::{
     StopServer, UpdateProperties, UpdateServer,
 };
 use crate::system::GetDiskUsage;
+use crate::tasks::{CreateTask, ListTasks, PreviewSchedule, RemoveTask, RunTask, UpdateTask};
+use crate::worlds::{ListWorlds, RemoveWorld, UseWorld};
 
 pub trait RouteVisitor {
     fn visit<R>(&mut self)
@@ -41,5 +48,29 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<ToggleContent>();
     visitor.visit::<RemoveContent>();
     visitor.visit::<GetCurseForgeKey>();
+    visitor.visit::<GetPack>();
+    visitor.visit::<GetPackUpdate>();
+    visitor.visit::<InstallPack>();
+    visitor.visit::<CreateFromPack>();
+    visitor.visit::<UnlinkPack>();
+    visitor.visit::<ListWorlds>();
+    visitor.visit::<UseWorld>();
+    visitor.visit::<RemoveWorld>();
+    visitor.visit::<ListFiles>();
+    visitor.visit::<CreateFolder>();
+    visitor.visit::<MoveFile>();
+    visitor.visit::<RemoveFile>();
+    visitor.visit::<ListBackups>();
+    visitor.visit::<CreateBackup>();
+    visitor.visit::<ListOrphanedBackups>();
+    visitor.visit::<RemoveBackup>();
+    visitor.visit::<RestoreBackup>();
+    visitor.visit::<CreateFromBackup>();
+    visitor.visit::<ListTasks>();
+    visitor.visit::<CreateTask>();
+    visitor.visit::<UpdateTask>();
+    visitor.visit::<RemoveTask>();
+    visitor.visit::<RunTask>();
+    visitor.visit::<PreviewSchedule>();
     visitor.visit::<GetDiskUsage>();
 }

@@ -2,7 +2,7 @@ export interface Routes {
   'GET /v1/servers': { params: Page; body: null; response: Paginated<Server> };
   'POST /v1/servers': { params: Record<symbol, never>; body: NewServer; response: Server };
   'PATCH /v1/servers/{server}': { params: { server: string, }; body: ServerUpdate; response: Server };
-  'DELETE /v1/servers/{server}': { params: { server: string, }; body: null; response: null };
+  'DELETE /v1/servers/{server}': { params: { server: string, backups: boolean, }; body: null; response: null };
   'POST /v1/servers/{server}/install': { params: { server: string, }; body: null; response: Server };
   'POST /v1/servers/{server}/start': { params: { server: string, }; body: null; response: Server };
   'POST /v1/servers/{server}/stop': { params: { server: string, }; body: null; response: Server };
@@ -19,8 +19,44 @@ export interface Routes {
   'PATCH /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: ContentToggle; response: ToggledContent };
   'DELETE /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: null; response: null };
   'GET /v1/content/curseforge-key': { params: Record<symbol, never>; body: null; response: KeyStatus };
+  'GET /v1/servers/{server}/pack': { params: { server: string, }; body: null; response: Pack | null };
+  'GET /v1/servers/{server}/pack/update': { params: { server: string, }; body: null; response: PackUpdate | null };
+  'POST /v1/servers/{server}/pack': { params: { server: string, }; body: PackRequest; response: Server };
+  'POST /v1/packs/server': { params: Record<symbol, never>; body: NewPackServer; response: Server };
+  'DELETE /v1/servers/{server}/pack': { params: { server: string, }; body: null; response: null };
+  'GET /v1/servers/{server}/worlds': { params: { server: string, }; body: null; response: Array<World> };
+  'POST /v1/servers/{server}/worlds/{world}/use': { params: { server: string, world: string, }; body: null; response: null };
+  'DELETE /v1/servers/{server}/worlds/{world}': { params: { server: string, world: string, }; body: null; response: null };
+  'GET /v1/servers/{server}/files': { params: { server: string, path: string, }; body: null; response: Array<FileEntry> };
+  'POST /v1/servers/{server}/files': { params: { server: string, path: string, }; body: null; response: null };
+  'PATCH /v1/servers/{server}/files': { params: { server: string, path: string, }; body: FileTarget; response: null };
+  'DELETE /v1/servers/{server}/files': { params: { server: string, path: string, }; body: null; response: null };
+  'GET /v1/servers/{server}/backups': { params: { server: string, }; body: null; response: Backups };
+  'POST /v1/servers/{server}/backups': { params: { server: string, }; body: null; response: Backup };
+  'GET /v1/backups': { params: Record<symbol, never>; body: null; response: Array<Backup> };
+  'DELETE /v1/backups/{backup}': { params: { backup: string, }; body: null; response: null };
+  'POST /v1/backups/{backup}/restore': { params: { backup: string, }; body: null; response: Server };
+  'POST /v1/backups/{backup}/server': { params: { backup: string, }; body: NewServerName; response: Server };
+  'GET /v1/servers/{server}/tasks': { params: { server: string, }; body: null; response: Array<Task> };
+  'POST /v1/servers/{server}/tasks': { params: { server: string, }; body: NewTask; response: Task };
+  'PATCH /v1/tasks/{task}': { params: { task: string, }; body: TaskUpdate; response: Task };
+  'DELETE /v1/tasks/{task}': { params: { task: string, }; body: null; response: null };
+  'POST /v1/tasks/{task}/run': { params: { task: string, }; body: null; response: null };
+  'POST /v1/schedules/preview': { params: Record<symbol, never>; body: Schedule; response: Array<string> };
   'GET /v1/disk-usage': { params: Record<symbol, never>; body: null; response: DiskUsage };
 }
+
+export type Action = { "kind": "backup", keep: number, } | { "kind": "restart", warnMinutes: number, } | { "kind": "stop", warnMinutes: number, } | { "kind": "start" } | { "kind": "command", command: string, };
+
+export type Backup = { id: string, kind: BackupKind, server: string, software: string, softwareVersion: string | null, gameVersion: string, contents: BackupContents, skipped: Array<string>, createdAt: string, } & ({ "state": "running" } | { "state": "finished", size: number, } | { "state": "failed", error: ErrorPayload, });
+
+export type BackupContents = { worlds: number, content: number, other: number, };
+
+export type BackupKind = "manual" | "automatic" | "beforeRestore";
+
+export type Backups = { backups: Array<Backup>, available: number | null, };
+
+export type BlockedFile = { name: string, url: string, };
 
 export type Capacity = { used: number, total: number, };
 
@@ -50,6 +86,10 @@ export type DiskUsage = { servers: Array<ServerDiskUsage>, gameFiles: number, ja
 
 export type ErrorPayload = { code: string, params?: { [key in string]: string }, detail: string, };
 
+export type FileEntry = { name: string, directory: boolean, size: number, modified: string | null, };
+
+export type FileTarget = { to: string, };
+
 export type GameVersion = { id: string, kind: GameVersionKind, released: string, };
 
 export type GameVersionKind = "release" | "snapshot" | "old_beta" | "old_alpha" | "other";
@@ -74,7 +114,23 @@ export type Logs = { status: ServerStatus, lines: Array<LogLine>, next: number, 
 
 export type MachineStats = { cpu: number, cores: number, memory: Capacity, disk: Capacity | null, };
 
+export type NewPackServer = { pack: PackRequest, name: string, ports?: { [key in string]: number }, memoryMax?: number | null, eula: boolean, };
+
 export type NewServer = { name: string, software: string, softwareVersion?: string | null, gameVersion: string, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs: Array<string>, eula: boolean, };
+
+export type NewServerName = { name: string, };
+
+export type NewTask = { action: Action, schedule: Schedule, };
+
+export type Pack = { name: string, version: string, link: PackLink | null, blocked: Array<BlockedFile>, };
+
+export type PackInfo = { name: string, version: string, gameVersion: string, loader: string, };
+
+export type PackLink = { provider: string, projectId: string, versionId: string, iconUrl: string | null, url: string, };
+
+export type PackRequest = { provider: string, projectId: string, versionId?: string | null, };
+
+export type PackUpdate = { versionId: string, version: string, };
 
 export type Page = { page: number, pageSize: number, };
 
@@ -90,7 +146,11 @@ export type Remote = { name: string, local: boolean, endpoint: string, } & ({ "s
 
 export type RemoteLink = { "state": "connecting" } | { "state": "connected", version: Version, } | { "state": "unreachable", error: ErrorPayload, };
 
+export type Schedule = { "kind": "weekly", days: Array<'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun'>, time: string, zone: string, } | { "kind": "interval", minutes: number, } | { "kind": "cron", expression: string, zone: string, };
+
 export type Server = { id: string, name: string, software: string, softwareVersion: string | null, gameVersion: string, ports: { [key in string]: number }, memoryMax: number, jvmArgs: Array<string>, createdAt: string, status: ServerStatus, };
+
+export type ServerChangedEvent = { id: string, };
 
 export type ServerDiskUsage = { id: string, name: string, size: number, };
 
@@ -112,6 +172,14 @@ export type Stats = { time: string, machine: MachineStats, servers: Array<Server
 
 export type StatusEvent = { id: string, } & ({ "state": "stopped" } | { "state": "resolving" } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, });
 
+export type Task = { id: string, action: Action, schedule: Schedule, enabled: boolean, running: boolean, next: string | null, last: TaskRun | null, };
+
+export type TaskRun = { at: string, error: ErrorPayload | null, };
+
+export type TaskUpdate = { action?: Action | null, schedule?: Schedule | null, enabled?: boolean | null, };
+
 export type ToggledContent = { fileName: string, };
 
 export type Version = { version: string, apiVersion: string, os: string, arch: string, };
+
+export type World = { name: string, active: boolean, lastPlayed: string | null, };
