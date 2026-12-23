@@ -7,6 +7,7 @@ mod feed;
 mod files;
 mod logs;
 mod ls;
+mod pack;
 mod props;
 mod software;
 mod start;
@@ -27,6 +28,7 @@ use self::edit::Edit;
 use self::exec::Exec;
 use self::files::FilesCommand;
 use self::logs::Logs;
+use self::pack::PackCommand;
 use self::props::PropsCommand;
 use self::stop::Stop;
 use self::versions::Versions;
@@ -92,6 +94,8 @@ pub enum ServerCommand {
     Props(PropsCommand),
     #[command(subcommand, about = "Manage a server's plugins, mods and data packs")]
     Content(ContentCommand),
+    #[command(subcommand, about = "Manage a server's modpack")]
+    Pack(PackCommand),
     #[command(subcommand, about = "Manage a server's worlds")]
     World(WorldCommand),
     #[command(subcommand, about = "Manage a server's files")]
@@ -140,6 +144,7 @@ impl ServerCommand {
             Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
             Self::Content(command) => command.run(app).await,
+            Self::Pack(command) => command.run(app).await,
             Self::World(command) => command.run(app).await,
             Self::Files(command) => command.run(app).await,
         }

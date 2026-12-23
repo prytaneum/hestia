@@ -11,6 +11,7 @@ use clap::{Subcommand, ValueEnum};
 use client::{Client, ClientError};
 
 use self::add::Add;
+pub use self::add::DEFAULT_PROVIDER;
 use self::search::Search;
 use self::update::Update;
 use crate::app::App;

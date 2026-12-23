@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
-use api::servers::{InstallServer, LogSource, RestartServer, ServerStatus, StartServer};
-use client::ClientError;
+use api::servers::{InstallServer, LogSource, RestartServer, Server, ServerStatus, StartServer};
+use client::{Client, ClientError};
 
 use super::feed::Feed;
 use crate::app::App;
@@ -29,9 +29,21 @@ pub async fn restart(app: &App, server: String) -> Result<(), ClientError> {
 
 pub async fn install(app: &App, server: String) -> Result<(), ClientError> {
     let client = app.client()?;
-    let mut feed = Feed::open(&client, &server, 0).await?;
+    let route = InstallServer {
+        server: server.clone(),
+    };
+    preparing(app, &client, &server, client.send(&route, &())).await
+}
+
+pub async fn preparing(
+    app: &App,
+    client: &Client,
+    server: &str,
+    request: impl Future<Output = Result<Server, ClientError>>,
+) -> Result<(), ClientError> {
+    let mut feed = Feed::open(client, server, 0).await?;
     feed.next().await?;
-    client.send(&InstallServer { server }, &()).await?;
+    request.await?;
     settled(app, feed).await?;
     Ok(())
 }
