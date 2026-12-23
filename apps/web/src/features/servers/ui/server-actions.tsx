@@ -33,7 +33,7 @@ import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
 
 import { serverAddress } from '../model/address';
-import { isBusy, isPreparing } from '../model/status';
+import { isBusy, isSettling } from '../model/status';
 import { useBackupCount } from '../queries/backups';
 import { useOpenServerFolder, useRemoveServer } from '../queries/servers';
 import {
@@ -71,10 +71,7 @@ export function useServerActions(server: Server, remote: Remote) {
         label: m['app.action.duplicate'](),
         icon: StackPlusIcon,
         onSelect: () => duplicateStore.actions.open(server),
-        disabled:
-          isPreparing(server.status) ||
-          server.status.state === 'stopping' ||
-          remote.state !== 'connected',
+        disabled: isSettling(server.status) || remote.state !== 'connected',
       },
     ] satisfies Action[],
     settings: {

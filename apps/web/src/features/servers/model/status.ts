@@ -29,6 +29,10 @@ export function isAlive(status: ServerStatus): boolean {
   return ['starting', 'running', 'stopping'].includes(status.state);
 }
 
+export function isSettling(status: ServerStatus): boolean {
+  return isPreparing(status) || status.state === 'stopping';
+}
+
 export function isBusy(status: ServerStatus): boolean {
   return isPreparing(status) || isAlive(status);
 }
