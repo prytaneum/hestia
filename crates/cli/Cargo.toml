@@ -19,8 +19,11 @@ common = { workspace = true }
 
 anstream = { workspace = true }
 chrono = { workspace = true }
+chrono-tz = { workspace = true }
 clap = { workspace = true }
 console = "0.16"
+humantime = "2"
+iana-time-zone = "0.1"
 indicatif = "0.18"
 rustyline = { version = "19", default-features = false }
 serde = { workspace = true }

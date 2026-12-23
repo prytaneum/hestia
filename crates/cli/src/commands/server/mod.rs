@@ -10,6 +10,7 @@ mod logs;
 mod ls;
 mod pack;
 mod props;
+mod schedule;
 mod software;
 mod start;
 mod stop;
@@ -32,6 +33,7 @@ use self::files::FilesCommand;
 use self::logs::Logs;
 use self::pack::PackCommand;
 use self::props::PropsCommand;
+use self::schedule::ScheduleCommand;
 use self::stop::Stop;
 use self::versions::Versions;
 use self::world::WorldCommand;
@@ -104,6 +106,11 @@ pub enum ServerCommand {
     Files(FilesCommand),
     #[command(subcommand, about = "Back up servers and restore them")]
     Backup(BackupCommand),
+    #[command(
+        subcommand,
+        about = "Schedule a server's backups, restarts, stops, starts and commands"
+    )]
+    Schedule(ScheduleCommand),
 }
 
 impl ServerCommand {
@@ -152,6 +159,7 @@ impl ServerCommand {
             Self::World(command) => command.run(app).await,
             Self::Files(command) => command.run(app).await,
             Self::Backup(command) => command.run(app).await,
+            Self::Schedule(command) => command.run(app).await,
         }
     }
 }
