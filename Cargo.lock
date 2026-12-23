@@ -3265,6 +3265,7 @@ dependencies = [
  "fs4",
  "hickory-resolver",
  "image",
+ "md-5",
  "p256",
  "quick-xml 0.42.0",
  "rand 0.10.5",

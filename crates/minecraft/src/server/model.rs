@@ -128,6 +128,9 @@ pub enum ServerEvent {
     Tasks {
         id: Uuid,
     },
+    Players {
+        id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

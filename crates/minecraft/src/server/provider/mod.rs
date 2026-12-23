@@ -6,6 +6,6 @@ pub use crate::loader::LoaderVersion as SoftwareVersion;
 pub use jvm::JvmToolkit;
 use provider_trait::ServerProvider;
 pub(super) use provider_trait::{
-    Certainty, Commands, Launch, Recognised, Setup, SoftwareProfile, WorldLayout,
+    Certainty, Commands, Launch, PlayerLines, Recognised, Setup, SoftwareProfile, WorldLayout,
 };
 pub(super) use registry::Providers;

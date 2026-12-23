@@ -18,7 +18,7 @@ use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::{FILE, PORT_KEY, PropertiesFiles};
 use crate::server::provider::{
-    Commands, Launch, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+    Commands, Launch, PlayerLines, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
 };
 use crate::server::{ServerError, Stage};
 
@@ -38,10 +38,13 @@ const ENCODING: [&str; 3] = [
 const AGENT_MODE: &str = "server";
 const READY: [&str; 2] = ["Done (", "! For help, type "];
 const STOP: &str = "stop";
+const JOINED: &str =
+    r"^(?:\[[^\]]*\] ?)+: (?<name>[^\s\[\]:]+)\[.*?\] logged in with entity id \d+ at ";
+const LEFT: &str = r"^(?:\[[^\]]*\] ?)+: (?<name>[^\s\[\]:]+) lost connection: ";
 const NO_GUI: &str = "nogui";
 const ADDRESS_KEY: &str = "server-ip";
 const GAME_PORT: &str = "game";
-pub(super) const PLUGINS: &[ContentKind] = &[ContentKind::Plugin, ContentKind::DataPack];
+const PLUGINS: &[ContentKind] = &[ContentKind::Plugin, ContentKind::DataPack];
 pub(super) const MODS: &[ContentKind] = &[ContentKind::Mod, ContentKind::DataPack];
 const COMMANDS: Commands = Commands {
     announce: "say",
@@ -49,6 +52,12 @@ const COMMANDS: Commands = Commands {
     save: "save-all flush",
     is_saved,
     resume_saving: "save-on",
+    namespace: "",
+    is_whitelist,
+};
+const BUKKIT_COMMANDS: Commands = Commands {
+    namespace: "minecraft:",
+    ..COMMANDS
 };
 const PORTS: &[PortSpec] = &[
     PortSpec {
@@ -242,6 +251,10 @@ impl JvmHost {
             ready: READY.map(str::to_owned).to_vec(),
             stop: STOP.to_owned(),
             completes: true,
+            players: Some(PlayerLines {
+                joined: JOINED.to_owned(),
+                left: LEFT.to_owned(),
+            }),
         })
     }
 
@@ -295,16 +308,41 @@ pub(super) const fn profile(
     }
 }
 
+pub(super) const fn bukkit_profile(
+    id: &'static str,
+    name: &'static str,
+    loaders: &'static [&'static str],
+) -> SoftwareProfile {
+    SoftwareProfile {
+        worlds: WorldLayout::Bukkit,
+        commands: BUKKIT_COMMANDS,
+        ..profile(id, name, PLUGINS, loaders)
+    }
+}
+
 pub(super) fn text(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
 fn is_saved(line: &str) -> bool {
-    let message = line
-        .split_once("]: ")
+    SAVED.iter().any(|saved| message(line).starts_with(saved))
+}
+
+fn is_whitelist(line: &str, enabled: bool) -> bool {
+    let state = if enabled { "on" } else { "off" };
+    [
+        format!("Whitelist is now turned {state}"),
+        format!("Whitelist is already turned {state}"),
+        format!("Turned {state} the whitelist"),
+    ]
+    .iter()
+    .any(|answer| message(line).starts_with(answer))
+}
+
+fn message(line: &str) -> &str {
+    line.split_once("]: ")
         .or_else(|| line.split_once("[INFO] "))
-        .map_or(line, |(_, message)| message);
-    SAVED.iter().any(|saved| message.starts_with(saved))
+        .map_or(line, |(_, message)| message)
 }
 
 fn assign_ports(properties: &mut Properties, ports: &Ports) -> bool {

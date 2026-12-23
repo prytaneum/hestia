@@ -6,6 +6,7 @@ pub mod files;
 pub mod frontend;
 pub mod packs;
 pub mod pairing;
+pub mod players;
 pub mod protocol;
 pub mod servers;
 pub mod stats;

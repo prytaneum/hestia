@@ -3,12 +3,14 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tokio::sync::watch;
 
-use super::protocol::{Event, now};
+use super::players::PlayerTracker;
+use super::protocol::{Event, Online, now};
 
 const CAPACITY: usize = 5_000;
 
 pub struct Journal {
     ready: Vec<String>,
+    players: Option<PlayerTracker>,
     state: Mutex<State>,
     changed: watch::Sender<()>,
 }
@@ -19,20 +21,23 @@ struct State {
     next: usize,
     next_at: u64,
     ready: bool,
+    online: Online,
     exit: Option<Option<i32>>,
 }
 
 pub struct Batch {
     pub ready: bool,
+    pub online: Option<Online>,
     pub events: Vec<Event>,
     pub exit: Option<Option<i32>>,
     pub next: usize,
 }
 
 impl Journal {
-    pub fn new(ready: Vec<String>) -> Self {
+    pub fn new(ready: Vec<String>, players: Option<PlayerTracker>) -> Self {
         Self {
             ready,
+            players,
             state: Mutex::default(),
             changed: watch::Sender::new(()),
         }
@@ -42,6 +47,9 @@ impl Journal {
         self.update(|state| {
             state.ready |= self.ready.iter().all(|part| text.contains(part));
             let at = state.stamp(now());
+            if let Some(players) = &self.players {
+                players.follow(&mut state.online, at, &text);
+            }
             state.push(Event::Output { at, text });
         });
     }
@@ -66,6 +74,7 @@ impl Journal {
         let first = state.next - state.events.len();
         Batch {
             ready: state.ready,
+            online: self.players.is_some().then(|| state.online.clone()),
             events: state
                 .events
                 .iter()

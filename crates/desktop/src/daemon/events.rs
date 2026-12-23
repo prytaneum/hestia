@@ -16,6 +16,7 @@ const INSTALL_PLANNED_EVENT: &str = "server:install-planned";
 const INSTALL_PROGRESS_EVENT: &str = "server:install-progress";
 const BACKUPS_EVENT: &str = "server:backups";
 const TASKS_EVENT: &str = "server:tasks";
+const PLAYERS_EVENT: &str = "server:players";
 
 #[derive(Clone, Serialize, TS)]
 pub struct Sourced<'a, T> {
@@ -54,6 +55,7 @@ async fn attend(app: &AppHandle, remote: &str, client: &Client) -> Result<Infall
             }
             Event::Backups(event) => app.emit(BACKUPS_EVENT, Sourced { remote, event }),
             Event::Tasks(event) => app.emit(TASKS_EVENT, Sourced { remote, event }),
+            Event::Players(event) => app.emit(PLAYERS_EVENT, Sourced { remote, event }),
         };
     }
 }

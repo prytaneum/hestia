@@ -2,6 +2,7 @@ use std::path::Path;
 
 use async_trait::async_trait;
 use common::download::Progress;
+use serde::{Deserialize, Serialize};
 
 use super::SoftwareVersion;
 use crate::content::ContentKind;
@@ -70,6 +71,8 @@ pub(in crate::server) struct Commands {
     pub save: &'static str,
     pub is_saved: fn(&str) -> bool,
     pub resume_saving: &'static str,
+    pub namespace: &'static str,
+    pub is_whitelist: fn(&str, bool) -> bool,
 }
 
 pub(in crate::server) struct Setup<'a> {
@@ -103,4 +106,11 @@ pub(in crate::server) struct Launch {
     pub ready: Vec<String>,
     pub stop: String,
     pub completes: bool,
+    pub players: Option<PlayerLines>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(in crate::server) struct PlayerLines {
+    pub joined: String,
+    pub left: String,
 }

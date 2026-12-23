@@ -283,7 +283,10 @@ impl ServerManager {
             },
         };
         session.launched(link.stop.clone(), link.process.clone());
-        self.follow(id, link, session, requests).await
+        tokio::select! {
+            outcome = self.follow(id, link, session, requests) => outcome,
+            never = self.watch_player_lists(id) => match never {},
+        }
     }
 
     async fn prepare(&self, id: Uuid, session: &Session) -> Result<Launch, ServerError> {
@@ -357,6 +360,7 @@ impl ServerManager {
                 event = link.next() => match event.map_err(ServerError::ShimLost)? {
                     Event::Attached => {}
                     Event::Ready => session.ready(),
+                    Event::Players(online) => session.follow_players(online),
                     Event::Output { at, text } => session.output(at, text),
                     Event::Input { at, text } => session.replayed(at, text),
                     Event::Suggestions { id, start, values } => {

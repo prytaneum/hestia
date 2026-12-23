@@ -34,6 +34,7 @@ impl Shims {
             ready: launch.ready,
             stop: launch.stop,
             completes: launch.completes,
+            players: launch.players,
             record: self.record(id),
         })?;
         let mut command = Command::new(&self.program);

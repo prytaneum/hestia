@@ -8,6 +8,7 @@ mod inspect;
 mod manager;
 mod model;
 mod pack;
+mod players;
 mod ports;
 mod properties;
 mod provider;
@@ -32,6 +33,7 @@ pub use model::{
     ServerProcess, ServerStatus, ServerToolkit, ServerUpdate, Software, Suggestions,
 };
 pub use pack::{PackLink, ServerPack};
+pub use players::{Ban, Location, Player, PlayerChange, PlayerDetails, Players};
 pub use ports::{PortHolder, Ports};
 pub use provider::{JvmToolkit, SoftwareVersion};
 pub use schedule::Schedule;

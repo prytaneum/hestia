@@ -11,6 +11,7 @@ use crate::core::cache::FetchError;
 use crate::game::GameError;
 use crate::java::JavaError;
 use crate::loader::LoaderError;
+use crate::profiles::ProfileError;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]
@@ -47,6 +48,12 @@ pub enum ServerErrorCode {
     NotEnoughSpace,
     UnknownTask,
     InvalidSchedule,
+    InvalidPlayerName,
+    InvalidReason,
+    UnknownPlayer,
+    PlayerOffline,
+    NotApplied,
+    InvalidPlayerList,
     Internal,
 }
 
@@ -133,6 +140,18 @@ pub enum ServerError {
     UnknownTask(String),
     #[error("invalid schedule: {0}")]
     InvalidSchedule(String),
+    #[error("player names must be 1 to 32 characters without spaces, quotes or a leading @")]
+    InvalidPlayerName,
+    #[error("reasons must be a single line of at most 256 characters")]
+    InvalidReason,
+    #[error("no Minecraft account is named {0:?}")]
+    UnknownPlayer(String),
+    #[error("{0} is not on the server")]
+    PlayerOffline(String),
+    #[error("the server did not apply the change, see its console")]
+    NotApplied,
+    #[error("{0} is not valid, fix or remove it")]
+    InvalidPlayerList(&'static str),
     #[error("a stored record cannot be read or written: {0}")]
     Stored(#[source] serde_json::Error),
     #[error(transparent)]
@@ -145,6 +164,8 @@ pub enum ServerError {
     Download(#[from] DownloadError),
     #[error(transparent)]
     Content(#[from] ContentError),
+    #[error(transparent)]
+    Profiles(#[from] ProfileError),
     #[error(transparent)]
     Db(#[from] DbError),
     #[error("{}: {source}", path.display())]
@@ -223,11 +244,18 @@ impl AppError for ServerError {
             Self::NotEnoughSpace => ServerErrorCode::NotEnoughSpace,
             Self::UnknownTask(_) => ServerErrorCode::UnknownTask,
             Self::InvalidSchedule(_) => ServerErrorCode::InvalidSchedule,
+            Self::InvalidPlayerName => ServerErrorCode::InvalidPlayerName,
+            Self::InvalidReason => ServerErrorCode::InvalidReason,
+            Self::UnknownPlayer(_) => ServerErrorCode::UnknownPlayer,
+            Self::PlayerOffline(_) => ServerErrorCode::PlayerOffline,
+            Self::NotApplied => ServerErrorCode::NotApplied,
+            Self::InvalidPlayerList(_) => ServerErrorCode::InvalidPlayerList,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
             | Self::Download(_)
             | Self::Content(_)
+            | Self::Profiles(_)
             | Self::Db(_)
             | Self::Stored(_)
             | Self::Io { .. } => ServerErrorCode::Internal,
@@ -249,10 +277,13 @@ impl AppError for ServerError {
             | Self::NoServer { .. }
             | Self::InvalidSchedule(_)
             | Self::NoServerFiles
+            | Self::InvalidPlayerName
+            | Self::InvalidReason
             | Self::InvalidCommand => ErrorKind::Invalid,
             Self::UnknownServer(_)
             | Self::FileNotFound(_)
             | Self::UnknownBackup(_)
+            | Self::UnknownPlayer(_)
             | Self::UnknownTask(_) => ErrorKind::NotFound,
             Self::NameTaken(_)
             | Self::FileExists(_)
@@ -264,12 +295,16 @@ impl AppError for ServerError {
             | Self::BackupInterrupted
             | Self::CopyInterrupted
             | Self::NotEnoughSpace
+            | Self::PlayerOffline(_)
+            | Self::NotApplied
+            | Self::InvalidPlayerList(_)
             | Self::ShuttingDown => ErrorKind::Conflict,
             Self::Game(error) => error.kind(),
             Self::Loader(error) => error.kind(),
             Self::Java(error) => error.kind(),
             Self::Download(error) => error.kind(),
             Self::Content(error) => error.kind(),
+            Self::Profiles(error) => error.kind(),
             Self::InstallFailed
             | Self::Crashed(_)
             | Self::ShimLost(_)
@@ -281,7 +316,9 @@ impl AppError for ServerError {
 
     fn params(&self) -> Params {
         match self {
-            Self::NameTaken(name) => Params::from([("name", name.clone())]),
+            Self::UnknownPlayer(name) | Self::PlayerOffline(name) | Self::NameTaken(name) => {
+                Params::from([("name", name.clone())])
+            }
             Self::UnknownSoftware {
                 software,
                 available,
@@ -309,6 +346,7 @@ impl AppError for ServerError {
             Self::FileNotFound(path) | Self::FileExists(path) => {
                 Params::from([("path", path.clone())])
             }
+            Self::InvalidPlayerList(file) => Params::from([("file", (*file).to_owned())]),
             Self::InvalidSchedule(reason) => Params::from([("reason", reason.clone())]),
             Self::InvalidFileName(name) => Params::from([("name", name.clone())]),
             Self::PortInUse(port) => Params::from([("port", port.to_string())]),
@@ -332,6 +370,7 @@ impl AppError for ServerError {
             Self::Java(error) => Some(ErrorPayload::of(error)),
             Self::Download(error) => Some(ErrorPayload::of(error)),
             Self::Content(error) => Some(ErrorPayload::of(error)),
+            Self::Profiles(error) => Some(ErrorPayload::of(error)),
             _ => None,
         }
     }

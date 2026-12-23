@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use uuid::Uuid;
 
-use super::shim::{Request, now};
+use super::shim::{Online, Request, now};
 use super::{
     LogLine, LogQuery, LogSource, Logs, ServerError, ServerEvent, ServerStatus, Stage, Suggestions,
 };
@@ -36,6 +36,7 @@ struct State {
     restart: bool,
     stop: Option<String>,
     process: Option<RunningMarker>,
+    online: Option<Online>,
     run: Option<mpsc::UnboundedSender<Request>>,
     completions: HashMap<u64, oneshot::Sender<Suggestions>>,
     last_completion: u64,
@@ -218,7 +219,29 @@ impl Session {
     }
 
     pub(super) fn exited(&self) {
-        self.lock().process = None;
+        self.update(|state| {
+            state.process = None;
+            state.online = None;
+        });
+    }
+
+    pub(super) fn online(&self) -> Option<Online> {
+        self.lock().online.clone()
+    }
+
+    pub(super) fn follow_players(&self, online: Online) {
+        self.update(|state| state.online = Some(online));
+        let _ = self.events.send(ServerEvent::Players { id: self.id });
+    }
+
+    pub(super) async fn gone(&self, player: &str) {
+        self.until(|state| {
+            state
+                .online
+                .as_ref()
+                .is_none_or(|online| !online.contains_key(player))
+        })
+        .await;
     }
 
     pub(super) fn recover(&self, note: String) -> bool {

@@ -6,12 +6,12 @@ use async_trait::async_trait;
 use common::download::{Checksum, Job};
 use serde::Deserialize;
 
-use super::host::{PLUGINS, profile};
+use super::host::bukkit_profile;
 use super::{JvmHost, Startup};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::provider::{
-    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
 };
 use crate::server::{Sample, ServerError};
 
@@ -57,10 +57,7 @@ impl Purpur {
     pub(super) fn new(host: Arc<JvmHost>) -> Self {
         let loaders = &["purpur", "paper", "spigot", "bukkit"];
         Self {
-            profile: SoftwareProfile {
-                worlds: WorldLayout::Bukkit,
-                ..profile(ID, NAME, PLUGINS, loaders)
-            },
+            profile: bukkit_profile(ID, NAME, loaders),
             startup: Startup::bukkit(NAME),
             host,
         }

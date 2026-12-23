@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::io;
 use std::path::PathBuf;
 
@@ -8,6 +9,7 @@ use tokio::io::{AsyncWrite, AsyncWriteExt};
 use uuid::Uuid;
 
 use crate::process::{LaunchSpec, RunningMarker};
+use crate::server::provider::PlayerLines;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Order {
@@ -15,6 +17,8 @@ pub struct Order {
     pub ready: Vec<String>,
     pub stop: String,
     pub completes: bool,
+    #[serde(default)]
+    pub players: Option<PlayerLines>,
     pub record: PathBuf,
 }
 
@@ -28,6 +32,8 @@ pub struct Record {
     #[serde(default)]
     pub exited_cleanly: Option<bool>,
 }
+
+pub type Online = BTreeMap<String, u64>;
 
 pub type Report = Result<Record, String>;
 
@@ -46,6 +52,7 @@ pub enum Request {
 pub enum Event {
     Attached,
     Ready,
+    Players(Online),
     Output {
         at: u64,
         text: String,

@@ -100,5 +100,6 @@ fn wire(event: ServerEvent) -> Event {
         }),
         ServerEvent::Backups { id } => Event::Backups(ServerChangedEvent { id }),
         ServerEvent::Tasks { id } => Event::Tasks(ServerChangedEvent { id }),
+        ServerEvent::Players { id } => Event::Players(ServerChangedEvent { id }),
     }
 }

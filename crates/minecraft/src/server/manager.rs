@@ -24,6 +24,7 @@ use crate::content::Content;
 use crate::core::fs::{self, Locks};
 use crate::core::properties::Properties;
 use crate::loader::GameVersion;
+use crate::profiles::Profiles;
 
 const DEFAULT_MEMORY_MAX: u32 = 2048;
 const MAX_LABEL_CHARS: usize = 64;
@@ -40,6 +41,8 @@ pub struct ServerManager {
     pub(super) root: PathBuf,
     pub(super) backups: PathBuf,
     pub(super) turns: Locks<Uuid>,
+    pub(super) player_turns: Locks<Uuid>,
+    pub(super) profiles: Profiles,
     pub(super) running_tasks: Mutex<HashSet<Uuid>>,
     pub(super) tasks_changed: watch::Sender<()>,
     pub(super) properties: Arc<PropertiesFiles>,
@@ -72,6 +75,7 @@ impl ServerManager {
     ) -> Self {
         let properties = Arc::new(PropertiesFiles::default());
         Self {
+            profiles: Profiles::new(toolkit.jvm.http.clone()),
             mod_manifests: toolkit.jvm.loaders.mod_manifests(),
             providers: Providers::new(toolkit.jvm, properties.clone()),
             shims: toolkit.shims,
@@ -80,6 +84,7 @@ impl ServerManager {
             root,
             backups,
             turns: Locks::default(),
+            player_turns: Locks::default(),
             running_tasks: Mutex::default(),
             tasks_changed: watch::Sender::new(()),
             properties,

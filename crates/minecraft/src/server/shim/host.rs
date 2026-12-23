@@ -10,6 +10,7 @@ use tokio::sync::{Notify, broadcast, mpsc};
 use uuid::Uuid;
 
 use super::journal::Journal;
+use super::players::PlayerTracker;
 use super::protocol::{Event, Order, Record, Report, Request, decode, send};
 use crate::core::fs;
 use crate::process::{GameChild, Runner, RunningMarker, Secrets, capture};
@@ -37,13 +38,18 @@ pub async fn host(runner: &dyn Runner) -> io::Result<()> {
     tokio::io::stdin().read_to_end(&mut order).await?;
     let order: Order = serde_json::from_slice(&order)?;
 
+    let players = order.players.as_ref().and_then(|lines| {
+        PlayerTracker::new(lines)
+            .inspect_err(|error| tracing::warn!(%error, "players are not tracked"))
+            .ok()
+    });
     let (sender, requests) = mpsc::unbounded_channel();
     let host = Host {
         listener: TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?,
         token: Uuid::new_v4(),
         stop: order.stop.clone(),
         completes: order.completes,
-        journal: Arc::new(Journal::new(order.ready.clone())),
+        journal: Arc::new(Journal::new(order.ready.clone(), players)),
         requests: sender,
         replies: broadcast::Sender::new(PENDING_REPLIES),
         collected: Arc::new(Notify::new()),
@@ -199,12 +205,19 @@ async fn serve(
 
     let mut changed = journal.watch();
     let (mut cursor, mut replayed, mut announced) = (0, false, false);
+    let mut online = None;
     loop {
         let batch = journal.after(cursor);
         cursor = batch.next;
         if batch.ready && !announced {
             announced = true;
             send(&mut writer, &Event::Ready).await?;
+        }
+        if online != batch.online {
+            online = batch.online;
+            if let Some(online) = &online {
+                send(&mut writer, &Event::Players(online.clone())).await?;
+            }
         }
         for event in &batch.events {
             if !(replayed && matches!(event, Event::Input { .. })) {

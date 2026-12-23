@@ -6,12 +6,12 @@ use async_trait::async_trait;
 use common::download::{Checksum, Job};
 use serde::Deserialize;
 
-use super::host::{PLUGINS, profile};
+use super::host::bukkit_profile;
 use super::{JvmHost, Startup};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::provider::{
-    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
 };
 use crate::server::{Sample, ServerError};
 
@@ -59,10 +59,7 @@ impl Paper {
         host: Arc<JvmHost>,
     ) -> Self {
         Self {
-            profile: SoftwareProfile {
-                worlds: WorldLayout::Bukkit,
-                ..profile(id, name, PLUGINS, loaders)
-            },
+            profile: bukkit_profile(id, name, loaders),
             startup,
             host,
         }

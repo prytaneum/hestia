@@ -310,7 +310,7 @@ impl ServerManager {
         Ok(Target::new(record.game_version.clone(), loaders))
     }
 
-    fn profile(&self, record: &ServerRecord) -> Result<&SoftwareProfile, ServerError> {
+    pub(super) fn profile(&self, record: &ServerRecord) -> Result<&SoftwareProfile, ServerError> {
         Ok(self.providers.get(&record.software)?.profile())
     }
 }

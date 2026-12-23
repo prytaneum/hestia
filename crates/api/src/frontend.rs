@@ -10,6 +10,7 @@ use crate::content::{
 };
 use crate::files::{CreateFolder, ListFiles, MoveFile, RemoveFile};
 use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPack};
+use crate::players::{ChangePlayer, GetPlayer, ListPlayers, UpdateWhitelist};
 use crate::protocol::{Envelope, Route};
 use crate::servers::{
     CreateServer, DuplicateServer, GetProperties, GetSoftwareUpdate, InstallServer, KillServer,
@@ -60,6 +61,10 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<ListWorlds>();
     visitor.visit::<UseWorld>();
     visitor.visit::<RemoveWorld>();
+    visitor.visit::<ListPlayers>();
+    visitor.visit::<GetPlayer>();
+    visitor.visit::<ChangePlayer>();
+    visitor.visit::<UpdateWhitelist>();
     visitor.visit::<ListFiles>();
     visitor.visit::<CreateFolder>();
     visitor.visit::<MoveFile>();
