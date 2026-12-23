@@ -1,4 +1,5 @@
 mod data;
+mod download;
 mod endpoint;
 mod envelope;
 mod error_envelope;
@@ -9,6 +10,7 @@ mod upload;
 mod url;
 
 pub use data::Data;
+pub use download::Download;
 pub use endpoint::{Endpoint, TLS_SERVER_NAME};
 pub use envelope::Envelope;
 pub use error_envelope::ErrorEnvelope;

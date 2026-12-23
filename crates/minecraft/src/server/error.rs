@@ -33,6 +33,9 @@ pub enum ServerErrorCode {
     UnknownPort,
     ManagedProperty,
     OutsideServer,
+    FileNotFound,
+    FileExists,
+    InvalidFileName,
     Crashed,
     ShimLost,
     InvalidCommand,
@@ -95,6 +98,12 @@ pub enum ServerError {
     ManagedProperty(&'static str),
     #[error("{} is outside the server's directory", .0.display())]
     OutsideServer(PathBuf),
+    #[error("the server has no file {0:?}")]
+    FileNotFound(String),
+    #[error("{0:?} already exists")]
+    FileExists(String),
+    #[error("{0:?} is not a file name that works on every system")]
+    InvalidFileName(String),
     #[error("the server exited unexpectedly{}", exit_code(*.0))]
     Crashed(Option<i32>),
     #[error("lost the shim that runs the server; the server saves and stops on its own: {0}")]
@@ -174,6 +183,9 @@ impl AppError for ServerError {
             Self::UnknownPort { .. } => ServerErrorCode::UnknownPort,
             Self::ManagedProperty(_) => ServerErrorCode::ManagedProperty,
             Self::OutsideServer(_) => ServerErrorCode::OutsideServer,
+            Self::FileNotFound(_) => ServerErrorCode::FileNotFound,
+            Self::FileExists(_) => ServerErrorCode::FileExists,
+            Self::InvalidFileName(_) => ServerErrorCode::InvalidFileName,
             Self::Crashed(_) => ServerErrorCode::Crashed,
             Self::ShimLost(_) => ServerErrorCode::ShimLost,
             Self::InvalidCommand => ServerErrorCode::InvalidCommand,
@@ -198,11 +210,14 @@ impl AppError for ServerError {
             | Self::UnknownPort { .. }
             | Self::ManagedProperty(_)
             | Self::OutsideServer(_)
+            | Self::InvalidFileName(_)
             | Self::EulaNotAccepted
             | Self::NoServer { .. }
             | Self::InvalidCommand => ErrorKind::Invalid,
-            Self::UnknownServer(_) => ErrorKind::NotFound,
+            Self::UnknownServer(_)
+            | Self::FileNotFound(_) => ErrorKind::NotFound,
             Self::NameTaken(_)
+            | Self::FileExists(_)
             | Self::Running
             | Self::Busy
             | Self::NotRunning
@@ -250,6 +265,10 @@ impl AppError for ServerError {
             }
             Self::ManagedProperty(key) => Params::from([("key", (*key).to_owned())]),
             Self::OutsideServer(path) => Params::from([("path", path.display().to_string())]),
+            Self::FileNotFound(path) | Self::FileExists(path) => {
+                Params::from([("path", path.clone())])
+            }
+            Self::InvalidFileName(name) => Params::from([("name", name.clone())]),
             Self::PortInUse(port) => Params::from([("port", port.to_string())]),
             Self::PortTaken { port, holder } => Params::from([
                 ("port", port.to_string()),

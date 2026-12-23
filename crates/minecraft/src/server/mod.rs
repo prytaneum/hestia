@@ -1,5 +1,6 @@
 mod content;
 mod error;
+mod files;
 mod manager;
 mod model;
 mod ports;
@@ -11,6 +12,7 @@ pub mod shim;
 
 pub use content::ContentSearch;
 pub use error::{ServerError, ServerErrorCode};
+pub use files::FileEntry;
 pub use manager::ServerManager;
 use model::Stage;
 pub use model::{

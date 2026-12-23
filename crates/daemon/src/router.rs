@@ -1,15 +1,15 @@
 use std::future::Future;
 use std::io;
 
-use api::protocol::{Envelope, Method, Route, Socket, Upload};
+use api::protocol::{Download, Envelope, Method, Route, Socket, Upload};
 use axum::Router;
 use axum::body::{Body, BodyDataStream, Bytes};
 use axum::extract::rejection::RawPathParamsRejection;
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::ws::rejection::WebSocketUpgradeRejection;
 use axum::extract::{ConnectInfo, RawPathParams, RawQuery, State};
-use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
+use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
+use axum::http::{HeaderValue, StatusCode};
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodFilter, MethodRouter, get, on, post};
@@ -18,7 +18,9 @@ use futures_util::stream::MapErr;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use tokio_util::io::StreamReader;
+use tokio::fs::File;
+use tokio::io::AsyncReadExt;
+use tokio_util::io::{ReaderStream, StreamReader};
 
 use crate::DaemonError;
 use crate::error::{ApiError, RequestError};
@@ -28,8 +30,11 @@ use crate::routes::{clients, content, events, pairing, servers, stats, system};
 use crate::state::AppState;
 
 const JSON: &str = "application/json";
+const BINARY: &str = "application/octet-stream";
+const DOWNLOAD_CHUNK: usize = 64 * 1024;
 
 pub type UploadBody = StreamReader<MapErr<BodyDataStream, fn(axum::Error) -> io::Error>, Bytes>;
+pub type DownloadBody = (File, u64);
 
 pub fn router(state: AppState) -> Router {
     let mut routes = Routes::default();
@@ -41,6 +46,7 @@ pub fn router(state: AppState) -> Router {
     servers::lifecycle::register(&mut routes);
     servers::console::register(&mut routes);
     servers::content::register(&mut routes);
+    servers::files::register(&mut routes);
     content::register(&mut routes);
     events::register(&mut routes);
     stats::register(&mut routes);
@@ -87,6 +93,15 @@ impl Routes {
         Fut: Future<Output = Result<<U::Response as Envelope>::Payload, ApiError>> + Send + 'static,
     {
         self.mount(access, U::PATH, upload_router::<U, F, Fut>(handler))
+    }
+
+    pub fn download<D, F, Fut>(&mut self, access: Access, handler: F) -> &mut Self
+    where
+        D: Download + DeserializeOwned + Send + 'static,
+        F: Fn(Ctx, D) -> Fut + Clone + Send + Sync + 'static,
+        Fut: Future<Output = Result<DownloadBody, ApiError>> + Send + 'static,
+    {
+        self.mount(access, D::PATH, download_router::<D, F, Fut>(handler))
     }
 
     fn mount(&mut self, access: Access, path: &str, route: MethodRouter<AppState>) -> &mut Self {
@@ -186,6 +201,32 @@ where
                     .map_err(io::Error::other as fn(_) -> _);
                 let payload = handler(Ctx { state, peer }, upload, StreamReader::new(body)).await?;
                 encode(&U::Response::from_payload(payload))
+            }
+        },
+    )
+}
+
+fn download_router<D, F, Fut>(handler: F) -> MethodRouter<AppState>
+where
+    D: Download + DeserializeOwned + Send + 'static,
+    F: Fn(Ctx, D) -> Fut + Clone + Send + Sync + 'static,
+    Fut: Future<Output = Result<DownloadBody, ApiError>> + Send + 'static,
+{
+    get(
+        move |State(state): State<AppState>,
+              ConnectInfo(peer): ConnectInfo<Peer>,
+              params: Result<RawPathParams, RawPathParamsRejection>,
+              RawQuery(query): RawQuery| {
+            let handler = handler.clone();
+            async move {
+                let download = route::<D>(params, query.as_deref())?;
+                let (file, size) = handler(Ctx { state, peer }, download).await?;
+                let chunks = ReaderStream::with_capacity(file.take(size), DOWNLOAD_CHUNK);
+                let headers = [
+                    (CONTENT_TYPE, HeaderValue::from_static(BINARY)),
+                    (CONTENT_LENGTH, HeaderValue::from(size)),
+                ];
+                Ok::<_, ApiError>((headers, Body::from_stream(chunks)))
             }
         },
     )
