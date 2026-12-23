@@ -82,6 +82,7 @@ pub async fn run(args: Args) -> Result<Exit, DaemonError> {
     if let Err(error) = state.servers().restore().await {
         tracing::error!(%error, "cannot restore the running servers");
     }
+    tokio::spawn(state.servers().clone().run_schedule());
     let app = router(state.clone()).into_make_service_with_connect_info::<Peer>();
     axum::serve(incoming, app)
         .with_graceful_shutdown(async move {

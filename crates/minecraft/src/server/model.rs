@@ -115,6 +115,9 @@ pub enum ServerEvent {
     Backups {
         id: Uuid,
     },
+    Tasks {
+        id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

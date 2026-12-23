@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -8,7 +8,7 @@ use common::pagination::{Page, Paginated};
 use common::text::label;
 use db::daemon::ServerRecord;
 use db::{DaemonDatabase, DbError, Json, Repository};
-use tokio::sync::{Mutex as AsyncMutex, broadcast};
+use tokio::sync::{Mutex as AsyncMutex, broadcast, watch};
 use uuid::Uuid;
 
 use super::ports::{PortHolder, assign};
@@ -21,7 +21,7 @@ use super::{
     ServerToolkit, ServerUpdate, Software, SoftwareVersion,
 };
 use crate::content::Content;
-use crate::core::fs;
+use crate::core::fs::{self, Locks};
 use crate::core::properties::Properties;
 use crate::loader::GameVersion;
 
@@ -39,6 +39,9 @@ pub struct ServerManager {
     pub(super) mod_manifests: Vec<&'static str>,
     pub(super) root: PathBuf,
     pub(super) backups: PathBuf,
+    pub(super) turns: Locks<Uuid>,
+    pub(super) running_tasks: Mutex<HashSet<Uuid>>,
+    pub(super) tasks_changed: watch::Sender<()>,
     pub(super) properties: Arc<PropertiesFiles>,
     pub(super) editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
@@ -76,6 +79,9 @@ impl ServerManager {
             db,
             root,
             backups,
+            turns: Locks::default(),
+            running_tasks: Mutex::default(),
+            tasks_changed: watch::Sender::new(()),
             properties,
             editing: AsyncMutex::default(),
             sessions: Mutex::default(),

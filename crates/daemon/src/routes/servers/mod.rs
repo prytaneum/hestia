@@ -6,4 +6,5 @@ pub mod lifecycle;
 pub mod pack;
 pub mod properties;
 pub mod server;
+pub mod tasks;
 pub mod worlds;

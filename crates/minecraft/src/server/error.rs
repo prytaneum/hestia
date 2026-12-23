@@ -43,6 +43,8 @@ pub enum ServerErrorCode {
     UnknownBackup,
     BackupInterrupted,
     NotEnoughSpace,
+    UnknownTask,
+    InvalidSchedule,
     Internal,
 }
 
@@ -121,6 +123,10 @@ pub enum ServerError {
     BackupInterrupted,
     #[error("not enough disk space")]
     NotEnoughSpace,
+    #[error("no scheduled task has id {0:?}")]
+    UnknownTask(String),
+    #[error("invalid schedule: {0}")]
+    InvalidSchedule(String),
     #[error("a stored record cannot be read or written: {0}")]
     Stored(#[source] serde_json::Error),
     #[error(transparent)]
@@ -207,6 +213,8 @@ impl AppError for ServerError {
             Self::UnknownBackup(_) => ServerErrorCode::UnknownBackup,
             Self::BackupInterrupted => ServerErrorCode::BackupInterrupted,
             Self::NotEnoughSpace => ServerErrorCode::NotEnoughSpace,
+            Self::UnknownTask(_) => ServerErrorCode::UnknownTask,
+            Self::InvalidSchedule(_) => ServerErrorCode::InvalidSchedule,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
@@ -231,10 +239,12 @@ impl AppError for ServerError {
             | Self::InvalidFileName(_)
             | Self::EulaNotAccepted
             | Self::NoServer { .. }
+            | Self::InvalidSchedule(_)
             | Self::InvalidCommand => ErrorKind::Invalid,
             Self::UnknownServer(_)
             | Self::FileNotFound(_)
-            | Self::UnknownBackup(_) => ErrorKind::NotFound,
+            | Self::UnknownBackup(_)
+            | Self::UnknownTask(_) => ErrorKind::NotFound,
             Self::NameTaken(_)
             | Self::FileExists(_)
             | Self::Running
@@ -290,6 +300,7 @@ impl AppError for ServerError {
             Self::FileNotFound(path) | Self::FileExists(path) => {
                 Params::from([("path", path.clone())])
             }
+            Self::InvalidSchedule(reason) => Params::from([("reason", reason.clone())]),
             Self::InvalidFileName(name) => Params::from([("name", name.clone())]),
             Self::PortInUse(port) => Params::from([("port", port.to_string())]),
             Self::PortTaken { port, holder } => Params::from([

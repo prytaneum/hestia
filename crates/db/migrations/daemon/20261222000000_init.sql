@@ -14,6 +14,20 @@ CREATE TABLE servers (
 
 CREATE UNIQUE INDEX servers_name ON servers (name COLLATE NOCASE);
 
+CREATE TABLE tasks (
+    id         BLOB PRIMARY KEY NOT NULL,
+    server_id  BLOB NOT NULL REFERENCES servers (id) ON DELETE CASCADE,
+    action     TEXT NOT NULL,
+    schedule   TEXT NOT NULL,
+    enabled    INTEGER NOT NULL,
+    next_at    TEXT,
+    last_at    TEXT,
+    last_error TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX tasks_server ON tasks (server_id);
+
 CREATE TABLE backups (
     id         BLOB PRIMARY KEY NOT NULL,
     server_id  BLOB NOT NULL,

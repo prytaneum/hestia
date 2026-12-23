@@ -9,9 +9,11 @@ mod ports;
 mod properties;
 mod provider;
 mod run;
+mod schedule;
 mod session;
 pub mod shim;
 mod stored;
+mod tasks;
 mod worlds;
 
 pub use content::ContentSearch;
@@ -27,4 +29,6 @@ pub use model::{
 pub use pack::{PackLink, ServerPack};
 pub use ports::{PortHolder, Ports};
 pub use provider::{JvmToolkit, SoftwareVersion};
+pub use schedule::Schedule;
+pub use tasks::{Action, Task, TaskRun, TaskUpdate};
 pub use worlds::ServerWorld;

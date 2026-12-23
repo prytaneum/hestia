@@ -3,7 +3,7 @@ use std::path::Path;
 use sqlx::SqlitePool;
 use sqlx::migrate::Migrator;
 
-use super::{Backups, Servers};
+use super::{Backups, Servers, Tasks};
 use crate::DbError;
 use crate::connect::connect;
 
@@ -28,5 +28,9 @@ impl DaemonDatabase {
 
     pub fn backups(&self) -> Backups<'_> {
         Backups::new(&self.pool)
+    }
+
+    pub fn tasks(&self) -> Tasks<'_> {
+        Tasks::new(&self.pool)
     }
 }

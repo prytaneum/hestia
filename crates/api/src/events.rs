@@ -15,6 +15,7 @@ pub enum Event {
     InstallPlanned(InstallPlannedEvent),
     InstallProgress(InstallProgressEvent),
     Backups(ServerChangedEvent),
+    Tasks(ServerChangedEvent),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

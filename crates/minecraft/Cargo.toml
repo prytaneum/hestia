@@ -15,6 +15,8 @@ db = { workspace = true }
 async-trait = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
+chrono-tz = { workspace = true }
+croner = { version = "5", default-features = false, features = ["chrono", "std"] }
 flate2 = { workspace = true }
 fs4 = { workspace = true }
 hickory-resolver = "0.26"
