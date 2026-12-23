@@ -1,13 +1,12 @@
 name: release
 
 on:
-  workflow_run:
-    workflows: [ci]
-    types: [completed]
+  push:
+    tags: ["v*"]
   workflow_dispatch: {}
 
 concurrency:
-  group: release-${{ github.event.workflow_run.head_branch || github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,42 +15,24 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  TAG: ${{ github.event.workflow_run.head_branch }}
-  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
 
 jobs:
+  ci:
+    if: github.event_name == 'push'
+    permissions:
+      actions: write
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   preflight:
-    if: >-
-      github.event_name == 'workflow_dispatch' || (
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        startsWith(github.event.workflow_run.head_branch, 'v')
-      )
     runs-on: ubuntu-latest
     outputs:
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.SHA }}
           persist-credentials: false
-
-      - name: Tag points at the tested commit
-        if: github.event_name == 'workflow_run'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null || true)"
-          if [ -z "$ref" ]; then
-            echo "::error::$TAG is not a tag"
-            exit 1
-          fi
-          commit="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$ref" --jq '.object.sha' 2>/dev/null || echo "$ref")"
-          if [ "$commit" != "$SHA" ]; then
-            echo "::error::tag $TAG ($commit) does not point at $SHA"
-            exit 1
-          fi
 
       - name: Versions agree
         id: version
@@ -75,7 +56,8 @@ jobs:
           fi
 
   build:
-    needs: preflight
+    needs: [ci, preflight]
+    if: ${{ !failure() && !cancelled() }}
     name: build (${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -91,7 +73,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.SHA }}
           persist-credentials: false
 
       - name: Install Linux dependencies
@@ -194,7 +175,7 @@ jobs:
 
   publish:
     needs: [preflight, build]
-    if: github.event_name == 'workflow_run'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write

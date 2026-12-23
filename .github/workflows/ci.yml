@@ -3,7 +3,7 @@ name: ci
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
+  workflow_call: {}
   workflow_dispatch: {}
 
 concurrency:
@@ -28,7 +28,7 @@ jobs:
       - id: check
         uses: fkirc/skip-duplicate-actions@v5
         with:
-          skip_after_successful_duplicate: "true"
+          skip_after_successful_duplicate: ${{ github.ref_type != 'tag' }}
           concurrent_skipping: never
           cancel_others: "false"
           do_not_skip: '["workflow_dispatch"]'
