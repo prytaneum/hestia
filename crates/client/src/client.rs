@@ -20,6 +20,7 @@ use tokio::fs::File;
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 
+use crate::package::Unreadable;
 use crate::transport::{self, ConnectError, Connector};
 use crate::{ClientError, Connection, Context};
 
@@ -191,10 +192,11 @@ impl Client {
             .body(body)
             .map_err(|error| ClientError::io(path)(io::Error::other(error)))?;
 
-        self.pool
-            .request(request)
-            .await
-            .map_err(|error| ConnectError::find(&error).unwrap_or(ClientError::Request(error)))
+        self.pool.request(request).await.map_err(|error| {
+            ConnectError::find(&error)
+                .or_else(|| Unreadable::find(&error))
+                .unwrap_or(ClientError::Request(error))
+        })
     }
 }
 

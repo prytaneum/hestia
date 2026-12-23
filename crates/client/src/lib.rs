@@ -4,7 +4,9 @@ mod context;
 mod context_store;
 mod error;
 mod local;
+mod package;
 mod pairing;
+mod server_files;
 mod transport;
 
 pub use client::Client;
@@ -13,4 +15,6 @@ pub use context::{Context, Credentials, DEFAULT_CONTEXT};
 pub use context_store::ContextStore;
 pub use error::{ClientError, ClientErrorCode};
 pub use local::{LocalBinary, LocalDaemon, LocalStatus};
+pub use package::Package;
 pub use pairing::hostname;
+pub use server_files::ServerFiles;

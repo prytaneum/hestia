@@ -13,6 +13,7 @@ api = { workspace = true }
 common = { workspace = true }
 storage = { workspace = true }
 
+chrono = { workspace = true }
 futures-util = { workspace = true }
 http-body-util = { workspace = true }
 hyper = { workspace = true }
@@ -30,6 +31,7 @@ tokio-util = { workspace = true }
 tower-service = { workspace = true }
 tracing = { workspace = true }
 ts-rs = { workspace = true }
+zip = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 winreg = { workspace = true }

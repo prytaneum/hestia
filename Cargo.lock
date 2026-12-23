@@ -839,6 +839,7 @@ name = "client"
 version = "1.0.0-beta.4"
 dependencies = [
  "api",
+ "chrono",
  "common",
  "futures-util",
  "http-body-util",
@@ -859,6 +860,7 @@ dependencies = [
  "tracing",
  "ts-rs",
  "winreg",
+ "zip",
 ]
 
 [[package]]

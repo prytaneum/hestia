@@ -72,6 +72,8 @@ pub enum ClientError {
     },
     #[error("{0} is a folder, only files can be uploaded")]
     FolderUpload(String),
+    #[error("there is no server in {name:?}: it has no {missing}")]
+    NoServer { name: String, missing: String },
     #[error("{target}: {source}")]
     Io {
         target: String,
@@ -112,6 +114,7 @@ impl AppError for ClientError {
             Self::AutostartUnavailable => ClientErrorCode::AutostartUnavailable,
             Self::ServiceFailed(_) => ClientErrorCode::ServiceFailed,
             Self::FolderUpload(_) => ClientErrorCode::FolderUpload,
+            Self::NoServer { .. } => ClientErrorCode::NoServer,
             Self::Protocol(_)
             | Self::Request(_)
             | Self::Socket(_)
@@ -129,6 +132,9 @@ impl AppError for ClientError {
     fn params(&self) -> Params {
         match self {
             Self::FolderUpload(name) => Params::from([("name", name.clone())]),
+            Self::NoServer { name, missing } => {
+                Params::from([("name", name.clone()), ("missing", missing.clone())])
+            }
             Self::DaemonBinaryMissing(path) | Self::InvalidDaemonBinary(path) => {
                 Params::from([("path", path.display().to_string())])
             }
@@ -166,6 +172,7 @@ pub enum ClientErrorCode {
     AutostartUnavailable,
     ServiceFailed,
     FolderUpload,
+    NoServer,
     Protocol,
     Internal,
 }
