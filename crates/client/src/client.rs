@@ -1,21 +1,23 @@
 use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use api::protocol::{
-    Endpoint, Envelope, ErrorEnvelope, Method, Route, Socket, TLS_SERVER_NAME, Upload,
+    Download, Endpoint, Envelope, ErrorEnvelope, Method, Route, Socket, TLS_SERVER_NAME, Upload,
 };
 use common::error::ErrorPayload;
 use futures_util::TryStreamExt;
 use http_body_util::combinators::UnsyncBoxBody;
 use http_body_util::{BodyExt, Full, StreamBody};
-use hyper::body::{Bytes, Frame};
+use hyper::body::{Body as _, Bytes, Frame, Incoming};
 use hyper::header::CONTENT_TYPE;
-use hyper::{Method as HttpMethod, Request};
+use hyper::{Method as HttpMethod, Request, Response};
 use hyper_util::client::legacy::Client as Pool;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
 use rustls::ClientConfig;
 use serde_json::Value;
-use tokio::io::AsyncRead;
+use tokio::fs::File;
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 
 use crate::transport::{self, ConnectError, Connector};
@@ -100,6 +102,61 @@ impl Client {
             .await
     }
 
+    pub async fn download<D: Download>(
+        &self,
+        download: &D,
+        mut into: impl AsyncWrite + Unpin,
+        mut on_received: impl FnMut(u64, u64),
+    ) -> Result<(), ClientError> {
+        let path = download.path();
+        let failed = |error| ClientError::io(&path)(error);
+        let empty = Full::default().map_err(|never| match never {});
+        let response = self
+            .respond(HttpMethod::GET, &path, BINARY, empty.boxed_unsync())
+            .await?;
+        if !response.status().is_success() {
+            return Err(rejection(response).await?);
+        }
+        let mut body = response.into_body();
+        let total = body.size_hint().exact().unwrap_or_default();
+        let mut received = 0;
+        while let Some(frame) = body.frame().await {
+            let Ok(chunk) = frame?.into_data() else {
+                continue;
+            };
+            into.write_all(&chunk).await.map_err(failed)?;
+            received += chunk.len() as u64;
+            on_received(received, total);
+        }
+        into.flush().await.map_err(failed)
+    }
+
+    pub async fn save(
+        &self,
+        download: &impl Download,
+        target: &Path,
+        on_received: impl FnMut(u64, u64),
+    ) -> Result<(), ClientError> {
+        let failed = |error| ClientError::io(&target.to_string_lossy())(error);
+        let mut part = target.as_os_str().to_owned();
+        part.push(".part");
+        let part = PathBuf::from(part);
+        let result = async {
+            let file = File::create(&part).await.map_err(failed)?;
+            self.download(download, file, on_received).await?;
+            let (from, to) = (part.clone(), target.to_path_buf());
+            tokio::task::spawn_blocking(move || common::fs::rename(&from, &to))
+                .await
+                .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
+                .map_err(failed)
+        }
+        .await;
+        if result.is_err() {
+            let _ = tokio::fs::remove_file(&part).await;
+        }
+        result
+    }
+
     async fn request<E: Envelope>(
         &self,
         method: HttpMethod,
@@ -107,6 +164,26 @@ impl Client {
         content_type: &'static str,
         body: Body,
     ) -> Result<E::Payload, ClientError> {
+        let response = self.respond(method, path, content_type, body).await?;
+        if !response.status().is_success() {
+            return Err(rejection(response).await?);
+        }
+        let body = response.into_body().collect().await?.to_bytes();
+        let response: E = if body.is_empty() {
+            serde_json::from_value(Value::Null)?
+        } else {
+            serde_json::from_slice(&body)?
+        };
+        Ok(response.into_payload())
+    }
+
+    async fn respond(
+        &self,
+        method: HttpMethod,
+        path: &str,
+        content_type: &'static str,
+        body: Body,
+    ) -> Result<Response<Incoming>, ClientError> {
         let request = Request::builder()
             .method(method)
             .uri(format!("http://{TLS_SERVER_NAME}{path}"))
@@ -114,28 +191,23 @@ impl Client {
             .body(body)
             .map_err(|error| ClientError::io(path)(io::Error::other(error)))?;
 
-        let response =
-            self.pool.request(request).await.map_err(|error| {
-                ConnectError::find(&error).unwrap_or(ClientError::Request(error))
-            })?;
-        let status = response.status();
-        let body = response.into_body().collect().await?.to_bytes();
-        if status.is_success() {
-            let response: E = if body.is_empty() {
-                serde_json::from_value(Value::Null)?
-            } else {
-                serde_json::from_slice(&body)?
-            };
-            return Ok(response.into_payload());
-        }
-        let payload = serde_json::from_slice::<ErrorEnvelope>(&body).map_or_else(
-            |_| ErrorPayload {
-                code: String::new(),
-                params: Default::default(),
-                detail: format!("{status}: {}", String::from_utf8_lossy(&body).trim()),
-            },
-            |envelope| envelope.error,
-        );
-        Err(ClientError::Daemon { payload })
+        self.pool
+            .request(request)
+            .await
+            .map_err(|error| ConnectError::find(&error).unwrap_or(ClientError::Request(error)))
     }
+}
+
+async fn rejection(response: Response<Incoming>) -> Result<ClientError, ClientError> {
+    let status = response.status();
+    let body = response.into_body().collect().await?.to_bytes();
+    let payload = serde_json::from_slice::<ErrorEnvelope>(&body).map_or_else(
+        |_| ErrorPayload {
+            code: String::new(),
+            params: Default::default(),
+            detail: format!("{status}: {}", String::from_utf8_lossy(&body).trim()),
+        },
+        |envelope| envelope.error,
+    );
+    Ok(ClientError::Daemon { payload })
 }
