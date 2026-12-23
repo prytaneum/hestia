@@ -1,6 +1,6 @@
 import type { Icon } from '@phosphor-icons/react';
 import { cn } from 'cn';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import {
   Sidebar,
@@ -23,16 +23,27 @@ export function SideNav<Id extends string, Item extends SideNavItem<Id>>({
   items,
   active,
   onSelect,
+  collapsed = false,
   className,
+  children,
 }: {
   items: readonly Item[];
   active: Id;
   onSelect: (id: Id) => void;
+  collapsed?: boolean;
   className?: string;
+  children?: ReactNode;
 }) {
   return (
-    <Sidebar collapsible="none" className={cn('w-52 border-r', className)}>
-      <SidebarContent>
+    <Sidebar
+      collapsible="none"
+      className={cn(
+        'shrink-0 border-r transition-[width] duration-150 ease-out motion-reduce:transition-none',
+        collapsed ? 'w-[calc(3rem+1px)]' : 'w-52',
+        className,
+      )}
+    >
+      <SidebarContent className={cn(children != null && 'flex-none')}>
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -44,6 +55,7 @@ export function SideNav<Id extends string, Item extends SideNavItem<Id>>({
                   <SidebarMenuItem key={item.id}>
                     <SidebarMenuButton
                       isActive={selected}
+                      title={collapsed ? item.label() : undefined}
                       onClick={() => onSelect(item.id)}
                     >
                       <ItemIcon weight={selected ? 'fill' : 'regular'} />
@@ -57,6 +69,7 @@ export function SideNav<Id extends string, Item extends SideNavItem<Id>>({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      {children}
     </Sidebar>
   );
 }
