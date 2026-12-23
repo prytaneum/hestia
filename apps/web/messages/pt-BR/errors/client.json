@@ -10,6 +10,8 @@
       "invalid_context_name": "Use até 64 letras, dígitos, '-' ou '_'",
       "default_context": "O daemon local não pode ser alterado",
       "daemon_not_installed": "O daemon do Hestia não está instalado",
+      "daemon_binary_missing": "O daemon não foi encontrado em {path}",
+      "invalid_daemon_binary": "{path} não é um daemon do Hestia",
       "daemon_exited": "O daemon parou durante a inicialização",
       "daemon_start_timeout": "O daemon não respondeu após iniciar",
       "daemon_stop_timeout": "O daemon não parou a tempo",

@@ -14,7 +14,7 @@ const CONNECT_ELSEWHERE: &str = "install Hestia Server here, or connect to anoth
 impl App {
     pub fn fail(&self, error: &ClientError) -> ExitCode {
         let (message, hint) = if self.own_daemon_is_down(error) {
-            if LocalDaemon::is_installed() {
+            if LocalDaemon::new(&self.store).is_installed() {
                 (
                     "hestiad is not running".to_owned(),
                     Some("start it with `hestia daemon start`".to_owned()),

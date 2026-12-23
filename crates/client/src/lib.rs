@@ -12,5 +12,5 @@ pub use connection::Connection;
 pub use context::{Context, Credentials, DEFAULT_CONTEXT};
 pub use context_store::ContextStore;
 pub use error::{ClientError, ClientErrorCode};
-pub use local::{LocalDaemon, LocalStatus};
+pub use local::{LocalBinary, LocalDaemon, LocalStatus};
 pub use pairing::hostname;

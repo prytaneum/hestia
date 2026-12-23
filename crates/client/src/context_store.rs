@@ -12,6 +12,7 @@ use crate::ClientError;
 
 const CONTEXTS_DIR: &str = "contexts";
 const CURRENT_FILE: &str = "context.json";
+const LOCAL_DAEMON_FILE: &str = "local-daemon.json";
 const EXTENSION: &str = "json";
 
 #[derive(Debug, Clone)]
@@ -24,6 +25,12 @@ pub struct ContextStore {
 struct Current {
     #[serde(default)]
     context: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct LocalDaemonSettings {
+    #[serde(default)]
+    binary: Option<PathBuf>,
 }
 
 impl ContextStore {
@@ -54,6 +61,19 @@ impl ContextStore {
 
     pub fn daemon_config_file(&self) -> Result<PathBuf, ClientError> {
         Ok(Layout::new(storage::current(&self.roots)?.home).daemon_config_file())
+    }
+
+    pub(crate) fn daemon_binary(&self) -> Result<Option<PathBuf>, ClientError> {
+        let settings: LocalDaemonSettings =
+            read_json(&self.root().join(LOCAL_DAEMON_FILE))?.unwrap_or_default();
+        Ok(settings.binary)
+    }
+
+    pub(crate) fn set_daemon_binary(&self, binary: Option<PathBuf>) -> Result<(), ClientError> {
+        write_json(
+            &self.root().join(LOCAL_DAEMON_FILE),
+            &LocalDaemonSettings { binary },
+        )
     }
 
     fn local_endpoint(&self) -> Result<Endpoint, ClientError> {

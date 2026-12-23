@@ -7,6 +7,20 @@ const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
 const RUN_VALUE: &str = "hestiad";
 
+pub fn available(binary: &Path) -> bool {
+    cfg!(windows) || super::systemd::manages(binary)
+}
+
+pub fn transfer(from: &Path, to: Option<&Path>) -> Result<(), ClientError> {
+    if to == Some(from) || !enabled(from)? {
+        return Ok(());
+    }
+    match to {
+        Some(to) if available(to) => set(to, true),
+        _ => set(from, false),
+    }
+}
+
 #[cfg(windows)]
 pub fn enabled(_: &Path) -> Result<bool, ClientError> {
     use winreg::RegKey;

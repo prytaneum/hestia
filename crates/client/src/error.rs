@@ -32,6 +32,10 @@ pub enum ClientError {
     DefaultContext,
     #[error("hestiad is not installed")]
     DaemonNotInstalled,
+    #[error("hestiad was not found at {}", .0.display())]
+    DaemonBinaryMissing(PathBuf),
+    #[error("{} is not a hestiad binary", .0.display())]
+    InvalidDaemonBinary(PathBuf),
     #[error("hestiad exited during startup: {0}")]
     DaemonExited(String),
     #[error("hestiad did not answer after starting")]
@@ -100,6 +104,8 @@ impl AppError for ClientError {
             Self::InvalidToken(_) => ClientErrorCode::InvalidToken,
             Self::DefaultContext => ClientErrorCode::DefaultContext,
             Self::DaemonNotInstalled => ClientErrorCode::DaemonNotInstalled,
+            Self::DaemonBinaryMissing(_) => ClientErrorCode::DaemonBinaryMissing,
+            Self::InvalidDaemonBinary(_) => ClientErrorCode::InvalidDaemonBinary,
             Self::DaemonExited(_) => ClientErrorCode::DaemonExited,
             Self::DaemonStartTimeout => ClientErrorCode::DaemonStartTimeout,
             Self::DaemonStopTimeout => ClientErrorCode::DaemonStopTimeout,
@@ -123,6 +129,9 @@ impl AppError for ClientError {
     fn params(&self) -> Params {
         match self {
             Self::FolderUpload(name) => Params::from([("name", name.clone())]),
+            Self::DaemonBinaryMissing(path) | Self::InvalidDaemonBinary(path) => {
+                Params::from([("path", path.display().to_string())])
+            }
             _ => Params::new(),
         }
     }
@@ -149,6 +158,8 @@ pub enum ClientErrorCode {
     InvalidToken,
     DefaultContext,
     DaemonNotInstalled,
+    DaemonBinaryMissing,
+    InvalidDaemonBinary,
     DaemonExited,
     DaemonStartTimeout,
     DaemonStopTimeout,

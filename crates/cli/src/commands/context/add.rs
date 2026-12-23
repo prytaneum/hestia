@@ -50,7 +50,7 @@ pub async fn run(app: &App, args: Add) -> Result<(), ClientError> {
         endpoint,
         credentials,
     })?;
-    if app.store.current()? == DEFAULT_CONTEXT && !LocalDaemon::is_installed() {
+    if app.store.current()? == DEFAULT_CONTEXT && !LocalDaemon::new(&app.store).is_installed() {
         app.store.set_current(&name)?;
         app.output
             .note(format_args!("Added context {name} and switched to it"));

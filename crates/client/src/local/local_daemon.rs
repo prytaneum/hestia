@@ -1,10 +1,11 @@
+use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::time::{Duration, Instant};
 
 use api::system::{GetVersion, Shutdown, ShutdownOptions, Version};
 
 use super::launch::{self, Launch};
-use super::{LocalStatus, autostart, binary};
+use super::{LocalBinary, LocalStatus, autostart, binary};
 use crate::{Client, ClientError, Context, ContextStore};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -24,15 +25,31 @@ impl LocalDaemon {
         }
     }
 
-    pub fn is_installed() -> bool {
-        binary::locate().is_some()
+    pub fn is_installed(&self) -> bool {
+        self.binary().is_ok_and(|binary| binary.is_some())
+    }
+
+    pub fn binary(&self) -> Result<Option<LocalBinary>, ClientError> {
+        binary::locate(&self.store)
+    }
+
+    pub async fn set_binary(&self, path: Option<&Path>) -> Result<(), ClientError> {
+        let custom = match path {
+            Some(path) => Some(binary::verify(path).await?),
+            None => None,
+        };
+        if let Some(current) = self.binary()? {
+            let next = custom.clone().or_else(binary::detect);
+            autostart::transfer(&current.path, next.as_deref())?;
+        }
+        self.store.set_daemon_binary(custom)
     }
 
     pub async fn status(&self) -> Result<LocalStatus, ClientError> {
         if let Some(version) = self.version().await? {
             return Ok(LocalStatus::Running { version });
         }
-        Ok(match binary::locate() {
+        Ok(match self.binary()? {
             Some(_) => LocalStatus::Stopped,
             None => LocalStatus::NotInstalled,
         })
@@ -42,7 +59,7 @@ impl LocalDaemon {
         if let Some(version) = self.version().await? {
             return Ok(LocalStatus::Running { version });
         }
-        let binary = binary::locate().ok_or(ClientError::DaemonNotInstalled)?;
+        let binary = self.executable()?;
         let mut child = match launch::launch(&binary).map_err(ClientError::io(binary.display()))? {
             Launch::Service => {
                 tracing::info!("hestiad user service started");
@@ -89,6 +106,7 @@ impl LocalDaemon {
     }
 
     pub async fn restart(&self) -> Result<LocalStatus, ClientError> {
+        self.executable()?;
         self.detach().await?;
         self.start().await
     }
@@ -113,19 +131,31 @@ impl LocalDaemon {
     }
 
     pub fn autostart(&self) -> Result<bool, ClientError> {
-        match binary::locate() {
-            Some(binary) => autostart::enabled(&binary),
+        match self.binary()? {
+            Some(binary) => autostart::enabled(&binary.path),
             None => Ok(false),
         }
     }
 
     pub fn set_autostart(&self, on: bool) -> Result<(), ClientError> {
-        let binary = binary::locate().ok_or(ClientError::DaemonNotInstalled)?;
+        let binary = if on {
+            self.executable()?
+        } else {
+            self.binary()?.ok_or(ClientError::DaemonNotInstalled)?.path
+        };
         autostart::set(&binary, on)
     }
 
     pub fn context(&self) -> Result<Context, ClientError> {
         self.store.local()
+    }
+
+    fn executable(&self) -> Result<PathBuf, ClientError> {
+        let binary = self.binary()?.ok_or(ClientError::DaemonNotInstalled)?;
+        if binary.missing {
+            return Err(ClientError::DaemonBinaryMissing(binary.path));
+        }
+        Ok(binary.path)
     }
 
     fn client(&self) -> Result<Client, ClientError> {
