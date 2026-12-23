@@ -48,6 +48,8 @@ export const instanceApi = {
     client.call<string>('instance', 'read_icon', { path }),
   iconImage: (id: string) =>
     client.call<string | null>('instance', 'icon_image', { id }),
+  duplicate: (id: string, name: string) =>
+    client.call<Instance>('instance', 'duplicate', { id, name }),
   remove: (id: string) => client.call<void>('instance', 'remove', { id }),
   install: (id: string) =>
     client.call<void>('instance', 'install_instance', { id }),

@@ -74,7 +74,7 @@ function ImportSources({ onDone }: { onDone: () => void }) {
                   value={entry.id}
                   className={TRIGGER}
                 >
-                  {entry.name}
+                  {entry.name ?? m['app.instances.import.folder.tab']()}
                 </TabsTrigger>
               ))}
             </TabsList>

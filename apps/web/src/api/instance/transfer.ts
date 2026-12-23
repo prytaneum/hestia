@@ -7,6 +7,7 @@ import type {
   ImportCandidate,
   ImportSource,
   Instance,
+  RunsOn,
 } from '../generated/desktop';
 
 export type {
@@ -17,6 +18,7 @@ export type {
   ExportTree,
   ImportCandidate,
   ImportSource,
+  RunsOn,
 } from '../generated/desktop';
 
 const EXPORTED_EVENT = 'instance:exported';
@@ -29,11 +31,17 @@ export const transferApi = {
       source,
       root,
     }),
-  importInstance: (source: string, root: string, folder: string) =>
+  importInstance: (
+    source: string,
+    root: string,
+    folder: string,
+    runsOn: RunsOn | null,
+  ) =>
     client.call<Instance>('instance', 'import_instance', {
       source,
       root,
       folder,
+      runsOn,
     }),
   exportFormats: () =>
     client.call<ExportFormat[]>('instance', 'export_formats'),

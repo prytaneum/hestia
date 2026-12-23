@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { InstallRequest } from '@/api/content';
-import { type Instance, type InstanceStatus, packApi } from '@/api/instance';
+import {
+  type Instance,
+  type InstanceStatus,
+  instanceApi,
+  packApi,
+} from '@/api/instance';
 import { setEntry } from '@/lib/keyed-query';
 
 import {
@@ -46,6 +51,12 @@ export function useInstallPack() {
 
 export function useImportPack() {
   return useCreateAndStart(packApi.import);
+}
+
+export function useDuplicateInstance() {
+  return useCreateAndStart(({ id, name }: Pick<Instance, 'id' | 'name'>) =>
+    instanceApi.duplicate(id, name),
+  );
 }
 
 export function useUpdatePack(id: string) {

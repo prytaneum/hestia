@@ -18,6 +18,7 @@ export function OptionSelect<V extends string>({
   value,
   onChange,
   disabled,
+  placeholder,
   className = 'w-48',
 }: {
   id?: string;
@@ -25,6 +26,7 @@ export function OptionSelect<V extends string>({
   value: V | null;
   onChange: (value: V) => void;
   disabled?: boolean;
+  placeholder?: string;
   className?: string;
 }) {
   return (
@@ -37,7 +39,7 @@ export function OptionSelect<V extends string>({
       }}
     >
       <SelectTrigger id={id} className={className}>
-        <SelectValue />
+        <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>

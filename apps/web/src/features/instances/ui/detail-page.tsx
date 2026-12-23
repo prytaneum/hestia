@@ -21,6 +21,7 @@ import { useInstanceStatus, useLaunchInstance } from '../queries/session';
 import { type InstanceTabEntry, instanceTabs } from '../registry';
 import { DetailMeta } from './detail-meta';
 import { QuickPlayMenu } from './detail-play-menu';
+import { DuplicateInstanceDialog } from './duplicate-dialog';
 import { ExportDialog } from './export-dialog';
 import { InstanceActionsMenu, RemoveInstanceDialog } from './instance-actions';
 import { InstanceIcon } from './instance-icon';
@@ -148,6 +149,9 @@ function InstanceDetail({
 
       <InstanceSettingsDialog />
       <ExportDialog />
+      <DuplicateInstanceDialog
+        onDuplicated={() => navigate({ to: '/instances' })}
+      />
       <RemoveInstanceDialog onRemoved={() => navigate({ to: '/instances' })} />
     </div>
   );

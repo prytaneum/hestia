@@ -474,14 +474,13 @@
         }
       },
       "import": {
-        "open": "Import from launcher",
-        "title": "Import from another launcher",
+        "open": "Import instances",
+        "title": "Import instances",
         "description": "Hestia copies the instances you pick. The originals stay untouched.",
         "change_folder": "Change folder",
         "choose_folder": "Choose folder",
         "choose_other": "Choose another folder",
         "choose_title": "Choose the {name} folder",
-        "no_folder": "No folder selected",
         "not_found_title": "Couldn't find {name}",
         "not_found_description": "Choose the folder where {name} keeps its data.",
         "unreadable_title": "Couldn't read this folder",
@@ -495,7 +494,20 @@
         "duplicate": "Already in Hestia",
         "unsupported": "Uses {loader}, which Hestia can't run",
         "sync_note": "Imported instances keep their own settings and aren't synced.",
-        "submit": "Import ({count})"
+        "submit": "Import ({count})",
+        "folder": {
+          "tab": "Other folder",
+          "choose_title": "Choose a game folder",
+          "description": "A .minecraft folder, a CurseForge instance, or a folder that holds several.",
+          "empty_description": "This folder has no Minecraft files in it."
+        },
+        "runs_on": "Choose what it runs on",
+        "loader": "Loader",
+        "version": "Version"
+      },
+      "duplicate": {
+        "title": "Duplicate {name}",
+        "description": "Copies its worlds, mods and settings to a new instance."
       },
       "export": {
         "title": "Export {name}",

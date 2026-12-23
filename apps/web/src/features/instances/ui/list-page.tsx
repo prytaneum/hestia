@@ -28,6 +28,7 @@ import { useLoaders } from '../queries/catalog';
 import { useInstances } from '../queries/instances';
 import { useImportPack, useInstallPack } from '../queries/packs';
 import { useInstanceStatuses } from '../queries/session';
+import { DuplicateInstanceDialog } from './duplicate-dialog';
 import { ExportDialog } from './export-dialog';
 import { ImportDialog } from './import-dialog';
 import { RemoveInstanceDialog } from './instance-actions';
@@ -217,6 +218,7 @@ export function InstancesPage({
       <ImportDialog open={importing} onOpenChange={setImporting} />
       <InstanceSettingsDialog />
       <ExportDialog />
+      <DuplicateInstanceDialog />
       <RemoveInstanceDialog />
     </div>
   );

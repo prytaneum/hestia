@@ -18,13 +18,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { errorMessage } from '@/lib/errors';
 import { matchesQuery } from '@/lib/matches-query';
+import { nameKey, nameKeys } from '@/lib/names';
 import { m } from '@/paraglide/messages.js';
 
 import {
+  chosenRunsOn,
   defaultSelection,
-  existingNames,
   isImportable,
-  nameKey,
+  type RunsOnChoice,
 } from '../model/imports';
 import { useImportCandidates, useImportInstance } from '../queries/imports';
 import { useInstances } from '../queries/instances';
@@ -46,26 +47,31 @@ export function ImportPanel({
 }) {
   const candidates = useImportCandidates(source.id, root);
   const instances = useInstances().data;
-  const existing = useMemo(() => existingNames(instances ?? []), [instances]);
+  const existing = useMemo(() => nameKeys(instances ?? []), [instances]);
   const list = candidates.data ?? [];
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const selected = picked ?? defaultSelection(list, existing);
+  const [choices, setChoices] = useState<Record<string, RunsOnChoice>>({});
   const [query, setQuery] = useState('');
   const [errors, setErrors] = useState<ReadonlyMap<string, unknown>>(new Map());
   const [running, setRunning] = useState(false);
   const importInstance = useImportInstance();
 
-  const choose = async () => {
+  const pickRoot = async () => {
     const path = await dialogApi.pickFolder(
-      m['app.instances.import.choose_title']({ name: source.name }),
+      source.name === null
+        ? m['app.instances.import.folder.choose_title']()
+        : m['app.instances.import.choose_title']({ name: source.name }),
       root ?? undefined,
     );
     if (path) onRoot(path);
   };
 
-  const importable = list.filter(isImportable);
+  const importable = list.filter((candidate) =>
+    isImportable(candidate, choices[candidate.folder]),
+  );
   const shown = list.filter((candidate) =>
-    matchesQuery(query, candidate.name, candidate.gameVersion),
+    matchesQuery(query, candidate.name, candidate.gameVersion ?? ''),
   );
   const chosen = importable.filter((candidate) =>
     selected.has(candidate.folder),
@@ -80,6 +86,11 @@ export function ImportPanel({
     setPicked(next);
   };
 
+  const choose = (candidate: ImportCandidate, choice: RunsOnChoice) => {
+    setChoices({ ...choices, [candidate.folder]: choice });
+    toggle(candidate.folder, isImportable(candidate, choice));
+  };
+
   const run = async () => {
     if (!root) return;
     setRunning(true);
@@ -90,6 +101,7 @@ export function ImportPanel({
           source: source.id,
           root,
           folder: candidate.folder,
+          runsOn: chosenRunsOn(candidate, choices[candidate.folder]),
         });
       } catch (error) {
         failed.set(candidate.folder, error);
@@ -102,7 +114,7 @@ export function ImportPanel({
   };
 
   const chooseButton = (label: string) => (
-    <Button variant="outline" size="sm" onClick={choose}>
+    <Button variant="outline" size="sm" onClick={pickRoot}>
       <FolderOpenIcon data-icon="inline-start" />
       {label}
     </Button>
@@ -112,10 +124,18 @@ export function ImportPanel({
     <EmptyState
       className="py-12"
       icon={<FolderSimpleDashedIcon />}
-      title={m['app.instances.import.not_found_title']({ name: source.name })}
-      description={m['app.instances.import.not_found_description']({
-        name: source.name,
-      })}
+      title={
+        source.name === null
+          ? m['app.instances.import.folder.choose_title']()
+          : m['app.instances.import.not_found_title']({ name: source.name })
+      }
+      description={
+        source.name === null
+          ? m['app.instances.import.folder.description']()
+          : m['app.instances.import.not_found_description']({
+              name: source.name,
+            })
+      }
       action={chooseButton(m['app.instances.import.choose_folder']())}
     />
   ) : candidates.error ? (
@@ -141,9 +161,13 @@ export function ImportPanel({
           className="py-12"
           icon={<FolderSimpleDashedIcon />}
           title={m['app.instances.import.empty_title']()}
-          description={m['app.instances.import.empty_description']({
-            name: source.name,
-          })}
+          description={
+            source.name === null
+              ? m['app.instances.import.folder.empty_description']()
+              : m['app.instances.import.empty_description']({
+                  name: source.name,
+                })
+          }
           action={chooseButton(m['app.instances.import.choose_other']())}
         />
       }
@@ -191,11 +215,13 @@ export function ImportPanel({
                 <ImportRow
                   key={candidate.folder}
                   candidate={candidate}
+                  choice={choices[candidate.folder]}
                   checked={selected.has(candidate.folder)}
                   duplicate={existing.has(nameKey(candidate.name))}
                   error={errors.get(candidate.folder)}
                   disabled={running}
                   onCheckedChange={(on) => toggle(candidate.folder, on)}
+                  onChoice={(choice) => choose(candidate, choice)}
                 />
               ))}
             </ul>
@@ -207,18 +233,25 @@ export function ImportPanel({
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-5 py-2">
-        <FolderOpenIcon className="size-4 shrink-0 text-muted-foreground" />
-        <span
-          className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
-          title={root ?? undefined}
-        >
-          {root ?? m['app.instances.import.no_folder']()}
-        </span>
-        <Button variant="ghost" size="sm" disabled={running} onClick={choose}>
-          {m['app.instances.import.change_folder']()}
-        </Button>
-      </div>
+      {root && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-5 py-2">
+          <FolderOpenIcon className="size-4 shrink-0 text-muted-foreground" />
+          <span
+            className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
+            title={root}
+          >
+            {root}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={running}
+            onClick={pickRoot}
+          >
+            {m['app.instances.import.change_folder']()}
+          </Button>
+        </div>
+      )}
       <div className="flex min-h-64 flex-1 flex-col overflow-hidden">
         {body}
       </div>

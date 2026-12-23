@@ -474,14 +474,13 @@
         }
       },
       "import": {
-        "open": "Importar de launcher",
-        "title": "Importar de outro launcher",
+        "open": "Importar instâncias",
+        "title": "Importar instâncias",
         "description": "O Hestia copia as instâncias que você escolher. As originais não são alteradas.",
         "change_folder": "Trocar pasta",
         "choose_folder": "Escolher pasta",
         "choose_other": "Escolher outra pasta",
         "choose_title": "Escolha a pasta do {name}",
-        "no_folder": "Nenhuma pasta selecionada",
         "not_found_title": "{name} não foi encontrado",
         "not_found_description": "Escolha a pasta onde o {name} guarda seus dados.",
         "unreadable_title": "Não foi possível ler esta pasta",
@@ -495,7 +494,20 @@
         "duplicate": "Já está no Hestia",
         "unsupported": "Usa {loader}, que o Hestia não consegue executar",
         "sync_note": "As instâncias importadas mantêm as próprias configurações e não são sincronizadas.",
-        "submit": "Importar ({count})"
+        "submit": "Importar ({count})",
+        "folder": {
+          "tab": "Outra pasta",
+          "choose_title": "Escolha uma pasta do jogo",
+          "description": "Uma pasta .minecraft, uma instância do CurseForge ou uma pasta com várias delas.",
+          "empty_description": "Esta pasta não tem arquivos do Minecraft."
+        },
+        "runs_on": "Escolha com o que ela roda",
+        "loader": "Loader",
+        "version": "Versão"
+      },
+      "duplicate": {
+        "title": "Duplicar {name}",
+        "description": "Copia os mundos, os mods e as configurações para uma nova instância."
       },
       "export": {
         "title": "Exportar {name}",

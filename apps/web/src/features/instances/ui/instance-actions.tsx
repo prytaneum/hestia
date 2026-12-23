@@ -3,6 +3,7 @@ import {
   ExportIcon,
   FolderOpenIcon,
   GearSixIcon,
+  StackPlusIcon,
   TrashIcon,
   WrenchIcon,
 } from '@phosphor-icons/react';
@@ -32,6 +33,7 @@ import { isBusy } from '../model/status';
 import { useOpenInstanceFolder, useRemoveInstance } from '../queries/instances';
 import { useInstanceStatus, useRepairInstance } from '../queries/session';
 import {
+  duplicateStore,
   exportStore,
   removeStore,
   settingsStore,
@@ -55,6 +57,13 @@ export function useInstanceActions(instance: Instance) {
       label: m['app.instances.action.settings'](),
       icon: GearSixIcon,
       onSelect: () => settingsStore.actions.open(instance.id),
+    },
+    duplicate: {
+      id: 'duplicate',
+      label: m['app.action.duplicate'](),
+      icon: StackPlusIcon,
+      onSelect: () => duplicateStore.actions.open(instance),
+      disabled: busy,
     },
     export: {
       id: 'export',
@@ -103,6 +112,7 @@ export function InstanceActionsMenu({ instance }: { instance: Instance }) {
         <ActionItems
           actions={[
             actions.openFolder,
+            actions.duplicate,
             actions.export,
             actions.repair,
             actions.remove,
@@ -132,6 +142,7 @@ export function InstanceContextMenu({
           actions={[
             actions.openFolder,
             actions.settings,
+            actions.duplicate,
             actions.export,
             actions.repair,
             actions.remove,

@@ -3,13 +3,13 @@ import { createStore, useSelector } from '@tanstack/react-store';
 import type { Instance, QuickPlay } from '@/api/instance';
 import type { ById } from '@/lib/by-id';
 
-interface RemoveState {
+interface InstanceDialogState {
   isOpen: boolean;
   target: Instance | null;
 }
 
 export const removeStore = createStore(
-  { isOpen: false, target: null } as RemoveState,
+  { isOpen: false, target: null } as InstanceDialogState,
   ({ setState }) => ({
     open: (target: Instance) => setState(() => ({ isOpen: true, target })),
     close: () => setState((state) => ({ ...state, isOpen: false })),
@@ -19,6 +19,19 @@ export const removeStore = createStore(
 export function useRemoveDialog() {
   const state = useSelector(removeStore, (current) => current);
   return { ...state, ...removeStore.actions };
+}
+
+export const duplicateStore = createStore(
+  { isOpen: false, target: null } as InstanceDialogState,
+  ({ setState }) => ({
+    open: (target: Instance) => setState(() => ({ isOpen: true, target })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useDuplicateDialog() {
+  const state = useSelector(duplicateStore, (current) => current);
+  return { ...state, ...duplicateStore.actions };
 }
 
 interface SettingsState {

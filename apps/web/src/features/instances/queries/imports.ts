@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { transferApi } from '@/api/instance';
+import { type RunsOn, transferApi } from '@/api/instance';
 
 import { importCandidatesQuery, importSourcesQuery } from './options';
 import { useCreateAndStart } from './packs';
@@ -22,10 +22,12 @@ export function useImportInstance() {
       source,
       root,
       folder,
+      runsOn,
     }: {
       source: string;
       root: string;
       folder: string;
-    }) => transferApi.importInstance(source, root, folder),
+      runsOn: RunsOn | null;
+    }) => transferApi.importInstance(source, root, folder, runsOn),
   );
 }

@@ -42,9 +42,9 @@ export type GameVersion = { id: string, kind: VersionKind, released: string, };
 
 export type IconChoice = { "kind": "generated", background: string, symbol: string, } | { "kind": "image", png: string, };
 
-export type ImportCandidate = { folder: string, name: string, gameVersion: string, loader: LoaderKind | null, loaderName: string, loaderVersion: string | null, icon: IconChoice | null, memoryMax: number | null, jvmArgs: Array<string> | null, resolution: Resolution | null, pack: InstallRequest | null, };
+export type ImportCandidate = { folder: string, name: string, gameVersion: string | null, loader: LoaderKind | null, loaderName: string | null, loaderVersion: string | null, icon: IconChoice | null, memoryMax: number | null, jvmArgs: Array<string> | null, resolution: Resolution | null, pack: InstallRequest | null, };
 
-export type ImportSource = { id: string, name: string, root: string | null, };
+export type ImportSource = { id: string, name: string | null, root: string | null, };
 
 export type Imported = { name: string, kind: ContentKind, source: ContentSource | null, };
 
@@ -137,6 +137,8 @@ export type Relocation = { from: string, to: string, };
 export type Resolution = { width: number, height: number, };
 
 export type ResourcePackPolicy = "prompt" | "enabled" | "disabled";
+
+export type RunsOn = { gameVersion: string, loader: LoaderKind, };
 
 export type Runtime = { id: RuntimeId, source: RuntimeSource, major: number, version: string, vendor: string, arch: Arch, executable: string, };
 
