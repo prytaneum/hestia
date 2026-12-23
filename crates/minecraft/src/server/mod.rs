@@ -9,6 +9,7 @@ mod provider;
 mod run;
 mod session;
 pub mod shim;
+mod worlds;
 
 pub use content::ContentSearch;
 pub use error::{ServerError, ServerErrorCode};
@@ -21,3 +22,4 @@ pub use model::{
 };
 pub use ports::{PortHolder, Ports};
 pub use provider::{JvmToolkit, SoftwareVersion};
+pub use worlds::ServerWorld;

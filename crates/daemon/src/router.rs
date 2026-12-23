@@ -46,6 +46,7 @@ pub fn router(state: AppState) -> Router {
     servers::lifecycle::register(&mut routes);
     servers::console::register(&mut routes);
     servers::content::register(&mut routes);
+    servers::worlds::register(&mut routes);
     servers::files::register(&mut routes);
     content::register(&mut routes);
     events::register(&mut routes);
