@@ -8,6 +8,7 @@ import {
   serverContentApi,
   serverFilesApi,
   serverPackApi,
+  serverWorldApi,
 } from '@/api/server';
 
 import { EMPTY_CONSOLE } from '../model/console';
@@ -71,6 +72,12 @@ export const packUpdateQuery = (server: ServerRef) =>
     queryKey: [...rootKey, 'pack-update', serverKey(server)],
     queryFn: () => serverPackApi.available(server),
     staleTime: VERSIONS_STALE_MS,
+  });
+
+export const worldsQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'worlds', serverKey(server)],
+    queryFn: () => serverWorldApi.list(server),
   });
 
 export const filesKey = (server: ServerRef) =>

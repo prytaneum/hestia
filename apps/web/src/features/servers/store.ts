@@ -4,6 +4,7 @@ import type {
   FileEntry,
   Server,
   ServerRef,
+  ServerWorld,
 } from '@/api/server';
 
 interface RemoveState {
@@ -43,6 +44,24 @@ export const settingsStore = createStore(
 export function useSettingsDialog() {
   const state = useSelector(settingsStore, (current) => current);
   return { ...state, ...settingsStore.actions };
+}
+
+interface RemoveWorldState {
+  isOpen: boolean;
+  target: ServerWorld | null;
+}
+
+export const removeWorldStore = createStore(
+  { isOpen: false, target: null } as RemoveWorldState,
+  ({ setState }) => ({
+    open: (target: ServerWorld) => setState(() => ({ isOpen: true, target })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function useRemoveWorldDialog() {
+  const state = useSelector(removeWorldStore, (current) => current);
+  return { ...state, ...removeWorldStore.actions };
 }
 
 type FileDialog = 'edit' | 'rename' | 'remove';

@@ -25,6 +25,7 @@ import {
   serversQuery,
   softwareQuery,
   usageQuery,
+  worldsQuery,
 } from './options';
 
 const log = logger.child({ scope: 'servers' });
@@ -95,6 +96,7 @@ export function useServerEvents() {
             queryClient.invalidateQueries(diskQuery(remote));
             queryClient.invalidateQueries(packQuery(server));
             queryClient.invalidateQueries(packUpdateQuery(server));
+            queryClient.invalidateQueries(worldsQuery(server));
             queryClient.invalidateQueries({
               queryKey: [...filesKey(server), 'list'],
             });

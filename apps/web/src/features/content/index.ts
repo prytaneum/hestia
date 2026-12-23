@@ -2,7 +2,7 @@ export type { ContentHost, ContentStore } from './model/host';
 export { kindFilters } from './model/kinds';
 export { useContentActivity } from './queries/activity';
 export { useContentEvents } from './queries/events';
-export { useContentCount, useInstalled } from './queries/files';
+export { useContentCount, useImportFiles, useInstalled } from './queries/files';
 export { useContentCache } from './queries/host';
 export { useWorldCount } from './queries/worlds';
 export { BrowseDialog } from './ui/browse-dialog';

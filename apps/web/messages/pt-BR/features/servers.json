@@ -102,6 +102,7 @@
         "overview": "Visão geral",
         "console": "Console",
         "content": "Conteúdo",
+        "worlds": "Mundos",
         "files": "Arquivos"
       },
       "overview": {
@@ -217,6 +218,19 @@
         "enable_query": "Protocolo Query",
         "enable_rcon": "RCON",
         "rcon_password": "Senha do RCON"
+      },
+      "worlds": {
+        "active": "Em uso",
+        "use": "Usar este mundo",
+        "download": "Baixar",
+        "download_title": "Salvar o mundo como",
+        "locked": "Pare o servidor para adicionar, trocar, baixar ou excluir mundos.",
+        "empty_description": "O servidor cria um mundo na primeira vez que inicia. Você também pode adicionar um arquivo de mundo.",
+        "drop_title": "Solte para adicionar a {target}",
+        "drop_description": "Arquivos de mundo (.zip)",
+        "remove_title": "Excluir {name}?",
+        "remove_description": "O mundo é excluído, com o Nether e o End. Baixe-o antes se quiser guardá-lo.",
+        "remove_active_description": "O servidor usa este mundo e cria um novo na próxima vez que iniciar. Baixe-o antes se quiser guardá-lo."
       },
       "files": {
         "root": "Pasta do servidor",

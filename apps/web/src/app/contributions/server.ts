@@ -18,6 +18,7 @@ import {
   ServerNetworkSettings,
   ServerOverviewTab,
   ServerPropertiesSettings,
+  ServerWorldsTab,
   serverSettingsSections,
   serverTabs,
   softwareVisuals,
@@ -46,6 +47,13 @@ export function registerServer() {
       label: m['app.servers.tabs.content'],
       content: ServerContentTab,
       useCount: useServerContentCount,
+      fill: true,
+    },
+    {
+      id: 'worlds',
+      order: 40,
+      label: m['app.servers.tabs.worlds'],
+      content: ServerWorldsTab,
       fill: true,
     },
     {
