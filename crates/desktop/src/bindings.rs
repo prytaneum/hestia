@@ -11,8 +11,8 @@ use minecraft::content::{
 };
 use minecraft::instance::{
     Candidate, ExportFormat, ExportRequest, ExportTree, ImportSource, Instance, InstanceSync,
-    InstanceUpdate, LaunchOptions, Modpack, NewInstance, QuickPlaySupport, RecentPlay, Screenshot,
-    SharedOption, SyncStatus,
+    InstanceUpdate, LaunchOptions, Modpack, NewInstance, QuickPlaySupport, RecentPlay, RunsOn,
+    Screenshot, SharedOption, SyncStatus,
 };
 use minecraft::java::{Runtime, Update as JavaUpdate};
 use minecraft::loader::{GameVersion, LoaderInfo, LoaderVersion};
@@ -73,6 +73,7 @@ pub fn desktop(types: &mut impl TypeVisitor) {
     types.visit::<PackLinkFailedEvent>();
     types.visit::<ImportSource>();
     types.visit::<Candidate>();
+    types.visit::<RunsOn>();
     types.visit::<ExportFormat>();
     types.visit::<ExportTree>();
     types.visit::<ExportRequest>();

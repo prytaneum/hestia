@@ -36,6 +36,7 @@ pub enum Operation {
     Pack(PackOrigin),
     Import(Box<Candidate>),
     Export(Box<ExportRequest>),
+    Duplicate(Uuid),
 }
 
 pub async fn start(app: &AppHandle, id: Uuid, operation: Operation) -> Result<(), InstanceError> {
@@ -69,6 +70,7 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
         }
     };
 
+    let duplicating = matches!(operation, Operation::Duplicate(_));
     let result = match operation {
         Operation::Install | Operation::Repair => {
             let instances = app.state::<Instances>();
@@ -105,6 +107,12 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
                     InstanceStatus::Idle
                 })
         }
+        Operation::Duplicate(source) => {
+            let instances = app.state::<Instances>();
+            let copied = instances.copy_files(source, id, on_stage).await;
+            processes.release(source);
+            copied.map(|()| InstanceStatus::Idle)
+        }
     };
     match result {
         Ok(status) => processes.set(app, id, status),
@@ -117,7 +125,17 @@ async fn run(app: &AppHandle, id: Uuid, operation: Operation) {
                     error: error.into(),
                 },
             );
+            if duplicating {
+                discard(app, id).await;
+            }
         }
+    }
+}
+
+async fn discard(app: &AppHandle, id: Uuid) {
+    match app.state::<Instances>().remove(id).await {
+        Ok(()) => app.state::<Processes>().set(app, id, InstanceStatus::Idle),
+        Err(error) => tracing::warn!(%id, %error, "unfinished copy left in the list"),
     }
 }
 

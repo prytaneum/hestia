@@ -17,6 +17,7 @@ pub fn plugin(instances: Instances) -> TauriPlugin<Wry> {
             commands::set_icon,
             commands::read_icon,
             commands::icon_image,
+            commands::duplicate,
             commands::remove,
             commands::install_instance,
             commands::repair,

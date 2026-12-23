@@ -25,6 +25,7 @@ impl Loaders {
                 "Fabric",
                 "fabric/v0",
                 &["fabric.mod.json"],
+                "fabric-loader-{version}-{game}",
                 &modded,
             )),
             Box::new(Modded::new(
@@ -32,6 +33,7 @@ impl Loaders {
                 "Quilt",
                 "quilt/v1",
                 &["quilt.mod.json"],
+                "quilt-loader-{version}-{game}",
                 &modded,
             )),
             Box::new(Modded::new(
@@ -39,6 +41,7 @@ impl Loaders {
                 "Forge",
                 "forge/v0",
                 &["META-INF/mods.toml", "mcmod.info"],
+                "{game}-forge-{version}",
                 &modded,
             )),
             Box::new(Modded::new(
@@ -46,6 +49,7 @@ impl Loaders {
                 "NeoForge",
                 "neo/v0",
                 &["META-INF/neoforge.mods.toml"],
+                "neoforge-{version}",
                 &modded,
             )),
         ];
@@ -77,6 +81,15 @@ impl Loaders {
             .iter()
             .flat_map(|loader| loader.mod_manifests().iter().copied())
             .collect()
+    }
+
+    pub(crate) fn installed(&self, id: &str, game: &str) -> Option<(LoaderKind, String)> {
+        self.registered.iter().find_map(|loader| {
+            let pattern = loader.installed_as()?.replace("{game}", game);
+            let (before, after) = pattern.split_once("{version}")?;
+            let version = id.strip_prefix(before)?.strip_suffix(after)?;
+            (!version.is_empty()).then(|| (loader.kind(), version.to_owned()))
+        })
     }
 
     pub async fn game_versions(&self, kind: LoaderKind) -> Result<Vec<GameVersion>, LoaderError> {

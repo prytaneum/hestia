@@ -128,4 +128,16 @@ impl<'a> InstanceSync<'a> {
         .await?;
         Ok(())
     }
+
+    pub async fn copy(&self, from: Uuid, to: Uuid) -> Result<(), DbError> {
+        sqlx::query!(
+            "INSERT INTO instance_sync (instance_id, kind, excluded, agreed)
+             SELECT ?1, kind, excluded, agreed FROM instance_sync WHERE instance_id = ?2",
+            to,
+            from
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
 }

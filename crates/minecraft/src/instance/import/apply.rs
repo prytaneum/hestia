@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::hestia::read_hestia;
 use super::prism::read_archive;
-use super::{Candidate, ImportFiles, ImportSource};
+use super::{Candidate, ImportFiles, ImportSource, RunsOn};
 use crate::core::tree;
 use crate::instance::progress::Counter;
 use crate::instance::{
@@ -18,13 +18,14 @@ impl Instances {
         self.importers.sources()
     }
 
-    #[tracing::instrument(skip(self))]
+    #[tracing::instrument(skip(self, loaders))]
     pub async fn import_candidates(
         &self,
+        loaders: &Loaders,
         source: &str,
         root: &Path,
     ) -> Result<Vec<Candidate>, InstanceError> {
-        let mut found = self.importers.get(source)?.scan(root).await?;
+        let mut found = self.importers.get(source)?.scan(root, loaders).await?;
         found.sort_by_cached_key(|candidate| candidate.name.to_lowercase());
         Ok(found)
     }
@@ -36,13 +37,19 @@ impl Instances {
         source: &str,
         root: &Path,
         folder: &str,
+        runs_on: Option<RunsOn>,
     ) -> Result<(Instance, Candidate), InstanceError> {
-        let candidate = self
-            .import_candidates(source, root)
+        let mut candidate = self
+            .import_candidates(loaders, source, root)
             .await?
             .into_iter()
             .find(|candidate| candidate.folder == folder)
             .ok_or_else(|| InstanceError::ImportNotFound(folder.to_owned()))?;
+        if let Some(runs_on) = runs_on {
+            candidate.game_version = Some(runs_on.game_version);
+            candidate.loader = Some(runs_on.loader);
+            candidate.loader_version = None;
+        }
         Ok((self.adopt(loaders, &candidate).await?, candidate))
     }
 
@@ -73,11 +80,11 @@ impl Instances {
         let counter = Counter::default();
         let files = candidate.files.clone();
         let origin = match &files {
-            ImportFiles::Folder(path) | ImportFiles::Archive { path, .. } => path.clone(),
+            ImportFiles::Folder { path, .. } | ImportFiles::Archive { path, .. } => path.clone(),
         };
         let progress = counter.clone();
         let task = tokio::task::spawn_blocking(move || match files {
-            ImportFiles::Folder(source) => progress.copy(&source, &[], &target),
+            ImportFiles::Folder { path, except } => progress.copy(&path, &except, &target),
             ImportFiles::Archive { path, prefix } => {
                 progress.set_total(tree::packed_size(&path, &prefix)?);
                 tree::unpack(&path, &prefix, &target, |bytes| {
@@ -103,22 +110,19 @@ impl Instances {
         loaders: &Loaders,
         candidate: &Candidate,
     ) -> Result<Instance, InstanceError> {
-        let loader = candidate
-            .loader
-            .ok_or_else(|| InstanceError::ImportUnsupported(candidate.loader_name.clone()))?;
+        let (Some(loader), Some(game_version)) = (candidate.loader, &candidate.game_version) else {
+            let name = candidate.loader_name.as_ref().unwrap_or(&candidate.name);
+            return Err(InstanceError::ImportUnsupported(name.clone()));
+        };
         let loader_version = loaders
-            .matching(
-                loader,
-                &candidate.game_version,
-                candidate.loader_version.clone(),
-            )
+            .matching(loader, game_version, candidate.loader_version.clone())
             .await?;
         let instance = self
             .create(
                 loaders,
                 NewInstance {
                     name: candidate.name.clone(),
-                    game_version: candidate.game_version.clone(),
+                    game_version: game_version.clone(),
                     loader,
                     loader_version,
                     icon: candidate.icon.clone(),

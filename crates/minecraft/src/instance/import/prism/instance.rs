@@ -78,9 +78,9 @@ pub(super) fn parse(folder: String, cfg: &str, pack: &[u8], files: ImportFiles) 
                 .cloned()
                 .unwrap_or_else(|| folder.clone()),
             folder,
-            game_version: game_version?,
+            game_version: Some(game_version?),
             loader,
-            loader_name,
+            loader_name: Some(loader_name),
             loader_version,
             icon: None,
             memory_max: enabled("OverrideMemory")

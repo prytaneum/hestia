@@ -170,6 +170,6 @@ impl Instances {
     }
 }
 
-fn validate_name(name: &str) -> Result<String, InstanceError> {
+pub(super) fn validate_name(name: &str) -> Result<String, InstanceError> {
     label(name, MAX_NAME_CHARS).ok_or(InstanceError::InvalidName)
 }

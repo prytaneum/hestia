@@ -35,9 +35,9 @@ pub(crate) async fn read_hestia(path: &Path) -> Result<Option<Candidate>, Instan
     Ok(Some(Candidate {
         folder,
         name: manifest.name,
-        game_version: manifest.game_version,
+        game_version: Some(manifest.game_version),
         loader: Some(manifest.loader),
-        loader_name: manifest.loader.to_string(),
+        loader_name: Some(manifest.loader.to_string()),
         loader_version: manifest.loader_version,
         icon,
         memory_max: manifest.memory_max,

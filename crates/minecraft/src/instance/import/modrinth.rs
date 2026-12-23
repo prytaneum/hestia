@@ -11,7 +11,7 @@ use crate::content::{InstallRequest, ProviderId};
 use crate::instance::InstanceError;
 use crate::instance::icon::read_png;
 use crate::launch::client::Resolution;
-use crate::loader::LoaderKind;
+use crate::loader::{LoaderKind, Loaders};
 
 const NAME: &str = "Modrinth App";
 const DATABASE: &str = "app.db";
@@ -72,15 +72,15 @@ impl Importer for ModrinthApp {
         "modrinth_app"
     }
 
-    fn name(&self) -> &str {
-        NAME
+    fn name(&self) -> Option<&str> {
+        Some(NAME)
     }
 
     fn roots(&self) -> Vec<PathBuf> {
         self.roots.clone()
     }
 
-    async fn scan(&self, root: &Path) -> Result<Vec<Candidate>, InstanceError> {
+    async fn scan(&self, root: &Path, _: &Loaders) -> Result<Vec<Candidate>, InstanceError> {
         let database = root.join(DATABASE);
         if !tokio::fs::try_exists(&database).await.unwrap_or(false) {
             return Err(InstanceError::ImportNotFound(
@@ -167,10 +167,10 @@ async fn candidate(row: Row, dir: PathBuf) -> Candidate {
     Candidate {
         folder: row.path,
         name: row.name,
-        game_version: row.game_version,
+        game_version: Some(row.game_version),
         loader_version: row.loader_version.filter(|_| loader.is_some()),
         loader,
-        loader_name: row.loader,
+        loader_name: Some(row.loader),
         icon,
         memory_max: overrides.memory.map(|memory| memory.maximum),
         jvm_args: overrides.extra_launch_args.filter(|args| !args.is_empty()),
@@ -178,6 +178,6 @@ async fn candidate(row: Row, dir: PathBuf) -> Candidate {
             .game_resolution
             .map(|(width, height)| Resolution { width, height }),
         pack,
-        files: ImportFiles::Folder(dir),
+        files: ImportFiles::folder(dir),
     }
 }

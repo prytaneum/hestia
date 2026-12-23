@@ -18,6 +18,7 @@ pub(in crate::loader) struct Modded {
     name: &'static str,
     path: &'static str,
     mod_manifests: &'static [&'static str],
+    installed_as: &'static str,
     cache: Cache,
 }
 
@@ -27,6 +28,7 @@ impl Modded {
         name: &'static str,
         path: &'static str,
         mod_manifests: &'static [&'static str],
+        installed_as: &'static str,
         cache: &Cache,
     ) -> Self {
         Self {
@@ -34,6 +36,7 @@ impl Modded {
             name,
             path,
             mod_manifests,
+            installed_as,
             cache: cache.join(<&str>::from(kind)),
         }
     }
@@ -94,6 +97,10 @@ impl Loader for Modded {
 
     fn mod_manifests(&self) -> &'static [&'static str] {
         self.mod_manifests
+    }
+
+    fn installed_as(&self) -> Option<&'static str> {
+        Some(self.installed_as)
     }
 
     async fn games(&self) -> Result<GameSupport, LoaderError> {

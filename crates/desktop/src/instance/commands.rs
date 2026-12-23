@@ -115,6 +115,31 @@ pub async fn remove(
 }
 
 #[tauri::command]
+#[tracing::instrument(skip(app, instances, processes), fields(%id), err(level = "warn", Debug))]
+pub async fn duplicate(
+    app: AppHandle,
+    instances: State<'_, Instances>,
+    processes: State<'_, Processes>,
+    id: Uuid,
+    name: String,
+) -> CommandResult<Instance> {
+    processes.hold(id)?;
+    let begun = async {
+        if instances.running(id).await.is_some() {
+            return Err(InstanceError::Running(id));
+        }
+        let copy = instances.duplicate(id, &name).await?;
+        runs::start(&app, copy.id, Operation::Duplicate(id)).await?;
+        Ok(copy)
+    }
+    .await;
+    if begun.is_err() {
+        processes.release(id);
+    }
+    Ok(begun?)
+}
+
+#[tauri::command]
 #[tracing::instrument(skip(app), fields(%id), err(level = "warn", Debug))]
 pub async fn install_instance(app: AppHandle, id: Uuid) -> CommandResult<()> {
     Ok(runs::start(&app, id, Operation::Install).await?)

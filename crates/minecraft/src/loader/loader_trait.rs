@@ -19,6 +19,8 @@ pub(super) trait Loader: Send + Sync {
 
     fn mod_manifests(&self) -> &'static [&'static str];
 
+    fn installed_as(&self) -> Option<&'static str>;
+
     async fn games(&self) -> Result<GameSupport, LoaderError>;
 
     async fn versions(&self, game: &str) -> Result<Vec<LoaderVersion>, LoaderError>;

@@ -31,6 +31,10 @@ impl Loader for Vanilla {
         &[]
     }
 
+    fn installed_as(&self) -> Option<&'static str> {
+        None
+    }
+
     async fn games(&self) -> Result<GameSupport, LoaderError> {
         Ok(GameSupport::Any)
     }

@@ -22,6 +22,13 @@ struct Entry {
     logs: Ring<LogLine, LOG_CAPACITY>,
     usage: Ring<Usage, USAGE_CAPACITY>,
     detached: bool,
+    held: bool,
+}
+
+impl Entry {
+    fn is_busy(&self) -> bool {
+        self.held || self.status.as_ref().is_some_and(InstanceStatus::is_active)
+    }
 }
 
 pub struct Processes {
@@ -46,10 +53,23 @@ impl Processes {
     }
 
     pub fn is_active(&self, id: Uuid) -> bool {
-        self.lock()
-            .get(&id)
-            .and_then(|entry| entry.status.as_ref())
-            .is_some_and(InstanceStatus::is_active)
+        self.lock().get(&id).is_some_and(Entry::is_busy)
+    }
+
+    pub(super) fn hold(&self, id: Uuid) -> Result<(), InstanceError> {
+        let mut entries = self.lock();
+        let entry = entries.entry(id).or_default();
+        if entry.is_busy() {
+            return Err(InstanceError::Running(id));
+        }
+        entry.held = true;
+        Ok(())
+    }
+
+    pub(super) fn release(&self, id: Uuid) {
+        if let Some(entry) = self.lock().get_mut(&id) {
+            entry.held = false;
+        }
     }
 
     pub fn statuses(&self) -> Vec<StatusEvent> {
@@ -106,7 +126,7 @@ impl Processes {
         {
             let mut entries = self.lock();
             let entry = entries.entry(id).or_default();
-            if entry.status.as_ref().is_some_and(InstanceStatus::is_active) {
+            if entry.is_busy() {
                 return Err(InstanceError::Running(id));
             }
             entry.status = Some(InstanceStatus::Resolving);

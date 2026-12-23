@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use ts_rs::TS;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::content::InstallRequest;
 use crate::instance::IconChoice;
@@ -14,9 +14,9 @@ use crate::loader::LoaderKind;
 pub struct Candidate {
     pub folder: String,
     pub name: String,
-    pub game_version: String,
+    pub game_version: Option<String>,
     pub loader: Option<LoaderKind>,
-    pub loader_name: String,
+    pub loader_name: Option<String>,
     pub loader_version: Option<String>,
     pub icon: Option<IconChoice>,
     pub memory_max: Option<u32>,
@@ -29,6 +29,22 @@ pub struct Candidate {
 
 #[derive(Debug, Clone)]
 pub enum ImportFiles {
-    Folder(PathBuf),
+    Folder { path: PathBuf, except: Vec<PathBuf> },
     Archive { path: PathBuf, prefix: PathBuf },
+}
+
+impl ImportFiles {
+    pub(crate) fn folder(path: PathBuf) -> Self {
+        Self::Folder {
+            path,
+            except: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunsOn {
+    pub game_version: String,
+    pub loader: LoaderKind,
 }

@@ -8,6 +8,7 @@ use crate::instance::InstanceError;
 use crate::instance::icon::read_png;
 use crate::instance::import::importer::Importer;
 use crate::instance::import::{Candidate, ImportFiles};
+use crate::loader::Loaders;
 
 const INSTANCES: &str = "instances";
 const GAME_DIRS: [&str; 2] = ["minecraft", ".minecraft"];
@@ -41,15 +42,15 @@ impl Importer for Prism {
         self.id
     }
 
-    fn name(&self) -> &str {
-        self.name
+    fn name(&self) -> Option<&str> {
+        Some(self.name)
     }
 
     fn roots(&self) -> Vec<PathBuf> {
         self.roots.clone()
     }
 
-    async fn scan(&self, root: &Path) -> Result<Vec<Candidate>, InstanceError> {
+    async fn scan(&self, root: &Path, _: &Loaders) -> Result<Vec<Candidate>, InstanceError> {
         let instances = root.join(
             tokio::fs::read_to_string(root.join(self.config))
                 .await
@@ -92,7 +93,7 @@ async fn read(root: &Path, dir: &Path) -> Option<Candidate> {
         }
     }
     let folder = dir.file_name()?.to_string_lossy().into_owned();
-    let parsed = instance::parse(folder, &cfg, &pack, ImportFiles::Folder(game?))?;
+    let parsed = instance::parse(folder, &cfg, &pack, ImportFiles::folder(game?))?;
     let mut candidate = parsed.candidate;
     if let Some(key) = parsed.icon_key {
         candidate.icon = read_png(&root.join("icons").join(format!("{key}.png"))).await;

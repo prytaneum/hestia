@@ -46,6 +46,7 @@ const INSTANCE: &[&str] = &[
     "set_icon",
     "read_icon",
     "icon_image",
+    "duplicate",
     "remove",
     "install_instance",
     "repair",

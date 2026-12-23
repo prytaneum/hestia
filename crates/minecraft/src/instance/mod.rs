@@ -1,4 +1,5 @@
 mod account;
+mod duplicate;
 mod error;
 mod export;
 mod icon;
@@ -23,7 +24,7 @@ pub use crate::launch::client::{QuickPlay, Resolution};
 pub use error::{InstanceError, InstanceErrorCode};
 pub use export::{ExportEntry, ExportFormat, ExportRequest, ExportTree, Exported, Exporters};
 pub use icon::{IconChoice, InstanceIcon};
-pub use import::{Candidate, ImportFiles, ImportSource, Importers};
+pub use import::{Candidate, ImportFiles, ImportSource, Importers, RunsOn};
 pub use manager::Instances;
 pub use model::{Instance, InstanceUpdate, NewInstance};
 pub use modpack::{Modpack, PackOrigin};

@@ -3,6 +3,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 
+use super::folder::Folder;
 use super::importer::Importer;
 use super::modrinth::ModrinthApp;
 use super::prism::Prism;
@@ -13,7 +14,7 @@ use crate::instance::InstanceError;
 #[serde(rename_all = "camelCase")]
 pub struct ImportSource {
     pub id: String,
-    pub name: String,
+    pub name: Option<String>,
     pub root: Option<PathBuf>,
 }
 
@@ -46,6 +47,7 @@ impl Default for Importers {
                     under("ModrinthApp"),
                     under("com.modrinth.theseus"),
                 ])),
+                Box::new(Folder),
             ],
         }
     }
@@ -57,7 +59,7 @@ impl Importers {
             .iter()
             .map(|importer| ImportSource {
                 id: importer.id().to_owned(),
-                name: importer.name().to_owned(),
+                name: importer.name().map(str::to_owned),
                 root: importer.roots().into_iter().find(|root| root.is_dir()),
             })
             .collect()
