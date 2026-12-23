@@ -13,6 +13,7 @@ mod start;
 mod stop;
 mod transfer;
 mod versions;
+mod world;
 
 use std::num::NonZeroU16;
 
@@ -29,6 +30,7 @@ use self::logs::Logs;
 use self::props::PropsCommand;
 use self::stop::Stop;
 use self::versions::Versions;
+use self::world::WorldCommand;
 use crate::app::App;
 use crate::ui::{Confirm, date, memory};
 
@@ -90,6 +92,8 @@ pub enum ServerCommand {
     Props(PropsCommand),
     #[command(subcommand, about = "Manage a server's plugins, mods and data packs")]
     Content(ContentCommand),
+    #[command(subcommand, about = "Manage a server's worlds")]
+    World(WorldCommand),
     #[command(subcommand, about = "Manage a server's files")]
     Files(FilesCommand),
 }
@@ -136,6 +140,7 @@ impl ServerCommand {
             Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
             Self::Content(command) => command.run(app).await,
+            Self::World(command) => command.run(app).await,
             Self::Files(command) => command.run(app).await,
         }
     }
