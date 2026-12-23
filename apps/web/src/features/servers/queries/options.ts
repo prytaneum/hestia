@@ -6,6 +6,7 @@ import {
   type Stats,
   serverApi,
   serverContentApi,
+  serverPackApi,
 } from '@/api/server';
 
 import { EMPTY_CONSOLE } from '../model/console';
@@ -56,6 +57,19 @@ export const propertiesQuery = (server: ServerRef) =>
     queryKey: [...rootKey, 'properties', serverKey(server)],
     queryFn: () => serverApi.properties(server),
     staleTime: 0,
+  });
+
+export const packQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'pack', serverKey(server)],
+    queryFn: () => serverPackApi.get(server),
+  });
+
+export const packUpdateQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'pack-update', serverKey(server)],
+    queryFn: () => serverPackApi.available(server),
+    staleTime: VERSIONS_STALE_MS,
   });
 
 export const diskQuery = (remote: string) =>

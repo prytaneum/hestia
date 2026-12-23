@@ -7,16 +7,22 @@ import { useAppForm } from '@/components/form/use-app-form';
 import { TilePreview } from '@/components/tile-preview';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 
 import {
   CREATE_STEPS,
+  type CreateStep,
   createFormDefaults,
+  createRequest,
   isNameValid,
   isPortValid,
-  newServer,
+  PACK_STEPS,
+  packDefaults,
 } from '../model/create-form';
+import type { PackChoice } from '../model/pack';
+import { useMissingKey } from '../queries/content';
 import { useCreatePlan } from '../queries/create-plan';
 import { useCreateServer } from '../queries/servers';
 import { ReviewStep } from './create-review';
@@ -26,30 +32,39 @@ import { StepTrail } from './create-steps';
 import { SoftwareIcon } from './software-icon';
 
 export function CreateDialog({
+  pack,
   open,
   onOpenChange,
 }: {
+  pack: PackChoice | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-3xl">
-        <CreateForm onClose={() => onOpenChange(false)} />
+        <CreateForm pack={pack} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function CreateForm({ onClose }: { onClose: () => void }) {
+function CreateForm({
+  pack,
+  onClose,
+}: {
+  pack: PackChoice | null;
+  onClose: () => void;
+}) {
+  const steps: readonly CreateStep[] = pack ? PACK_STEPS : CREATE_STEPS;
   const create = useCreateServer();
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
-  const step = CREATE_STEPS[index];
-  const last = index === CREATE_STEPS.length - 1;
+  const step = steps[index];
+  const last = index === steps.length - 1;
 
   const form = useAppForm({
-    defaultValues: createFormDefaults,
+    defaultValues: pack ? packDefaults(pack) : createFormDefaults,
     onSubmit: ({ value }) => {
       if (!ready || create.isPending) return;
       if (!last) {
@@ -57,7 +72,14 @@ function CreateForm({ onClose }: { onClose: () => void }) {
         return;
       }
       create.mutate(
-        { remote: plan.remote, server: newServer(value, plan) },
+        {
+          remote: plan.remote,
+          request: createRequest(
+            value,
+            { ...plan, software: software?.id ?? value.software },
+            pack,
+          ),
+        },
         {
           onSuccess: ({ remote, id }) => {
             onClose();
@@ -71,10 +93,12 @@ function CreateForm({ onClose }: { onClose: () => void }) {
     },
   });
   const values = useSelector(form.store, (state) => state.values);
-  const plan = useCreatePlan(values);
+  const plan = useCreatePlan(values, pack);
   const { software, gameVersion } = plan;
+  const missingKey = useMissingKey(plan.remote, pack);
   const ready =
     plan.available &&
+    !missingKey &&
     isNameValid(plan.name) &&
     (step === 'software' || isPortValid(values.port)) &&
     (!last || values.eula);
@@ -91,7 +115,12 @@ function CreateForm({ onClose }: { onClose: () => void }) {
         <TilePreview
           subject={{
             name: plan.name,
-            meta: [software?.name, gameVersion].filter(Boolean).join(' · '),
+            meta: (pack
+              ? [software?.name, pack.gameVersion]
+              : [software?.name, gameVersion]
+            )
+              .filter(Boolean)
+              .join(' · '),
           }}
         >
           <SoftwareIcon
@@ -123,7 +152,7 @@ function CreateForm({ onClose }: { onClose: () => void }) {
       <div className="flex min-h-0 min-w-0 flex-col">
         <div className="flex h-11 shrink-0 items-center gap-4 border-b border-border pr-12 pl-5">
           <DialogTitle>{m['app.servers.new']()}</DialogTitle>
-          <StepTrail index={index} />
+          <StepTrail steps={steps} index={index} />
         </div>
 
         <div className="flex min-h-108 flex-1 flex-col gap-6 overflow-y-auto p-5">
@@ -159,11 +188,13 @@ function CreateForm({ onClose }: { onClose: () => void }) {
           {step === 'create' && (
             <ReviewStep
               plan={plan}
+              pack={pack}
               port={values.port}
               eula={values.eula}
               onEula={(next) => form.setFieldValue('eula', next)}
             />
           )}
+          {missingKey && <FieldError>{missingKey}</FieldError>}
           <ErrorText error={create.error} />
         </div>
 

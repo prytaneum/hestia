@@ -31,6 +31,16 @@ export function serverStore(server: ServerRef): ContentStore {
   };
 }
 
+export function lacksKey(key: KeyStatus | undefined): boolean {
+  return key !== undefined && !key.builtIn && !key.custom;
+}
+
+export function missingKey(remote: Remote): string {
+  return m['app.servers.content.curseforge_key']({
+    remote: remoteLabel(remote),
+  });
+}
+
 export function serverHost(
   server: Server,
   remote: Remote,
@@ -42,13 +52,6 @@ export function serverHost(
     store: serverStore(server),
     target: { gameVersion: server.gameVersion, loaders: software.loaders },
     environment: 'server',
-    unavailable:
-      key && !key.builtIn && !key.custom
-        ? {
-            curseforge: m['app.servers.content.curseforge_key']({
-              remote: remoteLabel(remote),
-            }),
-          }
-        : undefined,
+    unavailable: lacksKey(key) ? { curseforge: missingKey(remote) } : undefined,
   };
 }

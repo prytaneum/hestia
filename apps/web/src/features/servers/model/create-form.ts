@@ -1,6 +1,7 @@
-import type { NewServer, Software } from '@/api/server';
+import type { NewPackServer, NewServer } from '@/api/server';
 
 import { GAME_PORT } from './address';
+import type { PackChoice } from './pack';
 import { parsePort } from './ports';
 
 export interface CreateFormValues {
@@ -15,6 +16,8 @@ export interface CreateFormValues {
 }
 
 export const CREATE_STEPS = ['software', 'setup', 'create'] as const;
+
+export const PACK_STEPS = ['setup', 'create'] as const;
 
 export type CreateStep = (typeof CREATE_STEPS)[number];
 
@@ -33,6 +36,19 @@ export const createFormDefaults: CreateFormValues = {
 
 const MAX_NAME = 64;
 
+export function packServerName(pack: PackChoice): string {
+  return pack.name.trim().slice(0, MAX_NAME);
+}
+
+export function packDefaults(pack: PackChoice): CreateFormValues {
+  return {
+    ...createFormDefaults,
+    software: pack.software ?? '',
+    gameVersion: pack.gameVersion,
+    name: packServerName(pack),
+  };
+}
+
 export function isNameValid(name: string): boolean {
   return name.length > 0 && name.length <= MAX_NAME;
 }
@@ -41,25 +57,40 @@ export function isPortValid(port: string): boolean {
   return port.trim() === '' || parsePort(port.trim()) !== undefined;
 }
 
-export function newServer(
+export type CreateRequest =
+  | { kind: 'server'; server: NewServer; packFile?: string }
+  | { kind: 'pack'; server: NewPackServer };
+
+export function createRequest(
   values: CreateFormValues,
   resolved: {
-    software: Software | undefined;
+    software: string;
     softwareVersion: string | null;
     gameVersion: string;
     name: string;
     memoryMax: number;
   },
-): NewServer {
+  pack: PackChoice | null,
+): CreateRequest {
   const port = parsePort(values.port.trim());
-  return {
+  const common = {
     name: resolved.name,
-    software: resolved.software?.id ?? values.software,
-    softwareVersion: resolved.softwareVersion ?? undefined,
-    gameVersion: resolved.gameVersion,
     ports: port === undefined ? undefined : { [GAME_PORT]: port },
     memoryMax: resolved.memoryMax,
-    jvmArgs: [],
     eula: values.eula,
+  };
+  if (pack?.source.kind === 'project') {
+    return { kind: 'pack', server: { ...common, pack: pack.source.request } };
+  }
+  return {
+    kind: 'server',
+    server: {
+      ...common,
+      software: resolved.software,
+      softwareVersion: resolved.softwareVersion ?? undefined,
+      gameVersion: resolved.gameVersion,
+      jvmArgs: [],
+    },
+    packFile: pack?.source.path,
   };
 }

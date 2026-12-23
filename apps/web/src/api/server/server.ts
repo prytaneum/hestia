@@ -2,6 +2,7 @@ import type { Paginated } from '../core/pagination';
 import { client, type Unlisten } from '../core/transport';
 import { request, type Sourced } from '../daemon';
 import type {
+  NewPackServer,
   NewServer,
   ServerUpdate,
   StatusEvent,
@@ -10,6 +11,7 @@ import type {
 
 export type {
   DiskUsage,
+  NewPackServer,
   NewServer,
   Property,
   ServerDiskUsage,
@@ -72,6 +74,8 @@ export const serverApi = {
   list,
   create: (remote: string, server: NewServer) =>
     request(remote, 'POST /v1/servers', {}, server).then(at(remote)),
+  createFromPack: (remote: string, server: NewPackServer) =>
+    request(remote, 'POST /v1/packs/server', {}, server).then(at(remote)),
   update: ({ remote, id }: ServerRef, update: ServerUpdate) =>
     request(remote, 'PATCH /v1/servers/{server}', { server: id }, update).then(
       at(remote),

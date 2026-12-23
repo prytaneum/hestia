@@ -1,5 +1,7 @@
 import {
   CaretDownIcon,
+  CompassIcon,
+  PackageIcon,
   PlugsConnectedIcon,
   PlusIcon,
 } from '@phosphor-icons/react';
@@ -18,11 +20,17 @@ import { m } from '@/paraglide/messages.js';
 
 export function NewServerMenu({
   disabled,
+  choosing,
   onCreate,
+  onBrowsePacks,
+  onImportPack,
   onConnect,
 }: {
   disabled: boolean;
+  choosing: boolean;
   onCreate: () => void;
+  onBrowsePacks: () => void;
+  onImportPack: () => void;
   onConnect: () => void;
 }) {
   const more = m['app.servers.new_more']();
@@ -51,6 +59,20 @@ export function NewServerMenu({
             item={DropdownMenuItem}
             separator={DropdownMenuSeparator}
             actions={[
+              {
+                id: 'browse',
+                label: m['app.content.browse_modpacks'](),
+                icon: CompassIcon,
+                onSelect: onBrowsePacks,
+                disabled,
+              },
+              {
+                id: 'pack',
+                label: m['app.content.pack.import'](),
+                icon: PackageIcon,
+                onSelect: onImportPack,
+                disabled: disabled || choosing,
+              },
               {
                 id: 'connect',
                 label: m['app.servers.connect_remote'](),

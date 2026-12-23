@@ -18,6 +18,8 @@ import { outcomeNotice } from '../model/outcome';
 import { sameServer, serverKey } from '../model/server-key';
 import {
   diskQuery,
+  packQuery,
+  packUpdateQuery,
   propertiesQuery,
   serversQuery,
   softwareQuery,
@@ -90,6 +92,8 @@ export function useServerEvents() {
             queryClient.invalidateQueries(list);
             queryClient.invalidateQueries(propertiesQuery(server));
             queryClient.invalidateQueries(diskQuery(remote));
+            queryClient.invalidateQueries(packQuery(server));
+            queryClient.invalidateQueries(packUpdateQuery(server));
             content.refresh(serverKey(server));
           }
         }),

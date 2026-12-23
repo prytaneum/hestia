@@ -2,11 +2,12 @@ import {
   HardDrivesIcon,
   MagnifyingGlassIcon,
   PlugsConnectedIcon,
-  PlusIcon,
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
+import type { Project } from '@/api/content';
 import type { Remote } from '@/api/daemon';
+import { dialogApi } from '@/api/native/dialog';
 import type { Server } from '@/api/server';
 import { Collection } from '@/components/collection/collection';
 import { FilterMenu } from '@/components/collection/filter-menu';
@@ -18,17 +19,20 @@ import { type Option, OptionSelect } from '@/components/option-select';
 import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BrowseDialog, kindFilters } from '@/features/content';
 import { ConnectDialog, DaemonGate } from '@/features/daemon';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
 
 import { serverAddress } from '../model/address';
+import type { PackChoice } from '../model/pack';
 import {
   SERVER_SORTS,
   type ServerSort,
   sortLabel,
   sortServers,
 } from '../model/sort';
+import { useChoosePack } from '../queries/pack';
 import { type RemoteServers, useRemoteServers } from '../queries/servers';
 import { useSoftwareNames } from '../queries/software';
 import { useStatsStream } from '../queries/stats';
@@ -72,10 +76,33 @@ function ServerList({
   const { isPending, error, groups } = useRemoteServers();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  const [pack, setPack] = useState<PackChoice | null>(null);
+  const [browsingPacks, setBrowsingPacks] = useState(false);
+  const choose = useChoosePack();
   const [connecting, setConnecting] = useState(false);
   const remotes = groups.map(({ remote }) => remote);
   const names = useSoftwareNames(remotes);
   useStatsStream(remotes);
+
+  const create = (next: PackChoice | null) => {
+    setPack(next);
+    setCreating(true);
+  };
+  const choosePack = (source: Project | string) =>
+    choose.mutate(source, {
+      onSuccess: (next) => {
+        if (!next) return;
+        setBrowsingPacks(false);
+        create(next);
+      },
+    });
+  const pickPack = async () => {
+    const path = await dialogApi.pickFile(
+      m['app.content.pack.import_picker_title'](),
+      kindFilters.modpack,
+    );
+    if (path) choosePack(path);
+  };
 
   const all = groups.flatMap(({ servers }) => servers ?? []);
   const loading = isPending || groups.some((group) => group.isPending);
@@ -103,6 +130,17 @@ function ServerList({
     filtering && sections.every(({ shown }) => !shown || shown.length === 0);
   const reachable = remotes.every((remote) => remote.state === 'connected');
   const empty = !loading && !error && all.length === 0 && reachable;
+
+  const newMenu = (
+    <NewServerMenu
+      disabled={!online}
+      choosing={choose.isPending}
+      onCreate={() => create(null)}
+      onBrowsePacks={() => setBrowsingPacks(true)}
+      onImportPack={pickPack}
+      onConnect={() => setConnecting(true)}
+    />
+  );
 
   return (
     <div className="flex min-h-full flex-col gap-4">
@@ -132,11 +170,7 @@ function ServerList({
               onChange={onSoftwareChange}
             />
             <ViewToggle view={view} onView={onViewChange} />
-            <NewServerMenu
-              disabled={!online}
-              onCreate={() => setCreating(true)}
-              onConnect={() => setConnecting(true)}
-            />
+            {newMenu}
           </div>
         </div>
       )}
@@ -153,12 +187,7 @@ function ServerList({
           }
           action={
             <>
-              {online && (
-                <Button onClick={() => setCreating(true)}>
-                  <PlusIcon data-icon="inline-start" weight="bold" />
-                  {m['app.servers.new']()}
-                </Button>
-              )}
+              {online && newMenu}
               <Button variant="outline" onClick={() => setConnecting(true)}>
                 <PlugsConnectedIcon data-icon="inline-start" />
                 {m['app.servers.connect_remote']()}
@@ -189,7 +218,25 @@ function ServerList({
             ))}
         </div>
       )}
-      <CreateDialog open={creating} onOpenChange={setCreating} />
+      <BrowseDialog
+        kinds={['modpack']}
+        section={browsingPacks ? 'modpack' : null}
+        onSectionChange={() => undefined}
+        onClose={() => setBrowsingPacks(false)}
+        host={null}
+        environment="server"
+        packAction={m['app.servers.create.submit']()}
+        installingPack={
+          choose.isPending && typeof choose.variables === 'object'
+            ? {
+                provider: choose.variables.provider,
+                projectId: choose.variables.id,
+              }
+            : undefined
+        }
+        onInstallPack={choosePack}
+      />
+      <CreateDialog pack={pack} open={creating} onOpenChange={setCreating} />
       <ConnectDialog open={connecting} onOpenChange={setConnecting} />
       <ServerSettingsDialog />
       <RemoveServerDialog />

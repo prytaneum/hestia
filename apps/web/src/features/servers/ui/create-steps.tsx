@@ -3,7 +3,7 @@ import { cn } from 'cn';
 
 import { m } from '@/paraglide/messages.js';
 
-import { CREATE_STEPS, type CreateStep } from '../model/create-form';
+import type { CreateStep } from '../model/create-form';
 
 const stepLabel: Record<CreateStep, () => string> = {
   software: m['app.servers.create.step.software'],
@@ -11,10 +11,16 @@ const stepLabel: Record<CreateStep, () => string> = {
   create: m['app.servers.create.step.create'],
 };
 
-export function StepTrail({ index }: { index: number }) {
+export function StepTrail({
+  steps,
+  index,
+}: {
+  steps: readonly CreateStep[];
+  index: number;
+}) {
   return (
     <ol className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
-      {CREATE_STEPS.map((step, position) => (
+      {steps.map((step, position) => (
         <li
           key={step}
           aria-current={position === index ? 'step' : undefined}

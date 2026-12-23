@@ -3,8 +3,9 @@ import type { Software } from '@/api/server';
 import { useRemotes } from '@/features/daemon';
 import { recommendedLoaderVersion, resolveVersion } from '@/features/instances';
 
-import type { CreateFormValues } from '../model/create-form';
+import { type CreateFormValues, packServerName } from '../model/create-form';
 import { clampMemory, memoryCeiling } from '../model/memory';
+import type { PackChoice } from '../model/pack';
 import {
   useSoftwareGameVersions,
   useSoftwareList,
@@ -25,7 +26,11 @@ export interface CreatePlan {
   available: boolean;
 }
 
-export function useCreatePlan(values: CreateFormValues): CreatePlan {
+export function useCreatePlan(
+  values: CreateFormValues,
+  pack: PackChoice | null,
+): CreatePlan {
+  const fromProject = pack?.source.kind === 'project';
   const remotes = (useRemotes().data ?? []).filter(
     ({ state }) => state === 'connected',
   );
@@ -33,9 +38,10 @@ export function useCreatePlan(values: CreateFormValues): CreatePlan {
     remotes.find(({ name }) => name === values.remote) ?? remotes[0]
   )?.name;
   const list = useSoftwareList(remote ?? '').data;
-  const software = values.software
-    ? list?.find(({ id }) => id === values.software)
-    : list?.[0];
+  const software =
+    values.software || fromProject
+      ? list?.find(({ id }) => id === values.software)
+      : list?.[0];
   const games = useSoftwareGameVersions(remote ?? '', software?.id ?? '');
   const gameVersion = resolveVersion(games.data, values.gameVersion);
   const versions = useSoftwareVersions(
@@ -49,7 +55,7 @@ export function useCreatePlan(values: CreateFormValues): CreatePlan {
     remotes,
     remote: remote ?? '',
     software,
-    missing: list && !software ? values.software : undefined,
+    missing: list && !software && !fromProject ? values.software : undefined,
     gameVersion,
     softwareVersion:
       values.softwareVersion ??
@@ -57,9 +63,12 @@ export function useCreatePlan(values: CreateFormValues): CreatePlan {
       null,
     name:
       values.name.trim() ||
+      (pack && packServerName(pack)) ||
       [software?.name, gameVersion].filter(Boolean).join(' '),
     memoryMax: clampMemory(values.memoryMax, ceiling),
     memoryCeiling: ceiling,
-    available: software !== undefined && versions.isSuccess,
+    available: fromProject
+      ? remote !== undefined
+      : software !== undefined && versions.isSuccess,
   };
 }

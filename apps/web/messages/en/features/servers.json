@@ -56,7 +56,9 @@
         "eula_accept": "I accept the",
         "eula_link": "Minecraft EULA",
         "download_note": "Hestia downloads the server and Java now. You start it when you're ready.",
-        "submit": "Create server"
+        "submit": "Create server",
+        "modpack": "Modpack",
+        "modpack_note": "Hestia downloads the modpack, the server and Java now. Mods that only run on players' computers are left out."
       },
       "action": {
         "start": "Start",

@@ -1,7 +1,12 @@
 import { SquaresFourIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 
-import type { ContentKind, InstallRequest, Project } from '@/api/content';
+import type {
+  ContentKind,
+  Environment,
+  InstallRequest,
+  Project,
+} from '@/api/content';
 import {
   SidebarDialog,
   type SidebarDialogItem,
@@ -23,6 +28,8 @@ export function BrowseDialog({
   onClose,
   host,
   world,
+  environment,
+  packAction,
   onInstallPack,
   installingPack,
 }: {
@@ -32,6 +39,8 @@ export function BrowseDialog({
   onClose: () => void;
   host: ContentHost | null;
   world?: string;
+  environment?: Environment;
+  packAction?: string;
   onInstallPack?: (project: Project) => void;
   installingPack?: InstallRequest;
 }) {
@@ -73,6 +82,8 @@ export function BrowseDialog({
           host={host}
           world={world}
           since={since}
+          environment={environment}
+          packAction={packAction}
           onInstallPack={onInstallPack}
           installingPack={installingPack}
         />

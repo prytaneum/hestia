@@ -56,7 +56,9 @@
         "eula_accept": "Eu aceito o",
         "eula_link": "EULA do Minecraft",
         "download_note": "O Hestia baixa o servidor e o Java agora. Você inicia quando quiser.",
-        "submit": "Criar servidor"
+        "submit": "Criar servidor",
+        "modpack": "Modpack",
+        "modpack_note": "O Hestia baixa o modpack, o servidor e o Java agora. Mods que só rodam no computador dos jogadores ficam de fora."
       },
       "action": {
         "start": "Iniciar",

@@ -13,6 +13,7 @@ import { useSoftwareName } from '../queries/software';
 import { useUsageHistory } from '../queries/stats';
 import type { ServerTabProps } from '../registry';
 import { ConsoleCard } from './detail-console';
+import { ServerPackCard } from './detail-pack-card';
 
 export function ServerOverviewTab({ server, remote }: ServerTabProps) {
   const software = useSoftwareName(server);
@@ -34,45 +35,47 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
         <ConsoleCard server={server} remote={remote} />
       </div>
 
-      <SideCard
-        title={m['app.servers.overview.details']()}
-        className="self-start"
-      >
-        <div className="divide-y divide-border">
-          <Stat
-            label={m['app.servers.overview.address']()}
-            value={
-              <span className="break-all select-text">
-                {serverAddress(server, remote)}
-              </span>
-            }
-          />
-          <Stat
-            label={m['app.servers.overview.software']()}
-            value={[software, server.softwareVersion].filter(Boolean).join(' ')}
-          />
-          <Stat
-            label={m['app.servers.overview.version']()}
-            value={server.gameVersion}
-          />
-          <Stat
-            label={m['app.servers.overview.runs_on']()}
-            value={remoteLabel(remote)}
-          />
-          <Stat
-            label={m['app.servers.overview.memory']()}
-            value={formatBytes(memoryBytes(server.memoryMax))}
-          />
-          <Stat
-            label={m['app.servers.overview.disk']()}
-            value={disk === undefined ? '—' : formatBytes(disk)}
-          />
-          <Stat
-            label={m['app.servers.overview.created']()}
-            value={formatDate(server.createdAt)}
-          />
-        </div>
-      </SideCard>
+      <div className="flex flex-col gap-4">
+        <ServerPackCard server={server} remote={remote} />
+        <SideCard title={m['app.servers.overview.details']()}>
+          <div className="divide-y divide-border">
+            <Stat
+              label={m['app.servers.overview.address']()}
+              value={
+                <span className="break-all select-text">
+                  {serverAddress(server, remote)}
+                </span>
+              }
+            />
+            <Stat
+              label={m['app.servers.overview.software']()}
+              value={[software, server.softwareVersion]
+                .filter(Boolean)
+                .join(' ')}
+            />
+            <Stat
+              label={m['app.servers.overview.version']()}
+              value={server.gameVersion}
+            />
+            <Stat
+              label={m['app.servers.overview.runs_on']()}
+              value={remoteLabel(remote)}
+            />
+            <Stat
+              label={m['app.servers.overview.memory']()}
+              value={formatBytes(memoryBytes(server.memoryMax))}
+            />
+            <Stat
+              label={m['app.servers.overview.disk']()}
+              value={disk === undefined ? '—' : formatBytes(disk)}
+            />
+            <Stat
+              label={m['app.servers.overview.created']()}
+              value={formatDate(server.createdAt)}
+            />
+          </div>
+        </SideCard>
+      </div>
     </div>
   );
 }

@@ -4,8 +4,10 @@ import type { Folder } from '@/api/content';
 import type { Remote } from '@/api/daemon';
 import type { Server } from '@/api/server';
 import { useInstalled } from '@/features/content';
+import { useRemote } from '@/features/daemon';
 
-import { serverStore } from '../model/content-host';
+import { lacksKey, missingKey, serverStore } from '../model/content-host';
+import type { PackChoice } from '../model/pack';
 import { curseforgeKeyQuery } from './options';
 import { useServerSoftware } from './software';
 
@@ -20,6 +22,21 @@ export function useCurseForgeKey(remote: Remote) {
     ...curseforgeKeyQuery(remote.name),
     enabled: remote.state === 'connected',
   });
+}
+
+export function useMissingKey(
+  remoteName: string,
+  pack: PackChoice | null,
+): string | undefined {
+  const remote = useRemote(remoteName);
+  const curseforge =
+    pack?.source.kind === 'project' &&
+    pack.source.request.provider === 'curseforge';
+  const key = useQuery({
+    ...curseforgeKeyQuery(remoteName),
+    enabled: curseforge && remote?.state === 'connected',
+  }).data;
+  return curseforge && remote && lacksKey(key) ? missingKey(remote) : undefined;
 }
 
 export function useServerContentCount(server: Server): number | undefined {

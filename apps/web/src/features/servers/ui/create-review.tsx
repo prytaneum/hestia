@@ -8,15 +8,18 @@ import { m } from '@/paraglide/messages.js';
 
 import { EULA_URL } from '../model/create-form';
 import { memoryBytes } from '../model/memory';
+import type { PackChoice } from '../model/pack';
 import type { CreatePlan } from '../queries/create-plan';
 
 export function ReviewStep({
   plan,
+  pack,
   port,
   eula,
   onEula,
 }: {
   plan: CreatePlan;
+  pack: PackChoice | null;
   port: string;
   eula: boolean;
   onEula: (accepted: boolean) => void;
@@ -28,11 +31,24 @@ export function ReviewStep({
   return (
     <>
       <div className="divide-y divide-border border border-border px-3 py-1">
+        {pack && (
+          <Stat
+            label={m['app.servers.create.modpack']()}
+            value={[pack.name, pack.version].join(' ')}
+          />
+        )}
+        {software && (
+          <Stat
+            label={m['app.servers.overview.software']()}
+            value={[software.name, !pack && softwareVersion]
+              .filter(Boolean)
+              .join(' ')}
+          />
+        )}
         <Stat
-          label={m['app.servers.overview.software']()}
-          value={[software?.name, softwareVersion].filter(Boolean).join(' ')}
+          label={m['app.servers.overview.version']()}
+          value={pack?.gameVersion ?? gameVersion}
         />
-        <Stat label={m['app.servers.overview.version']()} value={gameVersion} />
         {remote && (
           <Stat
             label={m['app.servers.overview.runs_on']()}
@@ -75,7 +91,9 @@ export function ReviewStep({
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
-        {m['app.servers.create.download_note']()}
+        {pack
+          ? m['app.servers.create.modpack_note']()
+          : m['app.servers.create.download_note']()}
       </p>
     </>
   );

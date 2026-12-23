@@ -8,17 +8,18 @@ import {
 
 import type { Remote } from '@/api/daemon';
 import {
-  type NewServer,
   type Server,
   type ServerRef,
   type ServerUpdate,
   serverApi,
+  serverPackApi,
 } from '@/api/server';
 import { useRemote, useRemotes } from '@/features/daemon';
-import { logError } from '@/lib/errors';
+import { errorMessage, logError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
+import type { CreateRequest } from '../model/create-form';
 import { isGone } from '../model/errors';
 import { sameServer } from '../model/server-key';
 import { diskQuery, serversQuery } from './options';
@@ -68,21 +69,39 @@ function storeServer(queryClient: QueryClient, server: Server) {
   });
 }
 
+async function createServer(
+  remote: string,
+  request: CreateRequest,
+): Promise<Server> {
+  if (request.kind === 'pack') {
+    return serverApi.createFromPack(remote, request.server);
+  }
+  const created = await serverApi.create(remote, request.server);
+  if (request.packFile === undefined) {
+    await serverApi.install(created).catch(logError);
+    return created;
+  }
+  await serverPackApi.import(created, request.packFile).catch((error) =>
+    notify({
+      level: 'error',
+      title: m['app.servers.notice.failed']({ name: created.name }),
+      body: errorMessage(error),
+    }),
+  );
+  return created;
+}
+
 export function useCreateServer() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: async ({
+    mutationFn: ({
       remote,
-      server,
+      request,
     }: {
       remote: string;
-      server: NewServer;
-    }) => {
-      const created = await serverApi.create(remote, server);
-      await serverApi.install(created).catch(logError);
-      return created;
-    },
+      request: CreateRequest;
+    }) => createServer(remote, request),
     onSuccess: (server) => {
       storeServer(queryClient, server);
       queryClient.invalidateQueries(serversQuery(server.remote));

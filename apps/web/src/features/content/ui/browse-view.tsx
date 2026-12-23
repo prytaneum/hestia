@@ -9,6 +9,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import {
   type ContentFile,
   type ContentKind,
+  type Environment,
   type Folder,
   type InstallRequest,
   type Project,
@@ -57,6 +58,8 @@ export function BrowseView({
   host,
   world,
   since,
+  environment = host?.environment,
+  packAction = m['app.content.install_pack'](),
   onInstallPack,
   installingPack,
 }: {
@@ -64,6 +67,8 @@ export function BrowseView({
   host: ContentHost | null;
   world?: string;
   since: number;
+  environment?: Environment;
+  packAction?: string;
   onInstallPack?: (project: Project) => void;
   installingPack?: InstallRequest;
 }) {
@@ -86,7 +91,7 @@ export function BrowseView({
   const query = useDebounced(text, SEARCH_DELAY_MS);
   const [filters, setFilters] = useState(() => ({
     ...DEFAULT_FILTERS,
-    environment: host?.environment ?? null,
+    environment: environment ?? null,
   }));
   const [selected, setSelected] = useState<Project | null>(null);
 
@@ -148,7 +153,7 @@ export function BrowseView({
           onClick={() => onInstallPack?.(project)}
         >
           {installing && <Spinner data-icon="inline-start" />}
-          {m['app.content.install_pack']()}
+          {packAction}
         </Button>
       );
     }

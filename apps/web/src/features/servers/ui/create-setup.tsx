@@ -34,7 +34,7 @@ export function SetupStep({
   onPort: (port: string) => void;
 }) {
   const id = useId();
-  const { remote, remotes, software, memoryMax, memoryCeiling } = plan;
+  const { remote, remotes, memoryMax, memoryCeiling } = plan;
   const invalidPort = !isPortValid(port);
 
   return (
@@ -58,14 +58,14 @@ export function SetupStep({
               />
             ))}
           </RadioGroup>
-          {plan.missing && (
-            <FieldError>
-              {m['app.servers.create.software_missing']({
-                software: plan.missing,
-              })}
-            </FieldError>
-          )}
         </section>
+      )}
+      {plan.missing && (
+        <FieldError>
+          {m['app.servers.create.software_missing']({
+            software: plan.missing,
+          })}
+        </FieldError>
       )}
 
       <Field>
@@ -93,7 +93,7 @@ export function SetupStep({
         </FieldDescription>
       </Field>
 
-      {software !== undefined && (
+      {plan.missing === undefined && (
         <Field data-invalid={invalidPort} className="w-1/2">
           <FieldLabel htmlFor={`${id}-port`}>
             {m['app.servers.create.port']()}
