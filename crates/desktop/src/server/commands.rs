@@ -7,6 +7,7 @@ use api::packs::UploadPack;
 use api::protocol::{Envelope, Upload};
 use api::servers::Server;
 use api::worlds::DownloadWorld;
+use client::ClientError;
 use common::error::ErrorPayload;
 use minecraft::content::Content;
 use minecraft::game::Side;
@@ -187,6 +188,9 @@ async fn upload<U: Upload>(
     let name = path
         .file_name()
         .map_or_default(|name| name.to_string_lossy().into_owned());
+    if path.is_dir() {
+        return Err(ClientError::FolderUpload(name).into());
+    }
     let file = tokio::fs::File::open(path)
         .await
         .map_err(ErrorPayload::internal)?;

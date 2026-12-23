@@ -18,7 +18,8 @@
       "protocol": "O daemon enviou uma resposta inesperada",
       "internal": "Erro na conexão com o daemon",
       "invalid_endpoint": "Esse endereço não é válido, use um host como 192.168.1.10",
-      "invalid_token": "Esse código não é válido, copie-o de novo do hestia pair"
+      "invalid_token": "Esse código não é válido, copie-o de novo do hestia pair",
+      "folder_upload": "{name} é uma pasta. Só é possível enviar arquivos"
     }
   }
 }

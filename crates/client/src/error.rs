@@ -3,8 +3,7 @@ use std::io;
 use std::path::PathBuf;
 
 use api::protocol::ParseError;
-use common::error::ErrorCode;
-use common::error::{AppError, ErrorPayload};
+use common::error::{AppError, ErrorCode, ErrorPayload, Params};
 use storage::StorageError;
 
 #[derive(Debug, thiserror::Error)]
@@ -67,6 +66,8 @@ pub enum ClientError {
         #[source]
         source: serde_json::Error,
     },
+    #[error("{0} is a folder, only files can be uploaded")]
+    FolderUpload(String),
     #[error("{target}: {source}")]
     Io {
         target: String,
@@ -104,6 +105,7 @@ impl AppError for ClientError {
             Self::DaemonStopTimeout => ClientErrorCode::DaemonStopTimeout,
             Self::AutostartUnavailable => ClientErrorCode::AutostartUnavailable,
             Self::ServiceFailed(_) => ClientErrorCode::ServiceFailed,
+            Self::FolderUpload(_) => ClientErrorCode::FolderUpload,
             Self::Protocol(_)
             | Self::Request(_)
             | Self::Socket(_)
@@ -115,6 +117,13 @@ impl AppError for ClientError {
             | Self::Certificate(_)
             | Self::File { .. }
             | Self::Io { .. } => ClientErrorCode::Internal,
+        }
+    }
+
+    fn params(&self) -> Params {
+        match self {
+            Self::FolderUpload(name) => Params::from([("name", name.clone())]),
+            _ => Params::new(),
         }
     }
 
@@ -145,6 +154,7 @@ pub enum ClientErrorCode {
     DaemonStopTimeout,
     AutostartUnavailable,
     ServiceFailed,
+    FolderUpload,
     Protocol,
     Internal,
 }
