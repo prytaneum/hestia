@@ -8,11 +8,13 @@ use crate::content::ContentKind;
 use crate::loader::GameVersion;
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports};
-use crate::server::{ServerError, Stage};
+use crate::server::{Sample, ServerError, Stage};
 
 #[async_trait]
 pub(in crate::server) trait ServerProvider: Send + Sync {
     fn profile(&self) -> &SoftwareProfile;
+
+    fn recognise(&self, sample: &Sample) -> Option<Recognised>;
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError>;
 
@@ -31,9 +33,29 @@ pub(in crate::server) struct SoftwareProfile {
     pub name: &'static str,
     pub kinds: &'static [ContentKind],
     pub loaders: &'static [&'static str],
+    pub root_file: &'static str,
+    pub evidence: &'static [&'static str],
     pub worlds: WorldLayout,
     pub ports: &'static [PortSpec],
     pub commands: Commands,
+}
+
+#[derive(Debug, Clone)]
+pub(in crate::server) struct Recognised {
+    pub certainty: Certainty,
+    pub software_version: Option<String>,
+    pub game_version: Option<String>,
+    pub port: Option<u16>,
+    pub worlds: Vec<String>,
+    pub content: Vec<(ContentKind, usize)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(in crate::server) enum Certainty {
+    Possible,
+    Likely,
+    Replaces(String),
+    Exact,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

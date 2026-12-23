@@ -162,6 +162,27 @@ impl ServerManager {
         Ok(())
     }
 
+    pub(super) async fn copy_tasks(&self, from: Uuid, to: Uuid) -> Result<(), ServerError> {
+        for task in self.db.tasks().of(&from).await? {
+            let now = Utc::now();
+            let schedule: Schedule = decode(&task.schedule)?;
+            self.db
+                .tasks()
+                .insert(&TaskRecord {
+                    id: Uuid::new_v4(),
+                    server_id: to,
+                    next_at: schedule.next(now).filter(|_| task.enabled),
+                    last_at: None,
+                    last_error: None,
+                    created_at: now,
+                    ..task
+                })
+                .await?;
+        }
+        self.task_changed(to);
+        Ok(())
+    }
+
     #[tracing::instrument(skip(self))]
     pub async fn run_task(self: &Arc<Self>, task: &str) -> Result<(), ServerError> {
         let task = self.task(self.find_task(task).await?)?;

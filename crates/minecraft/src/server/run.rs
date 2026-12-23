@@ -416,7 +416,7 @@ pub(super) async fn detached<T: Send + 'static>(
         .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
 }
 
-async fn cancelled(requests: &mut Requests) {
+pub(super) async fn cancelled(requests: &mut Requests) {
     if requests.recv().await.is_none() {
         std::future::pending::<()>().await;
     }

@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use serde::Deserialize;
 
 use super::host::{MODS, profile, text};
-use super::{JvmHost, Program};
+use super::{JvmHost, Program, Startup};
 use crate::content::compatible;
 use crate::core::host::Host;
 use crate::game::{Environment, Features, Library};
@@ -12,12 +12,15 @@ use crate::install::fetch_libraries;
 use crate::java::JavaError;
 use crate::launch::client::classpath;
 use crate::loader::{GameVersion, LoaderKind};
-use crate::server::ServerError;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
+use crate::server::provider::{
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
+};
+use crate::server::{Sample, ServerError};
 
 pub(super) struct Knot {
     kind: LoaderKind,
     profile: SoftwareProfile,
+    startup: Startup,
     meta_url: &'static str,
     host: Arc<JvmHost>,
 }
@@ -39,6 +42,9 @@ impl Knot {
         Self {
             kind,
             profile: profile(kind.into(), name, MODS, compatible(kind)),
+            startup: Startup::exact(&format!(
+                r"Loading Minecraft (?<game>\S+) with {name} Loader (?<version>\S+)"
+            )),
             meta_url,
             host,
         }
@@ -49,6 +55,10 @@ impl Knot {
 impl ServerProvider for Knot {
     fn profile(&self) -> &SoftwareProfile {
         &self.profile
+    }
+
+    fn recognise(&self, sample: &Sample) -> Option<Recognised> {
+        self.startup.recognise(sample)
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

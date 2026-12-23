@@ -5,13 +5,15 @@ use async_trait::async_trait;
 use common::download::{Checksum, Job};
 
 use super::host::{MODS, profile, text};
-use super::{JvmHost, Program};
+use super::{JvmHost, Program, Startup};
 use crate::content::compatible;
 use crate::core::fs;
 use crate::game::{Coordinate, Library};
 use crate::loader::{GameVersion, LoaderKind};
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
-use crate::server::{ServerError, Stage};
+use crate::server::provider::{
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
+};
+use crate::server::{Sample, ServerError, Stage};
 
 const ARTIFACTS: [&str; 2] = ["forge", "neoforge"];
 const INSTALLER: &str = "installer";
@@ -21,6 +23,7 @@ const LIBRARIES_DIR: &str = "libraries";
 pub(super) struct Forge {
     kind: LoaderKind,
     profile: SoftwareProfile,
+    startup: Startup,
     group: &'static str,
     maven_url: &'static str,
     host: Arc<JvmHost>,
@@ -37,6 +40,9 @@ impl Forge {
         Self {
             kind,
             profile: profile(kind.into(), name, MODS, compatible(kind)),
+            startup: Startup::exact(&format!(
+                r"\b{name} mod loading, version (?<version>[^,]+), for MC (?<game>\S+)"
+            )),
             group,
             maven_url,
             host,
@@ -97,6 +103,10 @@ impl Forge {
 impl ServerProvider for Forge {
     fn profile(&self) -> &SoftwareProfile {
         &self.profile
+    }
+
+    fn recognise(&self, sample: &Sample) -> Option<Recognised> {
+        self.startup.recognise(sample)
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

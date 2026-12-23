@@ -42,6 +42,10 @@ pub enum ServerStatus {
     #[default]
     Stopped,
     Resolving,
+    Copying {
+        done: u64,
+        total: u64,
+    },
     Java {
         done: u64,
         total: u64,
@@ -67,13 +71,18 @@ impl ServerStatus {
     pub fn is_preparing(&self) -> bool {
         matches!(
             self,
-            Self::Resolving | Self::Java { .. } | Self::Downloading { .. } | Self::Processing
+            Self::Resolving
+                | Self::Copying { .. }
+                | Self::Java { .. }
+                | Self::Downloading { .. }
+                | Self::Processing
         )
     }
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Stage {
+    Copying { done: u64, total: u64 },
     Java(Progress),
     Downloading(Progress),
     Processing,
@@ -82,6 +91,7 @@ pub(super) enum Stage {
 impl From<Stage> for ServerStatus {
     fn from(stage: Stage) -> Self {
         match stage {
+            Stage::Copying { done, total } => Self::Copying { done, total },
             Stage::Java(progress) => Self::Java {
                 done: progress.done_bytes,
                 total: progress.total_bytes,
@@ -189,6 +199,8 @@ pub struct ServerUpdate {
 pub struct Software {
     pub id: String,
     pub name: String,
+    pub root_file: &'static str,
+    pub evidence: &'static [&'static str],
     pub content: &'static [ContentKind],
     pub loaders: &'static [&'static str],
 }

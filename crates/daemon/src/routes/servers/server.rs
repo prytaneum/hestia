@@ -2,13 +2,15 @@ use std::collections::BTreeMap;
 use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{
-    CreateServer, GameVersion, GameVersionKind, GetServer, GetSoftwareUpdate, ListServers,
+    CreateServer, DuplicateServer, FoundContent, FoundPort, FoundServer, GameVersion,
+    GameVersionKind, GetServer, GetSoftwareUpdate, ImportServer, InspectServer, ListServers,
     ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions, NewServer, RemoveServer, Server,
-    ServerStatus, ServerUpdate, Software, SoftwareVersion, UpdateServer,
+    ServerCopy, ServerSample, ServerStatus, ServerUpdate, Software, SoftwareVersion, UpdateServer,
 };
 use common::pagination::Paginated;
 use minecraft::loader::VersionKind;
 use minecraft::server as domain;
+use tokio::io::AsyncRead;
 
 use super::content::wire_kind;
 use crate::error::ApiError;
@@ -19,6 +21,9 @@ pub fn register(routes: &mut Routes) {
     routes
         .add(Access::Paired, list)
         .add(Access::Paired, create)
+        .add(Access::Paired, inspect)
+        .upload(Access::Paired, import)
+        .add(Access::Paired, duplicate)
         .add(Access::Paired, get)
         .add(Access::Paired, update)
         .add(Access::Paired, remove)
@@ -52,6 +57,64 @@ async fn create(ctx: Ctx, _: CreateServer, new: NewServer) -> Result<Server, Api
         })
         .await?;
     Ok(wire(server))
+}
+
+async fn inspect(
+    ctx: Ctx,
+    _: InspectServer,
+    ServerSample { files, contents }: ServerSample,
+) -> Result<FoundServer, ApiError> {
+    let sample = domain::Sample { files, contents };
+    let found = ctx.state.servers().inspect(&sample).await?;
+    Ok(FoundServer {
+        software: found.software,
+        replaces: found.replaces,
+        software_version: found.software_version,
+        game_version: found.game_version,
+        port: found.port.map(|found| FoundPort {
+            port: found.port,
+            taken_by: found.holder.map(|holder| holder.server),
+        }),
+        worlds: found.worlds,
+        content: found
+            .content
+            .into_iter()
+            .map(|(kind, count)| FoundContent {
+                kind: wire_kind(kind),
+                count: u32::try_from(count).unwrap_or(u32::MAX),
+            })
+            .collect(),
+    })
+}
+
+async fn import(
+    ctx: Ctx,
+    new: ImportServer,
+    file: impl AsyncRead + Send + Unpin + 'static,
+) -> Result<Server, ApiError> {
+    let imported = domain::ImportedServer {
+        name: new.name,
+        software: new.software,
+        software_version: new.software_version,
+        game_version: new.game_version,
+        port: new.port.map(NonZeroU16::get),
+        memory_max: new.memory_max.map(NonZeroU32::get),
+        eula: new.eula,
+        root: new.root.into(),
+        size: new.size,
+    };
+    Ok(wire(
+        ctx.state.servers().import_server(imported, file).await?,
+    ))
+}
+
+async fn duplicate(
+    ctx: Ctx,
+    DuplicateServer { server }: DuplicateServer,
+    ServerCopy { name, tasks }: ServerCopy,
+) -> Result<Server, ApiError> {
+    let servers = ctx.state.servers();
+    Ok(wire(servers.duplicate(&server, &name, tasks).await?))
 }
 
 async fn get(ctx: Ctx, GetServer { server }: GetServer, (): ()) -> Result<Server, ApiError> {
@@ -97,6 +160,12 @@ async fn software(ctx: Ctx, _: ListSoftware, (): ()) -> Result<Vec<Software>, Ap
         .map(|software| Software {
             id: software.id,
             name: software.name,
+            root_file: software.root_file.to_owned(),
+            evidence: software
+                .evidence
+                .iter()
+                .map(|&file| file.to_owned())
+                .collect(),
             content: software.content.iter().copied().map(wire_kind).collect(),
             loaders: software.loaders.iter().map(|&id| id.to_owned()).collect(),
         })
@@ -188,6 +257,7 @@ pub fn status(status: domain::ServerStatus) -> ServerStatus {
     match status {
         domain::ServerStatus::Stopped => ServerStatus::Stopped,
         domain::ServerStatus::Resolving => ServerStatus::Resolving,
+        domain::ServerStatus::Copying { done, total } => ServerStatus::Copying { done, total },
         domain::ServerStatus::Java { done, total } => ServerStatus::Java { done, total },
         domain::ServerStatus::Downloading { done, total } => {
             ServerStatus::Downloading { done, total }

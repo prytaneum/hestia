@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use super::{JvmToolkit, ServerProvider, SoftwareVersion, jvm};
+use super::{JvmToolkit, Recognised, ServerProvider, SoftwareVersion, jvm};
 use crate::loader::{matching, recommended};
-use crate::server::ServerError;
 use crate::server::properties::PropertiesFiles;
+use crate::server::{Sample, ServerError};
 
 pub(in crate::server) struct Providers {
     registered: Vec<Box<dyn ServerProvider>>,
@@ -36,6 +36,13 @@ impl Providers {
                     .map(|provider| provider.profile().id)
                     .collect(),
             })
+    }
+
+    pub(in crate::server) fn recognise(&self, sample: &Sample) -> Option<(&str, Recognised)> {
+        self.registered
+            .iter()
+            .filter_map(|provider| Some((provider.profile().id, provider.recognise(sample)?)))
+            .max_by(|(_, a), (_, b)| a.certainty.cmp(&b.certainty))
     }
 
     pub(in crate::server) async fn update(

@@ -6,14 +6,14 @@ use async_trait::async_trait;
 use common::download::{Checksum, Job};
 use serde::Deserialize;
 
-use super::JvmHost;
 use super::host::{PLUGINS, profile};
+use super::{JvmHost, Startup};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
-use crate::server::ServerError;
 use crate::server::provider::{
-    Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
 };
+use crate::server::{Sample, ServerError};
 
 const API_URL: &str = "https://fill.papermc.io/v3/projects";
 const DOWNLOAD: &str = "server:default";
@@ -22,6 +22,7 @@ const LISTING_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Paper {
     profile: SoftwareProfile,
+    startup: Startup,
     host: Arc<JvmHost>,
 }
 
@@ -54,6 +55,7 @@ impl Paper {
         id: &'static str,
         name: &'static str,
         loaders: &'static [&'static str],
+        startup: Startup,
         host: Arc<JvmHost>,
     ) -> Self {
         Self {
@@ -61,6 +63,7 @@ impl Paper {
                 worlds: WorldLayout::Bukkit,
                 ..profile(id, name, PLUGINS, loaders)
             },
+            startup,
             host,
         }
     }
@@ -70,6 +73,10 @@ impl Paper {
 impl ServerProvider for Paper {
     fn profile(&self) -> &SoftwareProfile {
         &self.profile
+    }
+
+    fn recognise(&self, sample: &Sample) -> Option<Recognised> {
+        self.startup.recognise(sample)
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

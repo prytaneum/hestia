@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use common::download::{Checksum, Job};
 
-use super::{JvmToolkit, dialect};
+use super::{EVIDENCE, JvmToolkit, dialect};
 use crate::content::ContentKind;
 use crate::core::cache::Cache;
 use crate::core::fs;
@@ -16,7 +16,7 @@ use crate::java::{JavaError, Runtime, Vendor, bundle};
 use crate::loader::{GameVersion, LoaderKind};
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
-use crate::server::properties::PropertiesFiles;
+use crate::server::properties::{FILE, PORT_KEY, PropertiesFiles};
 use crate::server::provider::{
     Commands, Launch, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
 };
@@ -53,7 +53,7 @@ const COMMANDS: Commands = Commands {
 const PORTS: &[PortSpec] = &[
     PortSpec {
         name: GAME_PORT,
-        keys: &["server-port", "query.port"],
+        keys: &[PORT_KEY, "query.port"],
         default: 25565,
     },
     PortSpec {
@@ -287,6 +287,8 @@ pub(super) const fn profile(
         name,
         kinds,
         loaders,
+        root_file: FILE,
+        evidence: EVIDENCE,
         worlds: WorldLayout::Vanilla,
         ports: PORTS,
         commands: COMMANDS,

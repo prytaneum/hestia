@@ -6,6 +6,7 @@ mod installer;
 mod knot;
 mod paper;
 mod purpur;
+mod startup;
 mod toolkit;
 mod vanilla;
 
@@ -15,5 +16,6 @@ use host::{JvmHost, Program};
 use knot::Knot;
 use paper::Paper;
 use purpur::Purpur;
+use startup::{EVIDENCE, Startup};
 pub use toolkit::JvmToolkit;
 use vanilla::Vanilla;

@@ -6,22 +6,24 @@ use async_trait::async_trait;
 use common::download::{Checksum, Job};
 use serde::Deserialize;
 
-use super::JvmHost;
 use super::host::{PLUGINS, profile};
+use super::{JvmHost, Startup};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
-use crate::server::ServerError;
 use crate::server::provider::{
-    Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
 };
+use crate::server::{Sample, ServerError};
 
 const ID: &str = "purpur";
+const NAME: &str = "Purpur";
 const API_URL: &str = "https://api.purpurmc.org/v2/purpur";
 const SUCCESS: &str = "SUCCESS";
 const LISTING_TTL: Duration = Duration::from_secs(10 * 60);
 
 pub(super) struct Purpur {
     profile: SoftwareProfile,
+    startup: Startup,
     host: Arc<JvmHost>,
 }
 
@@ -57,8 +59,9 @@ impl Purpur {
         Self {
             profile: SoftwareProfile {
                 worlds: WorldLayout::Bukkit,
-                ..profile(ID, "Purpur", PLUGINS, loaders)
+                ..profile(ID, NAME, PLUGINS, loaders)
             },
+            startup: Startup::bukkit(NAME),
             host,
         }
     }
@@ -68,6 +71,10 @@ impl Purpur {
 impl ServerProvider for Purpur {
     fn profile(&self) -> &SoftwareProfile {
         &self.profile
+    }
+
+    fn recognise(&self, sample: &Sample) -> Option<Recognised> {
+        self.startup.recognise(sample)
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

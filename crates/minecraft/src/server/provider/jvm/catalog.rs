@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::{Forge, JvmHost, JvmToolkit, Knot, Paper, Purpur, Vanilla};
+use super::{Forge, JvmHost, JvmToolkit, Knot, Paper, Purpur, Startup, Vanilla};
 use crate::loader::LoaderKind;
 use crate::server::properties::PropertiesFiles;
 use crate::server::provider::ServerProvider;
@@ -16,9 +16,16 @@ pub(in crate::server::provider) fn providers(
             "paper",
             "Paper",
             &["paper", "spigot", "bukkit"],
+            Startup::bukkit("Paper").replacing_bukkits(),
             host.clone(),
         )),
-        Box::new(Paper::new("folia", "Folia", &["folia"], host.clone())),
+        Box::new(Paper::new(
+            "folia",
+            "Folia",
+            &["folia"],
+            Startup::bukkit("Folia"),
+            host.clone(),
+        )),
         Box::new(Purpur::new(host.clone())),
         Box::new(Knot::new(
             LoaderKind::Fabric,

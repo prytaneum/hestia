@@ -3,15 +3,18 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use super::host::{profile, text};
-use super::{JvmHost, Program};
+use super::{JvmHost, Program, Startup};
 use crate::content::ContentKind;
 use crate::game::Side;
 use crate::loader::{GameVersion, LoaderKind};
-use crate::server::ServerError;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
+use crate::server::provider::{
+    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
+};
+use crate::server::{Sample, ServerError};
 
 pub(super) struct Vanilla {
     profile: SoftwareProfile,
+    startup: Startup,
     host: Arc<JvmHost>,
 }
 
@@ -20,6 +23,7 @@ impl Vanilla {
         let kinds = &[ContentKind::DataPack];
         Self {
             profile: profile(LoaderKind::Vanilla.into(), "Vanilla", kinds, &[]),
+            startup: Startup::vanilla(),
             host,
         }
     }
@@ -29,6 +33,10 @@ impl Vanilla {
 impl ServerProvider for Vanilla {
     fn profile(&self) -> &SoftwareProfile {
         &self.profile
+    }
+
+    fn recognise(&self, sample: &Sample) -> Option<Recognised> {
+        self.startup.recognise(sample)
     }
 
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError> {

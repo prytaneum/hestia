@@ -23,6 +23,7 @@ hickory-resolver = "0.26"
 image = { workspace = true }
 p256 = { workspace = true }
 rand = { workspace = true }
+regex = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }
 quick-xml = "0.42"

@@ -217,7 +217,7 @@ fn is_separate_dimension(dir: &Path) -> bool {
     dir.join(BUKKIT_ID).is_file() && OVERWORLDS.iter().all(|name| !dir.join(name).exists())
 }
 
-fn is_dimension(name: &str, worlds: &[String]) -> bool {
+pub(super) fn is_dimension(name: &str, worlds: &[String]) -> bool {
     DIMENSIONS.iter().any(|dimension| {
         name.strip_suffix(dimension)
             .is_some_and(|world| worlds.iter().any(|name| name == world))

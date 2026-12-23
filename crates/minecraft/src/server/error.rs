@@ -42,6 +42,8 @@ pub enum ServerErrorCode {
     ShuttingDown,
     UnknownBackup,
     BackupInterrupted,
+    CopyInterrupted,
+    NoServerFiles,
     NotEnoughSpace,
     UnknownTask,
     InvalidSchedule,
@@ -121,6 +123,10 @@ pub enum ServerError {
     UnknownBackup(String),
     #[error("the server or hestiad stopped before the backup was finished")]
     BackupInterrupted,
+    #[error("the files were not copied: it was cancelled, or the server or hestiad stopped")]
+    CopyInterrupted,
+    #[error("the uploaded files have no server in them")]
+    NoServerFiles,
     #[error("not enough disk space")]
     NotEnoughSpace,
     #[error("no scheduled task has id {0:?}")]
@@ -212,6 +218,8 @@ impl AppError for ServerError {
             Self::ShuttingDown => ServerErrorCode::ShuttingDown,
             Self::UnknownBackup(_) => ServerErrorCode::UnknownBackup,
             Self::BackupInterrupted => ServerErrorCode::BackupInterrupted,
+            Self::CopyInterrupted => ServerErrorCode::CopyInterrupted,
+            Self::NoServerFiles => ServerErrorCode::NoServerFiles,
             Self::NotEnoughSpace => ServerErrorCode::NotEnoughSpace,
             Self::UnknownTask(_) => ServerErrorCode::UnknownTask,
             Self::InvalidSchedule(_) => ServerErrorCode::InvalidSchedule,
@@ -240,6 +248,7 @@ impl AppError for ServerError {
             | Self::EulaNotAccepted
             | Self::NoServer { .. }
             | Self::InvalidSchedule(_)
+            | Self::NoServerFiles
             | Self::InvalidCommand => ErrorKind::Invalid,
             Self::UnknownServer(_)
             | Self::FileNotFound(_)
@@ -253,6 +262,7 @@ impl AppError for ServerError {
             | Self::PortInUse(_)
             | Self::PortTaken { .. }
             | Self::BackupInterrupted
+            | Self::CopyInterrupted
             | Self::NotEnoughSpace
             | Self::ShuttingDown => ErrorKind::Conflict,
             Self::Game(error) => error.kind(),
@@ -288,7 +298,6 @@ impl AppError for ServerError {
                 ("version", version.clone()),
                 ("game", game.clone()),
             ]),
-            Self::UnknownServer(server) => Params::from([("server", server.clone())]),
             Self::NoServer { software, game } => {
                 Params::from([("software", (*software).to_owned()), ("game", game.clone())])
             }

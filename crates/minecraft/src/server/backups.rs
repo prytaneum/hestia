@@ -10,7 +10,9 @@ use db::{Json, Repository};
 use tokio::fs::File;
 use uuid::Uuid;
 
+use super::copy::COPYING;
 use super::manager::{REMOVED, name_conflict};
+use super::provider::Commands;
 use super::run::{conclude, detached};
 use super::session::{Copying, Session};
 use super::worlds::folders;
@@ -190,6 +192,11 @@ impl ServerManager {
                 if let Err(error) = fs::rename(&entry.path(), &self.dir(id)).await {
                     tracing::error!(%id, %error, "cannot put the server directory back");
                 }
+            } else if let Some(id) = name.strip_suffix(COPYING)
+                && let Ok(id) = id.parse()
+            {
+                tracing::warn!(%id, "hestiad ended while this server was being copied");
+                self.discard_copy(id).await;
             } else if name.ends_with(REMOVED) || name.ends_with(RESTORED) {
                 fs::discard(&entry.path()).await;
             }
@@ -252,7 +259,6 @@ impl ServerManager {
         copying: Option<Arc<Copying>>,
     ) -> Result<(), ServerError> {
         let profile = self.providers.get(&backup.server.software)?.profile();
-        let commands = &profile.commands;
         let dir = self.dir(backup.server_id);
         let path = self.backup_file(backup);
         let part = path.with_extension(PART);
@@ -265,18 +271,12 @@ impl ServerManager {
         }
 
         let live = copying.as_ref().is_some_and(|copying| copying.is_live());
-        if live {
-            session.command(commands.pause_saving.to_owned())?;
-            let after = session.command(commands.save.to_owned())?;
-            let saved = session.prints(after, commands.is_saved);
-            if tokio::time::timeout(SAVE_TIMEOUT, saved).await.is_err() {
-                session.note("The server did not confirm the save, backing it up anyway");
-            }
-        }
-        let archived = self.pack_dir(&dir, &part, profile.kinds, copying).await;
-        if live {
-            let _ = session.command(commands.resume_saving.to_owned());
-        }
+        let packing = self.pack_dir(&dir, &part, profile.kinds, copying);
+        let archived = if live {
+            saved(session, &profile.commands, packing).await?
+        } else {
+            packing.await
+        };
 
         let stored = match archived {
             Ok((contents, skipped, size)) => {
@@ -492,7 +492,7 @@ impl ServerManager {
         }
     }
 
-    async fn ensure_space(&self, dir: &Path, needed: u64) -> Result<(), ServerError> {
+    pub(super) async fn ensure_space(&self, dir: &Path, needed: u64) -> Result<(), ServerError> {
         let available = fs::available(dir).await.map_err(ServerError::io(dir))?;
         if available < needed {
             tracing::warn!(dir = %dir.display(), needed, available, "not enough disk space");
@@ -514,6 +514,22 @@ impl ServerManager {
             .join(backup.server_id.to_string())
             .join(format!("{}.zip", backup.id))
     }
+}
+
+pub(super) async fn saved<T>(
+    session: &Session,
+    commands: &Commands,
+    copy: impl Future<Output = T>,
+) -> Result<T, ServerError> {
+    session.command(commands.pause_saving.to_owned())?;
+    let after = session.command(commands.save.to_owned())?;
+    let saved = session.prints(after, commands.is_saved);
+    if tokio::time::timeout(SAVE_TIMEOUT, saved).await.is_err() {
+        session.note("The server did not confirm the save, copying it anyway");
+    }
+    let copied = copy.await;
+    let _ = session.command(commands.resume_saving.to_owned());
+    Ok(copied)
 }
 
 async fn content_dirs(dir: &Path, kinds: &[ContentKind]) -> Vec<PathBuf> {

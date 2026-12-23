@@ -17,7 +17,7 @@ use crate::core::archive::{archive, extract};
 use crate::core::fs;
 
 const SAVES: &str = "saves";
-pub(super) const LEVEL: &str = "level.dat";
+pub(crate) const LEVEL: &str = "level.dat";
 const ICON: &str = "icon.png";
 const MAX_ICON: u64 = 4 * 1024 * 1024;
 const BACKUPS: &str = "backups";

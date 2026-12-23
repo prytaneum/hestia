@@ -7,7 +7,8 @@ use super::ServerError;
 use crate::core::fs;
 use crate::core::properties::Properties;
 
-const FILE: &str = "server.properties";
+pub(super) const FILE: &str = "server.properties";
+pub(super) const PORT_KEY: &str = "server-port";
 
 #[derive(Default)]
 pub(super) struct PropertiesFiles {

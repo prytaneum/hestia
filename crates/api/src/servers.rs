@@ -9,7 +9,7 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::content::ContentKind;
-use crate::protocol::{Data, Method, Route, Socket};
+use crate::protocol::{Data, Method, Route, Socket, Upload};
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -31,6 +31,7 @@ pub struct Server {
 pub enum ServerStatus {
     Stopped,
     Resolving,
+    Copying { done: u64, total: u64 },
     Java { done: u64, total: u64 },
     Downloading { done: u64, total: u64 },
     Processing,
@@ -76,6 +77,91 @@ impl Route for CreateServer {
     const METHOD: Method = Method::Post;
     const PATH: &'static str = "/v1/servers";
     type Body = NewServer;
+    type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
+pub struct InspectServer {}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+pub struct ServerSample {
+    pub files: Vec<String>,
+    pub contents: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundServer {
+    pub software: Option<String>,
+    pub replaces: Option<String>,
+    pub software_version: Option<String>,
+    pub game_version: Option<String>,
+    pub port: Option<FoundPort>,
+    pub worlds: Vec<String>,
+    pub content: Vec<FoundContent>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundPort {
+    pub port: u16,
+    pub taken_by: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct FoundContent {
+    pub kind: ContentKind,
+    pub count: u32,
+}
+
+impl Route for InspectServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/inspect";
+    type Body = ServerSample;
+    type Response = Data<FoundServer>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportServer {
+    pub name: String,
+    pub software: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub software_version: Option<String>,
+    pub game_version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<NonZeroU16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_max: Option<NonZeroU32>,
+    #[serde(default)]
+    pub eula: bool,
+    #[serde(default)]
+    pub root: String,
+    #[serde(default)]
+    pub size: u64,
+}
+
+impl Upload for ImportServer {
+    const PATH: &'static str = "/v1/servers/import";
+    type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct DuplicateServer {
+    pub server: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct ServerCopy {
+    pub name: String,
+    #[serde(default)]
+    pub tasks: bool,
+}
+
+impl Route for DuplicateServer {
+    const METHOD: Method = Method::Post;
+    const PATH: &'static str = "/v1/servers/{server}/duplicate";
+    type Body = ServerCopy;
     type Response = Data<Server>;
 }
 
@@ -152,11 +238,14 @@ impl Route for RemoveServer {
 pub struct ListSoftware {}
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct Software {
     pub id: String,
     pub name: String,
     pub content: Vec<ContentKind>,
     pub loaders: Vec<String>,
+    pub root_file: String,
+    pub evidence: Vec<String>,
 }
 
 impl Route for ListSoftware {

@@ -1,7 +1,10 @@
 mod backups;
 mod content;
+mod copy;
 mod error;
 mod files;
+mod import;
+mod inspect;
 mod manager;
 mod model;
 mod pack;
@@ -20,6 +23,8 @@ pub use content::ContentSearch;
 pub use db::daemon::{BackupKind, BackupRecord as Backup};
 pub use error::{ServerError, ServerErrorCode};
 pub use files::FileEntry;
+pub use import::ImportedServer;
+pub use inspect::{FoundServer, PortFound, Sample};
 pub use manager::ServerManager;
 use model::Stage;
 pub use model::{

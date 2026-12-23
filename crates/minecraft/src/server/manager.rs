@@ -140,8 +140,7 @@ impl ServerManager {
             .choose(&new.software, &game_version, new.software_version)
             .await?;
 
-        let _guard = self.editing.lock().await;
-        let mut record = ServerRecord {
+        let record = ServerRecord {
             id: Uuid::new_v4(),
             name,
             software: new.software,
@@ -152,7 +151,18 @@ impl ServerManager {
             jvm_args: Json(new.jvm_args),
             created_at: Utc::now(),
         };
-        record.ports = Json(self.assign_ports(&record, new.ports).await?);
+        let record = self.enroll(record, new.ports).await?;
+        tracing::info!(id = %record.id, "server created");
+        Ok(self.describe(record))
+    }
+
+    pub(super) async fn enroll(
+        &self,
+        mut record: ServerRecord,
+        ports: Ports,
+    ) -> Result<ServerRecord, ServerError> {
+        let _guard = self.editing.lock().await;
+        record.ports = Json(self.assign_ports(&record, ports).await?);
         let dir = self.dir(record.id);
         tokio::fs::create_dir_all(&dir)
             .await
@@ -161,8 +171,7 @@ impl ServerManager {
             fs::discard(&dir).await;
             return Err(name_conflict(error, record.name));
         }
-        tracing::info!(id = %record.id, "server created");
-        Ok(self.describe(record))
+        Ok(record)
     }
 
     #[tracing::instrument(skip(self, update))]
@@ -251,7 +260,7 @@ impl ServerManager {
         if staged {
             fs::discard(&trash).await;
         }
-        self.sessions().by_id.remove(&record.id);
+        self.forget(record.id);
         if backups {
             for backup in self.db.backups().of(&record.id).await? {
                 self.discard_backup(&backup).await?;
@@ -269,6 +278,8 @@ impl ServerManager {
                 Software {
                     id: profile.id.to_owned(),
                     name: profile.name.to_owned(),
+                    root_file: profile.root_file,
+                    evidence: profile.evidence,
                     content: profile.kinds,
                     loaders: profile.loaders,
                 }
@@ -391,20 +402,7 @@ impl ServerManager {
         record: &ServerRecord,
         requested: Ports,
     ) -> Result<Ports, ServerError> {
-        let used = self
-            .db
-            .servers()
-            .ports()
-            .await?
-            .into_iter()
-            .filter(|(id, ..)| *id != record.id)
-            .flat_map(|(_, server, ports)| {
-                ports.0.into_iter().map(move |(name, port)| {
-                    let server = server.clone();
-                    (port, PortHolder { server, name })
-                })
-            })
-            .collect();
+        let used = self.used_ports(Some(record.id)).await?;
         assign(
             self.providers.get(&record.software)?.profile().ports,
             &record.name,
@@ -412,6 +410,26 @@ impl ServerManager {
             requested,
             used,
         )
+    }
+
+    pub(super) async fn used_ports(
+        &self,
+        except: Option<Uuid>,
+    ) -> Result<HashMap<u16, PortHolder>, ServerError> {
+        Ok(self
+            .db
+            .servers()
+            .ports()
+            .await?
+            .into_iter()
+            .filter(|(id, ..)| Some(*id) != except)
+            .flat_map(|(_, server, ports)| {
+                ports.0.into_iter().map(move |(name, port)| {
+                    let server = server.clone();
+                    (port, PortHolder { server, name })
+                })
+            })
+            .collect())
     }
 
     pub(super) fn dir(&self, id: Uuid) -> PathBuf {
@@ -444,6 +462,10 @@ impl ServerManager {
         let mut sessions = self.sessions();
         sessions.closing = true;
         sessions.by_id.values().cloned().collect()
+    }
+
+    pub(super) fn forget(&self, id: Uuid) {
+        self.sessions().by_id.remove(&id);
     }
 
     fn sessions(&self) -> MutexGuard<'_, Sessions> {
