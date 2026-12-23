@@ -16,7 +16,7 @@ import { useInstanceUsage } from '../queries/usage';
 import type { InstanceTabProps } from '../registry';
 import { LogCard } from './detail-logs';
 import { ContinueCard } from './detail-overview-continue';
-import { PackCard } from './detail-pack-card';
+import { InstancePackCard } from './detail-pack-card';
 
 export function OverviewTab({
   instance,
@@ -59,7 +59,7 @@ export function OverviewTab({
       </div>
 
       <div className="space-y-4">
-        <PackCard id={instance.id} busy={busy} />
+        <InstancePackCard id={instance.id} busy={busy} />
         <SideCard title={m['app.instances.overview.details']()}>
           <div className="divide-y divide-border">
             <Stat

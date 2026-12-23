@@ -9,4 +9,5 @@ export { BrowseDialog } from './ui/browse-dialog';
 export { CurseForgeSection } from './ui/curseforge-section';
 export { ContentList } from './ui/installed-list';
 export { ContentTab } from './ui/installed-tab';
+export { PackCard } from './ui/pack-card';
 export { WorldsTab } from './ui/worlds-tab';

@@ -73,7 +73,7 @@ export function InstancesPage({
 
   const pickPack = async () => {
     const path = await dialogApi.pickFile(
-      m['app.instances.pack.import_picker_title'](),
+      m['app.content.pack.import_picker_title'](),
       IMPORT_FILTERS,
     );
     if (!path) return;

@@ -179,6 +179,20 @@
       "drop": {
         "title": "Solte para adicionar a {target}",
         "description": "{count} arquivos · cada um é classificado por tipo e vinculado à origem quando reconhecido"
+      },
+      "pack": {
+        "title": "Modpack",
+        "version": "Versão {version}",
+        "update_available": "{version} está disponível",
+        "reinstall": "Reinstalar",
+        "blocked_title": "Baixe estes manualmente",
+        "blocked_description": "Os autores não permitem que outros apps os baixem. Salve cada arquivo na pasta mods.",
+        "import": "Importar modpack",
+        "import_picker_title": "Importar um modpack",
+        "open_download": "Abrir página de download",
+        "unlink": "Desvincular modpack",
+        "unlink_title": "Desvincular {name}?",
+        "unlink_description": "Os arquivos continuam, mas o Hestia não vai mais oferecer atualizações deste modpack. Isso não pode ser desfeito."
       }
     }
   }

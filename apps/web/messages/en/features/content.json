@@ -179,6 +179,20 @@
       "drop": {
         "title": "Drop to add to {target}",
         "description": "{count} files · each is sorted by type and linked to its source when recognized"
+      },
+      "pack": {
+        "title": "Modpack",
+        "version": "Version {version}",
+        "update_available": "{version} is available",
+        "reinstall": "Reinstall",
+        "blocked_title": "Download these manually",
+        "blocked_description": "Their authors don't allow other apps to download them. Save each file into the mods folder.",
+        "import": "Import modpack",
+        "import_picker_title": "Import a modpack",
+        "open_download": "Open download page",
+        "unlink": "Unlink modpack",
+        "unlink_title": "Unlink {name}?",
+        "unlink_description": "The files stay, but Hestia won't offer updates for this modpack anymore. This can't be undone."
       }
     }
   }

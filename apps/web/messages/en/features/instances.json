@@ -203,22 +203,6 @@
         "description": "Your worlds stay, but an older version may not open them.",
         "submit": "Change version"
       },
-      "pack": {
-        "title": "Modpack",
-        "version": "Version {version}",
-        "update_available": "{version} is available",
-        "update": "Update modpack",
-        "up_to_date": "Up to date",
-        "reinstall": "Reinstall",
-        "blocked_title": "Download these manually",
-        "blocked_description": "Their authors don't allow other apps to download them. Save each file into the instance's mods folder.",
-        "import": "Import modpack",
-        "import_picker_title": "Import a modpack",
-        "open_download": "Open download page",
-        "unlink": "Unlink modpack",
-        "unlink_title": "Unlink {name}?",
-        "unlink_description": "The files stay in this instance, but Hestia won't offer updates for this modpack anymore. This can't be undone."
-      },
       "notice": {
         "ready": "{name} is ready",
         "failed": "{name} ran into a problem",

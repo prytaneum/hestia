@@ -65,7 +65,7 @@ export function NewInstanceMenu({
               },
               {
                 id: 'pack',
-                label: m['app.instances.pack.import'](),
+                label: m['app.content.pack.import'](),
                 icon: PackageIcon,
                 onSelect: onImportPack,
                 disabled: importing,
