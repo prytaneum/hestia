@@ -1,6 +1,12 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { Server, ServerRef, ServerWorld, Task } from '@/api/server';
+import type {
+  Player,
+  Server,
+  ServerRef,
+  ServerWorld,
+  Task,
+} from '@/api/server';
 
 import type { BackupTarget } from './model/backups';
 import type { FileNode, FileSort, FileSortKey } from './model/file-tree';
@@ -289,4 +295,30 @@ export const taskStore = createStore(
 export function useTaskDialog() {
   const state = useSelector(taskStore, (current) => current);
   return { ...state, ...taskStore.actions };
+}
+
+type PlayerDialog = 'add' | 'kick' | 'ban' | 'op' | 'whitelist';
+
+interface PlayerState {
+  dialog: PlayerDialog | null;
+  player: Player | null;
+  name: string;
+}
+
+export const playerStore = createStore(
+  { dialog: null, player: null, name: '' } as PlayerState,
+  ({ setState }) => ({
+    open: (dialog: 'kick' | 'ban' | 'op', player: Player) =>
+      setState((state) => ({ ...state, dialog, player })),
+    add: (name = '') =>
+      setState((state) => ({ ...state, dialog: 'add', name })),
+    turnOnWhitelist: () =>
+      setState((state) => ({ ...state, dialog: 'whitelist' })),
+    close: () => setState((state) => ({ ...state, dialog: null })),
+  }),
+);
+
+export function usePlayerDialog() {
+  const state = useSelector(playerStore, (current) => current);
+  return { ...state, ...playerStore.actions };
 }

@@ -34,7 +34,13 @@
       "invalid_schedule": "Este agendamento não é válido",
       "internal": "A operação no servidor falhou",
       "copy_interrupted": "Os arquivos não foram copiados: a cópia foi cancelada, ou o servidor ou o daemon parou",
-      "no_server_files": "Os arquivos enviados não têm um servidor"
+      "no_server_files": "Os arquivos enviados não têm um servidor",
+      "invalid_player_name": "Nomes de jogador devem ter de 1 a 32 caracteres, sem espaços nem aspas",
+      "invalid_reason": "Motivos devem ter uma única linha de até 256 caracteres",
+      "unknown_player": "Nenhuma conta do Minecraft se chama {name}",
+      "player_offline": "{name} não está online",
+      "not_applied": "O servidor não aplicou a mudança, veja o console",
+      "invalid_player_list": "Não foi possível ler o {file} do servidor, corrija-o ou exclua-o"
     }
   }
 }

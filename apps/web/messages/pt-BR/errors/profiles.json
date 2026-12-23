@@ -1,0 +1,11 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "profiles": {
+      "network": "Não foi possível acessar os servidores do Minecraft",
+      "rate_limited": "Muitas buscas de jogadores, tente de novo em instantes",
+      "service": "Os servidores do Minecraft responderam com um erro ({status})",
+      "invalid_response": "Os servidores do Minecraft deram uma resposta inesperada"
+    }
+  }
+}

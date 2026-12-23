@@ -1,0 +1,11 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errors": {
+    "profiles": {
+      "network": "Couldn't reach Minecraft's servers",
+      "rate_limited": "Too many player lookups, try again in a moment",
+      "service": "Minecraft's servers answered with an error ({status})",
+      "invalid_response": "Minecraft's servers gave an unexpected answer"
+    }
+  }
+}

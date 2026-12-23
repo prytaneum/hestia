@@ -9,6 +9,7 @@ import {
   serverApi,
   serverBackupApi,
   serverContentApi,
+  serverPlayerApi,
   serverTaskApi,
 } from '@/api/server';
 import { useContentCache } from '@/features/content';
@@ -25,6 +26,7 @@ import {
   orphanedBackupsQuery,
   packQuery,
   packUpdateQuery,
+  playersQuery,
   propertiesQuery,
   serversQuery,
   softwareQuery,
@@ -69,6 +71,7 @@ export function useServerEvents() {
           const servers = queryClient.getQueryData(serversQuery(name).queryKey);
           for (const server of servers ?? []) {
             queryClient.invalidateQueries(backupsQuery(server));
+            queryClient.invalidateQueries(playersQuery(server));
             queryClient.invalidateQueries(tasksQuery(server));
           }
         }),
@@ -107,6 +110,7 @@ export function useServerEvents() {
             queryClient.invalidateQueries(diskQuery(remote));
             queryClient.invalidateQueries(packQuery(server));
             queryClient.invalidateQueries(packUpdateQuery(server));
+            queryClient.invalidateQueries(playersQuery(server));
             queryClient.invalidateQueries(worldsQuery(server));
             queryClient.invalidateQueries({ queryKey: filesKey(server) });
             content.refresh(serverKey(server));
@@ -123,6 +127,16 @@ export function useServerEvents() {
           queryClient.invalidateQueries(backupsQuery(server));
           queryClient.invalidateQueries(orphanedBackupsQuery(server.remote));
         }),
+      [queryClient],
+    ),
+  );
+
+  useSubscription(
+    useCallback(
+      () =>
+        serverPlayerApi.onChanged((server) =>
+          queryClient.invalidateQueries(playersQuery(server)),
+        ),
       [queryClient],
     ),
   );

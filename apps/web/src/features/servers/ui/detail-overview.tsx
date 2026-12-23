@@ -4,12 +4,13 @@ import { Stat } from '@/components/detail/stat';
 import { UsagePanel } from '@/components/metrics/usage-panel';
 import { Button } from '@/components/ui/button';
 import { remoteLabel } from '@/features/daemon';
-import { formatBytes, formatDate } from '@/lib/format';
+import { formatBytes, formatDate, formatProgress } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { serverAddress } from '../model/address';
 import { memoryBytes } from '../model/memory';
 import { USAGE_WINDOW_MS } from '../model/usage';
+import { useOnlinePlayers } from '../queries/players';
 import { useServerDisk } from '../queries/servers';
 import { useSoftwareName, useSoftwareUpdate } from '../queries/software';
 import { useUsageHistory } from '../queries/stats';
@@ -22,6 +23,7 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
   const software = useSoftwareName(server);
   const samples = useUsageHistory(server);
   const disk = useServerDisk(server);
+  const players = useOnlinePlayers(server);
 
   return (
     <div className="grid flex-1 gap-6 lg:grid-cols-[1fr_260px]">
@@ -50,6 +52,12 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
                 </span>
               }
             />
+            {players && (
+              <Stat
+                label={m['app.servers.tabs.players']()}
+                value={formatProgress(players.count, players.max, 'count')}
+              />
+            )}
             <Stat
               label={m['app.servers.overview.software']()}
               value={

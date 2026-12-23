@@ -34,7 +34,13 @@
       "invalid_schedule": "This schedule isn't valid",
       "internal": "The server operation failed",
       "copy_interrupted": "The files weren't copied: it was cancelled, or the server or the daemon stopped",
-      "no_server_files": "The uploaded files have no server in them"
+      "no_server_files": "The uploaded files have no server in them",
+      "invalid_player_name": "Player names must be 1 to 32 characters without spaces or quotes",
+      "invalid_reason": "Reasons must be a single line of up to 256 characters",
+      "unknown_player": "No Minecraft account is named {name}",
+      "player_offline": "{name} isn't online",
+      "not_applied": "The server didn't apply the change, check its console",
+      "invalid_player_list": "The server's {file} can't be read, fix or delete it"
     }
   }
 }

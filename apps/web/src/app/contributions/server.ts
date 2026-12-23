@@ -15,12 +15,14 @@ import {
   ServerJavaSettings,
   ServerNetworkSettings,
   ServerOverviewTab,
+  ServerPlayersTab,
   ServerPropertiesSettings,
   ServerScheduleTab,
   ServerWorldsTab,
   serverSettingsSections,
   serverTabs,
   softwareVisuals,
+  useOnlinePlayerCount,
   useServerContentCount,
 } from '@/features/servers';
 import { m } from '@/paraglide/messages.js';
@@ -38,6 +40,14 @@ export function registerServer() {
       order: 20,
       label: m['app.servers.tabs.console'],
       content: ServerConsoleTab,
+      fill: true,
+    },
+    {
+      id: 'players',
+      order: 25,
+      label: m['app.servers.tabs.players'],
+      content: ServerPlayersTab,
+      useCount: useOnlinePlayerCount,
       fill: true,
     },
     {

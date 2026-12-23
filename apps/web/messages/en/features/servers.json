@@ -161,6 +161,7 @@
       "tabs": {
         "overview": "Overview",
         "console": "Console",
+        "players": "Players",
         "content": "Content",
         "worlds": "Worlds",
         "files": "Files",
@@ -637,7 +638,141 @@
         "empty_title": "Nothing scheduled",
         "empty_description": "Back up, restart or run commands on this server at set times."
       },
-      "new_from_backup": "Restore a deleted server"
+      "new_from_backup": "Restore a deleted server",
+      "players": {
+        "search": "Search players",
+        "add": "Add player",
+        "untracked": "Restart the server to see who is online.",
+        "operator": "Operator",
+        "whitelisted": "Whitelisted",
+        "not_whitelisted": "Not whitelisted",
+        "never_joined": "Never joined",
+        "just_now": "Just now",
+        "presence": {
+          "online": "Online",
+          "offline": "Offline",
+          "banned": "Banned"
+        },
+        "dimension": {
+          "overworld": "Overworld",
+          "nether": "Nether",
+          "end": "End"
+        },
+        "filter": {
+          "label": "Filter",
+          "remove": "Remove filter {name}",
+          "clear_all": "Clear all",
+          "clear": "Clear filters",
+          "shown": [
+            {
+              "declarations": [
+                "input count",
+                "input shown",
+                "local countPlural = count: plural"
+              ],
+              "selectors": [
+                "countPlural"
+              ],
+              "match": {
+                "countPlural=one": "{shown} of {count} player",
+                "countPlural=other": "{shown} of {count} players"
+              }
+            }
+          ]
+        },
+        "whitelist": {
+          "on": "Whitelist on",
+          "off": "Whitelist off",
+          "on_hint": "Only whitelisted players and operators can join",
+          "off_hint": "Anyone can join, except banned players",
+          "turned_on": "Whitelist turned on",
+          "turned_off": "Whitelist turned off",
+          "confirm_title": "Turn on the whitelist?",
+          "confirm_description": [
+            {
+              "declarations": [
+                "input count",
+                "input names",
+                "local countPlural = count: plural"
+              ],
+              "selectors": [
+                "countPlural"
+              ],
+              "match": {
+                "countPlural=one": "{names} is online and not whitelisted.",
+                "countPlural=other": "{names} are online and not whitelisted."
+              }
+            }
+          ],
+          "confirm_add": "Add them to the whitelist",
+          "confirm": "Turn on"
+        },
+        "empty_title": "No players yet",
+        "empty_description": "People show up here after they join. You can also add them before that.",
+        "no_match": "No players match",
+        "add_name": "Add {name}",
+        "panel": {
+          "copy_uuid": "Copy UUID",
+          "uuid_copied": "UUID copied",
+          "online_for": "Online for",
+          "last_seen": "Last seen",
+          "play_time": "Play time",
+          "deaths": "Deaths",
+          "location": "Location",
+          "location_hint": "As of the last world save",
+          "joins": "Can join this server",
+          "joins_operator": "Can join as an operator",
+          "whitelist_unused": "No effect while the whitelist is off",
+          "operator_hint": "Can run every command"
+        },
+        "ban": {
+          "no_reason": "No reason given",
+          "by": "By {name}",
+          "from_console": "From Hestia or the console",
+          "until": "Until {date}"
+        },
+        "action": {
+          "allow": "Add to whitelist",
+          "disallow": "Remove from whitelist",
+          "op": "Make operator",
+          "deop": "Remove operator",
+          "kick": "Kick",
+          "ban": "Ban",
+          "pardon": "Unban"
+        },
+        "dialog": {
+          "kick_title": "Kick {name}?",
+          "kick_description": "They are disconnected, but can join again.",
+          "ban_title": "Ban {name}?",
+          "ban_online": "They are disconnected now and can't join until you unban them.",
+          "ban_offline": "They can't join until you unban them.",
+          "op_title": "Make {name} an operator?",
+          "op_description": "Operators can run every command, including stopping the server.",
+          "reason": "Reason",
+          "reason_hint": "Optional, shown to the player"
+        },
+        "new": {
+          "name": "Minecraft name",
+          "empty": "The account shows up here",
+          "invalid": "Use 3 to 16 letters, numbers or _",
+          "unknown": "No Minecraft account has this name",
+          "has_played": "Has played here",
+          "fresh": "New here",
+          "whitelist": "Whitelist",
+          "allow_hint": "Can join while the whitelist is on.",
+          "op_hint": "Can join, and run every command.",
+          "ban_hint": "Can't join, even if whitelisted."
+        },
+        "notice": {
+          "op": "{name} is now an operator",
+          "deop": "{name} is no longer an operator",
+          "allow": "{name} added to the whitelist",
+          "disallow": "{name} removed from the whitelist",
+          "ban": "{name} banned",
+          "pardon": "{name} can join again",
+          "kick": "{name} kicked"
+        }
+      }
     }
   }
 }

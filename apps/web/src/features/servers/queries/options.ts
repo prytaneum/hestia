@@ -1,6 +1,7 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 
 import type { Usage } from '@/api/core/usage';
+import { profilesApi } from '@/api/profiles';
 import {
   type Schedule,
   type Server,
@@ -11,6 +12,7 @@ import {
   serverContentApi,
   serverFilesApi,
   serverPackApi,
+  serverPlayerApi,
   serverTaskApi,
   serverWorldApi,
 } from '@/api/server';
@@ -20,6 +22,7 @@ import { serverKey } from '../model/server-key';
 
 const rootKey = ['servers'] as const;
 const VERSIONS_STALE_MS = 10 * 60_000;
+const PROFILE_STALE_MS = 10 * 60_000;
 
 export const serversQuery = (remote: string) =>
   queryOptions({
@@ -121,6 +124,26 @@ export const worldsQuery = (server: ServerRef) =>
   queryOptions({
     queryKey: [...rootKey, 'worlds', serverKey(server)],
     queryFn: () => serverWorldApi.list(server),
+  });
+
+export const playersQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'players', serverKey(server)],
+    queryFn: () => serverPlayerApi.list(server),
+  });
+
+export const playerDetailsQuery = (server: ServerRef, player: string) =>
+  queryOptions({
+    queryKey: [...playersQuery(server).queryKey, player],
+    queryFn: () => serverPlayerApi.details(server, player),
+  });
+
+export const profileQuery = (name: string | null) =>
+  queryOptions({
+    queryKey: [...rootKey, 'profile', name],
+    queryFn: name ? () => profilesApi.find(name) : skipToken,
+    staleTime: PROFILE_STALE_MS,
+    retry: false,
   });
 
 export const backupsQuery = (server: ServerRef) =>

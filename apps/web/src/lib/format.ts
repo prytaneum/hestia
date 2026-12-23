@@ -99,6 +99,16 @@ export function formatDuration(duration: DurationLikeObject): string {
     .toHuman();
 }
 
+export function formatHours(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  return new Intl.NumberFormat(getLocale(), {
+    style: 'unit',
+    unit: hours > 0 ? 'hour' : 'minute',
+    unitDisplay: 'short',
+  }).format(hours || minutes);
+}
+
 export function timeZone(): string {
   return DateTime.local().zoneName.replaceAll('_', ' ');
 }

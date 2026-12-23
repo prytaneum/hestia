@@ -30,6 +30,10 @@ export interface Routes {
   'GET /v1/servers/{server}/worlds': { params: { server: string, }; body: null; response: Array<World> };
   'POST /v1/servers/{server}/worlds/{world}/use': { params: { server: string, world: string, }; body: null; response: null };
   'DELETE /v1/servers/{server}/worlds/{world}': { params: { server: string, world: string, }; body: null; response: null };
+  'GET /v1/servers/{server}/players': { params: { server: string, }; body: null; response: Players };
+  'GET /v1/servers/{server}/players/{player}': { params: { server: string, player: string, }; body: null; response: PlayerDetails };
+  'POST /v1/servers/{server}/players/{player}': { params: { server: string, player: string, }; body: PlayerChange; response: null };
+  'PATCH /v1/servers/{server}/whitelist': { params: { server: string, }; body: WhitelistUpdate; response: null };
   'GET /v1/servers/{server}/files': { params: { server: string, path: string, }; body: null; response: Array<FileEntry> };
   'POST /v1/servers/{server}/files': { params: { server: string, path: string, }; body: null; response: null };
   'PATCH /v1/servers/{server}/files': { params: { server: string, path: string, }; body: FileTarget; response: null };
@@ -58,6 +62,8 @@ export type BackupContents = { worlds: number, content: number, other: number, }
 export type BackupKind = "manual" | "automatic" | "beforeRestore";
 
 export type Backups = { backups: Array<Backup>, available: number | null, };
+
+export type Ban = { reason: string | null, source: string | null, expires: string | null, };
 
 export type BlockedFile = { name: string, url: string, };
 
@@ -123,6 +129,8 @@ export type KeyStatus = { builtIn: boolean, custom: boolean, };
 
 export type LocalDaemonStatus = { "state": "not_installed" } | { "state": "stopped" } | { "state": "running", version: Version, };
 
+export type Location = { dimension: string, x: number, y: number, z: number, };
+
 export type LogLine = { position: number, source: LogSource, text: string, };
 
 export type LogSource = "server" | "command" | "hestia";
@@ -156,6 +164,14 @@ export type PageInfo = { page: number, pageSize: number, totalItems: number, tot
 export type Paginated<T> = { data: Array<T>, pagination: PageInfo, };
 
 export type PlannedContent = { projectId: string, title: string, iconUrl: string | null, version: string, };
+
+export type Player = { uuid: string | null, name: string, onlineSince: string | null, lastSeen: string | null, operator: boolean, whitelisted: boolean, ban: Ban | null, };
+
+export type PlayerChange = { "action": "op" } | { "action": "deop" } | { "action": "allow" } | { "action": "disallow" } | { "action": "ban", reason: string | null, } | { "action": "pardon" } | { "action": "kick", reason: string | null, };
+
+export type PlayerDetails = { playSeconds: number | null, deaths: number | null, location: Location | null, };
+
+export type Players = { tracked: boolean, whitelist: boolean, max: number, players: Array<Player>, };
 
 export type Property = { key: string, value: string, managed: boolean, };
 
@@ -200,5 +216,7 @@ export type TaskUpdate = { action?: Action | null, schedule?: Schedule | null, e
 export type ToggledContent = { fileName: string, };
 
 export type Version = { version: string, apiVersion: string, os: string, arch: string, executable?: string | null, };
+
+export type WhitelistUpdate = { enabled: boolean, };
 
 export type World = { name: string, active: boolean, lastPlayed: string | null, };

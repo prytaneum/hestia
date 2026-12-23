@@ -161,6 +161,7 @@
       "tabs": {
         "overview": "Visão geral",
         "console": "Console",
+        "players": "Jogadores",
         "content": "Conteúdo",
         "worlds": "Mundos",
         "files": "Arquivos",
@@ -637,7 +638,141 @@
         "empty_title": "Nada agendado",
         "empty_description": "Faça backup, reinicie ou execute comandos neste servidor em horários definidos."
       },
-      "new_from_backup": "Restaurar um servidor excluído"
+      "new_from_backup": "Restaurar um servidor excluído",
+      "players": {
+        "search": "Buscar jogadores",
+        "add": "Adicionar jogador",
+        "untracked": "Reinicie o servidor para ver quem está online.",
+        "operator": "Operador",
+        "whitelisted": "Na whitelist",
+        "not_whitelisted": "Fora da whitelist",
+        "never_joined": "Nunca entrou",
+        "just_now": "Agora mesmo",
+        "presence": {
+          "online": "Online",
+          "offline": "Offline",
+          "banned": "Banidos"
+        },
+        "dimension": {
+          "overworld": "Superfície",
+          "nether": "Nether",
+          "end": "End"
+        },
+        "filter": {
+          "label": "Filtrar",
+          "remove": "Remover o filtro {name}",
+          "clear_all": "Limpar tudo",
+          "clear": "Limpar filtros",
+          "shown": [
+            {
+              "declarations": [
+                "input count",
+                "input shown",
+                "local countPlural = count: plural"
+              ],
+              "selectors": [
+                "countPlural"
+              ],
+              "match": {
+                "countPlural=one": "{shown} de {count} jogador",
+                "countPlural=other": "{shown} de {count} jogadores"
+              }
+            }
+          ]
+        },
+        "whitelist": {
+          "on": "Whitelist ativada",
+          "off": "Whitelist desativada",
+          "on_hint": "Só jogadores na whitelist e operadores podem entrar",
+          "off_hint": "Qualquer pessoa pode entrar, exceto jogadores banidos",
+          "turned_on": "A whitelist foi ativada",
+          "turned_off": "A whitelist foi desativada",
+          "confirm_title": "Ativar a whitelist?",
+          "confirm_description": [
+            {
+              "declarations": [
+                "input count",
+                "input names",
+                "local countPlural = count: plural"
+              ],
+              "selectors": [
+                "countPlural"
+              ],
+              "match": {
+                "countPlural=one": "{names} está online e fora da whitelist.",
+                "countPlural=other": "{names} estão online e fora da whitelist."
+              }
+            }
+          ],
+          "confirm_add": "Adicionar à whitelist",
+          "confirm": "Ativar"
+        },
+        "empty_title": "Nenhum jogador ainda",
+        "empty_description": "As pessoas aparecem aqui depois de entrar. Você também pode adicioná-las antes disso.",
+        "no_match": "Nenhum jogador encontrado",
+        "add_name": "Adicionar {name}",
+        "panel": {
+          "copy_uuid": "Copiar UUID",
+          "uuid_copied": "UUID copiado",
+          "online_for": "Online há",
+          "last_seen": "Visto por último",
+          "play_time": "Tempo de jogo",
+          "deaths": "Mortes",
+          "location": "Localização",
+          "location_hint": "No último salvamento do mundo",
+          "joins": "Pode entrar neste servidor",
+          "joins_operator": "Pode entrar como operador",
+          "whitelist_unused": "Sem efeito com a whitelist desativada",
+          "operator_hint": "Pode executar todos os comandos"
+        },
+        "ban": {
+          "no_reason": "Nenhum motivo informado",
+          "by": "Por {name}",
+          "from_console": "Pelo Hestia ou pelo console",
+          "until": "Até {date}"
+        },
+        "action": {
+          "allow": "Adicionar à whitelist",
+          "disallow": "Remover da whitelist",
+          "op": "Tornar operador",
+          "deop": "Remover operador",
+          "kick": "Expulsar",
+          "ban": "Banir",
+          "pardon": "Desbanir"
+        },
+        "dialog": {
+          "kick_title": "Expulsar {name}?",
+          "kick_description": "A pessoa é desconectada, mas pode entrar de novo.",
+          "ban_title": "Banir {name}?",
+          "ban_online": "A pessoa é desconectada agora e não pode entrar até você desbanir.",
+          "ban_offline": "A pessoa não pode entrar até você desbanir.",
+          "op_title": "Tornar {name} operador?",
+          "op_description": "Operadores podem executar todos os comandos, inclusive parar o servidor.",
+          "reason": "Motivo",
+          "reason_hint": "Opcional, mostrado ao jogador"
+        },
+        "new": {
+          "name": "Nome no Minecraft",
+          "empty": "A conta aparece aqui",
+          "invalid": "Use de 3 a 16 letras, números ou _",
+          "unknown": "Nenhuma conta do Minecraft tem este nome",
+          "has_played": "Já jogou aqui",
+          "fresh": "Novo por aqui",
+          "whitelist": "Whitelist",
+          "allow_hint": "Pode entrar com a whitelist ativada.",
+          "op_hint": "Pode entrar e executar todos os comandos.",
+          "ban_hint": "Não pode entrar, nem na whitelist."
+        },
+        "notice": {
+          "op": "{name} agora é operador",
+          "deop": "{name} não é mais operador",
+          "allow": "{name} foi adicionado à whitelist",
+          "disallow": "{name} foi removido da whitelist",
+          "ban": "{name} foi banido",
+          "pardon": "{name} pode entrar de novo",
+          "kick": "{name} foi expulso"
+        }
+      }
     }
   }
 }

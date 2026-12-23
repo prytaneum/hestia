@@ -10,7 +10,7 @@ export function AccountAvatar({
   size = 32,
   className,
 }: {
-  uuid: string;
+  uuid: string | null;
   name: string;
   size?: number;
   className?: string;
@@ -23,7 +23,7 @@ export function AccountAvatar({
     className,
   );
 
-  if (failedUuid === uuid) {
+  if (uuid === null || failedUuid === uuid) {
     return (
       <span
         style={style}
