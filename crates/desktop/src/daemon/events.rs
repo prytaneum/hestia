@@ -14,6 +14,7 @@ use super::session::Session;
 const STATUS_EVENT: &str = "server:status";
 const INSTALL_PLANNED_EVENT: &str = "server:install-planned";
 const INSTALL_PROGRESS_EVENT: &str = "server:install-progress";
+const BACKUPS_EVENT: &str = "server:backups";
 
 #[derive(Clone, Serialize, TS)]
 pub struct Sourced<'a, T> {
@@ -50,6 +51,7 @@ async fn attend(app: &AppHandle, remote: &str, client: &Client) -> Result<Infall
             Event::InstallProgress(event) => {
                 app.emit(INSTALL_PROGRESS_EVENT, Sourced { remote, event })
             }
+            Event::Backups(event) => app.emit(BACKUPS_EVENT, Sourced { remote, event }),
         };
     }
 }

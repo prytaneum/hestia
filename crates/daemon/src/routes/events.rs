@@ -1,5 +1,6 @@
 use api::events::{
-    Event, InstallPlannedEvent, InstallProgressEvent, PlannedContent, StatusEvent, WatchEvents,
+    Event, InstallPlannedEvent, InstallProgressEvent, PlannedContent, ServerChangedEvent,
+    StatusEvent, WatchEvents,
 };
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::response::Response;
@@ -97,5 +98,6 @@ fn wire(event: ServerEvent) -> Event {
             done,
             total,
         }),
+        ServerEvent::Backups { id } => Event::Backups(ServerChangedEvent { id }),
     }
 }

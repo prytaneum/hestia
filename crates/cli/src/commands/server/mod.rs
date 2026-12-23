@@ -74,6 +74,8 @@ pub enum ServerCommand {
     Rm {
         #[arg(help = "Server name or id")]
         server: String,
+        #[arg(long, help = "Also remove its backups, which are kept otherwise")]
+        backups: bool,
         #[command(flatten)]
         confirm: Confirm,
     },
@@ -104,15 +106,24 @@ impl ServerCommand {
             Self::Console { server } => console::run(app, server).await,
             Self::Exec(args) => exec::run(app, args).await,
             Self::Logs(args) => logs::run(app, args).await,
-            Self::Rm { server, confirm } => {
+            Self::Rm {
+                server,
+                backups,
+                confirm,
+            } => {
                 let client = app.client()?;
                 let server = client.send(&GetServer { server }, &()).await?;
                 let label = format!("{} ({})", server.name, server.id);
+                let removed = if backups {
+                    "all its files and backups"
+                } else {
+                    "all its files"
+                };
                 confirm.ask(format_args!(
-                    "Remove server {label} and all its files? This cannot be undone."
+                    "Remove server {label} and {removed}? This cannot be undone."
                 ));
                 let server = server.id.to_string();
-                client.send(&RemoveServer { server }, &()).await?;
+                client.send(&RemoveServer { server, backups }, &()).await?;
                 app.output.note(format_args!("Removed server {label}"));
                 Ok(())
             }

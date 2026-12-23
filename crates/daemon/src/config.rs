@@ -1,5 +1,5 @@
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use api::protocol::Endpoint;
 use clap::{Parser, Subcommand};
@@ -14,6 +14,7 @@ pub const SHIM: &str = "shim";
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub hosts: Vec<Endpoint>,
+    pub backups: Option<PathBuf>,
 }
 
 impl Config {

@@ -80,8 +80,12 @@ async fn update(
     Ok(wire(server))
 }
 
-async fn remove(ctx: Ctx, RemoveServer { server }: RemoveServer, (): ()) -> Result<(), ApiError> {
-    Ok(ctx.state.servers().remove(&server).await?)
+async fn remove(
+    ctx: Ctx,
+    RemoveServer { server, backups }: RemoveServer,
+    (): (),
+) -> Result<(), ApiError> {
+    Ok(ctx.state.servers().remove(&server, backups).await?)
 }
 
 async fn software(ctx: Ctx, _: ListSoftware, (): ()) -> Result<Vec<Software>, ApiError> {

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use serde::Deserialize;
 
-use super::host::{MODS, PORTS, text};
+use super::host::{COMMANDS, MODS, PORTS, text};
 use super::{JvmHost, Program};
 use crate::content::compatible;
 use crate::core::host::Host;
@@ -14,7 +14,9 @@ use crate::launch::client::classpath;
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
-use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{
+    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
+};
 
 pub(super) struct Knot {
     kind: LoaderKind,
@@ -58,6 +60,10 @@ impl ServerProvider for Knot {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn commands(&self) -> &'static Commands {
+        &COMMANDS
     }
 
     fn content(&self) -> ContentSupport {

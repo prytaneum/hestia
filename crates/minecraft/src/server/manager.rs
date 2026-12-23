@@ -28,6 +28,7 @@ use crate::loader::GameVersion;
 const DEFAULT_MEMORY_MAX: u32 = 2048;
 const MAX_LABEL_CHARS: usize = 64;
 const MAX_KEY_CHARS: usize = 256;
+pub(super) const REMOVED: &str = ".removed";
 const EVENT_CAPACITY: usize = 256;
 
 pub struct ServerManager {
@@ -37,6 +38,7 @@ pub struct ServerManager {
     pub(super) content: Arc<Content>,
     pub(super) mod_manifests: Vec<&'static str>,
     pub(super) root: PathBuf,
+    pub(super) backups: PathBuf,
     pub(super) properties: Arc<PropertiesFiles>,
     pub(super) editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
@@ -59,7 +61,12 @@ impl Sessions {
 }
 
 impl ServerManager {
-    pub fn new(db: DaemonDatabase, root: PathBuf, toolkit: ServerToolkit) -> Self {
+    pub fn new(
+        db: DaemonDatabase,
+        root: PathBuf,
+        backups: PathBuf,
+        toolkit: ServerToolkit,
+    ) -> Self {
         let properties = Arc::new(PropertiesFiles::default());
         Self {
             mod_manifests: toolkit.jvm.loaders.mod_manifests(),
@@ -68,6 +75,7 @@ impl ServerManager {
             content: toolkit.content,
             db,
             root,
+            backups,
             properties,
             editing: AsyncMutex::default(),
             sessions: Mutex::default(),
@@ -206,11 +214,11 @@ impl ServerManager {
     }
 
     #[tracing::instrument(skip(self))]
-    pub async fn remove(&self, server: &str) -> Result<(), ServerError> {
+    pub async fn remove(&self, server: &str, backups: bool) -> Result<(), ServerError> {
         let record = self.find(server).await?;
         let _held = self.claim(record.id, Session::hold)?;
         let dir = self.dir(record.id);
-        let trash = self.root.join(format!("{}.removed", record.id));
+        let trash = self.root.join(format!("{}{REMOVED}", record.id));
         let staged = match fs::rename(&dir, &trash).await {
             Ok(()) => true,
             Err(error) if error.kind() == ErrorKind::NotFound => false,
@@ -226,6 +234,11 @@ impl ServerManager {
             fs::discard(&trash).await;
         }
         self.sessions().by_id.remove(&record.id);
+        if backups {
+            for backup in self.db.backups().of(&record.id).await? {
+                self.discard_backup(&backup).await?;
+            }
+        }
         tracing::info!(id = %record.id, "server removed");
         Ok(())
     }
@@ -337,7 +350,7 @@ impl ServerManager {
             .collect())
     }
 
-    async fn assign_ports(
+    pub(super) async fn assign_ports(
         &self,
         record: &ServerRecord,
         requested: Ports,
@@ -385,6 +398,10 @@ impl ServerManager {
         let session = sessions.open(id, &self.events);
         let claimed = claim(&session)?;
         Ok((session, claimed))
+    }
+
+    pub(super) fn is_closing(&self) -> bool {
+        self.sessions().closing
     }
 
     pub(super) fn close(&self) -> Vec<Arc<Session>> {
@@ -442,7 +459,7 @@ impl ServerManager {
     }
 }
 
-fn name_conflict(error: DbError, name: String) -> ServerError {
+pub(super) fn name_conflict(error: DbError, name: String) -> ServerError {
     if error.is_unique_violation() {
         ServerError::NameTaken(name)
     } else {

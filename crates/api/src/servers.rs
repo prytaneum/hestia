@@ -123,6 +123,8 @@ impl Route for UpdateServer {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct RemoveServer {
     pub server: String,
+    #[serde(default)]
+    pub backups: bool,
 }
 
 impl Route for RemoveServer {

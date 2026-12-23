@@ -10,7 +10,7 @@ use crate::core::fs;
 const FILE_NAME: &str = ".running";
 const START_TOLERANCE_SECS: u64 = 2;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunningMarker {
     pub pid: u32,

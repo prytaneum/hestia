@@ -20,7 +20,8 @@ const COMPLETION_TIMEOUT: Duration = Duration::from_secs(3);
 const STABLE_RUN: Duration = Duration::from_secs(60);
 const RESTART_DELAY: Duration = Duration::from_secs(10);
 const RECOVERY_POLL: Duration = Duration::from_secs(1);
-const MAX_COMMAND_CHARS: usize = 32_000;
+pub(super) const MAX_COMMAND_CHARS: usize = 32_000;
+const COPY_GRACE: Duration = Duration::from_secs(10);
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(90);
 
 impl ServerManager {
@@ -54,6 +55,7 @@ impl ServerManager {
 
     #[tracing::instrument(skip_all)]
     pub async fn restore(self: &Arc<Self>) -> Result<(), ServerError> {
+        self.recover_dirs().await;
         let shims = &self.shims;
         let wanted = self.db.servers().should_run().await?;
         let recorded = shims.recorded().await;
@@ -83,7 +85,7 @@ impl ServerManager {
             let (session, requests) = self.claim(id, Session::begin)?;
             self.spawn(id, session, requests, link);
         }
-        Ok(())
+        self.recover_backups().await
     }
 
     #[tracing::instrument(skip(self))]
@@ -127,8 +129,8 @@ impl ServerManager {
         Ok(self.session(record.id).logs(query).await)
     }
 
-    pub fn detach(&self) {
-        self.close();
+    pub async fn detach(&self) {
+        copied(&self.close()).await;
     }
 
     #[tracing::instrument(skip_all)]
@@ -137,6 +139,7 @@ impl ServerManager {
         for session in &sessions {
             session.suspend();
         }
+        copied(&sessions).await;
         let settled = async {
             for session in &sessions {
                 session.settled().await;
@@ -154,7 +157,7 @@ impl ServerManager {
         }
     }
 
-    async fn launch(self: &Arc<Self>, id: Uuid) -> Result<(), ServerError> {
+    pub(super) async fn launch(self: &Arc<Self>, id: Uuid) -> Result<(), ServerError> {
         let (session, requests) = self.claim(id, Session::begin)?;
         if let Err(error) = self.db.servers().set_should_run(&id, true).await {
             session.finish(ServerStatus::Stopped, error.to_string());
@@ -370,6 +373,17 @@ impl ServerManager {
             ServerStatus::Running if code == Some(0) => Ok(()),
             _ => Err(ServerError::Crashed(code)),
         }
+    }
+}
+
+async fn copied(sessions: &[Arc<Session>]) {
+    let copied = async {
+        for session in sessions {
+            session.copied().await;
+        }
+    };
+    if tokio::time::timeout(COPY_GRACE, copied).await.is_err() {
+        tracing::warn!("a backup did not end in time");
     }
 }
 

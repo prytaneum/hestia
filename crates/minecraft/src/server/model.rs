@@ -112,6 +112,9 @@ pub enum ServerEvent {
         done: u64,
         total: u64,
     },
+    Backups {
+        id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

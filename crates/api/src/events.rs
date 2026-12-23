@@ -14,6 +14,12 @@ pub enum Event {
     Status(StatusEvent),
     InstallPlanned(InstallPlannedEvent),
     InstallProgress(InstallProgressEvent),
+    Backups(ServerChangedEvent),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct ServerChangedEvent {
+    pub id: Uuid,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

@@ -40,6 +40,9 @@ pub enum ServerErrorCode {
     ShimLost,
     InvalidCommand,
     ShuttingDown,
+    UnknownBackup,
+    BackupInterrupted,
+    NotEnoughSpace,
     Internal,
 }
 
@@ -112,6 +115,12 @@ pub enum ServerError {
     InvalidCommand,
     #[error("hestiad is shutting down")]
     ShuttingDown,
+    #[error("no finished backup has id {0:?}, or its file is gone")]
+    UnknownBackup(String),
+    #[error("the server or hestiad stopped before the backup was finished")]
+    BackupInterrupted,
+    #[error("not enough disk space")]
+    NotEnoughSpace,
     #[error("a stored record cannot be read or written: {0}")]
     Stored(#[source] serde_json::Error),
     #[error(transparent)]
@@ -152,7 +161,10 @@ impl ServerError {
 
     pub(crate) fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
         let path = path.to_path_buf();
-        move |source| Self::Io { path, source }
+        move |source| match source.kind() {
+            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => Self::NotEnoughSpace,
+            _ => Self::Io { path, source },
+        }
     }
 }
 
@@ -192,6 +204,9 @@ impl AppError for ServerError {
             Self::ShimLost(_) => ServerErrorCode::ShimLost,
             Self::InvalidCommand => ServerErrorCode::InvalidCommand,
             Self::ShuttingDown => ServerErrorCode::ShuttingDown,
+            Self::UnknownBackup(_) => ServerErrorCode::UnknownBackup,
+            Self::BackupInterrupted => ServerErrorCode::BackupInterrupted,
+            Self::NotEnoughSpace => ServerErrorCode::NotEnoughSpace,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
@@ -218,7 +233,8 @@ impl AppError for ServerError {
             | Self::NoServer { .. }
             | Self::InvalidCommand => ErrorKind::Invalid,
             Self::UnknownServer(_)
-            | Self::FileNotFound(_) => ErrorKind::NotFound,
+            | Self::FileNotFound(_)
+            | Self::UnknownBackup(_) => ErrorKind::NotFound,
             Self::NameTaken(_)
             | Self::FileExists(_)
             | Self::Running
@@ -226,6 +242,8 @@ impl AppError for ServerError {
             | Self::NotRunning
             | Self::PortInUse(_)
             | Self::PortTaken { .. }
+            | Self::BackupInterrupted
+            | Self::NotEnoughSpace
             | Self::ShuttingDown => ErrorKind::Conflict,
             Self::Game(error) => error.kind(),
             Self::Loader(error) => error.kind(),

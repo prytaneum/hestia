@@ -11,6 +11,7 @@ const LOCK: &str = ".lock";
 const DAEMON_LOCK: &str = ".daemon.lock";
 const INSTANCES: &str = "instances";
 const SERVERS: &str = "servers";
+const BACKUPS: &str = "backups";
 const DAEMON: &str = "daemon";
 const SKINS: &str = "skins";
 const JAVA: &str = "java";
@@ -27,6 +28,7 @@ const OWNED: &[&str] = &[
     "hestia.db-journal",
     INSTANCES,
     SERVERS,
+    BACKUPS,
     DAEMON,
     SKINS,
     JAVA,
@@ -84,6 +86,10 @@ impl Layout {
 
     pub fn server(&self, id: &str) -> PathBuf {
         self.servers().join(id)
+    }
+
+    pub fn backups(&self) -> PathBuf {
+        self.root.join(BACKUPS)
     }
 
     pub fn daemon_config_file(&self) -> PathBuf {

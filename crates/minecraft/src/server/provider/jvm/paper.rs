@@ -7,12 +7,14 @@ use common::download::{Checksum, Job};
 use serde::Deserialize;
 
 use super::JvmHost;
-use super::host::{PLUGINS, PORTS};
+use super::host::{COMMANDS, PLUGINS, PORTS};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
-use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{
+    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
+};
 
 const API_URL: &str = "https://fill.papermc.io/v3/projects";
 const DOWNLOAD: &str = "server:default";
@@ -78,6 +80,10 @@ impl ServerProvider for Paper {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn commands(&self) -> &'static Commands {
+        &COMMANDS
     }
 
     fn content(&self) -> ContentSupport {

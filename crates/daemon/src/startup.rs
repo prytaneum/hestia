@@ -69,7 +69,10 @@ pub async fn run(args: Args) -> Result<Exit, DaemonError> {
     clear(&staging)?;
     let toolkit = toolkit(&home, staging)?;
     let content = toolkit.content.clone();
-    let servers = ServerManager::new(db, home.servers(), toolkit);
+    let backups = config
+        .backups
+        .map_or_else(|| home.backups(), |dir| home.root().join(dir));
+    let servers = ServerManager::new(db, home.servers(), backups, toolkit);
 
     let Listeners { incoming, sockets } =
         listener::bind(&config.hosts, acceptor.as_ref(), args.group_socket).await?;
@@ -101,7 +104,7 @@ async fn shutdown(state: AppState, mut requested: mpsc::UnboundedReceiver<Exit>)
     tracing::info!(?exit, "shutting down");
     match exit {
         Exit::Stop => state.servers().shutdown().await,
-        Exit::Detach | Exit::Reload => state.servers().detach(),
+        Exit::Detach | Exit::Reload => state.servers().detach().await,
     }
     exit
 }

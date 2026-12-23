@@ -1239,6 +1239,7 @@ version = "1.0.0-beta.4"
 dependencies = [
  "chrono",
  "common",
+ "serde",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",

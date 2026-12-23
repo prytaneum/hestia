@@ -2,14 +2,16 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use super::host::{PORTS, text};
+use super::host::{COMMANDS, PORTS, text};
 use super::{JvmHost, Program};
 use crate::content::ContentKind;
 use crate::game::Side;
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ServerError;
 use crate::server::ports::PortSpec;
-use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{
+    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
+};
 
 pub(super) struct Vanilla {
     host: Arc<JvmHost>,
@@ -33,6 +35,10 @@ impl ServerProvider for Vanilla {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn commands(&self) -> &'static Commands {
+        &COMMANDS
     }
 
     fn content(&self) -> ContentSupport {

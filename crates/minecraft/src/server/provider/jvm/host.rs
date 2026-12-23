@@ -17,12 +17,17 @@ use crate::loader::{GameVersion, LoaderKind};
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::PropertiesFiles;
-use crate::server::provider::{Launch, Setup, SoftwareVersion};
+use crate::server::provider::{Commands, Launch, Setup, SoftwareVersion};
 use crate::server::{ServerError, Stage};
 
 const CACHE: &str = "servers";
 const EULA_FILE: &str = "eula.txt";
 const EULA_ACCEPTED: &[u8] = b"eula=true\n";
+const SAVED: [&str; 3] = [
+    "Saved the game",
+    "Saved the world",
+    "CONSOLE: Save complete",
+];
 const ENCODING: [&str; 3] = [
     "-Dfile.encoding=UTF-8",
     "-Dstdout.encoding=UTF-8",
@@ -36,6 +41,13 @@ const ADDRESS_KEY: &str = "server-ip";
 const GAME_PORT: &str = "game";
 pub(super) const PLUGINS: &[ContentKind] = &[ContentKind::Plugin, ContentKind::DataPack];
 pub(super) const MODS: &[ContentKind] = &[ContentKind::Mod, ContentKind::DataPack];
+pub(super) const COMMANDS: Commands = Commands {
+    announce: "say",
+    pause_saving: "save-off",
+    save: "save-all flush",
+    is_saved,
+    resume_saving: "save-on",
+};
 pub(super) const PORTS: &[PortSpec] = &[
     PortSpec {
         name: GAME_PORT,
@@ -264,6 +276,14 @@ impl JvmHost {
 
 pub(super) fn text(path: &Path) -> String {
     path.to_string_lossy().into_owned()
+}
+
+fn is_saved(line: &str) -> bool {
+    let message = line
+        .split_once("]: ")
+        .or_else(|| line.split_once("[INFO] "))
+        .map_or(line, |(_, message)| message);
+    SAVED.iter().any(|saved| message.starts_with(saved))
 }
 
 fn assign_ports(properties: &mut Properties, ports: &Ports) -> bool {

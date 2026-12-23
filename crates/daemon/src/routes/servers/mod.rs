@@ -1,3 +1,4 @@
+pub mod backups;
 pub mod console;
 pub mod content;
 pub mod files;

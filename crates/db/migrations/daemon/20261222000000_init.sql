@@ -13,3 +13,19 @@ CREATE TABLE servers (
 );
 
 CREATE UNIQUE INDEX servers_name ON servers (name COLLATE NOCASE);
+
+CREATE TABLE backups (
+    id         BLOB PRIMARY KEY NOT NULL,
+    server_id  BLOB NOT NULL,
+    task_id    BLOB,
+    kind       TEXT NOT NULL,
+    server     TEXT NOT NULL,
+    pack       TEXT,
+    size       INTEGER,
+    error      TEXT,
+    contents   TEXT NOT NULL,
+    skipped    TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX backups_server ON backups (server_id);

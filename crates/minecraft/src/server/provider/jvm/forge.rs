@@ -4,14 +4,16 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use common::download::{Checksum, Job};
 
-use super::host::{MODS, PORTS, text};
+use super::host::{COMMANDS, MODS, PORTS, text};
 use super::{JvmHost, Program};
 use crate::content::compatible;
 use crate::core::fs;
 use crate::game::{Coordinate, Library};
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::ports::PortSpec;
-use crate::server::provider::{ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion};
+use crate::server::provider::{
+    Commands, ContentSupport, Launch, ServerProvider, Setup, SoftwareVersion,
+};
 use crate::server::{ServerError, Stage};
 
 const ARTIFACTS: [&str; 2] = ["forge", "neoforge"];
@@ -106,6 +108,10 @@ impl ServerProvider for Forge {
 
     fn ports(&self) -> &'static [PortSpec] {
         PORTS
+    }
+
+    fn commands(&self) -> &'static Commands {
+        &COMMANDS
     }
 
     fn content(&self) -> ContentSupport {

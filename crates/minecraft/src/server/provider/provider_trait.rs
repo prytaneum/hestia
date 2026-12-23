@@ -20,6 +20,8 @@ pub(in crate::server) trait ServerProvider: Send + Sync {
 
     fn content(&self) -> ContentSupport;
 
+    fn commands(&self) -> &'static Commands;
+
     async fn game_versions(&self) -> Result<Vec<GameVersion>, ServerError>;
 
     async fn default_properties(
@@ -36,6 +38,14 @@ pub(in crate::server) trait ServerProvider: Send + Sync {
 pub(in crate::server) struct ContentSupport {
     pub kinds: &'static [ContentKind],
     pub loaders: &'static [&'static str],
+}
+
+pub(in crate::server) struct Commands {
+    pub announce: &'static str,
+    pub pause_saving: &'static str,
+    pub save: &'static str,
+    pub is_saved: fn(&str) -> bool,
+    pub resume_saving: &'static str,
 }
 
 pub(in crate::server) struct Setup<'a> {

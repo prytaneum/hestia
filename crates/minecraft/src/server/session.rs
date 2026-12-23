@@ -29,6 +29,7 @@ struct State {
     status: ServerStatus,
     staged: Option<Instant>,
     busy: bool,
+    copying: bool,
     lines: VecDeque<LogLine>,
     next: u64,
     suspended: bool,
@@ -46,13 +47,49 @@ pub(super) struct Hold(Arc<Session>);
 
 impl Drop for Hold {
     fn drop(&mut self) {
-        self.0.lock().busy = false;
+        self.0.update(|state| state.busy = false);
+    }
+}
+
+pub(super) struct Copying {
+    session: Arc<Session>,
+    live: bool,
+    process: Option<RunningMarker>,
+}
+
+impl Copying {
+    pub(super) fn session(&self) -> &Arc<Session> {
+        &self.session
+    }
+
+    pub(super) fn is_live(&self) -> bool {
+        self.live
+    }
+
+    pub(super) fn is_interrupted(&self) -> bool {
+        let state = self.session.lock();
+        self.live && (state.status != ServerStatus::Running || state.process != self.process)
+    }
+
+    pub(super) fn replace(self) -> Result<Requests, ServerError> {
+        self.session.update(|state| {
+            state.copying = false;
+            let requests = state.begin()?;
+            state.busy = true;
+            Ok(requests)
+        })
+    }
+}
+
+impl Drop for Copying {
+    fn drop(&mut self) {
+        self.session.update(|state| state.copying = false);
     }
 }
 
 impl State {
     fn idle(&self) -> Result<(), ServerError> {
-        if self.busy {
+        if self.busy || self.copying {
             return Err(ServerError::Busy);
         }
         if self.status.is_active() {
@@ -129,6 +166,20 @@ impl Session {
         state.idle()?;
         state.busy = true;
         Ok(Hold(self.clone()))
+    }
+
+    pub(super) fn copy(self: &Arc<Self>) -> Result<Copying, ServerError> {
+        let mut state = self.lock();
+        let live = state.status == ServerStatus::Running;
+        if state.busy || state.copying || (!live && state.status.is_active()) {
+            return Err(ServerError::Busy);
+        }
+        state.copying = true;
+        Ok(Copying {
+            session: self.clone(),
+            live,
+            process: state.process.clone(),
+        })
     }
 
     pub(super) fn replay(&self) {
@@ -320,9 +371,46 @@ impl Session {
     }
 
     pub(super) async fn settled(&self) {
+        self.until(|state| !state.status.is_active()).await;
+    }
+
+    pub(super) async fn calm(&self) {
+        self.until(|state| {
+            !state.busy
+                && !state.copying
+                && (state.status == ServerStatus::Running || !state.status.is_active())
+        })
+        .await;
+    }
+
+    pub(super) async fn copied(&self) {
+        self.until(|state| !state.copying).await;
+    }
+
+    async fn until(&self, reached: impl Fn(&State) -> bool) {
         let mut changed = self.changed.subscribe();
-        while self.status().is_active() {
+        while !reached(&self.lock()) {
             let _ = changed.changed().await;
+        }
+    }
+
+    pub(super) async fn prints(&self, mut after: u64, expected: impl Fn(&str) -> bool) {
+        loop {
+            let logs = self
+                .logs(LogQuery {
+                    after: Some(after),
+                    tail: None,
+                    wait: true,
+                })
+                .await;
+            let printed = logs
+                .lines
+                .iter()
+                .any(|line| line.source == LogSource::Server && expected(&line.text));
+            if printed || logs.status != ServerStatus::Running {
+                return;
+            }
+            after = logs.next;
         }
     }
 
