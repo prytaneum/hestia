@@ -12,6 +12,7 @@ import { symbolUrl } from '@/features/instances';
 import {
   ServerConsoleTab,
   ServerContentTab,
+  ServerFilesTab,
   ServerGeneralSettings,
   ServerJavaSettings,
   ServerNetworkSettings,
@@ -45,6 +46,13 @@ export function registerServer() {
       label: m['app.servers.tabs.content'],
       content: ServerContentTab,
       useCount: useServerContentCount,
+      fill: true,
+    },
+    {
+      id: 'files',
+      order: 50,
+      label: m['app.servers.tabs.files'],
+      content: ServerFilesTab,
       fill: true,
     },
   );

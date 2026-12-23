@@ -101,7 +101,8 @@
       "tabs": {
         "overview": "Overview",
         "console": "Console",
-        "content": "Content"
+        "content": "Content",
+        "files": "Files"
       },
       "overview": {
         "details": "Details",
@@ -216,6 +217,26 @@
         "enable_query": "Query protocol",
         "enable_rcon": "RCON",
         "rcon_password": "RCON password"
+      },
+      "files": {
+        "root": "Server folder",
+        "new_folder": "New folder",
+        "upload": "Upload",
+        "upload_title": "Upload files",
+        "drop_title": "Drop to upload to {target}",
+        "drop_description": "Files with the same name are replaced",
+        "download": "Download",
+        "download_title": "Save as",
+        "downloaded": "{name} downloaded",
+        "rename": "Rename",
+        "create": "Create",
+        "name": "Name",
+        "empty": "This folder is empty",
+        "remove_title": "Delete {name}?",
+        "remove_description": "The file is deleted from the server.",
+        "remove_folder_description": "The folder and everything in it are deleted from the server.",
+        "unreadable": "This file can't be shown as text.",
+        "read_only": "Compressed files can only be read here."
       }
     }
   }

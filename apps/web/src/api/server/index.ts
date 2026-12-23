@@ -1,4 +1,5 @@
 export * from './content';
+export * from './files';
 export * from './pack';
 export * from './server';
 export * from './streams';

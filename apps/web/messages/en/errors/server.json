@@ -24,6 +24,9 @@
       "shim_lost": "Hestia lost control of the server, which saves and stops on its own",
       "invalid_command": "Commands must be a single line of 1 to 32000 characters",
       "shutting_down": "The daemon is shutting down",
+      "file_not_found": "{path} doesn't exist",
+      "file_exists": "{path} already exists",
+      "invalid_file_name": "{name} isn't a valid file name",
       "internal": "The server operation failed"
     }
   }

@@ -1,6 +1,10 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { Server, ServerRef } from '@/api/server';
+import type {
+  FileEntry,
+  Server,
+  ServerRef,
+} from '@/api/server';
 
 interface RemoveState {
   isOpen: boolean;
@@ -39,4 +43,26 @@ export const settingsStore = createStore(
 export function useSettingsDialog() {
   const state = useSelector(settingsStore, (current) => current);
   return { ...state, ...settingsStore.actions };
+}
+
+type FileDialog = 'edit' | 'rename' | 'remove';
+
+interface FileState {
+  dialog: FileDialog | null;
+  folder: string;
+  file: FileEntry | null;
+}
+
+export const fileStore = createStore(
+  { dialog: null, folder: '', file: null } as FileState,
+  ({ setState }) => ({
+    open: (dialog: FileDialog, folder: string, file: FileEntry) =>
+      setState(() => ({ dialog, folder, file })),
+    close: () => setState((state) => ({ ...state, dialog: null })),
+  }),
+);
+
+export function useFileDialog() {
+  const state = useSelector(fileStore, (current) => current);
+  return { ...state, ...fileStore.actions };
 }

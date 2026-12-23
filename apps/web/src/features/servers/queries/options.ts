@@ -6,6 +6,7 @@ import {
   type Stats,
   serverApi,
   serverContentApi,
+  serverFilesApi,
   serverPackApi,
 } from '@/api/server';
 
@@ -70,6 +71,16 @@ export const packUpdateQuery = (server: ServerRef) =>
     queryKey: [...rootKey, 'pack-update', serverKey(server)],
     queryFn: () => serverPackApi.available(server),
     staleTime: VERSIONS_STALE_MS,
+  });
+
+export const filesKey = (server: ServerRef) =>
+  [...rootKey, 'files', serverKey(server)] as const;
+
+export const filesQuery = (server: ServerRef, path: string) =>
+  queryOptions({
+    queryKey: [...filesKey(server), 'list', path],
+    queryFn: () => serverFilesApi.list(server, path),
+    staleTime: 0,
   });
 
 export const diskQuery = (remote: string) =>

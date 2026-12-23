@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { m } from '@/paraglide/messages.js';
 
 export function ConfirmDialog({
@@ -19,8 +20,10 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  destructive = true,
   pending = false,
   error,
+  children,
   onConfirm,
 }: {
   open: boolean;
@@ -28,8 +31,10 @@ export function ConfirmDialog({
   title: ReactNode;
   description: ReactNode;
   confirmLabel: string;
+  destructive?: boolean;
   pending?: boolean;
   error?: unknown;
+  children?: ReactNode;
   onConfirm: () => void;
 }) {
   return (
@@ -39,14 +44,16 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <ErrorText error={error} />
         <AlertDialogFooter>
           <AlertDialogCancel>{m['app.action.cancel']()}</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={destructive ? 'destructive' : 'default'}
             disabled={pending}
             onClick={onConfirm}
           >
+            {pending && <Spinner data-icon="inline-start" />}
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

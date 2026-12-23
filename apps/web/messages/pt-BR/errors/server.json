@@ -24,6 +24,9 @@
       "shim_lost": "O Hestia perdeu o controle do servidor, que salva e para sozinho",
       "invalid_command": "Comandos devem ter uma única linha de 1 a 32000 caracteres",
       "shutting_down": "O daemon está sendo encerrado",
+      "file_not_found": "{path} não existe",
+      "file_exists": "{path} já existe",
+      "invalid_file_name": "{name} não é um nome de arquivo válido",
       "internal": "A operação no servidor falhou"
     }
   }

@@ -14,6 +14,7 @@
       "missing_key": "Adicione uma chave de API do CurseForge nas Configurações",
       "invalid_key": "O CurseForge recusou a chave de API",
       "invalid_archive": "{name} não é um mundo do Minecraft",
+      "unarchived": "Alguns arquivos não puderam ser arquivados: {files}",
       "not_a_pack": "{name} não é um modpack do Modrinth ou do CurseForge",
       "network": "Não foi possível acessar o provedor de conteúdo",
       "service": "{provider} respondeu com um erro ({status})",

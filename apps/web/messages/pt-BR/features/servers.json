@@ -101,7 +101,8 @@
       "tabs": {
         "overview": "Visão geral",
         "console": "Console",
-        "content": "Conteúdo"
+        "content": "Conteúdo",
+        "files": "Arquivos"
       },
       "overview": {
         "details": "Detalhes",
@@ -216,6 +217,26 @@
         "enable_query": "Protocolo Query",
         "enable_rcon": "RCON",
         "rcon_password": "Senha do RCON"
+      },
+      "files": {
+        "root": "Pasta do servidor",
+        "new_folder": "Nova pasta",
+        "upload": "Enviar",
+        "upload_title": "Enviar arquivos",
+        "drop_title": "Solte para enviar a {target}",
+        "drop_description": "Arquivos com o mesmo nome são substituídos",
+        "download": "Baixar",
+        "download_title": "Salvar como",
+        "downloaded": "{name} baixado",
+        "rename": "Renomear",
+        "create": "Criar",
+        "name": "Nome",
+        "empty": "Esta pasta está vazia",
+        "remove_title": "Excluir {name}?",
+        "remove_description": "O arquivo é excluído do servidor.",
+        "remove_folder_description": "A pasta e tudo dentro dela são excluídos do servidor.",
+        "unreadable": "Este arquivo não pode ser mostrado como texto.",
+        "read_only": "Arquivos compactados só podem ser lidos aqui."
       }
     }
   }
