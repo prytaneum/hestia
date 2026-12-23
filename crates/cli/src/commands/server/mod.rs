@@ -10,6 +10,7 @@ mod import;
 mod logs;
 mod ls;
 mod pack;
+mod player;
 mod props;
 mod schedule;
 mod software;
@@ -36,6 +37,7 @@ use self::files::FilesCommand;
 use self::import::Import;
 use self::logs::Logs;
 use self::pack::PackCommand;
+use self::player::{PlayerCommand, WhitelistCommand};
 use self::props::PropsCommand;
 use self::schedule::ScheduleCommand;
 use self::stop::Stop;
@@ -111,6 +113,10 @@ pub enum ServerCommand {
     Versions(Versions),
     #[command(subcommand, about = "Manage a server's server.properties")]
     Props(PropsCommand),
+    #[command(subcommand, about = "Manage a server's players")]
+    Player(PlayerCommand),
+    #[command(subcommand, about = "Turn a server's whitelist on or off")]
+    Whitelist(WhitelistCommand),
     #[command(subcommand, about = "Manage a server's plugins, mods and data packs")]
     Content(ContentCommand),
     #[command(subcommand, about = "Manage a server's modpack")]
@@ -194,6 +200,8 @@ impl ServerCommand {
             Self::Software => software::run(app).await,
             Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
+            Self::Player(command) => command.run(app).await,
+            Self::Whitelist(command) => command.run(app).await,
             Self::Content(command) => command.run(app).await,
             Self::Pack(command) => command.run(app).await,
             Self::World(command) => command.run(app).await,
