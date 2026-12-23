@@ -10,6 +10,7 @@ use sha1::{Digest, Sha1};
 use super::kind::entry;
 use super::provider::Fingerprint;
 use super::{Content, ContentError, ContentKind, Location, Source};
+use crate::core::fs;
 
 pub(crate) const DISABLED: &str = ".disabled";
 const CHUNK: usize = 64 * 1024;
@@ -157,9 +158,8 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
 
 pub(crate) async fn hash_file(path: &Path) -> Result<Hashes, ContentError> {
     let owned = path.to_path_buf();
-    tokio::task::spawn_blocking(move || hash(&owned))
+    fs::blocking(move || hash(&owned))
         .await
-        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
         .map_err(ContentError::io(path))
 }
 

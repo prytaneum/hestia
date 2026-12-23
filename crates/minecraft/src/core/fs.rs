@@ -4,6 +4,7 @@ use std::hash::Hash;
 use std::io::{self, Read, Seek};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -176,7 +177,53 @@ pub(crate) async fn canonical(path: &Path) -> io::Result<PathBuf> {
     blocking(move || common::fs::canonical(&path)).await
 }
 
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+#[derive(Default)]
+pub(crate) struct Usage {
+    pub size: u64,
+    pub modified: Option<SystemTime>,
+}
+
+pub(crate) async fn usage(dir: &Path) -> Usage {
+    let mut pending = vec![dir.to_path_buf()];
+    blocking(move || {
+        let mut usage = Usage::default();
+        while let Some(path) = pending.pop() {
+            let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+                continue;
+            };
+            usage.modified = usage.modified.max(metadata.modified().ok());
+            if metadata.is_file() {
+                usage.size += metadata.len();
+            } else if metadata.is_dir()
+                && let Ok(entries) = std::fs::read_dir(&path)
+            {
+                pending.extend(entries.flatten().map(|entry| entry.path()));
+            }
+        }
+        usage
+    })
+    .await
+}
+
+pub(crate) async fn available(dir: &Path) -> io::Result<u64> {
+    let dir = dir.to_path_buf();
+    blocking(move || fs4::available_space(&dir)).await
+}
+
+pub(crate) async fn is_inside(root: &Path, path: &Path) -> io::Result<bool> {
+    let root = canonical(root).await?;
+    for path in path.ancestors() {
+        match canonical(path).await {
+            Ok(found) => return Ok(found.starts_with(&root)),
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            Err(_) if tokio::fs::symlink_metadata(path).await.is_ok() => return Ok(false),
+            Err(_) => {}
+        }
+    }
+    Ok(false)
+}
+
+pub(crate) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
     tokio::task::spawn_blocking(work)
         .await
         .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))

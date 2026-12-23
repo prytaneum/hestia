@@ -5,6 +5,7 @@ use common::download::DownloadError;
 use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 
 use super::{ContentKind, ProviderId};
+use crate::core::archive::listed;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
 #[strum(serialize_all = "snake_case")]
@@ -21,6 +22,7 @@ pub enum ContentErrorCode {
     MissingKey,
     InvalidKey,
     InvalidArchive,
+    Unarchived,
     NotAPack,
     Network,
     Service,
@@ -61,6 +63,8 @@ pub enum ContentError {
     InvalidKey,
     #[error("{0} is not a Minecraft world archive")]
     InvalidArchive(String),
+    #[error("some files could not be archived: {}", listed(.0))]
+    Unarchived(Vec<String>),
     #[error("{0} is not a Modrinth or CurseForge modpack")]
     NotAPack(String),
     #[error("network error: {0}")]
@@ -115,6 +119,7 @@ impl AppError for ContentError {
             Self::MissingKey => ContentErrorCode::MissingKey,
             Self::InvalidKey => ContentErrorCode::InvalidKey,
             Self::InvalidArchive(_) => ContentErrorCode::InvalidArchive,
+            Self::Unarchived(_) => ContentErrorCode::Unarchived,
             Self::NotAPack(_) => ContentErrorCode::NotAPack,
             Self::Network(_) => ContentErrorCode::Network,
             Self::Service { .. } => ContentErrorCode::Service,
@@ -139,6 +144,7 @@ impl AppError for ContentError {
             | Self::NotAPack(_) => ErrorKind::Invalid,
             Self::NoCompatibleVersion { .. }
             | Self::DistributionBlocked { .. }
+            | Self::Unarchived(_)
             | Self::MissingKey => ErrorKind::Conflict,
             Self::Network(_)
             | Self::Service { .. }
@@ -158,6 +164,7 @@ impl AppError for ContentError {
             | Self::FolderPack(name)
             | Self::InvalidArchive(name)
             | Self::NotAPack(name) => Params::from([("name", name.clone())]),
+            Self::Unarchived(skipped) => Params::from([("files", listed(skipped))]),
             Self::Unsupported { provider, kind } => Params::from([
                 ("provider", provider.to_string()),
                 ("kind", kind.to_string()),

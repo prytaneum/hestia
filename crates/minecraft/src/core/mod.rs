@@ -1,3 +1,4 @@
+pub(crate) mod archive;
 pub(crate) mod cache;
 pub(crate) mod fs;
 pub mod host;

@@ -27,4 +27,4 @@ pub use provider::{
 };
 pub(crate) use provider::{compatible, newest};
 pub use worlds::World;
-pub(crate) use worlds::existing_world;
+pub(crate) use worlds::{DIMENSIONS, existing_world, is_world, last_played, suffixed, worlds_in};

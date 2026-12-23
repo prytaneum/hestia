@@ -154,7 +154,7 @@ impl Content {
         Ok(received)
     }
 
-    pub(super) fn staging(&self, label: &str) -> PathBuf {
+    pub(crate) fn staging(&self, label: &str) -> PathBuf {
         self.paths
             .staging
             .join(format!("content-{label}-{}", uuid::Uuid::new_v4()))

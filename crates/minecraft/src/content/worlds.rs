@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, BufReader, BufWriter};
+use std::io;
 use std::path::{Path, PathBuf};
 use ts_rs::TS;
 
@@ -8,13 +8,12 @@ use base64::prelude::BASE64_STANDARD;
 use chrono::{DateTime, Local, Utc};
 use common::download::Progress;
 use serde::Serialize;
-use zip::CompressionMethod;
-use zip::write::{SimpleFileOptions, ZipWriter};
 
 use super::install::job;
 use super::kind::entry;
 use super::provider::Version;
 use super::{Content, ContentError};
+use crate::core::archive::{archive, extract};
 use crate::core::fs;
 
 const SAVES: &str = "saves";
@@ -22,8 +21,8 @@ pub(super) const LEVEL: &str = "level.dat";
 const ICON: &str = "icon.png";
 const MAX_ICON: u64 = 4 * 1024 * 1024;
 const BACKUPS: &str = "backups";
-const SESSION_LOCK: &str = "session.lock";
 const FALLBACK: &str = "World";
+pub(crate) const DIMENSIONS: [&str; 2] = ["_nether", "_the_end"];
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -52,29 +51,7 @@ impl Content {
         &self,
         root: &Path,
     ) -> Result<Vec<(String, Option<DateTime<Utc>>)>, ContentError> {
-        let dir = saves(root);
-        let mut entries = match tokio::fs::read_dir(&dir).await {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => return Err(ContentError::io(&dir)(error)),
-        };
-        let mut worlds = Vec::new();
-        while let Some(entry) = entries.next_entry().await.map_err(ContentError::io(&dir))? {
-            let path = entry.path();
-            let Ok(name) = entry.file_name().into_string() else {
-                continue;
-            };
-            if !is_world(&path) {
-                continue;
-            }
-            let last_played = tokio::fs::metadata(path.join(LEVEL))
-                .await
-                .and_then(|metadata| metadata.modified())
-                .ok()
-                .map(DateTime::<Utc>::from);
-            worlds.push((name, last_played));
-        }
-        Ok(worlds)
+        worlds_in(&saves(root)).await
     }
 
     pub(crate) async fn world_icon(&self, root: &Path, world: &str) -> Option<String> {
@@ -87,26 +64,33 @@ impl Content {
     }
 
     pub async fn backup_world(&self, root: &Path, world: &str) -> Result<String, ContentError> {
-        let source = existing_world(root, world).await?;
+        existing_world(root, world).await?;
+        let source = saves(root);
         let backups = root.join(BACKUPS);
         let base = format!("{}_{world}", Local::now().format("%Y-%m-%d_%H-%M-%S"));
-        let (world, target) = (world.to_owned(), backups.clone());
-        let name = tokio::task::spawn_blocking(move || -> io::Result<String> {
-            std::fs::create_dir_all(&target)?;
-            let name = unique(&target, &base, ".zip");
-            let part = target.join(format!("{name}.part"));
-            let result = write(&source, &world, &part)
-                .and_then(|()| common::fs::rename(&part, &target.join(&name)));
+        let world = world.to_owned();
+        fs::blocking(move || {
+            let failed = |error| ContentError::io(&backups)(error);
+            std::fs::create_dir_all(&backups).map_err(failed)?;
+            let name = unique(&backups, &base, ".zip");
+            let part = backups.join(format!("{name}.part"));
+            let result = File::create(&part)
+                .and_then(|file| archive(&source, &[source.join(&world)], file, &mut |_, _| Ok(())))
+                .map_err(failed)
+                .and_then(|archived| match archived.skipped {
+                    skipped if skipped.is_empty() => {
+                        common::fs::rename(&part, &backups.join(&name)).map_err(failed)
+                    }
+                    skipped => Err(ContentError::Unarchived(skipped)),
+                });
             if result.is_err() {
                 let _ = std::fs::remove_file(&part);
             }
-            result.map(|()| name)
+            result?;
+            tracing::info!(backup = %name, "world backed up");
+            Ok(name)
         })
         .await
-        .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
-        .map_err(ContentError::io(&backups))?;
-        tracing::info!(backup = %name, "world backed up");
-        Ok(name)
     }
 
     pub async fn remove_world(&self, root: &Path, world: &str) -> Result<(), ContentError> {
@@ -130,7 +114,7 @@ impl Content {
         let archive = job.dest.clone();
         let result = async {
             self.downloader.run(vec![job], on_progress).await?;
-            self.unpack_world(saves, &archive, title).await
+            self.unpack_world(saves, &archive, title, &[]).await
         }
         .await;
         fs::discard(&staging).await;
@@ -142,9 +126,12 @@ impl Content {
         saves: &Path,
         archive: &Path,
         fallback: &str,
+        dimensions: &[&str],
     ) -> Result<String, ContentError> {
         let staging = self.staging("world");
-        let result = self.place_world(saves, archive, &staging, fallback).await;
+        let result = self
+            .place_world(saves, archive, &staging, fallback, dimensions)
+            .await;
         fs::discard(&staging).await;
         result
     }
@@ -155,11 +142,11 @@ impl Content {
         archive: &Path,
         staging: &Path,
         fallback: &str,
+        dimensions: &[&str],
     ) -> Result<String, ContentError> {
         let (source, target) = (archive.to_path_buf(), staging.to_path_buf());
-        tokio::task::spawn_blocking(move || extract(&source, &target))
+        fs::blocking(move || extract(&source, &target))
             .await
-            .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))
             .map_err(|_| invalid(archive))?;
         let (dir, name) = find(staging, fallback).ok_or_else(|| invalid(archive))?;
         tokio::fs::create_dir_all(saves)
@@ -170,6 +157,15 @@ impl Content {
         fs::rename(&dir, &destination)
             .await
             .map_err(ContentError::io(&destination))?;
+        for dimension in dimensions {
+            let source = suffixed(&dir, dimension);
+            if is_world(&source) {
+                let destination = suffixed(&destination, dimension);
+                fs::rename(&source, &destination)
+                    .await
+                    .map_err(ContentError::io(&destination))?;
+            }
+        }
         tracing::info!(world = %name, "world installed");
         Ok(name)
     }
@@ -191,48 +187,39 @@ pub(crate) async fn existing_world(root: &Path, world: &str) -> Result<PathBuf, 
     }
 }
 
-fn is_world(dir: &Path) -> bool {
+pub(crate) async fn worlds_in(
+    dir: &Path,
+) -> Result<Vec<(String, Option<DateTime<Utc>>)>, ContentError> {
+    let mut entries = match tokio::fs::read_dir(dir).await {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(ContentError::io(dir)(error)),
+    };
+    let mut worlds = Vec::new();
+    while let Some(entry) = entries.next_entry().await.map_err(ContentError::io(dir))? {
+        let path = entry.path();
+        if let Ok(name) = entry.file_name().into_string()
+            && is_world(&path)
+        {
+            worlds.push((name, last_played(&path).await));
+        }
+    }
+    Ok(worlds)
+}
+
+pub(crate) async fn last_played(world: &Path) -> Option<DateTime<Utc>> {
+    let metadata = tokio::fs::metadata(world.join(LEVEL)).await.ok()?;
+    metadata.modified().ok().map(DateTime::<Utc>::from)
+}
+
+pub(crate) fn is_world(dir: &Path) -> bool {
     dir.join(LEVEL).is_file()
 }
 
-fn write(source: &Path, world: &str, part: &Path) -> io::Result<()> {
-    let mut writer = ZipWriter::new(BufWriter::new(File::create(part)?));
-    let options = SimpleFileOptions::default()
-        .compression_method(CompressionMethod::Deflated)
-        .large_file(true);
-    let mut pending = vec![source.to_path_buf()];
-    while let Some(dir) = pending.pop() {
-        for entry in std::fs::read_dir(&dir)? {
-            let entry = entry?;
-            let kind = entry.file_type()?;
-            if kind.is_dir() {
-                pending.push(entry.path());
-                continue;
-            }
-            if !kind.is_file() || entry.file_name() == SESSION_LOCK {
-                continue;
-            }
-            let path = entry.path();
-            let relative = path
-                .strip_prefix(source)
-                .map_err(io::Error::other)?
-                .to_string_lossy()
-                .replace('\\', "/");
-            writer.start_file(format!("{world}/{relative}"), options)?;
-            io::copy(&mut File::open(&path)?, &mut writer)?;
-        }
-    }
-    writer
-        .finish()?
-        .into_inner()
-        .map_err(io::IntoInnerError::into_error)?;
-    Ok(())
-}
-
-fn extract(archive: &Path, into: &Path) -> io::Result<()> {
-    zip::ZipArchive::new(BufReader::new(File::open(archive)?))?
-        .extract(into)
-        .map_err(io::Error::from)
+pub(crate) fn suffixed(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
 }
 
 fn find(staging: &Path, fallback: &str) -> Option<(PathBuf, String)> {
@@ -241,6 +228,7 @@ fn find(staging: &Path, fallback: &str) -> Option<(PathBuf, String)> {
     }
     let mut pending = vec![staging.to_path_buf()];
     for _ in 0..2 {
+        let mut worlds = Vec::new();
         let mut next = Vec::new();
         for dir in pending {
             for entry in std::fs::read_dir(&dir).ok()?.flatten() {
@@ -250,10 +238,14 @@ fn find(staging: &Path, fallback: &str) -> Option<(PathBuf, String)> {
                 }
                 if is_world(&path) {
                     let name = entry.file_name().to_string_lossy().into_owned();
-                    return Some((path, name));
+                    worlds.push((path, name));
+                } else {
+                    next.push(path);
                 }
-                next.push(path);
             }
+        }
+        if let Some(world) = worlds.into_iter().min_by(|a, b| a.1.cmp(&b.1)) {
+            return Some(world);
         }
         pending = next;
     }

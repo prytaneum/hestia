@@ -68,7 +68,7 @@ impl Content {
                 || display_name(&inspection.file_name),
                 |source| source.title.clone(),
             );
-            let name = self.unpack_world(&saves(root), path, &title).await?;
+            let name = self.unpack_world(&saves(root), path, &title, &[]).await?;
             return Ok(Imported {
                 name,
                 kind,
