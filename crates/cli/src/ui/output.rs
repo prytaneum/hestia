@@ -3,7 +3,7 @@ use std::io::{self, ErrorKind, IsTerminal, Write};
 use std::process::{ExitCode, exit};
 
 use api::protocol::ErrorEnvelope;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Local, Utc};
 use clap::builder::styling::{AnsiColor, Style};
 use client::ClientError;
 use common::error::ErrorPayload;
@@ -124,5 +124,7 @@ pub fn diagnostic(message: impl Display) {
 }
 
 pub fn date(at: DateTime<Utc>) -> String {
-    at.format("%Y-%m-%d %H:%M UTC").to_string()
+    at.with_timezone(&Local)
+        .format("%Y-%m-%d %H:%M")
+        .to_string()
 }
