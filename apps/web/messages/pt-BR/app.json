@@ -45,6 +45,7 @@
       "saved": "Salvo"
     },
     "progress": "{done} de {total}",
+    "moment": "{day} às {time}",
     "view": {
       "grid": "Mostrar em grade",
       "list": "Mostrar em lista"

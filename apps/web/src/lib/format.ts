@@ -1,3 +1,5 @@
+import { DateTime, Duration, type DurationLikeObject, Info } from 'luxon';
+
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 
@@ -20,31 +22,18 @@ export function formatBytes(bytes: number, reference = bytes): string {
   }).format(value);
 }
 
-const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['year', 365 * 24 * 60 * 60],
-  ['month', 30 * 24 * 60 * 60],
-  ['week', 7 * 24 * 60 * 60],
-  ['day', 24 * 60 * 60],
-  ['hour', 60 * 60],
-  ['minute', 60],
-  ['second', 1],
-];
+export function toDateTime(date: string | Date): DateTime {
+  const parsed =
+    date instanceof Date ? DateTime.fromJSDate(date) : DateTime.fromISO(date);
+  return parsed.setLocale(getLocale());
+}
 
 export function formatRelative(date: string | Date): string {
-  const seconds = (new Date(date).getTime() - Date.now()) / 1000;
-  const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
-  for (const [unit, size] of RELATIVE_UNITS) {
-    if (Math.abs(seconds) >= size || unit === 'second') {
-      return format.format(Math.round(seconds / size), unit);
-    }
-  }
-  return format.format(0, 'second');
+  return toDateTime(date).toRelative() ?? '';
 }
 
 export function formatDate(date: string | Date): string {
-  return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(
-    new Date(date),
-  );
+  return toDateTime(date).toLocaleString(DateTime.DATE_MED);
 }
 
 export type ProgressUnit = 'bytes' | 'count';
@@ -75,4 +64,49 @@ export function formatCount(count: number): string {
   return new Intl.NumberFormat(getLocale(), { notation: 'compact' }).format(
     count,
   );
+}
+
+export function formatClock(date: string | Date): string {
+  return toDateTime(date).toLocaleString(DateTime.TIME_SIMPLE);
+}
+
+export function formatDay(date: string | Date): string {
+  const day = toDateTime(date);
+  const now = DateTime.now();
+  const ahead = day.startOf('day').diff(now.startOf('day'), 'days').days;
+  if (Math.abs(ahead) <= 1) {
+    return day.toRelativeCalendar({ unit: 'days' }) ?? '';
+  }
+  if (ahead > 0 && ahead < 7) return day.weekdayLong ?? '';
+  return day.toLocaleString(
+    day.hasSame(now, 'year')
+      ? { weekday: 'short', day: 'numeric', month: 'short' }
+      : DateTime.DATE_MED_WITH_WEEKDAY,
+  );
+}
+
+export function formatMoment(date: string | Date): string {
+  return m['app.moment']({ day: formatDay(date), time: formatClock(date) });
+}
+
+export function formatWeekday(weekday: number): string {
+  return Info.weekdays('short', { locale: getLocale() })[weekday - 1];
+}
+
+export function formatDuration(duration: DurationLikeObject): string {
+  return Duration.fromObject(duration, { locale: getLocale() })
+    .rescale()
+    .toHuman();
+}
+
+export function timeZone(): string {
+  return DateTime.local().zoneName.replaceAll('_', ' ');
+}
+
+export function formatList(items: string[]): string {
+  return new Intl.ListFormat(getLocale()).format(items);
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 }
