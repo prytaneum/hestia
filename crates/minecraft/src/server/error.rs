@@ -112,6 +112,8 @@ pub enum ServerError {
     InvalidCommand,
     #[error("hestiad is shutting down")]
     ShuttingDown,
+    #[error("a stored record cannot be read or written: {0}")]
+    Stored(#[source] serde_json::Error),
     #[error(transparent)]
     Game(#[from] GameError),
     #[error(transparent)]
@@ -196,6 +198,7 @@ impl AppError for ServerError {
             | Self::Download(_)
             | Self::Content(_)
             | Self::Db(_)
+            | Self::Stored(_)
             | Self::Io { .. } => ServerErrorCode::Internal,
         }
     }
@@ -233,6 +236,7 @@ impl AppError for ServerError {
             | Self::Crashed(_)
             | Self::ShimLost(_)
             | Self::Db(_)
+            | Self::Stored(_)
             | Self::Io { .. } => ErrorKind::Internal,
         }
     }

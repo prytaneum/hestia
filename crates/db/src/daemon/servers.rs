@@ -86,6 +86,24 @@ impl<'a> Servers<'a> {
             .await?)
     }
 
+    pub async fn pack(&self, id: &Uuid) -> Result<Option<String>, DbError> {
+        let pack: Option<Option<String>> =
+            sqlx::query_scalar("SELECT pack FROM servers WHERE id = ?")
+                .bind(id)
+                .fetch_optional(self.pool)
+                .await?;
+        Ok(pack.flatten())
+    }
+
+    pub async fn set_pack(&self, id: &Uuid, pack: Option<&str>) -> Result<(), DbError> {
+        sqlx::query("UPDATE servers SET pack = ? WHERE id = ?")
+            .bind(pack)
+            .bind(id)
+            .execute(self.pool)
+            .await?;
+        Ok(())
+    }
+
     pub async fn should_run(&self) -> Result<Vec<Uuid>, DbError> {
         Ok(
             sqlx::query_scalar("SELECT id FROM servers WHERE should_run = 1")

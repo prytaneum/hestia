@@ -38,7 +38,7 @@ pub struct ServerManager {
     pub(super) mod_manifests: Vec<&'static str>,
     pub(super) root: PathBuf,
     pub(super) properties: Arc<PropertiesFiles>,
-    editing: AsyncMutex<()>,
+    pub(super) editing: AsyncMutex<()>,
     sessions: Mutex<Sessions>,
     events: broadcast::Sender<ServerEvent>,
 }
@@ -115,7 +115,7 @@ impl ServerManager {
 
     #[tracing::instrument(skip_all, fields(name = %new.name, software = %new.software))]
     pub async fn create(&self, new: NewServer) -> Result<Server, ServerError> {
-        let name = label(&new.name, MAX_LABEL_CHARS).ok_or(ServerError::InvalidName)?;
+        let name = self.free_name(&new.name).await?;
         let game_version =
             label(&new.game_version, MAX_LABEL_CHARS).ok_or(ServerError::InvalidGameVersion)?;
         if !new.eula {
@@ -409,6 +409,14 @@ impl ServerManager {
             memory_max: record.memory_max,
             jvm_args: record.jvm_args.0,
             created_at: record.created_at,
+        }
+    }
+
+    pub(super) async fn free_name(&self, name: &str) -> Result<String, ServerError> {
+        let name = label(name, MAX_LABEL_CHARS).ok_or(ServerError::InvalidName)?;
+        match self.db.servers().by_name(&name).await? {
+            Some(_) => Err(ServerError::NameTaken(name)),
+            None => Ok(name),
         }
     }
 

@@ -5,6 +5,7 @@ use common::error::ErrorPayload;
 use common::text::label;
 use uuid::Uuid;
 
+use super::pack::PackOrigin;
 use super::provider::{Launch, Setup};
 use super::session::{Requests, Session};
 use super::shim::{Event, Link, Previous};
@@ -34,18 +35,8 @@ impl ServerManager {
     pub async fn install(self: &Arc<Self>, server: &str) -> Result<Server, ServerError> {
         let record = self.find(server).await?;
         drop(self.hold(record.id).await?);
-        let (session, mut requests) = self.claim(record.id, Session::install)?;
-        let (manager, id) = (self.clone(), record.id);
-        tokio::spawn(async move {
-            let outcome = tokio::select! {
-                launch = manager.prepare(id, &session) => match launch {
-                    Ok(_) | Err(ServerError::PortInUse(_)) => Ok(INSTALLED),
-                    Err(error) => Err(error),
-                },
-                () = cancelled(&mut requests) => Ok(INSTALL_CANCELLED),
-            };
-            conclude(&session, outcome);
-        });
+        let (session, requests) = self.claim(record.id, Session::install)?;
+        self.spawn_install(record.id, session, requests, None);
         Ok(self.describe(record))
     }
 
@@ -179,6 +170,32 @@ impl ServerManager {
         }
     }
 
+    pub(super) fn spawn_install(
+        self: &Arc<Self>,
+        id: Uuid,
+        session: Arc<Session>,
+        mut requests: Requests,
+        pack: Option<PackOrigin>,
+    ) {
+        let manager = self.clone();
+        tokio::spawn(async move {
+            let work = async {
+                if let Some(origin) = pack {
+                    manager.apply_pack(id, &session, origin).await?;
+                }
+                manager.prepare(id, &session).await
+            };
+            let outcome = tokio::select! {
+                launch = work => match launch {
+                    Ok(_) | Err(ServerError::PortInUse(_)) => Ok(INSTALLED),
+                    Err(error) => Err(error),
+                },
+                () = cancelled(&mut requests) => Ok(INSTALL_CANCELLED),
+            };
+            conclude(&session, outcome.as_ref().copied());
+        });
+    }
+
     fn spawn(
         self: &Arc<Self>,
         id: Uuid,
@@ -232,7 +249,7 @@ impl ServerManager {
         if !session.suspended() {
             self.settle(id).await;
         }
-        conclude(session, outcome.map(|()| STOPPED));
+        conclude(session, outcome.as_ref().map(|()| STOPPED));
     }
 
     async fn attempt(
@@ -356,7 +373,7 @@ impl ServerManager {
     }
 }
 
-fn conclude(session: &Session, outcome: Result<&str, ServerError>) {
+pub(super) fn conclude(session: &Session, outcome: Result<&str, &ServerError>) {
     match outcome {
         Ok(note) => {
             tracing::info!(note, "server operation finished");
@@ -366,7 +383,7 @@ fn conclude(session: &Session, outcome: Result<&str, ServerError>) {
             tracing::warn!(%error, "server operation failed");
             session.finish(
                 ServerStatus::Failed {
-                    error: ErrorPayload::of(&error),
+                    error: ErrorPayload::of(error),
                 },
                 error.to_string(),
             );

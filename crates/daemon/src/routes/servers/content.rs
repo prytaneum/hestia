@@ -143,7 +143,7 @@ async fn remove(
     Ok(ctx.state.servers().remove_content(&server, &file).await?)
 }
 
-fn provider(id: &str) -> domain::ProviderId {
+pub fn provider(id: &str) -> domain::ProviderId {
     let Ok(id) = id.parse();
     id
 }

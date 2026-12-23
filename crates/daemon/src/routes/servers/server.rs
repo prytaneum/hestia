@@ -146,7 +146,7 @@ fn version_kind(kind: VersionKind) -> GameVersionKind {
     }
 }
 
-fn ports(ports: BTreeMap<String, NonZeroU16>) -> domain::Ports {
+pub fn ports(ports: BTreeMap<String, NonZeroU16>) -> domain::Ports {
     ports
         .into_iter()
         .map(|(name, port)| (name, port.get()))

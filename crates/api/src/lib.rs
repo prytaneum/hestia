@@ -3,6 +3,7 @@ pub mod content;
 pub mod events;
 pub mod files;
 pub mod frontend;
+pub mod packs;
 pub mod pairing;
 pub mod protocol;
 pub mod servers;

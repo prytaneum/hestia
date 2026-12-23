@@ -8,6 +8,7 @@ CREATE TABLE servers (
     memory_max       INTEGER NOT NULL,
     jvm_args         TEXT NOT NULL,
     should_run       INTEGER NOT NULL DEFAULT 0,
+    pack             TEXT,
     created_at       TEXT NOT NULL
 );
 
