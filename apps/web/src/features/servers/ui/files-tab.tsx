@@ -10,7 +10,13 @@ import {
 } from '@phosphor-icons/react';
 import { useSelector } from '@tanstack/react-store';
 import { cn } from 'cn';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { dialogApi } from '@/api/native/dialog';
 import type { Server } from '@/api/server';
@@ -27,6 +33,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { useItemDrag } from '@/hooks/use-item-drag';
+import { useShortcut } from '@/hooks/use-shortcut';
 import { m } from '@/paraglide/messages.js';
 
 import {
@@ -227,22 +234,15 @@ function FileExplorer({ server }: { server: Server }) {
     return () => clearTimeout(timer);
   }, [dropZone, server]);
 
-  useEffect(() => {
-    const openSearch = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || event.key.toLowerCase() !== 'f') return;
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) {
-        return;
-      }
-      const target = event.target as Element;
-      if (target.closest('[role=dialog], [role=alertdialog]')) return;
+  useShortcut(
+    'Ctrl+F',
+    useCallback((event) => {
       event.preventDefault();
       setSidebar({ hidden: false });
       setSearch((current) => current ?? '');
       searchRef.current?.select();
-    };
-    window.addEventListener('keydown', openSearch);
-    return () => window.removeEventListener('keydown', openSearch);
-  }, []);
+    }, []),
+  );
 
   const adding = addActions({
     uploading: busy,
