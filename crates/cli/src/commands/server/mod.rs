@@ -20,7 +20,7 @@ mod world;
 
 use std::num::NonZeroU16;
 
-use api::servers::{GetServer, RemoveServer, Server, ServerStatus};
+use api::servers::{GetServer, GetSoftwareUpdate, RemoveServer, Server, ServerStatus};
 use clap::Subcommand;
 use client::ClientError;
 
@@ -58,7 +58,7 @@ pub enum ServerCommand {
         #[arg(help = "Server name or id")]
         server: String,
     },
-    #[command(about = "Change a server's name, versions, ports, memory or Java flags")]
+    #[command(about = "Change a server's name, software, versions, ports, memory or Java flags")]
     Edit(Edit),
     #[command(about = "Start a server and wait until players can join")]
     Start {
@@ -120,8 +120,19 @@ impl ServerCommand {
             Self::Create(args) => create::run(app, args).await,
             Self::Install { server } => start::install(app, server).await,
             Self::Show { server } => {
-                let server = app.client()?.send(&GetServer { server }, &()).await?;
-                app.output.show(&server, describe)
+                let client = app.client()?;
+                let server = client.send(&GetServer { server }, &()).await?;
+                app.output.show(&server, describe)?;
+                let id = server.id.to_string();
+                let route = GetSoftwareUpdate { server: id.clone() };
+                if let Ok(Some(update)) = client.send(&route, &()).await {
+                    app.output.note(format_args!(
+                        "{} {} is available, install it with `hestia server edit {id} \
+                         --software-version {}`",
+                        server.software, update.id, update.id
+                    ));
+                }
+                Ok(())
             }
             Self::Edit(args) => edit::run(app, args).await,
             Self::Start { server } => start::run(app, server).await,
