@@ -2,7 +2,7 @@ use api::content::ImportedContent;
 use api::events::{InstallPlannedEvent, InstallProgressEvent, ServerChangedEvent, StatusEvent};
 use api::servers::ConsoleRequest;
 use api::stats::Stats;
-use client::LocalStatus;
+use client::{LocalBinary, LocalStatus};
 use common::pagination::Paginated;
 use minecraft::auth::Account;
 use minecraft::content::{
@@ -34,6 +34,7 @@ pub fn daemon(types: &mut impl TypeVisitor) {
     types.visit::<Remote>();
     types.visit::<Link>();
     types.visit::<LocalStatus>();
+    types.visit::<LocalBinary>();
     types.visit::<Sourced<StatusEvent>>();
     types.visit::<InstallPlannedEvent>();
     types.visit::<InstallProgressEvent>();

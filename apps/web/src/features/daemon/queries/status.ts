@@ -16,3 +16,12 @@ export function useStartDaemon() {
     onSettled: () => queryClient.invalidateQueries(statusQuery),
   });
 }
+
+export function useRestartDaemon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { inlineError: true },
+    mutationFn: daemonApi.restart,
+    onSettled: () => queryClient.invalidateQueries(statusQuery),
+  });
+}

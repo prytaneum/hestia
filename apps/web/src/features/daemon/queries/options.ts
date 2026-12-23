@@ -11,6 +11,13 @@ export const statusQuery = queryOptions({
   refetchOnWindowFocus: true,
 });
 
+export const binaryQuery = queryOptions({
+  queryKey: [...daemonKey, 'binary'],
+  queryFn: daemonApi.binary,
+  staleTime: 0,
+  refetchOnWindowFocus: true,
+});
+
 export const autostartQuery = queryOptions({
   queryKey: [...daemonKey, 'autostart'],
   queryFn: daemonApi.autostart,

@@ -10,6 +10,9 @@ pub fn plugin(store: ContextStore) -> TauriPlugin<Wry> {
         .invoke_handler(tauri::generate_handler![
             commands::daemon_status,
             commands::start_daemon,
+            commands::restart_daemon,
+            commands::daemon_binary,
+            commands::set_daemon_binary,
             commands::daemon_autostart,
             commands::set_daemon_autostart,
             commands::remotes,

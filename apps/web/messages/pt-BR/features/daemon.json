@@ -15,10 +15,28 @@
         "local_label": "Daemon local",
         "autostart_label": "Iniciar com o sistema",
         "autostart_hint": "Executar o daemon em segundo plano sempre que você entrar",
+        "autostart_unavailable": "Disponível apenas com o daemon do pacote Hestia Server",
         "servers_label": "Gerenciamento de servidores",
         "servers_hint": "Mostrar a página Servidores sem o Hestia Server nesta máquina, para conectar um remoto",
         "servers_hint_auto": "Ativado porque o Hestia Server está instalado",
         "servers_hint_remote": "Ativado porque há um remoto conectado"
+      },
+      "binary": {
+        "label": "Binário do daemon",
+        "detected": "Encontrado automaticamente",
+        "custom": "Escolhido por você",
+        "missing": "Arquivo não encontrado",
+        "none": "Nenhum hestiad encontrado. Escolha o arquivo se ele estiver em outro lugar.",
+        "change": "Alterar…",
+        "reset": "Usar automático",
+        "picker_title": "Escolha o binário do hestiad",
+        "outdated": "O daemon em execução usa outro binário"
+      },
+      "restart": {
+        "title": "Reiniciar o daemon agora?",
+        "description": "O binário escolhido é usado após reiniciar. Seus servidores continuam rodando.",
+        "submit": "Reiniciar",
+        "later": "Depois"
       },
       "gate": {
         "stopped_title": "O daemon está parado",

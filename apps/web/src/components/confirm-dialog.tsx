@@ -20,6 +20,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = m['app.action.cancel'](),
   destructive = true,
   pending = false,
   error,
@@ -31,6 +32,7 @@ export function ConfirmDialog({
   title: ReactNode;
   description: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   destructive?: boolean;
   pending?: boolean;
   error?: unknown;
@@ -47,7 +49,7 @@ export function ConfirmDialog({
         {children}
         <ErrorText error={error} />
         <AlertDialogFooter>
-          <AlertDialogCancel>{m['app.action.cancel']()}</AlertDialogCancel>
+          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}
             disabled={pending}

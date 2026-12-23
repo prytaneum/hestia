@@ -110,6 +110,9 @@ const CONTENT: &[&str] = &[
 const DAEMON: &[&str] = &[
     "daemon_status",
     "start_daemon",
+    "restart_daemon",
+    "daemon_binary",
+    "set_daemon_binary",
     "daemon_autostart",
     "set_daemon_autostart",
     "remotes",

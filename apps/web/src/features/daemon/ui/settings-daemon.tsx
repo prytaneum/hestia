@@ -13,19 +13,23 @@ import {
   useDaemonAutostart,
   useSetDaemonAutostart,
 } from '../queries/autostart';
+import { useDaemonBinary } from '../queries/binary';
 import { useRemotes } from '../queries/remotes';
 import { useDaemonStatus, useStartDaemon } from '../queries/status';
 import { useDaemonPreferences } from '../store';
+import { BinaryItem } from './settings-binary';
 import { RemotesSettings } from './settings-remotes';
 import { StartButton } from './start-button';
 
 export function DaemonSection() {
   const status = useDaemonStatus();
   const start = useStartDaemon();
+  const binary = useDaemonBinary();
   const autostart = useDaemonAutostart();
   const setAutostart = useSetDaemonAutostart();
   const { serversOptIn, setServersOptIn } = useDaemonPreferences();
   const paired = hasPaired(useRemotes().data);
+  const autostartAvailable = binary.data?.autostartAvailable ?? true;
 
   return (
     <FieldGroup className="gap-8">
@@ -48,6 +52,9 @@ export function DaemonSection() {
                   />
                 )}
               </SettingItem>
+              {binary.data !== undefined && (
+                <BinaryItem status={local} binary={binary.data} />
+              )}
               <SettingItem
                 htmlFor="daemon-servers"
                 label={m['app.daemon.settings.servers_label']()}
@@ -70,12 +77,20 @@ export function DaemonSection() {
                 <SettingItem
                   htmlFor="daemon-autostart"
                   label={m['app.daemon.settings.autostart_label']()}
-                  description={m['app.daemon.settings.autostart_hint']()}
+                  description={
+                    autostartAvailable
+                      ? m['app.daemon.settings.autostart_hint']()
+                      : m['app.daemon.settings.autostart_unavailable']()
+                  }
                 >
                   <Switch
                     id="daemon-autostart"
                     checked={autostart.data ?? false}
-                    disabled={autostart.isPending || setAutostart.isPending}
+                    disabled={
+                      !autostartAvailable ||
+                      autostart.isPending ||
+                      setAutostart.isPending
+                    }
                     onCheckedChange={(on) => setAutostart.mutate(on)}
                   />
                 </SettingItem>
@@ -83,7 +98,7 @@ export function DaemonSection() {
             </SettingList>
           )}
         </QueryState>
-        <ErrorText error={start.error ?? setAutostart.error} />
+        <ErrorText error={start.error ?? binary.error ?? setAutostart.error} />
       </SettingsSection>
       <RemotesSettings />
     </FieldGroup>

@@ -15,10 +15,28 @@
         "local_label": "Local daemon",
         "autostart_label": "Start at login",
         "autostart_hint": "Run the daemon in the background whenever you sign in",
+        "autostart_unavailable": "Only available with the daemon from the Hestia Server package",
         "servers_label": "Server management",
         "servers_hint": "Show the Servers page without Hestia Server on this machine, to connect a remote",
         "servers_hint_auto": "On because Hestia Server is installed",
         "servers_hint_remote": "On because a remote is connected"
+      },
+      "binary": {
+        "label": "Daemon binary",
+        "detected": "Found automatically",
+        "custom": "Chosen by you",
+        "missing": "File not found",
+        "none": "No hestiad found. Choose the file if it is somewhere else.",
+        "change": "Change…",
+        "reset": "Use automatic",
+        "picker_title": "Choose the hestiad binary",
+        "outdated": "The running daemon uses another binary"
+      },
+      "restart": {
+        "title": "Restart the daemon now?",
+        "description": "The chosen binary is used after a restart. Your servers keep running.",
+        "submit": "Restart",
+        "later": "Later"
       },
       "gate": {
         "stopped_title": "The daemon is stopped",

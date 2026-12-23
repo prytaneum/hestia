@@ -1,4 +1,6 @@
-use client::{DEFAULT_CONTEXT, LocalDaemon, LocalStatus};
+use std::path::PathBuf;
+
+use client::{DEFAULT_CONTEXT, LocalBinary, LocalDaemon, LocalStatus};
 use serde_json::Value;
 use tauri::{AppHandle, State};
 
@@ -23,6 +25,34 @@ pub async fn start_daemon(
     let status = daemon.start().await?;
     remotes.retry(&app, DEFAULT_CONTEXT);
     Ok(status)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip_all, err(level = "warn", Debug))]
+pub async fn restart_daemon(
+    app: AppHandle,
+    daemon: State<'_, LocalDaemon>,
+    remotes: State<'_, Remotes>,
+) -> CommandResult<LocalStatus> {
+    let status = daemon.restart().await?;
+    remotes.retry(&app, DEFAULT_CONTEXT);
+    Ok(status)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip(daemon), err(level = "warn", Debug))]
+pub async fn daemon_binary(daemon: State<'_, LocalDaemon>) -> CommandResult<Option<LocalBinary>> {
+    Ok(daemon.binary()?)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(daemon), err(level = "warn", Debug))]
+pub async fn set_daemon_binary(
+    daemon: State<'_, LocalDaemon>,
+    path: Option<PathBuf>,
+) -> CommandResult<Option<LocalBinary>> {
+    daemon.set_binary(path.as_deref()).await?;
+    Ok(daemon.binary()?)
 }
 
 #[tauri::command]

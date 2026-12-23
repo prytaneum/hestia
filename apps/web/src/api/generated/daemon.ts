@@ -82,6 +82,8 @@ export type ContentToggle = { enabled: boolean, };
 
 export type ContentUpdate = { kind: ContentKind, fileName: string, provider: string, projectId: string, versionId: string, version: string, };
 
+export type DaemonBinary = { path: string, custom: boolean, missing: boolean, autostartAvailable: boolean, };
+
 export type DiskUsage = { servers: Array<ServerDiskUsage>, gameFiles: number, java: number, cache: number, };
 
 export type ErrorPayload = { code: string, params?: { [key in string]: string }, detail: string, };
