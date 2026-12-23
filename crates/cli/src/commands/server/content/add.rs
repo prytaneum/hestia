@@ -8,6 +8,7 @@ use client::{Client, ClientError};
 use super::install::install;
 use super::{Kind, label};
 use crate::app::App;
+use crate::commands::server::transfer::upload;
 use crate::ui::usage_error;
 
 pub const DEFAULT_PROVIDER: &str = "modrinth";
@@ -60,7 +61,7 @@ pub async fn run(app: &App, args: Add) -> Result<(), ClientError> {
         if project.kind.is_some() || project.version.is_some() || project.provider.is_some() {
             usage_error("--kind, --version and --provider only apply to projects");
         }
-        return upload(app, &client, server, Path::new(&content)).await;
+        return add_file(app, &client, server, Path::new(&content)).await;
     }
     let server = client.send(&GetServer { server }, &()).await?;
     let request = ContentRequest {
@@ -85,41 +86,13 @@ pub async fn run(app: &App, args: Add) -> Result<(), ClientError> {
     Ok(())
 }
 
-async fn upload(
+async fn add_file(
     app: &App,
     client: &Client,
     server: String,
     path: &Path,
 ) -> Result<(), ClientError> {
-    let failed = |source| ClientError::Io {
-        target: path.display().to_string(),
-        source,
-    };
-    let metadata = tokio::fs::metadata(path).await.map_err(failed)?;
-    let Some(name) = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .filter(|_| metadata.is_file())
-    else {
-        usage_error(format_args!("{} is not a file", path.display()));
-    };
-    let file = tokio::fs::File::open(path).await.map_err(failed)?;
-    let route = UploadContent {
-        server,
-        name: name.to_owned(),
-    };
-    let progress = app.output.progress();
-    let sending = progress.clone();
-    let imported = client
-        .upload(&route, file, move |sent| {
-            if sent < metadata.len() {
-                sending.bytes("Uploading", sent, metadata.len());
-            } else {
-                sending.stage("Adding");
-            }
-        })
-        .await?;
-    drop(progress);
+    let imported = upload(app, client, path, |name| UploadContent { server, name }).await?;
     app.output.show(&imported, |imported| {
         let version = imported
             .source
