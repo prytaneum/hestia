@@ -1,9 +1,6 @@
 import {
   CoffeeIcon,
-  DiamondIcon,
-  LeafIcon,
   ListChecksIcon,
-  PaperPlaneTiltIcon,
   PlugsConnectedIcon,
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react';
@@ -120,19 +117,19 @@ export function registerServer() {
     {
       id: 'paper',
       background: 'blue',
-      icon: PaperPlaneTiltIcon,
+      symbol: '/software-icons/paper.webp',
       summary: m['app.servers.software.paper'],
     },
     {
       id: 'folia',
-      background: 'green',
-      icon: LeafIcon,
+      background: 'gray',
+      symbol: '/software-icons/folia.webp',
       summary: m['app.servers.software.folia'],
     },
     {
       id: 'purpur',
       background: 'lavender',
-      icon: DiamondIcon,
+      symbol: '/software-icons/purpur.webp',
       summary: m['app.servers.software.purpur'],
     },
     {
