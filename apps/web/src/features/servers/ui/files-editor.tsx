@@ -5,7 +5,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 import { cn } from 'cn';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import type { Server } from '@/api/server';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -19,10 +19,13 @@ import type { OpenFile } from '../model/file-workspace';
 import { canEdit, fileName, parentPath } from '../model/files';
 import { useOpenFile } from '../queries/files';
 import { useDrafts, workspaceStore } from '../store';
-import { FileCode } from './files-code';
 import { FileGlyph } from './files-icon';
 
 const { change, close, setSidebar } = workspaceStore.actions;
+
+const FileCode = lazy(async () => ({
+  default: (await import('./files-code')).FileCode,
+}));
 
 export function FilesEditor({
   server,
@@ -226,7 +229,13 @@ function FilePane({
   const query = useOpenFile(server, path, editable && !draft);
   const code = { server, path, active, autoFocus, slot };
 
-  if (draft) return <FileCode {...code} source={draft} />;
+  if (draft) {
+    return (
+      <Suspense fallback={<PanePending />}>
+        <FileCode {...code} source={draft} />
+      </Suspense>
+    );
+  }
   if (!editable) {
     return (
       <Unreadable
@@ -239,7 +248,9 @@ function FilePane({
     <QueryState query={query} pending={<PanePending />}>
       {(text) =>
         text ? (
-          <FileCode {...code} source={text} />
+          <Suspense fallback={<PanePending />}>
+            <FileCode {...code} source={text} />
+          </Suspense>
         ) : (
           <Unreadable
             description={m['app.servers.files.unreadable']()}

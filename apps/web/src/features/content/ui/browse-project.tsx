@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react';
+import { lazy, type ReactNode, Suspense } from 'react';
 
 import type { Project } from '@/api/content';
 import { EmptyState } from '@/components/empty-state';
 import { QueryState } from '@/components/query-state';
-import { RichText } from '@/components/rich-text';
 import { Thumbnail } from '@/components/thumbnail';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -13,6 +12,10 @@ import { m } from '@/paraglide/messages.js';
 
 import { kindIcon, kindSingular } from '../model/kinds';
 import { useProjectDetails } from '../queries/browse';
+
+const RichText = lazy(async () => ({
+  default: (await import('@/components/rich-text')).RichText,
+}));
 
 export function ProjectView({
   project,
@@ -90,13 +93,7 @@ function Description({ project }: { project: Project }) {
         <QueryState
           query={details}
           isEmpty={(data) => data.body.trim() === ''}
-          pending={
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-48" />
-            </div>
-          }
+          pending={<DescriptionPending />}
           empty={
             <EmptyState
               icon={<KindIcon />}
@@ -105,14 +102,26 @@ function Description({ project }: { project: Project }) {
           }
         >
           {(data) => (
-            <RichText
-              source={data.body}
-              format={data.format}
-              base={project.url}
-            />
+            <Suspense fallback={<DescriptionPending />}>
+              <RichText
+                source={data.body}
+                format={data.format}
+                base={project.url}
+              />
+            </Suspense>
           )}
         </QueryState>
       </div>
     </ScrollArea>
+  );
+}
+
+function DescriptionPending() {
+  return (
+    <div className="flex flex-col gap-2">
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="h-4 w-1/2" />
+      <Skeleton className="h-48" />
+    </div>
   );
 }
