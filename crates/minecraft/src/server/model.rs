@@ -178,6 +178,7 @@ pub struct NewPackServer {
 #[derive(Debug, Clone, Default)]
 pub struct ServerUpdate {
     pub name: Option<String>,
+    pub software: Option<String>,
     pub game_version: Option<String>,
     pub software_version: Option<String>,
     pub ports: Ports,

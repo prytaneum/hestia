@@ -12,9 +12,9 @@ use crate::files::{CreateFolder, ListFiles, MoveFile, RemoveFile};
 use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPack};
 use crate::protocol::{Envelope, Route};
 use crate::servers::{
-    CreateServer, GetProperties, InstallServer, KillServer, ListServers, ListSoftware,
-    ListSoftwareGameVersions, ListSoftwareVersions, RemoveServer, RestartServer, StartServer,
-    StopServer, UpdateProperties, UpdateServer,
+    CreateServer, GetProperties, GetSoftwareUpdate, InstallServer, KillServer, ListServers,
+    ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions, RemoveServer, RestartServer,
+    StartServer, StopServer, UpdateProperties, UpdateServer,
 };
 use crate::system::GetDiskUsage;
 use crate::tasks::{CreateTask, ListTasks, PreviewSchedule, RemoveTask, RunTask, UpdateTask};
@@ -43,6 +43,7 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<ListSoftware>();
     visitor.visit::<ListSoftwareGameVersions>();
     visitor.visit::<ListSoftwareVersions>();
+    visitor.visit::<GetSoftwareUpdate>();
     visitor.visit::<ListContent>();
     visitor.visit::<ListContentUpdates>();
     visitor.visit::<CheckContent>();

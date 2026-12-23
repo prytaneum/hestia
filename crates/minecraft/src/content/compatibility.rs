@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use super::files::{Hashes, scan};
-use super::provider::{Target, Version};
+use super::provider::{Target, Version, filters_loader};
 use super::{Content, ContentError, ContentFile, Location, Source};
 
 #[derive(Debug, Clone)]
@@ -28,6 +28,7 @@ impl Content {
         }
         let sources = self.identify(&local).await;
         let games = target.game_versions();
+        let accepted = filters_loader(location.kind, target);
         let mut known: HashMap<String, Compatibility> = HashMap::new();
         for provider in self.providers.all() {
             let installed: Vec<(Hashes, Source)> = local
@@ -49,6 +50,10 @@ impl Content {
                         .game_versions
                         .iter()
                         .any(|game| games.contains(game))
+                        && accepted.is_none_or(|accepted| {
+                            version.loaders.is_empty()
+                                || version.loaders.iter().any(|name| accepted.contains(name))
+                        })
                 })
                 .map(|(sha1, _)| sha1)
                 .collect();

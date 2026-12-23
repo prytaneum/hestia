@@ -13,9 +13,10 @@ export interface Routes {
   'GET /v1/server-software': { params: Record<symbol, never>; body: null; response: Array<Software> };
   'GET /v1/server-software/{software}/game-versions': { params: { software: string, }; body: null; response: Array<GameVersion> };
   'GET /v1/server-software/{software}/versions': { params: { software: string, gameVersion: string, }; body: null; response: Array<SoftwareVersion> };
+  'GET /v1/servers/{server}/software/update': { params: { server: string, }; body: null; response: SoftwareVersion | null };
   'GET /v1/servers/{server}/content': { params: { server: string, kind?: ContentKind | null, }; body: null; response: Array<ContentFile> };
   'GET /v1/servers/{server}/content/updates': { params: { server: string, kind?: ContentKind | null, }; body: null; response: Array<ContentUpdate> };
-  'GET /v1/servers/{server}/content/compatibility': { params: { server: string, gameVersion: string, }; body: null; response: Array<CheckedContent> };
+  'GET /v1/servers/{server}/content/compatibility': { params: { server: string, software?: string | null, gameVersion: string, }; body: null; response: Array<CheckedContent> };
   'POST /v1/servers/{server}/content': { params: { server: string, }; body: ContentRequest; response: InstallReport };
   'PATCH /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: ContentToggle; response: ToggledContent };
   'DELETE /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: null; response: null };
@@ -163,7 +164,7 @@ export type ServerStats = { id: string, name: string, usage: ServerUsage | null,
 
 export type ServerStatus = { "state": "stopped" } | { "state": "resolving" } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, };
 
-export type ServerUpdate = { name?: string | null, gameVersion?: string | null, softwareVersion?: string | null, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs?: Array<string> | null, };
+export type ServerUpdate = { name?: string | null, software?: string | null, gameVersion?: string | null, softwareVersion?: string | null, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs?: Array<string> | null, };
 
 export type ServerUsage = { cpu: number, memory: number, memoryMax: number | null, blockRead: number, blockWritten: number, };
 

@@ -102,6 +102,8 @@ pub struct ServerUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub software: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub software_version: Option<String>,
@@ -118,6 +120,18 @@ impl Route for UpdateServer {
     const PATH: &'static str = "/v1/servers/{server}";
     type Body = ServerUpdate;
     type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct GetSoftwareUpdate {
+    pub server: String,
+}
+
+impl Route for GetSoftwareUpdate {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/software/update";
+    type Body = ();
+    type Response = Data<Option<SoftwareVersion>>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{
-    CreateServer, GameVersion, GameVersionKind, GetServer, ListServers, ListSoftware,
-    ListSoftwareGameVersions, ListSoftwareVersions, NewServer, RemoveServer, Server, ServerStatus,
-    ServerUpdate, Software, SoftwareVersion, UpdateServer,
+    CreateServer, GameVersion, GameVersionKind, GetServer, GetSoftwareUpdate, ListServers,
+    ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions, NewServer, RemoveServer, Server,
+    ServerStatus, ServerUpdate, Software, SoftwareVersion, UpdateServer,
 };
 use common::pagination::Paginated;
 use minecraft::loader::VersionKind;
@@ -24,7 +24,8 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, remove)
         .add(Access::Paired, software)
         .add(Access::Paired, game_versions)
-        .add(Access::Paired, versions);
+        .add(Access::Paired, versions)
+        .add(Access::Paired, software_update);
 }
 
 async fn list(
@@ -69,6 +70,7 @@ async fn update(
             &server,
             domain::ServerUpdate {
                 name: update.name,
+                software: update.software,
                 game_version: update.game_version,
                 software_version: update.software_version,
                 ports: ports(update.ports),
@@ -131,13 +133,23 @@ async fn versions(
 ) -> Result<Vec<SoftwareVersion>, ApiError> {
     let servers = ctx.state.servers();
     let versions = servers.software_versions(&software, &game_version).await?;
-    Ok(versions
-        .into_iter()
-        .map(|version| SoftwareVersion {
-            id: version.id,
-            stable: version.stable,
-        })
-        .collect())
+    Ok(versions.into_iter().map(software_version).collect())
+}
+
+async fn software_update(
+    ctx: Ctx,
+    GetSoftwareUpdate { server }: GetSoftwareUpdate,
+    (): (),
+) -> Result<Option<SoftwareVersion>, ApiError> {
+    let update = ctx.state.servers().software_update(&server).await?;
+    Ok(update.map(software_version))
+}
+
+fn software_version(version: domain::SoftwareVersion) -> SoftwareVersion {
+    SoftwareVersion {
+        id: version.id,
+        stable: version.stable,
+    }
 }
 
 fn version_kind(kind: VersionKind) -> GameVersionKind {

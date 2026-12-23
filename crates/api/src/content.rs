@@ -141,6 +141,8 @@ pub struct CheckedContent {
 #[serde(rename_all = "camelCase")]
 pub struct CheckContent {
     pub server: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub software: Option<String>,
     pub game_version: String,
 }
 

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::{JvmToolkit, ServerProvider, jvm};
+use super::{JvmToolkit, ServerProvider, SoftwareVersion, jvm};
 use crate::loader::{matching, recommended};
 use crate::server::ServerError;
 use crate::server::properties::PropertiesFiles;
@@ -36,6 +36,21 @@ impl Providers {
                     .map(|provider| provider.profile().id)
                     .collect(),
             })
+    }
+
+    pub(in crate::server) async fn update(
+        &self,
+        software: &str,
+        game: &str,
+        installed: &str,
+    ) -> Result<Option<SoftwareVersion>, ServerError> {
+        let mut available = self.get(software)?.versions(game).await?;
+        let position = |id: &str| available.iter().position(|version| version.id == id);
+        let Some(newest) = recommended(&available).and_then(|version| position(&version.id)) else {
+            return Ok(None);
+        };
+        let is_newer = position(installed).is_none_or(|installed| newest < installed);
+        Ok(is_newer.then(|| available.swap_remove(newest)))
     }
 
     pub(in crate::server) async fn choose(

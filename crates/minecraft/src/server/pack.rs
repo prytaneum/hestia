@@ -273,7 +273,7 @@ impl ServerManager {
         Ok(())
     }
 
-    async fn stored_pack(&self, id: Uuid) -> Result<Option<ServerPack>, ServerError> {
+    pub(super) async fn stored_pack(&self, id: Uuid) -> Result<Option<ServerPack>, ServerError> {
         let stored = self.db.servers().pack(&id).await?;
         Ok(stored.and_then(|pack| {
             decode(&pack)

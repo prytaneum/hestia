@@ -175,16 +175,25 @@ impl ServerManager {
             .game_version
             .map(|version| label(&version, MAX_LABEL_CHARS).ok_or(ServerError::InvalidGameVersion))
             .transpose()?;
-        let moved = game_version.is_some() || update.software_version.is_some();
 
         let mut record = self.find(server).await?;
+        let mut hold = None;
         let _guard = loop {
+            let software = update
+                .software
+                .clone()
+                .unwrap_or_else(|| record.software.clone());
+            if hold.is_none() && software != record.software {
+                hold = Some(self.hold(record.id).await?);
+            }
+            let moved =
+                hold.is_some() || game_version.is_some() || update.software_version.is_some();
             let game = game_version
                 .clone()
                 .unwrap_or_else(|| record.game_version.clone());
             let software_version = if moved {
                 self.providers
-                    .choose(&record.software, &game, update.software_version.clone())
+                    .choose(&software, &game, update.software_version.clone())
                     .await?
             } else {
                 None
@@ -194,7 +203,10 @@ impl ServerManager {
             if !moved {
                 break guard;
             }
-            if game_version.is_some() || record.game_version == game {
+            if (hold.is_some() || record.software == software)
+                && (game_version.is_some() || record.game_version == game)
+            {
+                record.software = software;
                 record.game_version = game;
                 record.software_version = software_version;
                 break guard;
@@ -203,7 +215,7 @@ impl ServerManager {
         if let Some(name) = name {
             record.name = name;
         }
-        if !update.ports.is_empty() {
+        if hold.is_some() || !update.ports.is_empty() {
             record.ports = Json(self.assign_ports(&record, update.ports).await?);
         }
         if let Some(memory_max) = update.memory_max {
@@ -277,6 +289,22 @@ impl ServerManager {
         game_version: &str,
     ) -> Result<Vec<SoftwareVersion>, ServerError> {
         self.providers.get(software)?.versions(game_version).await
+    }
+
+    pub async fn software_update(
+        &self,
+        server: &str,
+    ) -> Result<Option<SoftwareVersion>, ServerError> {
+        let record = self.find(server).await?;
+        let Some(installed) = &record.software_version else {
+            return Ok(None);
+        };
+        if self.stored_pack(record.id).await?.is_some() {
+            return Ok(None);
+        }
+        self.providers
+            .update(&record.software, &record.game_version, installed)
+            .await
     }
 
     pub async fn properties(&self, server: &str) -> Result<Vec<Property>, ServerError> {

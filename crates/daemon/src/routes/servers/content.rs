@@ -95,6 +95,7 @@ async fn check(
     ctx: Ctx,
     CheckContent {
         server,
+        software,
         game_version,
     }: CheckContent,
     (): (),
@@ -102,7 +103,7 @@ async fn check(
     let checked = ctx
         .state
         .servers()
-        .content_compatibility(&server, game_version)
+        .content_compatibility(&server, software.as_deref(), game_version)
         .await?;
     Ok(checked
         .into_iter()

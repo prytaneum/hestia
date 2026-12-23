@@ -65,14 +65,28 @@ impl ServerManager {
     pub async fn content_compatibility(
         &self,
         server: &str,
+        software: Option<&str>,
         game_version: String,
     ) -> Result<Vec<(ContentKind, ContentFile, Compatibility)>, ServerError> {
         let record = self.find(server).await?;
-        let target = Target::new(game_version, self.profile(&record)?.loaders);
+        let profile = self
+            .providers
+            .get(software.unwrap_or(&record.software))?
+            .profile();
+        let target = Target::new(game_version, profile.loaders);
         let mut checked = Vec::new();
         for kind in self.kinds(&record, None)? {
             let location = self.location(&record, kind).await?;
-            let found = self.content.compatibility(&location, &target).await?;
+            let found = if profile.kinds.contains(&kind) {
+                self.content.compatibility(&location, &target).await?
+            } else {
+                let mut files = self.content.list(&location).await?;
+                files.retain(|file| file.enabled);
+                files
+                    .into_iter()
+                    .map(|file| (file, Compatibility::Unsupported))
+                    .collect()
+            };
             checked.extend(
                 found
                     .into_iter()
