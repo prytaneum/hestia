@@ -1,5 +1,5 @@
 use common::pagination::Page;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
 use super::ProviderId;
@@ -37,7 +37,7 @@ impl Target {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Sort {
     #[default]
@@ -67,7 +67,7 @@ pub struct SearchQuery {
     #[serde(default)]
     pub sort: Sort,
     #[serde(default)]
-    pub categories: Vec<String>,
+    pub categories: Vec<Vec<String>>,
     #[serde(default)]
     pub environment: Option<Environment>,
     #[serde(default)]

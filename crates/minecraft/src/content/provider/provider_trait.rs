@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use common::pagination::Paginated;
 
-use super::{Category, Project, ProjectDetails, ProviderId, SearchQuery, Target, Version};
+use super::{Category, Project, ProjectDetails, ProviderId, SearchQuery, Sort, Target, Version};
 use crate::content::files::Hashes;
 use crate::content::{ContentError, ContentKind, Source};
 
@@ -10,6 +10,8 @@ pub(crate) trait Provider: Send + Sync {
     fn id(&self) -> ProviderId;
 
     fn kinds(&self) -> &'static [ContentKind];
+
+    fn sorts(&self) -> &'static [Sort];
 
     fn environment(&self) -> bool {
         false

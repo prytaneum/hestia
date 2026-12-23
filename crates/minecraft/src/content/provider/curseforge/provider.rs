@@ -194,6 +194,15 @@ impl Provider for CurseForge {
         ]
     }
 
+    fn sorts(&self) -> &'static [Sort] {
+        &[
+            Sort::Relevance,
+            Sort::Downloads,
+            Sort::Newest,
+            Sort::Updated,
+        ]
+    }
+
     async fn available(&self) -> bool {
         matches!(self.keys.resolve().await, Ok(Some(_)))
     }
@@ -292,6 +301,7 @@ impl Provider for CurseForge {
         let categories: Vec<u64> = query
             .categories
             .iter()
+            .flatten()
             .filter_map(|id| id.parse().ok())
             .take(MAX_CATEGORIES)
             .collect();

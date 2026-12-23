@@ -156,8 +156,13 @@ impl Modrinth {
                     .collect(),
             );
         }
-        for category in &query.categories {
-            facets.push(vec![format!("categories:{category}")]);
+        for group in query.categories.iter().filter(|group| !group.is_empty()) {
+            facets.push(
+                group
+                    .iter()
+                    .map(|category| format!("categories:{category}"))
+                    .collect(),
+            );
         }
         if let Some(environment) = query.environment {
             let side = match environment {
@@ -232,6 +237,16 @@ impl Provider for Modrinth {
             ContentKind::ShaderPack,
             ContentKind::DataPack,
             ContentKind::Modpack,
+        ]
+    }
+
+    fn sorts(&self) -> &'static [Sort] {
+        &[
+            Sort::Relevance,
+            Sort::Downloads,
+            Sort::Follows,
+            Sort::Newest,
+            Sort::Updated,
         ]
     }
 

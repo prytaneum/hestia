@@ -120,7 +120,7 @@ export type ProjectVersion = { provider: ProviderId, projectId: string, id: stri
 
 export type ProviderId = string;
 
-export type ProviderInfo = { id: ProviderId, kinds: Array<ContentKind>, available: boolean, environment: boolean, };
+export type ProviderInfo = { id: ProviderId, kinds: Array<ContentKind>, available: boolean, environment: boolean, sorts: Array<Sort>, };
 
 export type QuickPlay = { "kind": "world", name: string, } | { "kind": "server", address: string, };
 
@@ -150,7 +150,7 @@ export type Scheduled = { to: string, mode: RelocateMode, };
 
 export type Screenshot = { instanceId: string, fileName: string, takenAt: string, size: number, };
 
-export type SearchQuery = { provider: ProviderId, kinds: Array<ContentKind>, text: string, target: ContentTarget, sort: Sort, categories: Array<string>, environment: Environment | null, page: Page, };
+export type SearchQuery = { provider: ProviderId, kinds: Array<ContentKind>, text: string, target: ContentTarget, sort: Sort, categories: Array<Array<string>>, environment: Environment | null, page: Page, };
 
 export type SharedOption = { key: string, value: string, synced: boolean, };
 

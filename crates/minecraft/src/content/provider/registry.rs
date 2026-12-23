@@ -8,9 +8,9 @@ use ts_rs::TS;
 use common::http::Client;
 use serde::{Deserialize, Serialize};
 
-use super::Provider;
 use super::curseforge::{CurseForge, KeyStore};
 use super::modrinth::Modrinth;
+use super::{Provider, Sort};
 use crate::content::{ContentError, ContentKind};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -43,6 +43,7 @@ pub struct ProviderInfo {
     pub kinds: Vec<ContentKind>,
     pub available: bool,
     pub environment: bool,
+    pub sorts: Vec<Sort>,
 }
 
 pub(crate) struct Providers {
@@ -74,6 +75,7 @@ impl Providers {
                 kinds: provider.kinds().to_vec(),
                 available: provider.available().await,
                 environment: provider.environment(),
+                sorts: provider.sorts().to_vec(),
             });
         }
         info
