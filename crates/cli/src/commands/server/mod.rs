@@ -1,3 +1,4 @@
+mod backup;
 mod console;
 mod content;
 mod create;
@@ -22,6 +23,7 @@ use api::servers::{GetServer, RemoveServer, Server, ServerStatus};
 use clap::Subcommand;
 use client::ClientError;
 
+use self::backup::BackupCommand;
 use self::content::ContentCommand;
 use self::create::Create;
 use self::edit::Edit;
@@ -100,6 +102,8 @@ pub enum ServerCommand {
     World(WorldCommand),
     #[command(subcommand, about = "Manage a server's files")]
     Files(FilesCommand),
+    #[command(subcommand, about = "Back up servers and restore them")]
+    Backup(BackupCommand),
 }
 
 impl ServerCommand {
@@ -147,6 +151,7 @@ impl ServerCommand {
             Self::Pack(command) => command.run(app).await,
             Self::World(command) => command.run(app).await,
             Self::Files(command) => command.run(app).await,
+            Self::Backup(command) => command.run(app).await,
         }
     }
 }

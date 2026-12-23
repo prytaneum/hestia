@@ -44,6 +44,7 @@ impl App {
                     "stop what uses it, or move the server with `hestia server edit --port`"
                 }
                 "server.file_not_found" => "list the files with `hestia server files ls`",
+                "server.unknown_backup" => "list the backups with `hestia server backup ls`",
                 "server.managed_property" => "change the ports with `hestia server edit --port`",
                 "server.port_taken" => {
                     "choose another port, or move the other one with `hestia server edit --port`"
