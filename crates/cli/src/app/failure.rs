@@ -34,6 +34,10 @@ impl App {
     fn hint(&self, error: &ClientError) -> Option<String> {
         let hint = match error {
             ClientError::DaemonNotInstalled => CONNECT_ELSEWHERE,
+            ClientError::DaemonBinaryMissing(_) => {
+                "choose another with `hestia daemon binary <PATH>`, or find it automatically with \
+                 `hestia daemon binary --reset`"
+            }
             ClientError::UnknownContext(_) => "list the contexts with `hestia context ls`",
             ClientError::Daemon { payload, .. } => match payload.code.as_str() {
                 "daemon.unknown_client" => "list the clients with `hestia client ls`",

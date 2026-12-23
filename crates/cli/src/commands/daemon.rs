@@ -1,7 +1,8 @@
+use std::path::{Path, PathBuf};
 use std::process::exit;
 
 use clap::{Subcommand, ValueEnum};
-use client::{ClientError, LocalDaemon, LocalStatus};
+use client::{ClientError, LocalBinary, LocalDaemon, LocalStatus};
 use serde_json::json;
 
 use crate::app::App;
@@ -9,6 +10,8 @@ use crate::app::App;
 const NOT_RUNNING_EXIT_CODE: i32 = 3;
 const OUTDATED: &str = "It differs from this command line client, finish the upgrade with \
      `hestia daemon restart`; the servers keep running";
+
+const NOT_INSTALLED: &str = "hestiad is not installed";
 
 #[derive(Debug, Subcommand)]
 pub enum DaemonCommand {
@@ -30,6 +33,13 @@ pub enum DaemonCommand {
     Autostart {
         #[arg(help = "New state, omit to show the current one")]
         state: Option<Switch>,
+    },
+    #[command(about = "Show or set which hestiad binary is started")]
+    Binary {
+        #[arg(help = "Path of the hestiad to use, omit to show the current one")]
+        path: Option<PathBuf>,
+        #[arg(long, conflicts_with = "path", help = "Find the binary automatically")]
+        reset: bool,
     },
 }
 
@@ -92,14 +102,48 @@ impl DaemonCommand {
                     if enabled { "on" } else { "off" }
                 ));
             }
+            Self::Binary { path, reset } => {
+                if reset || path.is_some() {
+                    daemon.set_binary(path.as_deref()).await?;
+                }
+                let binary = daemon.binary()?;
+                app.output.show(&binary, |binary| {
+                    binary
+                        .as_ref()
+                        .map_or_else(|| NOT_INSTALLED.to_owned(), locate)
+                })?;
+                if let Some(binary) = binary
+                    && let LocalStatus::Running { version } = daemon.status().await?
+                    && let Some(running) = version.executable
+                    && running != binary.path
+                {
+                    app.output.note(outdated_binary(&running));
+                }
+            }
         }
         Ok(())
     }
 }
 
+fn locate(binary: &LocalBinary) -> String {
+    let origin = match (binary.custom, binary.missing) {
+        (true, true) => "custom, not found",
+        (true, false) => "custom",
+        (false, _) => "found automatically",
+    };
+    format!("{} ({origin})", binary.path.display())
+}
+
+fn outdated_binary(running: &Path) -> String {
+    format!(
+        "The running daemon is {}, switch with `hestia daemon restart`; the servers keep running",
+        running.display()
+    )
+}
+
 fn describe(status: &LocalStatus) -> String {
     match status {
-        LocalStatus::NotInstalled => "hestiad is not installed".to_owned(),
+        LocalStatus::NotInstalled => NOT_INSTALLED.to_owned(),
         LocalStatus::Stopped => "hestiad is stopped".to_owned(),
         LocalStatus::Running { version } => format!("hestiad {} is running", version.version),
     }
