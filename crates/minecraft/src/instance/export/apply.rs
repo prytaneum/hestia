@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use common::fs::Walked;
 use uuid::Uuid;
 
 use super::archive::{self, part};
@@ -7,8 +8,8 @@ use super::context::{ExportContext, ExportRequest, Exported};
 use super::{ExportFormat, ExportTree};
 use crate::content::Content;
 use crate::core::fs;
+use crate::core::tree::walk;
 use crate::instance::progress::Counter;
-use crate::instance::walk::{Walked, walk};
 use crate::instance::{InstanceError, InstanceIcon, Instances, Stage};
 
 impl Instances {

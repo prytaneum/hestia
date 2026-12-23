@@ -5,7 +5,8 @@ use uuid::Uuid;
 
 use super::hestia::read_hestia;
 use super::prism::read_archive;
-use super::{Candidate, ImportFiles, ImportSource, copy};
+use super::{Candidate, ImportFiles, ImportSource};
+use crate::core::tree;
 use crate::instance::progress::Counter;
 use crate::instance::{
     Instance, InstanceError, InstanceUpdate, Instances, NewInstance, Stage, SyncKind,
@@ -76,9 +77,13 @@ impl Instances {
         };
         let progress = counter.clone();
         let task = tokio::task::spawn_blocking(move || match files {
-            ImportFiles::Folder(source) => copy::copy(&source, &target, &progress),
+            ImportFiles::Folder(source) => progress.copy(&source, &[], &target),
             ImportFiles::Archive { path, prefix } => {
-                copy::unpack(&path, &prefix, &target, &progress)
+                progress.set_total(tree::packed_size(&path, &prefix)?);
+                tree::unpack(&path, &prefix, &target, |bytes| {
+                    progress.add(bytes);
+                    Ok(())
+                })
             }
         });
         counter

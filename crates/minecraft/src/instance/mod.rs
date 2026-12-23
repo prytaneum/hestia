@@ -17,7 +17,6 @@ mod servers;
 mod settings;
 mod store;
 mod sync;
-mod walk;
 
 pub use crate::game::QuickPlaySupport;
 pub use crate::launch::client::{QuickPlay, Resolution};

@@ -168,7 +168,7 @@ pub(crate) fn unpacked_size(archive: &Path) -> io::Result<u64> {
     Ok(u64::try_from(size).unwrap_or(u64::MAX))
 }
 
-fn open(archive: &Path) -> io::Result<ZipArchive<BufReader<File>>> {
+pub(super) fn open(archive: &Path) -> io::Result<ZipArchive<BufReader<File>>> {
     Ok(ZipArchive::new(BufReader::new(File::open(archive)?))?)
 }
 
@@ -189,15 +189,15 @@ fn options(metadata: &Metadata) -> SimpleFileOptions {
     options
 }
 
-fn unreadable(path: &Path, error: &io::Error) -> io::Error {
+pub(super) fn unreadable(path: &Path, error: &io::Error) -> io::Error {
     io::Error::new(error.kind(), format!("{}: {error}", path.display()))
 }
 
-fn is_gone(error: &io::Error) -> bool {
+pub(super) fn is_gone(error: &io::Error) -> bool {
     error.kind() == ErrorKind::NotFound
 }
 
-fn is_held(error: &io::Error) -> bool {
+pub(super) fn is_held(error: &io::Error) -> bool {
     matches!(
         error.kind(),
         ErrorKind::PermissionDenied | ErrorKind::ResourceBusy | ErrorKind::WouldBlock

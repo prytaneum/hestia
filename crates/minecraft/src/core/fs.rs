@@ -6,11 +6,13 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
+use chrono::NaiveDateTime;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tokio::io::AsyncReadExt;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 use zip::ZipArchive;
+use zip::read::ZipFile;
 
 pub(crate) const FORBIDDEN: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
@@ -234,7 +236,7 @@ pub(crate) fn unzip<R: Read + Seek>(
     prefix: &Path,
     root: &Path,
     place: impl Fn(PathBuf) -> PathBuf,
-    mut on_bytes: impl FnMut(u64),
+    mut on_bytes: impl FnMut(u64) -> io::Result<()>,
 ) -> io::Result<()> {
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index)?;
@@ -252,7 +254,17 @@ pub(crate) fn unzip<R: Read + Seek>(
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        on_bytes(io::copy(&mut entry, &mut File::create(place(target))?)?);
+        let mut file = File::create(place(target))?;
+        let bytes = io::copy(&mut entry, &mut file)?;
+        if let Some(modified) = modified(&entry) {
+            let _ = file.set_modified(modified);
+        }
+        on_bytes(bytes)?;
     }
     Ok(())
+}
+
+fn modified<R: Read>(entry: &ZipFile<'_, R>) -> Option<SystemTime> {
+    let modified = NaiveDateTime::try_from(entry.last_modified()?).ok()?;
+    Some(modified.and_utc().into())
 }

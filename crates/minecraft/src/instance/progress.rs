@@ -1,4 +1,5 @@
 use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -6,6 +7,7 @@ use std::time::Duration;
 use tokio::task::JoinHandle;
 
 use super::Stage;
+use crate::core::tree;
 
 const INTERVAL: Duration = Duration::from_millis(100);
 
@@ -22,6 +24,16 @@ impl Counter {
 
     pub(crate) fn set_total(&self, total: u64) {
         self.total.store(total, Ordering::Relaxed);
+    }
+
+    pub(crate) fn copy(&self, source: &Path, except: &[PathBuf], target: &Path) -> io::Result<()> {
+        let walked = tree::walk_except(source, except)?;
+        self.set_total(walked.total);
+        tree::copy(source, &walked, target, false, |bytes| {
+            self.add(bytes);
+            Ok(())
+        })?;
+        Ok(())
     }
 
     pub(crate) async fn watch<T>(

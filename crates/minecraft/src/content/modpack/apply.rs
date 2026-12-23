@@ -354,7 +354,7 @@ fn override_paths(archive: &Path, prefixes: &[String]) -> io::Result<Vec<PathBuf
 fn overrides(archive: &Path, root: &Path, prefixes: &[String]) -> io::Result<()> {
     let mut zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
     for prefix in prefixes {
-        fs::unzip(&mut zip, Path::new(prefix), root, placed, |_| {})?;
+        fs::unzip(&mut zip, Path::new(prefix), root, placed, |_| Ok(()))?;
     }
     Ok(())
 }

@@ -25,6 +25,63 @@ pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
+pub struct Walked {
+    pub files: Vec<(PathBuf, u64)>,
+    pub total: u64,
+}
+
+pub fn walk(root: &Path, keep: impl Fn(&Path, bool) -> bool) -> io::Result<Walked> {
+    let mut files = Vec::new();
+    visit(root, Path::new(""), &keep, &mut Vec::new(), &mut files)?;
+    let total = files.iter().map(|(_, size)| size).sum();
+    Ok(Walked { files, total })
+}
+
+fn visit(
+    root: &Path,
+    relative: &Path,
+    keep: &impl Fn(&Path, bool) -> bool,
+    parents: &mut Vec<PathBuf>,
+    files: &mut Vec<(PathBuf, u64)>,
+) -> io::Result<()> {
+    let dir = root.join(relative);
+    let failed =
+        |error: io::Error| io::Error::new(error.kind(), format!("{}: {error}", dir.display()));
+    let (real, entries) = match canonical(&dir).and_then(|real| Ok((real, fs::read_dir(&dir)?))) {
+        Err(error) if error.kind() == ErrorKind::NotFound && !parents.is_empty() => return Ok(()),
+        opened => opened.map_err(failed)?,
+    };
+    if parents.contains(&real) {
+        return Ok(());
+    }
+    parents.push(real);
+    for entry in entries {
+        let entry = entry.map_err(failed)?;
+        let path = relative.join(entry.file_name());
+        let Ok(metadata) = fs::metadata(entry.path()) else {
+            continue;
+        };
+        if !keep(&path, metadata.is_dir()) {
+            continue;
+        }
+        if metadata.is_dir() {
+            visit(root, &path, keep, parents, files)?;
+        } else if metadata.is_file() {
+            files.push((path, metadata.len()));
+        }
+    }
+    parents.pop();
+    Ok(())
+}
+
+pub fn slashed(path: &Path) -> String {
+    let parts: Vec<_> = path
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy())
+        .collect();
+    parts.join("/")
+}
+
 pub fn canonical(path: &Path) -> io::Result<PathBuf> {
     dunce::canonicalize(path)
 }
