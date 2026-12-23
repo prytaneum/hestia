@@ -17,7 +17,9 @@ use crate::loader::{GameVersion, LoaderKind};
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::PropertiesFiles;
-use crate::server::provider::{Commands, Launch, Setup, SoftwareProfile, SoftwareVersion};
+use crate::server::provider::{
+    Commands, Launch, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+};
 use crate::server::{ServerError, Stage};
 
 const CACHE: &str = "servers";
@@ -285,6 +287,7 @@ pub(super) const fn profile(
         name,
         kinds,
         loaders,
+        worlds: WorldLayout::Vanilla,
         ports: PORTS,
         commands: COMMANDS,
     }

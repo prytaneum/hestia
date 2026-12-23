@@ -297,10 +297,13 @@ impl ServerManager {
             ),
             record.game_version
         ));
-        self.providers
-            .get(&record.software)?
+        let provider = self.providers.get(&record.software)?;
+        let dir = self.dir(id);
+        self.arrange_worlds(&dir, provider.profile().worlds, |text| session.note(text))
+            .await?;
+        provider
             .prepare(&Setup {
-                dir: &self.dir(id),
+                dir: &dir,
                 game_version: &record.game_version,
                 software_version: version,
                 ports: &record.ports,

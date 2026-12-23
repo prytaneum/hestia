@@ -11,7 +11,9 @@ use super::host::{PLUGINS, profile};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::ServerError;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
+use crate::server::provider::{
+    Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+};
 
 const API_URL: &str = "https://fill.papermc.io/v3/projects";
 const DOWNLOAD: &str = "server:default";
@@ -55,7 +57,10 @@ impl Paper {
         host: Arc<JvmHost>,
     ) -> Self {
         Self {
-            profile: profile(id, name, PLUGINS, loaders),
+            profile: SoftwareProfile {
+                worlds: WorldLayout::Bukkit,
+                ..profile(id, name, PLUGINS, loaders)
+            },
             host,
         }
     }

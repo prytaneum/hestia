@@ -11,7 +11,9 @@ use super::host::{PLUGINS, profile};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::ServerError;
-use crate::server::provider::{Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion};
+use crate::server::provider::{
+    Launch, ServerProvider, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+};
 
 const ID: &str = "purpur";
 const API_URL: &str = "https://api.purpurmc.org/v2/purpur";
@@ -53,7 +55,10 @@ impl Purpur {
     pub(super) fn new(host: Arc<JvmHost>) -> Self {
         let loaders = &["purpur", "paper", "spigot", "bukkit"];
         Self {
-            profile: profile(ID, "Purpur", PLUGINS, loaders),
+            profile: SoftwareProfile {
+                worlds: WorldLayout::Bukkit,
+                ..profile(ID, "Purpur", PLUGINS, loaders)
+            },
             host,
         }
     }

@@ -4,12 +4,28 @@ use chrono::{DateTime, Utc};
 use tokio::fs::File;
 
 use super::files::{ensure_inside, relative};
+use super::provider::WorldLayout;
 use super::{ServerError, ServerManager};
 use crate::content::{ContentError, DIMENSIONS, is_world, last_played, suffixed, worlds_in};
 use crate::core::fs;
 
 const LEVEL_KEY: &str = "level-name";
 const DEFAULT_LEVEL: &str = "world";
+const BUKKIT_ID: &str = "uid.dat";
+const OVERWORLDS: [&str; 2] = ["region", "dimensions"];
+const DIMENSION_PLACES: [[&str; 2]; 2] = [
+    ["DIM-1", "dimensions/minecraft/the_nether"],
+    ["DIM1", "dimensions/minecraft/the_end"],
+];
+const OVERWORLD_DATA: &str = "dimensions/minecraft/overworld/data/minecraft";
+const SHARED_DATA: &str = "data/minecraft";
+const SHARED_FILES: [&str; 5] = [
+    "game_rules.dat",
+    "scheduled_events.dat",
+    "wandering_trader.dat",
+    "weather.dat",
+    "world_gen_settings.dat",
+];
 
 #[derive(Debug, Clone)]
 pub struct ServerWorld {
@@ -83,6 +99,68 @@ impl ServerManager {
         Ok(())
     }
 
+    pub(super) async fn arrange_worlds(
+        &self,
+        root: &Path,
+        layout: WorldLayout,
+        note: impl Fn(String),
+    ) -> Result<(), ServerError> {
+        if layout == WorldLayout::Bukkit {
+            return Ok(());
+        }
+        let worlds = match self.worlds_at(root).await {
+            Ok(worlds) => worlds,
+            Err(error) => {
+                tracing::warn!(root = %root.display(), %error, "worlds left as they are");
+                return Ok(());
+            }
+        };
+        for ServerWorld { name, .. } in worlds {
+            let world = root.join(relative(&name)?);
+            for (suffix, places) in DIMENSIONS.iter().zip(DIMENSION_PLACES) {
+                self.join_dimension(root, &name, suffix, places, &note)
+                    .await?;
+            }
+            if share_data(&world).await? {
+                note(format!(
+                    "Moved the settings of {name} to where Vanilla keeps them"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    async fn join_dimension(
+        &self,
+        root: &Path,
+        name: &str,
+        suffix: &str,
+        places: [&str; 2],
+        note: &impl Fn(String),
+    ) -> Result<(), ServerError> {
+        let world = root.join(relative(name)?);
+        let folder = suffixed(&world, suffix);
+        if !is_separate_dimension(&folder) {
+            return Ok(());
+        }
+        let separate = folder.join(places[0]);
+        if separate.is_dir() {
+            if places.iter().any(|place| world.join(place).exists()) {
+                note(format!(
+                    "{name} already has this dimension, so {name}{suffix} is not used"
+                ));
+                return Ok(());
+            }
+            fs::rename(&separate, &world.join(places[0]))
+                .await
+                .map_err(ServerError::io(&separate))?;
+            note(format!("Moved {name}{suffix} into {name}"));
+        }
+        fs::retire(&folder, &self.content.staging("world"))
+            .await
+            .map_err(ServerError::io(&folder))
+    }
+
     pub(super) async fn level(&self, root: &Path) -> Result<String, ServerError> {
         Ok(self
             .properties
@@ -113,6 +191,30 @@ pub(super) async fn folders(root: &Path, world: &str) -> Result<Vec<String>, Ser
         .into_iter()
         .map(|folder| folder.to_string_lossy().into_owned())
         .collect())
+}
+
+async fn share_data(world: &Path) -> Result<bool, ServerError> {
+    let shared = world.join(SHARED_DATA);
+    let mut moved = false;
+    for name in SHARED_FILES {
+        let from = world.join(OVERWORLD_DATA).join(name);
+        let to = shared.join(name);
+        if !from.is_file() || to.exists() {
+            continue;
+        }
+        tokio::fs::create_dir_all(&shared)
+            .await
+            .map_err(ServerError::io(&shared))?;
+        fs::rename(&from, &to)
+            .await
+            .map_err(ServerError::io(&from))?;
+        moved = true;
+    }
+    Ok(moved)
+}
+
+fn is_separate_dimension(dir: &Path) -> bool {
+    dir.join(BUKKIT_ID).is_file() && OVERWORLDS.iter().all(|name| !dir.join(name).exists())
 }
 
 fn is_dimension(name: &str, worlds: &[String]) -> bool {

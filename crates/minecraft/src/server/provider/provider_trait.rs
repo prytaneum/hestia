@@ -31,8 +31,15 @@ pub(in crate::server) struct SoftwareProfile {
     pub name: &'static str,
     pub kinds: &'static [ContentKind],
     pub loaders: &'static [&'static str],
+    pub worlds: WorldLayout,
     pub ports: &'static [PortSpec],
     pub commands: Commands,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::server) enum WorldLayout {
+    Vanilla,
+    Bukkit,
 }
 
 pub(in crate::server) struct Commands {
