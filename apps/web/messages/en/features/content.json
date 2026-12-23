@@ -37,8 +37,6 @@
       "remove_description": "The file is deleted from {target}.",
       "local": "Local file",
       "browse_title": "Browse content",
-      "search": "Search projects",
-      "no_results": "No projects found",
       "install": "Install",
       "installed": "Installed",
       "versions": "Versions",
@@ -77,6 +75,7 @@
         "clear": "Remove key"
       },
       "sort": {
+        "label": "Sort",
         "relevance": "Relevance",
         "downloads": "Downloads",
         "follows": "Follows",
@@ -84,8 +83,8 @@
         "updated": "Recently updated"
       },
       "environment": {
-        "label": "Environment",
-        "any": "Any environment",
+        "label": "Runs on",
+        "any": "Any",
         "client": "Client",
         "server": "Server"
       },
@@ -97,11 +96,10 @@
         "performance_impact": "Performance impact"
       },
       "hide_installed": "Hide installed",
-      "installed_version": "Installed · {version}",
       "loading_more": "Loading more…",
-      "version_channels": "Channels",
       "version_meta": "{games} · {date}",
       "details": {
+        "description": "Description",
         "open_on": "Open on {provider}",
         "source": "Source",
         "issues": "Issues",
@@ -113,13 +111,12 @@
         "downloads": "Downloads",
         "followers": "Followers",
         "updated": "Updated",
-        "license": "License",
-        "platform": "Platform"
+        "license": "License"
       },
       "add_content": "Add content",
       "all": "All",
       "filters": "Filters",
-      "filters_clear": "Clear filters",
+      "filters_clear": "Clear all",
       "browse_description": "Find and install content from Modrinth and CurseForge.",
       "open_on": "Open on {provider}",
       "kind_one": {
@@ -193,6 +190,28 @@
         "unlink": "Unlink modpack",
         "unlink_title": "Unlink {name}?",
         "unlink_description": "The files stay, but Hestia won't offer updates for this modpack anymore. This can't be undone."
+      },
+      "needs_key": "Needs API key",
+      "search_on": "Search {provider}",
+      "source": "Source",
+      "back": "Back to results",
+      "scope": "{kind} for {target}",
+      "scope_all": "Content for {target}",
+      "filters_clear_count": "Clear {count}",
+      "filter_value": "{label}: {value}",
+      "filter_remove": "Remove filter: {name}",
+      "sidebar": {
+        "collapse": "Collapse sidebar",
+        "expand": "Expand sidebar",
+        "filters": "Show filters",
+        "details": "Show details"
+      },
+      "empty": {
+        "text": "No matches for “{text}” on {provider}",
+        "any": "No matches on {provider}",
+        "filters": "Your filters may be hiding results.",
+        "scope": "Only content for {target} is shown.",
+        "source": "Another source may have it."
       }
     }
   }

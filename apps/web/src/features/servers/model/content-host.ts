@@ -49,6 +49,7 @@ export function serverHost(
 ): ContentHost {
   return {
     name: server.name,
+    platform: software.name,
     store: serverStore(server),
     target: { gameVersion: server.gameVersion, loaders: software.loaders },
     environment: 'server',

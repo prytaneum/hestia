@@ -85,7 +85,7 @@ export const searchQuery = (query: Omit<SearchQuery, 'page'>) =>
       }),
     initialPageParam: 1,
     getNextPageParam: nextPage,
-    select: allItems,
+    select: (data) => ({ items: allItems(data), pages: data.pages.length }),
     staleTime: REMOTE_STALE_MS,
   });
 

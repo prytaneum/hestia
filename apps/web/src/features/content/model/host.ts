@@ -12,7 +12,7 @@ import {
   type InstallRequest,
   type ProviderId,
 } from '@/api/content';
-import type { Instance } from '@/api/instance';
+import type { Instance, LoaderKind } from '@/api/instance';
 
 export interface AvailableUpdate {
   fileName: string;
@@ -40,6 +40,7 @@ export interface ContentStore {
 
 export interface ContentHost {
   name: string;
+  platform?: string;
   store: ContentStore;
   target: ContentTarget;
   environment?: Environment;
@@ -72,10 +73,30 @@ export function instanceStore(id: string): ContentStore {
   };
 }
 
+const LOADER_NAMES: Partial<Record<LoaderKind, string>> = {
+  fabric: 'Fabric',
+  quilt: 'Quilt',
+  forge: 'Forge',
+  neoforge: 'NeoForge',
+};
+
 export function instanceHost(instance: Instance): ContentHost {
   return {
     name: instance.name,
+    platform: LOADER_NAMES[instance.loader],
     store: instanceStore(instance.id),
     target: { gameVersion: instance.gameVersion, loaders: [instance.loader] },
   };
+}
+
+const LOADER_BOUND: readonly ContentKind[] = ['mod', 'plugin'];
+
+export function hostScope(
+  host: ContentHost | null,
+  kinds: readonly ContentKind[],
+): string | null {
+  const game = host?.target.gameVersion;
+  if (!game) return null;
+  const bound = kinds.some((kind) => LOADER_BOUND.includes(kind));
+  return `${(bound && host.platform) || 'Minecraft'} ${game}`;
 }

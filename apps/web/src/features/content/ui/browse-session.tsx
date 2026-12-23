@@ -30,7 +30,7 @@ export function BrowseSession({
     String(session.filter((item) => item.status === status).length);
 
   return (
-    <div className="flex items-center gap-3 border-t pt-3">
+    <div className="flex shrink-0 items-center gap-3 border-t px-6 py-2.5">
       <span className="shrink-0 text-xs font-medium text-muted-foreground">
         {m['app.content.session.title']()}
       </span>

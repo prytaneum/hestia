@@ -1,179 +1,166 @@
-import { FunnelSimpleIcon } from '@phosphor-icons/react';
+import { type ReactNode, useId } from 'react';
 
-import {
-  type ContentKind,
-  ENVIRONMENTS,
-  type ProviderInfo,
-} from '@/api/content';
-import { Badge } from '@/components/ui/badge';
+import { ENVIRONMENTS } from '@/api/content';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Spinner } from '@/components/ui/spinner';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { m } from '@/paraglide/messages.js';
 
 import {
-  activeFilters,
+  type CategoryGroup,
   categoryGroupLabel,
-  DEFAULT_FILTERS,
   environmentLabel,
   type BrowseFilters as Filters,
-  groupCategories,
 } from '../model/filters';
-import { useCategories } from '../queries/browse';
 
 const ANY = 'any';
+const SKELETON_KEYS = ['a', 'b', 'c', 'd', 'e', 'f'];
 
 export function BrowseFilters({
-  kind,
-  provider,
   filters,
   onChange,
+  groups,
+  loading,
+  environment,
   canHideInstalled,
+  active,
+  onClear,
 }: {
-  kind: ContentKind | null;
-  provider: ProviderInfo;
   filters: Filters;
   onChange: (filters: Filters) => void;
+  groups: CategoryGroup[];
+  loading: boolean;
+  environment: boolean;
   canHideInstalled: boolean;
+  active: number;
+  onClear: () => void;
 }) {
-  const categories = useCategories(
-    provider.id,
-    kind ?? 'mod',
-    provider.available && kind !== null,
-  );
-  const groups = groupCategories(categories.data ?? []);
-  const active = activeFilters(filters);
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
-  const toggleCategory = (id: string, checked: boolean) =>
-    set({
-      categories: checked
-        ? [...filters.categories, id]
-        : filters.categories.filter((item) => item !== id),
-    });
+  if (!canHideInstalled && !environment && !loading && groups.length === 0) {
+    return null;
+  }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant={active ? 'secondary' : 'outline'} />}
-      >
-        <FunnelSimpleIcon data-icon="inline-start" />
-        {m['app.content.filters']()}
-        {active > 0 && <Badge>{active}</Badge>}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        {kind !== null && categories.isPending && (
-          <DropdownMenuGroup>
-            <DropdownMenuItem disabled>
-              <Spinner />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+    <div className="flex flex-col gap-4 px-3 py-2.5">
+      <div className="flex flex-col gap-1">
+        <div className="flex h-6 items-center justify-between">
+          <h3 className="px-1 text-xs font-medium">
+            {m['app.content.filters']()}
+          </h3>
+          {active > 0 && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              onClick={onClear}
+            >
+              {m['app.content.filters_clear_count']({ count: String(active) })}
+            </Button>
+          )}
+        </div>
+        {canHideInstalled && (
+          <CheckRow
+            checked={filters.hideInstalled}
+            onChange={(hideInstalled) => set({ hideInstalled })}
+          >
+            {m['app.content.hide_installed']()}
+          </CheckRow>
         )}
-        {groups.length > 0 && (
-          <DropdownMenuGroup>
-            {groups.map(([group, items]) => {
-              const picked = items.filter((item) =>
-                filters.categories.includes(item.id),
-              ).length;
-              return (
-                <DropdownMenuSub key={group ?? ''}>
-                  <DropdownMenuSubTrigger>
-                    {categoryGroupLabel(group)}
-                    {picked > 0 && (
-                      <Badge variant="secondary" className="ml-auto">
-                        {picked}
-                      </Badge>
-                    )}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="max-h-80">
-                    <DropdownMenuGroup>
-                      {items.map((category) => (
-                        <DropdownMenuCheckboxItem
-                          key={category.id}
-                          checked={filters.categories.includes(category.id)}
-                          onCheckedChange={(checked) =>
-                            toggleCategory(category.id, checked)
-                          }
-                        >
-                          {category.name}
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                    </DropdownMenuGroup>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              );
-            })}
-          </DropdownMenuGroup>
-        )}
-        {provider.environment && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>
-                {m['app.content.environment.label']()}
-              </DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={filters.environment ?? ANY}
-                onValueChange={(value: string) =>
+      </div>
+      {environment && (
+        <FilterSection title={m['app.content.environment.label']()}>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            spacing={0}
+            className="w-full"
+            aria-label={m['app.content.environment.label']()}
+            value={[filters.environment ?? ANY]}
+            onValueChange={([value]) => {
+              if (value === undefined) return;
+              set({
+                environment:
+                  ENVIRONMENTS.find((item) => item === value) ?? null,
+              });
+            }}
+          >
+            <ToggleGroupItem value={ANY} className="flex-1">
+              {m['app.content.environment.any']()}
+            </ToggleGroupItem>
+            {ENVIRONMENTS.map((value) => (
+              <ToggleGroupItem key={value} value={value} className="flex-1">
+                {environmentLabel[value]()}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </FilterSection>
+      )}
+      {loading && (
+        <div className="flex flex-col gap-2 px-1">
+          {SKELETON_KEYS.map((key) => (
+            <Skeleton key={key} className="h-5" />
+          ))}
+        </div>
+      )}
+      {groups.map(([group, items]) => (
+        <FilterSection key={group ?? ''} title={categoryGroupLabel(group)}>
+          <div>
+            {items.map((category) => (
+              <CheckRow
+                key={category.id}
+                checked={filters.categories.includes(category.id)}
+                onChange={(checked) =>
                   set({
-                    environment:
-                      ENVIRONMENTS.find((item) => item === value) ?? null,
+                    categories: checked
+                      ? [...filters.categories, category.id]
+                      : filters.categories.filter((id) => id !== category.id),
                   })
                 }
               >
-                <DropdownMenuRadioItem value={ANY}>
-                  {m['app.content.environment.any']()}
-                </DropdownMenuRadioItem>
-                {ENVIRONMENTS.map((value) => (
-                  <DropdownMenuRadioItem key={value} value={value}>
-                    {environmentLabel[value]()}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-          </>
-        )}
-        {canHideInstalled && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuCheckboxItem
-                checked={filters.hideInstalled}
-                onCheckedChange={(hideInstalled) => set({ hideInstalled })}
-              >
-                {m['app.content.hide_installed']()}
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuGroup>
-          </>
-        )}
-        {active > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                onClick={() =>
-                  onChange({ ...DEFAULT_FILTERS, sort: filters.sort })
-                }
-              >
-                {m['app.content.filters_clear']()}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+                {category.name}
+              </CheckRow>
+            ))}
+          </div>
+        </FilterSection>
+      ))}
+    </div>
+  );
+}
+
+function FilterSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h4 className="px-1 text-xs font-medium text-muted-foreground">
+        {title}
+      </h4>
+      {children}
+    </section>
+  );
+}
+
+function CheckRow({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 px-1 hover:bg-sidebar-accent">
+      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
+      <label htmlFor={id} className="min-w-0 flex-1 truncate py-1.5 text-xs">
+        {children}
+      </label>
+    </div>
   );
 }

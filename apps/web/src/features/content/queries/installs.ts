@@ -19,6 +19,7 @@ export interface PendingInstall {
   title: string;
   iconUrl: string | null;
   version: string | null;
+  versionId: string | null;
   dependency: boolean;
   transfer: Transfer | undefined;
 }
@@ -55,6 +56,7 @@ export function usePendingInstalls(hostId: string): PendingInstall[] {
         title,
         iconUrl: iconUrl ?? null,
         version: null,
+        versionId: request.versionId ?? null,
         dependency: false,
         transfer: transfers[id],
       };
@@ -70,6 +72,7 @@ export function usePendingInstalls(hostId: string): PendingInstall[] {
               title: item.title,
               iconUrl: item.iconUrl,
               version: item.version,
+              versionId: null,
               dependency: true,
               transfer: undefined,
             },

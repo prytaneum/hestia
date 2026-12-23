@@ -37,8 +37,6 @@
       "remove_description": "O arquivo será excluído de {target}.",
       "local": "Arquivo local",
       "browse_title": "Explorar conteúdo",
-      "search": "Buscar projetos",
-      "no_results": "Nenhum projeto encontrado",
       "install": "Instalar",
       "installed": "Instalado",
       "versions": "Versões",
@@ -77,6 +75,7 @@
         "clear": "Remover chave"
       },
       "sort": {
+        "label": "Ordenar",
         "relevance": "Relevância",
         "downloads": "Downloads",
         "follows": "Seguidores",
@@ -84,8 +83,8 @@
         "updated": "Atualizados recentemente"
       },
       "environment": {
-        "label": "Ambiente",
-        "any": "Qualquer ambiente",
+        "label": "Roda em",
+        "any": "Todos",
         "client": "Cliente",
         "server": "Servidor"
       },
@@ -97,11 +96,10 @@
         "performance_impact": "Impacto no desempenho"
       },
       "hide_installed": "Ocultar instalados",
-      "installed_version": "Instalado · {version}",
       "loading_more": "Carregando mais…",
-      "version_channels": "Canais",
       "version_meta": "{games} · {date}",
       "details": {
+        "description": "Descrição",
         "open_on": "Abrir no {provider}",
         "source": "Código-fonte",
         "issues": "Problemas",
@@ -113,13 +111,12 @@
         "downloads": "Downloads",
         "followers": "Seguidores",
         "updated": "Atualizado",
-        "license": "Licença",
-        "platform": "Plataforma"
+        "license": "Licença"
       },
       "add_content": "Adicionar conteúdo",
       "all": "Todos",
       "filters": "Filtros",
-      "filters_clear": "Limpar filtros",
+      "filters_clear": "Limpar tudo",
       "browse_description": "Encontre e instale conteúdo do Modrinth e do CurseForge.",
       "open_on": "Abrir no {provider}",
       "kind_one": {
@@ -193,6 +190,28 @@
         "unlink": "Desvincular modpack",
         "unlink_title": "Desvincular {name}?",
         "unlink_description": "Os arquivos continuam, mas o Hestia não vai mais oferecer atualizações deste modpack. Isso não pode ser desfeito."
+      },
+      "needs_key": "Precisa de chave de API",
+      "search_on": "Buscar no {provider}",
+      "source": "Fonte",
+      "back": "Voltar aos resultados",
+      "scope": "{kind} para {target}",
+      "scope_all": "Conteúdo para {target}",
+      "filters_clear_count": "Limpar {count}",
+      "filter_value": "{label}: {value}",
+      "filter_remove": "Remover filtro: {name}",
+      "sidebar": {
+        "collapse": "Recolher barra lateral",
+        "expand": "Expandir barra lateral",
+        "filters": "Mostrar filtros",
+        "details": "Mostrar detalhes"
+      },
+      "empty": {
+        "text": "Nenhum resultado para “{text}” no {provider}",
+        "any": "Nenhum resultado no {provider}",
+        "filters": "Seus filtros podem estar ocultando resultados.",
+        "scope": "Só aparece conteúdo para {target}.",
+        "source": "Outra fonte pode ter."
       }
     }
   }
