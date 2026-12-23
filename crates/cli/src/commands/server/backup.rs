@@ -7,7 +7,7 @@ use api::backups::{
 use clap::Subcommand;
 use client::{Client, ClientError};
 
-use super::game_port;
+use super::created;
 use super::transfer::download;
 use crate::app::App;
 use crate::ui::{Confirm, Table, bytes, date};
@@ -96,13 +96,7 @@ impl BackupCommand {
                 let route = CreateFromBackup { backup };
                 let server = client.send(&route, &NewServerName { name }).await?;
                 drop(progress);
-                app.output.show(&server, |server| server.id)?;
-                app.output.note(format_args!(
-                    "Created server {} on port {}",
-                    server.name,
-                    game_port(&server)
-                ));
-                Ok(())
+                created(app, &server)
             }
             Self::Get { backup, target } => {
                 let target = match target {

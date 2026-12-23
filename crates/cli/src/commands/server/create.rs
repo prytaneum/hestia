@@ -4,11 +4,11 @@ use api::servers::{CreateServer, NewServer};
 use clap::Args;
 use client::ClientError;
 
-use super::{game_port, parse_port, split_args, start};
+use super::{created, parse_port, split_args, start};
 use crate::app::App;
 use crate::ui::{confirm, parse_memory};
 
-const EULA_QUESTION: &str = "Do you accept the Minecraft EULA (https://aka.ms/MinecraftEULA)?";
+pub const EULA_QUESTION: &str = "Do you accept the Minecraft EULA (https://aka.ms/MinecraftEULA)?";
 
 #[derive(Debug, Args)]
 #[command(
@@ -75,11 +75,6 @@ pub async fn run(app: &App, args: Create) -> Result<(), ClientError> {
         eula: true,
     };
     let server = app.client()?.send(&CreateServer {}, &new).await?;
-    app.output.show(&server, |server| server.id)?;
-    app.output.note(format_args!(
-        "Created server {} on port {}",
-        server.name,
-        game_port(&server)
-    ));
+    created(app, &server)?;
     start::install(app, server.id.to_string()).await
 }

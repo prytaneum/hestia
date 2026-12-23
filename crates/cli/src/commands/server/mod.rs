@@ -6,6 +6,7 @@ mod edit;
 mod exec;
 mod feed;
 mod files;
+mod import;
 mod logs;
 mod ls;
 mod pack;
@@ -20,7 +21,9 @@ mod world;
 
 use std::num::NonZeroU16;
 
-use api::servers::{GetServer, GetSoftwareUpdate, RemoveServer, Server, ServerStatus};
+use api::servers::{
+    DuplicateServer, GetServer, GetSoftwareUpdate, RemoveServer, Server, ServerCopy, ServerStatus,
+};
 use clap::Subcommand;
 use client::ClientError;
 
@@ -30,6 +33,7 @@ use self::create::Create;
 use self::edit::Edit;
 use self::exec::Exec;
 use self::files::FilesCommand;
+use self::import::Import;
 use self::logs::Logs;
 use self::pack::PackCommand;
 use self::props::PropsCommand;
@@ -48,6 +52,17 @@ pub enum ServerCommand {
     Ls,
     #[command(about = "Create a server, install it and print its id")]
     Create(Create),
+    #[command(about = "Import a server from a folder or .zip, install it and print its id")]
+    Import(Import),
+    #[command(about = "Copy a server's worlds, content and settings to a new one")]
+    Duplicate {
+        #[arg(help = "Server name or id")]
+        server: String,
+        #[arg(help = "Name of the new server")]
+        name: String,
+        #[arg(long, help = "Also copy its scheduled tasks")]
+        tasks: bool,
+    },
     #[command(about = "Download everything a server needs, without starting it")]
     Install {
         #[arg(help = "Server name or id")]
@@ -118,6 +133,20 @@ impl ServerCommand {
         match self {
             Self::Ls => ls::run(app).await,
             Self::Create(args) => create::run(app, args).await,
+            Self::Import(args) => import::run(app, args).await,
+            Self::Duplicate {
+                server,
+                name,
+                tasks,
+            } => {
+                let progress = app.output.progress();
+                progress.stage("Copying the server");
+                let route = DuplicateServer { server };
+                let copy = ServerCopy { name, tasks };
+                let server = app.client()?.send(&route, &copy).await?;
+                drop(progress);
+                created(app, &server)
+            }
             Self::Install { server } => start::install(app, server).await,
             Self::Show { server } => {
                 let client = app.client()?;
@@ -175,6 +204,16 @@ impl ServerCommand {
     }
 }
 
+pub fn created(app: &App, server: &Server) -> Result<(), ClientError> {
+    app.output.show(server, |server| server.id)?;
+    app.output.note(format_args!(
+        "Created server {} on port {}",
+        server.name,
+        game_port(server)
+    ));
+    Ok(())
+}
+
 pub fn describe(server: &Server) -> String {
     format!(
         "Name:     {}\nId:       {}\nStatus:   {}\nSoftware: {}\nVersion:  {}\nPorts:    {}\nMemory:   {}\nJVM args: {}\nCreated:  {}",
@@ -210,6 +249,7 @@ pub fn state(status: &ServerStatus) -> &'static str {
     match status {
         ServerStatus::Stopped => "stopped",
         ServerStatus::Resolving => "resolving",
+        ServerStatus::Copying { .. } => "copying files",
         ServerStatus::Java { .. } => "installing java",
         ServerStatus::Downloading { .. } => "downloading",
         ServerStatus::Processing => "processing",

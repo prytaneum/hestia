@@ -35,6 +35,12 @@ pub async fn install(app: &App, server: String) -> Result<(), ClientError> {
     preparing(app, &client, &server, client.send(&route, &())).await
 }
 
+pub async fn installed(app: &App, client: &Client, server: &str) -> Result<(), ClientError> {
+    let feed = Feed::open(client, server, 0).await?;
+    settled(app, feed).await?;
+    Ok(())
+}
+
 pub async fn preparing(
     app: &App,
     client: &Client,
@@ -97,6 +103,7 @@ async fn settled(app: &App, mut feed: Feed) -> Result<bool, ClientError> {
 
 fn show(progress: &Progress, status: &ServerStatus) {
     match status {
+        ServerStatus::Copying { done, total } => progress.bytes("Copying files", *done, *total),
         ServerStatus::Java { done, total } => progress.bytes("Installing Java", *done, *total),
         ServerStatus::Downloading { done, total } => progress.bytes("Downloading", *done, *total),
         ServerStatus::Processing => progress.stage("Installing"),
