@@ -26,6 +26,8 @@ pub(in crate::server) trait ServerProvider: Send + Sync {
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError>;
 
+    async fn java_versions(&self, game: &str) -> Result<Option<JavaVersions>, ServerError>;
+
     async fn prepare(&self, setup: &Setup<'_>) -> Result<Launch, ServerError>;
 }
 
@@ -39,6 +41,12 @@ pub(in crate::server) struct SoftwareProfile {
     pub worlds: WorldLayout,
     pub ports: &'static [PortSpec],
     pub commands: Commands,
+}
+
+#[derive(Debug, Clone)]
+pub struct JavaVersions {
+    pub required: u32,
+    pub available: Vec<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -82,6 +90,7 @@ pub(in crate::server) struct Setup<'a> {
     pub ports: &'a Ports,
     pub memory_max: u32,
     pub jvm_args: &'a [String],
+    pub java: Option<u32>,
     pub note: &'a (dyn Fn(String) + Send + Sync),
     pub on_stage: &'a (dyn Fn(Stage) + Send + Sync),
 }

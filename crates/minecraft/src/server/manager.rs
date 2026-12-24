@@ -17,8 +17,8 @@ use super::provider::Providers;
 use super::session::Session;
 use super::shim::Shims;
 use super::{
-    NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerProcess, ServerStatus,
-    ServerToolkit, ServerUpdate, Software, SoftwareVersion,
+    JavaVersions, NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerProcess,
+    ServerStatus, ServerToolkit, ServerUpdate, Software, SoftwareVersion,
 };
 use crate::content::Content;
 use crate::core::fs::{self, Locks};
@@ -154,6 +154,8 @@ impl ServerManager {
             ports: Json(Ports::new()),
             memory_max: new.memory_max.unwrap_or(DEFAULT_MEMORY_MAX),
             jvm_args: Json(new.jvm_args),
+            java: None,
+            restart_on_crash: true,
             created_at: Utc::now(),
         };
         let record = self.enroll(record, new.ports).await?;
@@ -238,6 +240,12 @@ impl ServerManager {
         if let Some(jvm_args) = update.jvm_args {
             record.jvm_args = Json(jvm_args);
         }
+        if let Some(java) = update.java {
+            record.java = java;
+        }
+        if let Some(restart_on_crash) = update.restart_on_crash {
+            record.restart_on_crash = restart_on_crash;
+        }
         if let Err(error) = self.db.servers().update(&record).await {
             return Err(name_conflict(error, record.name));
         }
@@ -305,6 +313,14 @@ impl ServerManager {
         game_version: &str,
     ) -> Result<Vec<SoftwareVersion>, ServerError> {
         self.providers.get(software)?.versions(game_version).await
+    }
+
+    pub async fn java_versions(&self, server: &str) -> Result<Option<JavaVersions>, ServerError> {
+        let record = self.find(server).await?;
+        self.providers
+            .get(&record.software)?
+            .java_versions(&record.game_version)
+            .await
     }
 
     pub async fn software_update(
@@ -488,6 +504,8 @@ impl ServerManager {
             ports: record.ports.0,
             memory_max: record.memory_max,
             jvm_args: record.jvm_args.0,
+            java: record.java,
+            restart_on_crash: record.restart_on_crash,
             created_at: record.created_at,
         }
     }

@@ -26,6 +26,10 @@ impl ManagedJava {
         }
     }
 
+    pub async fn majors(&self) -> Result<Vec<u32>, JavaError> {
+        self.providers.majors().await
+    }
+
     #[tracing::instrument(skip_all, fields(major = requirement.major, component = ?requirement.component, %arch))]
     pub async fn ensure(
         &self,

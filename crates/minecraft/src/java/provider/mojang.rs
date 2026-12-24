@@ -25,10 +25,6 @@ impl Mojang {
 
 #[async_trait]
 impl JavaProvider for Mojang {
-    fn vendor(&self) -> Vendor {
-        Vendor::Mojang
-    }
-
     #[tracing::instrument(level = "debug", skip(self))]
     async fn releases(&self, host: Host, major: u32) -> Result<Vec<Release>, JavaError> {
         let mut releases: Vec<Release> = self

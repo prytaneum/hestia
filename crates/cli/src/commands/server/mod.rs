@@ -75,7 +75,9 @@ pub enum ServerCommand {
         #[arg(help = "Server name or id")]
         server: String,
     },
-    #[command(about = "Change a server's name, software, versions, ports, memory or Java flags")]
+    #[command(
+        about = "Change a server's name, software, versions, ports, memory, Java or crash restart"
+    )]
     Edit(Edit),
     #[command(about = "Start a server and wait until players can join")]
     Start {
@@ -224,7 +226,7 @@ pub fn created(app: &App, server: &Server) -> Result<(), ClientError> {
 
 pub fn describe(server: &Server) -> String {
     format!(
-        "Name:     {}\nId:       {}\nStatus:   {}\nSoftware: {}\nVersion:  {}\nPorts:    {}\nMemory:   {}\nJVM args: {}\nCreated:  {}",
+        "Name:     {}\nId:       {}\nStatus:   {}\nSoftware: {}\nVersion:  {}\nPorts:    {}\nMemory:   {}\nJava:     {}\nJVM args: {}\nRestart:  {}\nCreated:  {}",
         server.name,
         server.id,
         state(&server.status),
@@ -237,10 +239,18 @@ pub fn describe(server: &Server) -> String {
             .collect::<Vec<_>>()
             .join(", "),
         memory(server.memory_max),
+        server
+            .java
+            .map_or_else(|| "automatic".to_owned(), |java| java.to_string()),
         if server.jvm_args.is_empty() {
             "none".to_owned()
         } else {
             server.jvm_args.join(" ")
+        },
+        if server.restart_on_crash {
+            "after a crash"
+        } else {
+            "never"
         },
         date(server.created_at)
     )

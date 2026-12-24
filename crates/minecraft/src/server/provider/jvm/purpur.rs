@@ -11,7 +11,7 @@ use super::{JvmHost, Startup};
 use crate::core::cache::FetchError;
 use crate::loader::GameVersion;
 use crate::server::provider::{
-    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
+    JavaVersions, Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
 };
 use crate::server::{Sample, ServerError};
 
@@ -88,6 +88,10 @@ impl ServerProvider for Purpur {
         game: &str,
     ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
         self.host.default_properties(game).await
+    }
+
+    async fn java_versions(&self, game: &str) -> Result<Option<JavaVersions>, ServerError> {
+        self.host.java_versions(game).await.map(Some)
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

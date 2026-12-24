@@ -436,6 +436,8 @@ impl ServerManager {
             ports: Json(Ports::new()),
             memory_max: saved.memory_max,
             jvm_args: Json(saved.jvm_args),
+            java: saved.java,
+            restart_on_crash: saved.restart_on_crash,
             created_at: Utc::now(),
         };
         let staged = self.unpack_backup(&backup, record.id).await?;

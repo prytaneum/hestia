@@ -12,13 +12,14 @@ use crate::core::fs;
 use crate::core::host::Host;
 use crate::core::properties::Properties;
 use crate::game::{ResolvedVersion, Side};
-use crate::java::{JavaError, Runtime, Vendor, bundle};
+use crate::java::{JavaError, Requirement, Runtime, Vendor, bundle};
 use crate::loader::{GameVersion, LoaderKind};
 use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::{FILE, PORT_KEY, PropertiesFiles};
 use crate::server::provider::{
-    Commands, Launch, PlayerLines, Setup, SoftwareProfile, SoftwareVersion, WorldLayout,
+    Commands, JavaVersions, Launch, PlayerLines, Setup, SoftwareProfile, SoftwareVersion,
+    WorldLayout,
 };
 use crate::server::{ServerError, Stage};
 
@@ -129,6 +130,21 @@ impl JvmHost {
         Ok(dialect::defaults(released))
     }
 
+    pub(super) async fn java_versions(&self, game: &str) -> Result<JavaVersions, ServerError> {
+        let required = self.game(game).await?.info.java_requirement().major;
+        let mut available = self.toolkit.java.majors().await.unwrap_or_else(|error| {
+            tracing::warn!(%error, "java versions unavailable");
+            Vec::new()
+        });
+        available.push(required);
+        available.sort_unstable_by(|a, b| b.cmp(a));
+        available.dedup();
+        Ok(JavaVersions {
+            required,
+            available,
+        })
+    }
+
     pub(super) async fn loader_versions(
         &self,
         kind: LoaderKind,
@@ -147,7 +163,13 @@ impl JvmHost {
         game: &ResolvedVersion,
         setup: &Setup<'_>,
     ) -> Result<Runtime, ServerError> {
-        let requirement = game.info.java_requirement();
+        let requirement = setup.java.map_or_else(
+            || game.info.java_requirement(),
+            |major| Requirement {
+                component: None,
+                major,
+            },
+        );
         let host = Host::current().ok_or(JavaError::UnsupportedPlatform)?;
         let mut installing = false;
         Ok(self

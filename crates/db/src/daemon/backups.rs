@@ -25,6 +25,8 @@ pub struct BackupServer {
     pub game_version: String,
     pub memory_max: u32,
     pub jvm_args: Vec<String>,
+    pub java: Option<u32>,
+    pub restart_on_crash: bool,
 }
 
 impl From<ServerRecord> for BackupServer {
@@ -36,6 +38,8 @@ impl From<ServerRecord> for BackupServer {
             game_version: record.game_version,
             memory_max: record.memory_max,
             jvm_args: record.jvm_args.0,
+            java: record.java,
+            restart_on_crash: record.restart_on_crash,
         }
     }
 }

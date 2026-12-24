@@ -8,8 +8,6 @@ use crate::java::{JavaError, Release, RuntimeId, Vendor};
 
 #[async_trait]
 pub(crate) trait JavaProvider: Send + Sync {
-    fn vendor(&self) -> Vendor;
-
     async fn releases(&self, host: Host, major: u32) -> Result<Vec<Release>, JavaError>;
 
     async fn plan(&self, host: Host, key: &str) -> Result<(Release, InstallPlan), JavaError>;
@@ -32,10 +30,6 @@ pub(crate) trait ArchiveProvider: Send + Sync {
 
 #[async_trait]
 impl<T: ArchiveProvider> JavaProvider for T {
-    fn vendor(&self) -> Vendor {
-        T::VENDOR
-    }
-
     async fn releases(&self, host: Host, major: u32) -> Result<Vec<Release>, JavaError> {
         Ok(self
             .latest(host, major)

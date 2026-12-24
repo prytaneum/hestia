@@ -7,6 +7,8 @@ CREATE TABLE servers (
     ports            TEXT NOT NULL,
     memory_max       INTEGER NOT NULL,
     jvm_args         TEXT NOT NULL,
+    java             INTEGER,
+    restart_on_crash INTEGER NOT NULL,
     should_run       INTEGER NOT NULL DEFAULT 0,
     pack             TEXT,
     created_at       TEXT NOT NULL

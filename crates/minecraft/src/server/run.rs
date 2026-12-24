@@ -231,6 +231,7 @@ impl ServerManager {
             };
             if !error.is_crash()
                 || started.elapsed() < STABLE_RUN
+                || !self.restarts(id).await
                 || !session.recover(format!(
                     "{error}, restarting in {} seconds",
                     RESTART_DELAY.as_secs()
@@ -253,6 +254,16 @@ impl ServerManager {
             self.settle(id).await;
         }
         conclude(session, outcome.as_ref().map(|()| STOPPED));
+    }
+
+    async fn restarts(&self, id: Uuid) -> bool {
+        match self.record(id).await {
+            Ok(record) => record.restart_on_crash,
+            Err(error) => {
+                tracing::warn!(%error, "cannot read the crash setting");
+                true
+            }
+        }
     }
 
     async fn attempt(
@@ -312,6 +323,7 @@ impl ServerManager {
                 ports: &record.ports,
                 memory_max: record.memory_max,
                 jvm_args: &record.jvm_args,
+                java: record.java,
                 note: &|text| session.note(text),
                 on_stage: &|stage| session.stage(stage),
             })

@@ -26,6 +26,8 @@ pub struct Server {
     pub ports: Ports,
     pub memory_max: u32,
     pub jvm_args: Vec<String>,
+    pub java: Option<u32>,
+    pub restart_on_crash: bool,
     pub created_at: DateTime<Utc>,
     pub status: ServerStatus,
 }
@@ -197,6 +199,8 @@ pub struct ServerUpdate {
     pub ports: Ports,
     pub memory_max: Option<u32>,
     pub jvm_args: Option<Vec<String>>,
+    pub java: Option<Option<u32>>,
+    pub restart_on_crash: Option<bool>,
 }
 
 pub struct Software {

@@ -8,7 +8,7 @@ use crate::content::ContentKind;
 use crate::game::Side;
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::provider::{
-    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
+    JavaVersions, Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
 };
 use crate::server::{Sample, ServerError};
 
@@ -48,6 +48,10 @@ impl ServerProvider for Vanilla {
         game: &str,
     ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
         self.host.default_properties(game).await
+    }
+
+    async fn java_versions(&self, game: &str) -> Result<Option<JavaVersions>, ServerError> {
+        self.host.java_versions(game).await.map(Some)
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

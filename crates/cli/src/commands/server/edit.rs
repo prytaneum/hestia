@@ -2,7 +2,7 @@ use std::num::{NonZeroU16, NonZeroU32};
 
 use api::content::{CheckContent, CheckedContent, Compatibility, ContentKind};
 use api::servers::{GetServer, Server, ServerUpdate, UpdateServer};
-use clap::Args;
+use clap::{ArgAction, Args};
 use client::{Client, ClientError};
 
 use super::backup::create;
@@ -12,6 +12,7 @@ use crate::ui::{Confirm, parse_memory, usage_error};
 
 const APPLY_NOTE: &str = "The server is running, launch changes apply the next time it starts";
 
+const AUTOMATIC: &str = "auto";
 const LOST_BLOCKS: &str = "Blocks and items from mods that can't run disappear from its worlds";
 const UNKNOWN_SOFTWARE: &str = "server.unknown_software";
 
@@ -78,6 +79,32 @@ struct Changes {
         help = "Extra Java flags, separated by spaces, empty to remove them"
     )]
     jvm_args: Option<String>,
+    #[arg(
+        long,
+        value_name = "VERSION",
+        value_parser = parse_java,
+        help = "Java version to run on, such as 21, or auto for the one Minecraft needs"
+    )]
+    java: Option<JavaChoice>,
+    #[arg(
+        long,
+        value_name = "true|false",
+        action = ArgAction::Set,
+        help = "Start again after a crash that is not in the first minute"
+    )]
+    restart_on_crash: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct JavaChoice(Option<NonZeroU32>);
+
+fn parse_java(raw: &str) -> Result<JavaChoice, String> {
+    if raw == AUTOMATIC {
+        return Ok(JavaChoice(None));
+    }
+    raw.parse()
+        .map(|major| JavaChoice(Some(major)))
+        .map_err(|_| "expected a Java version such as 21, or auto".to_owned())
 }
 
 pub async fn run(app: &App, args: Edit) -> Result<(), ClientError> {
@@ -87,7 +114,8 @@ pub async fn run(app: &App, args: Edit) -> Result<(), ClientError> {
         || changes.software_version.is_some()
         || !changes.ports.is_empty()
         || changes.memory.is_some()
-        || changes.jvm_args.is_some();
+        || changes.jvm_args.is_some()
+        || changes.java.is_some();
     let client = app.client()?;
     let current = client
         .send(
@@ -143,6 +171,8 @@ pub async fn run(app: &App, args: Edit) -> Result<(), ClientError> {
         ports: changes.ports.into_iter().collect(),
         memory_max: changes.memory,
         jvm_args: changes.jvm_args.as_deref().map(split_args),
+        java: changes.java.map(|JavaChoice(java)| java),
+        restart_on_crash: changes.restart_on_crash,
     };
     let server = client.send(&UpdateServer { server: id }, &update).await?;
     app.output.show(&server, describe)?;

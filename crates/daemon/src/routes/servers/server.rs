@@ -3,9 +3,10 @@ use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{
     CreateServer, DuplicateServer, FoundContent, FoundPort, FoundServer, GameVersion,
-    GameVersionKind, GetServer, GetSoftwareUpdate, ImportServer, InspectServer, ListServers,
-    ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions, NewServer, RemoveServer, Server,
-    ServerCopy, ServerSample, ServerStatus, ServerUpdate, Software, SoftwareVersion, UpdateServer,
+    GameVersionKind, GetServer, GetSoftwareUpdate, ImportServer, InspectServer, JavaVersions,
+    ListJavaVersions, ListServers, ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions,
+    NewServer, RemoveServer, Server, ServerCopy, ServerSample, ServerStatus, ServerUpdate,
+    Software, SoftwareVersion, UpdateServer,
 };
 use common::pagination::Paginated;
 use minecraft::loader::VersionKind;
@@ -30,7 +31,8 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, software)
         .add(Access::Paired, game_versions)
         .add(Access::Paired, versions)
-        .add(Access::Paired, software_update);
+        .add(Access::Paired, software_update)
+        .add(Access::Paired, java_versions);
 }
 
 async fn list(
@@ -139,6 +141,8 @@ async fn update(
                 ports: ports(update.ports),
                 memory_max: update.memory_max.map(NonZeroU32::get),
                 jvm_args: update.jvm_args,
+                java: update.java.map(|java| java.map(NonZeroU32::get)),
+                restart_on_crash: update.restart_on_crash,
             },
         )
         .await?;
@@ -214,6 +218,18 @@ async fn software_update(
     Ok(update.map(software_version))
 }
 
+async fn java_versions(
+    ctx: Ctx,
+    ListJavaVersions { server }: ListJavaVersions,
+    (): (),
+) -> Result<Option<JavaVersions>, ApiError> {
+    let versions = ctx.state.servers().java_versions(&server).await?;
+    Ok(versions.map(|versions| JavaVersions {
+        required: versions.required,
+        available: versions.available,
+    }))
+}
+
 fn software_version(version: domain::SoftwareVersion) -> SoftwareVersion {
     SoftwareVersion {
         id: version.id,
@@ -248,6 +264,8 @@ pub fn wire(server: domain::Server) -> Server {
         ports: server.ports,
         memory_max: server.memory_max,
         jvm_args: server.jvm_args,
+        java: server.java,
+        restart_on_crash: server.restart_on_crash,
         created_at: server.created_at,
         status: status(server.status),
     }

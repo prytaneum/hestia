@@ -13,7 +13,7 @@ use crate::java::JavaError;
 use crate::launch::client::classpath;
 use crate::loader::{GameVersion, LoaderKind};
 use crate::server::provider::{
-    Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
+    JavaVersions, Launch, Recognised, ServerProvider, Setup, SoftwareProfile, SoftwareVersion,
 };
 use crate::server::{Sample, ServerError};
 
@@ -70,6 +70,10 @@ impl ServerProvider for Knot {
         game: &str,
     ) -> Result<Vec<(&'static str, &'static str)>, ServerError> {
         self.host.default_properties(game).await
+    }
+
+    async fn java_versions(&self, game: &str) -> Result<Option<JavaVersions>, ServerError> {
+        self.host.java_versions(game).await.map(Some)
     }
 
     async fn versions(&self, game: &str) -> Result<Vec<SoftwareVersion>, ServerError> {

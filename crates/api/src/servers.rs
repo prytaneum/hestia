@@ -4,7 +4,7 @@ use std::num::{NonZeroU16, NonZeroU32};
 use chrono::{DateTime, Utc};
 use common::error::ErrorPayload;
 use common::pagination::{Page, Paginated};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -22,6 +22,8 @@ pub struct Server {
     pub ports: BTreeMap<String, u16>,
     pub memory_max: u32,
     pub jvm_args: Vec<String>,
+    pub java: Option<u32>,
+    pub restart_on_crash: bool,
     pub created_at: DateTime<Utc>,
     pub status: ServerStatus,
 }
@@ -199,6 +201,20 @@ pub struct ServerUpdate {
     pub memory_max: Option<NonZeroU32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jvm_args: Option<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "given",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub java: Option<Option<NonZeroU32>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restart_on_crash: Option<bool>,
+}
+
+fn given<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }
 
 impl Route for UpdateServer {
@@ -206,6 +222,24 @@ impl Route for UpdateServer {
     const PATH: &'static str = "/v1/servers/{server}";
     type Body = ServerUpdate;
     type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct ListJavaVersions {
+    pub server: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct JavaVersions {
+    pub required: u32,
+    pub available: Vec<u32>,
+}
+
+impl Route for ListJavaVersions {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/java";
+    type Body = ();
+    type Response = Data<Option<JavaVersions>>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

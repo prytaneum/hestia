@@ -18,6 +18,8 @@ pub struct ServerRecord {
     pub ports: Json<BTreeMap<String, u16>>,
     pub memory_max: u32,
     pub jvm_args: Json<Vec<String>>,
+    pub java: Option<u32>,
+    pub restart_on_crash: bool,
     pub created_at: DateTime<Utc>,
 }
 
@@ -35,6 +37,8 @@ impl Entity for ServerRecord {
         "ports",
         "memory_max",
         "jvm_args",
+        "java",
+        "restart_on_crash",
         "created_at",
     ];
     const ORDER_BY: &'static str = "name COLLATE NOCASE";
@@ -49,6 +53,8 @@ impl Entity for ServerRecord {
             .bind(&self.ports)
             .bind(self.memory_max)
             .bind(&self.jvm_args)
+            .bind(self.java)
+            .bind(self.restart_on_crash)
             .bind(self.created_at)
     }
 }
@@ -73,7 +79,7 @@ impl<'a> Servers<'a> {
     pub async fn by_name(&self, name: &str) -> Result<Option<ServerRecord>, DbError> {
         Ok(sqlx::query_as(
             "SELECT id, name, software, software_version, game_version, ports, memory_max, \
-             jvm_args, created_at FROM servers WHERE name = ? COLLATE NOCASE",
+             jvm_args, java, restart_on_crash, created_at FROM servers WHERE name = ? COLLATE NOCASE",
         )
         .bind(name)
         .fetch_optional(self.pool)

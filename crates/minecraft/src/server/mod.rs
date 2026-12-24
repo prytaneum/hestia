@@ -35,7 +35,7 @@ pub use model::{
 pub use pack::{PackLink, ServerPack};
 pub use players::{Ban, Location, Player, PlayerChange, PlayerDetails, Players};
 pub use ports::{PortHolder, Ports};
-pub use provider::{JvmToolkit, SoftwareVersion};
+pub use provider::{JavaVersions, JvmToolkit, SoftwareVersion};
 pub use schedule::Schedule;
 pub use tasks::{Action, Task, TaskRun, TaskUpdate};
 pub use worlds::ServerWorld;

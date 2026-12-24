@@ -10,6 +10,7 @@ use crate::java::provider::{ArchiveProvider, ArchiveRelease};
 use crate::java::{JavaError, Release, RuntimeId, Vendor};
 
 const API: &str = "https://api.adoptium.net/v3/assets/latest";
+const RELEASES: &str = "https://api.adoptium.net/v3/info/available_releases";
 const TTL: Duration = Duration::from_secs(60 * 60);
 
 pub(crate) struct Adoptium {
@@ -19,6 +20,14 @@ pub(crate) struct Adoptium {
 impl Adoptium {
     pub(super) fn new(cache: Cache) -> Self {
         Self { cache }
+    }
+
+    pub(super) async fn majors(&self) -> Result<Vec<u32>, JavaError> {
+        let releases: Releases = self
+            .cache
+            .json(RELEASES, "releases.json", Some(TTL))
+            .await?;
+        Ok(releases.available_lts_releases)
     }
 }
 
@@ -67,6 +76,11 @@ fn archive_release(asset: Asset) -> Option<ArchiveRelease> {
             revision: asset.release_name,
         },
     })
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Releases {
+    available_lts_releases: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

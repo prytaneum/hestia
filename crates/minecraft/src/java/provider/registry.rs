@@ -12,7 +12,9 @@ use crate::java::download::InstallPlan;
 use crate::java::{JavaError, Release, RuntimeId, Vendor};
 
 pub(crate) struct Providers {
-    registered: Vec<Box<dyn JavaProvider>>,
+    mojang: Mojang,
+    adoptium: Adoptium,
+    zulu: Zulu,
 }
 
 impl Providers {
@@ -21,11 +23,9 @@ impl Providers {
             Cache::new(vendor, cache_root.join(vendor.to_string()), http)
         };
         Self {
-            registered: vec![
-                Box::new(Mojang::new(cache(Vendor::Mojang, http.clone()))),
-                Box::new(Adoptium::new(cache(Vendor::Adoptium, http.clone()))),
-                Box::new(Zulu::new(cache(Vendor::Zulu, http))),
-            ],
+            mojang: Mojang::new(cache(Vendor::Mojang, http.clone())),
+            adoptium: Adoptium::new(cache(Vendor::Adoptium, http.clone())),
+            zulu: Zulu::new(cache(Vendor::Zulu, http)),
         }
     }
 
@@ -35,10 +35,7 @@ impl Providers {
         host: Host,
         major: u32,
     ) -> Result<Vec<Release>, JavaError> {
-        match self.get(vendor) {
-            Some(provider) => provider.releases(host, major).await,
-            None => Ok(Vec::new()),
-        }
+        self.get(vendor).releases(host, major).await
     }
 
     pub(crate) async fn plan(
@@ -46,23 +43,21 @@ impl Providers {
         host: Host,
         id: &RuntimeId,
     ) -> Result<(Release, InstallPlan), JavaError> {
-        let not_found = || JavaError::NotFound(id.clone());
-        let (vendor, key) = id.managed_parts().ok_or_else(not_found)?;
-        self.get(vendor)
-            .ok_or_else(not_found)?
-            .plan(host, key)
-            .await
+        let (vendor, key) = id
+            .managed_parts()
+            .ok_or_else(|| JavaError::NotFound(id.clone()))?;
+        self.get(vendor).plan(host, key).await
     }
 
-    fn get(&self, vendor: Vendor) -> Option<&dyn JavaProvider> {
-        let found = self
-            .registered
-            .iter()
-            .find(|provider| provider.vendor() == vendor)
-            .map(AsRef::as_ref);
-        if found.is_none() {
-            tracing::warn!(%vendor, "no java provider registered for vendor");
+    pub(crate) async fn majors(&self) -> Result<Vec<u32>, JavaError> {
+        self.adoptium.majors().await
+    }
+
+    fn get(&self, vendor: Vendor) -> &dyn JavaProvider {
+        match vendor {
+            Vendor::Mojang => &self.mojang,
+            Vendor::Adoptium => &self.adoptium,
+            Vendor::Zulu => &self.zulu,
         }
-        found
     }
 }
