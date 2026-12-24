@@ -8,6 +8,11 @@ export function useServerProperties(server: ServerRef) {
   return useQuery(propertiesQuery(server));
 }
 
+export function useRefreshProperties(server: ServerRef) {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries(propertiesQuery(server));
+}
+
 export function useSetProperties(server: ServerRef) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -60,7 +60,11 @@
     },
     "filter": {
       "all": "All",
-      "label": "Filter by loader"
+      "label": "Filter by loader",
+      "menu": "Filter",
+      "remove": "Remove filter {name}",
+      "clear_all": "Clear all",
+      "clear": "Clear filters"
     },
     "usage": {
       "cpu": "CPU",

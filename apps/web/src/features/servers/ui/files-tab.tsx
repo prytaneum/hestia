@@ -34,13 +34,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { useItemDrag } from '@/hooks/use-item-drag';
 import { useShortcut } from '@/hooks/use-shortcut';
+import { NO_SELECTION, type Selection, selectOnly } from '@/lib/selection';
 import { m } from '@/paraglide/messages.js';
 
-import {
-  NO_SELECTION,
-  type Selection,
-  selectOnly,
-} from '../model/file-selection';
 import { type FileNode, treeNodes, treeRows } from '../model/file-tree';
 import { expandTo, openFile, toggleFolder } from '../model/file-workspace';
 import {
@@ -90,13 +86,14 @@ export function ServerFilesTab({ server, remote }: ServerTabProps) {
 }
 
 function FileExplorer({ server }: { server: Server }) {
-  const { expanded, open, active, upload } = useWorkspace(server);
+  const { expanded, open, active, revealed, upload } = useWorkspace(server);
   const sort = useSelector(workspaceStore, (state) => state.sort);
   const sidebar = useSelector(workspaceStore, (state) => state.sidebar);
   const cutPaths = useCutPaths(server);
-  const [selection, setSelection] = useState<Selection>(() =>
-    active ? selectOnly(active) : NO_SELECTION,
-  );
+  const [selection, setSelection] = useState<Selection>(() => {
+    const initial = revealed ?? active;
+    return initial ? selectOnly(initial) : NO_SELECTION;
+  });
   const [search, setSearch] = useState<string | null>(null);
   const [autoFocus, setAutoFocus] = useState(false);
   const [replacing, setReplacing] = useState<{
@@ -116,12 +113,12 @@ function FileExplorer({ server }: { server: Server }) {
 
   const rows = treeRows(folders, expanded, sort, search ?? '');
   const nodes = treeNodes(rows);
-  const chosen = nodes.filter(({ path }) => selection.paths.has(path));
+  const chosen = nodes.filter(({ path }) => selection.ids.has(path));
   const compact = open.length > 0;
   const busy = upload !== null || clashes.isPending;
   const focused = nodes.find(({ path }) => path === selection.active);
   const folder =
-    focused && selection.paths.has(focused.path)
+    focused && selection.ids.has(focused.path)
       ? focused.directory
         ? focused.path
         : parentPath(focused.path)
@@ -401,9 +398,7 @@ function FileExplorer({ server }: { server: Server }) {
                   onDragStart={(event, node) =>
                     start(
                       event,
-                      selection.paths.has(node.path)
-                        ? outermost(chosen)
-                        : [node],
+                      selection.ids.has(node.path) ? outermost(chosen) : [node],
                     )
                   }
                   onCommand={command}

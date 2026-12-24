@@ -28,4 +28,3 @@ export { ServerGeneralSettings } from './ui/settings-general';
 export { ServerJavaSettings } from './ui/settings-java';
 export { ServerNetworkSettings } from './ui/settings-network';
 export { ServerPropertiesSettings } from './ui/settings-properties';
-export { ServerWorldsTab } from './ui/worlds-tab';

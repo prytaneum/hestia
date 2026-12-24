@@ -20,7 +20,6 @@
         "beta": "Beta",
         "alpha": "Alpha"
       },
-      "filter": "Filtrar instalados",
       "browse": "Explorar",
       "add_files": "Adicionar arquivos",
       "open_folder": "Abrir pasta",
@@ -30,8 +29,7 @@
       "no_match": "Nada corresponde ao filtro",
       "toggle": "Ativar {name}",
       "update": "Atualizar",
-      "update_to": "Atualizar para {version}",
-      "update_all": "Atualizar tudo ({count})",
+      "update_all": "Atualizar tudo",
       "remove": "Remover",
       "remove_title": "Remover {name}?",
       "remove_description": "O arquivo será excluído de {target}.",
@@ -62,7 +60,13 @@
         "remove_description": "O mundo é apagado. Faça um backup antes se quiser guardá-lo.",
         "delete": "Apagar",
         "play": "Jogar",
-        "play_unsupported": "Abrir um mundo diretamente requer o Minecraft 1.20 ou mais recente."
+        "play_unsupported": "Abrir um mundo diretamente requer o Minecraft 1.20 ou mais recente.",
+        "active": "Em uso",
+        "use": "Usar",
+        "download": "Baixar",
+        "download_title": "Salvar o mundo como",
+        "remove_saved_description": "O mundo é excluído, com o Nether e o End. Baixe antes se puder querer depois.",
+        "remove_active_description": "O servidor usa este mundo e cria outro quando iniciar. Baixe antes se puder querer depois."
       },
       "settings": {
         "legend": "CurseForge",
@@ -130,18 +134,15 @@
       },
       "browse_modpacks": "Explorar modpacks",
       "selected_count": "{count} selecionados",
-      "select_all": "Selecionar todos",
-      "select": "Selecionar {name}",
       "enable": "Ativar",
       "disable": "Desativar",
-      "clear_selection": "Limpar seleção",
       "quick": {
-        "updates": "Atualizações disponíveis",
+        "updates": "Atualização disponível",
         "disabled": "Desativados"
       },
       "add_options": "Mais formas de adicionar",
       "remove_selected_title": "Remover {count} itens?",
-      "remove_selected_description": "Os arquivos selecionados serão excluídos de {target}.",
+      "remove_selected_description": "Eles são excluídos de {target}.",
       "notice": {
         "updated": "{count} itens atualizados",
         "updating": "Atualizando {count} itens",
@@ -161,7 +162,8 @@
         "import_local": "Mantido como arquivo local. Atualize manualmente",
         "import_summary": "{linked} vinculados para atualizações · {local} locais",
         "import_failed": "Não foi possível adicionar {name}",
-        "import_failed_many": "Não foi possível adicionar {count} arquivos"
+        "import_failed_many": "Não foi possível adicionar {count} arquivos",
+        "downloaded": "{name} baixado"
       },
       "installing": "Instalando…",
       "importing": "Adicionando arquivos…",
@@ -212,7 +214,26 @@
         "filters": "Seus filtros podem estar ocultando resultados.",
         "scope": "Só aparece conteúdo para {target}.",
         "source": "Outra fonte pode ter."
-      }
+      },
+      "search": "Pesquisar conteúdo",
+      "list": "Conteúdo",
+      "shown": [
+        {
+          "declarations": [
+            "input count",
+            "input shown",
+            "local countPlural = count: plural"
+          ],
+          "selectors": [
+            "countPlural"
+          ],
+          "match": {
+            "countPlural=one": "{shown} de {count} item",
+            "countPlural=other": "{shown} de {count} itens"
+          }
+        }
+      ],
+      "show_file": "Mostrar em Arquivos"
     }
   }
 }

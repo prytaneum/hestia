@@ -14,7 +14,6 @@ import {
   serverPackApi,
   serverPlayerApi,
   serverTaskApi,
-  serverWorldApi,
 } from '@/api/server';
 
 import { EMPTY_CONSOLE } from '../model/console';
@@ -188,12 +187,6 @@ export const diskQuery = (remote: string) =>
   queryOptions({
     queryKey: [...rootKey, 'disk', remote],
     queryFn: () => serverApi.diskUsage(remote),
-  });
-
-export const worldsQuery = (server: ServerRef) =>
-  queryOptions({
-    queryKey: [...rootKey, 'worlds', serverKey(server)],
-    queryFn: () => serverWorldApi.list(server),
   });
 
 export const consoleQuery = (server: ServerRef) =>

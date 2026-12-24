@@ -4,7 +4,7 @@ import type { Server } from '@/api/server';
 import { NameDialog } from '@/components/name-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { kindLabel } from '@/features/content';
+import { kindLabel, needsLoader } from '@/features/content';
 import { copyName, nameKey, nameKeys } from '@/lib/names';
 import { m } from '@/paraglide/messages.js';
 
@@ -46,9 +46,7 @@ function DuplicateForm({
   const duplicate = useDuplicateServer();
   const taken = nameKeys(useServersOn(server.remote));
   const count = useServerTasks(server, true).data?.length ?? 0;
-  const content = useServerSoftware(server)?.content.find(
-    (kind) => kind === 'plugin' || kind === 'mod',
-  );
+  const content = useServerSoftware(server)?.content.find(needsLoader);
   const [tasks, setTasks] = useState(false);
   const listed =
     duplicate.isPending && taken.has(nameKey(duplicate.variables.copy.name));

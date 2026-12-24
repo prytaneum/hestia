@@ -68,6 +68,10 @@ export const kindFilters: Record<ContentKind, FileFilter[]> = {
   modpack: [{ name: 'Modpack', extensions: ['mrpack', 'zip'] }],
 };
 
+export function needsLoader(kind: ContentKind): boolean {
+  return kind === 'mod' || kind === 'plugin';
+}
+
 export function fileKinds(supported: readonly ContentKind[]): FileKind[] {
   return FILE_KINDS.filter((kind) => supported.includes(kind));
 }

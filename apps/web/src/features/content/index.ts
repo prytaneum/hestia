@@ -1,5 +1,10 @@
-export type { ContentHost, ContentStore } from './model/host';
-export { kindFilters, kindLabel, kindSingular } from './model/kinds';
+export type { ContentHost, ContentStore, WorldStore } from './model/host';
+export {
+  kindFilters,
+  kindLabel,
+  kindSingular,
+  needsLoader,
+} from './model/kinds';
 export { useContentActivity } from './queries/activity';
 export { useContentEvents } from './queries/events';
 export { useContentCount, useImportFiles, useInstalled } from './queries/files';

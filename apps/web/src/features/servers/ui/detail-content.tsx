@@ -1,43 +1,49 @@
-import { PuzzlePieceIcon } from '@phosphor-icons/react';
+import { useNavigate } from '@tanstack/react-router';
 
-import { EmptyState } from '@/components/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ContentList } from '@/features/content';
-import { linkLabel } from '@/features/daemon';
 import { m } from '@/paraglide/messages.js';
 
 import { serverHost } from '../model/content-host';
+import { reveal } from '../model/file-workspace';
 import { isBusy } from '../model/status';
 import { useCurseForgeKey, useServerFolders } from '../queries/content';
+import { useRefreshProperties } from '../queries/properties';
 import { useServerSoftware } from '../queries/software';
 import type { ServerTabProps } from '../registry';
+import { workspaceStore } from '../store';
+import { RemoteOffline } from './remote-offline';
 
 export function ServerContentTab({ server, remote }: ServerTabProps) {
   const software = useServerSoftware(server);
   const folders = useServerFolders(server);
   const key = useCurseForgeKey(remote).data;
+  const navigate = useNavigate();
+  const onWorldChange = useRefreshProperties(server);
 
-  if (software === null || folders?.length === 0) {
-    return (
-      <EmptyState
-        className="h-full"
-        icon={<PuzzlePieceIcon />}
-        description={m['app.servers.content.unsupported']()}
-      />
+  if (remote.state !== 'connected') return <RemoteOffline remote={remote} />;
+  if (software === undefined) return <Skeleton className="h-40" />;
+
+  const showFile = (path: string) => {
+    workspaceStore.actions.change(server, (workspace) =>
+      reveal(workspace, path),
     );
-  }
-  if (!software || !folders) return <Skeleton className="h-40" />;
+    navigate({
+      to: '/servers/$remote/$serverId',
+      params: { remote: server.remote, serverId: server.id },
+      search: { tab: 'files' },
+    });
+  };
 
   return (
     <ContentList
-      host={serverHost(server, remote, software, key)}
-      folders={folders}
+      host={serverHost(server, remote, software, key, {
+        showFile,
+        onWorldChange,
+      })}
+      folders={folders ?? []}
       locked={
-        remote.state !== 'connected'
-          ? linkLabel(remote)
-          : isBusy(server.status)
-            ? m['app.servers.content.locked']()
-            : undefined
+        isBusy(server.status) ? m['app.servers.content.locked']() : undefined
       }
     />
   );

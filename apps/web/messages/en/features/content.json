@@ -20,7 +20,6 @@
         "beta": "Beta",
         "alpha": "Alpha"
       },
-      "filter": "Filter installed",
       "browse": "Browse",
       "add_files": "Add files",
       "open_folder": "Open folder",
@@ -30,8 +29,7 @@
       "no_match": "Nothing matches your filter",
       "toggle": "Enable {name}",
       "update": "Update",
-      "update_to": "Update to {version}",
-      "update_all": "Update all ({count})",
+      "update_all": "Update all",
       "remove": "Remove",
       "remove_title": "Remove {name}?",
       "remove_description": "The file is deleted from {target}.",
@@ -62,7 +60,13 @@
         "remove_description": "The world is deleted. Back it up first if you might want it later.",
         "delete": "Delete",
         "play": "Play",
-        "play_unsupported": "Opening a world directly needs Minecraft 1.20 or newer."
+        "play_unsupported": "Opening a world directly needs Minecraft 1.20 or newer.",
+        "active": "In use",
+        "use": "Use",
+        "download": "Download",
+        "download_title": "Save the world as",
+        "remove_saved_description": "The world is deleted, with its Nether and End. Download it first if you might want it later.",
+        "remove_active_description": "The server uses this world and makes a new one when it next starts. Download it first if you might want it later."
       },
       "settings": {
         "legend": "CurseForge",
@@ -130,18 +134,15 @@
       },
       "browse_modpacks": "Browse modpacks",
       "selected_count": "{count} selected",
-      "select_all": "Select all",
-      "select": "Select {name}",
       "enable": "Enable",
       "disable": "Disable",
-      "clear_selection": "Clear selection",
       "quick": {
-        "updates": "Updates available",
+        "updates": "Update available",
         "disabled": "Disabled"
       },
       "add_options": "More ways to add",
       "remove_selected_title": "Remove {count} items?",
-      "remove_selected_description": "The selected files are deleted from {target}.",
+      "remove_selected_description": "They are deleted from {target}.",
       "notice": {
         "updated": "Updated {count} items",
         "updating": "Updating {count} items",
@@ -161,7 +162,8 @@
         "import_local": "Kept as a local file. Update it manually",
         "import_summary": "{linked} linked for updates · {local} local",
         "import_failed": "Couldn't add {name}",
-        "import_failed_many": "Couldn't add {count} files"
+        "import_failed_many": "Couldn't add {count} files",
+        "downloaded": "{name} downloaded"
       },
       "installing": "Installing…",
       "importing": "Adding files…",
@@ -212,7 +214,26 @@
         "filters": "Your filters may be hiding results.",
         "scope": "Only content for {target} is shown.",
         "source": "Another source may have it."
-      }
+      },
+      "search": "Search content",
+      "list": "Content",
+      "shown": [
+        {
+          "declarations": [
+            "input count",
+            "input shown",
+            "local countPlural = count: plural"
+          ],
+          "selectors": [
+            "countPlural"
+          ],
+          "match": {
+            "countPlural=one": "{shown} of {count} item",
+            "countPlural=other": "{shown} of {count} items"
+          }
+        }
+      ],
+      "show_file": "Show in Files"
     }
   }
 }

@@ -16,10 +16,10 @@ import {
 } from 'react';
 
 import { ErrorText } from '@/components/error-text';
+import { Highlighted } from '@/components/highlighted';
+import { rowState } from '@/components/list/row-state';
 import { Spinner } from '@/components/ui/spinner';
 import { formatBytes, formatMoment, formatRelative } from '@/lib/format';
-import { m } from '@/paraglide/messages.js';
-
 import {
   extendSelection,
   NO_SELECTION,
@@ -27,7 +27,9 @@ import {
   selectAll,
   selectOnly,
   toggleSelected,
-} from '../model/file-selection';
+} from '@/lib/selection';
+import { m } from '@/paraglide/messages.js';
+
 import {
   type FileNode,
   type FileSort,
@@ -284,7 +286,7 @@ export function FilesTree({
         onContextMenu={(event) => {
           const node = nodeAt(event.target);
           if (!node) onSelect(NO_SELECTION);
-          else if (!selection.paths.has(node.path)) {
+          else if (!selection.ids.has(node.path)) {
             onSelect(selectOnly(node.path));
           }
         }}
@@ -331,7 +333,7 @@ export function FilesTree({
                 id={`${id}-${index}`}
                 node={node}
                 compact={compact}
-                selected={selection.paths.has(node.path)}
+                selected={selection.ids.has(node.path)}
                 active={index === activeRow}
                 loading={node.expanded && loading(node.path)}
                 faded={cut?.some((path) => isWithin(node.path, path)) ?? false}
@@ -392,7 +394,7 @@ function FileRow({
       className={cn(
         'absolute inset-x-0 top-0 outline-none',
         compact ? 'flex items-center pr-2 pl-4' : COLUMNS,
-        targeted ? 'bg-ember/15' : selected ? 'bg-muted' : 'hover:bg-muted/50',
+        targeted ? 'bg-ember/25' : rowState(selected),
         active &&
           !selected &&
           'group-focus-visible/tree:ring-1 group-focus-visible/tree:ring-ring group-focus-visible/tree:ring-inset',
@@ -436,19 +438,5 @@ function FileRow({
         </>
       )}
     </div>
-  );
-}
-
-function Highlighted({ text, query }: { text: string; query: string }) {
-  const needle = query.trim().toLowerCase();
-  const start = needle ? text.toLowerCase().indexOf(needle) : -1;
-  if (start === -1) return text;
-  const end = start + needle.length;
-  return (
-    <>
-      {text.slice(0, start)}
-      <mark className="bg-ember/35 text-inherit">{text.slice(start, end)}</mark>
-      {text.slice(end)}
-    </>
   );
 }

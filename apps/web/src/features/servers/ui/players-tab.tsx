@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { Players, Server } from '@/api/server';
 import { EmptyState } from '@/components/empty-state';
+import { FilterChips, type FilterOption } from '@/components/filter-menu';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +19,7 @@ import {
   findPlayer,
   isPlayerName,
   type PlayerFilter,
+  playerFilters,
   playerSections,
 } from '../model/players';
 import { isSettling } from '../model/status';
@@ -33,7 +35,7 @@ import {
 } from './players-dialogs';
 import { PlayersList } from './players-list';
 import { PlayersPanel } from './players-panel';
-import { PlayersFilterChips, PlayersToolbar } from './players-toolbar';
+import { PlayersToolbar } from './players-toolbar';
 import { RemoteOffline } from './remote-offline';
 
 export function ServerPlayersTab({ server, remote }: ServerTabProps) {
@@ -54,6 +56,11 @@ export function ServerPlayersTab({ server, remote }: ServerTabProps) {
   if (remote.state !== 'connected') return <RemoteOffline remote={remote} />;
 
   const known = players.data?.players ?? [];
+  const options = playerFilters.map(({ id, label }) => ({
+    id,
+    label: label(),
+    count: filterPlayers(known, search, [id]).length,
+  }));
 
   return (
     <>
@@ -64,6 +71,7 @@ export function ServerPlayersTab({ server, remote }: ServerTabProps) {
           search={search}
           onSearch={setSearch}
           searchRef={searchRef}
+          options={options}
           filters={filters}
           onFilter={setFilters}
         />
@@ -91,6 +99,7 @@ export function ServerPlayersTab({ server, remote }: ServerTabProps) {
               server={server}
               data={data}
               search={search}
+              options={options}
               filters={filters}
               onFilter={setFilters}
               selected={selected}
@@ -121,6 +130,7 @@ function PlayersView({
   server,
   data: { players, max, whitelist },
   search,
+  options,
   filters,
   onFilter,
   selected,
@@ -130,6 +140,7 @@ function PlayersView({
   server: Server;
   data: Players;
   search: string;
+  options: FilterOption<PlayerFilter>[];
   filters: PlayerFilter[];
   onFilter: (filters: PlayerFilter[]) => void;
   selected: string | null;
@@ -146,11 +157,14 @@ function PlayersView({
 
   return (
     <>
-      <PlayersFilterChips
-        filters={filters}
-        onFilter={onFilter}
-        shown={shown.length}
-        count={players.length}
+      <FilterChips
+        options={options}
+        value={filters}
+        onChange={onFilter}
+        shown={m['app.servers.players.shown']({
+          shown: shown.length,
+          count: players.length,
+        })}
       />
       <div className="flex min-h-0 flex-1 gap-4">
         {shown.length > 0 ? (
@@ -160,7 +174,7 @@ function PlayersView({
             max={narrowed ? null : max}
             whitelist={whitelist}
             selected={player}
-            onSelect={(next) => onSelect(next?.name ?? null)}
+            onSelect={onSelect}
           />
         ) : (
           <NoMatch
@@ -216,7 +230,7 @@ function NoMatch({
         ) : (
           filtered && (
             <Button variant="outline" onClick={onClear}>
-              {m['app.servers.players.filter.clear']()}
+              {m['app.filter.clear']()}
             </Button>
           )
         )

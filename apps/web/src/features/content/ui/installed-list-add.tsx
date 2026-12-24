@@ -2,11 +2,13 @@ import {
   CaretDownIcon,
   FilePlusIcon,
   FolderOpenIcon,
+  GlobeHemisphereWestIcon,
   PlusIcon,
 } from '@phosphor-icons/react';
 
 import type { Folder } from '@/api/content';
-import { dialogApi } from '@/api/native/dialog';
+import { dialogApi, type FileFilter } from '@/api/native/dialog';
+import { type Action, ActionItems } from '@/components/action-items';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import {
@@ -27,37 +29,36 @@ import { useOpenContentFolder } from '../queries/files';
 export function AddContentButton({
   store,
   folders,
+  actions = [],
   disabled,
   onBrowse,
   onAddFiles,
 }: {
   store: ContentStore;
   folders: Folder[];
+  actions?: Action[];
   disabled?: boolean;
   onBrowse: () => void;
   onAddFiles: (paths: string[]) => void;
 }) {
   const openFolder = useOpenContentFolder(store);
   const multiple = folders.length > 1;
-  const pickFiles = async () => {
-    const paths = await dialogApi.pickFiles(
-      m['app.content.files_picker_title'](),
-      folders.flatMap((folder) => kindFilters[folder.kind]),
-    );
+  const pick = async (title: string, filters: FileFilter[]) => {
+    const paths = await dialogApi.pickFiles(title, filters);
     if (paths.length > 0) onAddFiles(paths);
   };
 
   return (
     <ButtonGroup>
-      <Button size="sm" disabled={disabled} onClick={onBrowse}>
-        <PlusIcon data-icon="inline-start" weight="bold" />
+      <Button disabled={disabled} onClick={onBrowse}>
+        <PlusIcon data-icon="inline-start" />
         {m['app.content.add_content']()}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <Button
-              size="icon-sm"
+              size="icon"
               disabled={disabled}
               aria-label={m['app.content.add_options']()}
               title={m['app.content.add_options']()}
@@ -68,11 +69,45 @@ export function AddContentButton({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuGroup>
-            <DropdownMenuItem onClick={pickFiles}>
-              <FilePlusIcon />
-              {m['app.content.add_files']()}
-            </DropdownMenuItem>
+            {folders.length > 0 && (
+              <DropdownMenuItem
+                onClick={() =>
+                  pick(
+                    m['app.content.files_picker_title'](),
+                    folders.flatMap(({ kind }) => kindFilters[kind]),
+                  )
+                }
+              >
+                <FilePlusIcon />
+                {m['app.content.add_files']()}
+              </DropdownMenuItem>
+            )}
+            {store.worlds && (
+              <DropdownMenuItem
+                onClick={() =>
+                  pick(
+                    m['app.content.worlds.picker_title'](),
+                    kindFilters.world,
+                  )
+                }
+              >
+                <GlobeHemisphereWestIcon />
+                {m['app.content.worlds.add']()}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
+          {actions.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <ActionItems
+                  actions={actions}
+                  item={DropdownMenuItem}
+                  separator={DropdownMenuSeparator}
+                />
+              </DropdownMenuGroup>
+            </>
+          )}
           {store.openFolder && (
             <>
               <DropdownMenuSeparator />

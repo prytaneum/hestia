@@ -14,6 +14,8 @@ import {
 } from '@/api/content';
 import type { Instance, LoaderKind } from '@/api/instance';
 
+import { needsLoader } from './kinds';
+
 export interface AvailableUpdate {
   fileName: string;
   provider: ProviderId;
@@ -22,10 +24,27 @@ export interface AvailableUpdate {
   version: string;
 }
 
+export interface StoredFile extends ContentFile {
+  path?: string;
+}
+
+export interface SavedWorld {
+  name: string;
+  active: boolean;
+  lastPlayed: string | null;
+}
+
+export interface WorldStore {
+  list: () => Promise<SavedWorld[]>;
+  use: (name: string) => Promise<unknown>;
+  download: (name: string, target: string) => Promise<void>;
+  remove: (name: string) => Promise<unknown>;
+}
+
 export interface ContentStore {
   id: string;
   page: (kind?: ContentKind) => NavigateOptions;
-  list: (folder: Folder) => Promise<ContentFile[]>;
+  list: (folder: Folder) => Promise<StoredFile[]>;
   updates: (folder: Folder) => Promise<AvailableUpdate[]>;
   install: (folder: Folder, request: InstallRequest) => Promise<InstallReport>;
   importFile: (path: string, world?: string) => Promise<Imported>;
@@ -36,6 +55,7 @@ export interface ContentStore {
   ) => Promise<unknown>;
   remove: (folder: Folder, fileName: string) => Promise<unknown>;
   openFolder?: (folder: Folder) => Promise<void>;
+  worlds?: WorldStore;
 }
 
 export interface ContentHost {
@@ -43,6 +63,8 @@ export interface ContentHost {
   platform?: string;
   store: ContentStore;
   target: ContentTarget;
+  showFile?: (path: string) => void;
+  onWorldChange?: () => void;
   environment?: Environment;
   unavailable?: Partial<Record<ProviderId, string>>;
 }
@@ -89,14 +111,11 @@ export function instanceHost(instance: Instance): ContentHost {
   };
 }
 
-const LOADER_BOUND: readonly ContentKind[] = ['mod', 'plugin'];
-
 export function hostScope(
   host: ContentHost | null,
   kinds: readonly ContentKind[],
 ): string | null {
   const game = host?.target.gameVersion;
   if (!game) return null;
-  const bound = kinds.some((kind) => LOADER_BOUND.includes(kind));
-  return `${(bound && host.platform) || 'Minecraft'} ${game}`;
+  return `${(kinds.some(needsLoader) && host.platform) || 'Minecraft'} ${game}`;
 }

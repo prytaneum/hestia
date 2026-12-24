@@ -18,6 +18,7 @@ export interface Workspace {
   expanded: string[];
   open: OpenFile[];
   active: string | null;
+  revealed: string | null;
   upload: UploadStatus | null;
 }
 
@@ -33,6 +34,7 @@ export const EMPTY_WORKSPACE: Workspace = {
   expanded: [],
   open: [],
   active: null,
+  revealed: null,
   upload: null,
 };
 
@@ -58,12 +60,17 @@ export function expandTo(workspace: Workspace, folder: string): Workspace {
     : { ...workspace, expanded: [...expanded] };
 }
 
+export function reveal(workspace: Workspace, path: string): Workspace {
+  return { ...expandTo(workspace, parentPath(path)), revealed: path };
+}
+
 export function openFile(workspace: Workspace, file: OpenFile): Workspace {
   const known = workspace.open.some(({ path }) => path === file.path);
   return {
     ...workspace,
     open: known ? workspace.open : [...workspace.open, file],
     active: file.path,
+    revealed: null,
   };
 }
 

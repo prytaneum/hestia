@@ -1,4 +1,8 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  skipToken,
+} from '@tanstack/react-query';
 
 import {
   type ContentKind,
@@ -133,6 +137,12 @@ export const updatesQuery = (store: ContentStore, folder: Folder) =>
     queryKey: [...hostKey(store.id), 'updates', ...folderKey(folder)],
     queryFn: () => store.updates(folder),
     staleTime: UPDATES_STALE_MS,
+  });
+
+export const savedWorldsQuery = (store: ContentStore) =>
+  queryOptions({
+    queryKey: [...hostKey(store.id), 'saved-worlds'],
+    queryFn: store.worlds ? store.worlds.list : skipToken,
   });
 
 export const worldsQuery = (instanceId: string) =>

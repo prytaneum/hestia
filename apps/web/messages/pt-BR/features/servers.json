@@ -163,7 +163,6 @@
         "console": "Console",
         "players": "Jogadores",
         "content": "Conteúdo",
-        "worlds": "Mundos",
         "files": "Arquivos",
         "backups": "Backups",
         "schedule": "Agenda"
@@ -192,8 +191,7 @@
         "tab_hint": "Tab completa"
       },
       "content": {
-        "locked": "Pare o servidor para adicionar, remover ou desativar conteúdo.",
-        "unsupported": "Este software não aceita conteúdo.",
+        "locked": "Pare o servidor para alterar conteúdo e mundos.",
         "curseforge_key": "{remote} não tem uma chave de API do CurseForge. Defina uma lá com: hestia content key set"
       },
       "port": {
@@ -316,19 +314,6 @@
         "enable_query": "Protocolo Query",
         "enable_rcon": "RCON",
         "rcon_password": "Senha do RCON"
-      },
-      "worlds": {
-        "active": "Em uso",
-        "use": "Usar este mundo",
-        "download": "Baixar",
-        "download_title": "Salvar o mundo como",
-        "locked": "Pare o servidor para adicionar, trocar, baixar ou excluir mundos.",
-        "empty_description": "O servidor cria um mundo na primeira vez que inicia. Você também pode adicionar um arquivo de mundo.",
-        "drop_title": "Solte para adicionar a {target}",
-        "drop_description": "Arquivos de mundo (.zip)",
-        "remove_title": "Excluir {name}?",
-        "remove_description": "O mundo é excluído, com o Nether e o End. Baixe-o antes se quiser guardá-lo.",
-        "remove_active_description": "O servidor usa este mundo e cria um novo na próxima vez que iniciar. Baixe-o antes se quiser guardá-lo."
       },
       "files": {
         "root": "Pasta do servidor",
@@ -667,28 +652,6 @@
           "nether": "Nether",
           "end": "End"
         },
-        "filter": {
-          "label": "Filtrar",
-          "remove": "Remover o filtro {name}",
-          "clear_all": "Limpar tudo",
-          "clear": "Limpar filtros",
-          "shown": [
-            {
-              "declarations": [
-                "input count",
-                "input shown",
-                "local countPlural = count: plural"
-              ],
-              "selectors": [
-                "countPlural"
-              ],
-              "match": {
-                "countPlural=one": "{shown} de {count} jogador",
-                "countPlural=other": "{shown} de {count} jogadores"
-              }
-            }
-          ]
-        },
         "whitelist": {
           "on": "Whitelist ativada",
           "off": "Whitelist desativada",
@@ -780,7 +743,23 @@
           "ban": "{name} foi banido",
           "pardon": "{name} pode entrar de novo",
           "kick": "{name} foi expulso"
-        }
+        },
+        "shown": [
+          {
+            "declarations": [
+              "input count",
+              "input shown",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "{shown} de {count} jogador",
+              "countPlural=other": "{shown} de {count} jogadores"
+            }
+          }
+        ]
       }
     }
   }

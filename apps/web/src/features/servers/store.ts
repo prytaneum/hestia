@@ -1,12 +1,6 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type {
-  Player,
-  Server,
-  ServerRef,
-  ServerWorld,
-  Task,
-} from '@/api/server';
+import type { Player, Server, ServerRef, Task } from '@/api/server';
 import { createTargetDialog, useTargetDialog } from '@/lib/target-dialog';
 
 import type { BackupTarget } from './model/backups';
@@ -76,24 +70,6 @@ export const changeStore = createStore(
 export function useChangeDialog() {
   const state = useSelector(changeStore, (current) => current);
   return { ...state, ...changeStore.actions };
-}
-
-interface RemoveWorldState {
-  isOpen: boolean;
-  target: ServerWorld | null;
-}
-
-export const removeWorldStore = createStore(
-  { isOpen: false, target: null } as RemoveWorldState,
-  ({ setState }) => ({
-    open: (target: ServerWorld) => setState(() => ({ isOpen: true, target })),
-    close: () => setState((state) => ({ ...state, isOpen: false })),
-  }),
-);
-
-export function useRemoveWorldDialog() {
-  const state = useSelector(removeWorldStore, (current) => current);
-  return { ...state, ...removeWorldStore.actions };
 }
 
 type FileDialog = 'new-file' | 'new-folder' | 'rename' | 'remove';

@@ -32,7 +32,6 @@ import {
   softwareQuery,
   tasksQuery,
   usageQuery,
-  worldsQuery,
 } from './options';
 
 const log = logger.child({ scope: 'servers' });
@@ -111,7 +110,6 @@ export function useServerEvents() {
             queryClient.invalidateQueries(packQuery(server));
             queryClient.invalidateQueries(packUpdateQuery(server));
             queryClient.invalidateQueries(playersQuery(server));
-            queryClient.invalidateQueries(worldsQuery(server));
             queryClient.invalidateQueries({ queryKey: filesKey(server) });
             content.refresh(serverKey(server));
           }

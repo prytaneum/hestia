@@ -18,7 +18,6 @@ import {
   ServerPlayersTab,
   ServerPropertiesSettings,
   ServerScheduleTab,
-  ServerWorldsTab,
   serverSettingsSections,
   serverTabs,
   softwareVisuals,
@@ -63,13 +62,6 @@ export function registerServer() {
       order: 50,
       label: m['app.servers.tabs.files'],
       content: ServerFilesTab,
-      fill: true,
-    },
-    {
-      id: 'worlds',
-      order: 40,
-      label: m['app.servers.tabs.worlds'],
-      content: ServerWorldsTab,
       fill: true,
     },
     {

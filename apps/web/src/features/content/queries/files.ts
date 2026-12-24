@@ -24,6 +24,8 @@ import {
   type AvailableUpdate,
   type ContentStore,
   instanceStore,
+  type SavedWorld,
+  type StoredFile,
 } from '../model/host';
 import { fileKey, fileKinds, providerLabel } from '../model/kinds';
 import {
@@ -44,7 +46,7 @@ import {
 
 const INSTALL_GC_MS = 30 * 60_000;
 
-export interface InstalledFile extends ContentFile {
+export interface InstalledFile extends StoredFile {
   folder: Folder;
 }
 
@@ -155,7 +157,6 @@ export function useToggleContent(store: ContentStore, folder: Folder) {
   const refresh = useRefresh(store, folder);
   const { queryKey } = filesQuery(store, folder);
   return useMutation({
-    meta: { inlineError: true },
     mutationFn: ({ file, enabled }: { file: ContentFile; enabled: boolean }) =>
       store.toggle(folder, file.fileName, enabled),
     onMutate: ({ file, enabled }) =>
@@ -165,19 +166,6 @@ export function useToggleContent(store: ContentStore, folder: Folder) {
         ),
       ),
     onSettled: refresh,
-  });
-}
-
-export function useRemoveContent(store: ContentStore, folder: Folder) {
-  return useMutation({
-    meta: { inlineError: true },
-    mutationFn: (file: ContentFile) => store.remove(folder, file.fileName),
-    onSuccess: (_, file) =>
-      notify({
-        level: 'success',
-        title: m['app.content.notice.removed']({ name: file.name }),
-      }),
-    onSettled: useRefresh(store, folder),
   });
 }
 
@@ -198,8 +186,9 @@ export function useImportFiles(store: ContentStore, world?: string) {
       return result;
     },
     onSuccess: notifyImported,
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: hostKey(store.id) }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: hostKey(store.id) });
+    },
   });
 }
 
@@ -333,40 +322,67 @@ export function useUpdateInstalled(store: ContentStore) {
   });
 }
 
-export type BulkAction = 'enable' | 'disable' | 'remove';
+export function useToggleMany(store: ContentStore) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      files,
+      enabled,
+    }: {
+      files: InstalledFile[];
+      enabled: boolean;
+    }) => {
+      for (const file of files) {
+        await store.toggle(file.folder, file.fileName, enabled);
+      }
+    },
+    onSuccess: (_, { files, enabled }) => {
+      const count = String(files.length);
+      notify({
+        level: 'success',
+        title: enabled
+          ? m['app.content.notice.enabled_many']({ count })
+          : m['app.content.notice.disabled_many']({ count }),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: hostKey(store.id) });
+    },
+  });
+}
 
-const BULK_NOTICE: Record<BulkAction, (params: { count: string }) => string> = {
-  enable: m['app.content.notice.enabled_many'],
-  disable: m['app.content.notice.disabled_many'],
-  remove: m['app.content.notice.removed_many'],
-};
+export interface Removal {
+  files: InstalledFile[];
+  worlds: SavedWorld[];
+}
 
-export function useBulkContent(store: ContentStore) {
+export function useRemoveItems(store: ContentStore) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: async ({
-      action,
-      files,
-    }: {
-      action: BulkAction;
-      files: InstalledFile[];
-    }) => {
+    mutationFn: async ({ files, worlds }: Removal) => {
       for (const file of files) {
-        if (action === 'remove') {
-          await store.remove(file.folder, file.fileName);
-        } else if (file.enabled !== (action === 'enable')) {
-          await store.toggle(file.folder, file.fileName, action === 'enable');
-        }
+        await store.remove(file.folder, file.fileName);
+      }
+      for (const world of worlds) {
+        await store.worlds?.remove(world.name);
       }
     },
-    onSuccess: (_, { action, files }) =>
+    onSuccess: (_, { files, worlds }) => {
+      const names = [...files, ...worlds].map(({ name }) => name);
       notify({
         level: 'success',
-        title: BULK_NOTICE[action]({ count: String(files.length) }),
-      }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: hostKey(store.id) }),
+        title:
+          names.length === 1
+            ? m['app.content.notice.removed']({ name: names[0] })
+            : m['app.content.notice.removed_many']({
+                count: String(names.length),
+              }),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: hostKey(store.id) });
+    },
   });
 }
 
