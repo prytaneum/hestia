@@ -3,9 +3,9 @@ import type { IconChoice } from '@/api/instance';
 
 export const MAX_ZOOM = 4;
 
-const OUTPUT_SIZE = 512;
+export const OUTPUT_SIZE = 512;
 const PIXEL_ART_SIZE = 128;
-const invalidIcon: AppError = { code: 'instance.invalid_icon' };
+export const invalidIcon: AppError = { code: 'instance.invalid_icon' };
 
 export interface IconCrop {
   src: string;
@@ -79,7 +79,7 @@ export async function renderCrop(crop: IconCrop): Promise<IconChoice> {
   return { kind: 'image', png: canvas.toDataURL('image/png') };
 }
 
-async function decode(src: string): Promise<HTMLImageElement> {
+export async function decode(src: string): Promise<HTMLImageElement> {
   const image = new Image();
   image.src = src;
   await image.decode().catch(() => Promise.reject(invalidIcon));

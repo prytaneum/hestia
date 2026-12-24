@@ -9,6 +9,7 @@ import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { IconPicker } from '@/features/icons';
 import { m } from '@/paraglide/messages.js';
 
 import { generalFormSchema, generalFormValues } from '../model/general-form';
@@ -17,7 +18,6 @@ import { useLoaderName } from '../queries/catalog';
 import { useIconSource, useSetIcon } from '../queries/icons';
 import { useUpdateInstance } from '../queries/instances';
 import type { SettingsSectionProps } from '../registry';
-import { IconPicker } from './icon-picker';
 import { useInstanceActions } from './instance-actions';
 import { InstanceIcon } from './instance-icon';
 import { ChangeVersionDialog } from './version-change-dialog';

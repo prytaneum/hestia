@@ -5,7 +5,7 @@ import {
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react';
 
-import { symbolUrl } from '@/features/instances';
+import { symbolUrl } from '@/features/icons';
 import {
   ServerBackupsTab,
   ServerConsoleTab,
@@ -59,17 +59,17 @@ export function registerServer() {
       fill: true,
     },
     {
-      id: 'worlds',
-      order: 40,
-      label: m['app.servers.tabs.worlds'],
-      content: ServerWorldsTab,
-      fill: true,
-    },
-    {
       id: 'files',
       order: 50,
       label: m['app.servers.tabs.files'],
       content: ServerFilesTab,
+      fill: true,
+    },
+    {
+      id: 'worlds',
+      order: 40,
+      label: m['app.servers.tabs.worlds'],
+      content: ServerWorldsTab,
       fill: true,
     },
     {

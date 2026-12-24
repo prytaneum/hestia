@@ -8,6 +8,7 @@ import { OptionSelect } from '@/components/option-select';
 import { Thumbnail } from '@/components/thumbnail';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { GeneratedThumbnail } from '@/features/icons';
 import { m } from '@/paraglide/messages.js';
 
 import {
@@ -18,7 +19,6 @@ import {
   runsOn,
 } from '../model/imports';
 import { useGameVersions, useLoaderName, useLoaders } from '../queries/catalog';
-import { GeneratedThumbnail } from './instance-icon';
 
 export function ImportRow({
   candidate,

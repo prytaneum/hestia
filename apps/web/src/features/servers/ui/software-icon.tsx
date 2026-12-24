@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import type { ComponentProps } from 'react';
 
 import { Thumbnail } from '@/components/thumbnail';
-import { backgroundStyle } from '@/features/instances';
+import { backgroundStyle } from '@/features/icons';
 import { useRegistry } from '@/lib/registry';
 
 import { type SoftwareVisual, softwareVisuals } from '../registry';

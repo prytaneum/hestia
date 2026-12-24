@@ -130,73 +130,7 @@
         "sync": "Syncing"
       },
       "icon": {
-        "label": "Icon",
-        "edit": "Edit icon",
-        "shuffle": "Shuffle",
-        "remove": "Remove icon",
-        "save": "Save icon",
-        "tabs": {
-          "design": "Design",
-          "image": "Your image"
-        },
-        "background_label": "Background",
-        "symbol_label": "Symbol",
-        "group": {
-          "blocks": "Blocks",
-          "items_and_mobs": "Items and mobs",
-          "loaders": "Loaders"
-        },
-        "image": {
-          "drop": "Drop an image here",
-          "drop_active": "Use this image",
-          "formats": "PNG, JPEG, WebP or GIF, up to 20 MB",
-          "choose": "Choose image",
-          "replace": "Choose another",
-          "picker_title": "Choose an icon image",
-          "filter": "Images",
-          "zoom": "Zoom",
-          "position": "Position image",
-          "position_hint": "Drag to position, scroll to zoom"
-        },
-        "background": {
-          "rose": "Rose",
-          "orange": "Orange",
-          "yellow": "Yellow",
-          "lime": "Lime",
-          "green": "Green",
-          "purple": "Purple",
-          "blue": "Blue",
-          "lavender": "Lavender",
-          "pink": "Pink",
-          "light_gray": "Light gray",
-          "gray": "Gray",
-          "dark_gray": "Dark gray"
-        },
-        "symbol": {
-          "grass_block": "Grass block",
-          "crafting_table": "Crafting table",
-          "furnace": "Furnace",
-          "chest": "Chest",
-          "bookshelf": "Bookshelf",
-          "redstone_block": "Redstone block",
-          "sticky_piston": "Sticky piston",
-          "slime_block": "Slime block",
-          "cake": "Cake",
-          "campfire": "Campfire",
-          "pickaxe": "Pickaxe",
-          "sword": "Sword",
-          "zombie": "Zombie",
-          "creeper": "Creeper",
-          "skeleton": "Skeleton",
-          "ender_dragon": "Ender dragon",
-          "ender_chest": "Ender chest",
-          "sculk_sensor": "Sculk sensor",
-          "beacon": "Beacon",
-          "enchanting_table": "Enchanting table",
-          "lantern": "Lantern",
-          "tnt": "TNT",
-          "command_block": "Command block"
-        }
+        "label": "Icon"
       },
       "change_version": {
         "title": "Change version",

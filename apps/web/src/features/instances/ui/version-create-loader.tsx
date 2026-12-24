@@ -5,9 +5,9 @@ import { PickerTile } from '@/components/picker-tile';
 import { QueryState } from '@/components/query-state';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
+import { symbolUrl } from '@/features/icons';
 import { m } from '@/paraglide/messages.js';
 
-import { symbolUrl } from '../model/icon';
 import { loaderSummary, loaderSymbol } from '../model/loader';
 import { useLoaders } from '../queries/catalog';
 

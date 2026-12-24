@@ -5,12 +5,13 @@ import type { IconChoice } from '@/api/instance';
 import { Thumbnail } from '@/components/thumbnail';
 import { TilePreview, type TileSubject } from '@/components/tile-preview';
 import { Button } from '@/components/ui/button';
+import {
+  GeneratedThumbnail,
+  IconEditor,
+  IconEditTrigger,
+  randomIcon,
+} from '@/features/icons';
 import { m } from '@/paraglide/messages.js';
-
-import { randomIcon } from '../model/icon';
-import { IconEditor } from './icon-editor';
-import { IconEditTrigger } from './icon-picker';
-import { GeneratedThumbnail } from './instance-icon';
 
 export function CreateStage({
   icon,
@@ -59,7 +60,7 @@ export function CreateStage({
             onClick={() => onIcon(randomIcon(generated))}
           >
             <ShuffleIcon data-icon="inline-start" />
-            {m['app.instances.icon.shuffle']()}
+            {m['app.icon.shuffle']()}
           </Button>
           <Button
             type="button"
@@ -67,7 +68,7 @@ export function CreateStage({
             size="sm"
             onClick={() => setEditing(true)}
           >
-            {m['app.instances.icon.edit']()}
+            {m['app.icon.edit']()}
           </Button>
         </div>
         <div className="mt-1 w-full">{children}</div>

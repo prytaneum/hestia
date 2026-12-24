@@ -63,7 +63,7 @@ export function IconStage({
           <>
             <Button type="button" variant="ghost" size="sm" onClick={onShuffle}>
               <ShuffleIcon data-icon="inline-start" />
-              {m['app.instances.icon.shuffle']()}
+              {m['app.icon.shuffle']()}
             </Button>
             <Button
               type="button"

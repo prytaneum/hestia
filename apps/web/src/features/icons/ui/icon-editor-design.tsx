@@ -28,7 +28,7 @@ export function IconDesignPanel({
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2.5">
         <h3 id={`${id}-background`} className="text-xs font-medium">
-          {m['app.instances.icon.background_label']()}
+          {m['app.icon.background_label']()}
         </h3>
         <RadioGroup
           aria-labelledby={`${id}-background`}
@@ -52,7 +52,7 @@ export function IconDesignPanel({
       </section>
 
       <RadioGroup
-        aria-label={m['app.instances.icon.symbol_label']()}
+        aria-label={m['app.icon.symbol_label']()}
         value={design.symbol}
         onValueChange={(symbol) =>
           onChange({ ...design, symbol: symbol as string })

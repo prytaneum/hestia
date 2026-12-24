@@ -1,0 +1,73 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app": {
+    "icon": {
+      "edit": "Editar ícone",
+      "shuffle": "Sortear",
+      "remove": "Remover ícone",
+      "save": "Salvar ícone",
+      "tabs": {
+        "design": "Design",
+        "image": "Sua imagem"
+      },
+      "background_label": "Fundo",
+      "symbol_label": "Símbolo",
+      "group": {
+        "blocks": "Blocos",
+        "items_and_mobs": "Itens e criaturas",
+        "loaders": "Loaders"
+      },
+      "image": {
+        "drop": "Solte uma imagem aqui",
+        "drop_active": "Usar esta imagem",
+        "formats": "PNG, JPEG, WebP ou GIF, até 20 MB",
+        "choose": "Escolher imagem",
+        "replace": "Escolher outra",
+        "picker_title": "Escolha uma imagem para o ícone",
+        "filter": "Imagens",
+        "zoom": "Zoom",
+        "position": "Posicionar imagem",
+        "position_hint": "Arraste para posicionar, role para ampliar"
+      },
+      "background": {
+        "rose": "Rosa-avermelhado",
+        "orange": "Laranja",
+        "yellow": "Amarelo",
+        "lime": "Lima",
+        "green": "Verde",
+        "purple": "Roxo",
+        "blue": "Azul",
+        "lavender": "Lavanda",
+        "pink": "Rosa",
+        "light_gray": "Cinza-claro",
+        "gray": "Cinza",
+        "dark_gray": "Cinza-escuro"
+      },
+      "symbol": {
+        "grass_block": "Bloco de grama",
+        "crafting_table": "Bancada de trabalho",
+        "furnace": "Fornalha",
+        "chest": "Baú",
+        "bookshelf": "Estante de livros",
+        "redstone_block": "Bloco de redstone",
+        "sticky_piston": "Pistão grudento",
+        "slime_block": "Bloco de slime",
+        "cake": "Bolo",
+        "campfire": "Fogueira",
+        "pickaxe": "Picareta",
+        "sword": "Espada",
+        "zombie": "Zumbi",
+        "creeper": "Creeper",
+        "skeleton": "Esqueleto",
+        "ender_dragon": "Dragão Ender",
+        "ender_chest": "Baú do Ender",
+        "sculk_sensor": "Sensor de sculk",
+        "beacon": "Sinalizador",
+        "enchanting_table": "Mesa de encantamentos",
+        "lantern": "Lanterna",
+        "tnt": "TNT",
+        "command_block": "Bloco de comando"
+      }
+    }
+  }
+}

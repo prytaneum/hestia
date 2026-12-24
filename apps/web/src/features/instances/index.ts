@@ -1,4 +1,3 @@
-export { backgroundStyle, symbolUrl } from './model/icon';
 export { recommendedLoaderVersion } from './model/loader';
 export { sameTarget, targetIcon, targetKey } from './model/quick-play';
 export { sortParam, tabParam } from './model/routes';

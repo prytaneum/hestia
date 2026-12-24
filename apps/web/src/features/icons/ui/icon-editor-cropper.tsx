@@ -49,7 +49,7 @@ export function IconCropper({
   return (
     <button
       type="button"
-      aria-label={m['app.instances.icon.image.position']()}
+      aria-label={m['app.icon.image.position']()}
       className="group/crop relative grid min-h-0 flex-1 cursor-grab touch-none place-items-center overflow-hidden bg-background ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -83,7 +83,7 @@ export function IconCropper({
         </span>
       </span>
       <span className="pointer-events-none absolute bottom-3 bg-background/80 px-2 py-1 text-xs text-muted-foreground transition-opacity group-active/crop:opacity-0">
-        {m['app.instances.icon.image.position_hint']()}
+        {m['app.icon.image.position_hint']()}
       </span>
     </button>
   );

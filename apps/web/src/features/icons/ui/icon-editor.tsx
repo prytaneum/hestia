@@ -11,7 +11,7 @@ import { m } from '@/paraglide/messages.js';
 
 import { randomIcon } from '../model/icon';
 import { type IconCrop, newCrop } from '../model/icon-crop';
-import { useOpenIconImage, useRenderIcon } from '../queries/icons';
+import { useOpenIconImage, useRenderIcon } from '../queries/image';
 import { IconDesignPanel } from './icon-editor-design';
 import { IconImagePanel } from './icon-editor-image';
 import { IconStage } from './icon-editor-stage';
@@ -107,9 +107,7 @@ function EditorForm({
       />
 
       <div className="flex min-h-0 min-w-0 flex-col">
-        <DialogTitle className="sr-only">
-          {m['app.instances.icon.edit']()}
-        </DialogTitle>
+        <DialogTitle className="sr-only">{m['app.icon.edit']()}</DialogTitle>
         <Tabs
           value={mode}
           onValueChange={(next) => setMode(next as Mode)}
@@ -121,10 +119,10 @@ function EditorForm({
               className="gap-6 p-0 group-data-horizontal/tabs:h-11"
             >
               <TabsTrigger value="design" className={TRIGGER}>
-                {m['app.instances.icon.tabs.design']()}
+                {m['app.icon.tabs.design']()}
               </TabsTrigger>
               <TabsTrigger value="image" className={TRIGGER}>
-                {m['app.instances.icon.tabs.image']()}
+                {m['app.icon.tabs.image']()}
               </TabsTrigger>
             </TabsList>
           </div>
@@ -149,7 +147,7 @@ function EditorForm({
               className="-ml-2.5 text-muted-foreground"
               onClick={() => finish(null)}
             >
-              {m['app.instances.icon.remove']()}
+              {m['app.icon.remove']()}
             </Button>
           )}
           <Button
@@ -166,14 +164,14 @@ function EditorForm({
             disabled={render.isPending || (mode === 'image' && !crop)}
             onClick={save}
           >
-            {m['app.instances.icon.save']()}
+            {m['app.icon.save']()}
           </Button>
         </div>
       </div>
 
       <DropOverlay
         active={drag !== null}
-        title={m['app.instances.icon.image.drop_active']()}
+        title={m['app.icon.image.drop_active']()}
       />
     </div>
   );

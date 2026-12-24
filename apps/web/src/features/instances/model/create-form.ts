@@ -1,6 +1,5 @@
 import type { IconChoice, LoaderKind, NewInstance } from '@/api/instance';
-
-import { randomIcon } from './icon';
+import { randomIcon } from '@/features/icons';
 
 export interface CreateFormValues {
   loader: LoaderKind;

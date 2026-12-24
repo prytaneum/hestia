@@ -27,15 +27,12 @@ export function IconImagePanel({
   onOpen: (path: string) => void;
 }) {
   const pick = async () => {
-    const path = await dialogApi.pickFile(
-      m['app.instances.icon.image.picker_title'](),
-      [
-        {
-          name: m['app.instances.icon.image.filter'](),
-          extensions: IMAGE_EXTENSIONS,
-        },
-      ],
-    );
+    const path = await dialogApi.pickFile(m['app.icon.image.picker_title'](), [
+      {
+        name: m['app.icon.image.filter'](),
+        extensions: IMAGE_EXTENSIONS,
+      },
+    ]);
     if (path) onOpen(path);
   };
 
@@ -44,11 +41,11 @@ export function IconImagePanel({
       <EmptyState
         className="min-h-0 flex-1 border border-dashed border-border"
         icon={<ImageIcon />}
-        title={m['app.instances.icon.image.drop']()}
-        description={m['app.instances.icon.image.formats']()}
+        title={m['app.icon.image.drop']()}
+        description={m['app.icon.image.formats']()}
         action={
           <Button type="button" size="sm" disabled={opening} onClick={pick}>
-            {m['app.instances.icon.image.choose']()}
+            {m['app.icon.image.choose']()}
           </Button>
         }
       />
@@ -61,7 +58,7 @@ export function IconImagePanel({
       <div className="flex items-center gap-3 text-muted-foreground">
         <MagnifyingGlassMinusIcon className="size-4 shrink-0" />
         <Slider
-          aria-label={m['app.instances.icon.image.zoom']()}
+          aria-label={m['app.icon.image.zoom']()}
           min={1}
           max={MAX_ZOOM}
           step={0.05}
@@ -79,7 +76,7 @@ export function IconImagePanel({
           disabled={opening}
           onClick={pick}
         >
-          {m['app.instances.icon.image.replace']()}
+          {m['app.icon.image.replace']()}
         </Button>
       </div>
     </div>

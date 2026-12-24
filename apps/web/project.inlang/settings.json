@@ -15,6 +15,7 @@
       "./messages/{locale}/features/settings.json",
       "./messages/{locale}/features/auth.json",
       "./messages/{locale}/features/instances.json",
+      "./messages/{locale}/features/icons.json",
       "./messages/{locale}/features/java.json",
       "./messages/{locale}/features/storage.json",
       "./messages/{locale}/features/content.json",

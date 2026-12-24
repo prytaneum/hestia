@@ -27,8 +27,8 @@ export function IconPicker({
 }) {
   const [editing, setEditing] = useState(false);
   const generated = icon?.kind === 'generated' ? icon : undefined;
-  const edit = m['app.instances.icon.edit']();
-  const shuffle = m['app.instances.icon.shuffle']();
+  const edit = m['app.icon.edit']();
+  const shuffle = m['app.icon.shuffle']();
 
   return (
     <div className="flex items-center gap-2">
@@ -76,7 +76,7 @@ export function IconEditTrigger({
   children,
   ...props
 }: ComponentProps<'button'>) {
-  const label = m['app.instances.icon.edit']();
+  const label = m['app.icon.edit']();
 
   return (
     <button
