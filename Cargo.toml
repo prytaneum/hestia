@@ -62,7 +62,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ts-rs = { version = "12", features = ["chrono-impl", "no-serde-warnings", "uuid-impl"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 winreg = "0.56"
-zip = { version = "9", default-features = false, features = ["chrono", "deflate-flate2"] }
+zip = { version = "9", default-features = false, features = ["chrono", "deflate-flate2-zlib-rs"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
