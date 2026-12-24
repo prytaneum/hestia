@@ -120,7 +120,7 @@ export type Project = { provider: ProviderId, kind: ContentKind, id: string, slu
 
 export type ProjectDetails = { body: string, format: BodyFormat, sourceUrl: string | null, issuesUrl: string | null, wikiUrl: string | null, discordUrl: string | null, categories: Array<string>, followers: number | null, updated: string | null, license: string | null, };
 
-export type ProjectVersion = { provider: ProviderId, projectId: string, id: string, number: string, channel: Channel, published: string, gameVersions: Array<string>, loaders: Array<string>, file: VersionFile, };
+export type ProjectVersion = { provider: ProviderId, projectId: string, id: string, number: string, channel: Channel, published: string, gameVersions: Array<string>, loaders: Array<string>, file: VersionFile, serverPack: VersionFile | null, };
 
 export type ProviderId = string;
 

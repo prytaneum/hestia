@@ -12,7 +12,12 @@ export const serverPackApi = {
   available: ({ remote, id }: ServerRef) =>
     request(remote, 'GET /v1/servers/{server}/pack/update', { server: id }),
   install: ({ remote, id }: ServerRef, pack: InstallRequest) =>
-    request(remote, 'POST /v1/servers/{server}/pack', { server: id }, pack),
+    request(
+      remote,
+      'POST /v1/servers/{server}/pack',
+      { server: id, clean: false },
+      pack,
+    ),
   unlink: ({ remote, id }: ServerRef) =>
     request(remote, 'DELETE /v1/servers/{server}/pack', { server: id }),
   inspect: (path: string) =>

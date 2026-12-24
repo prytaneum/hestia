@@ -5,6 +5,11 @@ export interface Routes {
   'PATCH /v1/servers/{server}': { params: { server: string, }; body: ServerUpdate; response: Server };
   'DELETE /v1/servers/{server}': { params: { server: string, backups: boolean, }; body: null; response: null };
   'POST /v1/servers/{server}/install': { params: { server: string, }; body: null; response: Server };
+  'GET /v1/servers/{server}/icon': { params: { server: string, }; body: null; response: string | null };
+  'DELETE /v1/servers/{server}/icon': { params: { server: string, }; body: null; response: Server };
+  'GET /v1/servers/{server}/java': { params: { server: string, }; body: null; response: JavaVersions | null };
+  'GET /v1/servers/{server}/logs/files': { params: { server: string, }; body: null; response: Array<LogFile> };
+  'GET /v1/servers/{server}/logs/files/content': { params: { server: string, path: string, }; body: null; response: LogText };
   'POST /v1/servers/{server}/start': { params: { server: string, }; body: null; response: Server };
   'POST /v1/servers/{server}/stop': { params: { server: string, }; body: null; response: Server };
   'POST /v1/servers/{server}/restart': { params: { server: string, }; body: null; response: Server };
@@ -24,7 +29,7 @@ export interface Routes {
   'GET /v1/content/curseforge-key': { params: Record<symbol, never>; body: null; response: KeyStatus };
   'GET /v1/servers/{server}/pack': { params: { server: string, }; body: null; response: Pack | null };
   'GET /v1/servers/{server}/pack/update': { params: { server: string, }; body: null; response: PackUpdate | null };
-  'POST /v1/servers/{server}/pack': { params: { server: string, }; body: PackRequest; response: Server };
+  'POST /v1/servers/{server}/pack': { params: { server: string, clean: boolean, }; body: PackRequest; response: Server };
   'POST /v1/packs/server': { params: Record<symbol, never>; body: NewPackServer; response: Server };
   'DELETE /v1/servers/{server}/pack': { params: { server: string, }; body: null; response: null };
   'GET /v1/servers/{server}/worlds': { params: { server: string, }; body: null; response: Array<World> };
@@ -81,7 +86,7 @@ export type ConsoleRequest = { "type": "command", command: string, } | { "type":
 
 export type ConsoleUpdate = ConsoleLink | ConsoleEvent;
 
-export type ContentFile = { kind: ContentKind, fileName: string, name: string, enabled: boolean, size: number, source: ContentSource | null, };
+export type ContentFile = { kind: ContentKind, folder: string, fileName: string, name: string, enabled: boolean, size: number, source: ContentSource | null, };
 
 export type ContentKind = "mod" | "plugin" | "resource_pack" | "shader_pack" | "data_pack" | "world" | "modpack";
 
@@ -92,6 +97,8 @@ export type ContentSource = { provider: string, projectId: string, versionId: st
 export type ContentToggle = { enabled: boolean, };
 
 export type ContentUpdate = { kind: ContentKind, fileName: string, provider: string, projectId: string, versionId: string, version: string, };
+
+export type CreateFromPackFile = { name: string, port?: number | null, memoryMax?: number | null, eula: boolean, };
 
 export type DaemonBinary = { path: string, custom: boolean, missing: boolean, autostartAvailable: boolean, };
 
@@ -113,6 +120,8 @@ export type GameVersion = { id: string, kind: GameVersionKind, released: string,
 
 export type GameVersionKind = "release" | "snapshot" | "old_beta" | "old_alpha" | "other";
 
+export type IconDesign = { background: string, symbol: string, };
+
 export type ImportServer = { name: string, software: string, softwareVersion?: string | null, gameVersion: string, port?: number | null, memoryMax?: number | null, eula: boolean, root: string, size: number, };
 
 export type ImportedContent = { kind: ContentKind, name: string, source: ContentSource | null, };
@@ -125,21 +134,35 @@ export type InstallProgressEvent = { id: string, projectId: string, done: number
 
 export type InstallReport = { installed: Array<string>, missing: Array<string>, };
 
+export type JavaVersions = { required: number, available: Array<number>, };
+
 export type KeyStatus = { builtIn: boolean, custom: boolean, };
 
 export type LocalDaemonStatus = { "state": "not_installed" } | { "state": "stopped" } | { "state": "running", version: Version, };
 
 export type Location = { dimension: string, x: number, y: number, z: number, };
 
-export type LogLine = { position: number, source: LogSource, text: string, };
+export type LogFile = { path: string, kind: LogKind, at: string, size: number, cause: string | null, };
+
+export type LogKind = "log" | "crash";
+
+export type LogLevel = "info" | "warn" | "error";
+
+export type LogLine = { position: number, source: LogSource, text: string, mark: LogMark | null, };
+
+export type LogMark = { level: LogLevel, lead: number, };
 
 export type LogSource = "server" | "command" | "hestia";
+
+export type LogText = { lines: Array<MarkedLine>, truncated: boolean, };
 
 export type Logs = { status: ServerStatus, lines: Array<LogLine>, next: number, };
 
 export type MachineStats = { cpu: number, cores: number, memory: Capacity, disk: Capacity | null, };
 
-export type NewPackServer = { pack: PackRequest, name: string, ports?: { [key in string]: number }, memoryMax?: number | null, eula: boolean, };
+export type MarkedLine = { text: string, mark: LogMark | null, };
+
+export type NewPackServer = { pack: PackRequest, name: string, port?: number | null, memoryMax?: number | null, eula: boolean, };
 
 export type NewServer = { name: string, software: string, softwareVersion?: string | null, gameVersion: string, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs: Array<string>, eula: boolean, };
 
@@ -147,7 +170,7 @@ export type NewServerName = { name: string, };
 
 export type NewTask = { action: Action, schedule: Schedule, };
 
-export type Pack = { name: string, version: string, link: PackLink | null, blocked: Array<BlockedFile>, };
+export type Pack = { name: string, version: string, link: PackLink | null, blocked: Array<BlockedFile>, files: Array<string>, };
 
 export type PackInfo = { name: string, version: string, gameVersion: string, loader: string, };
 
@@ -155,7 +178,7 @@ export type PackLink = { provider: string, projectId: string, versionId: string,
 
 export type PackRequest = { provider: string, projectId: string, versionId?: string | null, };
 
-export type PackUpdate = { versionId: string, version: string, };
+export type PackUpdate = { versionId: string, version: string, loaders: Array<string>, gameVersions: Array<string>, serverPackSize: number | null, };
 
 export type Page = { page: number, pageSize: number, };
 
@@ -181,7 +204,7 @@ export type RemoteLink = { "state": "connecting" } | { "state": "connected", ver
 
 export type Schedule = { "kind": "weekly", days: Array<'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun'>, time: string, zone: string, } | { "kind": "interval", minutes: number, } | { "kind": "cron", expression: string, zone: string, };
 
-export type Server = { id: string, name: string, software: string, softwareVersion: string | null, gameVersion: string, ports: { [key in string]: number }, memoryMax: number, jvmArgs: Array<string>, createdAt: string, status: ServerStatus, };
+export type Server = { id: string, name: string, software: string, softwareVersion: string | null, gameVersion: string, ports: { [key in string]: number }, memoryMax: number, jvmArgs: Array<string>, java: number | null, restartOnCrash: boolean, icon: ServerIcon | null, createdAt: string, status: ServerStatus, };
 
 export type ServerChangedEvent = { id: string, };
 
@@ -189,11 +212,13 @@ export type ServerCopy = { name: string, tasks: boolean, };
 
 export type ServerDiskUsage = { id: string, name: string, size: number, };
 
+export type ServerIcon = { "kind": "generated" } & IconDesign | { "kind": "image", key: string, };
+
 export type ServerStats = { id: string, name: string, usage: ServerUsage | null, };
 
 export type ServerStatus = { "state": "stopped" } | { "state": "resolving" } | { "state": "copying", done: number, total: number, } | { "state": "java", done: number, total: number, } | { "state": "downloading", done: number, total: number, } | { "state": "processing" } | { "state": "starting" } | { "state": "running" } | { "state": "stopping" } | { "state": "failed", error: ErrorPayload, };
 
-export type ServerUpdate = { name?: string | null, software?: string | null, gameVersion?: string | null, softwareVersion?: string | null, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs?: Array<string> | null, };
+export type ServerUpdate = { name?: string | null, software?: string | null, gameVersion?: string | null, softwareVersion?: string | null, ports?: { [key in string]: number }, memoryMax?: number | null, jvmArgs?: Array<string> | null, java?: number | null | null, restartOnCrash?: boolean | null, };
 
 export type ServerUsage = { cpu: number, memory: number, memoryMax: number | null, blockRead: number, blockWritten: number, };
 
