@@ -760,6 +760,21 @@
             }
           }
         ]
+      },
+      "play": {
+        "play": "Play",
+        "title": "Play on {name}",
+        "description": "Minecraft opens and joins the server.",
+        "stopped": "{name} isn't running. Start it to play, or add it to an instance for later.",
+        "instance": "Instance",
+        "joined": "Joined {time}",
+        "other_version": "Other version",
+        "no_instance": "No instance runs Minecraft {version}",
+        "show_others": "Show instances on other versions",
+        "only_matching": "Only show {version}",
+        "add": "Add to its server list",
+        "listed": "In its server list",
+        "add_to_instance": "Add to an instance"
       }
     }
   }

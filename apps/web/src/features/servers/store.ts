@@ -27,6 +27,10 @@ export const duplicateStore = createTargetDialog<Server>();
 
 export const useDuplicateDialog = () => useTargetDialog(duplicateStore);
 
+export const playStore = createTargetDialog<Server>();
+
+export const usePlayDialog = () => useTargetDialog(playStore);
+
 interface SettingsState {
   isOpen: boolean;
   target: ServerRef | null;

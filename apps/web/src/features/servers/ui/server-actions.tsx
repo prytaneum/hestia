@@ -2,6 +2,7 @@ import {
   CopyIcon,
   FolderOpenIcon,
   GearSixIcon,
+  ListPlusIcon,
   StackPlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
@@ -24,6 +25,7 @@ import { useBackupCount } from '../queries/backups';
 import { useOpenServerFolder, useRemoveServer } from '../queries/servers';
 import {
   duplicateStore,
+  playStore,
   removeStore,
   settingsStore,
   useRemoveDialog,
@@ -51,6 +53,12 @@ export function useServerActions(server: Server, remote: Remote) {
         label: m['app.servers.action.copy_address'](),
         icon: CopyIcon,
         onSelect: () => void copy(serverAddress(server, remote)),
+      },
+      {
+        id: 'add-to-instance',
+        label: m['app.servers.play.add_to_instance'](),
+        icon: ListPlusIcon,
+        onSelect: () => playStore.actions.open(server),
       },
       {
         id: 'duplicate',

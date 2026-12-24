@@ -1,4 +1,8 @@
-import { HardDrivesIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import {
+  HardDrivesIcon,
+  PlayIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 
 import type { Remote } from '@/api/daemon';
@@ -6,6 +10,7 @@ import type { Server, ServerRef } from '@/api/server';
 import { DetailHero } from '@/components/detail/detail-hero';
 import { DetailTabs } from '@/components/detail/detail-tabs';
 import { EmptyState } from '@/components/empty-state';
+import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -25,9 +30,11 @@ import { useConsoleStream } from '../queries/console';
 import { useServer } from '../queries/servers';
 import { useStatsStream } from '../queries/stats';
 import { serverTabs } from '../registry';
+import { playStore } from '../store';
 import { DetailMeta } from './detail-meta';
 import { DuplicateServerDialog } from './duplicate-dialog';
 import { LaunchControl, PowerMenu } from './launch-control';
+import { PlayDialog } from './play-dialog';
 import { TaskDialogs } from './schedule-dialog';
 import { RemoveServerDialog, ServerActionsMenu } from './server-actions';
 import { ServerIcon } from './server-icon';
@@ -118,6 +125,15 @@ function ServerDetail({
         meta={<DetailMeta server={server} remote={remote} />}
         actions={
           <>
+            {online && server.status.state === 'running' && (
+              <Button
+                variant="ember"
+                onClick={() => playStore.actions.open(server)}
+              >
+                <PlayIcon weight="fill" data-icon="inline-start" />
+                {m['app.servers.play.play']()}
+              </Button>
+            )}
             <ButtonGroup>
               <LaunchControl server={server} disabled={!online} />
               <PowerMenu server={server} disabled={!online} />
@@ -139,6 +155,7 @@ function ServerDetail({
       </DetailTabs>
 
       <ServerSettingsDialog />
+      <PlayDialog />
       <TaskDialogs />
       <ChangeSoftwareDialog />
       <DuplicateServerDialog

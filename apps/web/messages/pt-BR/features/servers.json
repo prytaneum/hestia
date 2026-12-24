@@ -760,6 +760,21 @@
             }
           }
         ]
+      },
+      "play": {
+        "play": "Jogar",
+        "title": "Jogar em {name}",
+        "description": "O Minecraft abre e entra no servidor.",
+        "stopped": "{name} não está em execução. Inicie para jogar, ou adicione a uma instância para depois.",
+        "instance": "Instância",
+        "joined": "Entrou {time}",
+        "other_version": "Outra versão",
+        "no_instance": "Nenhuma instância usa o Minecraft {version}",
+        "show_others": "Mostrar instâncias de outras versões",
+        "only_matching": "Mostrar só {version}",
+        "add": "Adicionar à lista de servidores",
+        "listed": "Na lista de servidores",
+        "add_to_instance": "Adicionar a uma instância"
       }
     }
   }
