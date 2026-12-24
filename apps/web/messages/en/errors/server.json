@@ -40,7 +40,9 @@
       "unknown_player": "No Minecraft account is named {name}",
       "player_offline": "{name} isn't online",
       "not_applied": "The server didn't apply the change, check its console",
-      "invalid_player_list": "The server's {file} can't be read, fix or delete it"
+      "invalid_player_list": "The server's {file} can't be read, fix or delete it",
+      "invalid_icon": "Icons must be PNG or JPEG images of at most 20 MB",
+      "no_icon": "The server has no icon"
     }
   }
 }

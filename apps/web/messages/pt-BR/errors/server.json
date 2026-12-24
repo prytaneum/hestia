@@ -40,7 +40,9 @@
       "unknown_player": "Nenhuma conta do Minecraft se chama {name}",
       "player_offline": "{name} não está online",
       "not_applied": "O servidor não aplicou a mudança, veja o console",
-      "invalid_player_list": "Não foi possível ler o {file} do servidor, corrija-o ou exclua-o"
+      "invalid_player_list": "Não foi possível ler o {file} do servidor, corrija-o ou exclua-o",
+      "invalid_icon": "Ícones devem ser imagens PNG ou JPEG de até 20 MB",
+      "no_icon": "O servidor não tem ícone"
     }
   }
 }

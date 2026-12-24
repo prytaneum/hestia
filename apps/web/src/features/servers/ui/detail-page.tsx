@@ -29,10 +29,10 @@ import { DetailMeta } from './detail-meta';
 import { DuplicateServerDialog } from './duplicate-dialog';
 import { LaunchControl, PowerMenu } from './launch-control';
 import { RemoveServerDialog, ServerActionsMenu } from './server-actions';
+import { ServerIcon } from './server-icon';
 import { ServerNotice } from './server-notice';
 import { ServerSettingsDialog, SettingsButton } from './settings-dialog';
 import { ChangeSoftwareDialog } from './software-change-dialog';
-import { SoftwareIcon } from './software-icon';
 import { StatusBadge } from './status-badge';
 
 interface DetailProps {
@@ -107,7 +107,7 @@ function ServerDetail({
   return (
     <div className="flex h-full flex-col">
       <DetailHero
-        media={<SoftwareIcon software={server.software} size="2xl" />}
+        media={<ServerIcon server={server} size="2xl" />}
         name={server.name}
         notice={<ServerNotice server={server} remote={remote} />}
         status={

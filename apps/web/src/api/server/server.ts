@@ -2,6 +2,7 @@ import type { Paginated } from '../core/pagination';
 import { client, type Unlisten } from '../core/transport';
 import { request, type Sourced } from '../daemon';
 import type {
+  IconDesign,
   ImportServer,
   InspectedServer,
   NewPackServer,
@@ -15,6 +16,7 @@ import type {
 export type {
   DiskUsage,
   FoundServer,
+  IconDesign,
   ImportServer,
   InspectedServer,
   NewPackServer,
@@ -31,6 +33,8 @@ export type {
 export type Server = Sourced<WireServer>;
 
 export type ServerRef = Pick<Server, 'remote' | 'id'>;
+
+export type ServerIcon = NonNullable<Server['icon']>;
 
 export type Ports = Server['ports'];
 
@@ -120,6 +124,25 @@ export const serverApi = {
       'PATCH /v1/servers/{server}/properties',
       { server: id },
       changes,
+    ),
+  icon: ({ remote, id }: ServerRef) =>
+    request(remote, 'GET /v1/servers/{server}/icon', { server: id }),
+  setIcon: (
+    { remote, id }: ServerRef,
+    image: string,
+    design: IconDesign | null,
+  ) =>
+    client
+      .call<WireServer>('server', 'set_server_icon', {
+        remote,
+        server: id,
+        image,
+        design,
+      })
+      .then(at(remote)),
+  removeIcon: ({ remote, id }: ServerRef) =>
+    request(remote, 'DELETE /v1/servers/{server}/icon', { server: id }).then(
+      at(remote),
     ),
   diskUsage: (remote: string) => request(remote, 'GET /v1/disk-usage', {}),
   openFolder: ({ id }: ServerRef) =>

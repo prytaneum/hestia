@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import type { Remote } from '@/api/daemon';
+import type { IconChoice } from '@/api/instance';
 import {
   type ImportServer,
   type Server,
@@ -19,6 +20,7 @@ import {
   serverPackApi,
 } from '@/api/server';
 import { useRemote, useRemotes } from '@/features/daemon';
+import { renderIcon } from '@/features/icons';
 import { errorMessage, logError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
@@ -30,6 +32,7 @@ import { isBusy } from '../model/status';
 import { useLifecycle } from './lifecycle';
 import {
   diskQuery,
+  iconQuery,
   inspectQuery,
   orphanedBackupsQuery,
   serversQuery,
@@ -172,6 +175,30 @@ export function useUpdateServer(server: ServerRef) {
   return useMutation({
     meta: { inlineError: true },
     mutationFn: (update: ServerUpdate) => serverApi.update(server, update),
+    onSuccess: (saved) => storeServer(queryClient, saved),
+  });
+}
+
+export function useIconImage(server: Server) {
+  return useQuery({
+    ...iconQuery(server),
+    enabled: server.icon?.kind === 'image',
+  }).data;
+}
+
+export function useSetServerIcon(server: ServerRef) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (icon: IconChoice | null) => {
+      if (!icon) return serverApi.removeIcon(server);
+      if (icon.kind === 'image')
+        return serverApi.setIcon(server, icon.png, null);
+      const { background, symbol } = icon;
+      return serverApi.setIcon(server, await renderIcon(icon), {
+        background,
+        symbol,
+      });
+    },
     onSuccess: (saved) => storeServer(queryClient, saved),
   });
 }

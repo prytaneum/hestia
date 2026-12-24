@@ -258,7 +258,9 @@
         "jvm_args": "JVM arguments",
         "jvm_args_hint": "Extra flags, separated by spaces.",
         "search_properties": "Search properties",
-        "no_properties": "No properties match"
+        "no_properties": "No properties match",
+        "icon": "Icon",
+        "icon_hint": "Also shown in Minecraft's server list."
       },
       "property": {
         "group": {

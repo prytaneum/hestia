@@ -120,12 +120,6 @@ export const packUpdateQuery = (server: ServerRef) =>
     staleTime: VERSIONS_STALE_MS,
   });
 
-export const worldsQuery = (server: ServerRef) =>
-  queryOptions({
-    queryKey: [...rootKey, 'worlds', serverKey(server)],
-    queryFn: () => serverWorldApi.list(server),
-  });
-
 export const playersQuery = (server: ServerRef) =>
   queryOptions({
     queryKey: [...rootKey, 'players', serverKey(server)],
@@ -196,10 +190,28 @@ export const diskQuery = (remote: string) =>
     queryFn: () => serverApi.diskUsage(remote),
   });
 
+export const worldsQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'worlds', serverKey(server)],
+    queryFn: () => serverWorldApi.list(server),
+  });
+
 export const consoleQuery = (server: ServerRef) =>
   queryOptions({
     queryKey: [...rootKey, 'console', serverKey(server)],
     queryFn: () => EMPTY_CONSOLE,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const iconQuery = (server: Server) =>
+  queryOptions({
+    queryKey: [
+      ...rootKey,
+      'icon',
+      serverKey(server),
+      server.icon?.kind === 'image' ? server.icon.key : null,
+    ],
+    queryFn: () => serverApi.icon(server),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

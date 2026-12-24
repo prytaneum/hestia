@@ -8,14 +8,20 @@ import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { IconPicker } from '@/features/icons';
 import { m } from '@/paraglide/messages.js';
 
 import { generalFormSchema, generalFormValues } from '../model/settings-forms';
 import { isBusy } from '../model/status';
-import { useUpdateServer } from '../queries/servers';
+import {
+  useIconImage,
+  useSetServerIcon,
+  useUpdateServer,
+} from '../queries/servers';
 import { useServerSoftware } from '../queries/software';
 import type { ServerSettingsProps } from '../registry';
 import { changeStore, removeStore } from '../store';
+import { ServerIcon } from './server-icon';
 
 export function ServerGeneralSettings(props: ServerSettingsProps) {
   return (
@@ -29,6 +35,8 @@ export function ServerGeneralSettings(props: ServerSettingsProps) {
 function IdentitySettings({ server, onDirtyChange }: ServerSettingsProps) {
   const update = useUpdateServer(server);
   const software = useServerSoftware(server);
+  const setIcon = useSetServerIcon(server);
+  const image = useIconImage(server);
   const { state, run } = useSaveState();
 
   const form = useAppForm({
@@ -56,6 +64,23 @@ function IdentitySettings({ server, onDirtyChange }: ServerSettingsProps) {
     >
       <SettingsSection title={m['app.servers.settings.general']()}>
         <SettingList>
+          <SettingItem
+            label={m['app.servers.settings.icon']()}
+            description={m['app.servers.settings.icon_hint']()}
+          >
+            <IconPicker
+              icon={server.icon}
+              image={image}
+              subject={{
+                name: server.name,
+                meta: `${software?.name ?? server.software} · ${server.gameVersion}`,
+              }}
+              disabled={setIcon.isPending}
+              onChange={(icon) => setIcon.mutate(icon)}
+            >
+              <ServerIcon server={server} />
+            </IconPicker>
+          </SettingItem>
           <SettingItem
             htmlFor="server-name"
             label={m['app.servers.settings.name']()}

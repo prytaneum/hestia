@@ -258,7 +258,9 @@
         "jvm_args": "Argumentos da JVM",
         "jvm_args_hint": "Opções extras, separadas por espaços.",
         "search_properties": "Buscar propriedades",
-        "no_properties": "Nenhuma propriedade encontrada"
+        "no_properties": "Nenhuma propriedade encontrada",
+        "icon": "Ícone",
+        "icon_hint": "Também aparece na lista de servidores do Minecraft."
       },
       "property": {
         "group": {

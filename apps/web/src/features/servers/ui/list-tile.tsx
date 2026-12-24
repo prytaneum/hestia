@@ -15,7 +15,7 @@ import { useLiveUsage } from '../queries/stats';
 import { LaunchBar } from './launch-bar';
 import { LaunchControl } from './launch-control';
 import { ServerContextMenu } from './server-actions';
-import { SoftwareIcon } from './software-icon';
+import { ServerIcon } from './server-icon';
 import { StatusBadge } from './status-badge';
 
 interface ItemProps {
@@ -32,13 +32,7 @@ export function ServerTile({ server, remote }: ItemProps) {
   return (
     <ServerContextMenu server={server} remote={remote}>
       <CollectionTile
-        icon={
-          <SoftwareIcon
-            software={server.software}
-            size="full"
-            className="ring-0"
-          />
-        }
+        icon={<ServerIcon server={server} size="full" className="ring-0" />}
         name={server.name}
         page={pageOf(server)}
         version={`${software} · ${server.gameVersion}`}
@@ -69,7 +63,7 @@ export function ServerRow({ server, remote }: ItemProps) {
   return (
     <ServerContextMenu server={server} remote={remote}>
       <CollectionRow
-        icon={<SoftwareIcon software={server.software} size="lg" />}
+        icon={<ServerIcon server={server} size="lg" />}
         name={server.name}
         page={pageOf(server)}
         version={`${software} · ${server.gameVersion}`}
