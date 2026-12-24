@@ -67,7 +67,7 @@ pub async fn run(args: Args) -> Result<Exit, DaemonError> {
     let db = DaemonDatabase::open(&dir.join(DB_FILE)).await?;
     let staging = dir.join(STAGING_DIR);
     clear(&staging)?;
-    let toolkit = toolkit(&home, staging)?;
+    let toolkit = toolkit(&home, staging, db.content_sources())?;
     let content = toolkit.content.clone();
     let backups = config
         .backups

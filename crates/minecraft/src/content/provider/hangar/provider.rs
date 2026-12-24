@@ -286,9 +286,9 @@ impl Provider for Hangar {
         target: &Target,
     ) -> Result<Vec<(String, Version)>, ContentError> {
         stream::iter(installed.to_vec())
-            .map(|(sha1, source)| async move {
+            .map(|(hash, source)| async move {
                 let version = self.update(&source, kind, target).await?;
-                Ok(version.map(|version| (sha1, version)))
+                Ok(version.map(|version| (hash, version)))
             })
             .buffered(CONCURRENCY)
             .try_filter_map(|found| async move { Ok(found) })

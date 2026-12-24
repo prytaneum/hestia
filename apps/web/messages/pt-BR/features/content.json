@@ -25,6 +25,8 @@
       "no_match": "Nada corresponde ao filtro",
       "toggle": "Ativar {name}",
       "update": "Atualizar",
+      "update_from": "Atualizar pelo",
+      "update_to": "Atualizar para {version}",
       "update_all": "Atualizar tudo",
       "remove": "Remover",
       "remove_title": "Remover {name}?",

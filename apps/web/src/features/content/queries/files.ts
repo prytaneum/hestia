@@ -171,6 +171,33 @@ export function useToggleContent(store: ContentStore, folder: Folder) {
   });
 }
 
+export function useTrackContent(store: ContentStore, folder: Folder) {
+  const queryClient = useQueryClient();
+  const refresh = useRefresh(store, folder);
+  const { queryKey } = filesQuery(store, folder);
+  return useMutation({
+    mutationFn: ({
+      file,
+      provider,
+    }: {
+      file: ContentFile;
+      provider: ProviderId;
+    }) => store.track(folder, file.fileName, provider),
+    onMutate: ({ file, provider }) =>
+      queryClient.setQueryData(queryKey, (prev) =>
+        prev?.map((item) =>
+          item.fileName === file.fileName
+            ? { ...item, source: sourceFrom(item, provider) }
+            : item,
+        ),
+      ),
+    onSettled: refresh,
+  });
+}
+
+const sourceFrom = ({ source, sources }: ContentFile, provider: ProviderId) =>
+  sources.find((item) => item.provider === provider) ?? source;
+
 export function useImportFiles(store: ContentStore, world?: string) {
   const queryClient = useQueryClient();
   const providerName = useProviderName(store.catalog);

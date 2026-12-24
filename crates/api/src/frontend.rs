@@ -10,6 +10,7 @@ use crate::catalog::{
 };
 use crate::content::{
     CheckContent, InstallContent, ListContent, ListContentUpdates, RemoveContent, ToggleContent,
+    TrackContent,
 };
 use crate::files::{CreateFolder, ListFiles, MoveFile, RemoveFile};
 use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPack};
@@ -60,6 +61,7 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<CheckContent>();
     visitor.visit::<InstallContent>();
     visitor.visit::<ToggleContent>();
+    visitor.visit::<TrackContent>();
     visitor.visit::<RemoveContent>();
     visitor.visit::<ListProviders>();
     visitor.visit::<SearchCatalog>();

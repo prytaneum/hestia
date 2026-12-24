@@ -16,6 +16,7 @@ export function ContentRow({
   iconUrl,
   name,
   detail,
+  source,
   muted = false,
   title,
   actions,
@@ -26,6 +27,7 @@ export function ContentRow({
   iconUrl?: string | null;
   name: string;
   detail: ReactNode;
+  source?: ReactNode;
   muted?: boolean;
   title?: string;
   actions: Action[];
@@ -60,6 +62,7 @@ export function ContentRow({
       <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground tabular-nums">
         {detail}
       </span>
+      <span className="flex min-w-0 text-muted-foreground">{source}</span>
       <span className="flex items-center justify-end gap-2">
         {children}
         {actions.length > 0 && (
@@ -74,7 +77,7 @@ export function ContentRow({
   );
   const className = cn(
     row.className,
-    'grid grid-cols-[minmax(0,1fr)_minmax(0,14rem)_8.5rem] items-center gap-4',
+    'grid grid-cols-[minmax(0,1fr)_minmax(0,11rem)_7rem_8.5rem] items-center gap-4',
   );
 
   if (actions.length === 0) {

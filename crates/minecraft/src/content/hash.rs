@@ -11,6 +11,7 @@ use super::provider::Fingerprint;
 use crate::core::fs;
 
 const CHUNK: usize = 64 * 1024;
+const KEY: HashKind = HashKind::Sha1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HashKind {
@@ -23,7 +24,7 @@ pub(crate) enum HashKind {
 #[derive(Debug, Clone)]
 pub(crate) struct HashedFile {
     pub path: PathBuf,
-    pub sha1: String,
+    pub key: String,
 }
 
 impl HashKind {
@@ -42,20 +43,17 @@ impl HashKind {
 
 impl HashedFile {
     pub(crate) async fn read(path: PathBuf) -> Result<Self, ContentError> {
-        let sha1 = HashKind::Sha1.of(&path).await?;
-        Ok(Self { path, sha1 })
+        let key = KEY.of(&path).await?;
+        Ok(Self { path, key })
     }
 
     pub(crate) async fn hash(&self, kind: HashKind) -> Result<String, ContentError> {
-        match kind {
-            HashKind::Sha1 => Ok(self.sha1.clone()),
-            kind => kind.of(&self.path).await,
+        if kind == KEY {
+            Ok(self.key.clone())
+        } else {
+            kind.of(&self.path).await
         }
     }
-}
-
-pub(crate) fn is_sha1(value: &str) -> bool {
-    value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 fn digest<D: Digest>(path: &Path) -> io::Result<String> {

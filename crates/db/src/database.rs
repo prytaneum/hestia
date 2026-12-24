@@ -4,7 +4,7 @@ use sqlx::SqlitePool;
 use sqlx::migrate::Migrator;
 
 use crate::connect::connect;
-use crate::{DbError, minecraft, settings};
+use crate::{ContentSources, DbError, minecraft, settings};
 
 static MIGRATOR: Migrator = sqlx::migrate!("migrations/home");
 
@@ -39,6 +39,10 @@ impl Database {
 
     pub fn instance_packs(&self) -> minecraft::InstancePacks<'_> {
         minecraft::InstancePacks::new(&self.pool)
+    }
+
+    pub fn content_sources(&self) -> ContentSources {
+        ContentSources::new(&self.pool, "instance_sources")
     }
 
     pub fn instance_sync(&self) -> minecraft::InstanceSync<'_> {

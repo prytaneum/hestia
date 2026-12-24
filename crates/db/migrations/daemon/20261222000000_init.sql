@@ -18,6 +18,13 @@ CREATE TABLE servers (
 
 CREATE UNIQUE INDEX servers_name ON servers (name COLLATE NOCASE);
 
+CREATE TABLE server_sources (
+    owner_id BLOB NOT NULL REFERENCES servers (id) ON DELETE CASCADE,
+    file_key TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    PRIMARY KEY (owner_id, file_key)
+);
+
 CREATE TABLE tasks (
     id         BLOB PRIMARY KEY NOT NULL,
     server_id  BLOB NOT NULL REFERENCES servers (id) ON DELETE CASCADE,

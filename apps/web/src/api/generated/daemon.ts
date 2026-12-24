@@ -25,6 +25,7 @@ export interface Routes {
   'GET /v1/servers/{server}/content/compatibility': { params: { server: string, software?: string | null, gameVersion: string, }; body: null; response: Array<CheckedContent> };
   'POST /v1/servers/{server}/content': { params: { server: string, }; body: ContentRequest; response: InstallReport };
   'PATCH /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: ContentToggle; response: ToggledContent };
+  'PUT /v1/servers/{server}/content/{file}/source': { params: { server: string, file: string, }; body: ContentTracking; response: null };
   'DELETE /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: null; response: null };
   'GET /v1/catalog/providers': { params: Record<symbol, never>; body: null; response: Array<ProviderInfo> };
   'POST /v1/catalog/search': { params: Record<symbol, never>; body: SearchQuery; response: Paginated<Project> };
@@ -98,7 +99,7 @@ export type ConsoleRequest = { "type": "command", command: string, } | { "type":
 
 export type ConsoleUpdate = ConsoleLink | ConsoleEvent;
 
-export type ContentFile = { kind: ContentKind, folder: string, fileName: string, name: string, enabled: boolean, size: number, source: ContentSource | null, };
+export type ContentFile = { kind: ContentKind, folder: string, fileName: string, name: string, enabled: boolean, size: number, source: ContentSource | null, sources: Array<ContentSource>, };
 
 export type ContentKind = "mod" | "plugin" | "resource_pack" | "shader_pack" | "data_pack" | "world" | "modpack";
 
@@ -109,6 +110,8 @@ export type ContentSource = { provider: string, projectId: string, versionId: st
 export type ContentTarget = { gameVersion?: string, loaders?: Array<string>, };
 
 export type ContentToggle = { enabled: boolean, };
+
+export type ContentTracking = { provider: string, };
 
 export type ContentUpdate = { kind: ContentKind, fileName: string, provider: string, projectId: string, versionId: string, version: string, };
 

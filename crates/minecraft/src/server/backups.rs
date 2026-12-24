@@ -540,8 +540,8 @@ async fn content_dirs(dir: &Path, kinds: &[ContentKind]) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     for &kind in kinds {
         let folder = Folder { kind, world: None };
-        if let Ok(location) = folder.resolve(dir).await
-            && let Ok(relative) = location.dir.strip_prefix(dir)
+        if let Ok(found) = folder.dir(dir).await
+            && let Ok(relative) = found.strip_prefix(dir)
         {
             dirs.push(relative.to_path_buf());
         }

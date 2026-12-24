@@ -98,6 +98,7 @@ const CONTENT: &[&str] = &[
     "install_content",
     "import_file",
     "toggle",
+    "track_content",
     "remove_file",
     "content_updates",
     "worlds",

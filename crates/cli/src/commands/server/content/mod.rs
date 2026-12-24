@@ -9,7 +9,8 @@ mod update;
 mod versions;
 
 use api::content::{
-    ContentFile, ContentKind, ContentToggle, ListContent, RemoveContent, ToggleContent,
+    ContentFile, ContentKind, ContentToggle, ContentTracking, ListContent, RemoveContent,
+    ToggleContent, TrackContent,
 };
 use clap::{Subcommand, ValueEnum};
 use client::{Client, ClientError};
@@ -58,6 +59,21 @@ pub enum ContentCommand {
         #[arg(help = "Name or file name of the content")]
         content: String,
     },
+    #[command(
+        about = "Choose the provider some content updates from",
+        after_help = "Example:\n  hestia server content track survival worldedit --provider curseforge"
+    )]
+    Track {
+        #[arg(help = "Server name or id")]
+        server: String,
+        #[arg(help = "Name or file name of the content")]
+        content: String,
+        #[arg(
+            long,
+            help = "Provider that has the same file, see `hestia content providers`"
+        )]
+        provider: String,
+    },
     #[command(visible_alias = "remove", about = "Remove content from a server")]
     Rm {
         #[arg(help = "Server name or id")]
@@ -88,6 +104,11 @@ impl ContentCommand {
             Self::Update(args) => update::run(app, args).await,
             Self::Enable { server, content } => toggle(app, server, &content, true).await,
             Self::Disable { server, content } => toggle(app, server, &content, false).await,
+            Self::Track {
+                server,
+                content,
+                provider,
+            } => track(app, server, &content, provider).await,
             Self::Rm {
                 server,
                 content,
@@ -138,6 +159,27 @@ async fn toggle(
         "{} {}",
         if enabled { "Enabled" } else { "Disabled" },
         found.name
+    ));
+    Ok(())
+}
+
+async fn track(
+    app: &App,
+    server: String,
+    content: &str,
+    provider: String,
+) -> Result<(), ClientError> {
+    let client = app.client()?;
+    let found = find(&client, &server, content).await?;
+    let route = TrackContent {
+        server,
+        file: found.file_name,
+    };
+    let tracking = ContentTracking { provider };
+    client.send(&route, &tracking).await?;
+    app.output.note(format_args!(
+        "{} now updates from {}",
+        found.name, tracking.provider
     ));
     Ok(())
 }

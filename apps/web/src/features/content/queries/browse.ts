@@ -2,7 +2,6 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 
 import type {
-  ContentFile,
   ContentKind,
   ContentTarget,
   Project,
@@ -69,10 +68,10 @@ export function useInstallStates(
     kinds.map((kind) => ({ kind, world })),
   );
   const installed = useMemo(() => {
-    const map = new Map<string, ContentFile>();
-    for (const file of files.data ?? []) {
-      if (file.source) {
-        map.set(projectKey(file.source.provider, file.source.projectId), file);
+    const map = new Map<string, string>();
+    for (const { sources } of files.data ?? []) {
+      for (const { provider, projectId, versionId } of sources) {
+        map.set(projectKey(provider, projectId), versionId);
       }
     }
     return map;
@@ -81,8 +80,7 @@ export function useInstallStates(
   const keyOf = (project: Project) => projectKey(project.provider, project.id);
 
   return {
-    installedVersion: (project: Project) =>
-      installed.get(keyOf(project))?.source?.versionId,
+    installedVersion: (project: Project) => installed.get(keyOf(project)),
     isInstalled: (project: Project) => installed.has(keyOf(project)),
     pendingOf: (project: Project) =>
       pending.find((item) => item.key === keyOf(project)),

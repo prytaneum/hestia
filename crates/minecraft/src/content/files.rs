@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io;
 use std::path::Path;
 use ts_rs::TS;
@@ -5,6 +6,7 @@ use ts_rs::TS;
 use serde::Serialize;
 
 use super::hash::HashedFile;
+use super::identity::Matches;
 use super::kind::entry;
 use super::{Content, ContentError, ContentKind, Location, Source};
 
@@ -18,6 +20,7 @@ pub struct ContentFile {
     pub enabled: bool,
     pub size: u64,
     pub source: Option<Source>,
+    pub sources: Vec<Source>,
 }
 
 #[derive(Debug, Clone)]
@@ -31,17 +34,11 @@ pub(crate) struct LocalFile {
 impl Content {
     pub async fn list(&self, location: &Location) -> Result<Vec<ContentFile>, ContentError> {
         let local = scan(&location.dir, location.kind).await?;
-        let sources = self.identify(&local, Some(location.kind)).await;
+        let matches = self.identify(&local, Some(location.kind)).await;
+        let tracked = self.tracked(location.owner, &matches).await?;
         let mut listed: Vec<ContentFile> = local
             .into_iter()
-            .map(|file| {
-                let source = file
-                    .hashed
-                    .as_ref()
-                    .and_then(|hashed| sources.get(&hashed.sha1))
-                    .cloned();
-                ContentFile::new(file, source)
-            })
+            .map(|file| ContentFile::new(file, &tracked, &matches))
             .collect();
         listed.sort_by_cached_key(|file| file.name.to_lowercase());
         Ok(listed)
@@ -50,7 +47,7 @@ impl Content {
     pub(crate) async fn recognized_all(&self, location: &Location) -> Result<bool, ContentError> {
         for file in scan(&location.dir, location.kind).await? {
             if let Some(hashed) = &file.hashed
-                && !self.index.settled(&hashed.sha1).await
+                && !self.settled(&hashed.key, location.kind).await
             {
                 return Ok(false);
             }
@@ -95,7 +92,14 @@ impl Content {
 }
 
 impl ContentFile {
-    pub(super) fn new(file: LocalFile, source: Option<Source>) -> Self {
+    pub(super) fn new(
+        file: LocalFile,
+        tracked: &HashMap<String, Source>,
+        matches: &Matches,
+    ) -> Self {
+        let key = file.hashed.as_ref().map(|hashed| &hashed.key);
+        let source = key.and_then(|key| tracked.get(key)).cloned();
+        let sources = key.and_then(|key| matches.get(key)).cloned();
         let name = source.as_ref().map_or_else(
             || display_name(&file.file_name),
             |source| source.title.clone(),
@@ -105,6 +109,7 @@ impl ContentFile {
             enabled: file.enabled,
             size: file.size,
             source,
+            sources: sources.unwrap_or_default(),
             file_name: file.file_name,
         }
     }

@@ -274,7 +274,7 @@ impl ServerManager {
 
         let kept: Vec<_> = self.properties.read(&dir).await?.entries().collect();
         let applied = content
-            .apply_pack(&dir, archive, &manifest, &present, |progress| {
+            .apply_pack(id, &dir, archive, &manifest, &present, |progress| {
                 session.stage(Stage::Downloading(progress));
             })
             .await?;

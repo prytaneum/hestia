@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use common::download::DownloadError;
 use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
+use db::DbError;
 
 use super::ContentKind;
 use crate::core::archive::listed;
@@ -25,6 +26,7 @@ pub enum ContentErrorCode {
     InvalidArchive,
     Unarchived,
     NotAPack,
+    NotPublished,
     Network,
     Service,
     InvalidResponse,
@@ -67,6 +69,8 @@ pub enum ContentError {
     Unarchived(Vec<String>),
     #[error("{0} is not a modpack Hestia can read")]
     NotAPack(String),
+    #[error("{name} is not published on {provider}")]
+    NotPublished { name: String, provider: String },
     #[error("network error: {0}")]
     Network(#[source] reqwest::Error),
     #[error("{provider} responded with status {status}: {body}")]
@@ -81,6 +85,8 @@ pub enum ContentError {
         #[source]
         source: serde_json::Error,
     },
+    #[error(transparent)]
+    Db(#[from] DbError),
     #[error(transparent)]
     Download(#[from] DownloadError),
     #[error("{}: {source}", path.display())]
@@ -127,10 +133,13 @@ impl AppError for ContentError {
             Self::InvalidArchive(_) => ContentErrorCode::InvalidArchive,
             Self::Unarchived(_) => ContentErrorCode::Unarchived,
             Self::NotAPack(_) => ContentErrorCode::NotAPack,
+            Self::NotPublished { .. } => ContentErrorCode::NotPublished,
             Self::Network(_) => ContentErrorCode::Network,
             Self::Service { .. } => ContentErrorCode::Service,
             Self::InvalidResponse { .. } => ContentErrorCode::InvalidResponse,
-            Self::Download(_) | Self::Io { .. } | Self::Internal(_) => ContentErrorCode::Internal,
+            Self::Db(_) | Self::Download(_) | Self::Io { .. } | Self::Internal(_) => {
+                ContentErrorCode::Internal
+            }
         }
     }
 
@@ -146,7 +155,8 @@ impl AppError for ContentError {
             | Self::InvalidKey(_)
             | Self::KeyNotNeeded(_)
             | Self::InvalidArchive(_)
-            | Self::NotAPack(_) => ErrorKind::Invalid,
+            | Self::NotAPack(_)
+            | Self::NotPublished { .. } => ErrorKind::Invalid,
             Self::NoCompatibleVersion { .. }
             | Self::DistributionBlocked { .. }
             | Self::Unarchived(_)
@@ -154,6 +164,7 @@ impl AppError for ContentError {
             Self::Network(_)
             | Self::Service { .. }
             | Self::InvalidResponse { .. }
+            | Self::Db(_)
             | Self::Download(_)
             | Self::Io { .. }
             | Self::Internal(_) => ErrorKind::Internal,
@@ -177,6 +188,9 @@ impl AppError for ContentError {
             }
             Self::LoaderUnsupported { loader, kind } => {
                 Params::from([("loader", loader.clone()), ("kind", kind.to_string())])
+            }
+            Self::NotPublished { name, provider } => {
+                Params::from([("name", name.clone()), ("provider", provider.clone())])
             }
             Self::NoCompatibleVersion { project } => Params::from([("project", project.clone())]),
             Self::DistributionBlocked { project, url } => {

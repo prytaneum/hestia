@@ -96,7 +96,9 @@ pub async fn list_content(
     folder: Folder,
 ) -> CommandResult<Vec<ContentFile>> {
     let Scope { root, .. } = scope(&instances, instance_id).await?;
-    Ok(content.list(&folder.resolve(&root).await?).await?)
+    Ok(content
+        .list(&folder.resolve(instance_id, &root).await?)
+        .await?)
 }
 
 #[tauri::command]
@@ -144,7 +146,7 @@ pub async fn install_content(
     };
     let report = content
         .install(
-            &folder.resolve(&root).await?,
+            &folder.resolve(instance_id, &root).await?,
             &target,
             &request,
             on_plan,
@@ -172,7 +174,7 @@ pub async fn import_file(
         .await?;
     ensure(&loaders, loader, inspection.kind)?;
     let imported = content
-        .import(&root, &path, &inspection, world.as_deref())
+        .import(instance_id, &root, &path, &inspection, world.as_deref())
         .await?;
     share(&app, instance_id, inspection.kind);
     Ok(imported)
@@ -191,10 +193,34 @@ pub async fn toggle(
 ) -> CommandResult<String> {
     let Scope { root, .. } = scope(&instances, instance_id).await?;
     let name = content
-        .toggle(&folder.resolve(&root).await?, &file_name, enabled)
+        .toggle(
+            &folder.resolve(instance_id, &root).await?,
+            &file_name,
+            enabled,
+        )
         .await?;
     share(&app, instance_id, folder.kind);
     Ok(name)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(content, instances), fields(%instance_id), err(level = "warn", Debug))]
+pub async fn track_content(
+    content: State<'_, Content>,
+    instances: State<'_, Instances>,
+    instance_id: Uuid,
+    folder: Folder,
+    file_name: String,
+    provider: ProviderId,
+) -> CommandResult<()> {
+    let Scope { root, .. } = scope(&instances, instance_id).await?;
+    Ok(content
+        .track(
+            &folder.resolve(instance_id, &root).await?,
+            &file_name,
+            &provider,
+        )
+        .await?)
 }
 
 #[tauri::command]
@@ -209,7 +235,7 @@ pub async fn remove_file(
 ) -> CommandResult<()> {
     let Scope { root, .. } = scope(&instances, instance_id).await?;
     content
-        .remove(&folder.resolve(&root).await?, &file_name)
+        .remove(&folder.resolve(instance_id, &root).await?, &file_name)
         .await?;
     share(&app, instance_id, folder.kind);
     Ok(())
@@ -225,7 +251,7 @@ pub async fn content_updates(
 ) -> CommandResult<Vec<Update>> {
     let Scope { root, target, .. } = scope(&instances, instance_id).await?;
     Ok(content
-        .updates(&folder.resolve(&root).await?, &target)
+        .updates(&folder.resolve(instance_id, &root).await?, &target)
         .await?)
 }
 
@@ -278,7 +304,9 @@ pub async fn open_content_folder(
     folder: Folder,
 ) -> CommandResult<()> {
     let Scope { root, .. } = scope(&instances, instance_id).await?;
-    let dir = content.path(folder.resolve(&root).await?).await?;
+    let dir = content
+        .path(folder.resolve(instance_id, &root).await?)
+        .await?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(ErrorPayload::internal)

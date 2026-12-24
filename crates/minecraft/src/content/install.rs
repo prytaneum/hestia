@@ -6,6 +6,8 @@ use common::download::{Job, Progress};
 use serde::{Deserialize, Serialize};
 
 use super::files::{self, LocalFile, scan};
+use super::hash::HashedFile;
+use super::identity::{Matches, updated};
 use super::kind::entry;
 use super::provider::{
     Channel, Project, Provider, ProviderId, Target, Version, VersionFile, newest,
@@ -61,7 +63,7 @@ impl Content {
         on_plan: impl FnOnce(&[Planned]),
         on_progress: impl FnMut(Progress),
     ) -> Result<InstallReport, ContentError> {
-        let Location { kind, dir } = location;
+        let Location { owner, kind, dir } = location;
         let kind = *kind;
         let provider = self.providers.ready(&request.provider).await?;
         if kind == ContentKind::Modpack || !provider.kinds().contains(&kind) {
@@ -84,15 +86,17 @@ impl Content {
         }
 
         let local = scan(dir, kind).await?;
-        let sources = self.identify(&local, Some(kind)).await;
-        let existing: HashSet<String> = sources
+        let matches = self.identify(&local, Some(kind)).await;
+        let existing: HashSet<String> = matches
             .values()
+            .flatten()
             .filter(|source| source.provider == request.provider)
             .filter(|source| source.project_id != primary.project_id)
             .map(|source| source.project_id.clone())
             .collect();
-        let titles: HashSet<String> = sources
+        let titles: HashSet<String> = matches
             .values()
+            .flatten()
             .map(|source| source.title.to_lowercase())
             .collect();
         let plan = resolve(provider, primary, kind, target, &existing, &titles).await?;
@@ -130,17 +134,13 @@ impl Content {
         for version in &plan.versions {
             let project = projects.get(&version.project_id);
             if let Some(project) = project {
-                self.remember(dir, version, project).await;
+                self.remember(*owner, dir.join(&version.file.name), version, project)
+                    .await;
             }
-            replace(
-                dir,
-                &local,
-                &sources,
-                &version.provider,
-                &version.project_id,
-                &version.file.name,
-            )
-            .await?;
+            let replaced = |source: &Source| {
+                source.provider == version.provider && source.project_id == version.project_id
+            };
+            replace(dir, &local, &matches, replaced, &version.file.name).await?;
             installed.push(project.map_or_else(|| version.file.name.clone(), |p| p.title.clone()));
         }
         tracing::info!(count = installed.len(), "content installed");
@@ -190,23 +190,25 @@ impl Content {
         target: &Target,
     ) -> Result<Vec<Update>, ContentError> {
         let local = scan(&location.dir, location.kind).await?;
-        let sources = self.identify(&local, Some(location.kind)).await;
+        let matches = self.identify(&local, Some(location.kind)).await;
+        let sources = self.tracked(location.owner, &matches).await?;
         let names: HashMap<&str, &str> = local
             .iter()
-            .filter_map(|file| Some((file.hashed.as_ref()?.sha1.as_str(), file.file_name.as_str())))
+            .filter_map(|file| Some((file.hashed.as_ref()?.key.as_str(), file.file_name.as_str())))
             .collect();
         let mut updates = Vec::new();
         for provider in self.providers.all() {
-            let installed: Vec<(String, Source)> = sources
+            let installed: Vec<(HashedFile, Source)> = local
                 .iter()
+                .filter_map(|file| file.hashed.as_ref())
+                .filter_map(|file| Some((file.clone(), sources.get(&file.key)?.clone())))
                 .filter(|(_, source)| source.provider == provider.id())
-                .map(|(sha1, source)| (sha1.clone(), source.clone()))
                 .collect();
             if installed.is_empty() || !provider.available().await {
                 continue;
             }
-            for (sha1, version) in provider.updates(&installed, location.kind, target).await? {
-                let (Some(source), Some(name)) = (sources.get(&sha1), names.get(sha1.as_str()))
+            for (key, version) in updated(provider, &installed, location.kind, target).await? {
+                let (Some(source), Some(name)) = (sources.get(&key), names.get(key.as_str()))
                 else {
                     continue;
                 };
@@ -297,9 +299,8 @@ async fn resolve(
 pub(super) async fn replace(
     dir: &Path,
     local: &[LocalFile],
-    sources: &HashMap<String, Source>,
-    provider: &ProviderId,
-    project_id: &str,
+    matches: &Matches,
+    replaced: impl Fn(&Source) -> bool,
     keep: &str,
 ) -> Result<(), ContentError> {
     let mut disable = false;
@@ -307,8 +308,8 @@ pub(super) async fn replace(
         let same_project = file
             .hashed
             .as_ref()
-            .and_then(|hashed| sources.get(&hashed.sha1))
-            .is_some_and(|source| source.provider == *provider && source.project_id == project_id);
+            .and_then(|hashed| matches.get(&hashed.key))
+            .is_some_and(|sources| sources.iter().any(&replaced));
         if !same_project || file.file_name == keep {
             continue;
         }

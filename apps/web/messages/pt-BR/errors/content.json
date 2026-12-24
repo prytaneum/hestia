@@ -17,6 +17,7 @@
       "invalid_archive": "{name} não é um mundo do Minecraft",
       "unarchived": "Alguns arquivos não puderam ser arquivados: {files}",
       "not_a_pack": "{name} não é um modpack que o Hestia consegue ler",
+      "not_published": "{name} não está publicado no {provider}",
       "network": "Não foi possível acessar o provedor de conteúdo",
       "service": "{provider} respondeu com um erro ({status})",
       "invalid_response": "{provider} enviou uma resposta inesperada",

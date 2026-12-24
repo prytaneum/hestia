@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use common::download::{Checksum, Job, Progress};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::layer::{Layer, Layers};
 use crate::content::files::DISABLED;
@@ -164,6 +165,7 @@ impl Content {
     #[tracing::instrument(skip_all, fields(pack = %manifest.name))]
     pub async fn apply_pack(
         &self,
+        owner: Uuid,
         root: &Path,
         archive: &PackArchive,
         manifest: &PackManifest,
@@ -192,8 +194,8 @@ impl Content {
         }
         remove_stale(root, &present.pack, &applied.files).await;
         self.downloader.run(jobs, on_progress).await?;
-        for (dir, version, project) in &known {
-            self.remember(dir, version, project).await;
+        for (path, version, project) in known {
+            self.remember(owner, path, &version, &project).await;
         }
 
         let (target, kept) = (root.to_path_buf(), present.clone());
@@ -337,12 +339,13 @@ impl Content {
             let dir = root.join(folder);
             let mut download = job(&dir, &file.version)?;
             download.dest = placed(download.dest);
+            let path = download.dest.clone();
             jobs.push(download);
             applied
                 .files
                 .push(format!("{folder}/{}", file.version.file.name));
             if let Some(project) = file.project {
-                known.push((dir, file.version, project));
+                known.push((path, file.version, project));
             }
         }
         Ok((jobs, applied, known))

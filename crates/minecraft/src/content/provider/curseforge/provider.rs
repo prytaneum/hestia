@@ -433,13 +433,13 @@ impl Provider for CurseForge {
             .collect();
         let latest: Vec<(&str, u64)> = installed
             .iter()
-            .filter_map(|(sha1, source)| {
+            .filter_map(|(hash, source)| {
                 let from = channels
                     .get(&source.version_id)
                     .copied()
                     .unwrap_or(Channel::Release);
                 let file = newest_file(fitting.get(&source.project_id)?, from)?;
-                Some((sha1.as_str(), file))
+                Some((hash.as_str(), file))
             })
             .collect();
         let wanted: HashSet<u64> = latest.iter().map(|(_, file)| *file).collect();
@@ -451,7 +451,7 @@ impl Provider for CurseForge {
             .collect();
         Ok(latest
             .into_iter()
-            .filter_map(|(sha1, file)| Some((sha1.to_owned(), versions.get(&file)?.clone())))
+            .filter_map(|(hash, file)| Some((hash.to_owned(), versions.get(&file)?.clone())))
             .collect())
     }
 

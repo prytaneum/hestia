@@ -132,6 +132,7 @@ impl Instances {
             self.db.instance_sync().forget(id, None).await?;
             let applied = content
                 .apply_pack(
+                    id,
                     &self.paths.instance(id),
                     &archive,
                     &manifest,

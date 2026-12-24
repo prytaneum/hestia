@@ -17,6 +17,7 @@
       "invalid_archive": "{name} isn't a Minecraft world",
       "unarchived": "Some files couldn't be archived: {files}",
       "not_a_pack": "{name} isn't a modpack Hestia can read",
+      "not_published": "{name} isn't published on {provider}",
       "network": "Couldn't reach the content provider",
       "service": "{provider} responded with an error ({status})",
       "invalid_response": "{provider} sent an unexpected response",

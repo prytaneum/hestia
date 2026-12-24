@@ -8,13 +8,14 @@ use super::install::replace;
 use super::worlds::{DIMENSIONS, saves};
 use super::{Content, ContentError, ContentKind, Folder, Location, Source};
 use serde::Serialize;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Inspection {
     pub file_name: String,
     pub kind: ContentKind,
-    pub source: Option<Source>,
+    pub sources: Vec<Source>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -33,8 +34,9 @@ impl Content {
         mod_manifests: &[&'static str],
         world: Option<&str>,
     ) -> Result<Inspection, ContentError> {
-        let (file_name, source) = self.recognize(path).await?;
-        let kind = match &source {
+        let file_name = file_name(path)?;
+        let (_, sources) = self.recognize(path, None).await?;
+        let kind = match sources.first() {
             Some(source) => {
                 self.project(&source.provider, &source.project_id)
                     .await?
@@ -47,11 +49,11 @@ impl Content {
         if kind == ContentKind::Modpack {
             return Err(ContentError::UnsupportedFile(file_name));
         }
-        tracing::debug!(%kind, recognized = source.is_some(), "content file inspected");
+        tracing::debug!(%kind, recognized = !sources.is_empty(), "content file inspected");
         Ok(Inspection {
             file_name,
             kind,
-            source,
+            sources,
         })
     }
 
@@ -79,6 +81,7 @@ impl Content {
     #[tracing::instrument(skip(self, root, inspection), fields(kind = %inspection.kind))]
     pub async fn import(
         &self,
+        owner: Uuid,
         root: &Path,
         path: &Path,
         inspection: &Inspection,
@@ -86,7 +89,7 @@ impl Content {
     ) -> Result<Imported, ContentError> {
         let kind = inspection.kind;
         if kind == ContentKind::World {
-            let title = inspection.source.as_ref().map_or_else(
+            let title = inspection.sources.first().map_or_else(
                 || display_name(&inspection.file_name),
                 |source| source.title.clone(),
             );
@@ -94,15 +97,15 @@ impl Content {
             return Ok(Imported {
                 name,
                 kind,
-                source: inspection.source.clone(),
+                source: inspection.sources.first().cloned(),
             });
         }
         let folder = Folder {
             kind,
             world: world.map(str::to_owned),
         };
-        let location = folder.resolve(root).await?;
-        self.place(&location, path, inspection.source.clone()).await
+        let location = folder.resolve(owner, root).await?;
+        self.place(&location, path, &inspection.sources).await
     }
 
     #[tracing::instrument(skip(self))]
@@ -121,11 +124,15 @@ impl Content {
                 source: None,
             });
         }
-        let (_, source) = self.recognize(path).await?;
-        self.place(location, path, source).await
+        let (_, sources) = self.recognize(path, Some(location.kind)).await?;
+        self.place(location, path, &sources).await
     }
 
-    async fn recognize(&self, path: &Path) -> Result<(String, Option<Source>), ContentError> {
+    pub(super) async fn recognize(
+        &self,
+        path: &Path,
+        kind: Option<ContentKind>,
+    ) -> Result<(String, Vec<Source>), ContentError> {
         let file_name = file_name(path)?;
         let metadata = tokio::fs::metadata(path)
             .await
@@ -135,39 +142,35 @@ impl Content {
         }
         let hashed = HashedFile::read(path.to_path_buf()).await?;
         let local = LocalFile {
-            file_name: file_name.clone(),
+            file_name,
             enabled: true,
             size: metadata.len(),
             hashed: Some(hashed.clone()),
         };
-        let source = self
-            .identify(std::slice::from_ref(&local), None)
+        let sources = self
+            .identify(std::slice::from_ref(&local), kind)
             .await
-            .remove(&hashed.sha1);
-        Ok((file_name, source))
+            .remove(&hashed.key);
+        Ok((hashed.key, sources.unwrap_or_default()))
     }
 
     async fn place(
         &self,
         location: &Location,
         path: &Path,
-        source: Option<Source>,
+        sources: &[Source],
     ) -> Result<Imported, ContentError> {
-        let Location { kind, dir } = location;
+        let Location { kind, dir, .. } = location;
         let local = scan(dir, *kind).await?;
-        let sources = self.identify(&local, Some(*kind)).await;
+        let matches = self.identify(&local, Some(*kind)).await;
         let file_name = copy_in(dir, *kind, path).await?;
-        if let Some(source) = &source {
-            replace(
-                dir,
-                &local,
-                &sources,
-                &source.provider,
-                &source.project_id,
-                &file_name,
-            )
-            .await?;
-        }
+        let replaced = |old: &Source| {
+            sources
+                .iter()
+                .any(|new| new.provider == old.provider && new.project_id == old.project_id)
+        };
+        replace(dir, &local, &matches, replaced, &file_name).await?;
+        let source = sources.first().cloned();
         tracing::info!(file = %file_name, recognized = source.is_some(), "content file imported");
         Ok(Imported {
             name: source

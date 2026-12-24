@@ -88,6 +88,7 @@ impl ServerManager {
         self.keep(id).await?;
         let pack = self.db.servers().pack(&source.id).await?;
         self.db.servers().set_pack(&id, pack.as_deref()).await?;
+        self.db.content_sources().copy(source.id, id).await?;
         self.copy_icon(source, id).await?;
         if tasks {
             self.copy_tasks(source.id, id).await?;

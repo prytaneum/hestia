@@ -1,15 +1,18 @@
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 use ts_rs::TS;
 
 use chrono::{DateTime, Utc};
+use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::files::LocalFile;
-use super::hash::{HashKind, HashedFile, is_sha1};
-use super::provider::{Project, Provider, ProviderId, Version};
-use super::{Content, ContentError, ContentKind};
+use super::hash::HashedFile;
+use super::kind::entry;
+use super::provider::{Project, Provider, ProviderId, Target, Version};
+use super::{Content, ContentError, ContentKind, Location};
 use crate::core::fs;
 
 const UNKNOWN_TTL: Duration = Duration::from_secs(24 * 60 * 60);
@@ -41,15 +44,46 @@ impl Source {
     }
 }
 
+pub(super) type Matches = HashMap<String, Vec<Source>>;
+
 pub(crate) struct Index {
     dir: PathBuf,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Entry {
+struct Answer {
     source: Option<Source>,
     checked_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(transparent)]
+struct Answers(HashMap<ProviderId, Answer>);
+
+impl Answers {
+    fn put(&mut self, provider: ProviderId, source: Option<Source>) {
+        let answer = Answer {
+            source,
+            checked_at: Utc::now(),
+        };
+        self.0.insert(provider, answer);
+    }
+
+    fn source(&self, provider: &ProviderId) -> Option<&Source> {
+        self.0.get(provider)?.source.as_ref()
+    }
+
+    fn recognized(&self) -> bool {
+        self.0.values().any(|answer| answer.source.is_some())
+    }
+
+    fn lacks(&self, provider: &ProviderId) -> bool {
+        self.0.get(provider).is_none_or(|answer| {
+            let age = Utc::now().signed_duration_since(answer.checked_at);
+            !self.recognized() && age.to_std().is_ok_and(|age| age >= UNKNOWN_TTL)
+        })
+    }
 }
 
 impl Index {
@@ -57,113 +91,171 @@ impl Index {
         Self { dir }
     }
 
-    async fn get(&self, sha1: &str) -> Option<Option<Source>> {
-        if !is_sha1(sha1) {
-            return None;
-        }
-        let entry: Entry = fs::read_json(&self.path(sha1)).await?;
-        match entry.source {
-            Some(source) => Some(Some(source)),
-            None => {
-                let age = Utc::now().signed_duration_since(entry.checked_at);
-                (age.to_std().is_ok_and(|age| age < UNKNOWN_TTL)).then_some(None)
-            }
-        }
+    async fn get(&self, key: &str) -> Answers {
+        fs::read_json(&self.path(key)).await.unwrap_or_default()
     }
 
-    pub(crate) async fn settled(&self, sha1: &str) -> bool {
-        self.get(sha1).await.is_some()
-    }
-
-    async fn put(&self, sha1: &str, source: Option<&Source>) {
-        if !is_sha1(sha1) {
-            return;
-        }
-        let path = self.path(sha1);
-        let entry = Entry {
-            source: source.cloned(),
-            checked_at: Utc::now(),
-        };
-        if let Err(error) = fs::write_json(&path, &entry).await {
+    async fn put(&self, key: &str, answers: &Answers) {
+        let path = self.path(key);
+        if let Err(error) = fs::write_json(&path, answers).await {
             tracing::warn!(path = %path.display(), %error, "failed to write content index");
         }
     }
 
-    fn path(&self, sha1: &str) -> PathBuf {
-        self.dir.join(format!("{}.json", sha1.to_ascii_lowercase()))
+    fn path(&self, key: &str) -> PathBuf {
+        self.dir.join(format!("{key}.json"))
     }
 }
 
 impl Content {
-    pub(super) async fn identify(
-        &self,
-        local: &[LocalFile],
-        kind: Option<ContentKind>,
-    ) -> HashMap<String, Source> {
-        let mut known = HashMap::new();
-        let mut unknown: Vec<HashedFile> = Vec::new();
-        for file in local.iter().filter_map(|file| file.hashed.as_ref()) {
-            match self.index.get(&file.sha1).await {
-                Some(Some(source)) => {
-                    known.insert(file.sha1.clone(), source);
-                }
-                Some(None) => {}
-                None => unknown.push(file.clone()),
-            }
+    pub(super) async fn identify(&self, local: &[LocalFile], kind: Option<ContentKind>) -> Matches {
+        let files: Vec<&HashedFile> = local
+            .iter()
+            .filter_map(|file| file.hashed.as_ref())
+            .collect();
+        let mut known: HashMap<String, Answers> = HashMap::with_capacity(files.len());
+        for file in &files {
+            known.insert(file.key.clone(), self.index.get(&file.key).await);
         }
-        if unknown.is_empty() {
-            return known;
-        }
-        let mut complete = true;
-        for provider in self
-            .providers
-            .all()
-            .filter(|provider| kind.is_none_or(|kind| provider.kinds().contains(&kind)))
-        {
-            if unknown.is_empty() {
-                break;
-            }
-            if !provider.available().await {
-                complete = false;
-                continue;
-            }
-            match sources(provider, &unknown).await {
-                Ok(found) => {
-                    for (sha1, source) in found {
-                        self.index.put(&sha1, Some(&source)).await;
-                        known.insert(sha1, source);
-                    }
-                    unknown.retain(|file| !known.contains_key(&file.sha1));
-                }
-                Err(error) => {
-                    tracing::warn!(provider = %provider.id(), %error, "content identification failed");
-                    complete = false;
+        let asked = join_all(self.providers.offering(kind).map(|provider| {
+            let unknown: Vec<HashedFile> = files
+                .iter()
+                .filter(|file| known[&file.key].lacks(&provider.id()))
+                .map(|file| (*file).clone())
+                .collect();
+            async move { ask(provider, unknown).await }
+        }))
+        .await;
+        let mut changed = HashSet::new();
+        for (provider, answers) in asked.into_iter().flatten() {
+            for (key, source) in answers {
+                if let Some(answers) = known.get_mut(&key) {
+                    answers.put(provider.clone(), source);
+                    changed.insert(key);
                 }
             }
         }
-        if complete {
-            for file in &unknown {
-                self.index.put(&file.sha1, None).await;
-            }
+        for key in &changed {
+            self.index.put(key, &known[key]).await;
         }
         known
+            .into_iter()
+            .map(|(key, answers)| {
+                let sources = self
+                    .providers
+                    .offering(kind)
+                    .filter_map(|provider| answers.source(&provider.id()).cloned())
+                    .collect();
+                (key, sources)
+            })
+            .collect()
     }
 
-    pub(super) async fn remember(&self, dir: &Path, version: &Version, project: &Project) {
-        let sha1 = match version.file.sha1() {
-            Some(sha1) => sha1.to_ascii_lowercase(),
-            None => match HashKind::Sha1.of(&dir.join(&version.file.name)).await {
-                Ok(sha1) => sha1,
-                Err(error) => {
-                    tracing::warn!(%error, "failed to hash installed content");
-                    return;
-                }
-            },
-        };
-        self.index
-            .put(&sha1, Some(&Source::new(project, version)))
-            .await;
+    pub(super) async fn tracked(
+        &self,
+        owner: Uuid,
+        matches: &Matches,
+    ) -> Result<HashMap<String, Source>, ContentError> {
+        let choices = self.choices.of(owner).await?;
+        Ok(matches
+            .iter()
+            .filter_map(|(key, sources)| {
+                let chosen = choices.get(key).and_then(|provider| {
+                    sources
+                        .iter()
+                        .find(|source| source.provider.to_string() == *provider)
+                });
+                Some((key.clone(), chosen.or(sources.first())?.clone()))
+            })
+            .collect())
     }
+
+    pub(super) async fn settled(&self, key: &str, kind: ContentKind) -> bool {
+        let answers = self.index.get(key).await;
+        answers.recognized()
+            || !self
+                .providers
+                .offering(Some(kind))
+                .any(|provider| answers.lacks(&provider.id()))
+    }
+
+    pub(super) async fn remember(
+        &self,
+        owner: Uuid,
+        path: PathBuf,
+        version: &Version,
+        project: &Project,
+    ) {
+        let key = match HashedFile::read(path).await {
+            Ok(file) => file.key,
+            Err(error) => {
+                tracing::warn!(%error, "failed to hash installed content");
+                return;
+            }
+        };
+        let mut answers = self.index.get(&key).await;
+        answers.put(
+            version.provider.clone(),
+            Some(Source::new(project, version)),
+        );
+        self.index.put(&key, &answers).await;
+        let provider = version.provider.to_string();
+        if let Err(error) = self.choices.set(owner, &key, &provider).await {
+            tracing::warn!(%error, "failed to save where installed content came from");
+        }
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn track(
+        &self,
+        location: &Location,
+        file_name: &str,
+        provider: &ProviderId,
+    ) -> Result<(), ContentError> {
+        let provider = self.providers.find(provider)?;
+        if !self.contains(location, file_name).await? {
+            return Err(ContentError::NotFound(file_name.to_owned()));
+        }
+        let path = entry(&location.dir, file_name)?;
+        let (key, sources) = self.recognize(&path, Some(location.kind)).await?;
+        if !sources
+            .iter()
+            .any(|source| source.provider == provider.id())
+        {
+            return Err(ContentError::NotPublished {
+                name: file_name.to_owned(),
+                provider: provider.name().to_owned(),
+            });
+        }
+        self.choices
+            .set(location.owner, &key, &provider.id().to_string())
+            .await?;
+        Ok(())
+    }
+}
+
+async fn ask(
+    provider: &dyn Provider,
+    files: Vec<HashedFile>,
+) -> Option<(ProviderId, Vec<(String, Option<Source>)>)> {
+    if files.is_empty() || !provider.available().await {
+        return None;
+    }
+    let mut found: HashMap<String, Source> = match sources(provider, &files).await {
+        Ok(found) => found.into_iter().collect(),
+        Err(error) => {
+            tracing::warn!(provider = %provider.id(), %error, "content identification failed");
+            return None;
+        }
+    };
+    let answers = files
+        .into_iter()
+        .map(|file| {
+            let source = found.remove(&file.key);
+            (file.key, source)
+        })
+        .collect();
+    Some((provider.id(), answers))
 }
 
 async fn sources(
@@ -185,9 +277,9 @@ async fn sources(
         .collect();
     Ok(matches
         .into_iter()
-        .filter_map(|(sha1, version)| {
+        .filter_map(|(key, version)| {
             let project = projects.get(&version.project_id)?;
-            Some((sha1, Source::new(project, &version)))
+            Some((key, Source::new(project, &version)))
         })
         .collect())
 }
@@ -196,14 +288,34 @@ pub(super) async fn recognized(
     provider: &dyn Provider,
     files: &[HashedFile],
 ) -> Result<Vec<(String, Version)>, ContentError> {
-    let mut sha1s = HashMap::with_capacity(files.len());
+    let mut keys = HashMap::with_capacity(files.len());
     for file in files {
-        sha1s.insert(file.hash(provider.hash()).await?, file.sha1.clone());
+        keys.insert(file.hash(provider.hash()).await?, file.key.clone());
     }
-    let hashes: Vec<String> = sha1s.keys().cloned().collect();
-    let found = provider.identify(&hashes).await?;
-    Ok(found
+    let hashes: Vec<String> = keys.keys().cloned().collect();
+    Ok(keyed(provider.identify(&hashes).await?, &keys))
+}
+
+pub(super) async fn updated(
+    provider: &dyn Provider,
+    installed: &[(HashedFile, Source)],
+    kind: ContentKind,
+    target: &Target,
+) -> Result<Vec<(String, Version)>, ContentError> {
+    let mut keys = HashMap::with_capacity(installed.len());
+    let mut hashed = Vec::with_capacity(installed.len());
+    for (file, source) in installed {
+        let hash = file.hash(provider.hash()).await?;
+        if keys.insert(hash.clone(), file.key.clone()).is_none() {
+            hashed.push((hash, source.clone()));
+        }
+    }
+    Ok(keyed(provider.updates(&hashed, kind, target).await?, &keys))
+}
+
+fn keyed(found: Vec<(String, Version)>, keys: &HashMap<String, String>) -> Vec<(String, Version)> {
+    found
         .into_iter()
-        .filter_map(|(hash, version)| Some((sha1s.get(&hash)?.clone(), version)))
-        .collect())
+        .filter_map(|(hash, version)| Some((keys.get(&hash)?.clone(), version)))
+        .collect()
 }

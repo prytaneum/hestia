@@ -52,6 +52,13 @@ export const serverContentApi = {
       { server: id, file },
       { enabled },
     ),
+  track: ({ remote, id }: ServerRef, file: string, provider: string) =>
+    request(
+      remote,
+      'PUT /v1/servers/{server}/content/{file}/source',
+      { server: id, file },
+      { provider },
+    ),
   remove: ({ remote, id }: ServerRef, file: string) =>
     request(remote, 'DELETE /v1/servers/{server}/content/{file}', {
       server: id,

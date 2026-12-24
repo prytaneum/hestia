@@ -10,7 +10,7 @@ pub async fn run(app: &App, server: String) -> Result<(), ClientError> {
     let files = app.client()?.send(&route, &()).await?;
     app.output.show(&files, |files| {
         Table::new(
-            ["NAME", "KIND", "VERSION", "ENABLED", "FILE"],
+            ["NAME", "KIND", "VERSION", "SOURCE", "ENABLED", "FILE"],
             files.iter().map(|file| {
                 [
                     file.name.clone(),
@@ -18,6 +18,9 @@ pub async fn run(app: &App, server: String) -> Result<(), ClientError> {
                     file.source
                         .as_ref()
                         .map_or_else(|| "-".to_owned(), |source| source.version.clone()),
+                    file.source
+                        .as_ref()
+                        .map_or_else(|| "-".to_owned(), |source| source.provider.clone()),
                     if file.enabled { "yes" } else { "no" }.to_owned(),
                     file.file_name.clone(),
                 ]

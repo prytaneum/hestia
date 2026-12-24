@@ -9,6 +9,7 @@ import type {
   InstallProgressEvent,
   InstallReport,
   InstallRequest,
+  ProviderId,
 } from '../generated/desktop';
 
 export type {
@@ -58,6 +59,18 @@ export const contentApi = {
       folder,
       fileName,
       enabled,
+    }),
+  track: (
+    instanceId: string,
+    folder: Folder,
+    fileName: string,
+    provider: ProviderId,
+  ) =>
+    client.call<void>('content', 'track_content', {
+      instanceId,
+      folder,
+      fileName,
+      provider,
     }),
   remove: (instanceId: string, folder: Folder, fileName: string) =>
     client.call<void>('content', 'remove_file', {

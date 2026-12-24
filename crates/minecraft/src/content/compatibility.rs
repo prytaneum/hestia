@@ -3,7 +3,7 @@ use std::path::Path;
 
 use super::files::scan;
 use super::hash::HashedFile;
-use super::identity::recognized;
+use super::identity::{recognized, updated};
 use super::provider::{Target, Version, filters_loader};
 use super::{Content, ContentError, ContentFile, Location, Source};
 
@@ -28,7 +28,8 @@ impl Content {
                 local.push(file);
             }
         }
-        let sources = self.identify(&local, Some(location.kind)).await;
+        let matches = self.identify(&local, Some(location.kind)).await;
+        let sources = self.tracked(location.owner, &matches).await?;
         let games = target.game_versions();
         let accepted = filters_loader(location.kind, target);
         let mut known: HashMap<String, Compatibility> = HashMap::new();
@@ -36,7 +37,7 @@ impl Content {
             let installed: Vec<(HashedFile, Source)> = local
                 .iter()
                 .filter_map(|file| file.hashed.as_ref())
-                .filter_map(|file| Some((file.clone(), sources.get(&file.sha1)?.clone())))
+                .filter_map(|file| Some((file.clone(), sources.get(&file.key)?.clone())))
                 .filter(|(_, source)| source.provider == provider.id())
                 .collect();
             if installed.is_empty() || !provider.available().await {
@@ -56,24 +57,22 @@ impl Content {
                                 || version.loaders.iter().any(|name| accepted.contains(name))
                         })
                 })
-                .map(|(sha1, _)| sha1)
+                .map(|(key, _)| key)
                 .collect();
             let (supported, rest): (Vec<_>, Vec<_>) = installed
                 .into_iter()
-                .map(|(file, source)| (file.sha1, source))
-                .partition(|(sha1, _)| supported.contains(sha1));
-            let updates: HashMap<String, Version> = provider
-                .updates(&rest, location.kind, target)
+                .partition(|(file, _)| supported.contains(&file.key));
+            let updates: HashMap<String, Version> = updated(provider, &rest, location.kind, target)
                 .await?
                 .into_iter()
                 .collect();
             known.extend(
                 supported
                     .into_iter()
-                    .map(|(sha1, _)| (sha1, Compatibility::Supported)),
+                    .map(|(file, _)| (file.key, Compatibility::Supported)),
             );
-            known.extend(rest.into_iter().map(|(sha1, source)| {
-                let compatibility = match updates.get(&sha1) {
+            known.extend(rest.into_iter().map(|(HashedFile { key, .. }, source)| {
+                let compatibility = match updates.get(&key) {
                     Some(version) if version.id == source.version_id => Compatibility::Supported,
                     Some(version) if version.project_id == source.project_id => {
                         Compatibility::Outdated {
@@ -82,19 +81,18 @@ impl Content {
                     }
                     _ => Compatibility::Unsupported,
                 };
-                (sha1, compatibility)
+                (key, compatibility)
             }));
         }
         let mut checked: Vec<_> = local
             .into_iter()
             .map(|file| {
-                let sha1 = file.hashed.as_ref().map(|hashed| hashed.sha1.as_str());
-                let source = sha1.and_then(|sha1| sources.get(sha1)).cloned();
-                let compatibility = sha1
-                    .and_then(|sha1| known.get(sha1))
+                let key = file.hashed.as_ref().map(|hashed| hashed.key.as_str());
+                let compatibility = key
+                    .and_then(|key| known.get(key))
                     .cloned()
                     .unwrap_or(Compatibility::Unknown);
-                (ContentFile::new(file, source), compatibility)
+                (ContentFile::new(file, &sources, &matches), compatibility)
             })
             .collect();
         checked.sort_by_cached_key(|(file, _)| file.name.to_lowercase());

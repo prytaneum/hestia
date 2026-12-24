@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use common::download::Downloader;
 use common::http::Client;
 use common::pagination::Paginated;
+use db::ContentSources;
 use tokio::io::{AsyncRead, AsyncWriteExt};
 
 use super::identity::Index;
@@ -42,16 +43,23 @@ impl Received {
 pub struct Content {
     pub(super) providers: Providers,
     pub(super) index: Index,
+    pub(super) choices: ContentSources,
     pub(super) downloader: Downloader,
     pub(super) paths: ContentPaths,
 }
 
 impl Content {
-    pub fn new(http: Client, downloader: Downloader, paths: ContentPaths) -> Self {
+    pub fn new(
+        http: Client,
+        downloader: Downloader,
+        paths: ContentPaths,
+        choices: ContentSources,
+    ) -> Self {
         tracing::info!(cache = %paths.cache.display(), "content manager ready");
         Self {
             providers: Providers::new(http, &paths.keys),
             index: Index::new(paths.cache.join(INDEX)),
+            choices,
             downloader,
             paths,
         }
@@ -66,7 +74,7 @@ impl Content {
         requested: Option<ProviderId>,
         kind: ContentKind,
     ) -> Result<ProviderId, ContentError> {
-        requested.map_or_else(|| self.providers.offering(kind), Ok)
+        requested.map_or_else(|| self.providers.default_for(kind), Ok)
     }
 
     pub async fn search(&self, query: &SearchQuery) -> Result<Paginated<Project>, ContentError> {

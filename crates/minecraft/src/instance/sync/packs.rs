@@ -57,7 +57,7 @@ impl Instances {
         let mut local = values(&packs, &self.pack_selection(&root).await?);
         if let Some(agreed) = &participation.agreed
             && !content
-                .recognized_all(&FOLDER.resolve(&root).await?)
+                .recognized_all(&FOLDER.resolve(id, &root).await?)
                 .await?
         {
             for (key, value) in agreed {
@@ -95,7 +95,7 @@ impl Instances {
             .await?;
             packs = self.own_packs(id, content).await?;
         }
-        self.apply_selection(&root, content, &packs, &merged.local, client_jar)
+        self.apply_selection(id, &root, content, &packs, &merged.local, client_jar)
             .await?;
         store
             .settle(id, SyncKind::ResourcePacks, &merged.shared, &merged.agreed)
@@ -126,12 +126,12 @@ impl Instances {
             .filter_map(|path| path.strip_prefix(DIRECTORY).map(str::to_owned))
             .collect();
         Ok(content
-            .list(&FOLDER.resolve(&self.paths.instance(id)).await?)
+            .list(&FOLDER.resolve(id, &self.paths.instance(id)).await?)
             .await?
             .into_iter()
             .filter(|file| !bundled.contains(base_name(&file.file_name)))
             .filter_map(|file| {
-                let source = file.source.as_ref()?;
+                let source = file.sources.first()?;
                 Some((format!("{}/{}", source.provider, source.project_id), file))
             })
             .collect())
@@ -147,7 +147,7 @@ impl Instances {
     ) -> Result<(), InstanceError> {
         let instance = self.get(id).await?;
         let root = self.paths.instance(id);
-        let location = FOLDER.resolve(&root).await?;
+        let location = FOLDER.resolve(id, &root).await?;
         let target = Target::instance(instance.game_version, instance.loader);
         let mut reachable = true;
         for key in missing {
@@ -185,6 +185,7 @@ impl Instances {
 
     async fn apply_selection(
         &self,
+        id: Uuid,
         root: &Path,
         content: &Content,
         packs: &HashMap<String, ContentFile>,
@@ -195,7 +196,7 @@ impl Instances {
             .iter()
             .map(|(key, value)| (key.as_str(), value == SELECTED))
             .collect();
-        let location = FOLDER.resolve(root).await?;
+        let location = FOLDER.resolve(id, root).await?;
         let mut changes = Vec::new();
         for (key, file) in packs {
             let selected = wanted.get(key.as_str()).copied();

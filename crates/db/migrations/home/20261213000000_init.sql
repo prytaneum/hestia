@@ -61,6 +61,13 @@ CREATE TABLE instance_packs (
     blocked     TEXT NOT NULL
 );
 
+CREATE TABLE instance_sources (
+    owner_id BLOB NOT NULL REFERENCES instances (id) ON DELETE CASCADE,
+    file_key TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    PRIMARY KEY (owner_id, file_key)
+);
+
 CREATE TABLE synced_files (
     kind    TEXT PRIMARY KEY NOT NULL,
     entries TEXT NOT NULL

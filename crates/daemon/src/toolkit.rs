@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use common::download::Downloader;
+use db::ContentSources;
 use minecraft::content::{Content, ContentPaths};
 use minecraft::game::GamePaths;
 use minecraft::java::{JavaPaths, ManagedJava};
@@ -20,7 +21,11 @@ const JAVA_CACHE: &str = "java";
 const CONTENT_CACHE: &str = "content";
 const SHIM_RECORDS: &str = "shims";
 
-pub fn toolkit(home: &Layout, staging: PathBuf) -> Result<ServerToolkit, DaemonError> {
+pub fn toolkit(
+    home: &Layout,
+    staging: PathBuf,
+    sources: ContentSources,
+) -> Result<ServerToolkit, DaemonError> {
     let http = common::http::client()?;
     let downloader = Downloader::new(http.clone(), DOWNLOAD_CONCURRENCY);
     let meta = home.meta();
@@ -49,6 +54,7 @@ pub fn toolkit(home: &Layout, staging: PathBuf) -> Result<ServerToolkit, DaemonE
             staging,
             keys: home.keys(),
         },
+        sources,
     );
     Ok(ServerToolkit {
         jvm: JvmToolkit {

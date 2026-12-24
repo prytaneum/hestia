@@ -166,6 +166,18 @@ impl ServerManager {
     }
 
     #[tracing::instrument(skip(self))]
+    pub async fn track_content(
+        &self,
+        server: &str,
+        file_name: &str,
+        provider: &ProviderId,
+    ) -> Result<(), ServerError> {
+        let record = self.find(server).await?;
+        let location = self.locate(&record, file_name).await?;
+        Ok(self.content.track(&location, file_name, provider).await?)
+    }
+
+    #[tracing::instrument(skip(self))]
     pub async fn remove_content(&self, server: &str, file_name: &str) -> Result<(), ServerError> {
         let record = self.find(server).await?;
         let _hold = self.hold(record.id).await?;
@@ -284,16 +296,22 @@ impl ServerManager {
         let root = self.dir(record.id);
         let location = match kind {
             ContentKind::DataPack => Location {
+                owner: record.id,
                 kind,
                 dir: root
                     .join(relative(&self.level(&root).await?)?)
                     .join(DATA_PACKS),
             },
             ContentKind::World => Location {
+                owner: record.id,
                 kind,
                 dir: root.clone(),
             },
-            _ => Folder { kind, world: None }.resolve(&root).await?,
+            _ => {
+                Folder { kind, world: None }
+                    .resolve(record.id, &root)
+                    .await?
+            }
         };
         ensure_inside(&root, &location.dir).await?;
         Ok(location)

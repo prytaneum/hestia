@@ -30,6 +30,8 @@ export function serverStore(server: ServerRef): ContentStore {
     importFile: (path) => serverContentApi.importFile(server, path),
     toggle: (_, fileName, enabled) =>
       serverContentApi.toggle(server, fileName, enabled),
+    track: (_, fileName, provider) =>
+      serverContentApi.track(server, fileName, provider),
     remove: (_, fileName) => serverContentApi.remove(server, fileName),
     worlds: {
       list: () => serverWorldApi.list(server),

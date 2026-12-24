@@ -85,6 +85,7 @@ pub fn run() {
                 http.clone(),
                 downloader,
                 content::paths(&layout),
+                database.content_sources(),
             )))?;
             handle.plugin(skins::plugin(
                 Skins::new(database.clone(), http.clone(), layout.skins()),

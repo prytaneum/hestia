@@ -12,7 +12,7 @@ export type Category = { id: string, name: string, group: string | null, };
 
 export type Channel = "release" | "beta" | "alpha";
 
-export type ContentFile = { fileName: string, name: string, enabled: boolean, size: number, source: ContentSource | null, };
+export type ContentFile = { fileName: string, name: string, enabled: boolean, size: number, source: ContentSource | null, sources: Array<ContentSource>, };
 
 export type ContentKind = "mod" | "plugin" | "resource_pack" | "shader_pack" | "data_pack" | "world" | "modpack";
 

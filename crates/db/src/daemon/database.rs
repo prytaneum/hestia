@@ -4,8 +4,8 @@ use sqlx::SqlitePool;
 use sqlx::migrate::Migrator;
 
 use super::{Backups, Servers, Tasks};
-use crate::DbError;
 use crate::connect::connect;
+use crate::{ContentSources, DbError};
 
 static MIGRATOR: Migrator = sqlx::migrate!("migrations/daemon");
 
@@ -24,6 +24,10 @@ impl DaemonDatabase {
 
     pub fn servers(&self) -> Servers<'_> {
         Servers::new(&self.pool)
+    }
+
+    pub fn content_sources(&self) -> ContentSources {
+        ContentSources::new(&self.pool, "server_sources")
     }
 
     pub fn backups(&self) -> Backups<'_> {

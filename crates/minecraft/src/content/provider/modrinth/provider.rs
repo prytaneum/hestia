@@ -332,9 +332,9 @@ impl Provider for Modrinth {
             .await?;
         Ok(found
             .into_iter()
-            .filter_map(|(sha1, version)| {
-                let version = version.version_for(&sha1)?;
-                Some((sha1, version))
+            .filter_map(|(hash, version)| {
+                let version = version.version_for(&hash)?;
+                Some((hash, version))
             })
             .collect())
     }
@@ -345,15 +345,15 @@ impl Provider for Modrinth {
         kind: ContentKind,
         target: &Target,
     ) -> Result<Vec<(String, Version)>, ContentError> {
-        let hashes: Vec<&str> = installed.iter().map(|(sha1, _)| sha1.as_str()).collect();
+        let hashes: Vec<&str> = installed.iter().map(|(hash, _)| hash.as_str()).collect();
         let current = self.by_hash(hashes.clone()).await?;
         let mut pending: Vec<(&str, Channel)> = hashes
             .into_iter()
-            .map(|sha1| {
+            .map(|hash| {
                 let channel = current
-                    .get(sha1)
+                    .get(hash)
                     .map_or(Channel::Release, |version| version.version_type);
-                (sha1, channel)
+                (hash, channel)
             })
             .collect();
         let mut updates = Vec::new();
@@ -361,7 +361,7 @@ impl Provider for Modrinth {
             let hashes: Vec<&str> = pending
                 .iter()
                 .filter(|(_, installed)| *installed <= channel)
-                .map(|(sha1, _)| *sha1)
+                .map(|(hash, _)| *hash)
                 .collect();
             if hashes.is_empty() {
                 continue;
@@ -379,11 +379,11 @@ impl Provider for Modrinth {
                     },
                 )
                 .await?;
-            pending.retain(|(sha1, _)| !found.contains_key(*sha1));
+            pending.retain(|(hash, _)| !found.contains_key(*hash));
             updates.extend(
                 found
                     .into_iter()
-                    .filter_map(|(sha1, version)| Some((sha1, version.version()?))),
+                    .filter_map(|(hash, version)| Some((hash, version.version()?))),
             );
         }
         Ok(updates)

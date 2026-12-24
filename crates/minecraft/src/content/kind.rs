@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::ContentError;
 use super::files::base_name;
@@ -66,13 +67,22 @@ pub struct Folder {
 
 #[derive(Debug, Clone)]
 pub struct Location {
+    pub owner: Uuid,
     pub kind: ContentKind,
     pub dir: PathBuf,
 }
 
 impl Folder {
-    pub async fn resolve(&self, root: &Path) -> Result<Location, ContentError> {
-        let dir = match self.kind {
+    pub async fn resolve(&self, owner: Uuid, root: &Path) -> Result<Location, ContentError> {
+        Ok(Location {
+            owner,
+            kind: self.kind,
+            dir: self.dir(root).await?,
+        })
+    }
+
+    pub(crate) async fn dir(&self, root: &Path) -> Result<PathBuf, ContentError> {
+        Ok(match self.kind {
             ContentKind::Mod => root.join("mods"),
             ContentKind::Plugin => root.join("plugins"),
             ContentKind::ResourcePack => root.join("resourcepacks"),
@@ -87,10 +97,6 @@ impl Folder {
                     "modpacks are not stored in a folder".into(),
                 ));
             }
-        };
-        Ok(Location {
-            kind: self.kind,
-            dir,
         })
     }
 }

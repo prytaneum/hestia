@@ -37,6 +37,8 @@ pub struct ContentFile {
     pub enabled: bool,
     pub size: u64,
     pub source: Option<ContentSource>,
+    #[serde(default)]
+    pub sources: Vec<ContentSource>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -199,6 +201,24 @@ impl Route for ToggleContent {
     const PATH: &'static str = "/v1/servers/{server}/content/{file}";
     type Body = ContentToggle;
     type Response = Data<ToggledContent>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct TrackContent {
+    pub server: String,
+    pub file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct ContentTracking {
+    pub provider: String,
+}
+
+impl Route for TrackContent {
+    const METHOD: Method = Method::Put;
+    const PATH: &'static str = "/v1/servers/{server}/content/{file}/source";
+    type Body = ContentTracking;
+    type Response = ();
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

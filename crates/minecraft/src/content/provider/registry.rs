@@ -69,6 +69,14 @@ impl Providers {
         self.registered.iter().map(AsRef::as_ref)
     }
 
+    pub(crate) fn offering(
+        &self,
+        kind: Option<ContentKind>,
+    ) -> impl Iterator<Item = &dyn Provider> {
+        self.all()
+            .filter(move |provider| kind.is_none_or(|kind| provider.kinds().contains(&kind)))
+    }
+
     pub(crate) async fn info(&self) -> Result<Vec<ProviderInfo>, ContentError> {
         let mut info = Vec::new();
         for provider in self.all() {
@@ -93,7 +101,7 @@ impl Providers {
             .ok_or_else(|| ContentError::NotFound(id.to_string()))
     }
 
-    pub(crate) fn offering(&self, kind: ContentKind) -> Result<ProviderId, ContentError> {
+    pub(crate) fn default_for(&self, kind: ContentKind) -> Result<ProviderId, ContentError> {
         self.all()
             .find(|provider| provider.kinds().contains(&kind))
             .map(Provider::id)

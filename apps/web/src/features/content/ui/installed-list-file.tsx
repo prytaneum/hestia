@@ -1,4 +1,5 @@
 import {
+  ArrowCircleUpIcon,
   ArrowRightIcon,
   ArrowSquareOutIcon,
   FolderOpenIcon,
@@ -13,9 +14,14 @@ import { m } from '@/paraglide/messages.js';
 
 import type { ContentHost } from '../model/host';
 import { type FileItem, pendingUpdates } from '../model/list';
-import { useInstallContent, useToggleContent } from '../queries/files';
+import {
+  useInstallContent,
+  useToggleContent,
+  useTrackContent,
+} from '../queries/files';
 import { useProviderName } from '../queries/providers';
 import { ContentRow } from './installed-list-row';
+import { SourcePicker } from './installed-list-source';
 
 export interface SharedActions {
   title: string;
@@ -44,6 +50,7 @@ export function FileRow({
   const { showFile } = host;
   const providerName = useProviderName(host.store.catalog);
   const toggle = useToggleContent(host.store, folder);
+  const track = useTrackContent(host.store, folder);
   const install = useInstallContent(host.store);
   const actions: Action[] = [
     ...(source?.url
@@ -80,7 +87,7 @@ export function FileRow({
       name={name}
       muted={!enabled}
       detail={
-        source ? (
+        source && (
           <>
             <span className="truncate" title={source.version}>
               {source.version}
@@ -97,29 +104,47 @@ export function FileRow({
               </>
             )}
           </>
+        )
+      }
+      source={
+        source ? (
+          <SourcePicker
+            source={source}
+            sources={file.sources}
+            nameOf={providerName}
+            disabled={track.isPending}
+            onChange={(provider) => track.mutate({ file, provider })}
+          />
         ) : (
-          m['app.content.local']()
+          <span className="truncate">{m['app.content.local']()}</span>
         )
       }
       title={shared?.title}
       actions={shared?.actions ?? actions}
     >
-      {install.isPending || (updating && update) ? (
-        <Spinner className="mr-1 text-muted-foreground" />
-      ) : (
-        pending && (
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={locked}
-            onClick={() =>
-              install.mutate({ ...pending, title: name, update: true })
-            }
-          >
-            {m['app.content.update']()}
-          </Button>
-        )
-      )}
+      <span className="grid size-7 shrink-0 place-items-center">
+        {install.isPending || (updating && update) ? (
+          <Spinner className="text-muted-foreground" />
+        ) : (
+          update &&
+          pending && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              disabled={locked}
+              aria-label={m['app.content.update_to']({
+                version: update.version,
+              })}
+              title={m['app.content.update_to']({ version: update.version })}
+              onClick={() =>
+                install.mutate({ ...pending, title: name, update: true })
+              }
+            >
+              <ArrowCircleUpIcon />
+            </Button>
+          )
+        )}
+      </span>
       <Switch
         size="sm"
         checked={enabled}

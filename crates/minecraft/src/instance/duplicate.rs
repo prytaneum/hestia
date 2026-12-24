@@ -48,6 +48,7 @@ impl Instances {
         }
         copied?;
         self.db.instance_sync().copy(source, id).await?;
+        self.db.content_sources().copy(source, id).await?;
         if let Some(mut pack) = self.db.instance_packs().get(&source).await? {
             pack.instance_id = id;
             self.db.instance_packs().upsert(&pack).await?;

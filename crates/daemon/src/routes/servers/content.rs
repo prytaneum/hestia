@@ -1,8 +1,8 @@
 use api::content::{
     CheckContent, CheckedContent, Compatibility, ContentFile, ContentKind, ContentRequest,
-    ContentSource, ContentToggle, ContentUpdate, ImportedContent, InstallContent, InstallReport,
-    ListContent, ListContentUpdates, Project, RemoveContent, ToggleContent, ToggledContent,
-    UploadContent,
+    ContentSource, ContentToggle, ContentTracking, ContentUpdate, ImportedContent, InstallContent,
+    InstallReport, ListContent, ListContentUpdates, Project, RemoveContent, ToggleContent,
+    ToggledContent, TrackContent, UploadContent,
 };
 use minecraft::content as domain;
 use minecraft::server::ServerContent;
@@ -19,6 +19,7 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, check)
         .add(Access::Paired, install)
         .add(Access::Paired, toggle)
+        .add(Access::Paired, track)
         .add(Access::Paired, remove)
         .upload(Access::Paired, upload);
 }
@@ -43,6 +44,7 @@ async fn list(
             enabled: file.enabled,
             size: file.size,
             source: file.source.map(source),
+            sources: file.sources.into_iter().map(source).collect(),
         })
         .collect())
 }
@@ -141,6 +143,16 @@ async fn toggle(
     let servers = ctx.state.servers();
     let file_name = servers.toggle_content(&server, &file, enabled).await?;
     Ok(ToggledContent { file_name })
+}
+
+async fn track(
+    ctx: Ctx,
+    TrackContent { server, file }: TrackContent,
+    tracking: ContentTracking,
+) -> Result<(), ApiError> {
+    let provider = provider(&tracking.provider);
+    let servers = ctx.state.servers();
+    Ok(servers.track_content(&server, &file, &provider).await?)
 }
 
 async fn remove(

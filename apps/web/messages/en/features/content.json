@@ -25,6 +25,8 @@
       "no_match": "Nothing matches your filter",
       "toggle": "Enable {name}",
       "update": "Update",
+      "update_from": "Update from",
+      "update_to": "Update to {version}",
       "update_all": "Update all",
       "remove": "Remove",
       "remove_title": "Remove {name}?",

@@ -54,6 +54,11 @@ export interface ContentStore {
     fileName: string,
     enabled: boolean,
   ) => Promise<unknown>;
+  track: (
+    folder: Folder,
+    fileName: string,
+    provider: ProviderId,
+  ) => Promise<unknown>;
   remove: (folder: Folder, fileName: string) => Promise<unknown>;
   openFolder?: (folder: Folder) => Promise<void>;
   worlds?: WorldStore;
@@ -91,6 +96,8 @@ export function instanceStore(id: string): ContentStore {
     importFile: (path, world) => contentApi.importFile(id, path, world),
     toggle: (folder, fileName, enabled) =>
       contentApi.toggle(id, folder, fileName, enabled),
+    track: (folder, fileName, provider) =>
+      contentApi.track(id, folder, fileName, provider),
     remove: (folder, fileName) => contentApi.remove(id, folder, fileName),
     openFolder: (folder) => contentApi.openFolder(id, folder),
   };
