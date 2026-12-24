@@ -16,6 +16,7 @@ import type { Server, Task } from '@/api/server';
 import { ActionMenu } from '@/components/action-menu';
 import { EmptyState } from '@/components/empty-state';
 import { QueryState } from '@/components/query-state';
+import { SettingsSection } from '@/components/settings-section';
 import { Thumbnail } from '@/components/thumbnail';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { VirtualList } from '@/components/virtual-list';
+import { useRemote } from '@/features/daemon';
 import { useMinuteTick } from '@/hooks/use-minute-tick';
 import { errorMessage } from '@/lib/errors';
 import { formatMoment, formatRelative, timeZone } from '@/lib/format';
@@ -40,12 +41,8 @@ import {
   nextTask,
 } from '../model/schedule';
 import { useRunTask, useServerTasks, useToggleTask } from '../queries/tasks';
-import type { ServerTabProps } from '../registry';
+import type { ServerSettingsProps } from '../registry';
 import { taskStore } from '../store';
-import { RemoteOffline } from './remote-offline';
-import { RemoveTaskDialog, TaskDialog } from './schedule-dialog';
-
-const ROW_ESTIMATE = 57;
 
 const ICONS: Record<ActionKind, Icon> = {
   backup: ArchiveIcon,
@@ -55,61 +52,54 @@ const ICONS: Record<ActionKind, Icon> = {
   command: TerminalWindowIcon,
 };
 
-export function ServerScheduleTab({ server, remote }: ServerTabProps) {
-  const online = remote.state === 'connected';
+export function ServerScheduleSettings({ server }: ServerSettingsProps) {
+  const online = useRemote(server.remote)?.state === 'connected';
   const tasks = useServerTasks(server, online);
   useMinuteTick();
-
-  if (!online) return <RemoteOffline remote={remote} />;
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <QueryState
-        query={tasks}
-        pending={<Skeleton className="h-40" />}
-        empty={
-          <EmptyState
-            className="flex-1"
-            icon={<CalendarBlankIcon />}
-            title={m['app.servers.schedule.empty_title']()}
-            description={m['app.servers.schedule.empty_description']()}
-            action={<AddButton />}
-          />
-        }
-      >
-        {(list) => (
-          <>
-            <div className="flex items-center">
-              <NextRun task={nextTask(list)} />
-              <AddButton size="sm" />
-            </div>
-            <VirtualList
-              items={list}
-              getKey={(task) => task.id}
-              estimateSize={ROW_ESTIMATE}
-              renderItem={(task) => <TaskRow server={server} task={task} />}
-            />
-          </>
-        )}
-      </QueryState>
-      <TaskDialog server={server} />
-      <RemoveTaskDialog server={server} />
-    </div>
-  );
-}
-
-function AddButton({ size }: { size?: 'sm' }) {
-  return (
-    <Button size={size} onClick={() => taskStore.actions.open('edit', null)}>
+  const add = (
+    <Button
+      size="sm"
+      onClick={() => taskStore.actions.open('edit', server, null)}
+    >
       <PlusIcon data-icon="inline-start" />
       {m['app.servers.schedule.add']()}
     </Button>
+  );
+
+  return (
+    <QueryState
+      query={tasks}
+      pending={<Skeleton className="h-40" />}
+      empty={
+        <EmptyState
+          className="h-full"
+          icon={<CalendarBlankIcon />}
+          title={m['app.servers.schedule.empty_title']()}
+          description={m['app.servers.schedule.empty_description']()}
+          action={add}
+        />
+      }
+    >
+      {(list) => (
+        <SettingsSection
+          title={m['app.servers.settings.schedule']()}
+          description={<NextRun task={nextTask(list)} />}
+          actions={add}
+        >
+          <div className="divide-y divide-border border border-border">
+            {list.map((task) => (
+              <TaskRow key={task.id} server={server} task={task} />
+            ))}
+          </div>
+        </SettingsSection>
+      )}
+    </QueryState>
   );
 }
 
 function NextRun({ task }: { task: Task | undefined }) {
   return (
-    <span className="mr-auto text-muted-foreground">
+    <>
       {task?.next && (
         <>
           {m['app.servers.schedule.next']()}{' '}
@@ -123,7 +113,7 @@ function NextRun({ task }: { task: Task | undefined }) {
         </>
       )}
       {m['app.servers.schedule.zone']({ zone: timeZone() })}
-    </span>
+    </>
   );
 }
 
@@ -186,13 +176,13 @@ function TaskRow({ server, task }: { server: Server; task: Task }) {
               id: 'edit',
               label: m['app.action.edit'](),
               icon: PencilSimpleIcon,
-              onSelect: () => taskStore.actions.open('edit', task),
+              onSelect: () => taskStore.actions.open('edit', server, task),
             },
             {
               id: 'delete',
               label: m['app.servers.action.delete'](),
               icon: TrashIcon,
-              onSelect: () => taskStore.actions.open('remove', task),
+              onSelect: () => taskStore.actions.open('remove', server, task),
               destructive: true,
             },
           ]}

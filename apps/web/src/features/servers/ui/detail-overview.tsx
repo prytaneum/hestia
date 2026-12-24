@@ -3,19 +3,27 @@ import { SideCard } from '@/components/detail/side-card';
 import { Stat } from '@/components/detail/stat';
 import { UsagePanel } from '@/components/metrics/usage-panel';
 import { Button } from '@/components/ui/button';
-import { remoteLabel } from '@/features/daemon';
-import { formatBytes, formatDate, formatProgress } from '@/lib/format';
+import { remoteLabel, useRemote } from '@/features/daemon';
+import { useMinuteTick } from '@/hooks/use-minute-tick';
+import {
+  formatBytes,
+  formatDate,
+  formatProgress,
+  formatRelative,
+} from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
 import { serverAddress } from '../model/address';
 import { memoryBytes } from '../model/memory';
+import { actionLabel, nextTask } from '../model/schedule';
 import { USAGE_WINDOW_MS } from '../model/usage';
 import { useOnlinePlayers } from '../queries/players';
 import { useServerDisk } from '../queries/servers';
 import { useSoftwareName, useSoftwareUpdate } from '../queries/software';
 import { useUsageHistory } from '../queries/stats';
+import { useServerTasks } from '../queries/tasks';
 import type { ServerTabProps } from '../registry';
-import { changeStore } from '../store';
+import { changeStore, settingsStore } from '../store';
 import { ConsoleCard } from './detail-console';
 import { ServerPackCard } from './detail-pack-card';
 
@@ -83,6 +91,7 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
               label={m['app.servers.overview.disk']()}
               value={disk === undefined ? '—' : formatBytes(disk)}
             />
+            <NextTask server={server} />
             <Stat
               label={m['app.servers.overview.created']()}
               value={formatDate(server.createdAt)}
@@ -91,6 +100,29 @@ export function ServerOverviewTab({ server, remote }: ServerTabProps) {
         </SideCard>
       </div>
     </div>
+  );
+}
+
+function NextTask({ server }: { server: Server }) {
+  const connected = useRemote(server.remote)?.state === 'connected';
+  const task = nextTask(useServerTasks(server, connected).data ?? []);
+  useMinuteTick();
+  return (
+    <Stat
+      label={m['app.servers.overview.next_task']()}
+      value={
+        <Button
+          variant="link"
+          size="xs"
+          className="h-auto p-0 font-sans"
+          onClick={() => settingsStore.actions.open(server, 'schedule')}
+        >
+          {task?.next
+            ? `${actionLabel[task.action.kind]()} ${formatRelative(task.next)}`
+            : m['app.servers.overview.no_task']()}
+        </Button>
+      }
+    />
   );
 }
 

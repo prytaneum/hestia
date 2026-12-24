@@ -164,8 +164,7 @@
         "players": "Jogadores",
         "content": "Conteúdo",
         "files": "Arquivos",
-        "backups": "Backups",
-        "schedule": "Agenda"
+        "backups": "Backups"
       },
       "overview": {
         "details": "Detalhes",
@@ -176,7 +175,9 @@
         "memory": "Memória",
         "disk": "Disco",
         "created": "Criado",
-        "ended": "Últimos {minutes} min da última execução"
+        "ended": "Últimos {minutes} min da última execução",
+        "next_task": "Próxima tarefa",
+        "no_task": "Nenhuma"
       },
       "console": {
         "open": "Abrir console",
@@ -255,6 +256,7 @@
         "jvm_args_hint": "Opções extras, separadas por espaços.",
         "search_properties": "Buscar propriedades",
         "no_properties": "Nenhuma propriedade encontrada",
+        "schedule": "Agenda",
         "icon": "Ícone",
         "icon_hint": "Também aparece na lista de servidores do Minecraft.",
         "restart_on_crash": "Reiniciar após uma falha",

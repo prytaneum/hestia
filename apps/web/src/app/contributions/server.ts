@@ -1,4 +1,5 @@
 import {
+  CalendarBlankIcon,
   CoffeeIcon,
   ListChecksIcon,
   PlugsConnectedIcon,
@@ -17,7 +18,7 @@ import {
   ServerOverviewTab,
   ServerPlayersTab,
   ServerPropertiesSettings,
-  ServerScheduleTab,
+  ServerScheduleSettings,
   serverSettingsSections,
   serverTabs,
   softwareVisuals,
@@ -71,13 +72,6 @@ export function registerServer() {
       content: ServerBackupsTab,
       fill: true,
     },
-    {
-      id: 'schedule',
-      order: 70,
-      label: m['app.servers.tabs.schedule'],
-      content: ServerScheduleTab,
-      fill: true,
-    },
   );
   serverSettingsSections.register(
     {
@@ -93,6 +87,13 @@ export function registerServer() {
       label: m['app.servers.settings.java'],
       icon: CoffeeIcon,
       content: ServerJavaSettings,
+    },
+    {
+      id: 'schedule',
+      order: 25,
+      label: m['app.servers.settings.schedule'],
+      icon: CalendarBlankIcon,
+      content: ServerScheduleSettings,
     },
     {
       id: 'network',

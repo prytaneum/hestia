@@ -28,6 +28,7 @@ import { serverTabs } from '../registry';
 import { DetailMeta } from './detail-meta';
 import { DuplicateServerDialog } from './duplicate-dialog';
 import { LaunchControl, PowerMenu } from './launch-control';
+import { TaskDialogs } from './schedule-dialog';
 import { RemoveServerDialog, ServerActionsMenu } from './server-actions';
 import { ServerIcon } from './server-icon';
 import { ServerNotice } from './server-notice';
@@ -138,6 +139,7 @@ function ServerDetail({
       </DetailTabs>
 
       <ServerSettingsDialog />
+      <TaskDialogs />
       <ChangeSoftwareDialog />
       <DuplicateServerDialog
         onDuplicated={() => navigate({ to: '/servers' })}

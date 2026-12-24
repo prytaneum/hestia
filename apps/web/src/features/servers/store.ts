@@ -253,14 +253,15 @@ type TaskDialog = 'edit' | 'remove';
 
 interface TaskState {
   dialog: TaskDialog | null;
+  server: ServerRef | null;
   task: Task | null;
 }
 
 export const taskStore = createStore(
-  { dialog: null, task: null } as TaskState,
+  { dialog: null, server: null, task: null } as TaskState,
   ({ setState }) => ({
-    open: (dialog: TaskDialog, task: Task | null) =>
-      setState(() => ({ dialog, task })),
+    open: (dialog: TaskDialog, server: ServerRef, task: Task | null) =>
+      setState(() => ({ dialog, server, task })),
     close: () => setState((state) => ({ ...state, dialog: null })),
   }),
 );

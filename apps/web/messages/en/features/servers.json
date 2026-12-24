@@ -164,8 +164,7 @@
         "players": "Players",
         "content": "Content",
         "files": "Files",
-        "backups": "Backups",
-        "schedule": "Schedule"
+        "backups": "Backups"
       },
       "overview": {
         "details": "Details",
@@ -176,7 +175,9 @@
         "memory": "Memory",
         "disk": "Disk",
         "created": "Created",
-        "ended": "Last {minutes} min of the last run"
+        "ended": "Last {minutes} min of the last run",
+        "next_task": "Next task",
+        "no_task": "None"
       },
       "console": {
         "open": "Open console",
@@ -255,6 +256,7 @@
         "jvm_args_hint": "Extra flags, separated by spaces.",
         "search_properties": "Search properties",
         "no_properties": "No properties match",
+        "schedule": "Schedule",
         "icon": "Icon",
         "icon_hint": "Also shown in Minecraft's server list.",
         "restart_on_crash": "Restart after a crash",

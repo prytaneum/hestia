@@ -43,6 +43,7 @@ import { ImportDialog } from './import-dialog';
 import { NewServerMenu } from './list-page-new';
 import { RemoteHeading } from './list-remote';
 import { ServerRow, ServerTile } from './list-tile';
+import { TaskDialogs } from './schedule-dialog';
 import { RemoveServerDialog } from './server-actions';
 import { ServerSettingsDialog } from './settings-dialog';
 import { ChangeSoftwareDialog } from './software-change-dialog';
@@ -249,6 +250,7 @@ function ServerList({
       <DeletedServersDialog open={restoring} onOpenChange={setRestoring} />
       <ConnectDialog open={connecting} onOpenChange={setConnecting} />
       <ServerSettingsDialog />
+      <TaskDialogs />
       <ChangeSoftwareDialog />
       <DuplicateServerDialog />
       <RemoveServerDialog />

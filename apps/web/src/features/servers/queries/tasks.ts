@@ -7,7 +7,6 @@ import {
 
 import {
   type NewTask,
-  type Server,
   type ServerRef,
   serverTaskApi,
   type Task,
@@ -32,7 +31,7 @@ export function useSchedulePreview(remote: string, draft: TaskDraft) {
   });
 }
 
-export function useSaveTask(server: Server) {
+export function useSaveTask(server: ServerRef) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },
@@ -44,7 +43,7 @@ export function useSaveTask(server: Server) {
   });
 }
 
-export function useToggleTask(server: Server) {
+export function useToggleTask(server: ServerRef) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -56,13 +55,13 @@ export function useToggleTask(server: Server) {
   });
 }
 
-export function useRunTask(server: Server) {
+export function useRunTask(server: ServerRef) {
   return useMutation({
     mutationFn: (task: Task) => serverTaskApi.run(server.remote, task.id),
   });
 }
 
-export function useRemoveTask(server: Server) {
+export function useRemoveTask(server: ServerRef) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { inlineError: true },

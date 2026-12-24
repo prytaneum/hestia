@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { useId, useState } from 'react';
 
-import type { Server, Task } from '@/api/server';
+import type { ServerRef, Task } from '@/api/server';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorText } from '@/components/error-text';
 import { OptionSelect } from '@/components/option-select';
@@ -65,7 +65,18 @@ interface FieldsProps {
   onChange: (change: Partial<TaskDraft>) => void;
 }
 
-export function TaskDialog({ server }: { server: Server }) {
+export function TaskDialogs() {
+  const { server } = useTaskDialog();
+  if (!server) return null;
+  return (
+    <>
+      <TaskDialog server={server} />
+      <RemoveTaskDialog server={server} />
+    </>
+  );
+}
+
+function TaskDialog({ server }: { server: ServerRef }) {
   const { dialog, task, close } = useTaskDialog();
 
   return (
@@ -89,7 +100,7 @@ function TaskForm({
   task,
   onDone,
 }: {
-  server: Server;
+  server: ServerRef;
   task: Task | null;
   onDone: () => void;
 }) {
@@ -376,7 +387,7 @@ function CountInput({
   );
 }
 
-export function RemoveTaskDialog({ server }: { server: Server }) {
+function RemoveTaskDialog({ server }: { server: ServerRef }) {
   const { dialog, task, close } = useTaskDialog();
   const remove = useRemoveTask(server);
 

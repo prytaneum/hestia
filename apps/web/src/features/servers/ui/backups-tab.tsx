@@ -6,7 +6,6 @@ import {
   HardDrivesIcon,
   type Icon,
 } from '@phosphor-icons/react';
-import { useNavigate } from '@tanstack/react-router';
 
 import type { Backups, Server, Task } from '@/api/server';
 import { EmptyState } from '@/components/empty-state';
@@ -28,7 +27,7 @@ import {
 } from '../queries/backups';
 import { useServerTasks } from '../queries/tasks';
 import type { ServerTabProps } from '../registry';
-import { backupStore, taskStore } from '../store';
+import { backupStore, settingsStore, taskStore } from '../store';
 import {
   RemoveBackupDialog,
   RestoreBackupDialog,
@@ -36,7 +35,6 @@ import {
 } from './backups-dialogs';
 import { BackupRow } from './backups-row';
 import { RemoteOffline } from './remote-offline';
-import { TaskDialog } from './schedule-dialog';
 
 const ROW_ESTIMATE = 57;
 
@@ -118,7 +116,6 @@ export function ServerBackupsTab({ server, remote }: ServerTabProps) {
       <RestoreBackupDialog server={server} />
       <ServerFromBackupDialog />
       <RemoveBackupDialog />
-      <TaskDialog server={server} />
     </div>
   );
 }
@@ -134,21 +131,16 @@ function BackupActions({
   busy: boolean;
   size?: 'sm';
 }) {
-  const navigate = useNavigate();
   const create = useCreateBackup(server);
   const scheduled = tasks.filter(({ action }) => action.kind === 'backup');
   const pending = busy || create.isPending;
 
   const schedule = () => {
     if (scheduled.length > 1 || scheduled.some(({ enabled }) => !enabled)) {
-      navigate({
-        to: '/servers/$remote/$serverId',
-        params: { remote: server.remote, serverId: server.id },
-        search: { tab: 'schedule' },
-      });
+      settingsStore.actions.open(server, 'schedule');
       return;
     }
-    taskStore.actions.open('edit', scheduled.at(0) ?? null);
+    taskStore.actions.open('edit', server, scheduled.at(0) ?? null);
   };
 
   return (
