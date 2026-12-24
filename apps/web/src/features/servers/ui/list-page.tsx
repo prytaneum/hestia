@@ -5,9 +5,7 @@ import {
 } from '@phosphor-icons/react';
 import { useState } from 'react';
 
-import type { Project } from '@/api/content';
 import type { Remote } from '@/api/daemon';
-import { dialogApi } from '@/api/native/dialog';
 import type { Server } from '@/api/server';
 import { Collection } from '@/components/collection/collection';
 import { CollectionFilter } from '@/components/collection/collection-filter';
@@ -19,7 +17,6 @@ import { type Option, OptionSelect } from '@/components/option-select';
 import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BrowseDialog, kindFilters } from '@/features/content';
 import { ConnectDialog, DaemonGate } from '@/features/daemon';
 import { matchesQuery } from '@/lib/matches-query';
 import { m } from '@/paraglide/messages.js';
@@ -32,7 +29,7 @@ import {
   sortLabel,
   sortServers,
 } from '../model/sort';
-import { useChoosePack } from '../queries/pack';
+import { usePackPicker } from '../queries/pack-picker';
 import { type RemoteServers, useRemoteServers } from '../queries/servers';
 import { useSoftwareNames } from '../queries/software';
 import { useStatsStream } from '../queries/stats';
@@ -43,6 +40,7 @@ import { ImportDialog } from './import-dialog';
 import { NewServerMenu } from './list-page-new';
 import { RemoteHeading } from './list-remote';
 import { ServerRow, ServerTile } from './list-tile';
+import { PackBrowser } from './pack-browser';
 import { PlayDialog } from './play-dialog';
 import { TaskDialogs } from './schedule-dialog';
 import { RemoveServerDialog } from './server-actions';
@@ -83,8 +81,6 @@ function ServerList({
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [pack, setPack] = useState<PackChoice | null>(null);
-  const [browsingPacks, setBrowsingPacks] = useState(false);
-  const choose = useChoosePack();
   const [connecting, setConnecting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -96,22 +92,7 @@ function ServerList({
     setPack(next);
     setCreating(true);
   };
-  const choosePack = (source: Project | string) =>
-    choose.mutate(source, {
-      onSuccess: (next) => {
-        if (!next) return;
-        setBrowsingPacks(false);
-        create(next);
-      },
-    });
-  const pickPack = async () => {
-    const path = await dialogApi.pickFile(
-      m['app.content.pack.import_picker_title'](),
-      kindFilters.modpack,
-    );
-    if (path) choosePack(path);
-  };
-
+  const packs = usePackPicker(create);
   const all = groups.flatMap(({ servers }) => servers ?? []);
   const loading = isPending || groups.some((group) => group.isPending);
   const online = remotes.some((remote) => remote.state === 'connected');
@@ -142,10 +123,10 @@ function ServerList({
   const newMenu = (
     <NewServerMenu
       disabled={!online}
-      choosing={choose.isPending}
+      choosing={packs.isPending}
       onCreate={() => create(null)}
-      onBrowsePacks={() => setBrowsingPacks(true)}
-      onImportPack={pickPack}
+      onBrowsePacks={() => packs.setBrowsing(true)}
+      onImportPack={packs.pickFile}
       onImport={() => setImporting(true)}
       onRestore={() => setRestoring(true)}
       onConnect={() => setConnecting(true)}
@@ -228,24 +209,7 @@ function ServerList({
             ))}
         </div>
       )}
-      <BrowseDialog
-        kinds={['modpack']}
-        section={browsingPacks ? 'modpack' : null}
-        onSectionChange={() => undefined}
-        onClose={() => setBrowsingPacks(false)}
-        host={null}
-        environment="server"
-        packAction={m['app.servers.create.submit']()}
-        installingPack={
-          choose.isPending && typeof choose.variables === 'object'
-            ? {
-                provider: choose.variables.provider,
-                projectId: choose.variables.id,
-              }
-            : undefined
-        }
-        onInstallPack={choosePack}
-      />
+      <PackBrowser picker={packs} action={m['app.servers.create.submit']()} />
       <CreateDialog pack={pack} open={creating} onOpenChange={setCreating} />
       <ImportDialog open={importing} onOpenChange={setImporting} />
       <DeletedServersDialog open={restoring} onOpenChange={setRestoring} />

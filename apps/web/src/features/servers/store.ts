@@ -17,6 +17,7 @@ import {
   type Workspace,
 } from './model/file-workspace';
 import { type FileMove, isWithin, rebase } from './model/files';
+import type { PackChoice } from './model/pack';
 import { serverKey } from './model/server-key';
 
 export const removeStore = createTargetDialog<Server>();
@@ -74,6 +75,26 @@ export const changeStore = createStore(
 export function useChangeDialog() {
   const state = useSelector(changeStore, (current) => current);
   return { ...state, ...changeStore.actions };
+}
+
+interface PackState {
+  isOpen: boolean;
+  target: ServerRef | null;
+  pack: PackChoice | null;
+}
+
+export const packStore = createStore(
+  { isOpen: false, target: null, pack: null } as PackState,
+  ({ setState }) => ({
+    open: ({ remote, id }: ServerRef, pack: PackChoice) =>
+      setState(() => ({ isOpen: true, target: { remote, id }, pack })),
+    close: () => setState((state) => ({ ...state, isOpen: false })),
+  }),
+);
+
+export function usePackDialog() {
+  const state = useSelector(packStore, (current) => current);
+  return { ...state, ...packStore.actions };
 }
 
 type FileDialog = 'new-file' | 'new-folder' | 'rename' | 'remove';

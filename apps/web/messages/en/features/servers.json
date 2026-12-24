@@ -233,6 +233,49 @@
         "unknown": "Couldn't check",
         "update_hint": "After the change, install the updates from the Content tab."
       },
+      "pack": {
+        "install": "Install",
+        "update": "Update",
+        "reinstall": "Reinstall",
+        "install_title": "Install {name}",
+        "update_title": "Update {name}",
+        "reinstall_title": "Reinstall {name}",
+        "install_description": "The server changes to the software the modpack needs. Your worlds stay, but an older version may not open them.",
+        "update_description": "The modpack's settings files are replaced. Your worlds and the mods you added stay.",
+        "download": "Download",
+        "download_server_pack": "Server pack, {size}",
+        "download_modpack": "Modpack without client-only mods",
+        "clean_plugins": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Remove the plugin you added",
+              "countPlural=other": "Remove the {count} plugins you added"
+            }
+          }
+        ],
+        "clean_mods": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Remove the mod you added",
+              "countPlural=other": "Remove the {count} mods you added"
+            }
+          }
+        ]
+      },
       "settings": {
         "title": "{name} settings",
         "description": "Change how this server runs.",

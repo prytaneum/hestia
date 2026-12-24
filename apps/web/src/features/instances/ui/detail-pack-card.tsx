@@ -20,7 +20,9 @@ export function InstancePackCard({ id, busy }: { id: string; busy: boolean }) {
       pack={pack}
       update={update ? { id: update.id, version: update.number } : null}
       busy={busy}
-      apply={apply}
+      onApply={apply.mutate}
+      applying={apply.isPending}
+      applyError={apply.error}
       unlink={unlink}
     />
   );

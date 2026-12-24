@@ -1,4 +1,8 @@
-import type { NewPackServer, NewServer } from '@/api/server';
+import type {
+  CreateFromPackFile,
+  NewPackServer,
+  NewServer,
+} from '@/api/server';
 
 import { GAME_PORT } from './address';
 import type { PackChoice } from './pack';
@@ -44,7 +48,7 @@ export function packDefaults(pack: PackChoice): CreateFormValues {
   return {
     ...createFormDefaults,
     software: pack.software ?? '',
-    gameVersion: pack.gameVersion,
+    gameVersion: pack.gameVersion ?? '',
     name: packServerName(pack),
   };
 }
@@ -58,8 +62,9 @@ export function isPortValid(port: string): boolean {
 }
 
 export type CreateRequest =
-  | { kind: 'server'; server: NewServer; packFile?: string }
-  | { kind: 'pack'; server: NewPackServer };
+  | { kind: 'server'; server: NewServer }
+  | { kind: 'pack'; server: NewPackServer }
+  | { kind: 'pack-file'; path: string; server: CreateFromPackFile };
 
 export function createRequest(
   values: CreateFormValues,
@@ -75,22 +80,28 @@ export function createRequest(
   const port = parsePort(values.port.trim());
   const common = {
     name: resolved.name,
-    ports: port === undefined ? undefined : { [GAME_PORT]: port },
     memoryMax: resolved.memoryMax,
     eula: values.eula,
   };
-  if (pack?.source.kind === 'project') {
-    return { kind: 'pack', server: { ...common, pack: pack.source.request } };
+  if (pack) {
+    const { source } = pack;
+    return source.kind === 'project'
+      ? { kind: 'pack', server: { ...common, port, pack: source.request } }
+      : {
+          kind: 'pack-file',
+          path: source.path,
+          server: { ...common, port },
+        };
   }
   return {
     kind: 'server',
     server: {
       ...common,
+      ports: port === undefined ? undefined : { [GAME_PORT]: port },
       software: resolved.software,
       softwareVersion: resolved.softwareVersion ?? undefined,
       gameVersion: resolved.gameVersion,
       jvmArgs: [],
     },
-    packFile: pack?.source.path,
   };
 }

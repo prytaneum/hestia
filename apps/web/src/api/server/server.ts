@@ -2,6 +2,7 @@ import type { Paginated } from '../core/pagination';
 import { client, type Unlisten } from '../core/transport';
 import { request, type Sourced } from '../daemon';
 import type {
+  CreateFromPackFile,
   IconDesign,
   ImportServer,
   InspectedServer,
@@ -14,6 +15,7 @@ import type {
 } from '../generated/daemon';
 
 export type {
+  CreateFromPackFile,
   DiskUsage,
   FoundServer,
   IconDesign,
@@ -90,6 +92,18 @@ export const serverApi = {
     request(remote, 'POST /v1/servers', {}, server).then(at(remote)),
   createFromPack: (remote: string, server: NewPackServer) =>
     request(remote, 'POST /v1/packs/server', {}, server).then(at(remote)),
+  createFromPackFile: (
+    remote: string,
+    path: string,
+    server: CreateFromPackFile,
+  ) =>
+    client
+      .call<WireServer>('server', 'create_server_from_pack', {
+        remote,
+        path,
+        server,
+      })
+      .then(at(remote)),
   inspect: (remote: string, path: string) =>
     client.call<InspectedServer>('server', 'inspect_server', { remote, path }),
   import: (remote: string, path: string, server: ImportServer) =>

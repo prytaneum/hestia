@@ -1,13 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { catalogApi, type Project } from '@/api/content';
-import { type ServerRef, serverPackApi } from '@/api/server';
+import { catalogApi, type Folder, type Project } from '@/api/content';
+import {
+  type Server,
+  type ServerRef,
+  serverBackupApi,
+  serverPackApi,
+} from '@/api/server';
+import { useInstalled } from '@/features/content';
 import { useRemote } from '@/features/daemon';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
-import { filePack, projectPack } from '../model/pack';
+import { serverStore } from '../model/content-host';
+import {
+  addedByHand,
+  filePack,
+  newestVersion,
+  type PackChoice,
+  projectPack,
+} from '../model/pack';
+import { useServerFolders } from './content';
 import { packQuery, packUpdateQuery } from './options';
+
+const NO_FOLDERS: Folder[] = [];
 
 export function useServerPack(server: ServerRef) {
   const link = useRemote(server.remote);
@@ -21,14 +37,33 @@ export function useServerPackUpdate(server: ServerRef, enabled: boolean) {
   return useQuery({ ...packUpdateQuery(server), enabled });
 }
 
-export function useApplyServerPack(server: ServerRef) {
-  const pack = useServerPack(server).data;
+export function useAddedContent(server: Server) {
+  const folders = useServerFolders(server);
+  const installed = useInstalled(serverStore(server), folders ?? NO_FOLDERS);
+  const pack = useServerPack(server);
+  return folders && installed.data && pack.isSuccess
+    ? addedByHand(installed.data, pack.data)
+    : [];
+}
+
+export function useInstallPack(server: ServerRef) {
   return useMutation({
     meta: { inlineError: true },
-    mutationFn: async (versionId: string) => {
-      if (!pack?.link) return;
-      const { provider, projectId } = pack.link;
-      await serverPackApi.install(server, { provider, projectId, versionId });
+    mutationFn: async ({
+      pack: { source },
+      clean,
+      backup,
+    }: {
+      pack: PackChoice;
+      clean: boolean;
+      backup: boolean;
+    }) => {
+      if (backup) await serverBackupApi.create(server);
+      if (source.kind === 'file') {
+        await serverPackApi.import(server, source.path, clean);
+      } else {
+        await serverPackApi.install(server, source.request, clean);
+      }
     },
   });
 }
@@ -57,7 +92,16 @@ export function useChoosePack() {
         'modpack',
         {},
       );
-      return projectPack(source, versions);
+      const version = newestVersion(versions);
+      return version
+        ? projectPack(source, {
+            versionId: version.id,
+            version: version.number,
+            loaders: version.loaders,
+            gameVersions: version.gameVersions,
+            serverPackSize: version.serverPack?.size ?? null,
+          })
+        : null;
     },
     onSuccess: (pack) => {
       if (pack) return;

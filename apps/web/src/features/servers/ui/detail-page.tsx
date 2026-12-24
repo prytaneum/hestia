@@ -34,6 +34,7 @@ import { playStore } from '../store';
 import { DetailMeta } from './detail-meta';
 import { DuplicateServerDialog } from './duplicate-dialog';
 import { LaunchControl, PowerMenu } from './launch-control';
+import { PackDialog } from './pack-dialog';
 import { PlayDialog } from './play-dialog';
 import { TaskDialogs } from './schedule-dialog';
 import { RemoveServerDialog, ServerActionsMenu } from './server-actions';
@@ -158,6 +159,7 @@ function ServerDetail({
       <PlayDialog />
       <TaskDialogs />
       <ChangeSoftwareDialog />
+      <PackDialog />
       <DuplicateServerDialog
         onDuplicated={() => navigate({ to: '/servers' })}
       />

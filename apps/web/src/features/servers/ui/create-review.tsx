@@ -9,7 +9,7 @@ import { m } from '@/paraglide/messages.js';
 
 import { EULA_URL } from '../model/create-form';
 import { memoryBytes } from '../model/memory';
-import type { PackChoice } from '../model/pack';
+import { type PackChoice, packDownload, packLabel } from '../model/pack';
 import type { CreatePlan } from '../queries/create-plan';
 
 export function ReviewStep({
@@ -46,7 +46,13 @@ export function ReviewStep({
         {pack && (
           <Stat
             label={m['app.servers.create.modpack']()}
-            value={[pack.name, pack.version].join(' ')}
+            value={packLabel(pack)}
+          />
+        )}
+        {pack && (
+          <Stat
+            label={m['app.servers.pack.download']()}
+            value={packDownload(pack)}
           />
         )}
         {software && (

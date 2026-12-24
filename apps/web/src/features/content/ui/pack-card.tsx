@@ -16,8 +16,8 @@ import { Button } from '@/components/ui/button';
 import { useCopy } from '@/hooks/use-copy';
 import { m } from '@/paraglide/messages.js';
 
-interface PackAction<T> {
-  mutate: (input: T, options?: { onSuccess?: () => void }) => void;
+interface UnlinkAction {
+  mutate: (input: undefined, options?: { onSuccess?: () => void }) => void;
   isPending: boolean;
   error: unknown;
 }
@@ -37,11 +37,21 @@ interface PackCardProps {
   };
   update: { id: string; version: string } | null;
   busy: boolean;
-  apply: PackAction<string>;
-  unlink: PackAction<undefined>;
+  onApply: (versionId: string) => void;
+  applying?: boolean;
+  applyError?: unknown;
+  unlink: UnlinkAction;
 }
 
-export function PackCard({ pack, update, busy, apply, unlink }: PackCardProps) {
+export function PackCard({
+  pack,
+  update,
+  busy,
+  onApply,
+  applying = false,
+  applyError,
+  unlink,
+}: PackCardProps) {
   const [unlinking, setUnlinking] = useState(false);
 
   return (
@@ -68,26 +78,28 @@ export function PackCard({ pack, update, busy, apply, unlink }: PackCardProps) {
           (update ? (
             <Button
               size="sm"
-              disabled={busy || apply.isPending}
-              onClick={() => apply.mutate(update.id)}
+              disabled={busy || applying}
+              onClick={() => onApply(update.id)}
             >
               <ArrowCircleUpIcon data-icon="inline-start" />
-              {m['app.content.pack.update_available']({
-                version: update.version,
-              })}
+              <span className="truncate">
+                {m['app.content.pack.update_available']({
+                  version: update.version,
+                })}
+              </span>
             </Button>
           ) : (
             <Button
               variant="outline"
               size="sm"
-              disabled={busy || apply.isPending}
-              onClick={() => pack.versionId && apply.mutate(pack.versionId)}
+              disabled={busy || applying}
+              onClick={() => pack.versionId && onApply(pack.versionId)}
             >
               <ArrowClockwiseIcon data-icon="inline-start" />
               {m['app.content.pack.reinstall']()}
             </Button>
           ))}
-        <ErrorText error={apply.error} />
+        <ErrorText error={applyError} />
         {pack.blocked.length > 0 && <BlockedFiles files={pack.blocked} />}
         <Button
           variant="ghost"

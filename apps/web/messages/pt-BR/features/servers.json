@@ -233,6 +233,49 @@
         "unknown": "Não foi possível verificar",
         "update_hint": "Depois da troca, instale as atualizações na aba Conteúdo."
       },
+      "pack": {
+        "install": "Instalar",
+        "update": "Atualizar",
+        "reinstall": "Reinstalar",
+        "install_title": "Instalar {name}",
+        "update_title": "Atualizar {name}",
+        "reinstall_title": "Reinstalar {name}",
+        "install_description": "O servidor muda para o software de que o modpack precisa. Seus mundos ficam, mas uma versão mais antiga pode não abri-los.",
+        "update_description": "Os arquivos de configuração do modpack são substituídos. Seus mundos e os mods que você adicionou ficam.",
+        "download": "Download",
+        "download_server_pack": "Pacote de servidor, {size}",
+        "download_modpack": "Modpack sem os mods só para clientes",
+        "clean_plugins": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Remover o plugin que você adicionou",
+              "countPlural=other": "Remover os {count} plugins que você adicionou"
+            }
+          }
+        ],
+        "clean_mods": [
+          {
+            "declarations": [
+              "input count",
+              "local countPlural = count: plural"
+            ],
+            "selectors": [
+              "countPlural"
+            ],
+            "match": {
+              "countPlural=one": "Remover o mod que você adicionou",
+              "countPlural=other": "Remover os {count} mods que você adicionou"
+            }
+          }
+        ]
+      },
       "settings": {
         "title": "Configurações de {name}",
         "description": "Altere como este servidor roda.",

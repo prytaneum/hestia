@@ -17,11 +17,10 @@ import {
   type ServerUpdate,
   serverApi,
   serverBackupApi,
-  serverPackApi,
 } from '@/api/server';
 import { useRemote, useRemotes } from '@/features/daemon';
 import { renderIcon } from '@/features/icons';
-import { errorMessage, logError } from '@/lib/errors';
+import { logError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
 
@@ -106,22 +105,17 @@ async function createServer(
   remote: string,
   request: CreateRequest,
 ): Promise<Server> {
-  if (request.kind === 'pack') {
-    return serverApi.createFromPack(remote, request.server);
+  switch (request.kind) {
+    case 'pack':
+      return serverApi.createFromPack(remote, request.server);
+    case 'pack-file':
+      return serverApi.createFromPackFile(remote, request.path, request.server);
+    case 'server': {
+      const created = await serverApi.create(remote, request.server);
+      await serverApi.install(created).catch(logError);
+      return created;
+    }
   }
-  const created = await serverApi.create(remote, request.server);
-  if (request.packFile === undefined) {
-    await serverApi.install(created).catch(logError);
-    return created;
-  }
-  await serverPackApi.import(created, request.packFile).catch((error) =>
-    notify({
-      level: 'error',
-      title: m['app.servers.notice.failed']({ name: created.name }),
-      body: errorMessage(error),
-    }),
-  );
-  return created;
 }
 
 export function useCreateServer() {
