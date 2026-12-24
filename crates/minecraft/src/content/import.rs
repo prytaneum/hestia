@@ -66,9 +66,7 @@ impl Content {
             .copied()
             .find(|kind| kind.accepts(&name, false));
         let found = match expected {
-            Some(kind @ (ContentKind::Mod | ContentKind::Plugin)) => {
-                classify_jar(path, kind, mod_manifests).await?
-            }
+            Some(kind) if kind.needs_loader() => classify_jar(path, kind, mod_manifests).await?,
             Some(_) => classify(path, &[], true).await?,
             None => None,
         };
