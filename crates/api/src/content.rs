@@ -1,4 +1,3 @@
-use common::pagination::Paginated;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -78,29 +77,6 @@ impl Route for ListContent {
     const PATH: &'static str = "/v1/servers/{server}/content";
     type Body = ();
     type Response = Data<Vec<ContentFile>>;
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct SearchContent {
-    pub server: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<ContentKind>,
-    #[serde(default)]
-    pub text: String,
-    #[serde(default)]
-    pub page: u32,
-    #[serde(default)]
-    pub page_size: u32,
-}
-
-impl Route for SearchContent {
-    const METHOD: Method = Method::Get;
-    const PATH: &'static str = "/v1/servers/{server}/content/search";
-    type Body = ();
-    type Response = Paginated<Project>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

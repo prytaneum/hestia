@@ -1,10 +1,12 @@
-use api::content::SearchContent;
-use clap::Args;
+use api::catalog::{Environment, SearchCatalog, SearchQuery, Sort};
+use clap::{Args, ValueEnum};
 use client::ClientError;
+use common::pagination::Page;
 
-use super::Kind;
+use super::categories;
+use super::scope::ScopeArgs;
 use crate::app::App;
-use crate::ui::Table;
+use crate::ui::{Table, usage_error};
 
 const PAGE_SIZE: u32 = 20;
 const MAX_SUMMARY_CHARS: usize = 60;
@@ -12,37 +14,71 @@ const MAX_SUMMARY_CHARS: usize = 60;
 #[derive(Debug, Args)]
 #[command(
     after_help = "Example:\n  hestia server content search survival permissions\n  \
+                  hestia server content search survival --sort updated --category economy\n  \
                   hestia server content search survival terrain --kind datapack"
 )]
 pub struct Search {
-    #[arg(help = "Server name or id")]
-    server: String,
-    #[arg(help = "Text to search for, omit to list the most popular")]
+    #[command(flatten)]
+    scope: ScopeArgs,
+    #[arg(help = "Text to search for, omit to list everything that fits")]
     text: Vec<String>,
+    #[arg(long, value_enum, default_value_t = Order::Relevance, help = "Order of the results")]
+    sort: Order,
     #[arg(
-        long,
-        help = "Kind of content [default: what the server's software loads]"
+        long = "category",
+        value_name = "CATEGORY",
+        help = "Category to search in, one of those `hestia server content categories` lists, can be repeated"
     )]
-    kind: Option<Kind>,
-    #[arg(
-        long,
-        help = "Provider to search, see `hestia content providers` [default: the first one that offers the kind]"
-    )]
-    provider: Option<String>,
+    categories: Vec<String>,
     #[arg(long, default_value_t = 1, help = "Page of results")]
     page: u32,
 }
 
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum Order {
+    Relevance,
+    Downloads,
+    Follows,
+    Newest,
+    Updated,
+}
+
+impl From<Order> for Sort {
+    fn from(order: Order) -> Self {
+        match order {
+            Order::Relevance => Self::Relevance,
+            Order::Downloads => Self::Downloads,
+            Order::Follows => Self::Follows,
+            Order::Newest => Self::Newest,
+            Order::Updated => Self::Updated,
+        }
+    }
+}
+
 pub async fn run(app: &App, args: Search) -> Result<(), ClientError> {
-    let route = SearchContent {
-        server: args.server,
-        provider: args.provider,
-        kind: args.kind.map(Into::into),
+    let client = app.client()?;
+    let scope = args.scope.resolve(&client).await?;
+    let sort = args.sort.into();
+    if !scope.provider.sorts.contains(&sort) {
+        usage_error(format_args!(
+            "{} can't sort its results that way",
+            scope.provider.name
+        ));
+    }
+    let query = SearchQuery {
+        categories: categories::pick(&client, &scope, &args.categories).await?,
+        provider: scope.provider.id,
+        kinds: vec![scope.kind],
         text: args.text.join(" "),
-        page: args.page,
-        page_size: PAGE_SIZE,
+        target: scope.target,
+        sort,
+        environment: Some(Environment::Server),
+        page: Page {
+            page: args.page,
+            page_size: PAGE_SIZE,
+        },
     };
-    let found = app.client()?.send(&route, &()).await?;
+    let found = client.send(&SearchCatalog {}, &query).await?;
     app.output.show(&found, |found| {
         Table::new(
             ["PROJECT", "NAME", "DOWNLOADS", "SUMMARY"],

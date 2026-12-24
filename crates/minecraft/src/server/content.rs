@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::download::Progress;
-use common::pagination::{Page, Paginated};
 use db::daemon::ServerRecord;
 use tokio::io::AsyncRead;
 use uuid::Uuid;
@@ -16,9 +15,8 @@ use super::session::{Hold, Session};
 use super::shim::Previous;
 use super::{ServerError, ServerEvent, ServerManager};
 use crate::content::{
-    Compatibility, ContentError, ContentFile, ContentKind, DATA_PACKS, Environment, Folder,
-    Imported, InstallReport, InstallRequest, Location, Planned, Project, ProviderId, SearchQuery,
-    Sort, Target, Update, base_name,
+    Compatibility, ContentError, ContentFile, ContentKind, DATA_PACKS, Folder, Imported,
+    InstallReport, InstallRequest, Location, Planned, ProviderId, Target, Update, base_name,
 };
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
@@ -28,14 +26,6 @@ pub struct ServerContent {
     pub kind: ContentKind,
     pub folder: String,
     pub file: ContentFile,
-}
-
-#[derive(Debug, Clone)]
-pub struct ContentSearch {
-    pub provider: Option<ProviderId>,
-    pub kind: Option<ContentKind>,
-    pub text: String,
-    pub page: Page,
 }
 
 #[derive(Debug, Clone)]
@@ -117,26 +107,6 @@ impl ServerManager {
             );
         }
         Ok(checked)
-    }
-
-    pub async fn search_content(
-        &self,
-        server: &str,
-        search: ContentSearch,
-    ) -> Result<Paginated<Project>, ServerError> {
-        let record = self.find(server).await?;
-        let kind = self.kind(&record, search.kind)?;
-        let query = SearchQuery {
-            provider: self.content.provider(search.provider, kind)?,
-            kinds: vec![kind],
-            text: search.text,
-            target: self.target(&record)?,
-            sort: Sort::default(),
-            categories: Vec::new(),
-            environment: Some(Environment::Server),
-            page: search.page,
-        };
-        Ok(self.content.search(&query).await?)
     }
 
     #[tracing::instrument(skip(self))]

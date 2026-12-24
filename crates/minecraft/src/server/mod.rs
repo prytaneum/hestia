@@ -22,7 +22,7 @@ mod stored;
 mod tasks;
 mod worlds;
 
-pub use content::{ContentRequest, ContentSearch, ServerContent};
+pub use content::{ContentRequest, ServerContent};
 pub use db::daemon::{BackupKind, BackupRecord as Backup};
 pub use error::{ServerError, ServerErrorCode};
 pub use files::FileEntry;

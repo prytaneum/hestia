@@ -1,8 +1,12 @@
 mod add;
+mod categories;
 mod install;
 mod ls;
+mod scope;
 mod search;
+mod show;
 mod update;
+mod versions;
 
 use api::content::{
     ContentFile, ContentKind, ContentToggle, ListContent, RemoveContent, ToggleContent,
@@ -11,8 +15,11 @@ use clap::{Subcommand, ValueEnum};
 use client::{Client, ClientError};
 
 use self::add::Add;
+use self::categories::Categories;
 use self::search::Search;
+use self::show::Show;
 use self::update::Update;
+use self::versions::Versions;
 use crate::app::App;
 use crate::ui::{Confirm, usage_error};
 
@@ -27,6 +34,12 @@ pub enum ContentCommand {
     },
     #[command(about = "Search for content that fits a server")]
     Search(Search),
+    #[command(about = "List the categories a search can be narrowed to")]
+    Categories(Categories),
+    #[command(visible_alias = "inspect", about = "Show the details of a project")]
+    Show(Show),
+    #[command(about = "List a project's versions that fit a server")]
+    Versions(Versions),
     #[command(about = "Add a project or a local file to a stopped server")]
     Add(Add),
     #[command(about = "Update a stopped server's content")]
@@ -68,6 +81,9 @@ impl ContentCommand {
         match self {
             Self::Ls { server } => ls::run(app, server).await,
             Self::Search(args) => search::run(app, args).await,
+            Self::Categories(args) => categories::run(app, args).await,
+            Self::Show(args) => show::run(app, args).await,
+            Self::Versions(args) => versions::run(app, args).await,
             Self::Add(args) => add::run(app, args).await,
             Self::Update(args) => update::run(app, args).await,
             Self::Enable { server, content } => toggle(app, server, &content, true).await,

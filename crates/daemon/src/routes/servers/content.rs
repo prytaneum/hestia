@@ -1,12 +1,11 @@
 use api::content::{
     CheckContent, CheckedContent, Compatibility, ContentFile, ContentKind, ContentRequest,
     ContentSource, ContentToggle, ContentUpdate, ImportedContent, InstallContent, InstallReport,
-    ListContent, ListContentUpdates, Project, RemoveContent, SearchContent, ToggleContent,
-    ToggledContent, UploadContent,
+    ListContent, ListContentUpdates, Project, RemoveContent, ToggleContent, ToggledContent,
+    UploadContent,
 };
-use common::pagination::{Page, Paginated};
 use minecraft::content as domain;
-use minecraft::server::{ContentSearch, ServerContent};
+use minecraft::server::ServerContent;
 use tokio::io::AsyncRead;
 
 use crate::error::ApiError;
@@ -16,7 +15,6 @@ use crate::router::{Ctx, Routes};
 pub fn register(routes: &mut Routes) {
     routes
         .add(Access::Paired, list)
-        .add(Access::Paired, search)
         .add(Access::Paired, updates)
         .add(Access::Paired, check)
         .add(Access::Paired, install)
@@ -47,24 +45,6 @@ async fn list(
             source: file.source.map(source),
         })
         .collect())
-}
-
-async fn search(ctx: Ctx, query: SearchContent, (): ()) -> Result<Paginated<Project>, ApiError> {
-    let search = ContentSearch {
-        provider: query.provider.as_deref().map(provider),
-        kind: query.kind.map(domain_kind),
-        text: query.text,
-        page: Page {
-            page: query.page,
-            page_size: query.page_size,
-        },
-    };
-    let found = ctx
-        .state
-        .servers()
-        .search_content(&query.server, search)
-        .await?;
-    Ok(found.map(project))
 }
 
 async fn updates(
