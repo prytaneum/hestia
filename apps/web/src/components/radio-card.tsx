@@ -21,7 +21,10 @@ export function RadioCard({
   description?: ReactNode;
 }) {
   return (
-    <FieldLabel htmlFor={id}>
+    <FieldLabel
+      htmlFor={id}
+      className="has-data-checked:border-ember/40 has-data-checked:bg-ember/10 dark:has-data-checked:border-ember/40 dark:has-data-checked:bg-ember/10"
+    >
       <Field orientation="horizontal">
         <FieldContent>
           <FieldTitle>{title}</FieldTitle>

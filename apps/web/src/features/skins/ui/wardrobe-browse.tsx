@@ -140,7 +140,7 @@ function BrowseTile({
       className={cn(
         'flex flex-col border outline-none focus-visible:border-ring',
         selected
-          ? 'border-ember bg-muted'
+          ? 'border-ember bg-ember/10'
           : 'border-transparent hover:bg-muted/50',
       )}
     >

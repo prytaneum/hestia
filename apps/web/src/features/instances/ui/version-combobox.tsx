@@ -87,7 +87,7 @@ export function VersionCombobox({
             <ComboboxItem
               key={option.id}
               value={option}
-              className="pr-2 [contain-intrinsic-size:auto_2rem] [content-visibility:auto] aria-selected:bg-ember/15! aria-selected:data-highlighted:bg-ember/25! aria-selected:*:last:hidden"
+              className="pr-2 [contain-intrinsic-size:auto_2rem] [content-visibility:auto] aria-selected:bg-ember/10! aria-selected:data-highlighted:bg-ember/15! aria-selected:*:last:hidden"
             >
               <span className="font-mono">{option.id}</span>
               <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
