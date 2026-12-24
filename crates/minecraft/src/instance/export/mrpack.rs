@@ -88,19 +88,16 @@ impl Exporter for Mrpack {
         };
         let mut files = Vec::new();
         for (path, size) in context.files {
-            let linked = links.remove(path).and_then(|file| {
-                Some(IndexFile {
+            match links.remove(path) {
+                Some(link) => files.push(IndexFile {
                     path: path.to_string_lossy().replace('\\', "/"),
                     hashes: Hashes {
-                        sha1: file.sha1?,
-                        sha512: file.sha512?,
+                        sha1: link.sha1,
+                        sha512: link.sha512,
                     },
-                    downloads: vec![file.url?],
-                    file_size: file.size,
-                })
-            });
-            match linked {
-                Some(file) => files.push(file),
+                    downloads: vec![link.url],
+                    file_size: link.size,
+                }),
                 None => archive.file(context.root, path, *size, OVERRIDES),
             }
         }

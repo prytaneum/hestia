@@ -178,7 +178,6 @@ fn version_file(file: domain::VersionFile) -> VersionFile {
         name: file.name,
         url: file.url,
         size: file.size,
-        sha1: file.sha1,
     }
 }
 

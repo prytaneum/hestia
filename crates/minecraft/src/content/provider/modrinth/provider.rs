@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 
 use super::pack;
 use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, SideWire, VersionWire};
-use crate::content::files::Hashes;
+use crate::content::hash::HashKind;
 use crate::content::provider::{
     Category, Channel, Environment, PackManifest, Project, ProjectDetails, Provider, ProviderId,
     SearchQuery, Sort, Target, Version, filters_loader, http,
@@ -322,9 +322,13 @@ impl Provider for Modrinth {
             .ok_or_else(|| ContentError::NotFound(id.to_owned()))
     }
 
-    async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError> {
+    fn hash(&self) -> HashKind {
+        HashKind::Sha1
+    }
+
+    async fn identify(&self, hashes: &[String]) -> Result<Vec<(String, Version)>, ContentError> {
         let found = self
-            .by_hash(files.iter().map(|file| file.sha1.as_str()).collect())
+            .by_hash(hashes.iter().map(String::as_str).collect())
             .await?;
         Ok(found
             .into_iter()

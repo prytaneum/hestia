@@ -1,7 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use super::files::{Hashes, scan};
+use super::files::scan;
+use super::hash::HashedFile;
+use super::identity::recognized;
 use super::provider::{Target, Version, filters_loader};
 use super::{Content, ContentError, ContentFile, Location, Source};
 
@@ -21,28 +23,27 @@ impl Content {
     ) -> Result<Vec<(ContentFile, Compatibility)>, ContentError> {
         let mut local = Vec::new();
         for file in scan(&location.dir, location.kind).await? {
-            let is_folder = file.hashes.is_none();
+            let is_folder = file.hashed.is_none();
             if file.enabled && !(is_folder && is_empty(&location.dir.join(&file.file_name)).await) {
                 local.push(file);
             }
         }
-        let sources = self.identify(&local).await;
+        let sources = self.identify(&local, Some(location.kind)).await;
         let games = target.game_versions();
         let accepted = filters_loader(location.kind, target);
         let mut known: HashMap<String, Compatibility> = HashMap::new();
         for provider in self.providers.all() {
-            let installed: Vec<(Hashes, Source)> = local
+            let installed: Vec<(HashedFile, Source)> = local
                 .iter()
-                .filter_map(|file| file.hashes.as_ref())
-                .filter_map(|hashes| Some((hashes.clone(), sources.get(&hashes.sha1)?.clone())))
+                .filter_map(|file| file.hashed.as_ref())
+                .filter_map(|file| Some((file.clone(), sources.get(&file.sha1)?.clone())))
                 .filter(|(_, source)| source.provider == provider.id())
                 .collect();
             if installed.is_empty() || !provider.available().await {
                 continue;
             }
-            let hashes: Vec<Hashes> = installed.iter().map(|(hashes, _)| hashes.clone()).collect();
-            let supported: HashSet<String> = provider
-                .identify(&hashes)
+            let files: Vec<HashedFile> = installed.iter().map(|(file, _)| file.clone()).collect();
+            let supported: HashSet<String> = recognized(provider, &files)
                 .await?
                 .into_iter()
                 .filter(|(_, version)| {
@@ -59,7 +60,7 @@ impl Content {
                 .collect();
             let (supported, rest): (Vec<_>, Vec<_>) = installed
                 .into_iter()
-                .map(|(hashes, source)| (hashes.sha1, source))
+                .map(|(file, source)| (file.sha1, source))
                 .partition(|(sha1, _)| supported.contains(sha1));
             let updates: HashMap<String, Version> = provider
                 .updates(&rest, location.kind, target)
@@ -87,7 +88,7 @@ impl Content {
         let mut checked: Vec<_> = local
             .into_iter()
             .map(|file| {
-                let sha1 = file.hashes.as_ref().map(|hashes| hashes.sha1.as_str());
+                let sha1 = file.hashed.as_ref().map(|hashed| hashed.sha1.as_str());
                 let source = sha1.and_then(|sha1| sources.get(sha1)).cloned();
                 let compatibility = sha1
                     .and_then(|sha1| known.get(sha1))

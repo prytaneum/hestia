@@ -373,7 +373,7 @@ impl Content {
         });
         let hashes: Vec<&str> = files
             .iter()
-            .filter_map(|file| file.version.file.sha1.as_deref())
+            .filter_map(|file| file.version.file.sha1())
             .collect();
         let client_only = self.client_only(&hashes).await;
         files
@@ -382,8 +382,7 @@ impl Content {
                     || file
                         .version
                         .file
-                        .sha1
-                        .as_ref()
+                        .sha1()
                         .is_some_and(|sha1| client_only.contains(sha1))
             })
             .map(|file| {

@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use common::download::Checksum;
 use serde::{Deserialize, Deserializer};
 
 use crate::content::ContentKind;
@@ -252,12 +253,12 @@ impl FileWire {
                 name: self.file_name,
                 url: self.download_url,
                 size: self.file_length,
-                sha1: self
+                checksum: self
                     .hashes
                     .into_iter()
                     .find(|hash| hash.algo == SHA1)
-                    .map(|hash| hash.value),
-                sha512: None,
+                    .map(|hash| hash.value)
+                    .map(Checksum::Sha1),
             },
             server_pack: None,
             dependencies: self
@@ -267,6 +268,7 @@ impl FileWire {
                 .map(|dependency| Dependency {
                     project_id: Some(dependency.mod_id.to_string()),
                     version_id: None,
+                    name: None,
                 })
                 .collect(),
         }

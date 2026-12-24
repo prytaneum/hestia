@@ -9,6 +9,7 @@ use common::http::Client;
 use serde::{Deserialize, Serialize};
 
 use super::curseforge::CurseForge;
+use super::hangar::Hangar;
 use super::modrinth::Modrinth;
 use super::{KeyStatus, Provider, Sort};
 use crate::content::{ContentError, ContentKind};
@@ -20,6 +21,7 @@ pub struct ProviderId(Cow<'static, str>);
 impl ProviderId {
     pub const MODRINTH: Self = Self(Cow::Borrowed("modrinth"));
     pub const CURSEFORGE: Self = Self(Cow::Borrowed("curseforge"));
+    pub const HANGAR: Self = Self(Cow::Borrowed("hangar"));
 }
 
 impl fmt::Display for ProviderId {
@@ -57,7 +59,8 @@ impl Providers {
         Self {
             registered: vec![
                 Box::new(Modrinth::new(http.clone())),
-                Box::new(CurseForge::new(http, curseforge)),
+                Box::new(CurseForge::new(http.clone(), curseforge)),
+                Box::new(Hangar::new(http)),
             ],
         }
     }

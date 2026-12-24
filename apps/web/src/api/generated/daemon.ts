@@ -272,7 +272,7 @@ export type ToggledContent = { fileName: string, };
 
 export type Version = { version: string, apiVersion: string, os: string, arch: string, executable?: string | null, };
 
-export type VersionFile = { name: string, url: string | null, size: number, sha1: string | null, };
+export type VersionFile = { name: string, url: string | null, size: number, };
 
 export type VersionQuery = { provider: string, projectId: string, kind: ContentKind, target: ContentTarget, };
 

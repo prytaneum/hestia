@@ -1,8 +1,8 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use ts_rs::TS;
 
-use common::download::{Checksum, Job, Progress};
+use common::download::{Job, Progress};
 use serde::{Deserialize, Serialize};
 
 use super::files::{self, LocalFile, scan};
@@ -48,7 +48,7 @@ pub struct Update {
 
 struct Plan {
     versions: Vec<Version>,
-    missing: Vec<String>,
+    missing: BTreeSet<String>,
 }
 
 impl Content {
@@ -84,14 +84,18 @@ impl Content {
         }
 
         let local = scan(dir, kind).await?;
-        let sources = self.identify(&local).await;
+        let sources = self.identify(&local, Some(kind)).await;
         let existing: HashSet<String> = sources
             .values()
             .filter(|source| source.provider == request.provider)
             .filter(|source| source.project_id != primary.project_id)
             .map(|source| source.project_id.clone())
             .collect();
-        let plan = resolve(provider, primary, kind, target, &existing).await?;
+        let titles: HashSet<String> = sources
+            .values()
+            .map(|source| source.title.to_lowercase())
+            .collect();
+        let plan = resolve(provider, primary, kind, target, &existing, &titles).await?;
         let ids: Vec<String> = plan
             .versions
             .iter()
@@ -186,10 +190,10 @@ impl Content {
         target: &Target,
     ) -> Result<Vec<Update>, ContentError> {
         let local = scan(&location.dir, location.kind).await?;
-        let sources = self.identify(&local).await;
+        let sources = self.identify(&local, Some(location.kind)).await;
         let names: HashMap<&str, &str> = local
             .iter()
-            .filter_map(|file| Some((file.hashes.as_ref()?.sha1.as_str(), file.file_name.as_str())))
+            .filter_map(|file| Some((file.hashed.as_ref()?.sha1.as_str(), file.file_name.as_str())))
             .collect();
         let mut updates = Vec::new();
         for provider in self.providers.all() {
@@ -231,8 +235,8 @@ pub(super) fn file_job(dir: &Path, file: &VersionFile) -> Result<Job, ContentErr
     if file.size > 0 {
         job = job.size(file.size);
     }
-    if let Some(sha1) = &file.sha1 {
-        job = job.checksum(Checksum::Sha1(sha1.clone()));
+    if let Some(checksum) = &file.checksum {
+        job = job.checksum(checksum.clone());
     }
     Ok(job)
 }
@@ -253,15 +257,19 @@ async fn resolve(
     kind: ContentKind,
     target: &Target,
     existing: &HashSet<String>,
+    titles: &HashSet<String>,
 ) -> Result<Plan, ContentError> {
     let mut planned = HashSet::from([primary.project_id.clone()]);
     let mut versions = vec![primary.clone()];
-    let mut missing = Vec::new();
+    let mut missing = BTreeSet::new();
     let mut stack = vec![primary];
     while let Some(version) = stack.pop() {
         for dependency in &version.dependencies {
             let project = dependency.project_id.as_deref();
-            if project.is_some_and(|id| existing.contains(id) || planned.contains(id)) {
+            let named = dependency.name.as_ref();
+            if project.is_some_and(|id| existing.contains(id) || planned.contains(id))
+                || named.is_some_and(|name| titles.contains(&name.to_lowercase()))
+            {
                 continue;
             }
             let found = match (dependency.version_id.as_deref(), project) {
@@ -279,7 +287,7 @@ async fn resolve(
                     stack.push(found);
                 }
                 Some(_) => {}
-                None => missing.extend(project.map(str::to_owned)),
+                None => missing.extend(project.map(str::to_owned).or_else(|| named.cloned())),
             }
         }
     }
@@ -297,9 +305,9 @@ pub(super) async fn replace(
     let mut disable = false;
     for file in local {
         let same_project = file
-            .hashes
+            .hashed
             .as_ref()
-            .and_then(|hashes| sources.get(&hashes.sha1))
+            .and_then(|hashed| sources.get(&hashed.sha1))
             .is_some_and(|source| source.provider == *provider && source.project_id == project_id);
         if !same_project || file.file_name == keep {
             continue;

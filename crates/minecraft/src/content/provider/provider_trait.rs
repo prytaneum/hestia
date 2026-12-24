@@ -7,7 +7,7 @@ use super::{
     ApiKey, Category, PackFile, PackManifest, PackReference, Project, ProjectDetails, ProviderId,
     SearchQuery, Sort, Target, Version,
 };
-use crate::content::files::Hashes;
+use crate::content::hash::HashKind;
 use crate::content::{ContentError, ContentKind, Source};
 use crate::game::Side;
 
@@ -57,7 +57,9 @@ pub(crate) trait Provider: Send + Sync {
 
     async fn version(&self, project: Option<&str>, id: &str) -> Result<Version, ContentError>;
 
-    async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError>;
+    fn hash(&self) -> HashKind;
+
+    async fn identify(&self, hashes: &[String]) -> Result<Vec<(String, Version)>, ContentError>;
 
     async fn updates(
         &self,

@@ -184,7 +184,7 @@ export type UsageEvent = { id: string, usage: Usage, };
 
 export type Vendor = "mojang" | "adoptium" | "zulu";
 
-export type VersionFile = { name: string, url: string | null, size: number, sha1: string | null, };
+export type VersionFile = { name: string, url: string | null, size: number, };
 
 export type VersionKind = "release" | "snapshot" | "old_beta" | "old_alpha" | "other";
 

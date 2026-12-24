@@ -3265,6 +3265,7 @@ dependencies = [
  "db",
  "flate2",
  "fs4",
+ "futures-util",
  "hickory-resolver",
  "image",
  "md-5",

@@ -1,19 +1,14 @@
-use std::fmt::Write;
-use std::fs::File;
-use std::io::{self, Read};
+use std::io;
 use std::path::Path;
 use ts_rs::TS;
 
 use serde::Serialize;
-use sha1::{Digest, Sha1};
 
+use super::hash::HashedFile;
 use super::kind::entry;
-use super::provider::Fingerprint;
 use super::{Content, ContentError, ContentKind, Location, Source};
-use crate::core::fs;
 
 pub(crate) const DISABLED: &str = ".disabled";
-const CHUNK: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -30,26 +25,20 @@ pub(crate) struct LocalFile {
     pub file_name: String,
     pub enabled: bool,
     pub size: u64,
-    pub hashes: Option<Hashes>,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct Hashes {
-    pub sha1: String,
-    pub fingerprint: u32,
+    pub hashed: Option<HashedFile>,
 }
 
 impl Content {
     pub async fn list(&self, location: &Location) -> Result<Vec<ContentFile>, ContentError> {
         let local = scan(&location.dir, location.kind).await?;
-        let sources = self.identify(&local).await;
+        let sources = self.identify(&local, Some(location.kind)).await;
         let mut listed: Vec<ContentFile> = local
             .into_iter()
             .map(|file| {
                 let source = file
-                    .hashes
+                    .hashed
                     .as_ref()
-                    .and_then(|hashes| sources.get(&hashes.sha1))
+                    .and_then(|hashed| sources.get(&hashed.sha1))
                     .cloned();
                 ContentFile::new(file, source)
             })
@@ -60,8 +49,8 @@ impl Content {
 
     pub(crate) async fn recognized_all(&self, location: &Location) -> Result<bool, ContentError> {
         for file in scan(&location.dir, location.kind).await? {
-            if let Some(hashes) = &file.hashes
-                && !self.index.settled(&hashes.sha1).await
+            if let Some(hashed) = &file.hashed
+                && !self.index.settled(&hashed.sha1).await
             {
                 return Ok(false);
             }
@@ -141,30 +130,19 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
         if !kind.accepts(&file_name, metadata.is_dir()) {
             continue;
         }
-        let hashes = if metadata.is_dir() {
+        let hashed = if metadata.is_dir() {
             None
         } else {
-            Some(hash_file(&path).await?)
+            Some(HashedFile::read(path).await?)
         };
         files.push(LocalFile {
             enabled: !file_name.ends_with(DISABLED),
             size: if metadata.is_dir() { 0 } else { metadata.len() },
-            hashes,
+            hashed,
             file_name,
         });
     }
     Ok(files)
-}
-
-pub(crate) async fn hash_file(path: &Path) -> Result<Hashes, ContentError> {
-    let owned = path.to_path_buf();
-    fs::blocking(move || hash(&owned))
-        .await
-        .map_err(ContentError::io(path))
-}
-
-pub(crate) fn is_sha1(value: &str) -> bool {
-    value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 pub(crate) async fn toggle(
@@ -240,40 +218,6 @@ pub(crate) fn display_name(file_name: &str) -> String {
 
 pub(crate) fn base_name(file_name: &str) -> &str {
     file_name.strip_suffix(DISABLED).unwrap_or(file_name)
-}
-
-fn hash(path: &Path) -> io::Result<Hashes> {
-    let mut sha1 = Sha1::new();
-    let mut counted = 0;
-    chunks(path, |chunk| {
-        sha1.update(chunk);
-        counted += Fingerprint::counted(chunk);
-    })?;
-    let mut fingerprint = Fingerprint::new(counted);
-    chunks(path, |chunk| fingerprint.update(chunk))?;
-    let sha1 = sha1
-        .finalize()
-        .iter()
-        .fold(String::with_capacity(40), |mut out, byte| {
-            let _ = write!(out, "{byte:02x}");
-            out
-        });
-    Ok(Hashes {
-        sha1,
-        fingerprint: fingerprint.finish(),
-    })
-}
-
-fn chunks(path: &Path, mut each: impl FnMut(&[u8])) -> io::Result<()> {
-    let mut file = File::open(path)?;
-    let mut buffer = vec![0; CHUNK];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            return Ok(());
-        }
-        each(&buffer[..read]);
-    }
 }
 
 fn missing(name: &str, path: &Path, error: io::Error) -> ContentError {

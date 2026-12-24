@@ -1,22 +1,14 @@
 use chrono::{DateTime, Utc};
+use common::download::Checksum;
 use serde::Deserialize;
 
 use crate::content::ContentKind;
 use crate::content::provider::{
     BodyFormat, Category, Channel, Dependency, Project, ProjectDetails, ProviderId, Version,
-    VersionFile,
+    VersionFile, label,
 };
 
 const SITE: &str = "https://modrinth.com";
-
-fn label(name: &str) -> String {
-    let label = name.replace('-', " ");
-    let mut chars = label.trim().chars();
-    chars
-        .next()
-        .map(|first| first.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
-}
 
 fn kind_of(project_type: &str) -> ContentKind {
     match project_type {
@@ -128,7 +120,6 @@ struct FileWire {
 #[derive(Debug, Deserialize)]
 struct HashesWire {
     sha1: Option<String>,
-    sha512: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -172,8 +163,7 @@ impl VersionWire {
                 name: file.filename,
                 url: Some(file.url),
                 size: file.size,
-                sha1: file.hashes.sha1,
-                sha512: file.hashes.sha512,
+                checksum: file.hashes.sha1.map(Checksum::Sha1),
             },
             server_pack: None,
             dependencies: self
@@ -186,6 +176,7 @@ impl VersionWire {
                 .map(|dependency| Dependency {
                     project_id: dependency.project_id,
                     version_id: dependency.version_id,
+                    name: None,
                 })
                 .collect(),
         })

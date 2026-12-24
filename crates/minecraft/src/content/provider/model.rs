@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use common::download::Checksum;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -84,15 +85,24 @@ pub struct VersionFile {
     pub name: String,
     pub url: Option<String>,
     pub size: u64,
-    pub sha1: Option<String>,
     #[serde(skip)]
-    pub sha512: Option<String>,
+    pub checksum: Option<Checksum>,
 }
 
 #[derive(Debug, Clone)]
 pub struct Dependency {
     pub project_id: Option<String>,
     pub version_id: Option<String>,
+    pub name: Option<String>,
+}
+
+impl VersionFile {
+    pub(crate) fn sha1(&self) -> Option<&str> {
+        match &self.checksum {
+            Some(Checksum::Sha1(sha1)) => Some(sha1),
+            _ => None,
+        }
+    }
 }
 
 impl Channel {
@@ -113,4 +123,13 @@ pub(crate) fn newest(mut versions: Vec<Version>, channel: Channel) -> Option<Ver
     versions
         .into_iter()
         .find(|version| version.channel <= channel)
+}
+
+pub(crate) fn label(name: &str) -> String {
+    let label = name.replace(['-', '_'], " ");
+    let mut chars = label.trim().chars();
+    chars
+        .next()
+        .map(|first| first.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
 }

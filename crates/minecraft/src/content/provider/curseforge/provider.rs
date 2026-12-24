@@ -12,7 +12,7 @@ use super::wire::{
     BUKKIT, CategoryWire, Data, FileIndex, FileWire, Fingerprints, ModWire, SearchResponse,
     channel, loader_code,
 };
-use crate::content::files::Hashes;
+use crate::content::hash::HashKind;
 use crate::content::provider::{
     ApiKey, Category, Channel, PackFile, PackManifest, PackReference, Project, ProjectDetails,
     Provider, ProviderId, SearchQuery, Sort, Target, Version, VersionFile, filters_loader, http,
@@ -60,7 +60,7 @@ struct FileIds<'a> {
 
 #[derive(Serialize)]
 struct FingerprintLookup<'a> {
-    fingerprints: &'a [u32],
+    fingerprints: &'a [u64],
 }
 
 impl CurseForge {
@@ -371,15 +371,15 @@ impl Provider for CurseForge {
             .ok_or_else(|| ContentError::NotFound(id.to_owned()))
     }
 
-    async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError> {
-        if files.is_empty() {
+    fn hash(&self) -> HashKind {
+        HashKind::Fingerprint
+    }
+
+    async fn identify(&self, hashes: &[String]) -> Result<Vec<(String, Version)>, ContentError> {
+        let fingerprints = numbers(hashes);
+        if fingerprints.is_empty() {
             return Ok(Vec::new());
         }
-        let fingerprints: Vec<u32> = files.iter().map(|file| file.fingerprint).collect();
-        let by_fingerprint: HashMap<u64, &str> = files
-            .iter()
-            .map(|file| (u64::from(file.fingerprint), file.sha1.as_str()))
-            .collect();
         let found: Data<Fingerprints> = self
             .post(
                 &format!("/fingerprints/{MINECRAFT}"),
@@ -392,9 +392,11 @@ impl Provider for CurseForge {
             .data
             .exact_matches
             .into_iter()
-            .filter_map(|found| {
-                let sha1 = (*by_fingerprint.get(&found.file.file_fingerprint)?).to_owned();
-                Some((sha1, found.file.version()))
+            .map(|found| {
+                (
+                    found.file.file_fingerprint.to_string(),
+                    found.file.version(),
+                )
             })
             .collect())
     }

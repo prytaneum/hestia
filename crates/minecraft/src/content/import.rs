@@ -1,8 +1,9 @@
 use std::path::Path;
 use ts_rs::TS;
 
-use super::files::{LocalFile, copy_in, display_name, hash_file, scan};
+use super::files::{LocalFile, copy_in, display_name, scan};
 use super::formats::{classify, classify_jar};
+use super::hash::HashedFile;
 use super::install::replace;
 use super::worlds::{DIMENSIONS, saves};
 use super::{Content, ContentError, ContentKind, Folder, Location, Source};
@@ -132,17 +133,17 @@ impl Content {
         if !metadata.is_file() {
             return Err(ContentError::UnsupportedFile(file_name));
         }
-        let hashes = hash_file(path).await?;
+        let hashed = HashedFile::read(path.to_path_buf()).await?;
         let local = LocalFile {
             file_name: file_name.clone(),
             enabled: true,
             size: metadata.len(),
-            hashes: Some(hashes.clone()),
+            hashed: Some(hashed.clone()),
         };
         let source = self
-            .identify(std::slice::from_ref(&local))
+            .identify(std::slice::from_ref(&local), None)
             .await
-            .remove(&hashes.sha1);
+            .remove(&hashed.sha1);
         Ok((file_name, source))
     }
 
@@ -154,7 +155,7 @@ impl Content {
     ) -> Result<Imported, ContentError> {
         let Location { kind, dir } = location;
         let local = scan(dir, *kind).await?;
-        let sources = self.identify(&local).await;
+        let sources = self.identify(&local, Some(*kind)).await;
         let file_name = copy_in(dir, *kind, path).await?;
         if let Some(source) = &source {
             replace(

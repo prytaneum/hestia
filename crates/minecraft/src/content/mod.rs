@@ -2,6 +2,7 @@ mod compatibility;
 mod error;
 mod files;
 mod formats;
+mod hash;
 mod identity;
 mod import;
 mod install;
