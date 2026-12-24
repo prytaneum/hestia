@@ -3,6 +3,7 @@ pub mod console;
 pub mod content;
 pub mod files;
 pub mod lifecycle;
+pub mod logs;
 pub mod pack;
 pub mod players;
 pub mod properties;

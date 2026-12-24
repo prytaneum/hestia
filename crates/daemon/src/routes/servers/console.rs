@@ -1,6 +1,6 @@
 use api::servers::{
-    Command, CommandSent, ConsoleEvent, ConsoleRequest, GetLogs, LogLine, LogSource, Logs,
-    OpenConsole, SendCommand,
+    Command, CommandSent, ConsoleEvent, ConsoleRequest, GetLogs, LogLevel, LogLine, LogMark,
+    LogSource, Logs, OpenConsole, SendCommand,
 };
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::response::Response;
@@ -151,5 +151,17 @@ fn line(line: domain::LogLine) -> LogLine {
             domain::LogSource::Hestia => LogSource::Hestia,
         },
         text: line.text,
+        mark: line.mark.map(mark),
+    }
+}
+
+pub fn mark(mark: domain::LogMark) -> LogMark {
+    LogMark {
+        level: match mark.level {
+            domain::LogLevel::Info => LogLevel::Info,
+            domain::LogLevel::Warn => LogLevel::Warn,
+            domain::LogLevel::Error => LogLevel::Error,
+        },
+        lead: mark.lead,
     }
 }

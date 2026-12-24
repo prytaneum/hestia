@@ -7,7 +7,7 @@ pub use jvm::JvmToolkit;
 pub use provider_trait::JavaVersions;
 use provider_trait::ServerProvider;
 pub(super) use provider_trait::{
-    Certainty, Commands, IconFile, Launch, PlayerLines, Recognised, Setup, SoftwareProfile,
-    WorldLayout,
+    Certainty, Commands, IconFile, Launch, LogLayout, PlayerLines, Recognised, Setup,
+    SoftwareProfile, WorldLayout,
 };
 pub(super) use registry::Providers;

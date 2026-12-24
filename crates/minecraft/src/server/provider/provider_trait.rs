@@ -41,6 +41,7 @@ pub(in crate::server) struct SoftwareProfile {
     pub worlds: WorldLayout,
     pub ports: &'static [PortSpec],
     pub commands: Commands,
+    pub logs: LogLayout,
     pub icon: Option<IconFile>,
 }
 
@@ -48,6 +49,20 @@ pub(in crate::server) struct SoftwareProfile {
 pub struct JavaVersions {
     pub required: u32,
     pub available: Vec<u32>,
+}
+
+#[derive(Clone, Copy)]
+pub(in crate::server) struct LogLayout {
+    pub logs: &'static str,
+    pub current: &'static str,
+    pub log_name: &'static str,
+    pub time: &'static str,
+    pub entry: &'static str,
+    pub level: &'static str,
+    pub reports: &'static str,
+    pub report_name: &'static str,
+    pub cause: &'static str,
+    pub trace: &'static str,
 }
 
 #[derive(Debug, Clone, Copy)]

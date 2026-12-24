@@ -1,10 +1,12 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use chrono::Utc;
 use common::error::ErrorPayload;
 use common::text::label;
 use uuid::Uuid;
 
+use super::logs::LogReader;
 use super::pack::PackOrigin;
 use super::provider::{Launch, Setup};
 use super::session::{Requests, Session};
@@ -368,13 +370,22 @@ impl ServerManager {
         session: &Session,
         requests: &mut Requests,
     ) -> Result<(), ServerError> {
+        let layout = self.profile(&self.record(id).await?)?.logs;
+        let reader = LogReader::new(&layout);
+        let started = link
+            .process
+            .as_ref()
+            .map_or_else(Utc::now, |process| process.started_at);
         let code = loop {
             tokio::select! {
                 event = link.next() => match event.map_err(ServerError::ShimLost)? {
                     Event::Attached => {}
                     Event::Ready => session.ready(),
                     Event::Players(online) => session.follow_players(online),
-                    Event::Output { at, text } => session.output(at, text),
+                    Event::Output { at, text } => {
+                        let mark = reader.mark(&text);
+                        session.output(at, text, mark);
+                    }
                     Event::Input { at, text } => session.replayed(at, text),
                     Event::Suggestions { id, start, values } => {
                         session.suggest(id, Suggestions { start, values });
@@ -391,7 +402,10 @@ impl ServerManager {
         match session.status() {
             ServerStatus::Stopping => Ok(()),
             ServerStatus::Running if code == Some(0) => Ok(()),
-            _ => Err(ServerError::Crashed(code)),
+            _ => Err(ServerError::Crashed {
+                code,
+                report: self.crash_report(id, started).await,
+            }),
         }
     }
 }

@@ -18,8 +18,8 @@ use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::{FILE, PORT_KEY, PropertiesFiles};
 use crate::server::provider::{
-    Commands, IconFile, JavaVersions, Launch, PlayerLines, Setup, SoftwareProfile, SoftwareVersion,
-    WorldLayout,
+    Commands, IconFile, JavaVersions, Launch, LogLayout, PlayerLines, Setup, SoftwareProfile,
+    SoftwareVersion, WorldLayout,
 };
 use crate::server::{ServerError, Stage};
 
@@ -59,6 +59,21 @@ const COMMANDS: Commands = Commands {
 const BUKKIT_COMMANDS: Commands = Commands {
     namespace: "minecraft:",
     ..COMMANDS
+};
+const LOGS: LogLayout = LogLayout {
+    logs: "logs",
+    current: "latest.log",
+    log_name: r"^(?<date>\d{4}-\d{2}-\d{2})-\d+\.log(?:\.gz)?$",
+    time: r"^\[(?:\S+ )?(?<time>\d{2}:\d{2}:\d{2})",
+    entry: concat!(
+        r"^\W{0,4}(?:(?:\[[^\]]*\]\s?)+:\s?",
+        r"|(?:[\d:.-]+ ){0,2}\[(?:[^\]]*\W)?(?:FINE|INFO|WARNING|SEVERE|DEBUG|WARN|ERROR|FATAL)\]\s?)",
+    ),
+    level: r"\b(?:(?<warn>WARN(?:ING)?)|(?<error>ERROR|FATAL|SEVERE))\s*\]",
+    reports: "crash-reports",
+    report_name: r"^crash-(?<date>\d{4}-\d{2}-\d{2})_(?<time>\d{2}\.\d{2}\.\d{2}).*\.txt$",
+    cause: r"(?m)^Description: (?<cause>.+?)\s*$",
+    trace: r"^\s+at |^\s*\.{3} \d+ more|^Caused by: |^[\w$.]+(?:Exception|Error)\b|^Description: ",
 };
 const ICON: IconFile = IconFile {
     name: "server-icon.png",
@@ -331,6 +346,7 @@ pub(super) const fn profile(
         worlds: WorldLayout::Vanilla,
         ports: PORTS,
         commands: COMMANDS,
+        logs: LOGS,
         icon: Some(ICON),
     }
 }

@@ -143,11 +143,25 @@ pub enum LogSource {
     Hestia,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogLevel {
+    Info,
+    Warn,
+    Error,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct LogMark {
+    pub level: LogLevel,
+    pub lead: u32,
+}
+
 #[derive(Debug, Clone)]
 pub struct LogLine {
     pub position: u64,
     pub source: LogSource,
     pub text: String,
+    pub mark: Option<LogMark>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]

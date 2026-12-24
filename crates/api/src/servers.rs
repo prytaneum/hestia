@@ -521,11 +521,26 @@ pub enum LogSource {
     Hestia,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum LogLevel {
+    Info,
+    Warn,
+    Error,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
+pub struct LogMark {
+    pub level: LogLevel,
+    pub lead: u32,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct LogLine {
     pub position: u64,
     pub source: LogSource,
     pub text: String,
+    pub mark: Option<LogMark>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -540,6 +555,59 @@ impl Route for GetLogs {
     const PATH: &'static str = "/v1/servers/{server}/logs";
     type Body = ();
     type Response = Data<Logs>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct ListLogFiles {
+    pub server: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum LogKind {
+    Log,
+    Crash,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct LogFile {
+    pub path: String,
+    pub kind: LogKind,
+    pub at: DateTime<Utc>,
+    pub size: u64,
+    pub cause: Option<String>,
+}
+
+impl Route for ListLogFiles {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/logs/files";
+    type Body = ();
+    type Response = Data<Vec<LogFile>>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct ReadLogFile {
+    pub server: String,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct MarkedLine {
+    pub text: String,
+    pub mark: Option<LogMark>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct LogText {
+    pub lines: Vec<MarkedLine>,
+    pub truncated: bool,
+}
+
+impl Route for ReadLogFile {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/logs/files/content";
+    type Body = ();
+    type Response = Data<LogText>;
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]

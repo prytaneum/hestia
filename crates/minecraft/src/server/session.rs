@@ -8,7 +8,8 @@ use uuid::Uuid;
 
 use super::shim::{Online, Request, now};
 use super::{
-    LogLine, LogQuery, LogSource, Logs, ServerError, ServerEvent, ServerStatus, Stage, Suggestions,
+    LogLine, LogMark, LogQuery, LogSource, Logs, ServerError, ServerEvent, ServerStatus, Stage,
+    Suggestions,
 };
 use crate::process::RunningMarker;
 
@@ -111,6 +112,10 @@ impl State {
     }
 
     fn push(&mut self, at: u64, source: LogSource, text: String) -> u64 {
+        self.append(at, source, text, None)
+    }
+
+    fn append(&mut self, at: u64, source: LogSource, text: String, mark: Option<LogMark>) -> u64 {
         let position = at.max(self.next);
         if self.lines.len() == LOG_CAPACITY {
             self.lines.pop_front();
@@ -119,6 +124,7 @@ impl State {
             position,
             source,
             text,
+            mark,
         });
         self.next = position + 1;
         position
@@ -314,8 +320,8 @@ impl Session {
         });
     }
 
-    pub(super) fn output(&self, at: u64, text: String) {
-        self.update(|state| state.push(at, LogSource::Server, text));
+    pub(super) fn output(&self, at: u64, text: String, mark: Option<LogMark>) {
+        self.update(|state| state.append(at, LogSource::Server, text, mark));
     }
 
     pub(super) fn replayed(&self, at: u64, command: String) {

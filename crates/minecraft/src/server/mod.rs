@@ -6,6 +6,7 @@ mod files;
 mod icon;
 mod import;
 mod inspect;
+mod logs;
 mod manager;
 mod model;
 mod pack;
@@ -28,11 +29,13 @@ pub use files::FileEntry;
 pub use icon::{IconDesign, ServerIcon};
 pub use import::ImportedServer;
 pub use inspect::{FoundServer, PortFound, Sample};
+pub use logs::{LogFile, LogKind, LogText, MarkedLine};
 pub use manager::ServerManager;
 use model::Stage;
 pub use model::{
-    LogLine, LogQuery, LogSource, Logs, NewPackServer, NewServer, Property, Server, ServerEvent,
-    ServerProcess, ServerStatus, ServerToolkit, ServerUpdate, Software, Suggestions,
+    LogLevel, LogLine, LogMark, LogQuery, LogSource, Logs, NewPackServer, NewServer, Property,
+    Server, ServerEvent, ServerProcess, ServerStatus, ServerToolkit, ServerUpdate, Software,
+    Suggestions,
 };
 pub use pack::{PackLink, ServerPack};
 pub use players::{Ban, Location, Player, PlayerChange, PlayerDetails, Players};

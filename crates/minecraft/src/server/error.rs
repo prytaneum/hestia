@@ -120,8 +120,11 @@ pub enum ServerError {
     FileExists(String),
     #[error("{0:?} is not a file name that works on every system")]
     InvalidFileName(String),
-    #[error("the server exited unexpectedly{}", exit_code(*.0))]
-    Crashed(Option<i32>),
+    #[error("the server exited unexpectedly{}", exit_code(*.code))]
+    Crashed {
+        code: Option<i32>,
+        report: Option<String>,
+    },
     #[error("lost the shim that runs the server; the server saves and stops on its own: {0}")]
     ShimLost(#[source] io::Error),
     #[error("commands must be a single line of 1 to 32000 characters")]
@@ -188,7 +191,7 @@ fn exit_code(code: Option<i32>) -> String {
 
 impl ServerError {
     pub(super) fn is_crash(&self) -> bool {
-        matches!(self, Self::Crashed(_) | Self::ShimLost(_))
+        matches!(self, Self::Crashed { .. } | Self::ShimLost(_))
     }
 
     pub(super) fn no_server(software: impl Into<&'static str>, game: &str) -> Self {
@@ -239,7 +242,7 @@ impl AppError for ServerError {
             Self::FileNotFound(_) => ServerErrorCode::FileNotFound,
             Self::FileExists(_) => ServerErrorCode::FileExists,
             Self::InvalidFileName(_) => ServerErrorCode::InvalidFileName,
-            Self::Crashed(_) => ServerErrorCode::Crashed,
+            Self::Crashed { .. } => ServerErrorCode::Crashed,
             Self::ShimLost(_) => ServerErrorCode::ShimLost,
             Self::InvalidCommand => ServerErrorCode::InvalidCommand,
             Self::ShuttingDown => ServerErrorCode::ShuttingDown,
@@ -316,7 +319,7 @@ impl AppError for ServerError {
             Self::Content(error) => error.kind(),
             Self::Profiles(error) => error.kind(),
             Self::InstallFailed
-            | Self::Crashed(_)
+            | Self::Crashed { .. }
             | Self::ShimLost(_)
             | Self::Db(_)
             | Self::Stored(_)
@@ -366,10 +369,14 @@ impl AppError for ServerError {
                 ("name", holder.name.clone()),
                 ("server", holder.server.clone()),
             ]),
-            Self::Crashed(code) => Params::from([(
-                "code",
-                code.map_or_else(|| "?".to_owned(), |code| code.to_string()),
-            )]),
+            Self::Crashed { code, report } => {
+                let code = code.map_or_else(|| "?".to_owned(), |code| code.to_string());
+                let mut params = Params::from([("code", code)]);
+                if let Some(report) = report {
+                    params.insert("report", report.clone());
+                }
+                params
+            }
             _ => Params::new(),
         }
     }
