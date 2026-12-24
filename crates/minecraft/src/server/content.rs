@@ -23,6 +23,13 @@ use crate::content::{
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone)]
+pub struct ServerContent {
+    pub kind: ContentKind,
+    pub folder: String,
+    pub file: ContentFile,
+}
+
+#[derive(Debug, Clone)]
 pub struct ContentSearch {
     pub provider: ProviderId,
     pub kind: Option<ContentKind>,
@@ -35,13 +42,20 @@ impl ServerManager {
         &self,
         server: &str,
         kind: Option<ContentKind>,
-    ) -> Result<Vec<(ContentKind, ContentFile)>, ServerError> {
+    ) -> Result<Vec<ServerContent>, ServerError> {
         let record = self.find(server).await?;
+        let root = self.dir(record.id);
         let mut files = Vec::new();
         for kind in self.kinds(&record, kind)? {
             let location = self.location(&record, kind).await?;
+            let folder = location.dir.strip_prefix(&root).unwrap_or(&location.dir);
+            let folder = folder.to_string_lossy().replace('\\', "/");
             let found = self.content.list(&location).await?;
-            files.extend(found.into_iter().map(|file| (kind, file)));
+            files.extend(found.into_iter().map(|file| ServerContent {
+                kind,
+                folder: folder.clone(),
+                file,
+            }));
         }
         Ok(files)
     }

@@ -6,7 +6,7 @@ use api::content::{
 };
 use common::pagination::{Page, Paginated};
 use minecraft::content as domain;
-use minecraft::server::ContentSearch;
+use minecraft::server::{ContentSearch, ServerContent};
 use tokio::io::AsyncRead;
 
 use crate::error::ApiError;
@@ -37,8 +37,9 @@ async fn list(
         .await?;
     Ok(files
         .into_iter()
-        .map(|(kind, file)| ContentFile {
+        .map(|ServerContent { kind, folder, file }| ContentFile {
             kind: wire_kind(kind),
+            folder,
             file_name: file.file_name,
             name: file.name,
             enabled: file.enabled,

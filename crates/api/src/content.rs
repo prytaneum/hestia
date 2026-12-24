@@ -34,6 +34,7 @@ pub struct ContentSource {
 #[serde(rename_all = "camelCase")]
 pub struct ContentFile {
     pub kind: ContentKind,
+    pub folder: String,
     pub file_name: String,
     pub name: String,
     pub enabled: bool,
