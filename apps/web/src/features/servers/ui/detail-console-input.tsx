@@ -16,7 +16,13 @@ interface Asked {
   after: string;
 }
 
-export function ConsoleInput({ server }: { server: Server }) {
+export function ConsoleInput({
+  server,
+  onSent,
+}: {
+  server: Server;
+  onSent?: () => void;
+}) {
   const { live, stream, lines, completion, error, send } = useConsole(server);
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -73,6 +79,7 @@ export function ConsoleInput({ server }: { server: Server }) {
     const command = text.trim();
     if (!command) return;
     send({ type: 'command', command });
+    onSent?.();
     setRecalled(null);
     edit('');
   };

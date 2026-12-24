@@ -75,6 +75,50 @@
     "unsaved": {
       "title": "Discard unsaved changes?",
       "description": "Your changes in this section haven't been saved."
+    },
+    "log": {
+      "live": "Live",
+      "choose": "Choose a log",
+      "latest": "Latest",
+      "new_lines": [
+        {
+          "declarations": [
+            "input count",
+            "local countPlural = count: plural"
+          ],
+          "selectors": [
+            "countPlural"
+          ],
+          "match": {
+            "countPlural=one": "{count} new line",
+            "countPlural=other": "{count} new lines"
+          }
+        }
+      ],
+      "warnings": "Warnings",
+      "errors": "Errors",
+      "no_match": "No matching lines",
+      "shown": [
+        {
+          "declarations": [
+            "input count",
+            "input shown",
+            "local countPlural = count: plural"
+          ],
+          "selectors": [
+            "countPlural"
+          ],
+          "match": {
+            "countPlural=one": "{shown} of {count} line",
+            "countPlural=other": "{shown} of {count} lines"
+          }
+        }
+      ],
+      "show": "Show in log",
+      "started": "Started {time}",
+      "truncated": "Only the end of this log is shown",
+      "back_to_live": "Back to live",
+      "crash": "Crash report"
     }
   }
 }

@@ -209,6 +209,25 @@ export function useCutPaths(server: ServerRef) {
   );
 }
 
+interface LogState {
+  selected: Readonly<Record<string, string | null>>;
+}
+
+export const logStore = createStore(
+  { selected: {} } as LogState,
+  ({ setState }) => ({
+    select: (server: ServerRef, path: string | null) =>
+      setState(({ selected }) => ({
+        selected: { ...selected, [serverKey(server)]: path },
+      })),
+  }),
+);
+
+export function useSelectedLog(server: ServerRef) {
+  const key = serverKey(server);
+  return useSelector(logStore, ({ selected }) => selected[key] ?? null);
+}
+
 type BackupDialog = 'restore' | 'create' | 'remove';
 
 interface BackupState {

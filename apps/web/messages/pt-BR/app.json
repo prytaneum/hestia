@@ -75,6 +75,50 @@
     "unsaved": {
       "title": "Descartar alterações não salvas?",
       "description": "Suas alterações nesta seção não foram salvas."
+    },
+    "log": {
+      "live": "Ao vivo",
+      "choose": "Escolher um log",
+      "latest": "Mais recente",
+      "new_lines": [
+        {
+          "declarations": [
+            "input count",
+            "local countPlural = count: plural"
+          ],
+          "selectors": [
+            "countPlural"
+          ],
+          "match": {
+            "countPlural=one": "{count} linha nova",
+            "countPlural=other": "{count} linhas novas"
+          }
+        }
+      ],
+      "warnings": "Avisos",
+      "errors": "Erros",
+      "no_match": "Nenhuma linha corresponde",
+      "shown": [
+        {
+          "declarations": [
+            "input count",
+            "input shown",
+            "local countPlural = count: plural"
+          ],
+          "selectors": [
+            "countPlural"
+          ],
+          "match": {
+            "countPlural=one": "{shown} de {count} linha",
+            "countPlural=other": "{shown} de {count} linhas"
+          }
+        }
+      ],
+      "show": "Mostrar no log",
+      "started": "Iniciado {time}",
+      "truncated": "Só o final deste log é mostrado",
+      "back_to_live": "Voltar ao vivo",
+      "crash": "Relatório de falha"
     }
   }
 }

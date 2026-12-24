@@ -180,15 +180,13 @@
       },
       "console": {
         "open": "Open console",
-        "filter": "Filter console",
         "empty": "Nothing here yet. Start the server to see its console.",
-        "no_match": "No lines match",
-        "latest": "Jump to latest",
         "placeholder": "Type a command",
         "stopped": "Start the server to send commands",
         "connecting": "Connecting to the console…",
         "suggestions": "Suggestions",
-        "tab_hint": "Tab completes"
+        "tab_hint": "Tab completes",
+        "search": "Search console"
       },
       "content": {
         "locked": "Stop the server to change content and worlds.",

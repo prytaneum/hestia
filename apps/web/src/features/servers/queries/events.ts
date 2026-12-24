@@ -23,6 +23,7 @@ import {
   backupsQuery,
   diskQuery,
   filesKey,
+  logFilesQuery,
   orphanedBackupsQuery,
   packQuery,
   packUpdateQuery,
@@ -102,6 +103,7 @@ export function useServerEvents() {
           if (queryClient.isFetching(list)) queryClient.invalidateQueries(list);
           if (status.state === 'starting') {
             queryClient.setQueryData(usageQuery(server).queryKey, []);
+            queryClient.invalidateQueries(logFilesQuery(server));
           }
           if (['running', 'stopped', 'failed'].includes(status.state)) {
             queryClient.invalidateQueries(list);
@@ -110,6 +112,7 @@ export function useServerEvents() {
             queryClient.invalidateQueries(packQuery(server));
             queryClient.invalidateQueries(packUpdateQuery(server));
             queryClient.invalidateQueries(playersQuery(server));
+            queryClient.invalidateQueries(logFilesQuery(server));
             queryClient.invalidateQueries({ queryKey: filesKey(server) });
             content.refresh(serverKey(server));
           }

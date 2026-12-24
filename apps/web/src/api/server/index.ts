@@ -1,6 +1,7 @@
 export * from './backups';
 export * from './content';
 export * from './files';
+export * from './logs';
 export * from './pack';
 export * from './players';
 export * from './server';

@@ -180,15 +180,13 @@
       },
       "console": {
         "open": "Abrir console",
-        "filter": "Filtrar console",
         "empty": "Nada aqui ainda. Inicie o servidor para ver o console.",
-        "no_match": "Nenhuma linha encontrada",
-        "latest": "Ir para o fim",
         "placeholder": "Digite um comando",
         "stopped": "Inicie o servidor para enviar comandos",
         "connecting": "Conectando ao console…",
         "suggestions": "Sugestões",
-        "tab_hint": "Tab completa"
+        "tab_hint": "Tab completa",
+        "search": "Pesquisar no console"
       },
       "content": {
         "locked": "Pare o servidor para alterar conteúdo e mundos.",

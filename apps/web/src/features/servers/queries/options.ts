@@ -11,6 +11,7 @@ import {
   serverBackupApi,
   serverContentApi,
   serverFilesApi,
+  serverLogApi,
   serverPackApi,
   serverPlayerApi,
   serverTaskApi,
@@ -194,6 +195,21 @@ export const consoleQuery = (server: ServerRef) =>
     queryKey: [...rootKey, 'console', serverKey(server)],
     queryFn: () => EMPTY_CONSOLE,
     staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const logFilesQuery = (server: ServerRef) =>
+  queryOptions({
+    queryKey: [...rootKey, 'log-files', serverKey(server)],
+    queryFn: () => serverLogApi.files(server),
+    staleTime: 0,
+  });
+
+export const logTextQuery = (server: ServerRef, path: string | null) =>
+  queryOptions({
+    queryKey: [...rootKey, 'log-text', serverKey(server), path],
+    queryFn: path ? () => serverLogApi.read(server, path) : skipToken,
+    staleTime: 0,
+    gcTime: 0,
   });
 
 export const iconQuery = (server: Server) =>

@@ -1,10 +1,9 @@
 import type { AppError } from '@/api/core/error';
-import type { ConsoleLine, ConsoleUpdate } from '@/api/server';
-import type { LogRow } from '@/components/log-view';
+import type { ConsoleLine, ConsoleUpdate, MarkedLine } from '@/api/server';
+import type { LogRow } from '@/lib/log-lines';
 
 const LINE_CAPACITY = 10_000;
 const HISTORY_CAPACITY = 100;
-const LEVEL = /^\W*(?:[\d:. ]+)?[^\]]*?\b(WARN|ERROR|FATAL|SEVERE)\]/;
 
 export interface Completion {
   id: number;
@@ -66,15 +65,46 @@ export function commandHistory(lines: ConsoleLine[]): string[] {
   return commands.slice(-HISTORY_CAPACITY);
 }
 
-export function consoleRow({ source, text }: ConsoleLine): LogRow {
-  if (source === 'command') {
-    return { text: `> ${text}`, className: 'font-medium text-foreground' };
-  }
-  if (source === 'hestia') return { text, className: 'text-ember' };
-  const level = LEVEL.exec(text)?.[1];
-  if (!level) return { text };
+function serverRow(
+  id: number,
+  { text, mark }: MarkedLine,
+  previous: LogRow | undefined,
+): LogRow {
+  if (mark) return { id, text, level: mark.level, entry: id, lead: mark.lead };
+  const entry = previous?.tone === undefined ? previous : undefined;
   return {
+    id,
     text,
-    className: level === 'WARN' ? 'text-warning' : 'text-destructive',
+    level: entry?.level ?? 'info',
+    entry: entry?.entry ?? id,
+    lead: 0,
   };
+}
+
+export function logRows(lines: MarkedLine[]): LogRow[] {
+  const rows: LogRow[] = [];
+  for (const [index, line] of lines.entries()) {
+    rows.push(serverRow(index, line, rows.at(-1)));
+  }
+  return rows;
+}
+
+export function consoleRows(lines: ConsoleLine[]): LogRow[] {
+  const rows: LogRow[] = [];
+  for (const line of lines) {
+    const { position, source, text } = line;
+    if (source === 'server') {
+      rows.push(serverRow(position, line, rows.at(-1)));
+    } else {
+      rows.push({
+        id: position,
+        text: source === 'command' ? `> ${text}` : text,
+        level: 'info',
+        entry: position,
+        lead: 0,
+        tone: source === 'command' ? 'command' : 'note',
+      });
+    }
+  }
+  return rows;
 }

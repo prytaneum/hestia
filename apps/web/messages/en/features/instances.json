@@ -98,9 +98,7 @@
       "logs": {
         "empty": "No output yet. Play the game to see its log here.",
         "open": "Open logs",
-        "filter": "Filter log",
-        "latest": "Jump to latest",
-        "no_match": "No lines match"
+        "search": "Search log"
       },
       "settings": {
         "general": "General",
