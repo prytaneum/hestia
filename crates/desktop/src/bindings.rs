@@ -1,5 +1,6 @@
 use api::content::ImportedContent;
 use api::events::{InstallPlannedEvent, InstallProgressEvent, ServerChangedEvent, StatusEvent};
+use api::packs::CreateFromPackFile;
 use api::servers::{ConsoleRequest, ImportServer};
 use api::stats::Stats;
 use client::{LocalBinary, LocalStatus};
@@ -44,6 +45,7 @@ pub fn daemon(types: &mut impl TypeVisitor) {
     types.visit::<PackInfo>();
     types.visit::<InspectedServer>();
     types.visit::<ImportServer>();
+    types.visit::<CreateFromPackFile>();
     types.visit::<ConsoleUpdate>();
     types.visit::<ConsoleRequest>();
     types.visit::<Stats>();

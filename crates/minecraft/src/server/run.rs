@@ -7,7 +7,7 @@ use common::text::label;
 use uuid::Uuid;
 
 use super::logs::LogReader;
-use super::pack::PackOrigin;
+use super::pack::PackInstall;
 use super::provider::{Launch, Setup};
 use super::session::{Requests, Session};
 use super::shim::{Event, Link, Previous};
@@ -180,13 +180,13 @@ impl ServerManager {
         id: Uuid,
         session: Arc<Session>,
         mut requests: Requests,
-        pack: Option<PackOrigin>,
+        pack: Option<PackInstall>,
     ) {
         let manager = self.clone();
         tokio::spawn(async move {
             let work = async {
-                if let Some(origin) = pack {
-                    manager.apply_pack(id, &session, origin).await?;
+                if let Some(pack) = pack {
+                    manager.apply_pack(id, &session, pack).await?;
                 }
                 manager.prepare(id, &session).await
             };

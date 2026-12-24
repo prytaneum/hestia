@@ -24,7 +24,7 @@ use crate::server::provider::{
 use crate::server::{ServerError, Stage};
 
 const CACHE: &str = "servers";
-const EULA_FILE: &str = "eula.txt";
+pub(in crate::server) const EULA_FILE: &str = "eula.txt";
 const EULA_ACCEPTED: &[u8] = b"eula=true\n";
 const SAVED: [&str; 3] = [
     "Saved the game",

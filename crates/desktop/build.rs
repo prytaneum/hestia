@@ -126,6 +126,7 @@ const DAEMON: &[&str] = &[
 const SERVER: &[&str] = &[
     "open_server_folder",
     "import_server_content",
+    "create_server_from_pack",
     "inspect_server_pack",
     "import_server_pack",
     "inspect_server",

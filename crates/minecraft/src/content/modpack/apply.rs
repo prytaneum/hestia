@@ -1,16 +1,15 @@
 use std::collections::HashSet;
-use std::fs::File;
-use std::io::{self, BufReader};
+use std::io;
 use std::path::{Path, PathBuf};
 use ts_rs::TS;
 
 use common::download::{Checksum, Job, Progress};
 use serde::{Deserialize, Serialize};
-use zip::ZipArchive;
 
+use super::layer::{Layer, Layers};
 use super::manifest::{PackEntry, PackManifest, read};
 use crate::content::files::DISABLED;
-use crate::content::install::{blocked, job};
+use crate::content::install::{blocked, file_job, job};
 use crate::content::provider::{PackFile, Project, Target, Version};
 use crate::content::{
     Content, ContentError, ContentKind, InstallRequest, ProviderId, Received, newest,
@@ -18,9 +17,10 @@ use crate::content::{
 use crate::core::fs;
 use crate::game::Side;
 
+const SERVER_PACK: &str = "server";
 const RESOURCE_PACKS: &str = "resourcepacks";
 const SHADER_PACKS: &str = "shaderpacks";
-const MODS: &str = "mods";
+pub(super) const MODS: &str = "mods";
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -34,10 +34,28 @@ pub struct Applied {
     pub files: Vec<String>,
     pub blocked: Vec<Blocked>,
     pub skipped: Vec<String>,
+    pub left_out: usize,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct Present {
+    pub pack: Vec<String>,
+    pub kept: Vec<PathBuf>,
+}
+
+impl Present {
+    fn keeps(&self, path: &Path) -> bool {
+        let path = PathBuf::from(path.to_string_lossy().to_lowercase());
+        self.kept
+            .iter()
+            .any(|kept| path.starts_with(kept.to_string_lossy().to_lowercase()))
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct PackArchive {
     path: PathBuf,
+    server: Option<PathBuf>,
     staging: Option<PathBuf>,
 }
 
@@ -47,6 +65,7 @@ impl From<Received> for PackArchive {
         Self {
             staging: path.parent().map(Path::to_path_buf),
             path,
+            server: None,
         }
     }
 }
@@ -55,12 +74,17 @@ impl PackArchive {
     pub fn local(path: &Path) -> Self {
         Self {
             path: path.to_path_buf(),
+            server: None,
             staging: None,
         }
     }
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    pub(super) fn server(&self) -> Option<&Path> {
+        self.server.as_deref()
     }
 
     pub async fn discard(self) {
@@ -119,24 +143,46 @@ impl Content {
         }
         Ok(PackArchive {
             path,
+            server: None,
             staging: Some(staging),
         })
+    }
+
+    pub async fn download_server_pack(
+        &self,
+        archive: &mut PackArchive,
+        version: &Version,
+        on_progress: impl FnMut(Progress),
+    ) -> Result<(), ContentError> {
+        let (Some(file), Some(staging)) = (&version.server_pack, &archive.staging) else {
+            return Ok(());
+        };
+        let job = file_job(&staging.join(SERVER_PACK), file)?;
+        let path = job.dest.clone();
+        self.downloader.run(vec![job], on_progress).await?;
+        archive.server = Some(path);
+        Ok(())
     }
 
     #[tracing::instrument(skip_all, fields(pack = %manifest.name))]
     pub async fn apply_pack(
         &self,
         root: &Path,
-        archive: &Path,
+        archive: &PackArchive,
         manifest: &PackManifest,
-        previous: &[String],
+        present: &Present,
         on_progress: impl FnMut(Progress),
     ) -> Result<Applied, ContentError> {
-        let (jobs, mut applied, known) = self.plan_pack(root, manifest).await?;
-        let overridden = overridden(archive, manifest).await?;
-        applied.files.extend(tracked(&overridden, manifest.side));
+        let Plan {
+            layers,
+            jobs,
+            applied,
+            known,
+            mut overridden,
+        } = self.plan_pack(root, archive, manifest).await?;
+        overridden.retain(|path| !present.keeps(path));
         if manifest.side == Side::Server {
-            let paths = applied.files.iter().chain(previous).map(PathBuf::from);
+            let paths = applied.files.iter().chain(&present.pack).map(PathBuf::from);
             for path in paths.chain(overridden) {
                 let target = root.join(&path);
                 if !fs::is_inside(root, &target)
@@ -147,20 +193,16 @@ impl Content {
                 }
             }
         }
-        remove_stale(root, previous, &applied.files).await;
+        remove_stale(root, &present.pack, &applied.files).await;
         self.downloader.run(jobs, on_progress).await?;
         for (dir, version, project) in &known {
             self.remember(dir, version, project).await;
         }
 
-        let (source, target, prefixes) = (
-            archive.to_path_buf(),
-            root.to_path_buf(),
-            manifest.overrides.clone(),
-        );
-        fs::blocking(move || overrides(&source, &target, &prefixes))
+        let (target, kept) = (root.to_path_buf(), present.clone());
+        fs::blocking(move || unpack(&layers, &target, &kept))
             .await
-            .map_err(ContentError::io(archive))?;
+            .map_err(ContentError::io(archive.path()))?;
         tracing::info!(
             files = applied.files.len(),
             blocked = applied.blocked.len(),
@@ -172,25 +214,66 @@ impl Content {
     pub async fn pack_files(
         &self,
         root: &Path,
-        archive: &Path,
+        archive: &PackArchive,
         manifest: &PackManifest,
     ) -> Result<Vec<String>, ContentError> {
-        let (_, mut applied, _) = self.plan_pack(root, manifest).await?;
-        let overridden = overridden(archive, manifest).await?;
-        applied.files.extend(tracked(&overridden, manifest.side));
-        Ok(applied.files)
+        let plan = self.plan_pack(root, archive, manifest).await?;
+        Ok(plan.applied.files)
     }
 
     async fn plan_pack(
         &self,
         root: &Path,
+        archive: &PackArchive,
         manifest: &PackManifest,
-    ) -> Result<(Vec<Job>, Applied, Vec<Known>), ContentError> {
+    ) -> Result<Plan, ContentError> {
+        let (layers, overridden) = {
+            let (archive, manifest) = (archive.clone(), manifest.clone());
+            fs::blocking(move || {
+                let layers = Layers::of(&archive, &manifest)?;
+                let mut paths = Vec::new();
+                for layer in &layers.all {
+                    paths.extend(layer.paths()?);
+                }
+                io::Result::Ok((layers, paths))
+            })
+            .await
+        }
+        .map_err(ContentError::io(archive.path()))?;
+        let (jobs, mut applied, known) = if layers.complete {
+            Downloads::default()
+        } else {
+            self.plan_downloads(root, manifest).await?
+        };
+        applied.left_out = layers.left_out;
+        applied.files.extend(tracked(&overridden, manifest.side));
+        Ok(Plan {
+            layers: layers.all,
+            jobs,
+            applied,
+            known,
+            overridden,
+        })
+    }
+
+    async fn plan_downloads(
+        &self,
+        root: &Path,
+        manifest: &PackManifest,
+    ) -> Result<Downloads, ContentError> {
         let mut applied = Applied::default();
         let mut jobs = Vec::new();
         let mut known = Vec::new();
         let mut refs = Vec::new();
 
+        let direct = manifest.files.iter().filter_map(|entry| match entry {
+            PackEntry::Direct { sha1, .. } => sha1.as_deref(),
+            PackEntry::CurseForge(_) => None,
+        });
+        let client_only = match manifest.side {
+            Side::Server => self.client_only(direct.collect()).await,
+            Side::Client => HashSet::new(),
+        };
         for entry in &manifest.files {
             match entry {
                 PackEntry::Direct {
@@ -201,6 +284,11 @@ impl Content {
                 } => {
                     let relative = fs::contained(Path::new(path))
                         .ok_or_else(|| ContentError::InvalidName(path.clone()))?;
+                    if sha1.as_ref().is_some_and(|sha1| client_only.contains(sha1)) {
+                        let name = relative.file_name().unwrap_or_default();
+                        applied.skipped.push(name.to_string_lossy().into_owned());
+                        continue;
+                    }
                     let mut job = Job::new(url.clone(), placed(root.join(&relative)));
                     if *size > 0 {
                         job = job.size(*size);
@@ -220,7 +308,9 @@ impl Content {
 
         let mut files = self.providers.curseforge.pack_files(&refs).await?;
         if manifest.side == Side::Server {
-            applied.skipped = self.drop_client_files(&mut files).await;
+            applied
+                .skipped
+                .extend(self.drop_client_files(&mut files).await);
         }
         for file in files {
             let folder = match file.kind {
@@ -260,6 +350,17 @@ impl Content {
         Ok((jobs, applied, known))
     }
 
+    async fn client_only(&self, hashes: Vec<&str>) -> HashSet<String> {
+        self.providers
+            .modrinth
+            .client_only(hashes)
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, "cannot tell which mods only run on clients");
+                HashSet::new()
+            })
+    }
+
     async fn drop_client_files(&self, files: &mut Vec<PackFile>) -> Vec<String> {
         files.retain(|file| {
             !matches!(
@@ -271,15 +372,7 @@ impl Content {
             .iter()
             .filter_map(|file| file.version.file.sha1.as_deref())
             .collect();
-        let client_only = self
-            .providers
-            .modrinth
-            .client_only(hashes)
-            .await
-            .unwrap_or_else(|error| {
-                tracing::warn!(%error, "cannot tell which mods only run on clients");
-                HashSet::new()
-            });
+        let client_only = self.client_only(hashes).await;
         files
             .extract_if(.., |file| {
                 file.client_only
@@ -299,12 +392,14 @@ impl Content {
 }
 
 type Known = (PathBuf, Version, Project);
+type Downloads = (Vec<Job>, Applied, Vec<Known>);
 
-async fn overridden(archive: &Path, manifest: &PackManifest) -> Result<Vec<PathBuf>, ContentError> {
-    let (source, prefixes) = (archive.to_path_buf(), manifest.overrides.clone());
-    fs::blocking(move || override_paths(&source, &prefixes))
-        .await
-        .map_err(ContentError::io(archive))
+struct Plan {
+    layers: Vec<Layer>,
+    jobs: Vec<Job>,
+    applied: Applied,
+    known: Vec<Known>,
+    overridden: Vec<PathBuf>,
 }
 
 fn tracked(overridden: &[PathBuf], side: Side) -> impl Iterator<Item = String> {
@@ -336,25 +431,12 @@ async fn remove_stale(root: &Path, previous: &[String], current: &[String]) {
     }
 }
 
-fn override_paths(archive: &Path, prefixes: &[String]) -> io::Result<Vec<PathBuf>> {
-    let zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
-    Ok(zip
-        .file_names()
-        .flatten()
-        .filter(|name| !name.ends_with('/'))
-        .filter_map(|name| {
-            prefixes
-                .iter()
-                .find_map(|prefix| Path::new(name.as_ref()).strip_prefix(prefix).ok())
-                .and_then(fs::contained)
-        })
-        .collect())
-}
-
-fn overrides(archive: &Path, root: &Path, prefixes: &[String]) -> io::Result<()> {
-    let mut zip = ZipArchive::new(BufReader::new(File::open(archive)?))?;
-    for prefix in prefixes {
-        fs::unzip(&mut zip, Path::new(prefix), root, placed, |_| Ok(()))?;
+fn unpack(layers: &[Layer], root: &Path, present: &Present) -> io::Result<()> {
+    for layer in layers {
+        layer.unpack(root, |path| {
+            let relative = path.strip_prefix(root).unwrap_or(&path);
+            (!present.keeps(relative)).then(|| placed(path))
+        })?;
     }
     Ok(())
 }

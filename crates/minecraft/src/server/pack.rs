@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use db::Repository;
@@ -5,14 +6,18 @@ use serde::{Deserialize, Serialize};
 use tokio::io::AsyncRead;
 use uuid::Uuid;
 
+use super::players::list_files;
+use super::provider::EULA_FILE;
 use super::run::detached;
 use super::session::{Requests, Session};
 use super::stored::{decode, encode};
 use super::{NewPackServer, NewServer, Server, ServerError, ServerManager, Stage};
 use crate::content::{
-    Blocked, InstallRequest, PackArchive, PackManifest, Project, ProviderId, Version,
+    Blocked, InstallRequest, PackArchive, PackManifest, Present, Project, ProviderId, Version,
 };
 use crate::game::Side;
+
+const UPLOADED: &str = "The uploaded file";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServerPack {
@@ -35,6 +40,11 @@ pub struct PackLink {
 pub(super) enum PackOrigin {
     Remote(InstallRequest),
     Fetched(PackArchive, Option<Box<Release>>),
+}
+
+pub(super) struct PackInstall {
+    origin: PackOrigin,
+    clean: bool,
 }
 
 type Release = (Project, Version);
@@ -60,12 +70,16 @@ impl ServerManager {
         self: &Arc<Self>,
         server: &str,
         request: InstallRequest,
+        clean: bool,
     ) -> Result<Server, ServerError> {
         let record = self.find(server).await?;
         drop(self.hold(record.id).await?);
         let (session, requests) = self.claim(record.id, Session::install)?;
-        let origin = PackOrigin::Remote(request);
-        self.spawn_install(record.id, session, requests, Some(origin));
+        let pack = PackInstall {
+            origin: PackOrigin::Remote(request),
+            clean,
+        };
+        self.spawn_install(record.id, session, requests, Some(pack));
         Ok(self.describe(record))
     }
 
@@ -73,31 +87,63 @@ impl ServerManager {
     pub async fn create_from_pack(
         self: &Arc<Self>,
         new: NewPackServer,
+        request: InstallRequest,
     ) -> Result<Server, ServerError> {
-        self.free_name(&new.name).await?;
-        if !new.eula {
-            return Err(ServerError::EulaNotAccepted);
-        }
+        self.creatable(&new).await?;
         let manager = self.clone();
         detached(async move {
-            let (project, version) = manager.content.pack_version(&new.pack).await?;
+            let (project, version) = manager.content.pack_version(&request).await?;
             let archive = manager
                 .content
                 .download_pack(&project, &version, |_| {})
                 .await?;
-            match manager.create_for_pack(new, &archive).await {
-                Ok((server, session, requests)) => {
-                    let origin = PackOrigin::Fetched(archive, Some(Box::new((project, version))));
-                    manager.spawn_install(server.id, session, requests, Some(origin));
-                    Ok(server)
-                }
-                Err(error) => {
-                    archive.discard().await;
-                    Err(error)
-                }
-            }
+            let release = Some(Box::new((project, version)));
+            manager.create_with(new, archive, release).await
         })
         .await
+    }
+
+    #[tracing::instrument(skip_all, fields(name = %new.name))]
+    pub async fn create_from_pack_file(
+        self: &Arc<Self>,
+        new: NewPackServer,
+        file: impl AsyncRead + Unpin,
+    ) -> Result<Server, ServerError> {
+        self.creatable(&new).await?;
+        let archive = PackArchive::from(self.content.receive(UPLOADED, file).await?);
+        let manager = self.clone();
+        detached(async move { manager.create_with(new, archive, None).await }).await
+    }
+
+    async fn creatable(&self, new: &NewPackServer) -> Result<(), ServerError> {
+        self.free_name(&new.name).await?;
+        if new.eula {
+            Ok(())
+        } else {
+            Err(ServerError::EulaNotAccepted)
+        }
+    }
+
+    async fn create_with(
+        self: &Arc<Self>,
+        new: NewPackServer,
+        archive: PackArchive,
+        release: Option<Box<Release>>,
+    ) -> Result<Server, ServerError> {
+        match self.create_for_pack(new, &archive).await {
+            Ok((server, session, requests)) => {
+                let pack = PackInstall {
+                    origin: PackOrigin::Fetched(archive, release),
+                    clean: false,
+                };
+                self.spawn_install(server.id, session, requests, Some(pack));
+                Ok(server)
+            }
+            Err(error) => {
+                archive.discard().await;
+                Err(error)
+            }
+        }
     }
 
     async fn create_for_pack(
@@ -113,7 +159,7 @@ impl ServerManager {
                 software: software.to_owned(),
                 software_version: manifest.loader_version,
                 game_version: manifest.game_version,
-                ports: new.ports,
+                ports: self.main_port(software, new.port)?,
                 memory_max: new.memory_max,
                 jvm_args: Vec::new(),
                 eula: new.eula,
@@ -129,6 +175,7 @@ impl ServerManager {
         self: &Arc<Self>,
         server: &str,
         name: &str,
+        clean: bool,
         file: impl AsyncRead + Unpin,
     ) -> Result<Server, ServerError> {
         let record = self.find(server).await?;
@@ -142,8 +189,11 @@ impl ServerManager {
         .await;
         match claimed {
             Ok((session, requests)) => {
-                let origin = PackOrigin::Fetched(archive, None);
-                self.spawn_install(record.id, session, requests, Some(origin));
+                let pack = PackInstall {
+                    origin: PackOrigin::Fetched(archive, None),
+                    clean,
+                };
+                self.spawn_install(record.id, session, requests, Some(pack));
                 Ok(self.describe(record))
             }
             Err(error) => {
@@ -164,9 +214,9 @@ impl ServerManager {
         &self,
         id: Uuid,
         session: &Session,
-        origin: PackOrigin,
+        PackInstall { origin, clean }: PackInstall,
     ) -> Result<(), ServerError> {
-        let (archive, release) = match origin {
+        let (mut archive, release) = match origin {
             PackOrigin::Remote(request) => {
                 let (project, version) = self.content.pack_version(&request).await?;
                 session.note(format!("Downloading {} {}", project.title, version.number));
@@ -180,7 +230,17 @@ impl ServerManager {
             }
             PackOrigin::Fetched(archive, release) => (archive, release.map(|release| *release)),
         };
-        let applied = self.unpack(id, session, &archive, release).await;
+        let applied = async {
+            if let Some((_, version)) = &release {
+                self.content
+                    .download_server_pack(&mut archive, version, |progress| {
+                        session.stage(Stage::Downloading(progress));
+                    })
+                    .await?;
+            }
+            self.unpack(id, session, &archive, release, clean).await
+        }
+        .await;
         archive.discard().await;
         applied
     }
@@ -191,20 +251,30 @@ impl ServerManager {
         session: &Session,
         archive: &PackArchive,
         release: Option<Release>,
+        clean: bool,
     ) -> Result<(), ServerError> {
         let content = &self.content;
         let manifest = content.read_pack(archive.path(), Side::Server).await?;
+        let dir = self.dir(id);
+        let previous = self.record(id).await?;
+        let present = Present {
+            pack: self
+                .stored_pack(id)
+                .await?
+                .map(|pack| pack.files)
+                .unwrap_or_default(),
+            kept: list_files()
+                .map(PathBuf::from)
+                .chain([PathBuf::from(EULA_FILE)])
+                .chain(self.chosen_icon(&previous).map(PathBuf::from))
+                .chain(self.world_dirs(&dir).await.into_iter().map(PathBuf::from))
+                .collect(),
+        };
         self.retarget(id, &manifest).await?;
 
-        let dir = self.dir(id);
-        let previous = self
-            .stored_pack(id)
-            .await?
-            .map(|pack| pack.files)
-            .unwrap_or_default();
         let kept: Vec<_> = self.properties.read(&dir).await?.entries().collect();
         let applied = content
-            .apply_pack(&dir, archive.path(), &manifest, &previous, |progress| {
+            .apply_pack(&dir, archive, &manifest, &present, |progress| {
                 session.stage(Stage::Downloading(progress));
             })
             .await?;
@@ -220,6 +290,12 @@ impl ServerManager {
             session.note(format!(
                 "Skipped mods that only run on clients: {}",
                 applied.skipped.join(", ")
+            ));
+        }
+        if applied.left_out > 0 {
+            session.note(format!(
+                "The server pack comes without {} of the modpack's files, usually those only clients need",
+                applied.left_out
             ));
         }
         for blocked in &applied.blocked {
@@ -250,6 +326,9 @@ impl ServerManager {
             .servers()
             .set_pack(&id, Some(&encode(&pack)?))
             .await?;
+        if clean {
+            self.remove_added(&previous, &pack.files).await?;
+        }
         tracing::info!(%id, pack = %pack.name, "server modpack applied");
         Ok(())
     }

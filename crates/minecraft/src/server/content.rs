@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -17,7 +18,7 @@ use super::{ServerError, ServerEvent, ServerManager};
 use crate::content::{
     Compatibility, ContentError, ContentFile, ContentKind, DATA_PACKS, Environment, Folder,
     Imported, InstallReport, InstallRequest, Location, Planned, Project, ProviderId, SearchQuery,
-    Sort, Target, Update,
+    Sort, Target, Update, base_name,
 };
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
@@ -187,6 +188,30 @@ impl ServerManager {
         let _hold = self.hold(record.id).await?;
         let location = self.locate(&record, file_name).await?;
         Ok(self.content.remove(&location, file_name).await?)
+    }
+
+    pub(super) async fn remove_added(
+        &self,
+        record: &ServerRecord,
+        pack: &[String],
+    ) -> Result<(), ServerError> {
+        let packed: HashSet<PathBuf> = pack
+            .iter()
+            .map(|path| PathBuf::from(path.to_lowercase()))
+            .collect();
+        let root = self.dir(record.id);
+        let kinds = self.profile(record)?.kinds.iter().copied();
+        for kind in kinds.filter(|kind| kind.needs_loader()) {
+            let location = self.location(record, kind).await?;
+            let folder = location.dir.strip_prefix(&root).unwrap_or(&location.dir);
+            for file in self.content.list(&location).await? {
+                let name = base_name(&file.file_name).to_lowercase();
+                if !packed.contains(&folder.join(name)) {
+                    self.content.remove(&location, &file.file_name).await?;
+                }
+            }
+        }
+        Ok(())
     }
 
     pub(super) async fn hold(&self, id: Uuid) -> Result<Hold, ServerError> {

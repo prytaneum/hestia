@@ -8,8 +8,8 @@ use uuid::Uuid;
 
 use super::{Instance, InstanceError, InstanceUpdate, Instances, NewInstance, Stage};
 use crate::content::{
-    Blocked, Content, ContentError, InstallRequest, PackArchive, PackManifest, Project, ProviderId,
-    Version,
+    Blocked, Content, ContentError, InstallRequest, PackArchive, PackManifest, Present, Project,
+    ProviderId, Version,
 };
 use crate::game::Side;
 use crate::loader::{LoaderKind, Loaders};
@@ -103,11 +103,14 @@ impl Instances {
             }
             PackOrigin::Local(path) => (PackArchive::local(path), None),
         };
-        let previous = self
-            .pack(id)
-            .await?
-            .map(|pack| pack.files)
-            .unwrap_or_default();
+        let present = Present {
+            pack: self
+                .pack(id)
+                .await?
+                .map(|pack| pack.files)
+                .unwrap_or_default(),
+            kept: Vec::new(),
+        };
         if let Some((project, version)) = &link {
             self.db
                 .instance_packs()
@@ -116,7 +119,7 @@ impl Instances {
                     Some((project, version)),
                     &project.title,
                     &version.number,
-                    &previous,
+                    &present.pack,
                     &[],
                 )?)
                 .await?;
@@ -130,9 +133,9 @@ impl Instances {
             let applied = content
                 .apply_pack(
                     &self.paths.instance(id),
-                    archive.path(),
+                    &archive,
                     &manifest,
-                    &previous,
+                    &present,
                     |progress| {
                         on_stage(Stage::Downloading {
                             done: progress.done_bytes,
@@ -187,7 +190,7 @@ impl Instances {
         let result = async {
             let manifest = content.read_pack(archive.path(), Side::Client).await?;
             let files = content
-                .pack_files(&self.paths.instance(id), archive.path(), &manifest)
+                .pack_files(&self.paths.instance(id), &archive, &manifest)
                 .await?;
             self.db
                 .instance_packs()

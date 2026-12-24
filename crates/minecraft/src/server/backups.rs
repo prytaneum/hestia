@@ -505,7 +505,7 @@ impl ServerManager {
         Ok(())
     }
 
-    async fn world_dirs(&self, dir: &Path) -> Vec<String> {
+    pub(super) async fn world_dirs(&self, dir: &Path) -> Vec<String> {
         let mut dirs = Vec::new();
         for world in self.worlds_at(dir).await.unwrap_or_default() {
             dirs.extend(folders(dir, &world.name).await.unwrap_or_default());

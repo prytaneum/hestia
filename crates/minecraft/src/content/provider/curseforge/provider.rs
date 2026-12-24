@@ -13,7 +13,7 @@ use super::wire::{
 use crate::content::files::Hashes;
 use crate::content::provider::{
     Category, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort, Target, Version,
-    filters_loader, http,
+    VersionFile, filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
 
@@ -174,6 +174,26 @@ impl CurseForge {
             files.extend(found.data);
         }
         Ok(files)
+    }
+
+    async fn releases(&self, files: Vec<FileWire>) -> Result<Vec<Version>, ContentError> {
+        let ids: Vec<u64> = files.iter().filter_map(FileWire::server_pack).collect();
+        let packs: HashMap<u64, VersionFile> = self
+            .files(&ids)
+            .await?
+            .into_iter()
+            .map(|file| (file.id, file.version().file))
+            .collect();
+        Ok(files
+            .into_iter()
+            .map(|file| {
+                let server_pack = file.server_pack().and_then(|id| packs.get(&id));
+                Version {
+                    server_pack: server_pack.filter(|file| file.url.is_some()).cloned(),
+                    ..file.version()
+                }
+            })
+            .collect())
     }
 }
 
@@ -357,10 +377,11 @@ impl Provider for CurseForge {
         }
         let mut seen = HashSet::new();
         let accepted = filters_loader(kind, target);
-        Ok(files
+        files.retain(|file| seen.insert(file.id));
+        Ok(self
+            .releases(files)
+            .await?
             .into_iter()
-            .filter(|file| seen.insert(file.id))
-            .map(FileWire::version)
             .filter(|version| {
                 accepted.is_none_or(|accepted| {
                     version.loaders.is_empty()
@@ -378,7 +399,10 @@ impl Provider for CurseForge {
                 &[],
             )
             .await?;
-        Ok(file.data.version())
+        self.releases(vec![file.data])
+            .await?
+            .pop()
+            .ok_or_else(|| ContentError::NotFound(id.to_owned()))
     }
 
     async fn identify(&self, files: &[Hashes]) -> Result<Vec<(String, Version)>, ContentError> {

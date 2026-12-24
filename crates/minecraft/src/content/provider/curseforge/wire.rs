@@ -105,6 +105,8 @@ pub(super) struct FileWire {
     #[serde(default)]
     dependencies: Vec<DependencyWire>,
     pub file_fingerprint: u64,
+    #[serde(default)]
+    server_pack_file_id: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -195,6 +197,10 @@ impl ModWire {
 }
 
 impl FileWire {
+    pub(super) fn server_pack(&self) -> Option<u64> {
+        self.server_pack_file_id.filter(|id| *id != 0)
+    }
+
     pub(super) fn client_only(&self) -> bool {
         let tagged = |side: &str| self.game_versions.iter().any(|tag| tag == side);
         tagged(CLIENT) && !tagged(SERVER)
@@ -229,6 +235,7 @@ impl FileWire {
                     .map(|hash| hash.value),
                 sha512: None,
             },
+            server_pack: None,
             dependencies: self
                 .dependencies
                 .into_iter()

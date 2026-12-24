@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::num::{NonZeroU16, NonZeroU32};
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +13,7 @@ pub struct Pack {
     pub version: String,
     pub link: Option<PackLink>,
     pub blocked: Vec<BlockedFile>,
+    pub files: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -47,6 +47,8 @@ impl Route for GetPack {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct InstallPack {
     pub server: String,
+    #[serde(default)]
+    pub clean: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -73,8 +75,8 @@ pub struct CreateFromPack {}
 pub struct NewPackServer {
     pub pack: PackRequest,
     pub name: String,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub ports: BTreeMap<String, NonZeroU16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<NonZeroU16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_max: Option<NonZeroU32>,
     #[serde(default)]
@@ -85,6 +87,23 @@ impl Route for CreateFromPack {
     const METHOD: Method = Method::Post;
     const PATH: &'static str = "/v1/packs/server";
     type Body = NewPackServer;
+    type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateFromPackFile {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<NonZeroU16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_max: Option<NonZeroU32>,
+    #[serde(default)]
+    pub eula: bool,
+}
+
+impl Upload for CreateFromPackFile {
+    const PATH: &'static str = "/v1/packs/server/file";
     type Response = Data<Server>;
 }
 
@@ -110,6 +129,9 @@ pub struct GetPackUpdate {
 pub struct PackUpdate {
     pub version_id: String,
     pub version: String,
+    pub loaders: Vec<String>,
+    pub game_versions: Vec<String>,
+    pub server_pack_size: Option<u64>,
 }
 
 impl Route for GetPackUpdate {
@@ -123,6 +145,8 @@ impl Route for GetPackUpdate {
 pub struct UploadPack {
     pub server: String,
     pub name: String,
+    #[serde(default)]
+    pub clean: bool,
 }
 
 impl Upload for UploadPack {

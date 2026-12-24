@@ -73,6 +73,7 @@ pub struct Version {
     pub game_versions: Vec<String>,
     pub loaders: Vec<String>,
     pub file: VersionFile,
+    pub server_pack: Option<VersionFile>,
     #[serde(skip)]
     pub dependencies: Vec<Dependency>,
 }

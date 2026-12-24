@@ -83,12 +83,7 @@ impl ServerManager {
             Err(ServerError::UnknownSoftwareVersion { .. }) => None,
             chosen => chosen?,
         };
-        let main = self.providers.get(software)?.profile().ports.first();
-        let ports: Ports = main
-            .zip(new.port)
-            .map(|(spec, port)| (spec.name.to_owned(), port))
-            .into_iter()
-            .collect();
+        let ports = self.main_port(software, new.port)?;
         let server = self
             .create(NewServer {
                 name: new.name,
@@ -102,6 +97,19 @@ impl ServerManager {
             })
             .await?;
         self.draft(server).await
+    }
+
+    pub(super) fn main_port(
+        &self,
+        software: &str,
+        port: Option<u16>,
+    ) -> Result<Ports, ServerError> {
+        let main = self.providers.get(software)?.profile().ports.first();
+        Ok(main
+            .zip(port)
+            .map(|(spec, port)| (spec.name.to_owned(), port))
+            .into_iter()
+            .collect())
     }
 
     async fn unpack_files(

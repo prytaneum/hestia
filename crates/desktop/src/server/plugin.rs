@@ -10,6 +10,7 @@ pub fn plugin() -> TauriPlugin<Wry> {
         .invoke_handler(tauri::generate_handler![
             commands::open_server_folder,
             commands::import_server_content,
+            commands::create_server_from_pack,
             commands::inspect_server_pack,
             commands::import_server_pack,
             commands::inspect_server,

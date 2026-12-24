@@ -179,6 +179,7 @@ impl VersionWire {
                 sha1: file.hashes.sha1,
                 sha512: file.hashes.sha512,
             },
+            server_pack: None,
             dependencies: self
                 .dependencies
                 .into_iter()

@@ -12,6 +12,7 @@ mod vanilla;
 
 pub(super) use catalog::providers;
 use forge::Forge;
+pub(in crate::server) use host::EULA_FILE;
 use host::{JvmHost, Program};
 use knot::Knot;
 use paper::Paper;

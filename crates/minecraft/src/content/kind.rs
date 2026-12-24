@@ -36,6 +36,10 @@ pub enum ContentKind {
 }
 
 impl ContentKind {
+    pub(crate) fn needs_loader(self) -> bool {
+        matches!(self, Self::Mod | Self::Plugin)
+    }
+
     pub(crate) fn accepts(self, name: &str, is_dir: bool) -> bool {
         let extension = Path::new(base_name(name))
             .extension()

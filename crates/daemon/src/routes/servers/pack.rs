@@ -1,8 +1,8 @@
-use std::num::NonZeroU32;
+use std::num::{NonZeroU16, NonZeroU32};
 
 use api::packs::{
-    BlockedFile, CreateFromPack, GetPack, GetPackUpdate, InstallPack, NewPackServer, Pack,
-    PackLink, PackRequest, PackUpdate, UnlinkPack, UploadPack,
+    BlockedFile, CreateFromPack, CreateFromPackFile, GetPack, GetPackUpdate, InstallPack,
+    NewPackServer, Pack, PackLink, PackRequest, PackUpdate, UnlinkPack, UploadPack,
 };
 use api::servers::Server;
 use minecraft::content::InstallRequest;
@@ -10,7 +10,7 @@ use minecraft::server as domain;
 use tokio::io::AsyncRead;
 
 use super::content::provider;
-use super::server::{ports, wire};
+use super::server::wire;
 use crate::error::ApiError;
 use crate::middleware::Access;
 use crate::router::{Ctx, Routes};
@@ -22,7 +22,8 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, create_server)
         .add(Access::Paired, unlink)
         .add(Access::Paired, update)
-        .upload(Access::Paired, upload);
+        .upload(Access::Paired, upload)
+        .upload(Access::Paired, create_from_file);
 }
 
 async fn get(ctx: Ctx, GetPack { server }: GetPack, (): ()) -> Result<Option<Pack>, ApiError> {
@@ -45,17 +46,18 @@ async fn get(ctx: Ctx, GetPack { server }: GetPack, (): ()) -> Result<Option<Pac
                 url: file.url,
             })
             .collect(),
+        files: pack.files,
     }))
 }
 
 async fn install(
     ctx: Ctx,
-    InstallPack { server }: InstallPack,
+    InstallPack { server, clean }: InstallPack,
     request: PackRequest,
 ) -> Result<Server, ApiError> {
     let servers = ctx.state.servers();
     let request = domain_request(request);
-    Ok(wire(servers.install_pack(&server, request).await?))
+    Ok(wire(servers.install_pack(&server, request, clean).await?))
 }
 
 async fn create_server(
@@ -63,27 +65,45 @@ async fn create_server(
     _: CreateFromPack,
     new: NewPackServer,
 ) -> Result<Server, ApiError> {
-    let server = ctx
-        .state
-        .servers()
-        .create_from_pack(domain::NewPackServer {
-            pack: domain_request(new.pack),
-            name: new.name,
-            ports: ports(new.ports),
-            memory_max: new.memory_max.map(NonZeroU32::get),
-            eula: new.eula,
-        })
-        .await?;
-    Ok(wire(server))
+    let servers = ctx.state.servers();
+    let request = domain_request(new.pack);
+    let server = domain::NewPackServer {
+        name: new.name,
+        port: new.port.map(NonZeroU16::get),
+        memory_max: new.memory_max.map(NonZeroU32::get),
+        eula: new.eula,
+    };
+    Ok(wire(servers.create_from_pack(server, request).await?))
 }
 
 async fn upload(
     ctx: Ctx,
-    UploadPack { server, name }: UploadPack,
+    UploadPack {
+        server,
+        name,
+        clean,
+    }: UploadPack,
     file: impl AsyncRead + Send + Unpin,
 ) -> Result<Server, ApiError> {
     let servers = ctx.state.servers();
-    Ok(wire(servers.import_pack(&server, &name, file).await?))
+    Ok(wire(
+        servers.import_pack(&server, &name, clean, file).await?,
+    ))
+}
+
+async fn create_from_file(
+    ctx: Ctx,
+    new: CreateFromPackFile,
+    file: impl AsyncRead + Send + Unpin,
+) -> Result<Server, ApiError> {
+    let servers = ctx.state.servers();
+    let server = domain::NewPackServer {
+        name: new.name,
+        port: new.port.map(NonZeroU16::get),
+        memory_max: new.memory_max.map(NonZeroU32::get),
+        eula: new.eula,
+    };
+    Ok(wire(servers.create_from_pack_file(server, file).await?))
 }
 
 async fn unlink(ctx: Ctx, UnlinkPack { server }: UnlinkPack, (): ()) -> Result<(), ApiError> {
@@ -99,6 +119,9 @@ async fn update(
     Ok(version.map(|version| PackUpdate {
         version_id: version.id,
         version: version.number,
+        loaders: version.loaders,
+        game_versions: version.game_versions,
+        server_pack_size: version.server_pack.map(|file| file.size),
     }))
 }
 

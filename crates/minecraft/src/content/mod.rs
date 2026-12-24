@@ -22,7 +22,7 @@ pub use install::{InstallReport, InstallRequest, Planned, Update};
 pub(crate) use kind::DATA_PACKS;
 pub use kind::{ContentKind, Folder, Location};
 pub use manager::{Content, ContentPaths, Received};
-pub use modpack::{Applied, Blocked, PackArchive, PackManifest};
+pub use modpack::{Applied, Blocked, PackArchive, PackManifest, Present};
 pub use provider::{
     BodyFormat, Category, Channel, Environment, KeyStatus, KeyStore, Project, ProjectDetails,
     ProviderId, ProviderInfo, SearchQuery, Sort, Target, Version, VersionFile,

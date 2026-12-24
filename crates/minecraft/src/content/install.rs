@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::files::{self, LocalFile, scan};
 use super::kind::entry;
-use super::provider::{Project, Provider, ProviderId, Target, Version, newest};
+use super::provider::{Project, Provider, ProviderId, Target, Version, VersionFile, newest};
 use super::{Content, ContentError, ContentKind, Location, Source};
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -216,16 +216,19 @@ impl Content {
 }
 
 pub(super) fn job(dir: &Path, version: &Version) -> Result<Job, ContentError> {
-    let url = version
-        .file
+    file_job(dir, &version.file)
+}
+
+pub(super) fn file_job(dir: &Path, file: &VersionFile) -> Result<Job, ContentError> {
+    let url = file
         .url
         .clone()
-        .ok_or_else(|| ContentError::NotFound(version.file.name.clone()))?;
-    let mut job = Job::new(url, entry(dir, &version.file.name)?);
-    if version.file.size > 0 {
-        job = job.size(version.file.size);
+        .ok_or_else(|| ContentError::NotFound(file.name.clone()))?;
+    let mut job = Job::new(url, entry(dir, &file.name)?);
+    if file.size > 0 {
+        job = job.size(file.size);
     }
-    if let Some(sha1) = &version.file.sha1 {
+    if let Some(sha1) = &file.sha1 {
         job = job.checksum(Checksum::Sha1(sha1.clone()));
     }
     Ok(job)

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use api::backups::DownloadBackup;
 use api::content::{ImportedContent, UploadContent};
 use api::files::{ReadFile, WriteFile};
-use api::packs::UploadPack;
+use api::packs::{CreateFromPackFile, UploadPack};
 use api::protocol::{Envelope, Upload};
 use api::servers::{FoundServer, IconDesign, ImportServer, Server, SetServerIcon};
 use api::worlds::DownloadWorld;
@@ -87,8 +87,25 @@ pub async fn import_server_pack(
     remote: String,
     server: String,
     path: PathBuf,
+    clean: bool,
 ) -> CommandResult<Server> {
-    upload(&remotes, &remote, &path, |name| UploadPack { server, name }).await
+    upload(&remotes, &remote, &path, |name| UploadPack {
+        server,
+        name,
+        clean,
+    })
+    .await
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes, server), err(level = "warn", Debug))]
+pub async fn create_server_from_pack(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    path: PathBuf,
+    server: CreateFromPackFile,
+) -> CommandResult<Server> {
+    upload(&remotes, &remote, &path, |_| server).await
 }
 
 #[derive(Serialize, TS)]

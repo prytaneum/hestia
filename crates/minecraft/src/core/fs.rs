@@ -235,7 +235,7 @@ pub(crate) fn unzip<R: Read + Seek>(
     zip: &mut ZipArchive<R>,
     prefix: &Path,
     root: &Path,
-    place: impl Fn(PathBuf) -> PathBuf,
+    place: impl Fn(PathBuf) -> Option<PathBuf>,
     mut on_bytes: impl FnMut(u64) -> io::Result<()>,
 ) -> io::Result<()> {
     for index in 0..zip.len() {
@@ -251,10 +251,13 @@ pub(crate) fn unzip<R: Read + Seek>(
             std::fs::create_dir_all(&target)?;
             continue;
         }
+        let Some(target) = place(target) else {
+            continue;
+        };
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let mut file = File::create(place(target))?;
+        let mut file = File::create(target)?;
         let bytes = io::copy(&mut entry, &mut file)?;
         if let Some(modified) = modified(&entry) {
             let _ = file.set_modified(modified);

@@ -38,6 +38,12 @@ pub(super) struct Entry {
     details: Map<String, Value>,
 }
 
+pub(in crate::server) fn list_files() -> impl Iterator<Item = &'static str> {
+    [List::Seen, List::Operators, List::Whitelist, List::Bans]
+        .into_iter()
+        .map(List::file)
+}
+
 impl List {
     fn file(self) -> &'static str {
         match self {

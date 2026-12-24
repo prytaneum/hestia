@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::shim::Shims;
 use super::{JvmToolkit, Ports, ServerIcon};
-use crate::content::{Content, ContentKind, InstallRequest, Planned};
+use crate::content::{Content, ContentKind, Planned};
 use crate::process::RunningMarker;
 
 pub struct ServerToolkit {
@@ -198,9 +198,8 @@ pub struct NewServer {
 
 #[derive(Debug, Clone)]
 pub struct NewPackServer {
-    pub pack: InstallRequest,
     pub name: String,
-    pub ports: Ports,
+    pub port: Option<u16>,
     pub memory_max: Option<u32>,
     pub eula: bool,
 }

@@ -102,5 +102,5 @@ pub(crate) fn unpack(
     on_bytes: impl FnMut(u64) -> io::Result<()>,
 ) -> io::Result<()> {
     std::fs::create_dir_all(target)?;
-    unzip(&mut open(archive)?, prefix, target, |path| path, on_bytes)
+    unzip(&mut open(archive)?, prefix, target, Some, on_bytes)
 }
