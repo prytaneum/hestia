@@ -8,7 +8,8 @@ use serde::de::DeserializeOwned;
 
 use super::key::{KeyStatus, KeyStore};
 use super::wire::{
-    CategoryWire, Data, FileIndex, FileWire, Fingerprints, ModWire, SearchResponse, channel,
+    BUKKIT, CategoryWire, Data, FileIndex, FileWire, Fingerprints, ModWire, SearchResponse,
+    channel, loader_code,
 };
 use crate::content::files::Hashes;
 use crate::content::provider::{
@@ -25,8 +26,9 @@ const BATCH: usize = 500;
 const MAX_CATEGORIES: usize = 10;
 const MAX_GAME_VERSIONS: usize = 4;
 
-const CLASSES: [(ContentKind, u32); 6] = [
+const CLASSES: [(ContentKind, u32); 7] = [
     (ContentKind::Mod, 6),
+    (ContentKind::Plugin, 5),
     (ContentKind::ResourcePack, 12),
     (ContentKind::World, 17),
     (ContentKind::ShaderPack, 6552),
@@ -206,6 +208,7 @@ impl Provider for CurseForge {
     fn kinds(&self) -> &'static [ContentKind] {
         &[
             ContentKind::Mod,
+            ContentKind::Plugin,
             ContentKind::ResourcePack,
             ContentKind::ShaderPack,
             ContentKind::DataPack,
@@ -281,6 +284,12 @@ impl Provider for CurseForge {
             [kind] => Some(*kind),
             _ => None,
         };
+        let bukkit = |loaders: &[String]| loaders.iter().any(|loader| loader == BUKKIT);
+        if single == Some(ContentKind::Plugin)
+            && !filters_loader(ContentKind::Plugin, &query.target).is_none_or(bukkit)
+        {
+            return Ok(Paginated::new(Vec::new(), page, 0));
+        }
         let mut params = vec![
             ("gameId", MINECRAFT.to_string()),
             ("sortField", sort_field(query.sort).to_string()),
@@ -382,6 +391,7 @@ impl Provider for CurseForge {
             .releases(files)
             .await?
             .into_iter()
+            .filter(|version| !kind.needs_loader() || kind.accepts(&version.file.name, false))
             .filter(|version| {
                 accepted.is_none_or(|accepted| {
                     version.loaders.is_empty()
@@ -525,8 +535,7 @@ fn matches(index: &FileIndex, games: &[String], accepted: Option<&[String]>) -> 
     (games.is_empty() || games.contains(&index.game_version))
         && accepted.is_none_or(|accepted| {
             index
-                .mod_loader
-                .and_then(loader_name)
+                .loader()
                 .is_none_or(|name| accepted.iter().any(|loader| loader == name))
         })
 }
@@ -538,22 +547,6 @@ fn sort_field(sort: Sort) -> u8 {
         Sort::Newest => 11,
         Sort::Updated => 3,
     }
-}
-
-const LOADER_CODES: [(&str, u8); 4] = [("forge", 1), ("fabric", 4), ("quilt", 5), ("neoforge", 6)];
-
-fn loader_code(name: &str) -> Option<u8> {
-    LOADER_CODES
-        .iter()
-        .find(|(candidate, _)| *candidate == name)
-        .map(|(_, code)| *code)
-}
-
-fn loader_name(code: u8) -> Option<&'static str> {
-    LOADER_CODES
-        .iter()
-        .find(|(_, candidate)| *candidate == code)
-        .map(|(name, _)| *name)
 }
 
 fn rejected_key(error: ContentError) -> ContentError {

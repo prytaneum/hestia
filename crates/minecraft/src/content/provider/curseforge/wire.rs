@@ -7,9 +7,11 @@ use crate::content::provider::{
     VersionFile,
 };
 
-const LOADERS: [&str; 4] = ["forge", "fabric", "quilt", "neoforge"];
+pub(super) const BUKKIT: &str = "bukkit";
+const LOADERS: [(&str, u8); 4] = [("forge", 1), ("fabric", 4), ("quilt", 5), ("neoforge", 6)];
 const CLIENT: &str = "Client";
 const SERVER: &str = "Server";
+const BUKKIT_VERSIONS: u32 = 1;
 const REQUIRED: u8 = 3;
 const SHA1: u8 = 1;
 
@@ -84,7 +86,8 @@ pub(super) struct FileIndex {
     pub game_version: String,
     pub file_id: u64,
     pub release_type: u8,
-    pub mod_loader: Option<u8>,
+    mod_loader: Option<u8>,
+    game_version_type_id: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -107,6 +110,14 @@ pub(super) struct FileWire {
     pub file_fingerprint: u64,
     #[serde(default)]
     server_pack_file_id: Option<u64>,
+    #[serde(default)]
+    sortable_game_versions: Vec<SortableVersion>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SortableVersion {
+    game_version_type_id: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -196,6 +207,15 @@ impl ModWire {
     }
 }
 
+impl FileIndex {
+    pub(super) fn loader(&self) -> Option<&'static str> {
+        if self.game_version_type_id == Some(BUKKIT_VERSIONS) {
+            return Some(BUKKIT);
+        }
+        self.mod_loader.and_then(loader_name)
+    }
+}
+
 impl FileWire {
     pub(super) fn server_pack(&self) -> Option<u64> {
         self.server_pack_file_id.filter(|id| *id != 0)
@@ -207,14 +227,19 @@ impl FileWire {
     }
 
     pub(super) fn version(self) -> Version {
-        let (loaders, game_versions): (Vec<String>, Vec<String>) = self
+        let bukkit = self
+            .sortable_game_versions
+            .iter()
+            .any(|version| version.game_version_type_id == Some(BUKKIT_VERSIONS));
+        let (mut loaders, game_versions): (Vec<String>, Vec<String>) = self
             .game_versions
             .into_iter()
             .map(|tag| tag.to_lowercase())
-            .filter(|tag| {
-                LOADERS.contains(&tag.as_str()) || tag.starts_with(|c: char| c.is_ascii_digit())
-            })
-            .partition(|tag| LOADERS.contains(&tag.as_str()));
+            .filter(|tag| is_loader(tag) || tag.starts_with(|c: char| c.is_ascii_digit()))
+            .partition(|tag| is_loader(tag));
+        if bukkit {
+            loaders.push(BUKKIT.to_owned());
+        }
         Version {
             provider: ProviderId::CURSEFORGE,
             project_id: self.mod_id.to_string(),
@@ -247,6 +272,24 @@ impl FileWire {
                 .collect(),
         }
     }
+}
+
+pub(super) fn loader_code(name: &str) -> Option<u8> {
+    LOADERS
+        .iter()
+        .find(|(candidate, _)| *candidate == name)
+        .map(|(_, code)| *code)
+}
+
+fn loader_name(code: u8) -> Option<&'static str> {
+    LOADERS
+        .iter()
+        .find(|(_, candidate)| *candidate == code)
+        .map(|(name, _)| *name)
+}
+
+fn is_loader(tag: &str) -> bool {
+    loader_code(tag).is_some()
 }
 
 pub(super) fn channel(release_type: u8) -> Channel {
