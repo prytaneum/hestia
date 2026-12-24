@@ -1,11 +1,21 @@
 import { createStore, useSelector } from '@tanstack/react-store';
 
-import type { World } from '@/api/content';
+import type { ProviderInfo, World } from '@/api/content';
+import type { Remote } from '@/api/daemon';
 import { createTargetDialog, useTargetDialog } from '@/lib/target-dialog';
 
 export const removeWorldStore = createTargetDialog<World>();
 
 export const useRemoveWorldDialog = () => useTargetDialog(removeWorldStore);
+
+export interface KeyTarget {
+  provider: ProviderInfo;
+  remote: Remote | null;
+}
+
+export const keyStore = createTargetDialog<KeyTarget>();
+
+export const useKeyDialog = () => useTargetDialog(keyStore);
 
 const SIDEBAR_KEY = 'hestia.browse-sidebar';
 const COLLAPSED = 'collapsed';

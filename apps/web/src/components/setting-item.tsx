@@ -22,7 +22,7 @@ export function SettingItem({
   htmlFor?: string;
   label: ReactNode;
   description?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <Item variant="outline" role="listitem">
@@ -32,7 +32,7 @@ export function SettingItem({
         </ItemTitle>
         {description && <ItemDescription>{description}</ItemDescription>}
       </ItemContent>
-      <ItemActions>{children}</ItemActions>
+      {children && <ItemActions>{children}</ItemActions>}
     </Item>
   );
 }

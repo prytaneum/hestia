@@ -1,12 +1,12 @@
 import { members } from '../core/members';
 import { client } from '../core/transport';
+import { request } from '../daemon';
 import type {
   Category,
   Channel,
   ContentKind,
   ContentTarget,
   Environment,
-  KeyStatus,
   Paginated,
   Project,
   ProjectDetails,
@@ -23,7 +23,6 @@ export type {
   ContentKind,
   ContentTarget,
   Environment,
-  KeyStatus,
   Project,
   ProjectDetails,
   ProjectVersion,
@@ -52,30 +51,68 @@ export const ENVIRONMENTS = members<Environment>({
   server: true,
 });
 
-export const catalogApi = {
-  providers: () => client.call<ProviderInfo[]>('content', 'providers'),
-  search: (query: SearchQuery) =>
-    client.call<Paginated<Project>>('content', 'search', { query }),
-  categories: (provider: ProviderId, kind: ContentKind) =>
-    client.call<Category[]>('content', 'categories', { provider, kind }),
-  details: (provider: ProviderId, projectId: string) =>
-    client.call<ProjectDetails>('content', 'project_details', {
-      provider,
-      projectId,
-    }),
+export interface Catalog {
+  providers: () => Promise<ProviderInfo[]>;
+  search: (query: SearchQuery) => Promise<Paginated<Project>>;
+  categories: (provider: ProviderId, kind: ContentKind) => Promise<Category[]>;
+  details: (provider: ProviderId, projectId: string) => Promise<ProjectDetails>;
   versions: (
     provider: ProviderId,
     projectId: string,
     kind: ContentKind,
     target: ContentTarget,
-  ) =>
-    client.call<ProjectVersion[]>('content', 'versions', {
-      provider,
-      projectId,
-      kind,
-      target,
-    }),
-  curseforgeKey: () => client.call<KeyStatus>('content', 'curseforge_key'),
-  setCurseforgeKey: (key: string | null) =>
-    client.call<void>('content', 'set_curseforge_key', { key }),
+  ) => Promise<ProjectVersion[]>;
+  setKey: (provider: ProviderId, key: string | null) => Promise<unknown>;
+}
+
+const appCatalog: Catalog = {
+  providers: () => client.call('content', 'providers'),
+  search: (query) => client.call('content', 'search', { query }),
+  categories: (provider, kind) =>
+    client.call('content', 'categories', { provider, kind }),
+  details: (provider, projectId) =>
+    client.call('content', 'project_details', { provider, projectId }),
+  versions: (provider, projectId, kind, target) =>
+    client.call('content', 'versions', { provider, projectId, kind, target }),
+  setKey: (provider, key) =>
+    client.call('content', 'set_provider_key', { provider, key }),
 };
+
+const remoteCatalog = (remote: string): Catalog => ({
+  providers: () => request(remote, 'GET /v1/catalog/providers', {}),
+  search: (query) => request(remote, 'POST /v1/catalog/search', {}, query),
+  categories: (provider, kind) =>
+    request(remote, 'GET /v1/catalog/providers/{provider}/categories', {
+      provider,
+      kind,
+    }),
+  details: (provider, project) =>
+    request(remote, 'GET /v1/catalog/providers/{provider}/projects/{project}', {
+      provider,
+      project,
+    }),
+  versions: (provider, projectId, kind, target) =>
+    request(
+      remote,
+      'POST /v1/catalog/versions',
+      {},
+      { provider, projectId, kind, target },
+    ),
+  setKey: (provider, key) =>
+    key === null
+      ? request(remote, 'DELETE /v1/catalog/providers/{provider}/key', {
+          provider,
+        })
+      : request(
+          remote,
+          'POST /v1/catalog/providers/{provider}/key',
+          { provider },
+          { key },
+        ),
+});
+
+export const catalogOf = (remote: string | null): Catalog =>
+  remote === null ? appCatalog : remoteCatalog(remote);
+
+export const shareProviderKey = (provider: ProviderId, remote: string) =>
+  client.call<void>('content', 'share_provider_key', { provider, remote });

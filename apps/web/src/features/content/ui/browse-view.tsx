@@ -1,6 +1,5 @@
 import {
   CaretDownIcon,
-  KeyIcon,
   MagnifyingGlassIcon,
   XIcon,
 } from '@phosphor-icons/react';
@@ -49,11 +48,12 @@ import {
   type BrowseFilters,
   sortLabel,
 } from '../model/filters';
-import type { ContentHost } from '../model/host';
-import { kindLabel, kindSingular, providerLabel } from '../model/kinds';
+import { lacksKey } from '../model/keys';
+import { kindLabel, kindSingular } from '../model/kinds';
 import { useSearch } from '../queries/browse';
 import { projectKey } from '../queries/installs';
 import { ContentMedia } from './content-media';
+import { KeyNeeded } from './key-needed';
 
 const SEARCH_DELAY_MS = 300;
 const ROW_ESTIMATE = 76;
@@ -62,12 +62,12 @@ const SKELETON_KEYS = ['a', 'b', 'c', 'd', 'e'];
 
 export function BrowseView({
   searchRef,
+  catalog,
   kinds,
   offering,
   provider,
   onProviderChange,
-  unavailable,
-  blocked,
+  error,
   text,
   onTextChange,
   query,
@@ -82,12 +82,12 @@ export function BrowseView({
   onOpen,
 }: {
   searchRef: RefObject<HTMLInputElement | null>;
+  catalog: string | null;
   kinds: readonly ContentKind[];
   offering: ProviderInfo[];
   provider: ProviderInfo | undefined;
   onProviderChange: (id: ProviderId) => void;
-  unavailable: string | undefined;
-  blocked: ContentHost['unavailable'];
+  error: Error | null;
   text: string;
   onTextChange: (text: string) => void;
   query: Pick<SearchQuery, 'target' | 'sort' | 'categories' | 'environment'>;
@@ -103,20 +103,21 @@ export function BrowseView({
 }) {
   const debounced = useDebounced(text, SEARCH_DELAY_MS);
   const single = kinds.length === 1 ? kinds[0] : null;
+  const usable = provider !== undefined && !lacksKey(provider);
   const search = useSearch(
+    catalog,
     {
       ...query,
       provider: provider?.id ?? '',
       kinds: kinds.filter((kind) => provider?.kinds.includes(kind)),
       text: debounced,
     },
-    provider !== undefined && unavailable === undefined,
+    usable,
     shown,
   );
-  const ready = (item: ProviderInfo) => item.available && !blocked?.[item.id];
-  const name = provider ? providerLabel(provider.id) : '';
+  const name = provider?.name ?? '';
   const alternatives = offering
-    .filter((item) => item.id !== provider?.id && ready(item))
+    .filter((item) => item.id !== provider?.id && !lacksKey(item))
     .slice(0, MAX_ALTERNATIVES);
 
   return (
@@ -148,10 +149,8 @@ export function BrowseView({
                       value={item.id}
                       closeOnClick
                     >
-                      <span className="flex-1 truncate">
-                        {providerLabel(item.id)}
-                      </span>
-                      {!ready(item) && (
+                      <span className="flex-1 truncate">{item.name}</span>
+                      {lacksKey(item) && (
                         <span className="text-muted-foreground">
                           {m['app.content.needs_key']()}
                         </span>
@@ -173,7 +172,7 @@ export function BrowseView({
           onChange={(event) => onTextChange(event.target.value)}
         />
       </InputGroup>
-      {provider && !unavailable && (
+      {usable && (
         <div className="flex h-7 items-center justify-between gap-3">
           <span className="truncate text-xs text-muted-foreground">
             {scope &&
@@ -191,7 +190,7 @@ export function BrowseView({
           />
         </div>
       )}
-      {showApplied && !unavailable && applied.length > 0 && (
+      {showApplied && usable && applied.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {applied.map((filter) => (
             <Button
@@ -217,11 +216,11 @@ export function BrowseView({
           </Button>
         </div>
       )}
-      {unavailable ? (
-        <EmptyState icon={<KeyIcon />} description={unavailable} />
+      {provider && !usable ? (
+        <KeyNeeded catalog={catalog} provider={provider} />
       ) : (
         <QueryState
-          query={search}
+          query={error ? { isPending: false, error, data: undefined } : search}
           pending={
             <div className="flex flex-col gap-2">
               {SKELETON_KEYS.map((key) => (
@@ -264,7 +263,7 @@ export function BrowseView({
                         onClick={() => onProviderChange(item.id)}
                       >
                         {m['app.content.search_on']({
-                          provider: providerLabel(item.id),
+                          provider: item.name,
                         })}
                       </Button>
                     ))}

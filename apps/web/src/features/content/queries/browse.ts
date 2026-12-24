@@ -23,11 +23,12 @@ import {
 const MAX_SKIPPED_PAGES = 10;
 
 export function useSearch(
+  catalog: string | null,
   query: Omit<SearchQuery, 'page'>,
   enabled: boolean,
   shown: (project: Project) => boolean,
 ) {
-  const search = useInfiniteQuery({ ...searchQuery(query), enabled });
+  const search = useInfiniteQuery({ ...searchQuery(catalog, query), enabled });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = search;
   const projects = search.data?.items.filter(shown);
   const failed = search.isFetchNextPageError;
@@ -95,30 +96,22 @@ export function useInstallStates(
 }
 
 export function useVersions(
-  provider: ProviderId,
-  projectId: string,
-  kind: ContentKind,
+  catalog: string | null,
+  project: Project,
   target: ContentTarget,
-  enabled: boolean,
 ) {
-  return useQuery({
-    ...versionsQuery(provider, projectId, kind, target),
-    enabled,
-  });
+  return useQuery(versionsQuery(catalog, project, target));
 }
 
 export function useCategories(
+  catalog: string | null,
   provider: ProviderId,
   kind: ContentKind,
   enabled: boolean,
 ) {
-  return useQuery({ ...categoriesQuery(provider, kind), enabled });
+  return useQuery({ ...categoriesQuery(catalog, provider, kind), enabled });
 }
 
-export function useProjectDetails(
-  provider: ProviderId,
-  projectId: string,
-  enabled: boolean,
-) {
-  return useQuery({ ...detailsQuery(provider, projectId), enabled });
+export function useProjectDetails(catalog: string | null, project: Project) {
+  return useQuery(detailsQuery(catalog, project.provider, project.id));
 }

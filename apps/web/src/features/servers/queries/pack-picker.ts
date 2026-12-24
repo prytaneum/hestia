@@ -9,6 +9,7 @@ import type { PackChoice } from '../model/pack';
 import { useChoosePack } from './pack';
 
 export interface PackPicker {
+  catalog: string | null;
   isBrowsing: boolean;
   isPending: boolean;
   choosing: InstallRequest | undefined;
@@ -17,9 +18,12 @@ export interface PackPicker {
   pickFile: () => Promise<void>;
 }
 
-export function usePackPicker(onPick: (pack: PackChoice) => void): PackPicker {
+export function usePackPicker(
+  catalog: string | null,
+  onPick: (pack: PackChoice) => void,
+): PackPicker {
   const [isBrowsing, setBrowsing] = useState(false);
-  const { mutate, isPending, variables } = useChoosePack();
+  const { mutate, isPending, variables } = useChoosePack(catalog);
   const choose = (source: Project | string) =>
     mutate(source, {
       onSuccess: (pack) => {
@@ -30,6 +34,7 @@ export function usePackPicker(onPick: (pack: PackChoice) => void): PackPicker {
     });
 
   return {
+    catalog,
     isBrowsing,
     isPending,
     choosing:

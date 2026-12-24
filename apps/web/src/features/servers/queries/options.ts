@@ -63,12 +63,6 @@ export const softwareGameVersionsQuery = (remote: string, software: string) =>
     staleTime: VERSIONS_STALE_MS,
   });
 
-export const curseforgeKeyQuery = (remote: string) =>
-  queryOptions({
-    queryKey: [...rootKey, 'curseforge-key', remote],
-    queryFn: () => serverContentApi.curseforgeKey(remote),
-  });
-
 export const softwareUpdateQuery = (server: Server) =>
   queryOptions({
     queryKey: [

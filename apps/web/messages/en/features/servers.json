@@ -190,8 +190,7 @@
         "search": "Search console"
       },
       "content": {
-        "locked": "Stop the server to change content and worlds.",
-        "curseforge_key": "{remote} has no CurseForge API key. Set one there with: hestia content key set"
+        "locked": "Stop the server to change content and worlds."
       },
       "port": {
         "game": "Game port",

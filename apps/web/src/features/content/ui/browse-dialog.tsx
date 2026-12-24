@@ -41,6 +41,7 @@ import {
   supportedSort,
 } from '../model/filters';
 import { type ContentHost, hostScope, instanceStore } from '../model/host';
+import { lacksKey } from '../model/keys';
 import { kindIcon, kindLabel } from '../model/kinds';
 import { useCategories, useInstallStates } from '../queries/browse';
 import { useInstallContent } from '../queries/files';
@@ -64,6 +65,7 @@ interface BrowseOptions {
   kinds: readonly ContentKind[];
   onSectionChange: (section: BrowseSection) => void;
   host: ContentHost | null;
+  catalog?: string | null;
   world?: string;
   environment?: Environment;
   packAction?: string;
@@ -123,6 +125,7 @@ function BrowseContent({
   section,
   onSectionChange,
   host,
+  catalog = host?.store.catalog ?? null,
   world,
   environment = host?.environment,
   packAction = m['app.content.install_pack'](),
@@ -141,7 +144,7 @@ function BrowseContent({
   const [since] = useState(() => Date.now());
   const [text, setText] = useState('');
   const [filters, setFilters] = useState(defaults);
-  const [selectedProvider, setProvider] = useState<ProviderId>('modrinth');
+  const [selectedProvider, setProvider] = useState<ProviderId | null>(null);
   const { collapsed, setCollapsed } = useBrowseSidebar();
   const backRef = useRef<HTMLButtonElement>(null);
   const returnRef = useRef<Element | null>(null);
@@ -161,21 +164,18 @@ function BrowseContent({
   const active = section === BROWSE_ALL ? kinds : [section];
   const single = active.length === 1 ? active[0] : null;
   const packs = single === 'modpack';
-  const offering = (useProviders().data ?? []).filter((provider) =>
+  const providers = useProviders(catalog);
+  const offering = (providers.data ?? []).filter((provider) =>
     active.some((kind) => provider.kinds.includes(kind)),
   );
   const info =
     offering.find((provider) => provider.id === selectedProvider) ??
     offering[0];
-  const unavailable =
-    info &&
-    (info.available
-      ? host?.unavailable?.[info.id]
-      : m['app.content.provider_unavailable']());
-  const usable = info !== undefined && unavailable === undefined;
+  const usable = info !== undefined && !lacksKey(info);
 
   const categories = useCategories(
-    info?.id ?? selectedProvider,
+    catalog,
+    info?.id ?? '',
     single ?? 'mod',
     usable && single !== null,
   );
@@ -287,7 +287,7 @@ function BrowseContent({
         ) : (
           <ScrollArea className="min-h-0 w-[calc(13rem-1px)] flex-1 border-t">
             {project ? (
-              <ProjectFacts project={project} />
+              <ProjectFacts catalog={catalog} project={project} />
             ) : (
               <BrowseFilters
                 filters={filters}
@@ -372,6 +372,7 @@ function BrowseContent({
           <div inert={viewing} className="flex h-full flex-col p-6 pb-4">
             <BrowseView
               searchRef={searchRef}
+              catalog={catalog}
               kinds={active}
               offering={offering}
               provider={info}
@@ -379,8 +380,7 @@ function BrowseContent({
                 setProvider(id);
                 setFilters({ ...filters, categories: [] });
               }}
-              unavailable={unavailable}
-              blocked={host?.unavailable}
+              error={providers.error}
               text={text}
               onTextChange={setText}
               query={{
@@ -409,6 +409,7 @@ function BrowseContent({
             <div className="absolute inset-0 bg-popover">
               <ProjectView
                 key={`${project.provider}:${project.id}`}
+                catalog={catalog}
                 project={project}
                 showKind={single === null}
                 action={actionFor(project, false)}
@@ -416,6 +417,7 @@ function BrowseContent({
                   host &&
                   !packs && (
                     <ProjectVersions
+                      catalog={catalog}
                       project={project}
                       target={target}
                       installedVersion={states.installedVersion(project)}

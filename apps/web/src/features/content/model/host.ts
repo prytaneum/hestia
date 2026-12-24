@@ -43,6 +43,7 @@ export interface WorldStore {
 
 export interface ContentStore {
   id: string;
+  catalog: string | null;
   page: (kind?: ContentKind) => NavigateOptions;
   list: (folder: Folder) => Promise<StoredFile[]>;
   updates: (folder: Folder) => Promise<AvailableUpdate[]>;
@@ -66,12 +67,12 @@ export interface ContentHost {
   showFile?: (path: string) => void;
   onWorldChange?: () => void;
   environment?: Environment;
-  unavailable?: Partial<Record<ProviderId, string>>;
 }
 
 export function instanceStore(id: string): ContentStore {
   return {
     id,
+    catalog: null,
     page: (kind) => ({
       to: '/instances/$instanceId',
       params: { instanceId: id },

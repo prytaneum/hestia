@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { catalogApi, type Folder, type Project } from '@/api/content';
+import type { Folder, Project } from '@/api/content';
 import {
   type Server,
   type ServerRef,
   serverBackupApi,
   serverPackApi,
 } from '@/api/server';
-import { useInstalled } from '@/features/content';
+import { useInstalled, versionsQuery } from '@/features/content';
 import { useRemote } from '@/features/daemon';
 import { notify } from '@/lib/notify';
 import { m } from '@/paraglide/messages.js';
@@ -80,17 +80,15 @@ export function useUnlinkServerPack(server: ServerRef) {
   });
 }
 
-export function useChoosePack() {
+export function useChoosePack(catalog: string | null) {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (source: Project | string) => {
       if (typeof source === 'string') {
         return filePack(source, await serverPackApi.inspect(source));
       }
-      const versions = await catalogApi.versions(
-        source.provider,
-        source.id,
-        'modpack',
-        {},
+      const versions = await queryClient.fetchQuery(
+        versionsQuery(catalog, source, {}),
       );
       const version = newestVersion(versions);
       return version

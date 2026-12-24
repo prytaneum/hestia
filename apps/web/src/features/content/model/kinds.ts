@@ -9,7 +9,7 @@ import {
   SunIcon,
 } from '@phosphor-icons/react';
 
-import type { ContentKind, Folder, ProviderId } from '@/api/content';
+import type { ContentKind, Folder } from '@/api/content';
 import type { FileFilter } from '@/api/native/dialog';
 import { m } from '@/paraglide/messages.js';
 
@@ -46,14 +46,6 @@ export const kindIcon: Record<ContentKind, Icon> = {
   world: GlobeHemisphereWestIcon,
   modpack: PackageIcon,
 };
-
-const providers: Partial<Record<ProviderId, () => string>> = {
-  modrinth: m['app.content.provider.modrinth'],
-  curseforge: m['app.content.provider.curseforge'],
-};
-
-export const providerLabel = (id: ProviderId): string =>
-  providers[id]?.() ?? id;
 
 const JAR: FileFilter[] = [{ name: 'Java archive', extensions: ['jar'] }];
 const ZIP: FileFilter[] = [{ name: 'Zip', extensions: ['zip'] }];

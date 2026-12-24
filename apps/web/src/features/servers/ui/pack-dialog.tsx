@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { KeyNotice } from '@/features/content';
 import { m } from '@/paraglide/messages.js';
 
 import {
@@ -25,7 +26,7 @@ import {
   packDownload,
 } from '../model/pack';
 import { isBusy } from '../model/status';
-import { useMissingKey } from '../queries/content';
+import { useMissingPackKey } from '../queries/content';
 import {
   useAddedContent,
   useInstallPack,
@@ -81,7 +82,7 @@ function PackForm({
   const installed = useServerPack(server).data;
   const change = packChange(installed, pack);
   const added = useAddedContent(server);
-  const missingKey = useMissingKey(server.remote, pack);
+  const missingKey = useMissingPackKey(server.remote, pack);
   const [clean, setClean] = useState(true);
   const [backup, setBackup] = useState(true);
   const removable = change === 'install' ? added.length : 0;
@@ -174,7 +175,7 @@ function PackForm({
         </Label>
       </div>
       {missingKey && (
-        <p className="text-xs text-muted-foreground">{missingKey}</p>
+        <KeyNotice catalog={server.remote} provider={missingKey} />
       )}
       <ErrorText error={install.error} />
       <DialogFooter>

@@ -13,6 +13,7 @@ import type {
   InstallReport,
   InstallRequest,
   Planned,
+  ProviderId,
 } from '@/api/content';
 import { errorMessage } from '@/lib/errors';
 import { setEntry } from '@/lib/keyed-query';
@@ -27,7 +28,7 @@ import {
   type SavedWorld,
   type StoredFile,
 } from '../model/host';
-import { fileKey, fileKinds, providerLabel } from '../model/kinds';
+import { fileKey, fileKinds } from '../model/kinds';
 import {
   filesQuery,
   hostKey,
@@ -43,6 +44,7 @@ import {
   updatesQuery,
   worldsQuery,
 } from './options';
+import { useProviderName } from './providers';
 
 const INSTALL_GC_MS = 30 * 60_000;
 
@@ -171,6 +173,7 @@ export function useToggleContent(store: ContentStore, folder: Folder) {
 
 export function useImportFiles(store: ContentStore, world?: string) {
   const queryClient = useQueryClient();
+  const providerName = useProviderName(store.catalog);
   return useMutation({
     meta: { inlineError: true },
     mutationKey: importKey(store.id),
@@ -185,14 +188,17 @@ export function useImportFiles(store: ContentStore, world?: string) {
       }
       return result;
     },
-    onSuccess: notifyImported,
+    onSuccess: (result) => notifyImported(result, providerName),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: hostKey(store.id) });
     },
   });
 }
 
-function notifyImported({ imported, failed }: ImportResult) {
+function notifyImported(
+  { imported, failed }: ImportResult,
+  providerName: (id: ProviderId) => string,
+) {
   const [first] = imported;
   if (first) {
     const linked = imported.filter((item) => item.source !== null).length;
@@ -212,7 +218,7 @@ function notifyImported({ imported, failed }: ImportResult) {
             })
           : first.source
             ? m['app.content.notice.import_linked']({
-                provider: providerLabel(first.source.provider),
+                provider: providerName(first.source.provider),
               })
             : m['app.content.notice.import_local'](),
     });

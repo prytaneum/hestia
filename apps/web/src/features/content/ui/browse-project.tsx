@@ -18,11 +18,13 @@ const RichText = lazy(async () => ({
 }));
 
 export function ProjectView({
+  catalog,
   project,
   showKind,
   action,
   versions,
 }: {
+  catalog: string | null;
   project: Project;
   showKind: boolean;
   action: ReactNode;
@@ -68,7 +70,7 @@ export function ProjectView({
             </TabsTrigger>
           </TabsList>
           <TabsContent value="description" className="min-h-0">
-            <Description project={project} />
+            <Description catalog={catalog} project={project} />
           </TabsContent>
           <TabsContent value="versions" className="min-h-0">
             {versions}
@@ -76,15 +78,21 @@ export function ProjectView({
         </Tabs>
       ) : (
         <div className="min-h-0 flex-1 border-t">
-          <Description project={project} />
+          <Description catalog={catalog} project={project} />
         </div>
       )}
     </div>
   );
 }
 
-function Description({ project }: { project: Project }) {
-  const details = useProjectDetails(project.provider, project.id, true);
+function Description({
+  catalog,
+  project,
+}: {
+  catalog: string | null;
+  project: Project;
+}) {
+  const details = useProjectDetails(catalog, project);
   const KindIcon = kindIcon[project.kind];
 
   return (

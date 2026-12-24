@@ -190,8 +190,7 @@
         "search": "Pesquisar no console"
       },
       "content": {
-        "locked": "Pare o servidor para alterar conteúdo e mundos.",
-        "curseforge_key": "{remote} não tem uma chave de API do CurseForge. Defina uma lá com: hestia content key set"
+        "locked": "Pare o servidor para alterar conteúdo e mundos."
       },
       "port": {
         "game": "Porta do jogo",

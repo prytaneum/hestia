@@ -12,9 +12,9 @@ import { Switch } from '@/components/ui/switch';
 import { m } from '@/paraglide/messages.js';
 
 import type { ContentHost } from '../model/host';
-import { providerLabel } from '../model/kinds';
 import { type FileItem, pendingUpdates } from '../model/list';
 import { useInstallContent, useToggleContent } from '../queries/files';
+import { useProviderName } from '../queries/providers';
 import { ContentRow } from './installed-list-row';
 
 export interface SharedActions {
@@ -42,6 +42,7 @@ export function FileRow({
   const { file, update } = item;
   const { folder, source, path, name, enabled } = file;
   const { showFile } = host;
+  const providerName = useProviderName(host.store.catalog);
   const toggle = useToggleContent(host.store, folder);
   const install = useInstallContent(host.store);
   const actions: Action[] = [
@@ -50,7 +51,7 @@ export function FileRow({
           {
             id: 'open',
             label: m['app.content.open_on']({
-              provider: providerLabel(source.provider),
+              provider: providerName(source.provider),
             }),
             icon: ArrowSquareOutIcon,
             href: source.url,

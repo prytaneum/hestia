@@ -1,5 +1,3 @@
-import type { KeyStatus } from '@/api/content';
-import type { Remote } from '@/api/daemon';
 import {
   type Server,
   type ServerRef,
@@ -8,8 +6,6 @@ import {
   serverWorldApi,
 } from '@/api/server';
 import type { ContentHost, ContentStore } from '@/features/content';
-import { remoteLabel } from '@/features/daemon';
-import { m } from '@/paraglide/messages.js';
 
 import { joinPath } from './files';
 import { serverKey } from './server-key';
@@ -17,6 +13,7 @@ import { serverKey } from './server-key';
 export function serverStore(server: ServerRef): ContentStore {
   return {
     id: serverKey(server),
+    catalog: server.remote,
     page: () => ({
       to: '/servers/$remote/$serverId',
       params: { remote: server.remote, serverId: server.id },
@@ -44,21 +41,9 @@ export function serverStore(server: ServerRef): ContentStore {
   };
 }
 
-export function lacksKey(key: KeyStatus | undefined): boolean {
-  return key !== undefined && !key.builtIn && !key.custom;
-}
-
-export function missingKey(remote: Remote): string {
-  return m['app.servers.content.curseforge_key']({
-    remote: remoteLabel(remote),
-  });
-}
-
 export function serverHost(
   server: Server,
-  remote: Remote,
   software: Software | null,
-  key: KeyStatus | undefined,
   actions: Pick<ContentHost, 'showFile' | 'onWorldChange'>,
 ): ContentHost {
   return {
@@ -71,6 +56,5 @@ export function serverHost(
     },
     environment: 'server',
     ...actions,
-    unavailable: lacksKey(key) ? { curseforge: missingKey(remote) } : undefined,
   };
 }

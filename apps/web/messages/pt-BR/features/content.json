@@ -11,10 +11,6 @@
         "modpack": "Modpacks",
         "plugin": "Plugins"
       },
-      "provider": {
-        "modrinth": "Modrinth",
-        "curseforge": "CurseForge"
-      },
       "channel": {
         "release": "Estável",
         "beta": "Beta",
@@ -25,7 +21,7 @@
       "open_folder": "Abrir pasta",
       "files_picker_title": "Adicionar arquivos",
       "empty_title": "Nada instalado",
-      "empty_description": "Explore o Modrinth ou o CurseForge, ou adicione arquivos que você já tem.",
+      "empty_description": "Explore conteúdo ou adicione arquivos que você já tem.",
       "no_match": "Nada corresponde ao filtro",
       "toggle": "Ativar {name}",
       "update": "Atualizar",
@@ -42,11 +38,10 @@
       "missing": "Nenhuma versão compatível de: {names}",
       "by_author": "por {author}",
       "downloads": "{count} downloads",
-      "provider_unavailable": "Adicione uma chave de API do CurseForge nas Configurações para explorar o CurseForge.",
       "install_pack": "Criar instância",
       "worlds": {
         "empty_title": "Nenhum mundo ainda",
-        "empty_description": "Os mundos criados no jogo aparecem aqui. Você também pode adicionar um arquivo de mundo ou explorar o CurseForge.",
+        "empty_description": "Os mundos criados no jogo aparecem aqui. Você também pode adicionar um arquivo de mundo ou explorar mundos para baixar.",
         "add": "Adicionar mundo",
         "picker_title": "Adicionar um arquivo de mundo",
         "never_played": "Nunca jogado",
@@ -68,15 +63,31 @@
         "remove_saved_description": "O mundo é excluído, com o Nether e o End. Baixe antes se puder querer depois.",
         "remove_active_description": "O servidor usa este mundo e cria outro quando iniciar. Baixe antes se puder querer depois."
       },
-      "settings": {
-        "legend": "CurseForge",
-        "description": "O CurseForge precisa de uma chave de API para explorar e baixar.",
-        "key_label": "Chave de API",
-        "key_hint_builtin": "Esta versão inclui uma chave. Adicione a sua para substituí-la.",
-        "key_hint_custom": "Usando a sua própria chave.",
-        "key_hint_none": "Crie uma chave no console do CurseForge for Studios.",
-        "key_placeholder": "Cole uma chave de API",
-        "clear": "Remover chave"
+      "key": {
+        "this_computer": "Este computador",
+        "legend": "{provider} precisa de uma chave de API para explorar e baixar. Cada remoto tem a sua.",
+        "custom": "Usando a sua chave",
+        "built_in": "Usando a chave incluída nesta versão",
+        "none": "Sem chave",
+        "unreachable": "Não foi possível acessá-lo",
+        "add": "Adicionar chave",
+        "change": "Trocar chave",
+        "remove": "Remover chave",
+        "title": "Chave do {provider} para este computador",
+        "title_remote": "Chave do {provider} para {remote}",
+        "description": "Usada pelo aplicativo e pelos servidores neste computador.",
+        "description_remote": "Os servidores em {remote} a usam para baixar do {provider}.",
+        "share": "Usar a chave deste computador",
+        "share_hint": "Uma cópia é enviada para {remote}.",
+        "own": "Inserir outra chave",
+        "label": "Chave de API",
+        "placeholder": "Cole uma chave de API",
+        "create": "Crie uma em",
+        "needed": "{provider} precisa de uma chave de API",
+        "needed_hint": "Adicione uma para explorar o {provider}.",
+        "needed_remote": "{remote} precisa de uma chave do {provider}",
+        "needed_remote_hint": "Ele mesmo baixa o conteúdo, então precisa da própria chave.",
+        "needed_download": "{remote} precisa de uma chave do {provider} para baixar isto."
       },
       "sort": {
         "label": "Ordenar",
@@ -121,7 +132,7 @@
       "all": "Todos",
       "filters": "Filtros",
       "filters_clear": "Limpar tudo",
-      "browse_description": "Encontre e instale conteúdo do Modrinth e do CurseForge.",
+      "browse_description": "Encontre e instale conteúdo.",
       "open_on": "Abrir no {provider}",
       "kind_one": {
         "mod": "Mod",

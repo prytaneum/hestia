@@ -39,12 +39,14 @@ const channelLabel: Record<Channel, () => string> = {
 };
 
 export function ProjectVersions({
+  catalog,
   project,
   target,
   installedVersion,
   pending,
   onInstall,
 }: {
+  catalog: string | null;
   project: Project;
   target: ContentTarget;
   installedVersion: string | undefined;
@@ -52,13 +54,7 @@ export function ProjectVersions({
   onInstall: (versionId: string) => void;
 }) {
   const [hidden, setHidden] = useState<Channel[]>([]);
-  const versions = useVersions(
-    project.provider,
-    project.id,
-    project.kind,
-    target,
-    true,
-  );
+  const versions = useVersions(catalog, project, target);
   const channels = CHANNELS.filter((channel) =>
     versions.data?.some((version) => version.channel === channel),
   );

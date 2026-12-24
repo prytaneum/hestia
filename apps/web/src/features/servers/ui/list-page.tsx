@@ -29,6 +29,7 @@ import {
   sortLabel,
   sortServers,
 } from '../model/sort';
+import { useTargetRemote } from '../queries/create-plan';
 import { usePackPicker } from '../queries/pack-picker';
 import { type RemoteServers, useRemoteServers } from '../queries/servers';
 import { useSoftwareNames } from '../queries/software';
@@ -92,7 +93,8 @@ function ServerList({
     setPack(next);
     setCreating(true);
   };
-  const packs = usePackPicker(create);
+  const { remote: target } = useTargetRemote('');
+  const packs = usePackPicker(target ?? null, create);
   const all = groups.flatMap(({ servers }) => servers ?? []);
   const loading = isPending || groups.some((group) => group.isPending);
   const online = remotes.some((remote) => remote.state === 'connected');

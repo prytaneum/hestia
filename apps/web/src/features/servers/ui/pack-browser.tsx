@@ -16,6 +16,7 @@ export function PackBrowser({
       onSectionChange={() => undefined}
       onClose={() => picker.setBrowsing(false)}
       host={null}
+      catalog={picker.catalog}
       environment="server"
       packAction={action}
       installingPack={picker.choosing}

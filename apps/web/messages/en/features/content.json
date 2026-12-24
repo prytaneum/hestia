@@ -11,10 +11,6 @@
         "modpack": "Modpacks",
         "plugin": "Plugins"
       },
-      "provider": {
-        "modrinth": "Modrinth",
-        "curseforge": "CurseForge"
-      },
       "channel": {
         "release": "Release",
         "beta": "Beta",
@@ -25,7 +21,7 @@
       "open_folder": "Open folder",
       "files_picker_title": "Add files",
       "empty_title": "Nothing installed",
-      "empty_description": "Browse Modrinth or CurseForge, or add files you already have.",
+      "empty_description": "Browse for content, or add files you already have.",
       "no_match": "Nothing matches your filter",
       "toggle": "Enable {name}",
       "update": "Update",
@@ -42,11 +38,10 @@
       "missing": "No compatible version of: {names}",
       "by_author": "by {author}",
       "downloads": "{count} downloads",
-      "provider_unavailable": "Add a CurseForge API key in Settings to browse CurseForge.",
       "install_pack": "Create instance",
       "worlds": {
         "empty_title": "No worlds yet",
-        "empty_description": "Worlds you create in game show up here. You can also add a world archive or browse CurseForge.",
+        "empty_description": "Worlds you create in game show up here. You can also add a world archive or browse for one.",
         "add": "Add world",
         "picker_title": "Add a world archive",
         "never_played": "Never played",
@@ -68,15 +63,31 @@
         "remove_saved_description": "The world is deleted, with its Nether and End. Download it first if you might want it later.",
         "remove_active_description": "The server uses this world and makes a new one when it next starts. Download it first if you might want it later."
       },
-      "settings": {
-        "legend": "CurseForge",
-        "description": "CurseForge needs an API key to browse and download.",
-        "key_label": "API key",
-        "key_hint_builtin": "This build includes a key. Add your own to override it.",
-        "key_hint_custom": "Using your own key.",
-        "key_hint_none": "Create a key in the CurseForge for Studios console.",
-        "key_placeholder": "Paste an API key",
-        "clear": "Remove key"
+      "key": {
+        "this_computer": "This computer",
+        "legend": "{provider} needs an API key to browse and download. Each remote has its own.",
+        "custom": "Using your key",
+        "built_in": "Using the key this build includes",
+        "none": "No key",
+        "unreachable": "Can't reach it",
+        "add": "Add key",
+        "change": "Change key",
+        "remove": "Remove key",
+        "title": "{provider} key for this computer",
+        "title_remote": "{provider} key for {remote}",
+        "description": "Used by the app and by servers on this computer.",
+        "description_remote": "Servers on {remote} use it to download from {provider}.",
+        "share": "Use this computer's key",
+        "share_hint": "A copy is sent to {remote}.",
+        "own": "Enter another key",
+        "label": "API key",
+        "placeholder": "Paste an API key",
+        "create": "Create one at",
+        "needed": "{provider} needs an API key",
+        "needed_hint": "Add one to browse {provider}.",
+        "needed_remote": "{remote} needs a {provider} key",
+        "needed_remote_hint": "It downloads content itself, so it needs its own key.",
+        "needed_download": "{remote} needs a {provider} key to download this."
       },
       "sort": {
         "label": "Sort",
@@ -121,7 +132,7 @@
       "all": "All",
       "filters": "Filters",
       "filters_clear": "Clear all",
-      "browse_description": "Find and install content from Modrinth and CurseForge.",
+      "browse_description": "Find and install content.",
       "open_on": "Open on {provider}",
       "kind_one": {
         "mod": "Mod",

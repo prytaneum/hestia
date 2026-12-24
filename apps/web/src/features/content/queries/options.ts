@@ -7,10 +7,11 @@ import {
 import {
   type ContentKind,
   type ContentTarget,
-  catalogApi,
+  catalogOf,
   contentApi,
   type Folder,
   type Planned,
+  type Project,
   type ProviderId,
   type SearchQuery,
   worldsApi,
@@ -65,25 +66,24 @@ export const plansQuery = queryOptions({
   staleTime: Number.POSITIVE_INFINITY,
 });
 
-export const providersQuery = queryOptions({
-  queryKey: [...contentKey, 'providers'],
-  queryFn: catalogApi.providers,
-  staleTime: Number.POSITIVE_INFINITY,
-});
+export const providersKey = [...contentKey, 'providers'] as const;
 
-export const keyQuery = queryOptions({
-  queryKey: [...contentKey, 'curseforge-key'],
-  queryFn: catalogApi.curseforgeKey,
-  staleTime: Number.POSITIVE_INFINITY,
-});
+export const providersQuery = (catalog: string | null) =>
+  queryOptions({
+    queryKey: [...providersKey, catalog],
+    queryFn: catalogOf(catalog).providers,
+  });
 
 export const searchKey = [...contentKey, 'search'] as const;
 
-export const searchQuery = (query: Omit<SearchQuery, 'page'>) =>
+export const searchQuery = (
+  catalog: string | null,
+  query: Omit<SearchQuery, 'page'>,
+) =>
   infiniteQueryOptions({
-    queryKey: [...searchKey, query],
+    queryKey: [...searchKey, catalog, query],
     queryFn: ({ pageParam }) =>
-      catalogApi.search({
+      catalogOf(catalog).search({
         ...query,
         page: { page: pageParam, pageSize: PAGE_SIZE },
       }),
@@ -93,29 +93,50 @@ export const searchQuery = (query: Omit<SearchQuery, 'page'>) =>
     staleTime: REMOTE_STALE_MS,
   });
 
-export const categoriesQuery = (provider: ProviderId, kind: ContentKind) =>
+export const categoriesQuery = (
+  catalog: string | null,
+  provider: ProviderId,
+  kind: ContentKind,
+) =>
   queryOptions({
-    queryKey: [...contentKey, 'categories', provider, kind],
-    queryFn: () => catalogApi.categories(provider, kind),
+    queryKey: [...contentKey, 'categories', catalog, provider, kind],
+    queryFn: () => catalogOf(catalog).categories(provider, kind),
     staleTime: CATALOG_STALE_MS,
   });
 
-export const detailsQuery = (provider: ProviderId, projectId: string) =>
+export const detailsQuery = (
+  catalog: string | null,
+  provider: ProviderId,
+  projectId: string,
+) =>
   queryOptions({
-    queryKey: [...contentKey, 'details', provider, projectId],
-    queryFn: () => catalogApi.details(provider, projectId),
+    queryKey: [...contentKey, 'details', catalog, provider, projectId],
+    queryFn: () => catalogOf(catalog).details(provider, projectId),
     staleTime: REMOTE_STALE_MS,
   });
 
 export const versionsQuery = (
-  provider: ProviderId,
-  projectId: string,
-  kind: ContentKind,
+  catalog: string | null,
+  project: Pick<Project, 'provider' | 'id' | 'kind'>,
   target: ContentTarget,
 ) =>
   queryOptions({
-    queryKey: [...contentKey, 'versions', provider, projectId, kind, target],
-    queryFn: () => catalogApi.versions(provider, projectId, kind, target),
+    queryKey: [
+      ...contentKey,
+      'versions',
+      catalog,
+      project.provider,
+      project.id,
+      project.kind,
+      target,
+    ],
+    queryFn: () =>
+      catalogOf(catalog).versions(
+        project.provider,
+        project.id,
+        project.kind,
+        target,
+      ),
     staleTime: REMOTE_STALE_MS,
   });
 

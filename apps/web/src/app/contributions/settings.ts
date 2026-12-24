@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { AccountsSection } from '@/features/auth';
-import { CurseForgeSection } from '@/features/content';
+import { KeysSection } from '@/features/content';
 import { DaemonSection } from '@/features/daemon';
 import { SyncSection } from '@/features/instances';
 import { JavaSection } from '@/features/java';
@@ -76,7 +76,7 @@ export function registerSettings() {
       order: 60,
       label: m['app.settings.sections.content'],
       icon: PuzzlePieceIcon,
-      content: CurseForgeSection,
+      content: KeysSection,
     },
     {
       id: 'sync',

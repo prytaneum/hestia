@@ -32,8 +32,6 @@ export const serverContentApi = {
       software,
       gameVersion,
     }),
-  curseforgeKey: (remote: string) =>
-    request(remote, 'GET /v1/content/curseforge-key', {}),
   install: ({ remote, id }: ServerRef, content: ContentRequest) =>
     request(
       remote,

@@ -21,8 +21,8 @@ import {
 import { formatCount, formatRelative } from '@/lib/format';
 import { m } from '@/paraglide/messages.js';
 
-import { providerLabel } from '../model/kinds';
 import { useProjectDetails } from '../queries/browse';
+import { useProviderName } from '../queries/providers';
 
 type LinkKey = 'sourceUrl' | 'issuesUrl' | 'wikiUrl' | 'discordUrl';
 
@@ -33,8 +33,15 @@ const LINKS: [LinkKey, Icon, () => string][] = [
   ['discordUrl', ChatsCircleIcon, m['app.content.details.discord']],
 ];
 
-export function ProjectFacts({ project }: { project: Project }) {
-  const details = useProjectDetails(project.provider, project.id, true).data;
+export function ProjectFacts({
+  catalog,
+  project,
+}: {
+  catalog: string | null;
+  project: Project;
+}) {
+  const details = useProjectDetails(catalog, project).data;
+  const providerName = useProviderName(catalog);
 
   return (
     <div className="flex flex-col gap-5 px-4 py-3">
@@ -74,7 +81,7 @@ export function ProjectFacts({ project }: { project: Project }) {
           <ExternalLink
             href={project.url}
             icon={GlobeIcon}
-            label={providerLabel(project.provider)}
+            label={providerName(project.provider)}
           />
           {details &&
             LINKS.map(([key, icon, label]) => {

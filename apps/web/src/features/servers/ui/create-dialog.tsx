@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ErrorText } from '@/components/error-text';
 import { useAppForm } from '@/components/form/use-app-form';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { FieldError } from '@/components/ui/field';
+import { KeyNotice } from '@/features/content';
 import { m } from '@/paraglide/messages.js';
 
 import {
@@ -19,7 +19,7 @@ import {
   packDefaults,
 } from '../model/create-form';
 import type { PackChoice } from '../model/pack';
-import { useMissingKey } from '../queries/content';
+import { useMissingPackKey } from '../queries/content';
 import { useCreatePlan } from '../queries/create-plan';
 import { useCreateServer } from '../queries/servers';
 import { CreateLayout } from './create-layout';
@@ -91,7 +91,7 @@ function CreateForm({
   const values = useSelector(form.store, (state) => state.values);
   const plan = useCreatePlan(values, pack);
   const { software, gameVersion } = plan;
-  const missingKey = useMissingKey(plan.remote, pack);
+  const missingKey = useMissingPackKey(plan.remote, pack);
   const ready =
     plan.available &&
     !missingKey &&
@@ -182,7 +182,7 @@ function CreateForm({
           onEula={(next) => form.setFieldValue('eula', next)}
         />
       )}
-      {missingKey && <FieldError>{missingKey}</FieldError>}
+      {missingKey && <KeyNotice catalog={plan.remote} provider={missingKey} />}
       <ErrorText error={create.error} />
     </CreateLayout>
   );
