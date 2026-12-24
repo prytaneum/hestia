@@ -9,8 +9,8 @@ use serde::de::DeserializeOwned;
 use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, SideWire, VersionWire};
 use crate::content::files::Hashes;
 use crate::content::provider::{
-    Category, Environment, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort,
-    Target, Version, filters_loader, http,
+    Category, Channel, Environment, Project, ProjectDetails, Provider, ProviderId, SearchQuery,
+    Sort, Target, Version, filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
 
@@ -31,6 +31,8 @@ struct HashLookup<'a> {
     loaders: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     game_versions: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version_types: Option<Vec<Channel>>,
 }
 
 impl Modrinth {
@@ -84,6 +86,7 @@ impl Modrinth {
                 algorithm: ALGORITHM,
                 loaders: None,
                 game_versions: None,
+                version_types: None,
             },
         )
         .await
@@ -371,24 +374,48 @@ impl Provider for Modrinth {
         kind: ContentKind,
         target: &Target,
     ) -> Result<Vec<(String, Version)>, ContentError> {
-        if installed.is_empty() {
-            return Ok(Vec::new());
-        }
-        let found: HashMap<String, VersionWire> = self
-            .post(
-                "/version_files/update",
-                &HashLookup {
-                    hashes: installed.iter().map(|(sha1, _)| sha1.as_str()).collect(),
-                    algorithm: ALGORITHM,
-                    loaders: Self::loaders(kind, target),
-                    game_versions: Some(target.game_versions()).filter(|games| !games.is_empty()),
-                },
-            )
-            .await?;
-        Ok(found
+        let hashes: Vec<&str> = installed.iter().map(|(sha1, _)| sha1.as_str()).collect();
+        let current = self.by_hash(hashes.clone()).await?;
+        let mut pending: Vec<(&str, Channel)> = hashes
             .into_iter()
-            .filter_map(|(sha1, version)| Some((sha1, version.version()?)))
-            .collect())
+            .map(|sha1| {
+                let channel = current
+                    .get(sha1)
+                    .map_or(Channel::Release, |version| version.version_type);
+                (sha1, channel)
+            })
+            .collect();
+        let mut updates = Vec::new();
+        for channel in Channel::Release.widening() {
+            let hashes: Vec<&str> = pending
+                .iter()
+                .filter(|(_, installed)| *installed <= channel)
+                .map(|(sha1, _)| *sha1)
+                .collect();
+            if hashes.is_empty() {
+                continue;
+            }
+            let found: HashMap<String, VersionWire> = self
+                .post(
+                    "/version_files/update",
+                    &HashLookup {
+                        hashes,
+                        algorithm: ALGORITHM,
+                        loaders: Self::loaders(kind, target),
+                        game_versions: Some(target.game_versions())
+                            .filter(|games| !games.is_empty()),
+                        version_types: Some(channel.accepted().collect()),
+                    },
+                )
+                .await?;
+            pending.retain(|(sha1, _)| !found.contains_key(*sha1));
+            updates.extend(
+                found
+                    .into_iter()
+                    .filter_map(|(sha1, version)| Some((sha1, version.version()?))),
+            );
+        }
+        Ok(updates)
     }
 }
 

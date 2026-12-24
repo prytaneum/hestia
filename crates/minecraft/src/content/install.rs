@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use super::files::{self, LocalFile, scan};
 use super::kind::entry;
-use super::provider::{Project, Provider, ProviderId, Target, Version, VersionFile, newest};
+use super::provider::{
+    Channel, Project, Provider, ProviderId, Target, Version, VersionFile, newest,
+};
 use super::{Content, ContentError, ContentKind, Location, Source};
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -162,7 +164,10 @@ impl Content {
         let project = &request.project_id;
         let picked = match &request.version_id {
             Some(id) => provider.version(Some(project), id).await.map(Some),
-            None => provider.versions(project, kind, target).await.map(newest),
+            None => provider
+                .versions(project, kind, target)
+                .await
+                .map(|versions| newest(versions, Channel::Release)),
         };
         match picked {
             Err(ContentError::Service { status: 404, .. }) => {
@@ -263,7 +268,10 @@ async fn resolve(
             }
             let found = match (dependency.version_id.as_deref(), project) {
                 (Some(id), project) => provider.version(project, id).await.ok(),
-                (None, Some(project)) => newest(provider.versions(project, kind, target).await?),
+                (None, Some(project)) => newest(
+                    provider.versions(project, kind, target).await?,
+                    Channel::Release,
+                ),
                 (None, None) => None,
             };
             match found {

@@ -13,8 +13,8 @@ use super::wire::{
 };
 use crate::content::files::Hashes;
 use crate::content::provider::{
-    Category, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort, Target, Version,
-    VersionFile, filters_loader, http,
+    Category, Channel, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort, Target,
+    Version, VersionFile, filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
 
@@ -327,13 +327,8 @@ impl Provider for CurseForge {
                 ));
             }
         }
-        let categories: Vec<u64> = query
-            .categories
-            .iter()
-            .flatten()
-            .filter_map(|id| id.parse().ok())
-            .take(MAX_CATEGORIES)
-            .collect();
+        let mut categories = numbers(query.categories.iter().flatten());
+        categories.truncate(MAX_CATEGORIES);
         if single.is_some() && !categories.is_empty() {
             params.push((
                 "categoryIds",
@@ -354,7 +349,7 @@ impl Provider for CurseForge {
     }
 
     async fn projects(&self, ids: &[String]) -> Result<Vec<Project>, ContentError> {
-        let ids: Vec<u64> = ids.iter().filter_map(|id| id.parse().ok()).collect();
+        let ids = numbers(ids);
         Ok(self
             .mods(&ids)
             .await?
@@ -449,55 +444,63 @@ impl Provider for CurseForge {
         kind: ContentKind,
         target: &Target,
     ) -> Result<Vec<(String, Version)>, ContentError> {
-        let ids: Vec<u64> = installed
-            .iter()
-            .filter_map(|(_, source)| source.project_id.parse().ok())
-            .collect();
+        let ids = numbers(installed.iter().map(|(_, source)| &source.project_id));
         if ids.is_empty() {
             return Ok(Vec::new());
         }
-        let games = target.game_versions();
-        let accepted = filters_loader(kind, target);
-        let mut latest = Vec::new();
-        for wire in self.mods(&ids).await? {
-            let best = wire
-                .latest_files_indexes
-                .iter()
-                .filter(|index| matches(index, &games, accepted))
-                .min_by_key(|index| {
-                    (
-                        channel(index.release_type),
-                        std::cmp::Reverse(index.file_id),
-                    )
-                });
-            if let Some(best) = best {
-                latest.push(best.file_id);
-            }
-        }
-        let mut by_project: HashMap<&str, Vec<&str>> = HashMap::new();
-        for (sha1, source) in installed {
-            by_project
-                .entry(source.project_id.as_str())
-                .or_default()
-                .push(sha1.as_str());
-        }
-        let mut updates = Vec::new();
-        for version in self
-            .files(&latest)
-            .await?
+        let current = numbers(installed.iter().map(|(_, source)| &source.version_id));
+        let (mods, current) = tokio::try_join!(self.mods(&ids), self.files(&current))?;
+        let channels: HashMap<String, Channel> = current
             .into_iter()
             .map(FileWire::version)
-        {
-            for sha1 in by_project
-                .get(version.project_id.as_str())
-                .into_iter()
-                .flatten()
-            {
-                updates.push(((*sha1).to_owned(), version.clone()));
-            }
-        }
-        Ok(updates)
+            .map(|version| (version.id, version.channel))
+            .collect();
+        let games = target.game_versions();
+        let accepted = filters_loader(kind, target);
+        let fitting: HashMap<String, Vec<&FileIndex>> = mods
+            .iter()
+            .map(|wire| {
+                let indexes = wire
+                    .latest_files_indexes
+                    .iter()
+                    .filter(|index| matches(index, &games, accepted))
+                    .collect();
+                (wire.id.to_string(), indexes)
+            })
+            .collect();
+        let latest: Vec<(&str, u64)> = installed
+            .iter()
+            .filter_map(|(sha1, source)| {
+                let from = channels
+                    .get(&source.version_id)
+                    .copied()
+                    .unwrap_or(Channel::Release);
+                let file = newest_file(fitting.get(&source.project_id)?, from)?;
+                Some((sha1.as_str(), file))
+            })
+            .collect();
+        let wanted: HashSet<u64> = latest.iter().map(|(_, file)| *file).collect();
+        let versions: HashMap<u64, Version> = self
+            .files(&wanted.into_iter().collect::<Vec<_>>())
+            .await?
+            .into_iter()
+            .map(|file| (file.id, file.version()))
+            .collect();
+        Ok(latest
+            .into_iter()
+            .filter_map(|(sha1, file)| Some((sha1.to_owned(), versions.get(&file)?.clone())))
+            .collect())
     }
+}
+
+fn newest_file(indexes: &[&FileIndex], from: Channel) -> Option<u64> {
+    from.widening().find_map(|allowed| {
+        indexes
+            .iter()
+            .filter(|index| channel(index.release_type) <= allowed)
+            .map(|index| index.file_id)
+            .max()
+    })
 }
 
 fn class(kind: ContentKind) -> u32 {
@@ -561,4 +564,8 @@ fn rejected_key(error: ContentError) -> ContentError {
 fn numeric(id: &str) -> Result<u64, ContentError> {
     id.parse()
         .map_err(|_| ContentError::NotFound(id.to_owned()))
+}
+
+fn numbers<'a>(ids: impl IntoIterator<Item = &'a String>) -> Vec<u64> {
+    ids.into_iter().filter_map(|id| id.parse().ok()).collect()
 }

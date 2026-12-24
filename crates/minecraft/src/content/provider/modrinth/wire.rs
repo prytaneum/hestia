@@ -104,7 +104,7 @@ pub(super) struct VersionWire {
     id: String,
     pub project_id: String,
     version_number: String,
-    version_type: String,
+    pub version_type: Channel,
     date_published: DateTime<Utc>,
     #[serde(default)]
     game_versions: Vec<String>,
@@ -164,11 +164,7 @@ impl VersionWire {
             project_id: self.project_id,
             id: self.id,
             number: self.version_number,
-            channel: match self.version_type.as_str() {
-                "beta" => Channel::Beta,
-                "alpha" => Channel::Alpha,
-                _ => Channel::Release,
-            },
+            channel: self.version_type,
             published: self.date_published,
             game_versions: self.game_versions,
             loaders: self.loaders,

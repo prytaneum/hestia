@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::ProviderId;
@@ -52,7 +52,7 @@ pub struct Category {
     pub group: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
     Release,
@@ -95,10 +95,20 @@ pub struct Dependency {
     pub version_id: Option<String>,
 }
 
-pub(crate) fn newest(mut versions: Vec<Version>) -> Option<Version> {
+impl Channel {
+    pub(crate) fn widening(self) -> impl Iterator<Item = Self> {
+        CHANNELS.into_iter().filter(move |channel| *channel >= self)
+    }
+
+    pub(crate) fn accepted(self) -> impl Iterator<Item = Self> {
+        CHANNELS.into_iter().filter(move |channel| *channel <= self)
+    }
+}
+
+pub(crate) fn newest(mut versions: Vec<Version>, channel: Channel) -> Option<Version> {
     versions.sort_by_key(|version| std::cmp::Reverse(version.published));
-    let channel = CHANNELS
-        .into_iter()
+    let channel = channel
+        .widening()
         .find(|allowed| versions.iter().any(|version| version.channel <= *allowed))?;
     versions
         .into_iter()

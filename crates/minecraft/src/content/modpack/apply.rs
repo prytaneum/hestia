@@ -10,7 +10,7 @@ use super::layer::{Layer, Layers};
 use super::manifest::{PackEntry, PackManifest, read};
 use crate::content::files::DISABLED;
 use crate::content::install::{blocked, file_job, job};
-use crate::content::provider::{PackFile, Project, Target, Version};
+use crate::content::provider::{Channel, PackFile, Project, Target, Version};
 use crate::content::{
     Content, ContentError, ContentKind, InstallRequest, ProviderId, Received, newest,
 };
@@ -112,7 +112,11 @@ impl Content {
         let versions = self
             .versions(provider, project, ContentKind::Modpack, &Target::default())
             .await?;
-        Ok(newest(versions).filter(|version| version.id != current))
+        let channel = versions
+            .iter()
+            .find(|version| version.id == current)
+            .map_or(Channel::Release, |version| version.channel);
+        Ok(newest(versions, channel).filter(|version| version.id != current))
     }
 
     pub async fn pack_version(
