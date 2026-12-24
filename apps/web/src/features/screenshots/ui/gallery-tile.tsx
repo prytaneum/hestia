@@ -1,12 +1,5 @@
 import { type Screenshot, screenshotsApi } from '@/api/instance';
-import { ActionItems } from '@/components/action-items';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu';
+import { ActionContextMenu } from '@/components/action-context-menu';
 import { formatRelative } from '@/lib/format';
 
 import { useScreenshotActions } from './screenshot-actions';
@@ -24,16 +17,12 @@ export function GalleryTile({
   const actions = useScreenshotActions(screenshot);
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <button
-            type="button"
-            title={screenshot.fileName}
-            onClick={onView}
-            className="group flex min-w-0 flex-col overflow-hidden border border-border bg-card text-left outline-none transition-colors hover:border-ember/40 focus-visible:ring-1 focus-visible:ring-ring"
-          />
-        }
+    <ActionContextMenu actions={actions}>
+      <button
+        type="button"
+        title={screenshot.fileName}
+        onClick={onView}
+        className="group flex min-w-0 flex-col overflow-hidden border border-border bg-card text-left outline-none transition-colors hover:border-ember/40 focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span className="aspect-video w-full border-b border-border">
           <ScreenshotImage
@@ -48,14 +37,7 @@ export function GalleryTile({
             {formatRelative(screenshot.takenAt)}
           </span>
         </span>
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-44">
-        <ActionItems
-          actions={actions}
-          item={ContextMenuItem}
-          separator={ContextMenuSeparator}
-        />
-      </ContextMenuContent>
-    </ContextMenu>
+      </button>
+    </ActionContextMenu>
   );
 }

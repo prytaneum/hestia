@@ -5,22 +5,34 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { m } from '@/paraglide/messages.js';
 
-export function ActionMenu({ actions }: { actions: Action[] }) {
+export function ActionMenu({
+  actions,
+  title,
+  variant = 'ghost',
+  onOpen,
+}: {
+  actions: Action[];
+  title?: string;
+  variant?: 'ghost' | 'outline';
+  onOpen?: () => void;
+}) {
   const label = m['app.action.more']();
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => open && onOpen?.()}>
       <DropdownMenuTrigger
         render={
           <Button
-            variant="ghost"
-            size="icon-sm"
+            variant={variant}
+            size={variant === 'outline' ? 'icon' : 'icon-sm'}
             aria-label={label}
             title={label}
           />
@@ -28,7 +40,12 @@ export function ActionMenu({ actions }: { actions: Action[] }) {
       >
         <DotsThreeIcon weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuContent align="end" className="w-48">
+        {title && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{title}</DropdownMenuLabel>
+          </DropdownMenuGroup>
+        )}
         <ActionItems
           actions={actions}
           item={DropdownMenuItem}

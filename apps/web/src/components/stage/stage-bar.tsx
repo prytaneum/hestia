@@ -1,16 +1,17 @@
 import { cn } from 'cn';
 
+import { formatPercent } from '@/lib/format';
+
 export function StageBar({
   label,
-  text,
   fill,
   className,
 }: {
   label: string;
-  text: string;
   fill: number | null;
   className?: string;
 }) {
+  const text = fill === null ? label : `${label} ${formatPercent(fill)}`;
   const face = (
     <span className="absolute inset-0 flex items-center px-3 whitespace-nowrap tabular-nums">
       {text}

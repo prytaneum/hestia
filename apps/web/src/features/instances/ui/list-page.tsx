@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 
 import { dialogApi } from '@/api/native/dialog';
 import { Collection } from '@/components/collection/collection';
-import { FilterMenu } from '@/components/collection/filter-menu';
+import { CollectionFilter } from '@/components/collection/collection-filter';
 import type { View } from '@/components/collection/view';
 import { ViewToggle } from '@/components/collection/view-toggle';
 import { EmptyState } from '@/components/empty-state';
@@ -137,7 +137,7 @@ export function InstancesPage({
               onChange={onSortChange}
               className="w-40"
             />
-            <FilterMenu
+            <CollectionFilter
               title={m['app.instances.filter.loader']()}
               options={loaders}
               value={active}

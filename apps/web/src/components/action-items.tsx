@@ -1,20 +1,31 @@
 import type { Icon } from '@phosphor-icons/react';
-import { type ComponentType, Fragment, type ReactNode } from 'react';
+import {
+  type ComponentType,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
-export interface Action {
+interface ActionBase {
   id: string;
   label: string;
   icon: Icon;
-  onSelect: () => void;
   disabled?: boolean;
   destructive?: boolean;
   shortcut?: string;
 }
 
+export type Action = ActionBase &
+  (
+    | { onSelect: () => void; href?: undefined }
+    | { href: string; onSelect?: undefined }
+  );
+
 interface MenuItemProps {
   variant?: 'default' | 'destructive';
   disabled?: boolean;
   onClick?: () => void;
+  render?: ReactElement;
   children?: ReactNode;
 }
 
@@ -33,17 +44,13 @@ export function ActionItems({
       label,
       icon: ActionIcon,
       onSelect,
+      href,
       disabled,
       destructive,
       shortcut,
-    }) => (
-      <Fragment key={id}>
-        {destructive && <Separator />}
-        <MenuItem
-          variant={destructive ? 'destructive' : 'default'}
-          disabled={disabled}
-          onClick={onSelect}
-        >
+    }) => {
+      const content = (
+        <>
           <ActionIcon />
           {label}
           {shortcut && (
@@ -51,8 +58,27 @@ export function ActionItems({
               {shortcut}
             </kbd>
           )}
-        </MenuItem>
-      </Fragment>
-    ),
+        </>
+      );
+      return (
+        <Fragment key={id}>
+          {destructive && <Separator />}
+          <MenuItem
+            variant={destructive ? 'destructive' : 'default'}
+            disabled={disabled}
+            onClick={onSelect}
+            render={
+              href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  {content}
+                </a>
+              ) : undefined
+            }
+          >
+            {content}
+          </MenuItem>
+        </Fragment>
+      );
+    },
   );
 }

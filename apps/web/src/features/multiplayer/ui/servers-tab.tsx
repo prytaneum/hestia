@@ -28,7 +28,7 @@ import { m } from '@/paraglide/messages.js';
 
 import { useRemoveServer, useServers } from '../queries/servers';
 import { editStore, removeStore, useRemoveDialog } from '../store';
-import { ServerIcon } from './server-icon';
+import { SavedServerIcon } from './saved-server-icon';
 import { ServerDialog } from './servers-dialog';
 
 const ROW_ESTIMATE = 52;
@@ -112,7 +112,7 @@ function ServerRow({
   return (
     <Item size="sm">
       <ItemMedia variant="image">
-        <ServerIcon src={server.icon} />
+        <SavedServerIcon src={server.icon} />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle>{server.name || server.address}</ItemTitle>

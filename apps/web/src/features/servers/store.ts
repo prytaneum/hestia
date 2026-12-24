@@ -7,6 +7,7 @@ import type {
   ServerWorld,
   Task,
 } from '@/api/server';
+import { createTargetDialog, useTargetDialog } from '@/lib/target-dialog';
 
 import type { BackupTarget } from './model/backups';
 import type { FileNode, FileSort, FileSortKey } from './model/file-tree';
@@ -24,36 +25,13 @@ import {
 import { type FileMove, isWithin, rebase } from './model/files';
 import { serverKey } from './model/server-key';
 
-interface ServerDialogState {
-  isOpen: boolean;
-  target: Server | null;
-}
+export const removeStore = createTargetDialog<Server>();
 
-export const removeStore = createStore(
-  { isOpen: false, target: null } as ServerDialogState,
-  ({ setState }) => ({
-    open: (target: Server) => setState(() => ({ isOpen: true, target })),
-    close: () => setState((state) => ({ ...state, isOpen: false })),
-  }),
-);
+export const useRemoveDialog = () => useTargetDialog(removeStore);
 
-export function useRemoveDialog() {
-  const state = useSelector(removeStore, (current) => current);
-  return { ...state, ...removeStore.actions };
-}
+export const duplicateStore = createTargetDialog<Server>();
 
-export const duplicateStore = createStore(
-  { isOpen: false, target: null } as ServerDialogState,
-  ({ setState }) => ({
-    open: (target: Server) => setState(() => ({ isOpen: true, target })),
-    close: () => setState((state) => ({ ...state, isOpen: false })),
-  }),
-);
-
-export function useDuplicateDialog() {
-  const state = useSelector(duplicateStore, (current) => current);
-  return { ...state, ...duplicateStore.actions };
-}
+export const useDuplicateDialog = () => useTargetDialog(duplicateStore);
 
 interface SettingsState {
   isOpen: boolean;

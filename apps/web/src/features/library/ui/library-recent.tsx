@@ -6,15 +6,8 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 
 import type { Instance, InstanceStatus } from '@/api/instance';
-import { ActionItems } from '@/components/action-items';
+import { ActionContextMenu } from '@/components/action-context-menu';
 import { QueryState } from '@/components/query-state';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   InstanceIcon,
@@ -107,14 +100,36 @@ function RecentCard({
   };
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <div
-            data-active={busy || undefined}
-            className="group relative min-w-0 border border-border bg-card text-xs transition-colors hover:border-ember has-[button:focus-visible]:border-ring has-[button:focus-visible]:ring-1 has-[button:focus-visible]:ring-ring data-active:border-ember"
-          />
-        }
+    <ActionContextMenu
+      actions={[
+        {
+          id: 'play',
+          label: m['app.instances.action.play'](),
+          icon: PlayIcon,
+          onSelect: start,
+          disabled: busy,
+        },
+        {
+          id: 'select',
+          label: m['app.library.select'](),
+          icon: CursorClickIcon,
+          onSelect: () => select(instance.id),
+        },
+        {
+          id: 'open',
+          label: m['app.library.open_instance'](),
+          icon: ArrowSquareOutIcon,
+          onSelect: () =>
+            navigate({
+              to: '/instances/$instanceId',
+              params: { instanceId: instance.id },
+            }),
+        },
+      ]}
+    >
+      <div
+        data-active={busy || undefined}
+        className="group relative min-w-0 border border-border bg-card text-xs transition-colors hover:border-ember has-[button:focus-visible]:border-ring has-[button:focus-visible]:ring-1 has-[button:focus-visible]:ring-ring data-active:border-ember"
       >
         <button
           type="button"
@@ -173,39 +188,8 @@ function RecentCard({
             className="absolute inset-x-0 bottom-0 h-6 text-[10px]"
           />
         </span>
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-48">
-        <ActionItems
-          actions={[
-            {
-              id: 'play',
-              label: m['app.instances.action.play'](),
-              icon: PlayIcon,
-              onSelect: start,
-              disabled: busy,
-            },
-            {
-              id: 'select',
-              label: m['app.library.select'](),
-              icon: CursorClickIcon,
-              onSelect: () => select(instance.id),
-            },
-            {
-              id: 'open',
-              label: m['app.library.open_instance'](),
-              icon: ArrowSquareOutIcon,
-              onSelect: () =>
-                navigate({
-                  to: '/instances/$instanceId',
-                  params: { instanceId: instance.id },
-                }),
-            },
-          ]}
-          item={ContextMenuItem}
-          separator={ContextMenuSeparator}
-        />
-      </ContextMenuContent>
-    </ContextMenu>
+      </div>
+    </ActionContextMenu>
   );
 }
 

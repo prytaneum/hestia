@@ -10,7 +10,7 @@ import type { Remote } from '@/api/daemon';
 import { dialogApi } from '@/api/native/dialog';
 import type { Server } from '@/api/server';
 import { Collection } from '@/components/collection/collection';
-import { FilterMenu } from '@/components/collection/filter-menu';
+import { CollectionFilter } from '@/components/collection/collection-filter';
 import type { View } from '@/components/collection/view';
 import { ViewToggle } from '@/components/collection/view-toggle';
 import { EmptyState } from '@/components/empty-state';
@@ -170,7 +170,7 @@ function ServerList({
               onChange={onSortChange}
               className="w-40"
             />
-            <FilterMenu
+            <CollectionFilter
               title={m['app.servers.filter.software']()}
               label={m['app.servers.filter.label']()}
               options={filters}

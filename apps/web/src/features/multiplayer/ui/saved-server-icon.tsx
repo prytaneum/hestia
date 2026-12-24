@@ -1,7 +1,7 @@
 import { HardDrivesIcon } from '@phosphor-icons/react';
 import { cn } from 'cn';
 
-export function ServerIcon({
+export function SavedServerIcon({
   src,
   className,
 }: {

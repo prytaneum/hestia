@@ -1,5 +1,4 @@
 import {
-  DotsThreeIcon,
   ExportIcon,
   FolderOpenIcon,
   GearSixIcon,
@@ -10,23 +9,10 @@ import {
 import type { ReactElement } from 'react';
 
 import type { Instance } from '@/api/instance';
-import { type Action, ActionItems } from '@/components/action-items';
+import { ActionContextMenu } from '@/components/action-context-menu';
+import type { Action } from '@/components/action-items';
+import { ActionMenu } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { Button } from '@/components/ui/button';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { m } from '@/paraglide/messages.js';
 
 import { isBusy } from '../model/status';
@@ -92,36 +78,18 @@ export function useInstanceActions(instance: Instance) {
 
 export function InstanceActionsMenu({ instance }: { instance: Instance }) {
   const actions = useInstanceActions(instance);
-  const label = m['app.action.more']();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={label}
-            title={label}
-          />
-        }
-      >
-        <DotsThreeIcon weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        <ActionItems
-          actions={[
-            actions.openFolder,
-            actions.duplicate,
-            actions.export,
-            actions.repair,
-            actions.remove,
-          ]}
-          item={DropdownMenuItem}
-          separator={DropdownMenuSeparator}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ActionMenu
+      variant="outline"
+      actions={[
+        actions.openFolder,
+        actions.duplicate,
+        actions.export,
+        actions.repair,
+        actions.remove,
+      ]}
+    />
   );
 }
 
@@ -135,23 +103,18 @@ export function InstanceContextMenu({
   const actions = useInstanceActions(instance);
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger render={children} />
-      <ContextMenuContent className="w-44">
-        <ActionItems
-          actions={[
-            actions.openFolder,
-            actions.settings,
-            actions.duplicate,
-            actions.export,
-            actions.repair,
-            actions.remove,
-          ]}
-          item={ContextMenuItem}
-          separator={ContextMenuSeparator}
-        />
-      </ContextMenuContent>
-    </ContextMenu>
+    <ActionContextMenu
+      actions={[
+        actions.openFolder,
+        actions.settings,
+        actions.duplicate,
+        actions.export,
+        actions.repair,
+        actions.remove,
+      ]}
+    >
+      {children}
+    </ActionContextMenu>
   );
 }
 

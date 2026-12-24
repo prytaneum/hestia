@@ -1,10 +1,9 @@
 import { WarningCircleIcon } from '@phosphor-icons/react';
-import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
 import type { InstanceStatus } from '@/api/instance';
+import { StateBadge } from '@/components/state-badge';
 import { StatusDot } from '@/components/status-dot';
-import { Badge } from '@/components/ui/badge';
 import { m } from '@/paraglide/messages.js';
 
 import { isPreparing, stageLabel } from '../model/status';
@@ -53,14 +52,8 @@ export function StatusBadge({
   if (content === null) return null;
 
   return (
-    <Badge
-      variant={status?.state === 'failed' ? 'destructive' : 'secondary'}
-      className={cn(
-        'gap-1.5',
-        overlay && 'bg-background/80 backdrop-blur-xs dark:bg-background/80',
-      )}
-    >
+    <StateBadge failed={status?.state === 'failed'} overlay={overlay}>
       {content}
-    </Badge>
+    </StateBadge>
   );
 }

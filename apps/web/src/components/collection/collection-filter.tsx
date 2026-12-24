@@ -16,7 +16,7 @@ import { m } from '@/paraglide/messages.js';
 
 const ALL = '';
 
-export function FilterMenu<V extends string>({
+export function CollectionFilter<V extends string>({
   title,
   label = m['app.filter.label'](),
   options,

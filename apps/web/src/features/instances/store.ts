@@ -2,37 +2,15 @@ import { createStore, useSelector } from '@tanstack/react-store';
 
 import type { Instance, QuickPlay } from '@/api/instance';
 import type { ById } from '@/lib/by-id';
+import { createTargetDialog, useTargetDialog } from '@/lib/target-dialog';
 
-interface InstanceDialogState {
-  isOpen: boolean;
-  target: Instance | null;
-}
+export const removeStore = createTargetDialog<Instance>();
 
-export const removeStore = createStore(
-  { isOpen: false, target: null } as InstanceDialogState,
-  ({ setState }) => ({
-    open: (target: Instance) => setState(() => ({ isOpen: true, target })),
-    close: () => setState((state) => ({ ...state, isOpen: false })),
-  }),
-);
+export const useRemoveDialog = () => useTargetDialog(removeStore);
 
-export function useRemoveDialog() {
-  const state = useSelector(removeStore, (current) => current);
-  return { ...state, ...removeStore.actions };
-}
+export const duplicateStore = createTargetDialog<Instance>();
 
-export const duplicateStore = createStore(
-  { isOpen: false, target: null } as InstanceDialogState,
-  ({ setState }) => ({
-    open: (target: Instance) => setState(() => ({ isOpen: true, target })),
-    close: () => setState((state) => ({ ...state, isOpen: false })),
-  }),
-);
-
-export function useDuplicateDialog() {
-  const state = useSelector(duplicateStore, (current) => current);
-  return { ...state, ...duplicateStore.actions };
-}
+export const useDuplicateDialog = () => useTargetDialog(duplicateStore);
 
 interface SettingsState {
   isOpen: boolean;
@@ -55,23 +33,9 @@ export function useSettingsDialog() {
   return { ...state, ...settingsStore.actions };
 }
 
-interface ExportState {
-  isOpen: boolean;
-  target: Instance | null;
-}
+export const exportStore = createTargetDialog<Instance>();
 
-export const exportStore = createStore(
-  { isOpen: false, target: null } as ExportState,
-  ({ setState }) => ({
-    open: (target: Instance) => setState(() => ({ isOpen: true, target })),
-    close: () => setState((state) => ({ ...state, isOpen: false })),
-  }),
-);
-
-export function useExportDialog() {
-  const state = useSelector(exportStore, (current) => current);
-  return { ...state, ...exportStore.actions };
-}
+export const useExportDialog = () => useTargetDialog(exportStore);
 
 export const targetStore = createStore(
   {} as ById<QuickPlay | undefined>,

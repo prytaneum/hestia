@@ -339,7 +339,7 @@ function FileExplorer({ server }: { server: Server }) {
     ].find((item) => item.shortcut === shortcut);
     if (!action) return;
     event.preventDefault();
-    if (!action.disabled) action.onSelect();
+    if (!action.disabled) action.onSelect?.();
   };
 
   return (
