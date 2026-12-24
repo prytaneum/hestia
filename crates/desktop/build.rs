@@ -104,8 +104,8 @@ const CONTENT: &[&str] = &[
     "remove_world",
     "backup_world",
     "open_content_folder",
-    "curseforge_key",
-    "set_curseforge_key",
+    "set_provider_key",
+    "share_provider_key",
 ];
 
 const DAEMON: &[&str] = &[

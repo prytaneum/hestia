@@ -23,8 +23,8 @@ pub fn plugin(content: Content) -> TauriPlugin<Wry> {
             commands::remove_world,
             commands::backup_world,
             commands::open_content_folder,
-            commands::curseforge_key,
-            commands::set_curseforge_key,
+            commands::set_provider_key,
+            commands::share_provider_key,
         ])
         .setup(move |app, _| {
             app.manage(content);

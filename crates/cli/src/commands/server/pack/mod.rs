@@ -12,7 +12,6 @@ use client::{Client, ClientError};
 use self::create::Create;
 use self::install::Install;
 use self::update::Update;
-use super::content::DEFAULT_PROVIDER;
 use super::{backup, is_over};
 use crate::app::App;
 use crate::ui::usage_error;
@@ -53,7 +52,7 @@ pub struct Source {
     version: Option<String>,
     #[arg(
         long,
-        help = "Where the project is: modrinth or curseforge [default: modrinth]"
+        help = "Provider of the modpack, see `hestia content providers` [default: the first one that offers modpacks]"
     )]
     provider: Option<String>,
 }
@@ -74,7 +73,7 @@ impl Source {
 
     fn request(self) -> PackRequest {
         PackRequest {
-            provider: self.provider.unwrap_or_else(|| DEFAULT_PROVIDER.to_owned()),
+            provider: self.provider,
             project_id: self.pack,
             version_id: self.version,
         }

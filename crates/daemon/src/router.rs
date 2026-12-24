@@ -26,7 +26,7 @@ use crate::DaemonError;
 use crate::error::{ApiError, RequestError};
 use crate::listener::Peer;
 use crate::middleware::{Access, local, paired};
-use crate::routes::{clients, content, events, pairing, servers, stats, system};
+use crate::routes::{catalog, clients, events, pairing, servers, stats, system};
 use crate::state::AppState;
 
 const JSON: &str = "application/json";
@@ -53,7 +53,7 @@ pub fn router(state: AppState) -> Router {
     servers::files::register(&mut routes);
     servers::backups::register(&mut routes);
     servers::tasks::register(&mut routes);
-    content::register(&mut routes);
+    catalog::register(&mut routes);
     events::register(&mut routes);
     stats::register(&mut routes);
     routes.into_router(state)

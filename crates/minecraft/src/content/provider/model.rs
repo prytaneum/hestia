@@ -13,7 +13,7 @@ pub struct Project {
     pub provider: ProviderId,
     pub kind: ContentKind,
     pub id: String,
-    pub slug: String,
+    pub reference: String,
     pub title: String,
     pub summary: String,
     pub author: Option<String>,

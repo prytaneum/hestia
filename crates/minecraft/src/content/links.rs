@@ -10,12 +10,13 @@ impl Content {
         &self,
         root: &Path,
         paths: &[PathBuf],
+        provider: &ProviderId,
     ) -> Result<HashMap<PathBuf, VersionFile>, ContentError> {
         let mut hashed = Vec::with_capacity(paths.len());
         for path in paths {
             hashed.push((path, hash_file(&root.join(path)).await?));
         }
-        let provider = self.providers.ready(&ProviderId::MODRINTH).await?;
+        let provider = self.providers.ready(provider).await?;
         let mut found: HashMap<String, VersionFile> = provider
             .identify(
                 &hashed

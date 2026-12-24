@@ -3,7 +3,6 @@ use clap::Args;
 use client::ClientError;
 
 use super::Kind;
-use super::add::{CURSEFORGE, DEFAULT_PROVIDER};
 use crate::app::App;
 use crate::ui::Table;
 
@@ -25,8 +24,11 @@ pub struct Search {
         help = "Kind of content [default: what the server's software loads]"
     )]
     kind: Option<Kind>,
-    #[arg(long, default_value = DEFAULT_PROVIDER, help = "Where to search: modrinth or curseforge")]
-    provider: String,
+    #[arg(
+        long,
+        help = "Provider to search, see `hestia content providers` [default: the first one that offers the kind]"
+    )]
+    provider: Option<String>,
     #[arg(long, default_value_t = 1, help = "Page of results")]
     page: u32,
 }
@@ -46,11 +48,7 @@ pub async fn run(app: &App, args: Search) -> Result<(), ClientError> {
             ["PROJECT", "NAME", "DOWNLOADS", "SUMMARY"],
             found.data.iter().map(|project| {
                 [
-                    if project.provider == CURSEFORGE {
-                        project.id.clone()
-                    } else {
-                        project.slug.clone()
-                    },
+                    project.reference.clone(),
                     project.title.clone(),
                     project.downloads.to_string(),
                     shorten(&project.summary),

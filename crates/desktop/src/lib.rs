@@ -17,7 +17,7 @@ mod storage;
 use common::download::Downloader;
 use minecraft::artwork::LauncherArt;
 use minecraft::auth::Auth;
-use minecraft::content::{Content, KeyStore};
+use minecraft::content::Content;
 use minecraft::install::Installer;
 use minecraft::instance::Instances;
 use minecraft::java::Java;
@@ -82,7 +82,6 @@ pub fn run() {
                 artwork::cache(&layout),
             )))?;
             handle.plugin(content::plugin(Content::new(
-                KeyStore::Database(database.clone()),
                 http.clone(),
                 downloader,
                 content::paths(&layout),

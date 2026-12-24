@@ -7,6 +7,7 @@ use serde::Serialize;
 use super::archive::Archive;
 use super::context::ExportContext;
 use super::exporter::Exporter;
+use crate::content::ProviderId;
 use crate::instance::InstanceError;
 use crate::loader::{LoaderKind, short_version};
 
@@ -74,7 +75,7 @@ impl Exporter for Mrpack {
         } else {
             match context
                 .content
-                .download_links(context.root, &linkable)
+                .download_links(context.root, &linkable, &ProviderId::MODRINTH)
                 .await
             {
                 Ok(links) => links,

@@ -74,7 +74,7 @@ export type JavaUpdate = { runtime: RuntimeId, installed: string, available: Rel
 
 export type JoinedEvent = { instanceId: string, };
 
-export type KeyStatus = { builtIn: boolean, custom: boolean, };
+export type KeyStatus = { builtIn: boolean, custom: boolean, url: string, };
 
 export type LaunchOptions = { account?: string, quickPlay?: QuickPlay, };
 
@@ -116,7 +116,7 @@ export type PlayerLook = { variant: SkinVariant, texture: string, cape: string |
 
 export type PlayerProfile = { uuid: string, name: string, };
 
-export type Project = { provider: ProviderId, kind: ContentKind, id: string, slug: string, title: string, summary: string, author: string | null, iconUrl: string | null, downloads: number, url: string, };
+export type Project = { provider: ProviderId, kind: ContentKind, id: string, reference: string, title: string, summary: string, author: string | null, iconUrl: string | null, downloads: number, url: string, };
 
 export type ProjectDetails = { body: string, format: BodyFormat, sourceUrl: string | null, issuesUrl: string | null, wikiUrl: string | null, discordUrl: string | null, categories: Array<string>, followers: number | null, updated: string | null, license: string | null, };
 
@@ -124,7 +124,7 @@ export type ProjectVersion = { provider: ProviderId, projectId: string, id: stri
 
 export type ProviderId = string;
 
-export type ProviderInfo = { id: ProviderId, kinds: Array<ContentKind>, available: boolean, environment: boolean, sorts: Array<Sort>, };
+export type ProviderInfo = { id: ProviderId, name: string, kinds: Array<ContentKind>, sorts: Array<Sort>, environment: boolean, key: KeyStatus | null, };
 
 export type QuickPlay = { "kind": "world", name: string, } | { "kind": "server", address: string, };
 

@@ -1,5 +1,5 @@
+pub mod catalog;
 pub mod clients;
-pub mod content;
 pub mod events;
 pub mod pairing;
 pub mod servers;

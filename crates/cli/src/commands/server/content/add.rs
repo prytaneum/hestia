@@ -11,8 +11,6 @@ use crate::app::App;
 use crate::commands::server::transfer::upload;
 use crate::ui::usage_error;
 
-pub const DEFAULT_PROVIDER: &str = "modrinth";
-pub const CURSEFORGE: &str = "curseforge";
 const LOCAL_EXTENSIONS: [&str; 2] = ["jar", "zip"];
 
 #[derive(Debug, Args)]
@@ -45,7 +43,7 @@ struct ProjectArgs {
     version: Option<String>,
     #[arg(
         long,
-        help = "Where the project is: modrinth or curseforge [default: modrinth]"
+        help = "Provider of the project, see `hestia content providers` [default: the first one that offers its kind]"
     )]
     provider: Option<String>,
 }
@@ -65,9 +63,7 @@ pub async fn run(app: &App, args: Add) -> Result<(), ClientError> {
     }
     let server = client.send(&GetServer { server }, &()).await?;
     let request = ContentRequest {
-        provider: project
-            .provider
-            .unwrap_or_else(|| DEFAULT_PROVIDER.to_owned()),
+        provider: project.provider,
         project_id: content,
         version_id: project.version,
         kind: project.kind.map(Into::into),

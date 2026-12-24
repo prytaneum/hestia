@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use common::download::DownloadError;
 use common::error::{AppError, ErrorCode, ErrorKind, ErrorPayload, Params};
 
-use super::{ContentKind, ProviderId};
+use super::ContentKind;
 use crate::core::archive::listed;
 
 #[derive(Debug, Clone, Copy, strum::IntoStaticStr, strum::EnumIter)]
@@ -21,6 +21,7 @@ pub enum ContentErrorCode {
     DistributionBlocked,
     MissingKey,
     InvalidKey,
+    KeyNotNeeded,
     InvalidArchive,
     Unarchived,
     NotAPack,
@@ -47,44 +48,41 @@ pub enum ContentError {
     #[error("data packs need a world")]
     WorldRequired,
     #[error("{provider} does not offer {kind}")]
-    Unsupported {
-        provider: ProviderId,
-        kind: ContentKind,
-    },
+    Unsupported { provider: String, kind: ContentKind },
     #[error("{loader} does not support {kind} content")]
     LoaderUnsupported { loader: String, kind: ContentKind },
     #[error("{project} has no version compatible with this game")]
     NoCompatibleVersion { project: String },
     #[error("{project} can only be downloaded from {url}")]
     DistributionBlocked { project: String, url: String },
-    #[error("no CurseForge API key is configured")]
-    MissingKey,
-    #[error("the CurseForge API key was rejected")]
-    InvalidKey,
+    #[error("no {0} API key is configured")]
+    MissingKey(String),
+    #[error("{0} rejected the API key")]
+    InvalidKey(String),
+    #[error("{0} does not need an API key")]
+    KeyNotNeeded(String),
     #[error("{0} is not a Minecraft world archive")]
     InvalidArchive(String),
     #[error("some files could not be archived: {}", listed(.0))]
     Unarchived(Vec<String>),
-    #[error("{0} is not a Modrinth or CurseForge modpack")]
+    #[error("{0} is not a modpack Hestia can read")]
     NotAPack(String),
     #[error("network error: {0}")]
     Network(#[source] reqwest::Error),
     #[error("{provider} responded with status {status}: {body}")]
     Service {
-        provider: ProviderId,
+        provider: String,
         status: u16,
         body: String,
     },
     #[error("invalid response from {provider}: {source}")]
     InvalidResponse {
-        provider: ProviderId,
+        provider: String,
         #[source]
         source: serde_json::Error,
     },
     #[error(transparent)]
     Download(#[from] DownloadError),
-    #[error(transparent)]
-    Db(#[from] db::DbError),
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -116,17 +114,16 @@ impl AppError for ContentError {
             Self::LoaderUnsupported { .. } => ContentErrorCode::LoaderUnsupported,
             Self::NoCompatibleVersion { .. } => ContentErrorCode::NoCompatibleVersion,
             Self::DistributionBlocked { .. } => ContentErrorCode::DistributionBlocked,
-            Self::MissingKey => ContentErrorCode::MissingKey,
-            Self::InvalidKey => ContentErrorCode::InvalidKey,
+            Self::MissingKey(_) => ContentErrorCode::MissingKey,
+            Self::InvalidKey(_) => ContentErrorCode::InvalidKey,
+            Self::KeyNotNeeded(_) => ContentErrorCode::KeyNotNeeded,
             Self::InvalidArchive(_) => ContentErrorCode::InvalidArchive,
             Self::Unarchived(_) => ContentErrorCode::Unarchived,
             Self::NotAPack(_) => ContentErrorCode::NotAPack,
             Self::Network(_) => ContentErrorCode::Network,
             Self::Service { .. } => ContentErrorCode::Service,
             Self::InvalidResponse { .. } => ContentErrorCode::InvalidResponse,
-            Self::Download(_) | Self::Db(_) | Self::Io { .. } | Self::Internal(_) => {
-                ContentErrorCode::Internal
-            }
+            Self::Download(_) | Self::Io { .. } | Self::Internal(_) => ContentErrorCode::Internal,
         }
     }
 
@@ -139,18 +136,18 @@ impl AppError for ContentError {
             | Self::WorldRequired
             | Self::Unsupported { .. }
             | Self::LoaderUnsupported { .. }
-            | Self::InvalidKey
+            | Self::InvalidKey(_)
+            | Self::KeyNotNeeded(_)
             | Self::InvalidArchive(_)
             | Self::NotAPack(_) => ErrorKind::Invalid,
             Self::NoCompatibleVersion { .. }
             | Self::DistributionBlocked { .. }
             | Self::Unarchived(_)
-            | Self::MissingKey => ErrorKind::Conflict,
+            | Self::MissingKey(_) => ErrorKind::Conflict,
             Self::Network(_)
             | Self::Service { .. }
             | Self::InvalidResponse { .. }
             | Self::Download(_)
-            | Self::Db(_)
             | Self::Io { .. }
             | Self::Internal(_) => ErrorKind::Internal,
         }
@@ -164,11 +161,13 @@ impl AppError for ContentError {
             | Self::FolderPack(name)
             | Self::InvalidArchive(name)
             | Self::NotAPack(name) => Params::from([("name", name.clone())]),
+            Self::MissingKey(provider)
+            | Self::InvalidKey(provider)
+            | Self::KeyNotNeeded(provider) => Params::from([("provider", provider.clone())]),
             Self::Unarchived(skipped) => Params::from([("files", listed(skipped))]),
-            Self::Unsupported { provider, kind } => Params::from([
-                ("provider", provider.to_string()),
-                ("kind", kind.to_string()),
-            ]),
+            Self::Unsupported { provider, kind } => {
+                Params::from([("provider", provider.clone()), ("kind", kind.to_string())])
+            }
             Self::LoaderUnsupported { loader, kind } => {
                 Params::from([("loader", loader.clone()), ("kind", kind.to_string())])
             }
@@ -179,11 +178,11 @@ impl AppError for ContentError {
             Self::Service {
                 provider, status, ..
             } => Params::from([
-                ("provider", provider.to_string()),
+                ("provider", provider.clone()),
                 ("status", status.to_string()),
             ]),
             Self::InvalidResponse { provider, .. } => {
-                Params::from([("provider", provider.to_string())])
+                Params::from([("provider", provider.clone())])
             }
             _ => Params::new(),
         }

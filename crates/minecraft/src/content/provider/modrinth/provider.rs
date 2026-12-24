@@ -6,17 +6,20 @@ use common::pagination::Paginated;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use super::pack;
 use super::wire::{CategoryWire, DetailsWire, ProjectWire, SearchResponse, SideWire, VersionWire};
 use crate::content::files::Hashes;
 use crate::content::provider::{
-    Category, Channel, Environment, Project, ProjectDetails, Provider, ProviderId, SearchQuery,
-    Sort, Target, Version, filters_loader, http,
+    Category, Channel, Environment, PackManifest, Project, ProjectDetails, Provider, ProviderId,
+    SearchQuery, Sort, Target, Version, filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
+use crate::game::Side;
 
+const NAME: &str = "Modrinth";
 const API: &str = "https://api.modrinth.com/v2";
 const ALGORITHM: &str = "sha1";
-const UNSUPPORTED: &str = "unsupported";
+pub(super) const UNSUPPORTED: &str = "unsupported";
 const SHADER_LOADERS: [&str; 4] = ["iris", "optifine", "canvas", "vanilla"];
 
 pub(crate) struct Modrinth {
@@ -38,38 +41,6 @@ struct HashLookup<'a> {
 impl Modrinth {
     pub(in crate::content::provider) fn new(http: Client) -> Self {
         Self { http }
-    }
-
-    pub(crate) async fn client_only(
-        &self,
-        hashes: Vec<&str>,
-    ) -> Result<HashSet<String>, ContentError> {
-        let projects: Vec<(String, String)> = self
-            .by_hash(hashes)
-            .await?
-            .into_iter()
-            .map(|(sha1, version)| (sha1, version.project_id))
-            .collect();
-        let ids: HashSet<&str> = projects.iter().map(|(_, id)| id.as_str()).collect();
-        if ids.is_empty() {
-            return Ok(HashSet::new());
-        }
-        let sides: Vec<SideWire> = self
-            .get(
-                "/projects",
-                &[("ids", serde_json::to_string(&ids).unwrap_or_default())],
-            )
-            .await?;
-        let client_only: HashSet<String> = sides
-            .into_iter()
-            .filter(|project| project.server_side == UNSUPPORTED)
-            .map(|project| project.id)
-            .collect();
-        Ok(projects
-            .into_iter()
-            .filter(|(_, id)| client_only.contains(id))
-            .map(|(sha1, _)| sha1)
-            .collect())
     }
 
     async fn by_hash(
@@ -97,11 +68,7 @@ impl Modrinth {
         path: &str,
         query: &[(&str, String)],
     ) -> Result<T, ContentError> {
-        http::json(
-            &ProviderId::MODRINTH,
-            self.http.get(format!("{API}{path}")).query(query),
-        )
-        .await
+        http::json(NAME, self.http.get(format!("{API}{path}")).query(query)).await
     }
 
     async fn post<T: DeserializeOwned>(
@@ -109,11 +76,7 @@ impl Modrinth {
         path: &str,
         body: &impl Serialize,
     ) -> Result<T, ContentError> {
-        http::json(
-            &ProviderId::MODRINTH,
-            self.http.post(format!("{API}{path}")).json(body),
-        )
-        .await
+        http::json(NAME, self.http.post(format!("{API}{path}")).json(body)).await
     }
 
     fn project_type(kind: ContentKind) -> Result<&'static str, ContentError> {
@@ -126,7 +89,7 @@ impl Modrinth {
             ContentKind::Modpack => "modpack",
             ContentKind::World => {
                 return Err(ContentError::Unsupported {
-                    provider: ProviderId::MODRINTH,
+                    provider: NAME.to_owned(),
                     kind,
                 });
             }
@@ -230,6 +193,10 @@ impl Modrinth {
 impl Provider for Modrinth {
     fn id(&self) -> ProviderId {
         ProviderId::MODRINTH
+    }
+
+    fn name(&self) -> &'static str {
+        NAME
     }
 
     fn kinds(&self) -> &'static [ContentKind] {
@@ -416,6 +383,43 @@ impl Provider for Modrinth {
             );
         }
         Ok(updates)
+    }
+
+    fn pack_index(&self) -> Option<&str> {
+        Some(pack::INDEX)
+    }
+
+    fn read_pack(&self, index: &[u8], side: Side) -> Result<PackManifest, ContentError> {
+        pack::read(index, side)
+    }
+
+    async fn client_only(&self, sha1: &[&str]) -> Result<HashSet<String>, ContentError> {
+        let projects: Vec<(String, String)> = self
+            .by_hash(sha1.to_vec())
+            .await?
+            .into_iter()
+            .map(|(sha1, version)| (sha1, version.project_id))
+            .collect();
+        let ids: HashSet<&str> = projects.iter().map(|(_, id)| id.as_str()).collect();
+        if ids.is_empty() {
+            return Ok(HashSet::new());
+        }
+        let sides: Vec<SideWire> = self
+            .get(
+                "/projects",
+                &[("ids", serde_json::to_string(&ids).unwrap_or_default())],
+            )
+            .await?;
+        let client_only: HashSet<String> = sides
+            .into_iter()
+            .filter(|project| project.server_side == UNSUPPORTED)
+            .map(|project| project.id)
+            .collect();
+        Ok(projects
+            .into_iter()
+            .filter(|(_, id)| client_only.contains(id))
+            .map(|(sha1, _)| sha1)
+            .collect())
     }
 }
 

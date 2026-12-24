@@ -32,10 +32,18 @@ pub struct ServerContent {
 
 #[derive(Debug, Clone)]
 pub struct ContentSearch {
-    pub provider: ProviderId,
+    pub provider: Option<ProviderId>,
     pub kind: Option<ContentKind>,
     pub text: String,
     pub page: Page,
+}
+
+#[derive(Debug, Clone)]
+pub struct ContentRequest {
+    pub provider: Option<ProviderId>,
+    pub kind: Option<ContentKind>,
+    pub project_id: String,
+    pub version_id: Option<String>,
 }
 
 impl ServerManager {
@@ -117,9 +125,10 @@ impl ServerManager {
         search: ContentSearch,
     ) -> Result<Paginated<Project>, ServerError> {
         let record = self.find(server).await?;
+        let kind = self.kind(&record, search.kind)?;
         let query = SearchQuery {
-            provider: search.provider,
-            kinds: vec![self.kind(&record, search.kind)?],
+            provider: self.content.provider(search.provider, kind)?,
+            kinds: vec![kind],
             text: search.text,
             target: self.target(&record)?,
             sort: Sort::default(),
@@ -134,11 +143,15 @@ impl ServerManager {
     pub async fn install_content(
         self: &Arc<Self>,
         server: &str,
-        kind: Option<ContentKind>,
-        request: InstallRequest,
+        request: ContentRequest,
     ) -> Result<InstallReport, ServerError> {
         let record = self.find(server).await?;
-        let kind = self.kind(&record, kind)?;
+        let kind = self.kind(&record, request.kind)?;
+        let request = InstallRequest {
+            provider: self.content.provider(request.provider, kind)?,
+            project_id: request.project_id,
+            version_id: request.version_id,
+        };
         let target = self.target(&record)?;
         let hold = self.hold(record.id).await?;
         let manager = self.clone();

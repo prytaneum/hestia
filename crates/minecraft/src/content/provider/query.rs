@@ -25,6 +25,13 @@ impl Target {
         }
     }
 
+    pub fn accepting(game_version: Option<String>, loaders: Option<Vec<String>>) -> Self {
+        Self {
+            game_version,
+            loaders: loaders.map(expanded),
+        }
+    }
+
     pub fn instance(game_version: String, loader: LoaderKind) -> Self {
         Self::new(game_version, compatible(loader))
     }
@@ -92,21 +99,22 @@ pub(crate) fn filters_loader(kind: ContentKind, target: &Target) -> Option<&[Str
 }
 
 fn accepted<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<String>>, D::Error> {
-    let loaders = Option::<Vec<String>>::deserialize(deserializer)?;
-    Ok(loaders.map(|loaders| {
-        let mut accepted = Vec::new();
-        for loader in loaders {
-            let names = loader
-                .parse::<LoaderKind>()
-                .map_or_else(|_| vec![loader], |kind| owned(compatible(kind)));
-            for name in names {
-                if !accepted.contains(&name) {
-                    accepted.push(name);
-                }
+    Ok(Option::<Vec<String>>::deserialize(deserializer)?.map(expanded))
+}
+
+fn expanded(loaders: Vec<String>) -> Vec<String> {
+    let mut accepted = Vec::new();
+    for loader in loaders {
+        let names = loader
+            .parse::<LoaderKind>()
+            .map_or_else(|_| vec![loader], |kind| owned(compatible(kind)));
+        for name in names {
+            if !accepted.contains(&name) {
+                accepted.push(name);
             }
         }
-        accepted
-    }))
+    }
+    accepted
 }
 
 fn owned(loaders: &[&str]) -> Vec<String> {

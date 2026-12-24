@@ -51,7 +51,7 @@ async fn list(
 
 async fn search(ctx: Ctx, query: SearchContent, (): ()) -> Result<Paginated<Project>, ApiError> {
     let search = ContentSearch {
-        provider: provider(&query.provider),
+        provider: query.provider.as_deref().map(provider),
         kind: query.kind.map(domain_kind),
         text: query.text,
         page: Page {
@@ -122,16 +122,16 @@ async fn install(
     InstallContent { server }: InstallContent,
     request: ContentRequest,
 ) -> Result<InstallReport, ApiError> {
-    let kind = request.kind.map(domain_kind);
-    let request = domain::InstallRequest {
-        provider: provider(&request.provider),
+    let request = minecraft::server::ContentRequest {
+        provider: request.provider.as_deref().map(provider),
+        kind: request.kind.map(domain_kind),
         project_id: request.project_id,
         version_id: request.version_id,
     };
     let report = ctx
         .state
         .servers()
-        .install_content(&server, kind, request)
+        .install_content(&server, request)
         .await?;
     Ok(InstallReport {
         installed: report.installed,
@@ -176,12 +176,12 @@ pub fn provider(id: &str) -> domain::ProviderId {
     id
 }
 
-fn project(project: domain::Project) -> Project {
+pub fn project(project: domain::Project) -> Project {
     Project {
         provider: project.provider.to_string(),
         kind: wire_kind(project.kind),
         id: project.id,
-        slug: project.slug,
+        reference: project.reference,
         title: project.title,
         summary: project.summary,
         author: project.author,
@@ -224,7 +224,7 @@ pub fn wire_kind(kind: domain::ContentKind) -> ContentKind {
     }
 }
 
-fn domain_kind(kind: ContentKind) -> domain::ContentKind {
+pub fn domain_kind(kind: ContentKind) -> domain::ContentKind {
     match kind {
         ContentKind::Mod => domain::ContentKind::Mod,
         ContentKind::Plugin => domain::ContentKind::Plugin,

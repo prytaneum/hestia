@@ -7,10 +7,11 @@ use common::download::{Checksum, Job, Progress};
 use serde::{Deserialize, Serialize};
 
 use super::layer::{Layer, Layers};
-use super::manifest::{PackEntry, PackManifest, read};
 use crate::content::files::DISABLED;
 use crate::content::install::{blocked, file_job, job};
-use crate::content::provider::{Channel, PackFile, Project, Target, Version};
+use crate::content::provider::{
+    Channel, PackEntry, PackFile, PackManifest, Project, Target, Version,
+};
 use crate::content::{
     Content, ContentError, ContentKind, InstallRequest, ProviderId, Received, newest,
 };
@@ -95,14 +96,6 @@ impl PackArchive {
 }
 
 impl Content {
-    pub async fn read_pack(
-        &self,
-        archive: &Path,
-        side: Side,
-    ) -> Result<PackManifest, ContentError> {
-        read(archive, side).await
-    }
-
     pub async fn pack_update(
         &self,
         provider: &ProviderId,
@@ -268,19 +261,19 @@ impl Content {
         let mut applied = Applied::default();
         let mut jobs = Vec::new();
         let mut known = Vec::new();
-        let mut refs = Vec::new();
+        let mut references = Vec::new();
 
         let direct = manifest.files.iter().filter_map(|entry| match entry {
-            PackEntry::Direct { sha1, .. } => sha1.as_deref(),
-            PackEntry::CurseForge(_) => None,
+            PackEntry::File { sha1, .. } => sha1.as_deref(),
+            PackEntry::Project(_) => None,
         });
         let client_only = match manifest.side {
-            Side::Server => self.client_only(direct.collect()).await,
+            Side::Server => self.client_only(&direct.collect::<Vec<_>>()).await,
             Side::Client => HashSet::new(),
         };
         for entry in &manifest.files {
             match entry {
-                PackEntry::Direct {
+                PackEntry::File {
                     path,
                     url,
                     sha1,
@@ -303,14 +296,15 @@ impl Content {
                     jobs.push(job);
                     applied.files.push(slashed(&relative));
                 }
-                PackEntry::CurseForge(file) => refs.push(*file),
+                PackEntry::Project(file) => references.push(file.clone()),
             }
         }
-        if refs.is_empty() {
+        if references.is_empty() {
             return Ok((jobs, applied, known));
         }
 
-        let mut files = self.providers.curseforge.pack_files(&refs).await?;
+        let provider = self.providers.ready(&manifest.provider).await?;
+        let mut files = provider.pack_files(&references).await?;
         if manifest.side == Side::Server {
             applied
                 .skipped
@@ -354,15 +348,20 @@ impl Content {
         Ok((jobs, applied, known))
     }
 
-    async fn client_only(&self, hashes: Vec<&str>) -> HashSet<String> {
-        self.providers
-            .modrinth
-            .client_only(hashes)
-            .await
-            .unwrap_or_else(|error| {
-                tracing::warn!(%error, "cannot tell which mods only run on clients");
-                HashSet::new()
-            })
+    async fn client_only(&self, sha1: &[&str]) -> HashSet<String> {
+        let mut client_only = HashSet::new();
+        for provider in self.providers.all() {
+            if !provider.available().await {
+                continue;
+            }
+            match provider.client_only(sha1).await {
+                Ok(found) => client_only.extend(found),
+                Err(error) => {
+                    tracing::warn!(provider = provider.name(), %error, "cannot tell which mods only run on clients");
+                }
+            }
+        }
+        client_only
     }
 
     async fn drop_client_files(&self, files: &mut Vec<PackFile>) -> Vec<String> {
@@ -372,11 +371,11 @@ impl Content {
                 Some(ContentKind::ResourcePack | ContentKind::ShaderPack)
             )
         });
-        let hashes = files
+        let hashes: Vec<&str> = files
             .iter()
             .filter_map(|file| file.version.file.sha1.as_deref())
             .collect();
-        let client_only = self.client_only(hashes).await;
+        let client_only = self.client_only(&hashes).await;
         files
             .extract_if(.., |file| {
                 file.client_only

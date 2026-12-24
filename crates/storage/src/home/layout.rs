@@ -13,6 +13,7 @@ const INSTANCES: &str = "instances";
 const SERVERS: &str = "servers";
 const BACKUPS: &str = "backups";
 const DAEMON: &str = "daemon";
+const KEYS: &str = "keys";
 const SKINS: &str = "skins";
 const JAVA: &str = "java";
 const META: &str = "meta";
@@ -30,6 +31,7 @@ const OWNED: &[&str] = &[
     SERVERS,
     BACKUPS,
     DAEMON,
+    KEYS,
     SKINS,
     JAVA,
     META,
@@ -98,6 +100,10 @@ impl Layout {
 
     pub fn daemon(&self) -> PathBuf {
         self.root.join(DAEMON)
+    }
+
+    pub fn keys(&self) -> PathBuf {
+        self.root.join(KEYS)
     }
 
     pub fn skins(&self) -> PathBuf {

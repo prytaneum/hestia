@@ -26,7 +26,13 @@ export interface Routes {
   'POST /v1/servers/{server}/content': { params: { server: string, }; body: ContentRequest; response: InstallReport };
   'PATCH /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: ContentToggle; response: ToggledContent };
   'DELETE /v1/servers/{server}/content/{file}': { params: { server: string, file: string, }; body: null; response: null };
-  'GET /v1/content/curseforge-key': { params: Record<symbol, never>; body: null; response: KeyStatus };
+  'GET /v1/catalog/providers': { params: Record<symbol, never>; body: null; response: Array<ProviderInfo> };
+  'POST /v1/catalog/search': { params: Record<symbol, never>; body: SearchQuery; response: Paginated<Project> };
+  'GET /v1/catalog/providers/{provider}/categories': { params: { provider: string, kind: ContentKind, }; body: null; response: Array<Category> };
+  'GET /v1/catalog/providers/{provider}/projects/{project}': { params: { provider: string, project: string, }; body: null; response: ProjectDetails };
+  'POST /v1/catalog/versions': { params: Record<symbol, never>; body: VersionQuery; response: Array<ProjectVersion> };
+  'POST /v1/catalog/providers/{provider}/key': { params: { provider: string, }; body: ProviderKey; response: KeyStatus };
+  'DELETE /v1/catalog/providers/{provider}/key': { params: { provider: string, }; body: null; response: KeyStatus };
   'GET /v1/servers/{server}/pack': { params: { server: string, }; body: null; response: Pack | null };
   'GET /v1/servers/{server}/pack/update': { params: { server: string, }; body: null; response: PackUpdate | null };
   'POST /v1/servers/{server}/pack': { params: { server: string, clean: boolean, }; body: PackRequest; response: Server };
@@ -72,7 +78,13 @@ export type Ban = { reason: string | null, source: string | null, expires: strin
 
 export type BlockedFile = { name: string, url: string, };
 
+export type BodyFormat = "markdown" | "html";
+
 export type Capacity = { used: number, total: number, };
+
+export type Category = { id: string, name: string, group: string | null, };
+
+export type Channel = "release" | "beta" | "alpha";
 
 export type CheckedContent = { kind: ContentKind, fileName: string, name: string, } & ({ "state": "supported" } | { "state": "outdated", version: string, } | { "state": "unsupported" } | { "state": "unknown" });
 
@@ -90,9 +102,11 @@ export type ContentFile = { kind: ContentKind, folder: string, fileName: string,
 
 export type ContentKind = "mod" | "plugin" | "resource_pack" | "shader_pack" | "data_pack" | "world" | "modpack";
 
-export type ContentRequest = { provider: string, projectId: string, versionId?: string | null, kind?: ContentKind | null, };
+export type ContentRequest = { provider?: string | null, projectId: string, versionId?: string | null, kind?: ContentKind | null, };
 
 export type ContentSource = { provider: string, projectId: string, versionId: string, title: string, version: string, iconUrl: string | null, url: string, };
+
+export type ContentTarget = { gameVersion?: string, loaders?: Array<string>, };
 
 export type ContentToggle = { enabled: boolean, };
 
@@ -103,6 +117,8 @@ export type CreateFromPackFile = { name: string, port?: number | null, memoryMax
 export type DaemonBinary = { path: string, custom: boolean, missing: boolean, autostartAvailable: boolean, };
 
 export type DiskUsage = { servers: Array<ServerDiskUsage>, gameFiles: number, java: number, cache: number, };
+
+export type Environment = "client" | "server";
 
 export type ErrorPayload = { code: string, params?: { [key in string]: string }, detail: string, };
 
@@ -136,7 +152,7 @@ export type InstallReport = { installed: Array<string>, missing: Array<string>, 
 
 export type JavaVersions = { required: number, available: Array<number>, };
 
-export type KeyStatus = { builtIn: boolean, custom: boolean, };
+export type KeyStatus = { builtIn: boolean, custom: boolean, url: string, };
 
 export type LocalDaemonStatus = { "state": "not_installed" } | { "state": "stopped" } | { "state": "running", version: Version, };
 
@@ -176,7 +192,7 @@ export type PackInfo = { name: string, version: string, gameVersion: string, loa
 
 export type PackLink = { provider: string, projectId: string, versionId: string, iconUrl: string | null, url: string, };
 
-export type PackRequest = { provider: string, projectId: string, versionId?: string | null, };
+export type PackRequest = { provider?: string | null, projectId: string, versionId?: string | null, };
 
 export type PackUpdate = { versionId: string, version: string, loaders: Array<string>, gameVersions: Array<string>, serverPackSize: number | null, };
 
@@ -196,13 +212,25 @@ export type PlayerDetails = { playSeconds: number | null, deaths: number | null,
 
 export type Players = { tracked: boolean, whitelist: boolean, max: number, players: Array<Player>, };
 
+export type Project = { provider: string, kind: ContentKind, id: string, reference: string, title: string, summary: string, author: string | null, iconUrl: string | null, downloads: number, url: string, };
+
+export type ProjectDetails = { body: string, format: BodyFormat, sourceUrl: string | null, issuesUrl: string | null, wikiUrl: string | null, discordUrl: string | null, categories: Array<string>, followers: number | null, updated: string | null, license: string | null, };
+
+export type ProjectVersion = { provider: string, projectId: string, id: string, number: string, channel: Channel, published: string, gameVersions: Array<string>, loaders: Array<string>, file: VersionFile, serverPack: VersionFile | null, };
+
 export type Property = { key: string, value: string, managed: boolean, };
 
-export type Remote = { name: string, local: boolean, endpoint: string, } & ({ "state": "connecting" } | { "state": "connected", version: Version, } | { "state": "unreachable", error: ErrorPayload, });
+export type ProviderInfo = { id: string, name: string, kinds: Array<ContentKind>, sorts: Array<Sort>, environment: boolean, key: KeyStatus | null, };
+
+export type ProviderKey = { key: string, };
+
+export type Remote = { name: string, local: boolean, sharesHome: boolean, endpoint: string, } & ({ "state": "connecting" } | { "state": "connected", version: Version, } | { "state": "unreachable", error: ErrorPayload, });
 
 export type RemoteLink = { "state": "connecting" } | { "state": "connected", version: Version, } | { "state": "unreachable", error: ErrorPayload, };
 
 export type Schedule = { "kind": "weekly", days: Array<'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun'>, time: string, zone: string, } | { "kind": "interval", minutes: number, } | { "kind": "cron", expression: string, zone: string, };
+
+export type SearchQuery = { provider: string, kinds: Array<ContentKind>, text: string, target: ContentTarget, sort: Sort, categories: Array<Array<string>>, environment: Environment | null, page: Page, };
 
 export type Server = { id: string, name: string, software: string, softwareVersion: string | null, gameVersion: string, ports: { [key in string]: number }, memoryMax: number, jvmArgs: Array<string>, java: number | null, restartOnCrash: boolean, icon: ServerIcon | null, createdAt: string, status: ServerStatus, };
 
@@ -226,6 +254,8 @@ export type Software = { id: string, name: string, content: Array<ContentKind>, 
 
 export type SoftwareVersion = { id: string, stable: boolean, };
 
+export type Sort = "relevance" | "downloads" | "follows" | "newest" | "updated";
+
 export type Sourced<T> = { remote: string, } & T;
 
 export type Stats = { time: string, machine: MachineStats, servers: Array<ServerStats>, };
@@ -241,6 +271,10 @@ export type TaskUpdate = { action?: Action | null, schedule?: Schedule | null, e
 export type ToggledContent = { fileName: string, };
 
 export type Version = { version: string, apiVersion: string, os: string, arch: string, executable?: string | null, };
+
+export type VersionFile = { name: string, url: string | null, size: number, sha1: string | null, };
+
+export type VersionQuery = { provider: string, projectId: string, kind: ContentKind, target: ContentTarget, };
 
 export type WhitelistUpdate = { enabled: boolean, };
 

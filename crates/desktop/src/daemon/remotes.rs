@@ -23,6 +23,7 @@ const TCP_SCHEME: &str = "tcp://";
 pub struct Remote {
     pub name: String,
     pub local: bool,
+    pub shares_home: bool,
     pub endpoint: String,
     #[serde(flatten)]
     pub link: Link,
@@ -54,9 +55,11 @@ struct Peer {
 
 impl Peer {
     fn remote(&self, name: &str) -> Remote {
+        let local = name == DEFAULT_CONTEXT;
         Remote {
             name: name.to_owned(),
-            local: name == DEFAULT_CONTEXT,
+            local,
+            shares_home: local && Endpoint::system().as_ref() != Some(&self.context.endpoint),
             endpoint: self.context.endpoint.to_string(),
             link: self.link.clone(),
         }

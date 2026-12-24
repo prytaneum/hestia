@@ -4,9 +4,12 @@ use ts_rs::TS;
 use crate::backups::{
     CreateBackup, CreateFromBackup, ListBackups, ListOrphanedBackups, RemoveBackup, RestoreBackup,
 };
+use crate::catalog::{
+    GetProject, ListCategories, ListProjectVersions, ListProviders, RemoveProviderKey,
+    SearchCatalog, SetProviderKey,
+};
 use crate::content::{
-    CheckContent, GetCurseForgeKey, InstallContent, ListContent, ListContentUpdates, RemoveContent,
-    ToggleContent,
+    CheckContent, InstallContent, ListContent, ListContentUpdates, RemoveContent, ToggleContent,
 };
 use crate::files::{CreateFolder, ListFiles, MoveFile, RemoveFile};
 use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPack};
@@ -58,7 +61,13 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<InstallContent>();
     visitor.visit::<ToggleContent>();
     visitor.visit::<RemoveContent>();
-    visitor.visit::<GetCurseForgeKey>();
+    visitor.visit::<ListProviders>();
+    visitor.visit::<SearchCatalog>();
+    visitor.visit::<ListCategories>();
+    visitor.visit::<GetProject>();
+    visitor.visit::<ListProjectVersions>();
+    visitor.visit::<SetProviderKey>();
+    visitor.visit::<RemoveProviderKey>();
     visitor.visit::<GetPack>();
     visitor.visit::<GetPackUpdate>();
     visitor.visit::<InstallPack>();

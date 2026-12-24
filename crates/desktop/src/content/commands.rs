@@ -1,13 +1,14 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use api::catalog::{ProviderKey, SetProviderKey};
 use common::download::Progress;
 use common::error::ErrorPayload;
 use common::pagination::Paginated;
 use minecraft::content::{
     Category, Content, ContentFile, ContentKind, Folder, Imported, InstallReport, InstallRequest,
-    KeyStatus, Planned, Project, ProjectDetails, ProviderId, ProviderInfo, SearchQuery, Target,
-    Update, Version, World,
+    Planned, Project, ProjectDetails, ProviderId, ProviderInfo, SearchQuery, Target, Update,
+    Version, World,
 };
 use minecraft::instance::{InstanceError, Instances};
 use minecraft::loader::Loaders;
@@ -21,14 +22,15 @@ use super::events::{
 use super::scope::{Scope, ensure, scope};
 use super::share::share;
 use crate::command::CommandResult;
+use crate::daemon::Remotes;
 use crate::instance::Processes;
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 
 #[tauri::command]
-#[tracing::instrument(level = "debug", skip_all)]
+#[tracing::instrument(level = "debug", skip_all, err(level = "warn", Debug))]
 pub async fn providers(content: State<'_, Content>) -> CommandResult<Vec<ProviderInfo>> {
-    Ok(content.providers().await)
+    Ok(content.providers().await?)
 }
 
 #[tauri::command]
@@ -283,16 +285,31 @@ pub async fn open_content_folder(
 }
 
 #[tauri::command]
-#[tracing::instrument(level = "debug", skip_all, err(level = "warn", Debug))]
-pub async fn curseforge_key(content: State<'_, Content>) -> CommandResult<KeyStatus> {
-    Ok(content.curseforge_key().await?)
+#[tracing::instrument(skip(content, key), err(level = "warn", Debug))]
+pub async fn set_provider_key(
+    content: State<'_, Content>,
+    provider: ProviderId,
+    key: Option<String>,
+) -> CommandResult<()> {
+    content.set_key(&provider, key.as_deref()).await?;
+    Ok(())
 }
 
 #[tauri::command]
-#[tracing::instrument(skip_all, err(level = "warn", Debug))]
-pub async fn set_curseforge_key(
+#[tracing::instrument(skip(content, remotes), err(level = "warn", Debug))]
+pub async fn share_provider_key(
     content: State<'_, Content>,
-    key: Option<String>,
+    remotes: State<'_, Remotes>,
+    provider: ProviderId,
+    remote: String,
 ) -> CommandResult<()> {
-    Ok(content.set_curseforge_key(key.as_deref()).await?)
+    let key = content.custom_key(&provider).await?;
+    let route = SetProviderKey {
+        provider: provider.to_string(),
+    };
+    remotes
+        .client(&remote)?
+        .send(&route, &ProviderKey { key })
+        .await?;
+    Ok(())
 }

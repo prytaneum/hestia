@@ -5,7 +5,7 @@ use api::packs::{
     NewPackServer, Pack, PackLink, PackRequest, PackUpdate, UnlinkPack, UploadPack,
 };
 use api::servers::Server;
-use minecraft::content::InstallRequest;
+use minecraft::content::{ContentKind, InstallRequest};
 use minecraft::server as domain;
 use tokio::io::AsyncRead;
 
@@ -56,7 +56,7 @@ async fn install(
     request: PackRequest,
 ) -> Result<Server, ApiError> {
     let servers = ctx.state.servers();
-    let request = domain_request(request);
+    let request = domain_request(&ctx, request)?;
     Ok(wire(servers.install_pack(&server, request, clean).await?))
 }
 
@@ -66,7 +66,7 @@ async fn create_server(
     new: NewPackServer,
 ) -> Result<Server, ApiError> {
     let servers = ctx.state.servers();
-    let request = domain_request(new.pack);
+    let request = domain_request(&ctx, new.pack)?;
     let server = domain::NewPackServer {
         name: new.name,
         port: new.port.map(NonZeroU16::get),
@@ -125,10 +125,14 @@ async fn update(
     }))
 }
 
-fn domain_request(request: PackRequest) -> InstallRequest {
-    InstallRequest {
-        provider: provider(&request.provider),
+fn domain_request(ctx: &Ctx, request: PackRequest) -> Result<InstallRequest, ApiError> {
+    let requested = request.provider.as_deref().map(provider);
+    Ok(InstallRequest {
+        provider: ctx
+            .state
+            .content()
+            .provider(requested, ContentKind::Modpack)?,
         project_id: request.project_id,
         version_id: request.version_id,
-    }
+    })
 }

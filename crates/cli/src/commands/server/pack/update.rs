@@ -49,7 +49,7 @@ pub async fn run(app: &App, args: Update) -> Result<(), ClientError> {
         back_up(app, &client, &server).await?;
     }
     let request = PackRequest {
-        provider: link.provider,
+        provider: Some(link.provider),
         project_id: link.project_id,
         version_id: Some(update.version_id),
     };

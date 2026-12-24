@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 
 use async_trait::async_trait;
 use common::http::Client;
@@ -6,18 +7,22 @@ use common::pagination::Paginated;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::key::{KeyStatus, KeyStore};
+use super::pack;
 use super::wire::{
     BUKKIT, CategoryWire, Data, FileIndex, FileWire, Fingerprints, ModWire, SearchResponse,
     channel, loader_code,
 };
 use crate::content::files::Hashes;
 use crate::content::provider::{
-    Category, Channel, Project, ProjectDetails, Provider, ProviderId, SearchQuery, Sort, Target,
-    Version, VersionFile, filters_loader, http,
+    ApiKey, Category, Channel, PackFile, PackManifest, PackReference, Project, ProjectDetails,
+    Provider, ProviderId, SearchQuery, Sort, Target, Version, VersionFile, filters_loader, http,
 };
 use crate::content::{ContentError, ContentKind, Source};
+use crate::game::Side;
 
+const NAME: &str = "CurseForge";
+const CONSOLE: &str = "https://console.curseforge.com";
+const BUILT_IN_KEY: Option<&str> = option_env!("HESTIA_CURSEFORGE_KEY");
 const API: &str = "https://api.curseforge.com/v1";
 const MINECRAFT: u32 = 432;
 const MAX_PAGE: u32 = 50;
@@ -38,21 +43,7 @@ const CLASSES: [(ContentKind, u32); 7] = [
 
 pub(crate) struct CurseForge {
     http: Client,
-    keys: KeyStore,
-}
-
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct PackFileRef {
-    pub project_id: u64,
-    pub file_id: u64,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct PackFile {
-    pub kind: Option<ContentKind>,
-    pub project: Option<Project>,
-    pub client_only: bool,
-    pub version: Version,
+    key: ApiKey,
 }
 
 #[derive(Serialize)]
@@ -73,59 +64,18 @@ struct FingerprintLookup<'a> {
 }
 
 impl CurseForge {
-    pub(crate) fn new(http: Client, keys: KeyStore) -> Self {
-        Self { http, keys }
-    }
-
-    pub(crate) async fn key_status(&self) -> Result<KeyStatus, ContentError> {
-        self.keys.status().await
-    }
-
-    pub(crate) async fn set_key(&self, value: Option<&str>) -> Result<(), ContentError> {
-        let value = value.map(str::trim).filter(|value| !value.is_empty());
-        if let Some(candidate) = value {
-            http::json::<serde_json::Value>(
-                &ProviderId::CURSEFORGE,
-                self.http
-                    .get(format!("{API}/games/{MINECRAFT}"))
-                    .header("x-api-key", candidate),
-            )
-            .await
-            .map_err(rejected_key)?;
+    pub(crate) fn new(http: Client, key_file: PathBuf) -> Self {
+        Self {
+            http,
+            key: ApiKey::new(key_file, BUILT_IN_KEY, CONSOLE),
         }
-        self.keys.store(value).await
     }
 
-    pub(crate) async fn pack_files(
-        &self,
-        refs: &[PackFileRef],
-    ) -> Result<Vec<PackFile>, ContentError> {
-        let file_ids: Vec<u64> = refs.iter().map(|file| file.file_id).collect();
-        let mod_ids: Vec<u64> = refs.iter().map(|file| file.project_id).collect();
-        let mut mods: HashMap<u64, ModWire> = self
-            .mods(&mod_ids)
+    async fn secret(&self) -> Result<String, ContentError> {
+        self.key
+            .resolve()
             .await?
-            .into_iter()
-            .map(|wire| (wire.id, wire))
-            .collect();
-        Ok(self
-            .files(&file_ids)
-            .await?
-            .into_iter()
-            .map(|file| {
-                let wire = mods.remove(&file.mod_id);
-                PackFile {
-                    kind: wire.as_ref().and_then(|wire| kind_of(wire.class_id?)),
-                    project: wire.map(ModWire::project),
-                    client_only: file.client_only(),
-                    version: file.version(),
-                }
-            })
-            .collect())
-    }
-
-    async fn key(&self) -> Result<String, ContentError> {
-        self.keys.resolve().await?.ok_or(ContentError::MissingKey)
+            .ok_or_else(|| ContentError::MissingKey(NAME.to_owned()))
     }
 
     async fn get<T: DeserializeOwned>(
@@ -136,11 +86,9 @@ impl CurseForge {
         let request = self
             .http
             .get(format!("{API}{path}"))
-            .header("x-api-key", self.key().await?)
+            .header("x-api-key", self.secret().await?)
             .query(query);
-        http::json(&ProviderId::CURSEFORGE, request)
-            .await
-            .map_err(rejected_key)
+        http::json(NAME, request).await.map_err(rejected_key)
     }
 
     async fn post<T: DeserializeOwned>(
@@ -151,11 +99,9 @@ impl CurseForge {
         let request = self
             .http
             .post(format!("{API}{path}"))
-            .header("x-api-key", self.key().await?)
+            .header("x-api-key", self.secret().await?)
             .json(body);
-        http::json(&ProviderId::CURSEFORGE, request)
-            .await
-            .map_err(rejected_key)
+        http::json(NAME, request).await.map_err(rejected_key)
     }
 
     async fn mods(&self, ids: &[u64]) -> Result<Vec<ModWire>, ContentError> {
@@ -205,6 +151,25 @@ impl Provider for CurseForge {
         ProviderId::CURSEFORGE
     }
 
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    fn key(&self) -> Option<&ApiKey> {
+        Some(&self.key)
+    }
+
+    async fn check_key(&self, key: &str) -> Result<(), ContentError> {
+        let request = self
+            .http
+            .get(format!("{API}/games/{MINECRAFT}"))
+            .header("x-api-key", key);
+        http::json::<serde_json::Value>(NAME, request)
+            .await
+            .map_err(rejected_key)?;
+        Ok(())
+    }
+
     fn kinds(&self) -> &'static [ContentKind] {
         &[
             ContentKind::Mod,
@@ -224,10 +189,6 @@ impl Provider for CurseForge {
             Sort::Newest,
             Sort::Updated,
         ]
-    }
-
-    async fn available(&self) -> bool {
-        matches!(self.keys.resolve().await, Ok(Some(_)))
     }
 
     async fn categories(&self, kind: ContentKind) -> Result<Vec<Category>, ContentError> {
@@ -491,6 +452,39 @@ impl Provider for CurseForge {
             .filter_map(|(sha1, file)| Some((sha1.to_owned(), versions.get(&file)?.clone())))
             .collect())
     }
+
+    fn pack_index(&self) -> Option<&str> {
+        Some(pack::INDEX)
+    }
+
+    fn read_pack(&self, index: &[u8], side: Side) -> Result<PackManifest, ContentError> {
+        pack::read(index, side)
+    }
+
+    async fn pack_files(&self, files: &[PackReference]) -> Result<Vec<PackFile>, ContentError> {
+        let file_ids = numbers(files.iter().map(|file| &file.version_id));
+        let mod_ids = numbers(files.iter().map(|file| &file.project_id));
+        let mut mods: HashMap<u64, ModWire> = self
+            .mods(&mod_ids)
+            .await?
+            .into_iter()
+            .map(|wire| (wire.id, wire))
+            .collect();
+        Ok(self
+            .files(&file_ids)
+            .await?
+            .into_iter()
+            .map(|file| {
+                let wire = mods.remove(&file.mod_id);
+                PackFile {
+                    kind: wire.as_ref().and_then(|wire| kind_of(wire.class_id?)),
+                    project: wire.map(ModWire::project),
+                    client_only: file.client_only(),
+                    version: file.version(),
+                }
+            })
+            .collect())
+    }
 }
 
 fn newest_file(indexes: &[&FileIndex], from: Channel) -> Option<u64> {
@@ -556,7 +550,7 @@ fn rejected_key(error: ContentError) -> ContentError {
     match error {
         ContentError::Service {
             status: 401 | 403, ..
-        } => ContentError::InvalidKey,
+        } => ContentError::InvalidKey(NAME.to_owned()),
         error => error,
     }
 }

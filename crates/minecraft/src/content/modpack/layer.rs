@@ -5,7 +5,7 @@ use std::path::{Component, Path, PathBuf};
 use zip::ZipArchive;
 
 use super::apply::{MODS, PackArchive};
-use super::manifest::PackManifest;
+use crate::content::PackManifest;
 use crate::core::fs;
 
 const CONFIG: &str = "config";

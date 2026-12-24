@@ -7,7 +7,7 @@ use client::{LocalBinary, LocalStatus};
 use common::pagination::Paginated;
 use minecraft::auth::Account;
 use minecraft::content::{
-    Category, ContentFile, Folder, Imported, InstallReport, InstallRequest, KeyStatus, Project,
+    Category, ContentFile, Folder, Imported, InstallReport, InstallRequest, Project,
     ProjectDetails, ProviderInfo, SearchQuery, Update, World,
 };
 use minecraft::instance::{
@@ -97,7 +97,6 @@ pub fn desktop(types: &mut impl TypeVisitor) {
     types.visit::<Imported>();
     types.visit::<Update>();
     types.visit::<World>();
-    types.visit::<KeyStatus>();
     types.visit::<content::InstallPlannedEvent>();
     types.visit::<content::InstallProgressEvent>();
     types.visit::<SavedServer>();

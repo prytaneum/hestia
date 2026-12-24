@@ -8,8 +8,8 @@ use tokio::io::{AsyncRead, AsyncWriteExt};
 
 use super::identity::Index;
 use super::provider::{
-    Category, KeyStatus, KeyStore, Project, ProjectDetails, ProviderId, ProviderInfo, Providers,
-    SearchQuery, Target, Version,
+    ApiKey, Category, KeyStatus, Project, ProjectDetails, Provider, ProviderId, ProviderInfo,
+    Providers, SearchQuery, Target, Version,
 };
 use super::{ContentError, ContentKind, Location};
 use crate::core::fs;
@@ -20,6 +20,7 @@ const INDEX: &str = "index";
 pub struct ContentPaths {
     pub cache: PathBuf,
     pub staging: PathBuf,
+    pub keys: PathBuf,
 }
 
 pub struct Received {
@@ -46,18 +47,26 @@ pub struct Content {
 }
 
 impl Content {
-    pub fn new(keys: KeyStore, http: Client, downloader: Downloader, paths: ContentPaths) -> Self {
+    pub fn new(http: Client, downloader: Downloader, paths: ContentPaths) -> Self {
         tracing::info!(cache = %paths.cache.display(), "content manager ready");
         Self {
-            providers: Providers::new(http, keys),
+            providers: Providers::new(http, &paths.keys),
             index: Index::new(paths.cache.join(INDEX)),
             downloader,
             paths,
         }
     }
 
-    pub async fn providers(&self) -> Vec<ProviderInfo> {
+    pub async fn providers(&self) -> Result<Vec<ProviderInfo>, ContentError> {
         self.providers.info().await
+    }
+
+    pub fn provider(
+        &self,
+        requested: Option<ProviderId>,
+        kind: ContentKind,
+    ) -> Result<ProviderId, ContentError> {
+        requested.map_or_else(|| self.providers.offering(kind), Ok)
     }
 
     pub async fn search(&self, query: &SearchQuery) -> Result<Paginated<Project>, ContentError> {
@@ -68,7 +77,7 @@ impl Content {
             .find(|kind| !provider.kinds().contains(kind))
         {
             return Err(ContentError::Unsupported {
-                provider: query.provider.clone(),
+                provider: provider.name().to_owned(),
                 kind: *kind,
             });
         }
@@ -126,12 +135,27 @@ impl Content {
         Ok(location.dir)
     }
 
-    pub async fn curseforge_key(&self) -> Result<KeyStatus, ContentError> {
-        self.providers.curseforge.key_status().await
+    pub async fn set_key(
+        &self,
+        provider: &ProviderId,
+        key: Option<&str>,
+    ) -> Result<KeyStatus, ContentError> {
+        let provider = self.providers.find(provider)?;
+        let stored = api_key(provider)?;
+        let key = key.map(str::trim).filter(|key| !key.is_empty());
+        if let Some(key) = key {
+            provider.check_key(key).await?;
+        }
+        stored.store(key).await?;
+        stored.status().await
     }
 
-    pub async fn set_curseforge_key(&self, key: Option<&str>) -> Result<(), ContentError> {
-        self.providers.curseforge.set_key(key).await
+    pub async fn custom_key(&self, provider: &ProviderId) -> Result<String, ContentError> {
+        let provider = self.providers.find(provider)?;
+        api_key(provider)?
+            .custom()
+            .await?
+            .ok_or_else(|| ContentError::MissingKey(provider.name().to_owned()))
     }
 
     #[tracing::instrument(skip(self, file))]
@@ -159,6 +183,12 @@ impl Content {
             .staging
             .join(format!("content-{label}-{}", uuid::Uuid::new_v4()))
     }
+}
+
+fn api_key(provider: &dyn Provider) -> Result<&ApiKey, ContentError> {
+    provider
+        .key()
+        .ok_or_else(|| ContentError::KeyNotNeeded(provider.name().to_owned()))
 }
 
 async fn write(path: &Path, source: &mut (impl AsyncRead + Unpin)) -> io::Result<()> {

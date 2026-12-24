@@ -66,7 +66,7 @@ impl Content {
         let provider = self.providers.ready(&request.provider).await?;
         if kind == ContentKind::Modpack || !provider.kinds().contains(&kind) {
             return Err(ContentError::Unsupported {
-                provider: request.provider.clone(),
+                provider: provider.name().to_owned(),
                 kind,
             });
         }

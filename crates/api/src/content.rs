@@ -4,8 +4,6 @@ use ts_rs::TS;
 
 use crate::protocol::{Data, Method, Route, Upload};
 
-const DEFAULT_PROVIDER: &str = "modrinth";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum ContentKind {
@@ -48,7 +46,7 @@ pub struct Project {
     pub provider: String,
     pub kind: ContentKind,
     pub id: String,
-    pub slug: String,
+    pub reference: String,
     pub title: String,
     pub summary: String,
     pub author: Option<String>,
@@ -86,8 +84,8 @@ impl Route for ListContent {
 #[serde(rename_all = "camelCase")]
 pub struct SearchContent {
     pub server: String,
-    #[serde(default = "default_provider")]
-    pub provider: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<ContentKind>,
     #[serde(default)]
@@ -162,8 +160,8 @@ pub struct InstallContent {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentRequest {
-    #[serde(default = "default_provider")]
-    pub provider: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
     pub project_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version_id: Option<String>,
@@ -238,50 +236,4 @@ impl Route for RemoveContent {
     const PATH: &'static str = "/v1/servers/{server}/content/{file}";
     type Body = ();
     type Response = ();
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct KeyStatus {
-    pub built_in: bool,
-    pub custom: bool,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
-pub struct GetCurseForgeKey {}
-
-impl Route for GetCurseForgeKey {
-    const METHOD: Method = Method::Get;
-    const PATH: &'static str = "/v1/content/curseforge-key";
-    type Body = ();
-    type Response = Data<KeyStatus>;
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
-pub struct SetCurseForgeKey {}
-
-#[derive(Serialize, Deserialize, TS)]
-pub struct CurseForgeKey {
-    pub key: String,
-}
-
-impl Route for SetCurseForgeKey {
-    const METHOD: Method = Method::Post;
-    const PATH: &'static str = "/v1/content/curseforge-key";
-    type Body = CurseForgeKey;
-    type Response = Data<KeyStatus>;
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
-pub struct RemoveCurseForgeKey {}
-
-impl Route for RemoveCurseForgeKey {
-    const METHOD: Method = Method::Delete;
-    const PATH: &'static str = "/v1/content/curseforge-key";
-    type Body = ();
-    type Response = Data<KeyStatus>;
-}
-
-fn default_provider() -> String {
-    DEFAULT_PROVIDER.to_owned()
 }

@@ -50,7 +50,7 @@ pub async fn run(app: &App, args: Update) -> Result<(), ClientError> {
     updates.retain(|update| wanted.is_empty() || wanted.contains(&update.file_name));
     for update in &updates {
         let request = ContentRequest {
-            provider: update.provider.clone(),
+            provider: Some(update.provider.clone()),
             project_id: update.project_id.clone(),
             version_id: Some(update.version_id.clone()),
             kind: Some(update.kind),

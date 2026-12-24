@@ -38,7 +38,6 @@ pub(super) struct Pagination {
 pub(super) struct ModWire {
     pub id: u64,
     name: String,
-    slug: String,
     #[serde(default)]
     summary: String,
     #[serde(deserialize_with = "count")]
@@ -197,7 +196,7 @@ impl ModWire {
                 .and_then(|links| links.website_url)
                 .unwrap_or_else(|| format!("https://www.curseforge.com/projects/{}", self.id)),
             id: self.id.to_string(),
-            slug: self.slug,
+            reference: self.id.to_string(),
             title: self.name,
             summary: self.summary,
             author: self.authors.into_iter().next().map(|author| author.name),
