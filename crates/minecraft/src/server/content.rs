@@ -197,7 +197,7 @@ impl ServerManager {
     ) -> Result<(), ServerError> {
         let packed: HashSet<PathBuf> = pack
             .iter()
-            .map(|path| PathBuf::from(path.to_lowercase()))
+            .map(|path| PathBuf::from(base_name(&path.to_lowercase())))
             .collect();
         let root = self.dir(record.id);
         let kinds = self.profile(record)?.kinds.iter().copied();
@@ -205,8 +205,8 @@ impl ServerManager {
             let location = self.location(record, kind).await?;
             let folder = location.dir.strip_prefix(&root).unwrap_or(&location.dir);
             for file in self.content.list(&location).await? {
-                let name = base_name(&file.file_name).to_lowercase();
-                if !packed.contains(&folder.join(name)) {
+                let name = file.file_name.to_lowercase();
+                if !packed.contains(&folder.join(base_name(&name))) {
                     self.content.remove(&location, &file.file_name).await?;
                 }
             }
