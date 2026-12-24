@@ -169,17 +169,15 @@ impl Content {
                 .await
                 .map(|versions| newest(versions, Channel::Release)),
         };
-        match picked {
-            Err(ContentError::Service { status: 404, .. }) => {
-                Err(ContentError::NotFound(match &request.version_id {
-                    Some(version) => format!("{project} {version}"),
-                    None => project.clone(),
-                }))
-            }
-            picked => picked?.ok_or_else(|| ContentError::NoCompatibleVersion {
+        let wanted = match &request.version_id {
+            Some(version) => format!("{project} {version}"),
+            None => project.clone(),
+        };
+        picked
+            .map_err(|error| error.missing(wanted))?
+            .ok_or_else(|| ContentError::NoCompatibleVersion {
                 project: project.clone(),
-            }),
-        }
+            })
     }
 
     pub async fn updates(

@@ -94,6 +94,13 @@ pub enum ContentError {
 }
 
 impl ContentError {
+    pub(crate) fn missing(self, wanted: impl Into<String>) -> Self {
+        match self {
+            Self::Service { status: 404, .. } => Self::NotFound(wanted.into()),
+            error => error,
+        }
+    }
+
     pub(crate) fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
         let path = path.to_path_buf();
         move |source| Self::Io { path, source }

@@ -108,7 +108,12 @@ impl Content {
         provider: &ProviderId,
         id: &str,
     ) -> Result<ProjectDetails, ContentError> {
-        self.providers.ready(provider).await?.details(id).await
+        self.providers
+            .ready(provider)
+            .await?
+            .details(id)
+            .await
+            .map_err(|error| error.missing(id))
     }
 
     pub async fn versions(
@@ -123,7 +128,8 @@ impl Content {
             .ready(provider)
             .await?
             .versions(project, kind, target)
-            .await?;
+            .await
+            .map_err(|error| error.missing(project))?;
         versions.sort_by_key(|version| std::cmp::Reverse(version.published));
         Ok(versions)
     }
