@@ -8,6 +8,7 @@ import { SettingItem, SettingList } from '@/components/setting-item';
 import { SettingsSection } from '@/components/settings-section';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
 import { IconPicker } from '@/features/icons';
 import { m } from '@/paraglide/messages.js';
 
@@ -114,6 +115,21 @@ function IdentitySettings({ server, onDirtyChange }: ServerSettingsProps) {
               <ArrowsClockwiseIcon data-icon="inline-start" />
               {m['app.servers.change_software.title']()}
             </Button>
+          </SettingItem>
+          <SettingItem
+            htmlFor="server-restart"
+            label={m['app.servers.settings.restart_on_crash']()}
+            description={m['app.servers.settings.restart_on_crash_hint']()}
+          >
+            <form.Field name="restartOnCrash">
+              {(field) => (
+                <Switch
+                  id="server-restart"
+                  checked={field.state.value}
+                  onCheckedChange={field.handleChange}
+                />
+              )}
+            </form.Field>
           </SettingItem>
         </SettingList>
         <form.AppForm>

@@ -215,6 +215,19 @@ export const iconQuery = (server: Server) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+export const javaVersionsQuery = (server: Server) =>
+  queryOptions({
+    queryKey: [
+      ...rootKey,
+      'java-versions',
+      serverKey(server),
+      server.software,
+      server.gameVersion,
+    ],
+    queryFn: () => serverApi.javaVersions(server),
+    staleTime: VERSIONS_STALE_MS,
+  });
+
 export const statsQuery = (remote: string) =>
   queryOptions({
     queryKey: [...rootKey, 'stats', remote],

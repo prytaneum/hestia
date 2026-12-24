@@ -34,6 +34,7 @@ import {
   diskQuery,
   iconQuery,
   inspectQuery,
+  javaVersionsQuery,
   orphanedBackupsQuery,
   serversQuery,
 } from './options';
@@ -177,6 +178,10 @@ export function useUpdateServer(server: ServerRef) {
     mutationFn: (update: ServerUpdate) => serverApi.update(server, update),
     onSuccess: (saved) => storeServer(queryClient, saved),
   });
+}
+
+export function useJavaVersions(server: Server) {
+  return useQuery(javaVersionsQuery(server));
 }
 
 export function useIconImage(server: Server) {

@@ -260,7 +260,14 @@
         "search_properties": "Search properties",
         "no_properties": "No properties match",
         "icon": "Icon",
-        "icon_hint": "Also shown in Minecraft's server list."
+        "icon_hint": "Also shown in Minecraft's server list.",
+        "restart_on_crash": "Restart after a crash",
+        "restart_on_crash_hint": "Doesn't apply to a crash in the first minute.",
+        "java_version": "Java version",
+        "java_automatic": "Automatic",
+        "java_automatic_version": "Automatic (Java {major})",
+        "java_hint": "Hestia installs it when the server starts.",
+        "java_mismatch": "Minecraft {version} is made for Java {major}"
       },
       "property": {
         "group": {

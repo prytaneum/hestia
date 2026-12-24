@@ -260,7 +260,14 @@
         "search_properties": "Buscar propriedades",
         "no_properties": "Nenhuma propriedade encontrada",
         "icon": "Ícone",
-        "icon_hint": "Também aparece na lista de servidores do Minecraft."
+        "icon_hint": "Também aparece na lista de servidores do Minecraft.",
+        "restart_on_crash": "Reiniciar após uma falha",
+        "restart_on_crash_hint": "Não vale para uma falha no primeiro minuto.",
+        "java_version": "Versão do Java",
+        "java_automatic": "Automática",
+        "java_automatic_version": "Automática (Java {major})",
+        "java_hint": "O Hestia instala quando o servidor inicia.",
+        "java_mismatch": "O Minecraft {version} é feito para o Java {major}"
       },
       "property": {
         "group": {

@@ -19,6 +19,7 @@ export type {
   IconDesign,
   ImportServer,
   InspectedServer,
+  JavaVersions,
   NewPackServer,
   NewServer,
   Property,
@@ -144,6 +145,8 @@ export const serverApi = {
     request(remote, 'DELETE /v1/servers/{server}/icon', { server: id }).then(
       at(remote),
     ),
+  javaVersions: ({ remote, id }: ServerRef) =>
+    request(remote, 'GET /v1/servers/{server}/java', { server: id }),
   diskUsage: (remote: string) => request(remote, 'GET /v1/disk-usage', {}),
   openFolder: ({ id }: ServerRef) =>
     client.call<void>('server', 'open_server_folder', { server: id }),
