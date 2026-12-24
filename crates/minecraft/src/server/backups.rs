@@ -391,6 +391,7 @@ impl ServerManager {
         staged: &Path,
     ) -> Result<(), ServerError> {
         let id = server.id;
+        self.keep_icon(&server, staged).await;
         let kind = BackupKind::BeforeRestore;
         let saved = self.record_backup(server, kind, None, None).await?;
         if !saved.skipped.is_empty() {
@@ -438,6 +439,7 @@ impl ServerManager {
             jvm_args: Json(saved.jvm_args),
             java: saved.java,
             restart_on_crash: saved.restart_on_crash,
+            icon: None,
             created_at: Utc::now(),
         };
         let staged = self.unpack_backup(&backup, record.id).await?;

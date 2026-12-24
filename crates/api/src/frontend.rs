@@ -13,9 +13,10 @@ use crate::packs::{CreateFromPack, GetPack, GetPackUpdate, InstallPack, UnlinkPa
 use crate::players::{ChangePlayer, GetPlayer, ListPlayers, UpdateWhitelist};
 use crate::protocol::{Envelope, Route};
 use crate::servers::{
-    CreateServer, DuplicateServer, GetProperties, GetSoftwareUpdate, InstallServer, KillServer,
-    ListJavaVersions, ListServers, ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions,
-    RemoveServer, RestartServer, StartServer, StopServer, UpdateProperties, UpdateServer,
+    CreateServer, DuplicateServer, GetProperties, GetServerIcon, GetSoftwareUpdate, InstallServer,
+    KillServer, ListJavaVersions, ListServers, ListSoftware, ListSoftwareGameVersions,
+    ListSoftwareVersions, RemoveServer, RemoveServerIcon, RestartServer, StartServer, StopServer,
+    UpdateProperties, UpdateServer,
 };
 use crate::system::GetDiskUsage;
 use crate::tasks::{CreateTask, ListTasks, PreviewSchedule, RemoveTask, RunTask, UpdateTask};
@@ -36,6 +37,8 @@ pub fn routes(visitor: &mut impl RouteVisitor) {
     visitor.visit::<UpdateServer>();
     visitor.visit::<RemoveServer>();
     visitor.visit::<InstallServer>();
+    visitor.visit::<GetServerIcon>();
+    visitor.visit::<RemoveServerIcon>();
     visitor.visit::<ListJavaVersions>();
     visitor.visit::<StartServer>();
     visitor.visit::<StopServer>();

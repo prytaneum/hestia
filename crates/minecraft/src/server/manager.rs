@@ -17,8 +17,8 @@ use super::provider::Providers;
 use super::session::Session;
 use super::shim::Shims;
 use super::{
-    JavaVersions, NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerProcess,
-    ServerStatus, ServerToolkit, ServerUpdate, Software, SoftwareVersion,
+    JavaVersions, NewServer, Ports, Property, Server, ServerError, ServerEvent, ServerIcon,
+    ServerProcess, ServerStatus, ServerToolkit, ServerUpdate, Software, SoftwareVersion,
 };
 use crate::content::Content;
 use crate::core::fs::{self, Locks};
@@ -156,6 +156,7 @@ impl ServerManager {
             jvm_args: Json(new.jvm_args),
             java: None,
             restart_on_crash: true,
+            icon: None,
             created_at: Utc::now(),
         };
         let record = self.enroll(record, new.ports).await?;
@@ -506,6 +507,7 @@ impl ServerManager {
             jvm_args: record.jvm_args.0,
             java: record.java,
             restart_on_crash: record.restart_on_crash,
+            icon: record.icon.as_deref().and_then(ServerIcon::stored),
             created_at: record.created_at,
         }
     }

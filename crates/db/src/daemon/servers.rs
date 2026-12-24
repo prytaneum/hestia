@@ -20,6 +20,7 @@ pub struct ServerRecord {
     pub jvm_args: Json<Vec<String>>,
     pub java: Option<u32>,
     pub restart_on_crash: bool,
+    pub icon: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -39,6 +40,7 @@ impl Entity for ServerRecord {
         "jvm_args",
         "java",
         "restart_on_crash",
+        "icon",
         "created_at",
     ];
     const ORDER_BY: &'static str = "name COLLATE NOCASE";
@@ -55,6 +57,7 @@ impl Entity for ServerRecord {
             .bind(&self.jvm_args)
             .bind(self.java)
             .bind(self.restart_on_crash)
+            .bind(&self.icon)
             .bind(self.created_at)
     }
 }
@@ -79,7 +82,7 @@ impl<'a> Servers<'a> {
     pub async fn by_name(&self, name: &str) -> Result<Option<ServerRecord>, DbError> {
         Ok(sqlx::query_as(
             "SELECT id, name, software, software_version, game_version, ports, memory_max, \
-             jvm_args, java, restart_on_crash, created_at FROM servers WHERE name = ? COLLATE NOCASE",
+             jvm_args, java, restart_on_crash, icon, created_at FROM servers WHERE name = ? COLLATE NOCASE",
         )
         .bind(name)
         .fetch_optional(self.pool)
@@ -104,6 +107,30 @@ impl<'a> Servers<'a> {
     pub async fn set_pack(&self, id: &Uuid, pack: Option<&str>) -> Result<(), DbError> {
         sqlx::query("UPDATE servers SET pack = ? WHERE id = ?")
             .bind(pack)
+            .bind(id)
+            .execute(self.pool)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn icon_image(&self, id: &Uuid) -> Result<Option<Vec<u8>>, DbError> {
+        let image: Option<Option<Vec<u8>>> =
+            sqlx::query_scalar("SELECT icon_image FROM servers WHERE id = ?")
+                .bind(id)
+                .fetch_optional(self.pool)
+                .await?;
+        Ok(image.flatten())
+    }
+
+    pub async fn set_icon(
+        &self,
+        id: &Uuid,
+        icon: Option<&str>,
+        image: Option<&[u8]>,
+    ) -> Result<(), DbError> {
+        sqlx::query("UPDATE servers SET icon = ?, icon_image = ? WHERE id = ?")
+            .bind(icon)
+            .bind(image)
             .bind(id)
             .execute(self.pool)
             .await?;

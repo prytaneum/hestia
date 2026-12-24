@@ -18,7 +18,7 @@ use crate::process::LaunchSpec;
 use crate::server::ports::{PortSpec, Ports, is_free};
 use crate::server::properties::{FILE, PORT_KEY, PropertiesFiles};
 use crate::server::provider::{
-    Commands, JavaVersions, Launch, PlayerLines, Setup, SoftwareProfile, SoftwareVersion,
+    Commands, IconFile, JavaVersions, Launch, PlayerLines, Setup, SoftwareProfile, SoftwareVersion,
     WorldLayout,
 };
 use crate::server::{ServerError, Stage};
@@ -59,6 +59,10 @@ const COMMANDS: Commands = Commands {
 const BUKKIT_COMMANDS: Commands = Commands {
     namespace: "minecraft:",
     ..COMMANDS
+};
+const ICON: IconFile = IconFile {
+    name: "server-icon.png",
+    size: 64,
 };
 const PORTS: &[PortSpec] = &[
     PortSpec {
@@ -327,6 +331,7 @@ pub(super) const fn profile(
         worlds: WorldLayout::Vanilla,
         ports: PORTS,
         commands: COMMANDS,
+        icon: Some(ICON),
     }
 }
 

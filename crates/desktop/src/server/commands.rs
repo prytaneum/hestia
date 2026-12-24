@@ -6,8 +6,10 @@ use api::content::{ImportedContent, UploadContent};
 use api::files::{ReadFile, WriteFile};
 use api::packs::UploadPack;
 use api::protocol::{Envelope, Upload};
-use api::servers::{FoundServer, ImportServer, Server};
+use api::servers::{FoundServer, IconDesign, ImportServer, Server, SetServerIcon};
 use api::worlds::DownloadWorld;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use client::{ClientError, Package};
 use common::error::ErrorPayload;
 use minecraft::content::Content;
@@ -249,6 +251,33 @@ pub async fn read_server_file(
         .download(&ReadFile { server, path }, &mut bytes, |_, _| {})
         .await?;
     Ok(Response::new(bytes))
+}
+
+#[tauri::command]
+#[tracing::instrument(skip(remotes, image), err(level = "warn", Debug))]
+pub async fn set_server_icon(
+    remotes: State<'_, Remotes>,
+    remote: String,
+    server: String,
+    image: String,
+    design: Option<IconDesign>,
+) -> CommandResult<Server> {
+    let encoded = image
+        .split_once(";base64,")
+        .map_or(image.as_str(), |(_, encoded)| encoded);
+    let bytes = STANDARD.decode(encoded).map_err(ErrorPayload::internal)?;
+    let (background, symbol) = design
+        .map(|design| (design.background, design.symbol))
+        .unzip();
+    let route = SetServerIcon {
+        server,
+        background,
+        symbol,
+    };
+    Ok(remotes
+        .client(&remote)?
+        .upload(&route, std::io::Cursor::new(bytes), |_| {})
+        .await?)
 }
 
 #[tauri::command]

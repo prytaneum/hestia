@@ -24,8 +24,22 @@ pub struct Server {
     pub jvm_args: Vec<String>,
     pub java: Option<u32>,
     pub restart_on_crash: bool,
+    pub icon: Option<ServerIcon>,
     pub created_at: DateTime<Utc>,
     pub status: ServerStatus,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ServerIcon {
+    Generated(IconDesign),
+    Image { key: Uuid },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct IconDesign {
+    pub background: String,
+    pub symbol: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -221,6 +235,44 @@ impl Route for UpdateServer {
     const METHOD: Method = Method::Patch;
     const PATH: &'static str = "/v1/servers/{server}";
     type Body = ServerUpdate;
+    type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SetServerIcon {
+    pub server: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
+}
+
+impl Upload for SetServerIcon {
+    const PATH: &'static str = "/v1/servers/{server}/icon";
+    type Response = Data<Server>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct GetServerIcon {
+    pub server: String,
+}
+
+impl Route for GetServerIcon {
+    const METHOD: Method = Method::Get;
+    const PATH: &'static str = "/v1/servers/{server}/icon";
+    type Body = ();
+    type Response = Data<Option<String>>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct RemoveServerIcon {
+    pub server: String,
+}
+
+impl Route for RemoveServerIcon {
+    const METHOD: Method = Method::Delete;
+    const PATH: &'static str = "/v1/servers/{server}/icon";
+    type Body = ();
     type Response = Data<Server>;
 }
 

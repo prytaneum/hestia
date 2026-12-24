@@ -313,6 +313,7 @@ impl ServerManager {
         ));
         let provider = self.providers.get(&record.software)?;
         let dir = self.dir(id);
+        self.adopt_icon(&record).await;
         self.arrange_worlds(&dir, provider.profile().worlds, |text| session.note(text))
             .await?;
         provider

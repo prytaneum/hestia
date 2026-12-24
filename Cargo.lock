@@ -1196,6 +1196,7 @@ version = "1.0.0-beta.4"
 dependencies = [
  "api",
  "axum",
+ "base64 0.23.1",
  "chrono",
  "clap",
  "common",
@@ -1346,6 +1347,7 @@ name = "desktop"
 version = "1.0.0-beta.4"
 dependencies = [
  "api",
+ "base64 0.23.1",
  "client",
  "common",
  "db",

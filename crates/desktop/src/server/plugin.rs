@@ -20,6 +20,7 @@ pub fn plugin() -> TauriPlugin<Wry> {
             commands::download_server_world,
             commands::download_server_backup,
             commands::read_server_file,
+            commands::set_server_icon,
             commands::write_server_file,
             console::open_console,
             console::send_console,

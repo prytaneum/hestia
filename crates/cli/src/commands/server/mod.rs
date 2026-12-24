@@ -6,6 +6,7 @@ mod edit;
 mod exec;
 mod feed;
 mod files;
+mod icon;
 mod import;
 mod logs;
 mod ls;
@@ -34,6 +35,7 @@ use self::create::Create;
 use self::edit::Edit;
 use self::exec::Exec;
 use self::files::FilesCommand;
+use self::icon::IconCommand;
 use self::import::Import;
 use self::logs::Logs;
 use self::pack::PackCommand;
@@ -115,6 +117,8 @@ pub enum ServerCommand {
     Versions(Versions),
     #[command(subcommand, about = "Manage a server's server.properties")]
     Props(PropsCommand),
+    #[command(subcommand, about = "Change the icon of a server")]
+    Icon(IconCommand),
     #[command(subcommand, about = "Manage a server's players")]
     Player(PlayerCommand),
     #[command(subcommand, about = "Turn a server's whitelist on or off")]
@@ -202,6 +206,7 @@ impl ServerCommand {
             Self::Software => software::run(app).await,
             Self::Versions(args) => versions::run(app, args).await,
             Self::Props(command) => command.run(app).await,
+            Self::Icon(command) => command.run(app).await,
             Self::Player(command) => command.run(app).await,
             Self::Whitelist(command) => command.run(app).await,
             Self::Content(command) => command.run(app).await,

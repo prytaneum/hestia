@@ -41,12 +41,19 @@ pub(in crate::server) struct SoftwareProfile {
     pub worlds: WorldLayout,
     pub ports: &'static [PortSpec],
     pub commands: Commands,
+    pub icon: Option<IconFile>,
 }
 
 #[derive(Debug, Clone)]
 pub struct JavaVersions {
     pub required: u32,
     pub available: Vec<u32>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(in crate::server) struct IconFile {
+    pub name: &'static str,
+    pub size: u32,
 }
 
 #[derive(Debug, Clone)]

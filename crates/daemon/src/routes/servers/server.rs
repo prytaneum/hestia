@@ -3,11 +3,14 @@ use std::num::{NonZeroU16, NonZeroU32};
 
 use api::servers::{
     CreateServer, DuplicateServer, FoundContent, FoundPort, FoundServer, GameVersion,
-    GameVersionKind, GetServer, GetSoftwareUpdate, ImportServer, InspectServer, JavaVersions,
-    ListJavaVersions, ListServers, ListSoftware, ListSoftwareGameVersions, ListSoftwareVersions,
-    NewServer, RemoveServer, Server, ServerCopy, ServerSample, ServerStatus, ServerUpdate,
+    GameVersionKind, GetServer, GetServerIcon, GetSoftwareUpdate, IconDesign, ImportServer,
+    InspectServer, JavaVersions, ListJavaVersions, ListServers, ListSoftware,
+    ListSoftwareGameVersions, ListSoftwareVersions, NewServer, RemoveServer, RemoveServerIcon,
+    Server, ServerCopy, ServerIcon, ServerSample, ServerStatus, ServerUpdate, SetServerIcon,
     Software, SoftwareVersion, UpdateServer,
 };
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use common::pagination::Paginated;
 use minecraft::loader::VersionKind;
 use minecraft::server as domain;
@@ -17,6 +20,8 @@ use super::content::wire_kind;
 use crate::error::ApiError;
 use crate::middleware::Access;
 use crate::router::{Ctx, Routes};
+
+const PNG_URL: &str = "data:image/png;base64,";
 
 pub fn register(routes: &mut Routes) {
     routes
@@ -32,7 +37,10 @@ pub fn register(routes: &mut Routes) {
         .add(Access::Paired, game_versions)
         .add(Access::Paired, versions)
         .add(Access::Paired, software_update)
-        .add(Access::Paired, java_versions);
+        .add(Access::Paired, java_versions)
+        .add(Access::Paired, get_icon)
+        .add(Access::Paired, remove_icon)
+        .upload(Access::Paired, set_icon);
 }
 
 async fn list(
@@ -230,6 +238,39 @@ async fn java_versions(
     }))
 }
 
+async fn get_icon(
+    ctx: Ctx,
+    GetServerIcon { server }: GetServerIcon,
+    (): (),
+) -> Result<Option<String>, ApiError> {
+    let image = ctx.state.servers().icon_image(&server).await?;
+    Ok(image.map(|png| format!("{PNG_URL}{}", STANDARD.encode(png))))
+}
+
+async fn set_icon(
+    ctx: Ctx,
+    SetServerIcon {
+        server,
+        background,
+        symbol,
+    }: SetServerIcon,
+    image: impl AsyncRead + Send + Unpin,
+) -> Result<Server, ApiError> {
+    let design = background
+        .zip(symbol)
+        .map(|(background, symbol)| domain::IconDesign { background, symbol });
+    let servers = ctx.state.servers();
+    Ok(wire(servers.set_icon(&server, design, image).await?))
+}
+
+async fn remove_icon(
+    ctx: Ctx,
+    RemoveServerIcon { server }: RemoveServerIcon,
+    (): (),
+) -> Result<Server, ApiError> {
+    Ok(wire(ctx.state.servers().remove_icon(&server).await?))
+}
+
 fn software_version(version: domain::SoftwareVersion) -> SoftwareVersion {
     SoftwareVersion {
         id: version.id,
@@ -266,8 +307,19 @@ pub fn wire(server: domain::Server) -> Server {
         jvm_args: server.jvm_args,
         java: server.java,
         restart_on_crash: server.restart_on_crash,
+        icon: server.icon.map(icon),
         created_at: server.created_at,
         status: status(server.status),
+    }
+}
+
+fn icon(icon: domain::ServerIcon) -> ServerIcon {
+    match icon {
+        domain::ServerIcon::Generated(design) => ServerIcon::Generated(IconDesign {
+            background: design.background,
+            symbol: design.symbol,
+        }),
+        domain::ServerIcon::Image { key } => ServerIcon::Image { key },
     }
 }
 

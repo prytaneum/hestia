@@ -9,6 +9,8 @@ CREATE TABLE servers (
     jvm_args         TEXT NOT NULL,
     java             INTEGER,
     restart_on_crash INTEGER NOT NULL,
+    icon             TEXT,
+    icon_image       BLOB,
     should_run       INTEGER NOT NULL DEFAULT 0,
     pack             TEXT,
     created_at       TEXT NOT NULL

@@ -6,7 +6,7 @@ use common::error::ErrorPayload;
 use uuid::Uuid;
 
 use super::shim::Shims;
-use super::{JvmToolkit, Ports};
+use super::{JvmToolkit, Ports, ServerIcon};
 use crate::content::{Content, ContentKind, InstallRequest, Planned};
 use crate::process::RunningMarker;
 
@@ -28,6 +28,7 @@ pub struct Server {
     pub jvm_args: Vec<String>,
     pub java: Option<u32>,
     pub restart_on_crash: bool,
+    pub icon: Option<ServerIcon>,
     pub created_at: DateTime<Utc>,
     pub status: ServerStatus,
 }

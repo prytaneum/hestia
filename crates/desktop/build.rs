@@ -136,6 +136,7 @@ const SERVER: &[&str] = &[
     "download_server_world",
     "download_server_backup",
     "read_server_file",
+    "set_server_icon",
     "write_server_file",
     "open_console",
     "send_console",

@@ -54,6 +54,8 @@ pub enum ServerErrorCode {
     PlayerOffline,
     NotApplied,
     InvalidPlayerList,
+    InvalidIcon,
+    NoIcon,
     Internal,
 }
 
@@ -152,6 +154,10 @@ pub enum ServerError {
     NotApplied,
     #[error("{0} is not valid, fix or remove it")]
     InvalidPlayerList(&'static str),
+    #[error("icons must be PNG or JPEG images of at most 20 MB")]
+    InvalidIcon,
+    #[error("{0} servers have no icon")]
+    NoIcon(&'static str),
     #[error("a stored record cannot be read or written: {0}")]
     Stored(#[source] serde_json::Error),
     #[error(transparent)]
@@ -250,6 +256,8 @@ impl AppError for ServerError {
             Self::PlayerOffline(_) => ServerErrorCode::PlayerOffline,
             Self::NotApplied => ServerErrorCode::NotApplied,
             Self::InvalidPlayerList(_) => ServerErrorCode::InvalidPlayerList,
+            Self::InvalidIcon => ServerErrorCode::InvalidIcon,
+            Self::NoIcon(_) => ServerErrorCode::NoIcon,
             Self::Game(_)
             | Self::Loader(_)
             | Self::Java(_)
@@ -279,6 +287,8 @@ impl AppError for ServerError {
             | Self::NoServerFiles
             | Self::InvalidPlayerName
             | Self::InvalidReason
+            | Self::InvalidIcon
+            | Self::NoIcon(_)
             | Self::InvalidCommand => ErrorKind::Invalid,
             Self::UnknownServer(_)
             | Self::FileNotFound(_)
@@ -341,6 +351,7 @@ impl AppError for ServerError {
             Self::UnknownPort { name, available } => {
                 Params::from([("name", name.clone()), ("available", available.join(", "))])
             }
+            Self::NoIcon(software) => Params::from([("software", (*software).to_owned())]),
             Self::ManagedProperty(key) => Params::from([("key", (*key).to_owned())]),
             Self::OutsideServer(path) => Params::from([("path", path.display().to_string())]),
             Self::FileNotFound(path) | Self::FileExists(path) => {
