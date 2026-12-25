@@ -290,13 +290,21 @@ pub(super) async fn recognized(
     provider: &dyn Provider,
     files: &[HashedFile],
 ) -> Result<Vec<(String, Version)>, ContentError> {
-    let keys: HashMap<String, String> = hashes(files.to_vec(), provider.hash())
-        .await?
+    let hashed = hashes(files.to_vec(), provider.hash()).await?;
+    let unique: HashSet<&String> = hashed.iter().map(|(hash, _)| hash).collect();
+    let unique: Vec<String> = unique.into_iter().cloned().collect();
+    let found: HashMap<String, Version> = provider.identify(&unique).await?.into_iter().collect();
+    Ok(hashed
         .into_iter()
-        .map(|(hash, file)| (hash, file.key))
-        .collect();
-    let hashes: Vec<String> = keys.keys().cloned().collect();
-    Ok(keyed(provider.identify(&hashes).await?, &keys))
+        .filter_map(|(hash, file)| {
+            let version = found.get(&hash)?;
+            let same = version
+                .file
+                .sha1()
+                .is_none_or(|sha1| sha1.eq_ignore_ascii_case(&file.key));
+            same.then(|| (file.key, version.clone()))
+        })
+        .collect())
 }
 
 pub(super) async fn updated(
