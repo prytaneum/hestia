@@ -343,7 +343,7 @@ impl ServerManager {
     pub async fn properties(&self, server: &str) -> Result<Vec<Property>, ServerError> {
         let record = self.find(server).await?;
         let properties = self.properties.read(&self.dir(record.id)).await?;
-        self.entries(&record, &properties).await
+        self.entries(&record, properties).await
     }
 
     #[tracing::instrument(skip(self, changes))]
@@ -383,16 +383,33 @@ impl ServerManager {
             })
             .await?;
         tracing::info!(id = %record.id, changed = changes.len(), "server properties updated");
-        self.entries(&record, &properties).await
+        self.entries(&record, properties).await
     }
 
     async fn entries(
         &self,
         record: &ServerRecord,
-        properties: &Properties,
+        properties: Properties,
     ) -> Result<Vec<Property>, ServerError> {
+        let ports = self.profile(record)?.ports;
+        Ok(self
+            .with_defaults(record, properties)
+            .await?
+            .entries()
+            .map(|(key, value)| Property {
+                managed: ports.iter().any(|spec| spec.keys.contains(&key.as_str())),
+                key,
+                value,
+            })
+            .collect())
+    }
+
+    pub(super) async fn with_defaults(
+        &self,
+        record: &ServerRecord,
+        mut properties: Properties,
+    ) -> Result<Properties, ServerError> {
         let provider = self.providers.get(&record.software)?;
-        let mut entries: Vec<(String, String)> = properties.entries().collect();
         let defaults = provider
             .default_properties(&record.game_version)
             .await
@@ -401,22 +418,11 @@ impl ServerManager {
                 Vec::new()
             });
         for (key, value) in defaults {
-            if entries.iter().all(|(name, _)| name != key) {
-                entries.push((key.to_owned(), value.to_owned()));
+            if properties.get(key).is_none() {
+                properties.set(key, value);
             }
         }
-        Ok(entries
-            .into_iter()
-            .map(|(key, value)| Property {
-                managed: provider
-                    .profile()
-                    .ports
-                    .iter()
-                    .any(|spec| spec.keys.contains(&key.as_str())),
-                key,
-                value,
-            })
-            .collect())
+        Ok(properties)
     }
 
     pub(super) async fn assign_ports(

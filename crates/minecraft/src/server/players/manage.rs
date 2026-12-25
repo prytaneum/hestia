@@ -48,7 +48,7 @@ impl PlayerChange {
 impl ServerManager {
     pub async fn players(&self, server: &str) -> Result<Players, ServerError> {
         let record = self.find(server).await?;
-        let files = self.player_files(record.id).await?;
+        let files = self.player_files(&record).await?;
         let players = self.roll(record.id, &files).await?.into_players();
         let mut players = files.with_last_seen(players).await;
         players.retain(|player| {
@@ -68,7 +68,7 @@ impl ServerManager {
 
     pub async fn player(&self, server: &str, name: &str) -> Result<PlayerDetails, ServerError> {
         let record = self.find(server).await?;
-        let files = self.player_files(record.id).await?;
+        let files = self.player_files(&record).await?;
         let roll = self.roll(record.id, &files).await?;
         let player = roll
             .find(name)
@@ -95,7 +95,7 @@ impl ServerManager {
             ServerStatus::Running => self.order(&record, &session, name, &change).await?,
             status if status.is_active() => return Err(ServerError::Busy),
             _ => {
-                let files = self.player_files(record.id).await?;
+                let files = self.player_files(&record).await?;
                 let player = self.identify(record.id, &files, name).await?;
                 let uuid = player
                     .uuid
@@ -161,7 +161,7 @@ impl ServerManager {
         name: &str,
         change: &PlayerChange,
     ) -> Result<(), ServerError> {
-        let files = self.player_files(record.id).await?;
+        let files = self.player_files(record).await?;
         let namespace = self.profile(record)?.commands.namespace;
         if let PlayerChange::Kick { .. } = change {
             let online = session.online().unwrap_or_default();
@@ -244,10 +244,11 @@ impl ServerManager {
         Ok(roll)
     }
 
-    async fn player_files(&self, id: Uuid) -> Result<JavaPlayers, ServerError> {
-        let root = self.dir(id);
+    async fn player_files(&self, record: &ServerRecord) -> Result<JavaPlayers, ServerError> {
+        let root = self.dir(record.id);
         let level = self.level(&root).await?;
         let properties = self.properties.read(&root).await?;
+        let properties = self.with_defaults(record, properties).await?;
         JavaPlayers::new(root, &level, &properties)
     }
 }

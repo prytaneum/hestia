@@ -9,18 +9,19 @@ const REQUIRE_PACK_SINCE: &str = "2020-11-04T00:00:00Z";
 const SIMULATION_DISTANCE_SINCE: &str = "2021-09-23T00:00:00Z";
 const HIDE_PLAYERS_SINCE: &str = "2021-11-03T00:00:00Z";
 const GAME_RULES_SINCE: &str = "2025-08-20T00:00:00Z";
+const WHITELISTED_SINCE: &str = "2026-06-30T00:00:00Z";
 
 const GAMEMODE: &str = "gamemode";
 const DIFFICULTY: &str = "difficulty";
 const LEVEL_TYPE: &str = "level-type";
+const WHITELIST: &str = "white-list";
 const PRESET_NAMESPACE: &str = "minecraft:";
 const GAMEMODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
 const DIFFICULTIES: [&str; 4] = ["peaceful", "easy", "normal", "hard"];
 const NOW_GAME_RULES: [&str; 3] = ["pvp", "allow-nether", "spawn-monsters"];
 
-const DEFAULTS: [(&str, &str); 19] = [
+const DEFAULTS: [(&str, &str); 18] = [
     ("max-players", "20"),
-    ("white-list", "false"),
     ("online-mode", "true"),
     ("player-idle-timeout", "0"),
     (DIFFICULTY, "easy"),
@@ -39,13 +40,15 @@ const DEFAULTS: [(&str, &str); 19] = [
     ("enable-rcon", "false"),
     ("rcon.password", ""),
 ];
-const ADDED: [(&str, &str, &str); 4] = [
+const ADDED: [(&str, &str, &str); 5] = [
+    (WHITELIST, "true", WHITELISTED_SINCE),
     ("enable-status", "true", ENABLE_STATUS_SINCE),
     ("require-resource-pack", "false", REQUIRE_PACK_SINCE),
     ("simulation-distance", "10", SIMULATION_DISTANCE_SINCE),
     ("hide-online-players", "false", HIDE_PLAYERS_SINCE),
 ];
-const REMOVED: [(&str, &str, &str); 3] = [
+const REMOVED: [(&str, &str, &str); 4] = [
+    (WHITELIST, "false", WHITELISTED_SINCE),
     ("pvp", "true", GAME_RULES_SINCE),
     ("allow-nether", "true", GAME_RULES_SINCE),
     ("enable-command-block", "false", GAME_RULES_SINCE),
