@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
-use minecraft::instance::InstanceError;
+use chrono::Utc;
+use minecraft::instance::{InstanceError, Place};
 use minecraft::process::{LogLine, RunningMarker, Usage};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{broadcast, oneshot};
@@ -46,6 +47,16 @@ impl Default for Processes {
 }
 
 impl Processes {
+    pub fn subscribe(&self) -> broadcast::Receiver<ProcessEvent> {
+        self.events.subscribe()
+    }
+
+    pub fn is_running(&self, id: Uuid) -> bool {
+        self.lock()
+            .get(&id)
+            .is_some_and(|entry| matches!(entry.status, Some(InstanceStatus::Running { .. })))
+    }
+
     pub fn any_active(&self) -> bool {
         self.lock()
             .values()
@@ -142,9 +153,10 @@ impl Processes {
     }
 
     pub(super) fn set(&self, app: &AppHandle, id: Uuid, status: InstanceStatus) {
-        {
+        let ended = {
             let mut entries = self.lock();
             let entry = entries.entry(id).or_default();
+            let was_running = matches!(entry.status, Some(InstanceStatus::Running { .. }));
             if !status.is_active() {
                 entry.stop = None;
                 entry.detached = false;
@@ -153,9 +165,10 @@ impl Processes {
                 InstanceStatus::Idle => None,
                 ref status => Some(status.clone()),
             };
-        }
-        if let InstanceStatus::Exited { code } = status {
-            let _ = self.events.send(ProcessEvent::Exited { id, code });
+            was_running && !matches!(status, InstanceStatus::Running { .. })
+        };
+        if ended {
+            let _ = self.events.send(ProcessEvent::Ended);
         }
         emit(app, id, status);
     }
@@ -165,6 +178,7 @@ impl Processes {
         app: &AppHandle,
         id: Uuid,
         status: InstanceStatus,
+        detectable: bool,
         stop: oneshot::Sender<()>,
     ) {
         {
@@ -173,7 +187,11 @@ impl Processes {
             entry.status = Some(status.clone());
             entry.stop = Some(stop);
         }
-        let _ = self.events.send(ProcessEvent::Started { id });
+        let _ = self.events.send(ProcessEvent::Started {
+            id,
+            since: Utc::now(),
+            detectable,
+        });
         emit(app, id, status);
     }
 
@@ -193,6 +211,11 @@ impl Processes {
             entry.status = Some(status.clone());
             entry.detached = true;
         }
+        let _ = self.events.send(ProcessEvent::Started {
+            id,
+            since: marker.started_at,
+            detectable: marker.detectable,
+        });
         emit(app, id, status);
         true
     }
@@ -203,6 +226,10 @@ impl Processes {
 
     pub(super) fn take_stop(&self, id: Uuid) -> Option<oneshot::Sender<()>> {
         self.lock().get_mut(&id).and_then(|entry| entry.stop.take())
+    }
+
+    pub(super) fn moved(&self, id: Uuid, place: Place) {
+        let _ = self.events.send(ProcessEvent::Moved { id, place });
     }
 
     pub(super) fn push_log(&self, id: Uuid, line: LogLine) {

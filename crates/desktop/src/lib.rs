@@ -9,6 +9,7 @@ mod instance;
 mod java;
 mod logging;
 mod multiplayer;
+mod presence;
 mod ring;
 mod server;
 mod skins;
@@ -73,6 +74,7 @@ pub fn run() {
                 database.clone(),
                 instance::paths(&layout),
             )))?;
+            handle.plugin(presence::plugin(database.clone()))?;
             handle.plugin(multiplayer::plugin())?;
             let roots = handle.state::<storage::Storage>().roots().clone();
             handle.plugin(daemon::plugin(client::ContextStore::new(&roots)))?;

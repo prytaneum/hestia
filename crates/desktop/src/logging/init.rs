@@ -14,11 +14,9 @@ const FILE_SUFFIX: &str = "log";
 const MAX_FILES: usize = 7;
 
 #[cfg(debug_assertions)]
-const DEFAULT_FILTER: &str =
-    "warn,hestia_lib=debug,common=debug,db=debug,minecraft=debug,storage=debug,webview=debug";
+const DEFAULT_FILTER: &str = "warn,hestia_lib=debug,common=debug,db=debug,minecraft=debug,storage=debug,webview=debug,discord_rich_presence=error";
 #[cfg(not(debug_assertions))]
-const DEFAULT_FILTER: &str =
-    "warn,hestia_lib=info,common=info,db=info,minecraft=info,storage=info,webview=info";
+const DEFAULT_FILTER: &str = "warn,hestia_lib=info,common=info,db=info,minecraft=info,storage=info,webview=info,discord_rich_presence=error";
 
 pub fn init(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(dir)?;

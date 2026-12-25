@@ -49,6 +49,7 @@ pub enum LaunchWarning {
 pub struct Launched {
     pub process: GameProcess,
     pub offline: bool,
+    pub detectable: bool,
     pub warnings: Vec<LaunchWarning>,
 }
 
@@ -64,6 +65,7 @@ pub struct Launcher<'a> {
     pub toolkit: Toolkit<'a>,
     pub auth: &'a Auth,
     pub content: &'a Content,
+    pub detectable: bool,
 }
 
 struct Prepared {
@@ -99,6 +101,7 @@ impl Instances {
             toolkit,
             auth,
             content,
+            detectable,
         } = *launcher;
         let Toolkit {
             installer, runner, ..
@@ -148,7 +151,7 @@ impl Instances {
         let defaults = settings::defaults(&self.db).await?;
         let settings = launch_settings(&instance, defaults);
         let memory_max = settings.memory_max;
-        let spec = client::prepare(&Prepare {
+        let mut spec = client::prepare(&Prepare {
             paths: installer.paths(),
             game_dir: &game_dir,
             resolved: &resolved,
@@ -159,6 +162,7 @@ impl Instances {
             quick_play: quick_play.as_ref(),
             os: host.os,
         })?;
+        let detectable = detectable && client::make_detectable(&mut spec);
         tracing::debug!(?spec, "launch spec prepared");
 
         let java_path = spec.program.clone();
@@ -167,8 +171,9 @@ impl Instances {
             .spawn(spec, &secrets)
             .map_err(InstanceError::io(&java_path))?;
         if let Some(pid) = child.pid() {
-            RunningMarker::new(pid, memory_max)
-                .await
+            let mut marker = RunningMarker::new(pid, memory_max).await;
+            marker.detectable = detectable;
+            marker
                 .write(&game_dir)
                 .await
                 .map_err(InstanceError::io(&game_dir))?;
@@ -181,6 +186,7 @@ impl Instances {
         Ok(Launched {
             process: GameProcess::new(child, secrets, game_dir, memory_max),
             offline: account.offline,
+            detectable,
             warnings: selected.warnings,
         })
     }

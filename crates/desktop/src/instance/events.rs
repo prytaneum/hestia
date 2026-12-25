@@ -1,5 +1,6 @@
+use chrono::{DateTime, Utc};
 use common::error::ErrorPayload;
-use minecraft::instance::Exported;
+use minecraft::instance::{Exported, Place};
 use minecraft::process::{LogLine, Usage};
 use serde::Serialize;
 use ts_rs::TS;
@@ -37,8 +38,15 @@ pub struct ExportedEvent {
 }
 
 #[derive(Debug, Clone, Copy)]
-#[expect(dead_code, reason = "consumed by presence integrations")]
 pub enum ProcessEvent {
-    Started { id: Uuid },
-    Exited { id: Uuid, code: Option<i32> },
+    Started {
+        id: Uuid,
+        since: DateTime<Utc>,
+        detectable: bool,
+    },
+    Moved {
+        id: Uuid,
+        place: Place,
+    },
+    Ended,
 }

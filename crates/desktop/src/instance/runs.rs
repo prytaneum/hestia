@@ -7,7 +7,7 @@ use minecraft::content::Content;
 use minecraft::install::Installer;
 use minecraft::instance::{
     Candidate, ExportRequest, InstanceError, Instances, LaunchOptions, Launched, Launcher,
-    PackOrigin, Stage, Toolkit,
+    PackOrigin, Place, Stage, Toolkit,
 };
 use minecraft::java::Java;
 use minecraft::loader::Loaders;
@@ -24,6 +24,7 @@ use super::events::{
 use super::status::InstanceStatus;
 use super::usage;
 use crate::multiplayer::{JOINED_EVENT, JoinedEvent};
+use crate::presence::Presence;
 
 const EMIT_INTERVAL: Duration = Duration::from_millis(100);
 const FLUSH_INTERVAL: Duration = Duration::from_millis(100);
@@ -184,6 +185,7 @@ async fn launch(
     let Launched {
         process,
         offline,
+        detectable,
         warnings,
     } = instances
         .launch(
@@ -192,6 +194,7 @@ async fn launch(
                 toolkit: toolkit(&loaders, &installer, &java),
                 auth: &auth,
                 content: &content,
+                detectable: app.state::<Presence>().wants_detection(),
             },
             options,
             on_stage,
@@ -207,6 +210,7 @@ async fn launch(
             memory_max: Some(process.memory_max()),
             warnings,
         },
+        detectable,
         stop,
     );
     if let Some(pid) = process.pid() {
@@ -225,6 +229,9 @@ async fn launch(
             |line: LogLine| {
                 if let Some(join) = ServerJoin::detect(&line.message) {
                     tauri::async_runtime::spawn(joined(app.clone(), id, join));
+                }
+                if let Some(place) = Place::detect(&line.message) {
+                    processes.moved(id, place);
                 }
                 processes.push_log(id, line.clone());
                 pending

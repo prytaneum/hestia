@@ -18,6 +18,8 @@ pub struct RunningMarker {
     #[serde(default)]
     pub memory_max: Option<u32>,
     #[serde(default)]
+    pub detectable: bool,
+    #[serde(default)]
     process_start: Option<u64>,
 }
 
@@ -31,6 +33,7 @@ impl RunningMarker {
             pid,
             started_at: Utc::now(),
             memory_max: Some(memory_max),
+            detectable: false,
             process_start,
         }
     }

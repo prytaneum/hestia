@@ -12,7 +12,7 @@ mod status;
 mod sync;
 mod usage;
 
-pub use events::{ExportedEvent, LogEvent, PackLinkFailedEvent, UsageEvent};
+pub use events::{ExportedEvent, LogEvent, PackLinkFailedEvent, ProcessEvent, UsageEvent};
 pub use paths::paths;
 pub use plugin::plugin;
 pub use processes::Processes;

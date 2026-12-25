@@ -28,6 +28,7 @@ use crate::instance::{
     StatusEvent as InstanceStatusEvent, UsageEvent,
 };
 use crate::multiplayer::JoinedEvent;
+use crate::presence::PresenceInfo;
 use crate::server::{ConsoleUpdate, InspectedServer, PackInfo};
 use crate::storage::{MoveStatus, StorageInfo};
 use crate::{content, java};
@@ -102,6 +103,7 @@ pub fn desktop(types: &mut impl TypeVisitor) {
     types.visit::<SavedServer>();
     types.visit::<NewServer>();
     types.visit::<JoinedEvent>();
+    types.visit::<PresenceInfo>();
     types.visit::<Wardrobe>();
     types.visit::<PlayerProfile>();
     types.visit::<PlayerLook>();

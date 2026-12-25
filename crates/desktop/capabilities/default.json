@@ -16,6 +16,7 @@
     "multiplayer:default",
     "daemon:default",
     "server:default",
+    "presence:default",
     "skins:default",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

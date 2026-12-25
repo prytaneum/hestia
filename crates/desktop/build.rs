@@ -153,6 +153,8 @@ const MULTIPLAYER: &[&str] = &[
     "remove_server",
 ];
 
+const PRESENCE: &[&str] = &["presence", "set_presence"];
+
 const SKINS: &[&str] = &[
     "wardrobe",
     "read_texture",
@@ -183,6 +185,7 @@ fn main() {
             .plugin("multiplayer", inlined(MULTIPLAYER))
             .plugin("daemon", inlined(DAEMON))
             .plugin("server", inlined(SERVER))
+            .plugin("presence", inlined(PRESENCE))
             .plugin("skins", inlined(SKINS)),
     )
     .expect("failed to run tauri-build");

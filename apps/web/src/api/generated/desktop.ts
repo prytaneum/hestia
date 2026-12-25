@@ -116,6 +116,12 @@ export type PlayerLook = { variant: SkinVariant, texture: string, cape: string |
 
 export type PlayerProfile = { uuid: string, name: string, };
 
+export type PresenceInfo = { settings: PresenceSettings, detection: boolean, };
+
+export type PresenceSettings = { enabled: boolean, style: PresenceStyle, details: boolean, };
+
+export type PresenceStyle = "minecraft" | "hestia";
+
 export type Project = { provider: ProviderId, kind: ContentKind, id: string, reference: string, title: string, summary: string, author: string | null, iconUrl: string | null, downloads: number, url: string, };
 
 export type ProjectDetails = { body: string, format: BodyFormat, sourceUrl: string | null, issuesUrl: string | null, wikiUrl: string | null, discordUrl: string | null, categories: Array<string>, followers: number | null, updated: string | null, license: string | null, };
