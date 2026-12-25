@@ -35,7 +35,7 @@ export function SoftwareStep({
       <section className="flex shrink-0 flex-col gap-2.5">
         <h3 className="text-xs font-medium">{label}</h3>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
-        <QueryState query={list} pending={<Skeleton className="h-58" />}>
+        <QueryState query={list} pending={<Skeleton className="h-88" />}>
           {(entries) => (
             <RadioGroup
               aria-label={label}

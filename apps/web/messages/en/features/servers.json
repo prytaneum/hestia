@@ -30,6 +30,8 @@
         "paper": "Fast, and runs Bukkit, Spigot and Paper plugins.",
         "folia": "Paper split across CPU cores, for many spread out players. Needs plugins made for it.",
         "purpur": "Paper with many more gameplay settings.",
+        "spigot": "Runs Bukkit and Spigot plugins. Built on the daemon's computer, which takes a few minutes and needs git on Linux.",
+        "craftbukkit": "The original plugin server, for Bukkit plugins only. Built on the daemon's computer, which takes a few minutes and needs git on Linux.",
         "fabric": "A lightweight loader for modern mods.",
         "quilt": "A Fabric-compatible loader with extra tooling.",
         "forge": "The classic loader behind most older mods.",

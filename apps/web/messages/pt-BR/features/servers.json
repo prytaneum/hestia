@@ -30,6 +30,8 @@
         "paper": "Rápido, e roda plugins do Bukkit, Spigot e Paper.",
         "folia": "Paper dividido entre núcleos da CPU, para muitos jogadores espalhados. Precisa de plugins feitos para ele.",
         "purpur": "Paper com muito mais opções de jogabilidade.",
+        "spigot": "Roda plugins do Bukkit e do Spigot. Compilado no computador do daemon, o que leva alguns minutos e precisa do git no Linux.",
+        "craftbukkit": "O servidor de plugins original, só para plugins do Bukkit. Compilado no computador do daemon, o que leva alguns minutos e precisa do git no Linux.",
         "fabric": "Um loader leve para mods modernos.",
         "quilt": "Um loader compatível com Fabric, com ferramentas extras.",
         "forge": "O loader clássico por trás da maioria dos mods antigos.",

@@ -136,6 +136,18 @@ export function registerServer() {
       summary: m['app.servers.software.purpur'],
     },
     {
+      id: 'spigot',
+      background: 'gray',
+      symbol: '/software-icons/spigot.webp',
+      summary: m['app.servers.software.spigot'],
+    },
+    {
+      id: 'craftbukkit',
+      background: 'yellow',
+      symbol: '/software-icons/craftbukkit.webp',
+      summary: m['app.servers.software.craftbukkit'],
+    },
+    {
       id: 'fabric',
       background: 'light_gray',
       symbol: symbolUrl('fabric'),
