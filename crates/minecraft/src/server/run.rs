@@ -287,8 +287,9 @@ impl ServerManager {
             None => tokio::select! {
                 launch = self.prepare(id, session) => {
                     let shims = &self.shims;
+                    let request = self.profile(&self.record(id).await?)?.commands.request;
                     shims
-                        .launch(id, launch?)
+                        .launch(id, launch?, request)
                         .await
                         .map_err(ServerError::io(&shims.program))?
                 }
@@ -390,6 +391,7 @@ impl ServerManager {
                     Event::Suggestions { id, start, values } => {
                         session.suggest(id, Suggestions { start, values });
                     }
+                    Event::Ran { at, outcome } => session.ran(at, outcome),
                     Event::Exited(code) => break code,
                 },
                 Some(request) = requests.recv() => {

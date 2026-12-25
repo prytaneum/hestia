@@ -26,11 +26,7 @@ use crate::server::{ServerError, Stage};
 const CACHE: &str = "servers";
 pub(in crate::server) const EULA_FILE: &str = "eula.txt";
 const EULA_ACCEPTED: &[u8] = b"eula=true\n";
-const SAVED: [&str; 3] = [
-    "Saved the game",
-    "Saved the world",
-    "CONSOLE: Save complete",
-];
+const LEGACY_SAVED: [&str; 2] = ["Saved the world", "CONSOLE: Save complete"];
 const ENCODING: [&str; 3] = [
     "-Dfile.encoding=UTF-8",
     "-Dstdout.encoding=UTF-8",
@@ -51,13 +47,15 @@ const COMMANDS: Commands = Commands {
     announce: "say",
     pause_saving: "save-off",
     save: "save-all flush",
-    is_saved,
+    is_saved: is_legacy_saved,
     resume_saving: "save-on",
     namespace: "",
-    is_whitelist,
+    request: Some("list hestia:request"),
+    is_whitelist: is_legacy_whitelist,
 };
 const BUKKIT_COMMANDS: Commands = Commands {
     namespace: "minecraft:",
+    request: Some("minecraft:list hestia:request"),
     ..COMMANDS
 };
 const LOGS: LogLayout = LogLayout {
@@ -291,7 +289,6 @@ impl JvmHost {
             },
             ready: READY.map(str::to_owned).to_vec(),
             stop: STOP.to_owned(),
-            completes: true,
             players: Some(PlayerLines {
                 joined: JOINED.to_owned(),
                 left: LEFT.to_owned(),
@@ -371,19 +368,15 @@ pub(super) async fn exists(path: &Path) -> bool {
     tokio::fs::try_exists(path).await.unwrap_or(false)
 }
 
-fn is_saved(line: &str) -> bool {
-    SAVED.iter().any(|saved| message(line).starts_with(saved))
+fn is_legacy_saved(line: &str) -> bool {
+    LEGACY_SAVED
+        .iter()
+        .any(|saved| message(line).starts_with(saved))
 }
 
-fn is_whitelist(line: &str, enabled: bool) -> bool {
+fn is_legacy_whitelist(line: &str, enabled: bool) -> bool {
     let state = if enabled { "on" } else { "off" };
-    [
-        format!("Whitelist is now turned {state}"),
-        format!("Whitelist is already turned {state}"),
-        format!("Turned {state} the whitelist"),
-    ]
-    .iter()
-    .any(|answer| message(line).starts_with(answer))
+    message(line).starts_with(&format!("Turned {state} the whitelist"))
 }
 
 fn message(line: &str) -> &str {

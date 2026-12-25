@@ -7,4 +7,4 @@ mod protocol;
 pub use host::host;
 pub use link::Shims;
 pub(super) use link::{Link, Previous};
-pub(super) use protocol::{Event, Online, Request, now};
+pub(super) use protocol::{CommandOutcome, Event, Online, Request, now};

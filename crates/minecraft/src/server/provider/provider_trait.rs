@@ -102,6 +102,7 @@ pub(in crate::server) struct Commands {
     pub is_saved: fn(&str) -> bool,
     pub resume_saving: &'static str,
     pub namespace: &'static str,
+    pub request: Option<&'static str>,
     pub is_whitelist: fn(&str, bool) -> bool,
 }
 
@@ -136,7 +137,6 @@ pub(in crate::server) struct Launch {
     pub spec: LaunchSpec,
     pub ready: Vec<String>,
     pub stop: String,
-    pub completes: bool,
     pub players: Option<PlayerLines>,
 }
 

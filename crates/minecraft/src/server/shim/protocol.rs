@@ -16,7 +16,7 @@ pub struct Order {
     pub spec: LaunchSpec,
     pub ready: Vec<String>,
     pub stop: String,
-    pub completes: bool,
+    pub request: Option<String>,
     #[serde(default)]
     pub players: Option<PlayerLines>,
     pub record: PathBuf,
@@ -41,9 +41,19 @@ pub type Report = Result<Record, String>;
 #[serde(rename_all = "snake_case")]
 pub enum Request {
     Attach(Uuid),
-    Input { at: u64, text: String },
-    Complete { id: u64, text: String },
-    Stop { at: u64 },
+    Input {
+        at: u64,
+        text: String,
+        #[serde(default)]
+        confirm: bool,
+    },
+    Complete {
+        id: u64,
+        text: String,
+    },
+    Stop {
+        at: u64,
+    },
     Kill,
 }
 
@@ -66,7 +76,20 @@ pub enum Event {
         start: u32,
         values: Vec<String>,
     },
+    Ran {
+        at: u64,
+        outcome: CommandOutcome,
+    },
     Exited(Option<i32>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandOutcome {
+    Done,
+    Refused(String),
+    Unknown,
+    Unsupported,
 }
 
 pub fn now() -> u64 {

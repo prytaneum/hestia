@@ -10,14 +10,14 @@ final class ConsoleInput extends InputStream {
     private static final byte[] STOP = "stop\n".getBytes(StandardCharsets.US_ASCII);
 
     private final InputStream input;
-    private final CommandCompleter completer;
+    private final ConsoleBridge bridge;
     private byte[] line = new byte[0];
     private int position;
     private boolean ended;
 
-    ConsoleInput(InputStream input, CommandCompleter completer) {
+    ConsoleInput(InputStream input, ConsoleBridge bridge) {
         this.input = new BufferedInputStream(input);
-        this.completer = completer;
+        this.bridge = bridge;
     }
 
     @Override
@@ -44,7 +44,7 @@ final class ConsoleInput extends InputStream {
             if (ended) {
                 return false;
             }
-            line = completer.intercept(nextLine());
+            line = bridge.intercept(nextLine());
             position = 0;
         }
         return true;

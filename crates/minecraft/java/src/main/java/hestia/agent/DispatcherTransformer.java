@@ -16,15 +16,15 @@ final class DispatcherTransformer implements ClassFileTransformer {
             "(Lcom/mojang/brigadier/StringReader;Ljava/lang/Object;)Lcom/mojang/brigadier/ParseResults;";
     private static final String LISTENER = "hestia.dispatcherListener";
 
-    private final CommandCompleter completer;
+    private final ConsoleBridge bridge;
 
-    private DispatcherTransformer(CommandCompleter completer) {
-        this.completer = completer;
+    private DispatcherTransformer(ConsoleBridge bridge) {
+        this.bridge = bridge;
     }
 
-    static void install(Instrumentation instrumentation, CommandCompleter completer) {
-        System.getProperties().put(LISTENER, completer);
-        instrumentation.addTransformer(new DispatcherTransformer(completer));
+    static void install(Instrumentation instrumentation, ConsoleBridge bridge) {
+        System.getProperties().put(LISTENER, bridge);
+        instrumentation.addTransformer(new DispatcherTransformer(bridge));
     }
 
     @Override
@@ -42,10 +42,10 @@ final class DispatcherTransformer implements ClassFileTransformer {
             ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
             reader.accept(new Injector(writer), 0);
             byte[] transformed = writer.toByteArray();
-            completer.enable();
+            bridge.enable();
             return transformed;
         } catch (Throwable failure) {
-            System.err.println("[hestia] console completion is unavailable: " + failure);
+            System.err.println("[hestia] the console bridge is unavailable: " + failure);
             return null;
         }
     }
@@ -84,6 +84,12 @@ final class DispatcherTransformer implements ClassFileTransformer {
             method.visitTypeInsn(Opcodes.CHECKCAST, "java/util/function/BiConsumer");
             method.visitVarInsn(Opcodes.ALOAD, 0);
             method.visitVarInsn(Opcodes.ALOAD, 1);
+            method.visitMethodInsn(
+                    Opcodes.INVOKEVIRTUAL,
+                    "com/mojang/brigadier/StringReader",
+                    "getString",
+                    "()Ljava/lang/String;",
+                    false);
             method.visitMethodInsn(
                     Opcodes.INVOKEINTERFACE,
                     "java/util/function/BiConsumer",

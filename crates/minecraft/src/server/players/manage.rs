@@ -11,6 +11,7 @@ use super::java::{self, JavaPlayers};
 use super::roll::Roll;
 use super::{PlayerChange, PlayerDetails, Players};
 use crate::server::session::Session;
+use crate::server::shim::CommandOutcome;
 use crate::server::{ServerError, ServerEvent, ServerManager, ServerStatus};
 
 const MAX_NAME_CHARS: usize = 32;
@@ -119,9 +120,11 @@ impl ServerManager {
                 let commands = &self.profile(&record)?.commands;
                 let command = java::commands::whitelist(commands.namespace, enabled);
                 let switch = async {
-                    let after = session.command(command)?;
-                    answer(session.prints(after, |line| (commands.is_whitelist)(line, enabled)))
-                        .await
+                    let confirms = |line: &str| (commands.is_whitelist)(line, enabled);
+                    match answer(session.execute(command, confirms)).await?? {
+                        CommandOutcome::Done | CommandOutcome::Refused(_) => Ok(()),
+                        _ => Err(ServerError::NotApplied),
+                    }
                 };
                 java::set_whitelist(&self.properties, &root, enabled, switch).await?;
             }

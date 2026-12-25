@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use uuid::Uuid;
 
-use super::shim::{Online, Request, now};
+use super::shim::{CommandOutcome, Online, Request, now};
 use super::{
     LogLine, LogMark, LogQuery, LogSource, Logs, ServerError, ServerEvent, ServerStatus, Stage,
     Suggestions,
@@ -41,6 +41,7 @@ struct State {
     run: Option<mpsc::UnboundedSender<Request>>,
     completions: HashMap<u64, oneshot::Sender<Suggestions>>,
     last_completion: u64,
+    confirmations: HashMap<u64, oneshot::Sender<CommandOutcome>>,
 }
 
 pub(super) type Requests = mpsc::UnboundedReceiver<Request>;
@@ -304,6 +305,7 @@ impl Session {
             state.busy = false;
             state.run = None;
             state.completions.clear();
+            state.confirmations.clear();
             state.push(now(), LogSource::Hestia, note);
         });
     }
@@ -329,6 +331,36 @@ impl Session {
     }
 
     pub(super) fn command(&self, command: String) -> Result<u64, ServerError> {
+        self.input(command, None)
+    }
+
+    pub(super) async fn execute(
+        &self,
+        command: String,
+        confirms: impl Fn(&str) -> bool,
+    ) -> Result<CommandOutcome, ServerError> {
+        let (sender, outcome) = oneshot::channel();
+        let after = self.input(command, Some(sender))?;
+        match outcome.await.map_err(|_| ServerError::NotRunning)? {
+            CommandOutcome::Unsupported => {
+                self.prints(after, confirms).await;
+                Ok(CommandOutcome::Done)
+            }
+            outcome => Ok(outcome),
+        }
+    }
+
+    pub(super) fn ran(&self, at: u64, outcome: CommandOutcome) {
+        if let Some(pending) = self.lock().confirmations.remove(&at) {
+            let _ = pending.send(outcome);
+        }
+    }
+
+    fn input(
+        &self,
+        command: String,
+        confirmation: Option<oneshot::Sender<CommandOutcome>>,
+    ) -> Result<u64, ServerError> {
         self.update(|state| {
             let (ServerStatus::Starting | ServerStatus::Running, Some(run)) =
                 (&state.status, &state.run)
@@ -337,7 +369,18 @@ impl Session {
             };
             let run = run.clone();
             let at = state.command(now(), command.clone());
-            let _ = run.send(Request::Input { at, text: command });
+            let confirm = confirmation.is_some();
+            state
+                .confirmations
+                .retain(|_, pending| !pending.is_closed());
+            state
+                .confirmations
+                .extend(confirmation.map(|sender| (at, sender)));
+            let _ = run.send(Request::Input {
+                at,
+                text: command,
+                confirm,
+            });
             Ok(state.next)
         })
     }
@@ -423,7 +466,7 @@ impl Session {
         }
     }
 
-    pub(super) async fn prints(&self, mut after: u64, expected: impl Fn(&str) -> bool) {
+    async fn prints(&self, mut after: u64, expected: impl Fn(&str) -> bool) {
         loop {
             let logs = self
                 .logs(LogQuery {

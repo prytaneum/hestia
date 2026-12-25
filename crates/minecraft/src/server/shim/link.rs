@@ -28,12 +28,17 @@ pub struct Shims {
 }
 
 impl Shims {
-    pub(in crate::server) async fn launch(&self, id: Uuid, launch: Launch) -> io::Result<Link> {
+    pub(in crate::server) async fn launch(
+        &self,
+        id: Uuid,
+        launch: Launch,
+        request: Option<&str>,
+    ) -> io::Result<Link> {
         let order = serde_json::to_vec(&Order {
             spec: launch.spec,
             ready: launch.ready,
             stop: launch.stop,
-            completes: launch.completes,
+            request: request.map(str::to_owned),
             players: launch.players,
             record: self.record(id),
         })?;

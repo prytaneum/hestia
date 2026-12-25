@@ -15,6 +15,7 @@ use super::manager::{REMOVED, name_conflict};
 use super::provider::Commands;
 use super::run::{conclude, detached};
 use super::session::{Copying, Session};
+use super::shim::CommandOutcome;
 use super::worlds::folders;
 use super::{Backup, BackupKind, Ports, Server, ServerError, ServerEvent, ServerManager, Stage};
 use crate::content::{ContentError, ContentKind, Folder};
@@ -531,10 +532,16 @@ pub(super) async fn saved<T>(
     copy: impl Future<Output = T>,
 ) -> Result<T, ServerError> {
     session.command(commands.pause_saving.to_owned())?;
-    let after = session.command(commands.save.to_owned())?;
-    let saved = session.prints(after, commands.is_saved);
-    if tokio::time::timeout(SAVE_TIMEOUT, saved).await.is_err() {
-        session.note("The server did not confirm the save, copying it anyway");
+    let save = session.execute(commands.save.to_owned(), commands.is_saved);
+    match tokio::time::timeout(SAVE_TIMEOUT, save).await {
+        Ok(Ok(CommandOutcome::Done)) => {}
+        Ok(Ok(CommandOutcome::Refused(reason))) => session.note(format!(
+            "The server could not save, copying it anyway: {reason}"
+        )),
+        Ok(Ok(CommandOutcome::Unknown)) => {
+            session.note("This software cannot save on request, copying what it last saved");
+        }
+        _ => session.note("The server did not confirm the save, copying it anyway"),
     }
     let copied = copy.await;
     let _ = session.command(commands.resume_saving.to_owned());

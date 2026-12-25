@@ -10,9 +10,9 @@ public final class HestiaAgent {
     public static void premain(String arguments, Instrumentation instrumentation) {
         if (SERVER.equals(arguments)) {
             instrumentation.addTransformer(new JndiLookupDisabler());
-            CommandCompleter completer = new CommandCompleter(System.out);
-            System.setIn(new ConsoleInput(System.in, completer));
-            DispatcherTransformer.install(instrumentation, completer);
+            ConsoleBridge bridge = new ConsoleBridge(System.out);
+            System.setIn(new ConsoleInput(System.in, bridge));
+            DispatcherTransformer.install(instrumentation, bridge);
         } else {
             QuickPlay.install(instrumentation);
         }

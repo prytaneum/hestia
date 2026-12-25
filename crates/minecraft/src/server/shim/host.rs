@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use super::journal::Journal;
 use super::players::PlayerTracker;
-use super::protocol::{Event, Order, Record, Report, Request, decode, send};
+use super::protocol::{CommandOutcome, Event, Order, Record, Report, Request, decode, send};
 use crate::core::fs;
 use crate::process::{GameChild, Runner, RunningMarker, Secrets, capture};
 
@@ -19,14 +19,14 @@ const ATTACH_TIMEOUT: Duration = Duration::from_secs(5);
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 const LINGER: Duration = Duration::from_secs(10);
 const PENDING_REPLIES: usize = 64;
-const COMPLETE: &str = "hestia:complete";
 const SUGGESTIONS: &str = "\u{1}hestia:suggestions ";
+const RAN: &str = "\u{1}hestia:ran ";
 
 struct Host {
     listener: TcpListener,
     token: Uuid,
     stop: String,
-    completes: bool,
+    request: Option<String>,
     journal: Arc<Journal>,
     requests: mpsc::UnboundedSender<Request>,
     replies: broadcast::Sender<Event>,
@@ -48,7 +48,7 @@ pub async fn host(runner: &dyn Runner) -> io::Result<()> {
         listener: TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?,
         token: Uuid::new_v4(),
         stop: order.stop.clone(),
-        completes: order.completes,
+        request: order.request.clone(),
         journal: Arc::new(Journal::new(order.ready.clone(), players)),
         requests: sender,
         replies: broadcast::Sender::new(PENDING_REPLIES),
@@ -119,18 +119,32 @@ impl Host {
                 Ok((client, _)) = self.listener.accept() => self.welcome(client),
                 Some((_, line)) = lines.recv() => self.output(line),
                 Some(request) = requests.recv() => match request {
-                    Request::Input { at, text } => self.input(&commands, at, text),
+                    Request::Input { at, text, confirm } => match &self.request {
+                        Some(request) if confirm => {
+                            let _ = commands.send(format!("{request} run {at} {text}|"));
+                            self.journal.input(at, text);
+                        }
+                        _ => {
+                            self.input(&commands, at, text);
+                            if confirm {
+                                let outcome = CommandOutcome::Unsupported;
+                                let _ = self.replies.send(Event::Ran { at, outcome });
+                            }
+                        }
+                    },
                     Request::Stop { at } => self.input(&commands, at, self.stop.clone()),
-                    Request::Complete { id, text } if self.completes => {
-                        let _ = commands.send(format!("{COMPLETE} {id} {text}|"));
-                    }
-                    Request::Complete { id, .. } => {
-                        let _ = self.replies.send(Event::Suggestions {
-                            id,
-                            start: 0,
-                            values: Vec::new(),
-                        });
-                    }
+                    Request::Complete { id, text } => match &self.request {
+                        Some(request) => {
+                            let _ = commands.send(format!("{request} complete {id} {text}|"));
+                        }
+                        None => {
+                            let _ = self.replies.send(Event::Suggestions {
+                                id,
+                                start: 0,
+                                values: Vec::new(),
+                            });
+                        }
+                    },
                     Request::Kill => {
                         let _ = child.kill().await;
                     }
@@ -154,7 +168,7 @@ impl Host {
     }
 
     fn output(&self, line: String) {
-        match suggestions(&line) {
+        match suggestions(&line).or_else(|| ran(&line)) {
             Some(reply) => {
                 let _ = self.replies.send(reply);
             }
@@ -254,6 +268,20 @@ fn suggestions(line: &str) -> Option<Event> {
         id: id.parse().ok()?,
         start: start.parse().ok()?,
         values: parts.map(str::to_owned).collect(),
+    })
+}
+
+fn ran(line: &str) -> Option<Event> {
+    let (at, answer) = line.strip_prefix(RAN)?.split_once(' ')?;
+    let (outcome, reason) = answer.split_once(' ').unwrap_or((answer, ""));
+    Some(Event::Ran {
+        at: at.parse().ok()?,
+        outcome: match outcome {
+            "done" => CommandOutcome::Done,
+            "refused" => CommandOutcome::Refused(reason.to_owned()),
+            "unsupported" => CommandOutcome::Unsupported,
+            _ => CommandOutcome::Unknown,
+        },
     })
 }
 
