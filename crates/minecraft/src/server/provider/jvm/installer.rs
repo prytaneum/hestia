@@ -5,7 +5,7 @@ use std::sync::Arc;
 use super::JvmHost;
 use super::host::text;
 use crate::java::Runtime;
-use crate::process::{GameChild, LaunchSpec, Secrets, capture};
+use crate::process::{GameChild, LaunchSpec, Secrets, capture, kill_tree};
 use crate::server::ServerError;
 use crate::server::provider::Setup;
 
@@ -18,6 +18,9 @@ struct Installing(Box<dyn GameChild>);
 
 impl Drop for Installing {
     fn drop(&mut self) {
+        if let Some(pid) = self.0.pid() {
+            kill_tree(pid);
+        }
         let _ = self.0.start_kill();
     }
 }
