@@ -10,6 +10,7 @@ public final class HestiaAgent {
     public static void premain(String arguments, Instrumentation instrumentation) {
         if (SERVER.equals(arguments)) {
             instrumentation.addTransformer(new JndiLookupDisabler());
+            instrumentation.addTransformer(new JlineInputTransformer());
             ConsoleBridge bridge = new ConsoleBridge(System.out);
             System.setIn(new ConsoleInput(System.in, bridge));
             DispatcherTransformer.install(instrumentation, bridge);
