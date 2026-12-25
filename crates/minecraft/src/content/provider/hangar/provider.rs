@@ -1,3 +1,6 @@
+use std::pin::pin;
+use std::time::Duration;
+
 use async_trait::async_trait;
 use common::http::Client;
 use common::pagination::Paginated;
@@ -18,7 +21,11 @@ const RELEASES: &str = "Release";
 const MAX_PROJECTS: u32 = 50;
 const MAX_VERSIONS: usize = 25;
 const MAX_IDENTIFY_PAGES: usize = 40;
-const CONCURRENCY: usize = 6;
+const CONCURRENCY: usize = 12;
+const PAGE_CONCURRENCY: usize = 4;
+const RATE_LIMITED: u16 = 429;
+const RATE_LIMIT_DELAY: Duration = Duration::from_secs(2);
+const MAX_RATE_LIMIT_WAITS: usize = 30;
 
 const CATEGORIES: [&str; 10] = [
     "admin_tools",
@@ -53,7 +60,21 @@ impl Hangar {
         path: &str,
         query: &[(&str, String)],
     ) -> Result<T, ContentError> {
-        http::json(NAME, self.http.get(format!("{API}{path}")).query(query)).await
+        let mut waits = 0;
+        loop {
+            let request = self.http.get(format!("{API}{path}")).query(query);
+            match http::json(NAME, request).await {
+                Err(ContentError::Service {
+                    status: RATE_LIMITED,
+                    ..
+                }) if waits < MAX_RATE_LIMIT_WAITS => {
+                    waits += 1;
+                    tracing::debug!(path, waits, "waiting for Hangar's rate limit");
+                    tokio::time::sleep(RATE_LIMIT_DELAY).await;
+                }
+                result => return result,
+            }
+        }
     }
 
     async fn find(&self, project: &str) -> Result<ProjectWire, ContentError> {
@@ -65,17 +86,15 @@ impl Hangar {
         project: &str,
         filters: &[(&str, String)],
         offset: usize,
-    ) -> Result<Vec<VersionWire>, ContentError> {
+    ) -> Result<Page<VersionWire>, ContentError> {
         let mut query = vec![
             ("platform", PLATFORM.to_owned()),
             ("limit", MAX_VERSIONS.to_string()),
             ("offset", offset.to_string()),
         ];
         query.extend_from_slice(filters);
-        let page: Page<VersionWire> = self
-            .get(&format!("/projects/{project}/versions"), &query)
-            .await?;
-        Ok(page.result)
+        self.get(&format!("/projects/{project}/versions"), &query)
+            .await
     }
 
     async fn identify_one(&self, sha256: &str) -> Result<Option<Version>, ContentError> {
@@ -85,14 +104,22 @@ impl Hangar {
         };
         let folia = project.supports_folia();
         let id = project.id.to_string();
-        for page in 0..MAX_IDENTIFY_PAGES {
-            let versions = self.page(&id, &[], page * MAX_VERSIONS).await?;
-            let last = versions.len() < MAX_VERSIONS;
-            let version = versions
+        let first = self.page(&id, &[], 0).await?;
+        let pages = usize::try_from(first.pagination.count)
+            .unwrap_or(usize::MAX)
+            .div_ceil(MAX_VERSIONS)
+            .min(MAX_IDENTIFY_PAGES);
+        let rest = stream::iter(1..pages)
+            .map(|page| self.page(&id, &[], page * MAX_VERSIONS))
+            .buffered(PAGE_CONCURRENCY);
+        let mut found = pin!(stream::iter([Ok(first)]).chain(rest));
+        while let Some(page) = found.try_next().await? {
+            let version = page
+                .result
                 .into_iter()
                 .find(|version| version.has_file(sha256));
-            if version.is_some() || last {
-                return Ok(version.and_then(|version| version.version(folia)));
+            if let Some(version) = version {
+                return Ok(version.version(folia));
             }
         }
         Ok(None)
@@ -240,8 +267,9 @@ impl Provider for Hangar {
         )?;
         let mut versions: Vec<Version> = Vec::new();
         for version in latest
+            .result
             .into_iter()
-            .chain(released)
+            .chain(released.result)
             .filter_map(|version| version.version(folia))
         {
             let usable = version.file.url.is_none() || kind.accepts(&version.file.name, false);
