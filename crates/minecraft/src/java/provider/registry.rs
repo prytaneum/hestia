@@ -3,7 +3,7 @@ use std::path::Path;
 use common::http::Client;
 
 use super::adoptium::Adoptium;
-use super::java_provider::JavaProvider;
+use super::java_provider::{ArchiveRelease, JavaProvider};
 use super::mojang::Mojang;
 use super::zulu::Zulu;
 use crate::core::host::Host;
@@ -51,6 +51,14 @@ impl Providers {
 
     pub(crate) async fn majors(&self) -> Result<Vec<u32>, JavaError> {
         self.adoptium.majors().await
+    }
+
+    pub(crate) async fn jdk(
+        &self,
+        host: Host,
+        major: u32,
+    ) -> Result<Option<ArchiveRelease>, JavaError> {
+        self.adoptium.jdk(host, major).await
     }
 
     fn get(&self, vendor: Vendor) -> &dyn JavaProvider {

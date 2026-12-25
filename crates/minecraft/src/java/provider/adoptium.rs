@@ -29,29 +29,44 @@ impl Adoptium {
             .await?;
         Ok(releases.available_lts_releases)
     }
-}
 
-impl ArchiveProvider for Adoptium {
-    const VENDOR: Vendor = Vendor::Adoptium;
+    pub(super) async fn jdk(
+        &self,
+        host: Host,
+        major: u32,
+    ) -> Result<Option<ArchiveRelease>, JavaError> {
+        self.package(host, major, "jdk", RuntimeId::jdk(major))
+            .await
+    }
 
-    #[tracing::instrument(level = "debug", skip(self))]
-    async fn latest(&self, host: Host, major: u32) -> Result<Option<ArchiveRelease>, JavaError> {
+    async fn package(
+        &self,
+        host: Host,
+        major: u32,
+        image: &str,
+        id: RuntimeId,
+    ) -> Result<Option<ArchiveRelease>, JavaError> {
         let (os, arch) = (api_os(host), api_arch(host));
         let url = format!(
-            "{API}/{major}/hotspot?os={os}&architecture={arch}&image_type=jre&vendor=eclipse"
+            "{API}/{major}/hotspot?os={os}&architecture={arch}&image_type={image}&vendor=eclipse"
         );
         let assets: Vec<Asset> = self
             .cache
-            .json(&url, &format!("assets/{major}-{os}-{arch}.json"), Some(TTL))
+            .json(
+                &url,
+                &format!("assets/{image}-{major}-{os}-{arch}.json"),
+                Some(TTL),
+            )
             .await?;
 
         let found = assets
             .into_iter()
             .filter(|asset| asset.version.major == major)
-            .find_map(archive_release);
+            .find_map(|asset| archive_release(asset, id.clone()));
         tracing::debug!(
             os,
             arch,
+            image,
             package = found.as_ref().map(|found| found.archive.url.as_str()),
             "adoptium release resolved"
         );
@@ -59,7 +74,17 @@ impl ArchiveProvider for Adoptium {
     }
 }
 
-fn archive_release(asset: Asset) -> Option<ArchiveRelease> {
+impl ArchiveProvider for Adoptium {
+    const VENDOR: Vendor = Vendor::Adoptium;
+
+    #[tracing::instrument(level = "debug", skip(self))]
+    async fn latest(&self, host: Host, major: u32) -> Result<Option<ArchiveRelease>, JavaError> {
+        self.package(host, major, "jre", RuntimeId::managed(Self::VENDOR, major))
+            .await
+    }
+}
+
+fn archive_release(asset: Asset, id: RuntimeId) -> Option<ArchiveRelease> {
     let package = asset.binary.package;
     Some(ArchiveRelease {
         archive: Archive {
@@ -69,7 +94,7 @@ fn archive_release(asset: Asset) -> Option<ArchiveRelease> {
             checksum: Checksum::Sha256(package.checksum),
         },
         release: Release {
-            id: RuntimeId::managed(Vendor::Adoptium, asset.version.major),
+            id,
             vendor: Vendor::Adoptium,
             major: asset.version.major,
             version: asset.version.openjdk_version,

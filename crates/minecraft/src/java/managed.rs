@@ -2,9 +2,9 @@ use common::download::{Downloader, Progress};
 use common::http::Client;
 
 use super::discover::installed;
-use super::download::{Installer, Resolver, select};
+use super::download::{InstallPlan, Installer, Resolver, select};
 use super::provider::Providers;
-use super::{JavaError, JavaPaths, Requirement, Runtime, Vendor};
+use super::{JavaError, JavaPaths, Requirement, Runtime, RuntimeId, Vendor};
 use crate::core::host::{Arch, Host};
 
 pub struct ManagedJava {
@@ -72,6 +72,30 @@ impl ManagedJava {
         tracing::info!(id = %release.id, "installing runtime to satisfy requirement");
         let (release, plan) = resolver.plan(&release.id).await?;
         self.installer.install(&release, plan, on_progress).await
+    }
+
+    #[tracing::instrument(skip(self, on_progress))]
+    pub async fn jdk(
+        &self,
+        major: u32,
+        on_progress: impl FnMut(Progress),
+    ) -> Result<Runtime, JavaError> {
+        let id = RuntimeId::jdk(major);
+        let installed = installed::installed(&self.paths.root).await?;
+        if let Some(found) = installed.iter().find(|installed| installed.marker.id == id) {
+            return Ok(found.runtime());
+        }
+        let native = self.host.ok_or(JavaError::UnsupportedPlatform)?;
+        for host in std::iter::once(native).chain(native.emulated()) {
+            if let Some(found) = self.providers.jdk(host, major).await? {
+                let plan = InstallPlan::Archive(found.archive);
+                return self
+                    .installer
+                    .install(&found.release, plan, on_progress)
+                    .await;
+            }
+        }
+        Err(JavaError::NotAvailable { major })
     }
 
     pub(super) fn resolver(&self, vendor: Vendor) -> Result<Resolver<'_>, JavaError> {

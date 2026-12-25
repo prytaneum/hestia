@@ -53,6 +53,10 @@ impl RuntimeId {
         Self(format!("{vendor}-{key}"))
     }
 
+    pub(crate) fn jdk(major: u32) -> Self {
+        Self::managed(Vendor::Adoptium, format!("jdk-{major}"))
+    }
+
     pub fn custom(id: Uuid) -> Self {
         Self(format!("{CUSTOM}-{id}"))
     }
