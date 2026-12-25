@@ -26,6 +26,7 @@ pub enum ServerErrorCode {
     EulaNotAccepted,
     NoServer,
     InstallFailed,
+    GitRequired,
     Running,
     Busy,
     NotRunning,
@@ -95,6 +96,8 @@ pub enum ServerError {
     },
     #[error("the installer failed, see the server's log")]
     InstallFailed,
+    #[error("building this server needs git, install it on the computer that runs hestiad")]
+    GitRequired,
     #[error("the server is running")]
     Running,
     #[error("the server is busy, wait until it finishes")]
@@ -231,6 +234,7 @@ impl AppError for ServerError {
             Self::EulaNotAccepted => ServerErrorCode::EulaNotAccepted,
             Self::NoServer { .. } => ServerErrorCode::NoServer,
             Self::InstallFailed => ServerErrorCode::InstallFailed,
+            Self::GitRequired => ServerErrorCode::GitRequired,
             Self::Running => ServerErrorCode::Running,
             Self::Busy => ServerErrorCode::Busy,
             Self::NotRunning => ServerErrorCode::NotRunning,
@@ -308,6 +312,7 @@ impl AppError for ServerError {
             | Self::BackupInterrupted
             | Self::CopyInterrupted
             | Self::NotEnoughSpace
+            | Self::GitRequired
             | Self::PlayerOffline(_)
             | Self::NotApplied
             | Self::InvalidPlayerList(_)

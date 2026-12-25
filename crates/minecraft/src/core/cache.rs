@@ -41,9 +41,39 @@ impl Cache {
         name: &str,
         ttl: Option<Duration>,
     ) -> Result<T, FetchError> {
+        self.load(url, name, ttl, |bytes| {
+            serde_json::from_slice(bytes).map_err(|source| {
+                tracing::warn!(%source, "invalid response");
+                FetchError::InvalidResponse(source)
+            })
+        })
+        .await
+    }
+
+    #[tracing::instrument(level = "debug", skip(self), fields(dir = %self.dir.display()))]
+    pub(crate) async fn text(
+        &self,
+        url: &str,
+        name: &str,
+        ttl: Option<Duration>,
+    ) -> Result<String, FetchError> {
+        self.load(url, name, ttl, |bytes| {
+            Ok(String::from_utf8_lossy(bytes).into_owned())
+        })
+        .await
+    }
+
+    async fn load<T>(
+        &self,
+        url: &str,
+        name: &str,
+        ttl: Option<Duration>,
+        parse: impl Fn(&[u8]) -> Result<T, FetchError>,
+    ) -> Result<T, FetchError> {
         let path = self.dir.join(name);
+        let stored = async || parse(&tokio::fs::read(&path).await.ok()?).ok();
         if is_fresh(&path, ttl).await
-            && let Some(value) = fs::read_json(&path).await
+            && let Some(value) = stored().await
         {
             tracing::debug!("served from cache");
             return Ok(value);
@@ -52,7 +82,7 @@ impl Cache {
         let bytes = match self.fetch(url).await {
             Ok(bytes) => bytes,
             Err(error) => {
-                return match fs::read_json(&path).await {
+                return match stored().await {
                     Some(value) => {
                         tracing::warn!(%error, "fetch failed, serving stale cache");
                         Ok(value)
@@ -62,10 +92,7 @@ impl Cache {
             }
         };
 
-        let value = serde_json::from_slice(&bytes).map_err(|source| {
-            tracing::warn!(%source, "invalid response");
-            FetchError::InvalidResponse(source)
-        })?;
+        let value = parse(&bytes)?;
         if let Err(error) = fs::write_atomic(&path, &bytes).await {
             tracing::warn!(path = %path.display(), %error, "failed to write cache");
         }

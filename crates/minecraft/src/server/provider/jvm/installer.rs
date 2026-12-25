@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::JvmHost;
@@ -11,7 +11,6 @@ use crate::server::provider::Setup;
 
 const MEMORY_MAX: u32 = 2048;
 const HEADLESS: &str = "-Djava.awt.headless=true";
-const INSTALL: &str = "--installServer";
 const OUTPUT_TAIL: usize = 20;
 
 struct Installing(Box<dyn GameChild>);
@@ -25,11 +24,18 @@ impl Drop for Installing {
     }
 }
 
+pub(super) struct Installer {
+    pub jar: PathBuf,
+    pub args: Vec<String>,
+    pub dir: PathBuf,
+    pub env: Vec<(String, String)>,
+}
+
 impl JvmHost {
     pub(super) async fn run_installer(
         &self,
         runtime: &Runtime,
-        installer: &Path,
+        installer: Installer,
         setup: &Setup<'_>,
     ) -> Result<(), ServerError> {
         let spec = LaunchSpec {
@@ -38,19 +44,22 @@ impl JvmHost {
                 format!("-Xmx{MEMORY_MAX}M"),
                 HEADLESS.to_owned(),
                 "-jar".to_owned(),
-                text(installer),
-                INSTALL.to_owned(),
-            ],
-            dir: setup.dir.to_path_buf(),
+                text(&installer.jar),
+            ]
+            .into_iter()
+            .chain(installer.args)
+            .collect(),
+            dir: installer.dir.clone(),
             memory_max: MEMORY_MAX,
-            env: Vec::new(),
+            env: installer.env,
             read_only: installer
+                .jar
                 .parent()
                 .map(Path::to_path_buf)
                 .into_iter()
                 .chain(runtime.home())
                 .collect(),
-            read_write: vec![setup.dir.to_path_buf()],
+            read_write: vec![installer.dir],
             console: false,
         };
         let child = self

@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use super::{Forge, JvmHost, JvmToolkit, Knot, Paper, Purpur, Startup, Vanilla};
+use super::{
+    BuildTools, Forge, JvmHost, JvmToolkit, Knot, Paper, Purpur, Spigot, Startup, Vanilla,
+};
 use crate::loader::LoaderKind;
 use crate::server::properties::PropertiesFiles;
 use crate::server::provider::ServerProvider;
@@ -10,6 +12,7 @@ pub(in crate::server::provider) fn providers(
     properties: Arc<PropertiesFiles>,
 ) -> Vec<Box<dyn ServerProvider>> {
     let host = Arc::new(JvmHost::new(toolkit, properties));
+    let tools = Arc::new(BuildTools::new(host.clone()));
     vec![
         Box::new(Vanilla::new(host.clone())),
         Box::new(Paper::new(
@@ -27,6 +30,20 @@ pub(in crate::server::provider) fn providers(
             host.clone(),
         )),
         Box::new(Purpur::new(host.clone())),
+        Box::new(Spigot::new(
+            "spigot",
+            "Spigot",
+            &["spigot", "bukkit"],
+            Startup::built("Spigot"),
+            tools.clone(),
+        )),
+        Box::new(Spigot::new(
+            "craftbukkit",
+            "CraftBukkit",
+            &["bukkit"],
+            Startup::built("Bukkit"),
+            tools,
+        )),
         Box::new(Knot::new(
             LoaderKind::Fabric,
             "Fabric",

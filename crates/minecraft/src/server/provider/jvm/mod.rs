@@ -1,3 +1,4 @@
+mod build_tools;
 mod catalog;
 mod dialect;
 mod forge;
@@ -6,17 +7,21 @@ mod installer;
 mod knot;
 mod paper;
 mod purpur;
+mod spigot;
 mod startup;
 mod toolkit;
 mod vanilla;
 
+use build_tools::BuildTools;
 pub(super) use catalog::providers;
 use forge::Forge;
 pub(in crate::server) use host::EULA_FILE;
 use host::{JvmHost, Program};
+use installer::Installer;
 use knot::Knot;
 use paper::Paper;
 use purpur::Purpur;
+use spigot::Spigot;
 use startup::{EVIDENCE, Startup};
 pub use toolkit::JvmToolkit;
 use vanilla::Vanilla;

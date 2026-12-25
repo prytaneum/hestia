@@ -4,8 +4,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use common::download::{Checksum, Job};
 
-use super::host::{MODS, profile, text};
-use super::{JvmHost, Program, Startup};
+use super::host::{MODS, exists, profile, text};
+use super::{Installer, JvmHost, Program, Startup};
 use crate::content::compatible;
 use crate::core::fs;
 use crate::game::{Coordinate, Library};
@@ -17,6 +17,7 @@ use crate::server::{Sample, ServerError, Stage};
 
 const ARTIFACTS: [&str; 2] = ["forge", "neoforge"];
 const INSTALLER: &str = "installer";
+const INSTALL: &str = "--installServer";
 const INSTALLED_FILE: &str = ".hestia-installed";
 const LIBRARIES_DIR: &str = "libraries";
 
@@ -146,13 +147,18 @@ impl ServerProvider for Forge {
         let entry = match current.filter(|_| installed == coordinate.version) {
             Some(entry) => entry,
             None => {
-                let installer = self.fetch_installer(setup, &game.game, &coordinate).await?;
+                let installer = Installer {
+                    jar: self.fetch_installer(setup, &game.game, &coordinate).await?,
+                    args: vec![INSTALL.to_owned()],
+                    dir: setup.dir.to_path_buf(),
+                    env: Vec::new(),
+                };
                 (setup.note)(format!(
                     "Installing {} {}, this can take a few minutes",
                     self.kind, coordinate.version
                 ));
                 (setup.on_stage)(Stage::Processing);
-                host.run_installer(&runtime, &installer, setup).await?;
+                host.run_installer(&runtime, installer, setup).await?;
                 fs::write_atomic(&marker, coordinate.version.as_bytes())
                     .await
                     .map_err(ServerError::io(&marker))?;
@@ -195,8 +201,4 @@ async fn entry(dir: &Path, coordinate: &Coordinate<'_>) -> Option<Vec<String>> {
         }
     }
     None
-}
-
-async fn exists(path: &Path) -> bool {
-    tokio::fs::try_exists(path).await.unwrap_or(false)
 }

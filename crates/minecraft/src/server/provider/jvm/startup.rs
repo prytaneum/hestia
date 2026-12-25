@@ -10,7 +10,7 @@ use crate::server::worlds::is_dimension;
 const LOG: &str = "logs/latest.log";
 const VANILLA: &str = r"Starting minecraft server version (?<game>\S+)";
 const BUKKITS: [&str; 2] = [
-    r"This server is running CraftBukkit version \S*(?<name>Spigot)",
+    r"This server is running CraftBukkit version \S*?-(?<name>\w+Spigot)\b",
     r"This server is running (?<name>\S+) version",
 ];
 const CONTENT: [(ContentKind, &str); 2] =
@@ -43,6 +43,12 @@ impl Startup {
     pub(super) fn bukkit(name: &str) -> Self {
         Self::exact(&format!(
             r"This server is running {name} version \S+?-(?<version>\d+)\b"
+        ))
+    }
+
+    pub(super) fn built(name: &str) -> Self {
+        Self::exact(&format!(
+            r"This server is running \S+ version (?:git|(?<version>\S+?))-{name}-"
         ))
     }
 

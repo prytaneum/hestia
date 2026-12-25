@@ -305,7 +305,7 @@ impl JvmHost {
         game: &ResolvedVersion,
     ) -> Result<(), ServerError> {
         let eula = setup.dir.join(EULA_FILE);
-        if !tokio::fs::try_exists(&eula).await.unwrap_or(false) {
+        if !exists(&eula).await {
             fs::write_atomic(&eula, EULA_ACCEPTED)
                 .await
                 .map_err(ServerError::io(&eula))?;
@@ -365,6 +365,10 @@ pub(super) const fn bukkit_profile(
 
 pub(super) fn text(path: &Path) -> String {
     path.to_string_lossy().into_owned()
+}
+
+pub(super) async fn exists(path: &Path) -> bool {
+    tokio::fs::try_exists(path).await.unwrap_or(false)
 }
 
 fn is_saved(line: &str) -> bool {
