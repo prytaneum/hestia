@@ -1,8 +1,11 @@
 use std::fmt::Write;
 use std::fs::File;
 use std::io::{self, Read};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
+use std::thread;
 
+use futures_util::{StreamExt, TryStreamExt, stream};
 use sha1::{Digest, Sha1};
 use sha2::{Sha256, Sha512};
 
@@ -54,6 +57,21 @@ impl HashedFile {
             kind.of(&self.path).await
         }
     }
+}
+
+pub(super) fn concurrency() -> usize {
+    thread::available_parallelism().map_or(1, NonZeroUsize::get)
+}
+
+pub(super) async fn hashes(
+    files: Vec<HashedFile>,
+    kind: HashKind,
+) -> Result<Vec<(String, HashedFile)>, ContentError> {
+    stream::iter(files)
+        .map(|file| async move { Ok((file.hash(kind).await?, file)) })
+        .buffered(concurrency())
+        .try_collect()
+        .await
 }
 
 fn digest<D: Digest>(path: &Path) -> io::Result<String> {

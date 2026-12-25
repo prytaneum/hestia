@@ -3,9 +3,10 @@ use std::io;
 use std::path::Path;
 use ts_rs::TS;
 
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Serialize;
 
-use super::hash::HashedFile;
+use super::hash::{HashedFile, concurrency};
 use super::identity::Matches;
 use super::kind::entry;
 use super::{Content, ContentError, ContentKind, Location, Source};
@@ -121,7 +122,7 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(ContentError::io(dir)(error)),
     };
-    let mut files = Vec::new();
+    let mut found = Vec::new();
     while let Some(entry) = entries.next_entry().await.map_err(ContentError::io(dir))? {
         let Ok(file_name) = entry.file_name().into_string() else {
             continue;
@@ -132,22 +133,27 @@ pub(crate) async fn scan(dir: &Path, kind: ContentKind) -> Result<Vec<LocalFile>
             Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
             Err(error) => return Err(ContentError::io(&path)(error)),
         };
-        if !kind.accepts(&file_name, metadata.is_dir()) {
-            continue;
+        if kind.accepts(&file_name, metadata.is_dir()) {
+            found.push((file_name, path, metadata));
         }
-        let hashed = if metadata.is_dir() {
-            None
-        } else {
-            Some(HashedFile::read(path).await?)
-        };
-        files.push(LocalFile {
-            enabled: !file_name.ends_with(DISABLED),
-            size: if metadata.is_dir() { 0 } else { metadata.len() },
-            hashed,
-            file_name,
-        });
     }
-    Ok(files)
+    stream::iter(found)
+        .map(|(file_name, path, metadata)| async move {
+            let hashed = if metadata.is_dir() {
+                None
+            } else {
+                Some(HashedFile::read(path).await?)
+            };
+            Ok(LocalFile {
+                enabled: !file_name.ends_with(DISABLED),
+                size: if metadata.is_dir() { 0 } else { metadata.len() },
+                hashed,
+                file_name,
+            })
+        })
+        .buffered(concurrency())
+        .try_collect()
+        .await
 }
 
 pub(crate) async fn toggle(

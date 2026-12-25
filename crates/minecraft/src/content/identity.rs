@@ -5,17 +5,19 @@ use ts_rs::TS;
 
 use chrono::{DateTime, Utc};
 use futures_util::future::join_all;
+use futures_util::{StreamExt, stream};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::files::LocalFile;
-use super::hash::HashedFile;
+use super::hash::{HashedFile, hashes};
 use super::kind::entry;
 use super::provider::{Project, Provider, ProviderId, Target, Version};
 use super::{Content, ContentError, ContentKind, Location};
 use crate::core::fs;
 
 const UNKNOWN_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const INDEX_WRITES: usize = 16;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -135,9 +137,9 @@ impl Content {
                 }
             }
         }
-        for key in &changed {
-            self.index.put(key, &known[key]).await;
-        }
+        stream::iter(&changed)
+            .for_each_concurrent(INDEX_WRITES, |key| self.index.put(key, &known[key]))
+            .await;
         known
             .into_iter()
             .map(|(key, answers)| {
@@ -288,10 +290,11 @@ pub(super) async fn recognized(
     provider: &dyn Provider,
     files: &[HashedFile],
 ) -> Result<Vec<(String, Version)>, ContentError> {
-    let mut keys = HashMap::with_capacity(files.len());
-    for file in files {
-        keys.insert(file.hash(provider.hash()).await?, file.key.clone());
-    }
+    let keys: HashMap<String, String> = hashes(files.to_vec(), provider.hash())
+        .await?
+        .into_iter()
+        .map(|(hash, file)| (hash, file.key))
+        .collect();
     let hashes: Vec<String> = keys.keys().cloned().collect();
     Ok(keyed(provider.identify(&hashes).await?, &keys))
 }
@@ -304,9 +307,10 @@ pub(super) async fn updated(
 ) -> Result<Vec<(String, Version)>, ContentError> {
     let mut keys = HashMap::with_capacity(installed.len());
     let mut hashed = Vec::with_capacity(installed.len());
-    for (file, source) in installed {
-        let hash = file.hash(provider.hash()).await?;
-        if keys.insert(hash.clone(), file.key.clone()).is_none() {
+    let files = installed.iter().map(|(file, _)| file.clone()).collect();
+    let found = hashes(files, provider.hash()).await?;
+    for ((hash, file), (_, source)) in found.into_iter().zip(installed) {
+        if keys.insert(hash.clone(), file.key).is_none() {
             hashed.push((hash, source.clone()));
         }
     }
