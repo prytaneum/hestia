@@ -6,6 +6,8 @@ import { type Locale, useLocale } from '@/hooks/locale';
 import { m } from '@/paraglide/messages.js';
 import { locales } from '@/paraglide/runtime.js';
 
+import { DiscordSettings } from './general-discord';
+
 export function GeneralSection() {
   return (
     <FieldGroup>
@@ -20,6 +22,7 @@ export function GeneralSection() {
           </SettingItem>
         </SettingList>
       </SettingsSection>
+      <DiscordSettings />
     </FieldGroup>
   );
 }

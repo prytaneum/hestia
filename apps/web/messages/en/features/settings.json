@@ -19,6 +19,17 @@
         "label": "Display language",
         "hint": "Applies immediately."
       },
+      "discord": {
+        "legend": "Discord",
+        "enabled": "Show on Discord",
+        "enabled_hint": "Friends see what you play while a game is running.",
+        "style": "Show as",
+        "style_hint": "The name friends see.",
+        "style_hint_detection": "Minecraft uses Discord's own game detection. A change applies the next time a game starts.",
+        "details": "Show instance details",
+        "details_hint": "Includes the instance's name, icon and modpack link.",
+        "details_hint_detection": "Not available as Minecraft: Discord only shows the game itself."
+      },
       "about": {
         "version": "Version",
         "license": "License",

@@ -19,6 +19,17 @@
         "label": "Idioma da interface",
         "hint": "Aplicado imediatamente."
       },
+      "discord": {
+        "legend": "Discord",
+        "enabled": "Mostrar no Discord",
+        "enabled_hint": "Seus amigos veem o que você joga enquanto um jogo está aberto.",
+        "style": "Mostrar como",
+        "style_hint": "O nome que seus amigos veem.",
+        "style_hint_detection": "Minecraft usa a detecção de jogos do próprio Discord. A mudança vale na próxima vez que um jogo for iniciado.",
+        "details": "Mostrar detalhes da instância",
+        "details_hint": "Inclui o nome e o ícone da instância e o link do modpack.",
+        "details_hint_detection": "Indisponível como Minecraft: o Discord mostra apenas o jogo."
+      },
       "about": {
         "version": "Versão",
         "license": "Licença",
