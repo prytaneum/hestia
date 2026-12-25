@@ -211,13 +211,14 @@ impl ServerManager {
         copying: Option<Copying>,
     ) -> Result<Backup, ServerError> {
         let session = self.session(server.id);
+        let sources = self.db.content_sources().of(server.id).await?;
         let mut backup = Backup {
             id: Uuid::new_v4(),
             server_id: server.id,
             task_id: task,
             kind,
             pack: self.db.servers().pack(&server.id).await?,
-            server: Json(BackupServer::from(server)),
+            server: Json(BackupServer::new(server, sources)),
             size: None,
             error: None,
             contents: Json(BackupContents::default()),
@@ -457,6 +458,10 @@ impl ServerManager {
             self.db
                 .servers()
                 .set_pack(&record.id, backup.pack.as_deref())
+                .await?;
+            self.db
+                .content_sources()
+                .set_all(record.id, &saved.content_sources)
                 .await?;
             Ok(())
         }

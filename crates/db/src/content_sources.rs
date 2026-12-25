@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use sqlx::types::Json;
 use sqlx::{AssertSqlSafe, SqlitePool};
 use uuid::Uuid;
 
@@ -41,6 +42,24 @@ impl ContentSources {
             .bind(owner)
             .bind(file_key)
             .bind(provider)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn set_all(
+        &self,
+        owner: Uuid,
+        providers: &HashMap<String, String>,
+    ) -> Result<(), DbError> {
+        let sql = format!(
+            "INSERT INTO {} (owner_id, file_key, provider)
+             SELECT ?, key, value FROM json_each(?)",
+            self.table
+        );
+        sqlx::query(AssertSqlSafe(sql))
+            .bind(owner)
+            .bind(Json(providers))
             .execute(&self.pool)
             .await?;
         Ok(())

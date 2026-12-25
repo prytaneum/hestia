@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use common::error::ErrorPayload;
 use serde::{Deserialize, Serialize};
@@ -27,10 +29,11 @@ pub struct BackupServer {
     pub jvm_args: Vec<String>,
     pub java: Option<u32>,
     pub restart_on_crash: bool,
+    pub content_sources: HashMap<String, String>,
 }
 
-impl From<ServerRecord> for BackupServer {
-    fn from(record: ServerRecord) -> Self {
+impl BackupServer {
+    pub fn new(record: ServerRecord, content_sources: HashMap<String, String>) -> Self {
         Self {
             name: record.name,
             software: record.software,
@@ -40,6 +43,7 @@ impl From<ServerRecord> for BackupServer {
             jvm_args: record.jvm_args.0,
             java: record.java,
             restart_on_crash: record.restart_on_crash,
+            content_sources,
         }
     }
 }
